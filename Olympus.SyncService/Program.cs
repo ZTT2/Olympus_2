@@ -17,6 +17,9 @@ if (args.Length > 0 && args[0] == EvidenceExport.CommandName)
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<SyncOptions>(builder.Configuration.GetSection(SyncOptions.Section));
+// The host's own request lines name the full path, and a calendar feed's path is its secret (BRD.19): they stay out of the log.
+// The service's access log records every request without it.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new DataPaths(sp.GetRequiredService<IOptions<SyncOptions>>().Value.DataFolder));
 builder.Services.AddSingleton(sp =>
@@ -45,6 +48,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed,
     sp.GetRequiredService<RevocationJournal>()));
 builder.Services.AddSingleton<AccountStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Calendar.CalendarFeedStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<TimeProvider>()));

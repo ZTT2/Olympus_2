@@ -225,6 +225,106 @@ public class ReviewerRuleTests
         }
     }
 
+    [Fact]
+    public void Expired_senior_cannot_decide()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            try
+            {
+                var author = TestUsers.AddAccount("author", AccessLevels.Physicist);
+                var senior = TestUsers.AddAccount("senior", AccessLevels.Physicist);
+                TestReviews.SaveRule(PeerReviewRule.AllTests);
+                TestReviews.SaveReviewerRule(ReviewerRule.SeniorReviewers);
+                MarkSenior(senior, true);
+                SignIn(author);
+                var id = TestingTestData.CompleteSession(unit, Day).Id!.Value;
+                TestReviews.Request(id, senior.UserId!.Value, At);
+
+                // Its access ended yesterday: no longer counted as a senior reviewer.
+                TestUsers.SignInAsAdmin();
+                var stored = UserManager.GetUser(senior.UserId)!;
+                stored.ActiveUntil = DateTime.Today.AddDays(-1);
+                UserManager.UpdateUser(stored);
+                SignIn(senior);
+                Assert.Equal(TestReviews.NotSeniorReviewerMessage,
+                    Assert.Throws<UnauthorizedAccessException>(() => TestReviews.Approve(id, null, At.AddHours(1))).Message);
+
+                TestUsers.SignInAsAdmin();
+                stored = UserManager.GetUser(senior.UserId)!;
+                stored.ActiveUntil = DateTime.Today;
+                UserManager.UpdateUser(stored);
+                SignIn(senior);
+                TestReviews.Approve(id, null, At.AddHours(1));
+                Assert.True(TestReviews.Standing(id).Latest!.IsApproved);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    [Fact]
+    public void Author_cannot_decide_review_of_own_session()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            try
+            {
+                var author = TestUsers.AddAccount("author", AccessLevels.Physicist);
+                var peer = TestUsers.AddAccount("peer", AccessLevels.Physicist);
+                TestReviews.SaveRule(PeerReviewRule.AllTests);
+                SignIn(author);
+                var id = TestingTestData.CompleteSession(unit, Day).Id!.Value;
+
+                // Another physicist asks the author about the author's own test: the author still doesn't decide it.
+                SignIn(peer);
+                TestReviews.Request(id, author.UserId!.Value, At);
+                SignIn(author);
+                Assert.Equal(TestReviews.SelfReviewMessage,
+                    Assert.Throws<InvalidOperationException>(() => TestReviews.Approve(id, null, At.AddHours(1))).Message);
+                Assert.True(TestReviews.Standing(id).Latest!.IsRequested);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    [Fact]
+    public void Trainee_cannot_request_review_of_others_session()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            try
+            {
+                var supervisor = TestUsers.AddAccount("super", AccessLevels.Physicist);
+                var trainee = TestUsers.AddAccount("trainee", AccessLevels.Trainee);
+                trainee.SupervisorId = supervisor.UserId;
+                UserManager.UpdateUser(trainee);
+                TestReviews.SaveRule(PeerReviewRule.AllTests);
+                SignIn(supervisor);
+                var others = TestingTestData.CompleteSession(unit, Day).Id!.Value;
+
+                SignIn(trainee);
+                Assert.Equal(TestReviews.TraineeOthersTestMessage,
+                    Assert.Throws<UnauthorizedAccessException>(() => TestReviews.Request(others, supervisor.UserId!.Value, At)).Message);
+                Assert.Null(TestReviews.Standing(others).Latest);
+                var own = TestingTestData.CompleteSession(unit, Day).Id!.Value;   // asks its supervisor on completion
+                Assert.Equal(supervisor.UserId, TestReviews.Standing(own).Latest!.RequestedToId);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
     [AvaloniaFact]
     public void Request_review_offers_approve_it_myself_under_self_approval_and_names_the_rule_when_nobody_else_is_senior()
     {

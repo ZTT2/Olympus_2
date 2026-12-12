@@ -58,7 +58,7 @@
                        Text="With a supervisor, the trainee tests units on the Equipment Manager: it saves and completes tests but never signs them. Each completed test goes to the supervisor for review, and only a physicist signs it." />
         </StackPanel>
 
-        <!-- Physicist and administrator accounts: a senior reviewer (D-NEW-REVIEW) -->
+        <!-- Physicist and administrator accounts: a senior reviewer (D326) -->
         <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanSignTests}">
             <TextBlock Classes="SectionLabel" Text="PEER REVIEW" />
             <CheckBox IsChecked="{Binding SeniorReviewer}" Content="Senior reviewer"

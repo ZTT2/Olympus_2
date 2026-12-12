@@ -125,6 +125,28 @@ public sealed partial class SyncClient(SyncContext context)
         }
     }
 
+    // ------------------------------------------------------------------ calendar feed (BRD.19)
+
+    /// <summary>True when this account has a calendar feed address on the service.</summary>
+    public async Task<bool> CalendarFeedActiveAsync(CancellationToken cancel) =>
+        (await SendAsync<CalendarFeedState>(() => new HttpRequestMessage(HttpMethod.Get, "/calendar/feed"), cancel).ConfigureAwait(false)).Active;
+
+    /// <summary>Makes a new calendar feed address (the old one stops working) and returns it in full. The address is a secret.</summary>
+    public async Task<Uri> ResetCalendarFeedAsync(CancellationToken cancel)
+    {
+        var answer = await SendAsync<CalendarFeedToken>(() => new HttpRequestMessage(HttpMethod.Post, "/calendar/feed"), cancel).ConfigureAwait(false);
+        var root = context.Http.BaseAddress ?? throw new SyncRefusedException("invalid_response", "The sync service address is not set.");
+        return new Uri(root, "calendar/feed/" + Uri.EscapeDataString(answer.Token ?? "") + ".ics");
+    }
+
+    /// <summary>Turns this account's calendar feed off: its address stops working.</summary>
+    public Task EndCalendarFeedAsync(CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, "/calendar/feed"), cancel);
+
+    private sealed record CalendarFeedState(bool Active);
+
+    private sealed record CalendarFeedToken(string? Token);
+
     public Task<SyncHello> HelloAsync(CancellationToken cancel) =>
         SendAsync<SyncHello>(() => new HttpRequestMessage(HttpMethod.Get, "/sync/hello"), cancel);
 

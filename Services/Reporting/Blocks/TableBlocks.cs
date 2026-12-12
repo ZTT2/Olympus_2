@@ -124,7 +124,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
 
     private static CultureInfo C => CultureInfo.CurrentCulture;
 
-    private static List<TestResult> Rows(ReportBlock block, ReportContext context)
+    internal static List<TestResult> Rows(ReportBlock block, ReportContext context)
     {
         var filter = block.Str("filter") ?? "all";
         var section = TableBlocks.SectionNames(block, "section")?.FirstOrDefault();
@@ -310,7 +310,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
     /// <inheritdoc />
     public bool IsEmpty(ReportBlock block, ReportContext context) => Entries(block, context).Count == 0;
 
-    private static List<TestResult> Entries(ReportBlock block, ReportContext context)
+    internal static List<TestResult> Entries(ReportBlock block, ReportContext context)
     {
         IEnumerable<TestResult> results = context.Session.Results
             .Where(r => r.Inputs.Count > 0 || !string.IsNullOrWhiteSpace(r.Notes));

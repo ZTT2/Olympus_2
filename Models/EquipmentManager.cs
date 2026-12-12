@@ -335,6 +335,9 @@ public static partial class EquipmentManager
             r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));
         var label = AuditTrail.UnitLabel(transaction, id);
         EnsureUnitDeletable(transaction, id, label);
+        // ADM.16: a unit's delete takes its tests along, so it needs Delete Tests when it has any.
+        if (!Permissions.Allows(Permission.DeleteTests) && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id", ("$id", id)) > 0)
+            throw new UnauthorizedAccessException(Permissions.DeleteRefusal);
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
         ClinicalProtocols.DeleteForUnit(transaction, id);

@@ -113,3 +113,21 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - Parallel worktree test runs can flake (shared temp files, sync timing): rerun the failing test alone.
 - `.claude/hooks/build-data-guard.sh` blocks builds while any `Olympus*` process runs.
 - Master was 2.78.1 (9589b3b2) when this started; SyncSchema.Version was 36; last decision D310.
+
+## 7. Wave 6 progress (2026-12-12)
+
+| Item | State | Merge |
+|---|---|---|
+| Bug: Approve/Return for tests and shielding designs | merged | 2.84.1 |
+| Bug: Follow-ups Frequency layout loop; PageTabsSmokeTests (every page and tab) | merged | 2.84.2 |
+| SHL.20 Ask Olympus, RES.06 on the shared Claude client (block 34) | merged | 2.85.0, D323 |
+| QC.18 unit label scan (scanner only; phone camera not built), SMD.17 session recording (block 35); DCM.19 was already built (2.81.3) | merged | 2.85.1, D324 |
+| BRD.17 visit answers, MSG.04 requested documents (client writes, sync review fixed); RES.14 already built in D316 | merged | 2.85.2, D325, SyncSchema 54 |
+| Review modes "Who reviews": Self-approval / Peer review / Senior reviewers (Zack 2026-12-12, approved access-rule change) | merged; second sync pass in progress on claude/review-modes | 2.85.3, D326, SyncSchema 55 |
+| MSG.20 + SET.03 email | building on claude/ideas-w6-email | |
+| BRD.19 calendars (ICS feed + Graph/Google behind config) | building on claude/ideas-w6-calendars | |
+| RPT.19 interactive client report | building on claude/ideas-w6-client-report | |
+| ADM.16 editable capabilities | waits for the review-modes follow-up (both touch AccessRules) | |
+| SET.17, leftovers, CBT trainee pushes decision | not started | |
+
+Trap: ViewModels/HomeViewModel.cs sits at 797 of 800 lines (DebtRatchet No_long_files). Put new Home code in a partial.

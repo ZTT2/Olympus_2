@@ -135,6 +135,11 @@ public sealed class SqliteDatabase
         );
         CREATE INDEX IF NOT EXISTS IX_Devices_RefreshHash ON Devices (RefreshHash);
         CREATE INDEX IF NOT EXISTS IX_Devices_AccountUid ON Devices (AccountUid);
+        CREATE TABLE IF NOT EXISTS CalendarFeeds (
+            AccountUid TEXT PRIMARY KEY REFERENCES Accounts (AccountUid),
+            TokenHash TEXT NOT NULL UNIQUE,
+            CreatedAt TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS AccessTokens (
             TokenHash TEXT PRIMARY KEY,
             DeviceUid TEXT NOT NULL REFERENCES Devices (DeviceUid),

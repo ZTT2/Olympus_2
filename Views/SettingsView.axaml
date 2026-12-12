@@ -847,6 +847,103 @@
                                            Text="The computer's firewall may ask you to allow this port the first time the listener starts." />
                             </StackPanel>
 
+                            <!-- ===== Calendar (administrators and physicists, your account on this computer; BRD.19) ===== -->
+                            <StackPanel x:Name="CalendarSection" IsVisible="{Binding IsCalendarShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Left">
+                                <!-- The feed: no app registration needed; served by the sync server -->
+                                <StackPanel x:Name="CalendarFeedPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="CALENDAR FEED" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="A private address your calendar app subscribes to: your planned visits and tasks, read-only, with no patient details. Anyone with the address can read it." />
+                                    <controls:StatusPill x:Name="CalendarFeedStatePill" HorizontalAlignment="Left" Tone="Neutral" Text="{Binding CalendarFeedState}" />
+                                    <TextBox x:Name="CalendarFeedAddressBox" IsReadOnly="True" IsVisible="{Binding HasCalendarFeedAddress}"
+                                             shadUi:ControlAssist.Label="Feed address" AutomationProperties.Name="Feed address" Text="{Binding CalendarFeedAddress}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="CopyCalendarFeedButton" Classes="Secondary" Content="Copy Address" IsVisible="{Binding HasCalendarFeedAddress}"
+                                                Command="{Binding CopyCalendarFeedCommand}" />
+                                        <Button x:Name="ResetCalendarFeedButton" Classes="Secondary" Content="Reset Address" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding ResetCalendarFeedCommand}" ToolTip.Tip="Make a new address; the old one stops working" />
+                                        <Button x:Name="EndCalendarFeedButton" Classes="Ghost" Content="Turn Off Feed" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding EndCalendarFeedCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Separator />
+                                <!-- Two-way sync: Outlook / Microsoft 365 and Google Calendar, off until an administrator adds the app registration -->
+                                <StackPanel x:Name="CalendarServicesPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="TWO-WAY CALENDAR SYNC" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Puts your planned visits and tasks on your calendar. A move or cancellation there comes back as a change to review below; a task never changes on its own." />
+                                    <ItemsControl x:Name="CalendarServiceList" ItemsSource="{Binding CalendarServices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CalendarServiceRow">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding State}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Secondary" Content="Connect" IsVisible="{Binding CanConnect}" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ConnectCalendarCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Disconnect" IsVisible="{Binding CanDisconnect}" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DisconnectCalendarCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SyncCalendarsButton" Classes="Secondary" Content="Sync Now" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding SyncCalendarsNowCommand}" />
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding CalendarSyncStatus}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <!-- Calendar changes waiting: accept or dismiss each -->
+                                <StackPanel x:Name="CalendarChangesPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasCalendarProposals}">
+                                    <TextBlock Classes="SectionLabel" Text="CHANGES TO REVIEW" />
+                                    <ItemsControl x:Name="CalendarChangeList" ItemsSource="{Binding CalendarProposals}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CalendarProposalRow">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="Caption" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Secondary" Content="Accept" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).AcceptCalendarChangeCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Dismiss" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DismissCalendarChangeCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <!-- The app registration (administrators): kept for every computer of the practice; docs/calendar-registration.md -->
+                                <StackPanel x:Name="CalendarRegistrationPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEditCalendarRegistration}">
+                                    <Separator />
+                                    <TextBlock Classes="SectionLabel" Text="APP REGISTRATION · ADMINISTRATORS" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Copy these from Microsoft Entra and Google Cloud. Leave a client ID empty to keep that service off." />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <TextBox x:Name="CalendarMicrosoftClientIdBox" shadUi:ControlAssist.Label="Microsoft client ID"
+                                                 AutomationProperties.Name="Microsoft client ID" Text="{Binding CalendarMicrosoftClientId}" />
+                                        <TextBox x:Name="CalendarMicrosoftTenantBox" Grid.Column="1" shadUi:ControlAssist.Label="Microsoft tenant"
+                                                 AutomationProperties.Name="Microsoft tenant" PlaceholderText="common" Text="{Binding CalendarMicrosoftTenant}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <TextBox x:Name="CalendarGoogleClientIdBox" shadUi:ControlAssist.Label="Google client ID"
+                                                 AutomationProperties.Name="Google client ID" Text="{Binding CalendarGoogleClientId}" />
+                                        <TextBox x:Name="CalendarGoogleClientSecretBox" Grid.Column="1" shadUi:ControlAssist.Label="Google client secret"
+                                                 AutomationProperties.Name="Google client secret" Text="{Binding CalendarGoogleClientSecret}" />
+                                    </Grid>
+                                    <TextBox x:Name="CalendarRedirectBox" shadUi:ControlAssist.Label="Redirect" AutomationProperties.Name="Redirect"
+                                             PlaceholderText="http://127.0.0.1" Text="{Binding CalendarRedirectUri}" />
+                                    <Button x:Name="SaveCalendarRegistrationButton" Classes="Secondary" HorizontalAlignment="Left" Content="Save Registration"
+                                            Command="{Binding SaveCalendarRegistrationCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+
                             <!-- ===== About Olympus (this computer) ===== -->
                             <StackPanel x:Name="AboutSection" IsVisible="{Binding IsAboutShown}" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"

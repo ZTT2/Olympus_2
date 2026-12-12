@@ -117,11 +117,12 @@ public static class ReviewWrites
 
     /// <summary>
     /// Null when the account <paramref name="me"/> may add the review row <paramref name="written"/>, else the reason (an
-    /// administrator is checked here for its decisions, a self-approval included). <paramref name="sessionRows"/> are the
+    /// administrator is checked here for all its review rows). <paramref name="sessionRows"/> are the
     /// session's stored review rows, oldest first by the service's sequence. <paramref name="facts"/> are what the service knows
     /// beyond the row: the synced reviewer rule, the accounts' levels, supervisors and senior marks, and the session itself
     /// (null: Peer review and nothing known, so only a request or a decision on a non-trainee's request passes).
-    /// A request is marked Supervised only when a trainee asks its supervisor; a decision skips the senior rule only when its
+    /// A request is marked Supervised only when a trainee asks its supervisor, and a trainee asks only about a session it started;
+    /// the account that started a session never decides its review; a decision skips the senior rule only when its
     /// asker is a trainee account (never because of the flag). A self-approval needs the rule Self-approval, the pushing
     /// account as the session's creator, a Complete and unsigned session that no trainee started or asked about, and no
     /// waiting review.
@@ -143,7 +144,9 @@ public static class ReviewWrites
                 if (written["DecidedDate"] is JsonValue) return "a request is not decided";
                 if (SyncPayload.LinkUid(written, RequestColumn) is not null) return "a request names no request";
                 if (supervised && !(facts.IsTrainee(me) && facts.SupervisorOf(me) == to)) return "only a trainee's request of its supervisor is Supervised";
+                if (facts.IsTrainee(me) && facts.Session?.CreatedBy != me) return "a trainee asks for a review only of a test session it started";
                 if (rule == SeniorReviewers && !supervised && !facts.IsSeniorReviewer(to)) return "under Senior reviewers a review is asked of a senior reviewer";
+                if (!supervised && !facts.MayReview(to)) return "a review is asked of an account that may approve peer reviews";
                 return null;
             case Approved when IsSelfApproval(written) && by == me:
                 if (rule != SelfApproval) return "self-approval is turned off";
@@ -165,8 +168,10 @@ public static class ReviewWrites
                 var asker = SyncPayload.LinkUid(request, "RequestedByUserID");
                 if (SyncPayload.LinkUid(request, "RequestedToUserID") != me || to != me) return "only the account asked decides a review";
                 if (asker is null || asker == me || by != asker) return "an author never decides its own review";
+                if (facts.Session?.CreatedBy == me) return "the account that started a test session never decides its review";
                 if (rule == SeniorReviewers && !facts.IsTrainee(asker) && !facts.IsSeniorReviewer(me))
                     return "under Senior reviewers only a senior reviewer decides a review";
+                if (SyncPayload.Integer(request, "Supervised") != 1 && !facts.MayReview(me)) return "only an account that may approve peer reviews decides a review";
                 return null;
             default:
                 return "a review row is Requested, Approved or Returned";
@@ -193,6 +198,12 @@ public sealed record ReviewFacts
     public Func<string?, bool> IsTrainee { get; init; } = _ => false;
 
     public Func<string, string?> SupervisorOf { get; init; } = _ => null;
+
+    /// <summary>
+    /// ADM.16: false when an account's permission overrides take Approve Peer Reviews away (<see cref="PermissionOverrides.ReviewTests"/>);
+    /// a trainee's review by its supervisor is not covered.
+    /// </summary>
+    public Func<string?, bool> MayReview { get; init; } = _ => true;
 
     public ReviewSession? Session { get; init; }
 }

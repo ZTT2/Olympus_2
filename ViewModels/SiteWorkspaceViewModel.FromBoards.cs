@@ -69,6 +69,6 @@ public sealed partial class SiteWorkspaceViewModel
         }
 
         UpdateBoardBand();
-        NotifyUser("Boards", user.IsAdministrator ? "Task done. Approve it on Boards to finish it" : "Task done. Waiting for admin approval");
+        NotifyUser("Boards", Permissions.Has(user, Permission.ApproveTasks) ? "Task done. Approve it on Boards to finish it" : "Task done. Waiting for admin approval");
     }
 }

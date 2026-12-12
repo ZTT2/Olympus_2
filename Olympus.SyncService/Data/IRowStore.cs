@@ -85,6 +85,9 @@ public interface IRowStore
     /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
     IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);
 
+    /// <summary>The live (not deleted) records of one table, in <c>Seq</c> order (the calendar feed reads tasks and sites).</summary>
+    IReadOnlyList<StoredRow> LiveRows(string table);
+
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
 }

@@ -119,11 +119,13 @@ public static class TestReviews
     public const string SelfApprovalOffMessage =
         "Who reviews is not Self-approval, so you can't approve your own test. Use Request Review… to ask another physicist.";
     public const string TraineeSelfApprovalMessage = "A trainee's test is never self-approved. Its supervisor reviews it.";
+    public const string TraineeOthersTestMessage = "A trainee asks for a review only of a test they started.";
     public const string NotAuthorSelfApprovalMessage = "Only the physicist who started this test can approve it themselves. Use Request Review… to ask for a review.";
     public const string NotSeniorReviewerMessage =
         "Who reviews is Senior reviewers: only an account an administrator marked as a senior reviewer reviews tests.";
     public const string NoOtherSeniorReviewerMessage =
         "Who reviews is Senior reviewers, and no other account is a senior reviewer. Ask an administrator to mark another senior reviewer in User Accounts.";
+    public const string ReviewerDeniedMessage = "That account can't approve peer reviews. Choose another reviewer.";
 
     public static void CreateTables()
     {
@@ -255,11 +257,13 @@ public static class TestReviews
         transaction.Commit();
     }
 
-    /// <summary>True when the account is marked as a senior reviewer and may sign tests (read in the transaction).</summary>
+    /// <summary>True when the account is marked as a senior reviewer, may sign tests and is active: not suspended, not past its last day (read in the transaction).</summary>
     private static bool IsSeniorReviewer(SqliteTransaction transaction, int? userId) =>
         userId is not null && Db.ScalarLong(transaction,
-            "SELECT COUNT(*) FROM Users WHERE ID = $id AND SeniorReviewer = 1 AND AccessLevel IN ($admin, $physicist) AND SuspendedDate IS NULL",
-            ("$id", userId), ("$admin", AccessLevels.Administrator), ("$physicist", AccessLevels.Physicist)) > 0;
+            "SELECT COUNT(*) FROM Users WHERE ID = $id AND SeniorReviewer = 1 AND AccessLevel IN ($admin, $physicist) AND SuspendedDate IS NULL"
+            + " AND (ActiveUntil IS NULL OR ActiveUntil = '' OR ActiveUntil >= $today)",
+            ("$id", userId), ("$admin", AccessLevels.Administrator), ("$physicist", AccessLevels.Physicist),
+            ("$today", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))) > 0;
 
     /// <summary>True when the account is a trainee (read in the transaction).</summary>
     private static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
@@ -278,7 +282,9 @@ public static class TestReviews
     /// </summary>
     public static List<User> Reviewers(ReviewerRule rule, User author, IEnumerable<User> accounts) =>
         accounts.Where(u => u.CanUsePhysicistApplications && u.UserId is not null && u.UserId != author.UserId
-                            && (author.IsTrainee ? u.UserId == author.SupervisorId : rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer))
+                            && (author.IsTrainee
+                                ? u.UserId == author.SupervisorId
+                                : (rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer) && Permissions.Has(u, Permission.ReviewTests)))
             .ToList();
 
     /// <summary>
@@ -482,10 +488,15 @@ public static class TestReviews
         if (reviewerId == requester.UserId) throw new InvalidOperationException(SelfReviewMessage);
         if (requester.IsTrainee && reviewerId != requester.SupervisorId)
             throw new UnauthorizedAccessException("A trainee's test is reviewed by its supervisor.");
-        var reviewer = Db.Query(transaction, "SELECT AccessLevel, Username FROM Users WHERE ID = $id", r => (Level: r.Int(0), Name: r.Str(1)),
-            ("$id", reviewerId)).FirstOrDefault();
+        if (requester.IsTrainee && TestManager.CreatorOf(transaction, sessionId) != requester.UserId)
+            throw new UnauthorizedAccessException(TraineeOthersTestMessage);
+        var reviewer = Db.Query(transaction, "SELECT AccessLevel, Username, PermissionOverrides FROM Users WHERE ID = $id",
+            r => (Level: r.Int(0), Name: r.Str(1), Overrides: r.Str(2)), ("$id", reviewerId)).FirstOrDefault();
         if (reviewer.Name is null || !AccessLevels.CanUsePhysicistApplications(reviewer.Level))
             throw new InvalidOperationException("Choose a physicist to review the test.");
+        // ADM.16: a review is asked only of an account that may approve peer reviews (a trainee's supervisor always may).
+        if (!requester.IsTrainee && !Permissions.Has(new User { AccessLevel = reviewer.Level, PermissionOverrides = reviewer.Overrides }, Permission.ReviewTests))
+            throw new InvalidOperationException(ReviewerDeniedMessage);
         // Senior reviewers (D326): only a senior reviewer is asked; a trainee's test still goes to its supervisor.
         if (!requester.IsTrainee && ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsSeniorReviewer(transaction, reviewerId))
             throw new InvalidOperationException(NotSeniorReviewerMessage + " Choose a senior reviewer.");
@@ -520,9 +531,13 @@ public static class TestReviews
         if (StandingOf(ForSession(transaction, sessionId)).Latest is not { IsRequested: true } request)
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
+        // The account that started the test never decides its review (D326), whoever asked for it.
+        if (TestManager.CreatorOf(transaction, sessionId) == me) throw new InvalidOperationException(SelfReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
         if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
             throw new UnauthorizedAccessException(NotSeniorReviewerMessage);
+        // ADM.16: Approve Peer Reviews, except a trainee's review, which stays with its supervisor.
+        if (!request.Supervised) Permissions.Ensure(Permission.ReviewTests, Permissions.ReviewRefusal);
         SessionIn(transaction, sessionId);
         // The decision is never older than its request (clocks of two installations differ): the newest row is the decision.
         var decided = now < request.RequestedDate ? request.RequestedDate : now;

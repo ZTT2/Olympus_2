@@ -42,6 +42,10 @@ mail server that writes no id, every reply is held for staff, who post it after 
 
 ## Reverse proxy (recommended)
 
+**Calendar feeds (BRD.19):** the address `/calendar/feed/{secret}.ics` is itself the secret. The service keeps the secret out of
+its own logs; configure the proxy the same way: turn its access log off for `location /calendar/feed/` (nginx `access_log off;`,
+Caddy `log_skip`), or log that location without the path.
+
 Run the service behind a reverse proxy that terminates TLS (nginx, Caddy, IIS ARR), and keep the service itself bound to
 the proxy's network only. The service throttles password guessing per account (5 failures in 15 minutes) and per client
 address (20 in 15 minutes; IPv6 addresses count per /64): after that the 6th attempt for an account must wait 2 seconds, the next 4, 8 ... up to 300 seconds, and attempts inside the wait get HTTP 429 with a `Retry-After`. The wait only drops back after 15 minutes without an attempt, so a patient attacker stays at 300 seconds. Refusal

@@ -90,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -142,6 +142,8 @@ public partial class SettingsViewModel
         Add(ShortcutsSection, "Keyboard shortcuts", account, "keyboard shortcuts keys rebind hotkey key binding conflicts",
             GlobalConfig.currentUser?.UserId is not null, OnThisComputer);
         Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
+        Add(CalendarSection, "Calendar", account, "calendar outlook google microsoft 365 feed ics subscribe events visits two-way connect", CanUseCalendar,
+            OnThisComputer);
         Add(AppearanceSection, "Appearance", computer, "mode dark light colours colors theme style density glass transparency");
         Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
         Add(AccessibilitySection, "Accessibility", computer,
@@ -190,6 +192,7 @@ public partial class SettingsViewModel
             case StartSection: LoadStartPage(); break;
             case NotificationsSection: LoadNotificationSettings(); break;
             case SyncSection: LoadMultiUserSync(); break;
+            case CalendarSection: LoadCalendar(); break;
             case AppearanceSection:
                 RebuildSwatches();
                 RebuildStyleChoices();

@@ -48,7 +48,7 @@ public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount
 /// </summary>
 public partial class AdminViewModel
 {
-    public const int AccountsTab = 0, PracticeTab = 1, BackupsTab = 2, SecurityTab = 3, SyncTab = 4, MaintenanceTab = 5;
+    public const int AccountsTab = 0, PracticeTab = 1, BackupsTab = 2, SecurityTab = 3, SyncTab = 4, MaintenanceTab = 5, PermissionsTab = 6;
 
     /// <summary>The page header's lead.</summary>
     public const string Lead = "Accounts, backups and the practice's settings. Only administrators see this page.";

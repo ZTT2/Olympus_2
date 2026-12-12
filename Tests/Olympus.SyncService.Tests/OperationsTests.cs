@@ -147,6 +147,7 @@ public sealed class OperationsTests : IDisposable
         public StoredRow? Find(string uid) => null;
         public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope) => [];
         public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) => [];
+        public IReadOnlyList<StoredRow> LiveRows(string table) => [];
         public bool IsFileInScope(string sha256, RowScope scope) => false;
     }
 

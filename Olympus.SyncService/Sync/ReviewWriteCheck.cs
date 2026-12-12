@@ -38,6 +38,7 @@ public static class ReviewWriteCheck
             IsSeniorReviewer = uid => IsSeniorReviewer(rows, uid, now),
             IsTrainee = uid => uid is not null && UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee,
             SupervisorOf = uid => UserRow(rows, uid) is { } user ? SyncPayload.LinkUid(user, TraineeWrites.SupervisorColumn) : null,
+            MayReview = uid => !PermissionCheck.Denies(rows, uid, PermissionOverrides.ReviewTests),
             Session = SessionOf(rows, session)
         };
         return ReviewWrites.Problem(row, me, sessionRows, now, facts) is null;
@@ -72,6 +73,18 @@ public static class ReviewWriteCheck
         var byTrainee = creator is not null && UserRow(rows, creator) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;
         return new ReviewSession(creator, Text(session, "Status"), !string.IsNullOrWhiteSpace(Text(session, "SignedDate")), byTrainee);
     }
+
+    /// <summary>True when a trainee account started the stored test session or asked for one of its live reviews.</summary>
+    public static bool TraineeTouched(IRowWriter rows, StoredRow session)
+    {
+        if (SyncPayload.LinkUid(PayloadRow(session), TraineeWrites.CreatorColumn) is { } creator && IsTrainee(rows, creator)) return true;
+        return rows.LiveReferrers(session.Uid, SessionLink)
+            .Where(r => string.Equals(r.Table, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase))
+            .Any(r => SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject()), "RequestedByUserID") is { } asker && IsTrainee(rows, asker));
+    }
+
+    private static bool IsTrainee(IRowWriter rows, string uid) =>
+        UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;
 
     private static JsonObject PayloadRow(StoredRow stored) => SyncPayload.Row(JsonNode.Parse(stored.Payload)!.AsObject());
 

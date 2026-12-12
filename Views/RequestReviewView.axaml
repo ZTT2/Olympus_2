@@ -11,7 +11,7 @@
              x:DataType="vm:RequestReviewViewModel"
              controls:DialogKeys.SaveCommand="{Binding RequestCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Request Review… (D306): the physicist who reviews a completed test before it is signed; the reviewer rule (D-NEW-REVIEW)
+    <!-- Request Review… (D306): the physicist who reviews a completed test before it is signed; the reviewer rule (D326)
          offers only senior reviewers, or also Approve it myself -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>

@@ -68,6 +68,13 @@ public partial class UnitTestingViewModel
         {
             Items =
             {
+                // RPT.19: the same report on screen, for a signed report.
+                new MenuItem
+                {
+                    Header = "Interactive report", Icon = new LucideIcon { Kind = LucideIconKind.LayoutList },
+                    Command = ViewInteractiveReportOfCommand, CommandParameter = session,
+                    IsEnabled = CanOpenInteractiveReport(session, isClient: true)
+                },
                 new MenuItem
                 {
                     Header = "Export PDF…", Icon = new LucideIcon { Kind = LucideIconKind.FileDown },

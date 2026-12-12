@@ -78,6 +78,8 @@ public sealed class AccessLogMiddleware
             _rowDone = true;
             var who = context.Auth();
             var path = context.Request.Path.Value ?? "/";
+            // A calendar feed's address is its secret (BRD.19): the log keeps the prefix only.
+            if (path.StartsWith(SyncEndpoints.CalendarFeedPrefix, StringComparison.OrdinalIgnoreCase)) path = SyncEndpoints.CalendarFeedPrefix + "…";
             try
             {
                 var (tables, rows) = context.LogDetail();
