@@ -165,6 +165,14 @@
                 </StackPanel>
             </Border>
 
+            <!-- SUI.06: the limits checked against each unit's latest result -->
+            <Border x:Name="LimitFleetCallout" Classes="Callout" Classes.Warning="{Binding IsLimitFleetSuspicious}" IsVisible="{Binding HasLimitFleetText}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="ChartColumn" />
+                    <TextBlock Classes="Body" Text="{Binding LimitFleetText}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- SUI.02: saved test scenarios, worked out again after every edit and before publish (W515) -->
             <Border x:Name="ScenariosCard" Classes="Panel FormCard" IsVisible="{Binding IsNumeric}">
                 <StackPanel>
@@ -219,14 +227,21 @@
                         <TextBlock Classes="PanelTitle" Text="Visit planning" />
                     </Border>
                     <Border Classes="SectionBody">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Classes="FieldLabel Stacked" Text="Typical minutes" />
-                                <TextBox Width="{DynamicResource CompactFieldWidth}" Text="{Binding MinutesText}" PlaceholderText="Not set"
-                                         ToolTip.Tip="How long this test usually takes on a visit; the suite total helps plan visits" />
+                        <StackPanel Classes="StackMd">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Typical minutes" />
+                                    <TextBox Width="{DynamicResource CompactFieldWidth}" Text="{Binding MinutesText}" PlaceholderText="Not set"
+                                             ToolTip.Tip="How long this test usually takes on a visit; the suite total helps plan visits" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Bottom" Text="{Binding SuiteMinutesText}" />
+                            </Grid>
+                            <!-- SUI.05: how the test is used on real visits -->
+                            <StackPanel Classes="StackXs">
+                                <TextBlock Classes="FieldLabel" Text="Use on visits" />
+                                <TextBlock x:Name="UsageText" Classes="Hint" Text="{Binding UsageText}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Bottom" Text="{Binding SuiteMinutesText}" />
-                        </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </Border>
