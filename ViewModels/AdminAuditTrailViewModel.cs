@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,12 +26,44 @@ public sealed partial class AdminAuditTrailViewModel : ObservableObject, IDispos
     public const string LastDay = "Last 24 hours", LastWeek = "Last 7 days", LastMonth = "Last 30 days", LastYear = "Last 12 months";
 
     private readonly LoadState _loading;
+    private readonly Action<string, string, bool> _notify;
     private int _generation;
 
-    public AdminAuditTrailViewModel(LoadState loading)
+    public AdminAuditTrailViewModel(LoadState loading, Action<string, string, bool>? notify = null)
     {
         _loading = loading;
+        _notify = notify ?? ((_, _, _) => { });
         Filters.Changed += OnFiltersChanged;
+    }
+
+    // ------------------------------------------------------------- ADM.01: export the filtered trail
+
+    /// <summary>"Audit trail 2026-12-11.csv".</summary>
+    internal static string ExportFileName(DateTime today) => $"Audit trail {today.ToIsoDay()}.csv";
+
+    /// <summary>The CSV of every entry the current filters keep (not only the pages read so far), read off the UI thread.</summary>
+    internal Task<string> BuildCsvAsync()
+    {
+        var query = Filters.Query;
+        var since = Since(query.ValueOf(PeriodKey), DateTime.UtcNow);
+        return Task.Run(() => CsvWriter.AuditTrail(AuditTrail.Filtered(query.ValueOf(UserKey), query.ValueOf(RecordKey), since, query.Terms)));
+    }
+
+    /// <summary>Export CSV…: saves the filtered trail (user, record, field, old and new value, time) for auditors.</summary>
+    [RelayCommand]
+    private async Task ExportCsv(Avalonia.Controls.Control? anchor)
+    {
+        try
+        {
+            var saved = await ExportService.SaveAsync(anchor, "Export the audit trail", ExportFileName(DateTime.Today), ExportService.CsvFile,
+                async () => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(await BuildCsvAsync())).ToArray());
+            if (saved is not null) _notify("Audit trail", $"Saved {saved}", true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            LogService.Error("Could not export the audit trail", e);
+            _notify("Audit trail", UserMessages.For(e, "Could not export the audit trail."), false);
+        }
     }
 
     public FilterBarState Filters { get; } = new();

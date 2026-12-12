@@ -34,6 +34,9 @@ public partial class AdminViewModel
     /// <summary>An account not signed in for this long shows "Not signed in for 90+ days".</summary>
     internal static readonly TimeSpan DormantAfter = TimeSpan.FromDays(90);
 
+    /// <summary>ADM.10: an access end date this close (or closer) shows "Access ends …" under Needs attention.</summary>
+    internal static readonly TimeSpan AccessEndingWarning = TimeSpan.FromDays(7);
+
     public BulkObservableCollection<User> Users { get; } = new();
 
     /// <summary>The accounts the filter bar keeps; the accounts grid shows these.</summary>
@@ -111,12 +114,25 @@ public partial class AdminViewModel
     internal IReadOnlyList<AccountState> StatesOf(User u, DateTime now)
     {
         var states = new List<AccountState>();
+        // ADM.03, ADM.10: an account that can't sign in says so first; one whose access ends within a week needs attention.
+        if (u.IsSuspended)
+            states.Add(new AccountState("Suspended", StatusBadgeCell.Neutral,
+                $"Suspended {u.SuspendedDate!.Value.ToLocalTime().ToString("d", System.Globalization.CultureInfo.CurrentCulture)}: this account can't sign in. Its name stays on audit entries and tests. Reactivate it from the ⋯ menu."));
+        if (u.ActiveUntil is { } until)
+        {
+            var day = until.ToString("d MMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+            if (u.AccessEnded(now))
+                states.Add(new AccountState($"Access ended {day}", StatusBadgeCell.Neutral, "The access end date has passed: this account can't sign in. Edit › Active until changes it."));
+            else if (until.Date - now.Date <= AccessEndingWarning)
+                states.Add(new AccountState($"Access ends {day}", StatusBadgeCell.Warn, "This account can't sign in after this day (Edit › Active until)."));
+        }
+
         if (u.PasswordResetRequired)
             states.Add(new AccountState("Must change password", StatusBadgeCell.Warn,
                 "This account uses a default or temporary password and must choose a new one at the next sign-in."));
         if (u.AccessLevel == AccessLevels.Client && SiteCount(u) == 0)
             states.Add(new AccountState("No sites assigned", StatusBadgeCell.Warn, "This client sees nothing until sites are assigned (Edit › Sites)."));
-        if (u.LastLogin is { } last && now - last.ToLocalTime() > DormantAfter)
+        if (u.LastLogin is { } last && now - last.ToLocalTime() > DormantAfter && u.CanSignIn(now))
             states.Add(new AccountState("Not signed in for 90+ days", StatusBadgeCell.Warn, $"Last signed in {u.LastLoginDisplay}."));
         if (u.UserId is { } id && _pinnedReleases.TryGetValue(id, out var release))
             states.Add(new AccountState($"{release} pinned", StatusBadgeCell.Info, $"Tests with the suites of release {release}, not the practice default."));
@@ -207,8 +223,20 @@ public partial class AdminViewModel
             Command = DeleteUserCommand, CommandParameter = user, IsEnabled = !IsYou(user),
             Icon = new LucideIcon { Kind = LucideIconKind.Trash }
         };
-        var more = IconButton(LucideIconKind.Ellipsis, IsYou(user) ? "More actions (you can't delete the account you're signed in with)" : "More actions", null, user);
-        more.Flyout = new MenuFlyout { Items = { delete } };
+        // ADM.03: suspend (blocks sign-in, keeps the person) or reactivate; ADM.09: this account's sign-ins on the Security tab.
+        var suspend = new MenuItem
+        {
+            Header = user.IsSuspended ? "Reactivate" : "Suspend", Command = ToggleSuspendCommand, CommandParameter = user,
+            IsEnabled = user.IsSuspended || !IsYou(user),
+            Icon = new LucideIcon { Kind = user.IsSuspended ? LucideIconKind.UserCheck : LucideIconKind.UserMinus }
+        };
+        var history = new MenuItem
+        {
+            Header = "Sign-in History", Command = ShowSignInHistoryCommand, CommandParameter = user,
+            Icon = new LucideIcon { Kind = LucideIconKind.LogIn }
+        };
+        var more = IconButton(LucideIconKind.Ellipsis, IsYou(user) ? "More actions (you can't suspend or delete the account you're signed in with)" : "More actions", null, user);
+        more.Flyout = new MenuFlyout { Items = { history, suspend, new Separator(), delete } };
         panel.Children.Add(more);
         return panel;
     }
@@ -296,6 +324,41 @@ public partial class AdminViewModel
                     }
 
                     Dialog.Close(true);
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Cancel", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+    }
+
+    /// <summary>
+    /// ADM.03: Suspend asks first (the person can't sign in until reactivated; their name stays on audit entries and tests);
+    /// Reactivate does it at once.
+    /// </summary>
+    [RelayCommand]
+    private void ToggleSuspend(User? user)
+    {
+        if ((user ?? SelectedUser) is not { UserId: { } id } target) return;
+        if (target.IsSuspended)
+        {
+            if (Try("Administration", () => UserManager.SetSuspended(id, suspended: false), $"{target.Username} can sign in again", "Could not reactivate the account."))
+                LoadAccounts();
+            return;
+        }
+
+        if (IsYou(target))
+        {
+            NotifyUser("Administration", UserManager.SuspendOwnRefusal, success: false);
+            return;
+        }
+
+        Dialog.CreateDialog($"Suspend the account \"{target.Username}\"?",
+                $"{target.DisplayName} can't sign in until you reactivate the account. Nothing is deleted: their name stays on audit entries, tests and reports.")
+            .WithPrimaryButton("Suspend", () =>
+                {
+                    Dialog.Close(true);
+                    if (Try("Administration", () => UserManager.SetSuspended(id, suspended: true), $"{target.Username} is suspended", "Could not suspend the account."))
+                        LoadAccounts();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

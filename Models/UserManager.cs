@@ -21,7 +21,7 @@ public static class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -146,6 +146,7 @@ public static class UserManager
             using var connection = Olympus_2.Data.Db.Open();
             using var transaction = Db.BeginWrite(connection);
             EnsureUniqueUsername(connection, transaction, user.Username!, user.UserId);
+            EnsureEndDateLeavesAnAdministrator(transaction, user);
             if (isNew)
             {
                 InsertUser(transaction, user, newPassword!);
@@ -186,8 +187,8 @@ public static class UserManager
         EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID)
-                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor)
+                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID, ActiveUntil)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor, $activeUntil)
                                                             """,
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
@@ -203,7 +204,7 @@ public static class UserManager
         var updated = Olympus_2.Data.Db.Execute(transaction, """
                                                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
                                                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone,
-                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor
+                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor, ActiveUntil = $activeUntil
                                                              WHERE ID = $id
                                                              """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
@@ -221,6 +222,7 @@ public static class UserManager
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
                     ("CanEnterDailyQc", YesNo(before.IsDailyQcTechnologist), YesNo(user.IsDailyQcTechnologist)),
                     ("SupervisorID", SupervisorText(before), SupervisorText(user)),
+                    ("ActiveUntil", DayText(before.ActiveUntil), DayText(user.ActiveUntil)),
                 });
         return updated;
     }
@@ -299,6 +301,53 @@ public static class UserManager
         WriteNewPassword(userId, newPassword, requireChange: false, ownChange: true);
     }
 
+    public const string SuspendOwnRefusal = "You can't suspend the account you're signed in with.";
+    public const string EndOwnRefusal = "You can't set an access end date on the account you're signed in with.";
+    public const string LastActiveAdministratorRefusal =
+        "This is the only administrator account that can still sign in. Make another account an administrator first.";
+
+    /// <summary>
+    /// ADM.03: suspends the account (it can't sign in; its name stays on audit entries and tests) or makes it active again.
+    /// Administrators only; never your own account, nor the last administrator that can still sign in. Audited (field
+    /// <c>Suspended</c>). Doing it twice changes nothing.
+    /// </summary>
+    public static void SetSuspended(int userId, bool suspended)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can suspend accounts.");
+        if (suspended && userId == GlobalConfig.currentUser?.UserId) throw new InvalidOperationException(SuspendOwnRefusal);
+        using var connection = Olympus_2.Data.Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var before = Olympus_2.Data.Db.Query(transaction, $"SELECT {Columns} FROM Users WHERE ID = $id", Read, ("$id", userId))
+            .FirstOrDefault() ?? throw new InvalidOperationException("The account no longer exists.");
+        if (before.IsSuspended == suspended) return;
+        if (suspended && before.IsAdministrator && !HasOtherActiveAdministrator(transaction, userId))
+            throw new InvalidOperationException(LastActiveAdministratorRefusal);
+        Olympus_2.Data.Db.Execute(transaction, "UPDATE Users SET SuspendedDate = $at WHERE ID = $id",
+            ("$at", suspended ? DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture) : null), ("$id", userId));
+        Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.ToString(CultureInfo.InvariantCulture),
+            Olympus_2.Models.Audit.AuditTrail.Changed, "Suspended", YesNo(!suspended), YesNo(suspended));
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// ADM.10: an access end date never locks out the account saving it, nor the last administrator that can still sign in.
+    /// Read in the save's transaction.
+    /// </summary>
+    private static void EnsureEndDateLeavesAnAdministrator(SqliteTransaction transaction, User user)
+    {
+        if (user.ActiveUntil is null) return;
+        if (user.UserId is { } id && id == GlobalConfig.currentUser?.UserId) throw new InvalidOperationException(EndOwnRefusal);
+        if (user.IsAdministrator && !HasOtherActiveAdministrator(transaction, user.UserId))
+            throw new InvalidOperationException(LastActiveAdministratorRefusal);
+    }
+
+    /// <summary>Another administrator account that is not suspended and whose access has not ended.</summary>
+    private static bool HasOtherActiveAdministrator(SqliteTransaction transaction, int? userId) =>
+        Olympus_2.Data.Db.Query(transaction, $"SELECT {Columns} FROM Users WHERE AccessLevel = $admin AND ($id IS NULL OR ID <> $id)", Read,
+            ("$admin", AccessLevels.Administrator), ("$id", userId)).Any(u => u.CanSignIn(DateTime.Today));
+
+    private static string? DayText(DateTime? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
     /// <summary>Deletes an account. The last administrator and the signed-in account cannot be deleted.</summary>
     public static void DeleteUser(int? userId, int? signedInUserId)
     {
@@ -365,6 +414,8 @@ public static class UserManager
             throw new UnauthorizedAccessException("Only an administrator can change whether an account can enter Daily QC.");
         if (stored is not null && SupervisorText(stored) != SupervisorText(user))
             throw new UnauthorizedAccessException("Only an administrator can change a trainee's supervisor.");
+        if (stored is not null && DayText(stored.ActiveUntil) != DayText(user.ActiveUntil))
+            throw new UnauthorizedAccessException("Only an administrator can change an account's access end date.");
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
@@ -450,7 +501,8 @@ public static class UserManager
         ("$first", user.FirstName.NullIfBlank()), ("$last", user.LastName.NullIfBlank()), ("$title", user.Title.NullIfBlank()), ("$role", user.Role.NullIfBlank()),
         ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank()),
         ("$qc", user.IsDailyQcTechnologist ? 1 : 0),   // only a client account is ever a site technologist (D305)
-        ("$supervisor", user.IsTrainee ? user.SupervisorId : null)   // only a trainee has a supervisor (D306)
+        ("$supervisor", user.IsTrainee ? user.SupervisorId : null),   // only a trainee has a supervisor (D306)
+        ("$activeUntil", DayText(user.ActiveUntil))   // ADM.10: the last day it may sign in
     ];
 
     private static string? SupervisorText(User user) =>
@@ -490,7 +542,9 @@ public static class UserManager
         PhoneNumber = r.Str(16),
         LastLogin = r.Date(17),
         CanEnterDailyQc = r.FieldCount > 18 && r.Bool(18) == true,
-        SupervisorId = r.FieldCount > 19 ? r.Int(19) : null
+        SupervisorId = r.FieldCount > 19 ? r.Int(19) : null,
+        SuspendedDate = r.FieldCount > 20 ? r.Date(20) : null,
+        ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null
     };
 
 }

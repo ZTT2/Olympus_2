@@ -3,6 +3,8 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
              x:DataType="vm:AdminViewModel"
              x:Class="Olympus_2.Views.AdminMaintenanceTab">
@@ -10,6 +12,42 @@
          data (Add here, Remove in the danger zone, ADM-10). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <!-- ADM.13: the health check, one line per check with its pill and fix -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Health Check" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding HealthCheckedText}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding CheckHealthNowCommand}"
+                                    ToolTip.Tip="Run the database integrity check again and read every line">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Activity" />
+                                    <TextBlock Text="Check Now" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <ItemsControl Grid.Row="1" Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding HealthLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:HealthLine">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}"
+                                      ToolTip.Tip="{Binding Tip}">
+                                    <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
+                                    <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding Tone}" Text="{Binding Value}" />
+                                    <Button Grid.Column="2" Classes="Link" VerticalAlignment="Center" IsVisible="{Binding HasFix}"
+                                            Content="{Binding FixText}"
+                                            Command="{Binding $parent[UserControl].((vm:AdminViewModel)DataContext).FixHealthCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+
             <Border Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
@@ -64,6 +102,42 @@
                             </StackPanel>
                         </Button>
                     </WrapPanel>
+                </Grid>
+            </Border>
+
+            <!-- ADM.14: the last errors from the log, with Copy for Support (Open Log Folder stays above) -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Recent Errors" />
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding CopyErrorsCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Copy the selected error (or every listed one) with its details, to send to support">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ClipboardCopy" />
+                                    <TextBlock Text="Copy for Support" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1" Margin="{DynamicResource PanelPadding}">
+                        <ListBox ItemsSource="{Binding RecentErrors}" SelectedItem="{Binding SelectedError}" MaxHeight="{DynamicResource ListHeightMd}"
+                                 IsVisible="{Binding !HasNoRecentErrors}" AutomationProperties.Name="Recent errors">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="services:LogError">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}" ToolTip.Tip="{Binding Details}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Classes="Caption" Text="{Binding AtDisplay}" />
+                                            <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Message}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding FirstDetail}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <controls:EmptyState IsVisible="{Binding HasNoRecentErrors}" Icon="CircleCheck" Title="No errors in the last 7 days"
+                                             Hint="Errors written to the log show here, with Copy for Support." />
+                    </Grid>
                 </Grid>
             </Border>
 

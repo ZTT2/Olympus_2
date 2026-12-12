@@ -404,9 +404,13 @@ public partial class MainViewModel : PageViewModel
 
         if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
             result = SignInResult.Unavailable;
+        SignInHistory.TryRecord(username, result, DateTime.UtcNow);   // ADM.09: this computer's sign-in history
 
         switch (result)
         {
+            case SignInResult.Disabled:
+                LoginFailed(AccountDisabledMessage, 4);
+                break;
             case SignInResult.Succeeded:
                 Services.LastSignIn.Save(username);   // filled in at the next sign-in here (SHL-07)
                 CurrentUser = GlobalConfig.currentUser;
@@ -425,6 +429,9 @@ public partial class MainViewModel : PageViewModel
                 break;
         }
     }
+
+    /// <summary>ADM.03, ADM.10: shown when the password was right but the account is suspended or its access has ended.</summary>
+    public const string AccountDisabledMessage = "This account can't sign in: it is suspended or its access has ended. Ask an administrator.";
 
     /// <summary>Shown when the credentials could not be checked or the sign-in not recorded (a busy or locked database): nothing is wrong with the password.</summary>
     public const string SignInUnavailableMessage = "Could not sign in right now. Wait a moment and try again.";

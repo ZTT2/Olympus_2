@@ -28,6 +28,14 @@ public sealed record SupervisorChoice(int? UserId, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>A choice of the account editor's "Same sites as" picker (ADM.02): another client account and the sites it may view.</summary>
+public sealed record SiteSourceChoice(int UserId, string Name, IReadOnlySet<int> SiteIds)
+{
+    public string Label => $"{Name} ({SiteIds.Count.Plural("site")})";
+
+    public override string ToString() => Label;
+}
+
 /// <summary>Create or edit a user account.</summary>
 public partial class UserEditorViewModel : ViewModelBase
 {
@@ -48,6 +56,7 @@ public partial class UserEditorViewModel : ViewModelBase
         _office = existing?.OfficeNumber;
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
         _canEnterDailyQc = existing?.IsDailyQcTechnologist == true;
+        _activeUntil = existing?.ActiveUntil;
         LoadSiteChoices(existing?.UserId);
         LoadSupervisorChoices(existing);
         LoadReleasePin(existing?.UserId);
@@ -68,7 +77,7 @@ public partial class UserEditorViewModel : ViewModelBase
     {
         nameof(Username), nameof(FirstName), nameof(LastName), nameof(UserTitle), nameof(Role), nameof(Email), nameof(Phone),
         nameof(Office), nameof(AccessLevelName), nameof(Password), nameof(ConfirmPassword), nameof(RequirePasswordChange),
-        nameof(CanEnterDailyQc), nameof(SelectedSupervisor), nameof(ReleasePinName)
+        nameof(CanEnterDailyQc), nameof(SelectedSupervisor), nameof(ReleasePinName), nameof(ActiveUntil)
     };
 
     // Loads set these fields too (the supervisor, the pin, the sites): only the user's own changes after the loads count.
@@ -167,10 +176,40 @@ public partial class UserEditorViewModel : ViewModelBase
     // False until the site choices have loaded: saving a client account before then would write an empty site list.
     private bool _siteChoicesLoaded;
 
+    // ------------------------------------------------------------- ADM.02: same sites as another client
+
+    /// <summary>The other client accounts with sites, by name: picking one ticks the same sites here.</summary>
+    public BulkObservableCollection<SiteSourceChoice> SiteSourceChoices { get; } = new();
+
+    public bool HasSiteSourceChoices => SiteSourceChoices.Count > 0;
+
+    /// <summary>The client whose sites were copied last (reset to none after the copy, so the same one can be picked again).</summary>
+    [ObservableProperty] private SiteSourceChoice? _selectedSiteSource;
+
+    partial void OnSelectedSiteSourceChanged(SiteSourceChoice? value)
+    {
+        if (value is null) return;
+        CopySitesFrom(value);
+        SelectedSiteSource = null;
+    }
+
+    /// <summary>Ticks exactly the sites <paramref name="source"/> may view (the others are cleared).</summary>
+    internal void CopySitesFrom(SiteSourceChoice source)
+    {
+        foreach (var choice in SiteChoices) choice.IsSelected = source.SiteIds.Contains(choice.SiteId);
+    }
+
     private void LoadSiteChoices(int? userId)
     {
-        _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetSites()), data =>
+        _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetSites(),
+            Sources: UserManager.GetUsers()
+                .Where(u => u.AccessLevel == AccessLevels.Client && u.UserId is { } id && id != userId)
+                .Select(u => new SiteSourceChoice(u.UserId!.Value, u.DisplayName, ClientAccess.GetSiteIds(u.UserId).ToHashSet()))
+                .Where(s => s.SiteIds.Count > 0)
+                .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()), data =>
         {
+            SiteSourceChoices.ReplaceAll(data.Sources);
+            OnPropertyChanged(nameof(HasSiteSourceChoices));
             SiteChoices.ReplaceAll(data.Sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Where(s => s.SiteID is not null)
                 .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value))));
@@ -272,6 +311,12 @@ public partial class UserEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _confirmPassword;
     [ObservableProperty] private bool _requirePasswordChange = true;
 
+    /// <summary>
+    /// ADM.10: the last day the account may sign in (a trainee, locum or contractor), or none. The Needs attention chip warns a
+    /// week before.
+    /// </summary>
+    [ObservableProperty] private DateTime? _activeUntil;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
@@ -330,6 +375,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
         user.CanEnterDailyQc = IsClient && CanEnterDailyQc;
         user.SupervisorId = IsTrainee ? SelectedSupervisor?.UserId : null;
+        user.ActiveUntil = ActiveUntil?.Date;
 
         if (IsNew) user.PasswordResetRequired = RequirePasswordChange;
         // Only client accounts are limited to sites; other accounts see everything, so clear any old list.

@@ -5,13 +5,14 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:audit="clr-namespace:Olympus_2.Models.Audit"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
              x:DataType="vm:AdminViewModel"
              x:Class="Olympus_2.Views.AdminSecurityTab">
     <!-- Administration › Security (ADM-01, ADM-05): the idle lock and the recovery key, then the audit trail as a table read in
-         pages, filtered with the standard filter bar. -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
-        <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+         pages, filtered with the standard filter bar, beside this computer's sign-in history (ADM.09). -->
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="2*,*" RowSpacing="{DynamicResource SpaceLg}" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
             <!-- Idle lock (D227): this computer's setting, not synced -->
             <Border Grid.Column="0" Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">
@@ -81,7 +82,7 @@
         </Grid>
 
         <!-- Audit trail: every recorded change, newest first, 200 at a time -->
-        <Border Grid.Row="1" Classes="Panel" DataContext="{Binding AuditTrail}" x:DataType="vm:AdminAuditTrailViewModel"
+        <Border Grid.Row="1" Grid.Column="0" Classes="Panel" DataContext="{Binding AuditTrail}" x:DataType="vm:AdminAuditTrailViewModel"
                 controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
                 controls:ListShortcuts.FilterBox="{Binding #AuditFilters}">
             <Grid RowDefinitions="Auto,Auto,*,Auto">
@@ -91,13 +92,23 @@
                             <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Audit Trail" />
                             <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding OpenCommand}"
-                                ToolTip.Tip="Open the selected site or unit in the Site Workspace (Enter)">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Hospital" />
-                                <TextBlock Text="Open in Site Workspace" />
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Secondary" Command="{Binding OpenCommand}"
+                                    ToolTip.Tip="Open the selected site or unit in the Site Workspace (Enter)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Hospital" />
+                                    <TextBlock Text="Open in Site Workspace" />
+                                </StackPanel>
+                            </Button>
+                            <!-- ADM.01: every change the filters keep, not only the pages read, for auditors -->
+                            <Button Classes="Secondary" Command="{Binding ExportCsvCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Save every change the filters keep (user, record, field, old and new value, time) as a CSV spreadsheet">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileSpreadsheet" />
+                                    <TextBlock Text="Export CSV…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Border>
                 <controls:FilterBar x:Name="AuditFilters" Grid.Row="1" State="{Binding Filters}" Margin="{DynamicResource PanelPadding}"
@@ -131,6 +142,45 @@
                         </StackPanel>
                     </Button>
                 </Border>
+            </Grid>
+        </Border>
+
+        <!-- ADM.09: this computer's sign-ins and failed attempts, for one account or all -->
+        <Border Grid.Row="1" Grid.Column="1" Classes="Panel" DataContext="{Binding SignInHistory}" x:DataType="vm:AdminSignInHistoryViewModel">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <Border Grid.Row="0" Classes="PanelBar">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Sign-in History" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Summary}" />
+                    </StackPanel>
+                </Border>
+                <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Sign-in history account"
+                              ItemsSource="{Binding AccountChoices}" SelectedItem="{Binding SelectedAccount}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Sign-in history period"
+                              ItemsSource="{Binding PeriodChoices}" SelectedItem="{Binding SelectedPeriod}" />
+                </Grid>
+                <Grid Grid.Row="2" Margin="{DynamicResource PanelPadding}">
+                    <ListBox ItemsSource="{Binding Attempts}" AutomationProperties.Name="Sign-in history">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:SignInAttempt">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="{Binding AtDisplay}" />
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Username}" />
+                                        <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Computer}" />
+                                    </StackPanel>
+                                    <Panel Grid.Column="2" VerticalAlignment="Center">
+                                        <controls:StatusPill Tone="Ok" Text="{Binding Result}" IsVisible="{Binding Succeeded}" />
+                                        <controls:StatusPill Tone="Bad" Text="{Binding Result}" IsVisible="{Binding Failed}" />
+                                    </Panel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <controls:EmptyState IsVisible="{Binding HasNoAttempts}" Icon="LogIn" Title="No sign-ins in this period"
+                                         Hint="Sign-ins on this computer are listed here, with failed attempts." />
+                </Grid>
             </Grid>
         </Border>
     </Grid>

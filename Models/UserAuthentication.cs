@@ -21,7 +21,13 @@ public enum SignInResult
     PasswordChangeRequired,
 
     /// <summary>The credentials may be right, but the database is busy or locked: try again.</summary>
-    Unavailable
+    Unavailable,
+
+    /// <summary>
+    /// ADM.03, ADM.10: the password was right, but the account is suspended or its access end date has passed: nobody is
+    /// signed in.
+    /// </summary>
+    Disabled
 }
 
 public static class UserAuthentication
@@ -64,6 +70,7 @@ public static class UserAuthentication
         }
 
         if (account is null) return SignInResult.Failed;
+        if (!account.CanSignIn(DateTime.Today)) return SignInResult.Disabled;
         if (account.PasswordResetRequired) return SignInResult.PasswordChangeRequired;
         return SignInResult.Succeeded;
     }

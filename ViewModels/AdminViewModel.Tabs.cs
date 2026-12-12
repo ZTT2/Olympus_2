@@ -29,7 +29,14 @@ public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictio
 }
 
 /// <summary>What Administration › Maintenance reads when it opens (ADM-09).</summary>
-public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount> Counts);
+public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount> Counts)
+{
+    /// <summary>The health check's facts (ADM.13); null when they were not read.</summary>
+    public HealthFacts? Health { get; init; }
+
+    /// <summary>The recent errors from the log (ADM.14).</summary>
+    public List<LogError> Errors { get; init; } = new();
+}
 
 /// <summary>
 /// Administration's tabs grouped by job (ADM-01): Accounts, Practice, Backups and recovery, Security, Multi-user Sync and
@@ -55,6 +62,18 @@ public partial class AdminViewModel
     /// <summary>Administration › Security › Audit trail (ADM-05).</summary>
     public AdminAuditTrailViewModel AuditTrail { get; private set; } = null!;
 
+    /// <summary>Administration › Security › Sign-in History (ADM.09).</summary>
+    public AdminSignInHistoryViewModel SignInHistory { get; private set; } = null!;
+
+    /// <summary>ADM.09: an account's ⋯ › Sign-in History opens the Security tab with that account's attempts.</summary>
+    [RelayCommand]
+    private async Task ShowSignInHistory(User? user)
+    {
+        if ((user ?? SelectedUser)?.Username is not { } username) return;
+        await OpenTabAsync(SecurityTab);
+        await SignInHistory.ShowAccountAsync(username);
+    }
+
     private void CreateTabs()
     {
         PracticeContent = new LazyTab<AdminPracticeData>(Loading, "the practice settings", ReadPractice, ApplyPractice);
@@ -63,6 +82,8 @@ public partial class AdminViewModel
         {
             ApplyIdleLock(minutes);
             _ = AuditTrail.LoadAsync();
+            SignInHistory.SetAccounts(Users.Select(u => u.Username));
+            _ = SignInHistory.LoadAsync();
         });
         SyncContent = new LazyTab<bool>(Loading, "the sync settings", () => true, _ =>
         {
@@ -73,9 +94,11 @@ public partial class AdminViewModel
         {
             DatabaseSize = data.Size;
             Counts = data.Counts;
+            if (data.Health is { } health) ApplyHealth(health, data.Errors);
         });
         Tabs = new LazyTabs(null, PracticeContent, BackupsContent, SecurityContent, SyncContent, MaintenanceContent);
-        AuditTrail = new AdminAuditTrailViewModel(Loading);
+        AuditTrail = new AdminAuditTrailViewModel(Loading, (title, message, success) => NotifyUser(title, message, success));
+        SignInHistory = new AdminSignInHistoryViewModel(Loading);
     }
 
     /// <summary>The open tab (bound to the tab control): opening a tab reads it if it is due.</summary>
@@ -144,7 +167,8 @@ public partial class AdminViewModel
                      ("User accounts", "Users")
                  })
             counts.Add(new SystemCount(label, CountRows(table)));
-        return new AdminMaintenanceData(size, counts);
+        var (facts, errors) = ReadHealth(checkIntegrityNow: false, _checkedThisVisit, _checkedIntegrity);
+        return new AdminMaintenanceData(size, counts) { Health = facts, Errors = errors };
     }
 
     // "—" when the table isn't there yet or can't be counted right now (busy or damaged), so one table never hides the rest.

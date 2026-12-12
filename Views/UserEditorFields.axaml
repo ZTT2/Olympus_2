@@ -38,6 +38,14 @@
             </Grid>
             <CheckBox IsVisible="{Binding IsNew}" IsChecked="{Binding RequirePasswordChange}"
                       Content="Make them choose a new password when they next sign in" />
+            <!-- ADM.10: trainees, locums and contractors lose access on their own -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <controls:DateField Grid.Column="0" Label="Active until" SelectedDate="{Binding ActiveUntil}"
+                                    PlaceholderText="No end date"
+                                    ToolTip.Tip="The last day this account may sign in. Leave empty for no end date." />
+                <TextBlock Grid.Column="1" Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Bottom"
+                           Text="After this day the account can't sign in. Needs attention warns a week before." />
+            </Grid>
         </StackPanel>
 
         <!-- Trainee accounts: the supervisor who reviews and signs their tests (D306) -->
@@ -61,6 +69,12 @@
                 <Button Grid.Column="3" Classes="Link" IsVisible="{Binding HasSiteChoices}"
                         Command="{Binding SelectNoSitesCommand}" Content="Clear" />
             </Grid>
+            <!-- ADM.02: staff at one hospital group usually see the same sites -->
+            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Same sites as another client…"
+                      AutomationProperties.Name="Same sites as another client"
+                      ToolTip.Tip="Tick exactly the sites another client account can view"
+                      IsVisible="{Binding HasSiteSourceChoices}"
+                      ItemsSource="{Binding SiteSourceChoices}" SelectedItem="{Binding SelectedSiteSource}" />
             <TextBox PlaceholderText="Search sites" Text="{Binding SiteSearch}" IsVisible="{Binding HasSiteChoices}"
                      AutomationProperties.Name="Search sites" />
             <ItemsControl ItemsSource="{Binding VisibleSiteChoices}" IsVisible="{Binding HasSiteChoices}">
