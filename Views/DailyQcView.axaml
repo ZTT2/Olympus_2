@@ -36,6 +36,18 @@
                 </Panel>
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <!-- QC.18: a USB scanner types the unit's QR label and Enter here; only that unit's checks then show -->
+                <TextBox x:Name="ScanBox" MinWidth="{DynamicResource FilterBoxMinWidth}" Text="{Binding ScanText}"
+                         PlaceholderText="Scan a unit label" AutomationProperties.Name="Scan a unit label" KeyDown="OnScanKeyDown"
+                         ToolTip.Tip="Scan the QR label on the unit (or paste its link) and press Enter: only that unit's checks show" />
+                <ToggleButton x:Name="KeypadToggle" Classes="Secondary" IsChecked="{Binding LargeKeypad}"
+                              ToolTip.Tip="Show a large keypad beside the list, for a touch screen">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Grid3x3" />
+                        <TextBlock Text="Large keypad" />
+                    </StackPanel>
+                </ToggleButton>
                 <Button x:Name="LastWeeksButton" Classes="Secondary" Command="{Binding ViewLastWeeksCommand}"
                         ToolTip.Tip="Open the QC page: every check's day grid, the rooms and each check's history">
                     <StackPanel Classes="ButtonContent">
@@ -43,11 +55,19 @@
                         <TextBlock Text="View last 4 weeks" />
                     </StackPanel>
                 </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
         </controls:PageHeader>
 
         <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
             <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+            <controls:Banner x:Name="ScanBanner" Tone="Warn" Text="{Binding ScanProblem}" />
+            <!-- QC.18: a scanned unit's checks alone, until Show all units -->
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsUnitFocused}">
+                <controls:StatusPill Tone="Info" Text="{Binding FocusedUnitText}" />
+                <Button x:Name="ShowAllUnitsButton" Classes="Link" Content="Show all units" Command="{Binding ShowAllUnitsCommand}"
+                        ToolTip.Tip="Show the checks of every unit of the site again" />
+            </StackPanel>
             <controls:Banner x:Name="RejectedBanner" Tone="Bad" Text="{Binding RejectedNotice}"
                              ActionText="Record it again" ActionCommand="{Binding RecordAgainCommand}" />
             <!-- One colour per meaning (DQC-08): Due = info, Missed = warn, Outside range = bad, Done = ok -->
@@ -81,6 +101,44 @@
                         </Border>
                     </StackPanel>
                 </TabItem.Header>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <!-- QC.18: the large keypad (an option) types into the value box in use -->
+                <Border Grid.Column="1" x:Name="KeypadPanel" Classes="Panel" IsVisible="{Binding LargeKeypad}" Width="{DynamicResource InspectorWidth}" VerticalAlignment="Top">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding KeypadTitle}" />
+                        <TextBlock FontSize="{DynamicResource FontSizeHeadline}" FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding KeypadValue}" />
+                        <UniformGrid x:Name="Keypad" Columns="3" IsEnabled="{Binding HasActiveRow}">
+                            <UniformGrid.Styles>
+                                <Style Selector="Button">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="MinHeight" Value="{DynamicResource RowHeightTall}" />
+                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+                                </Style>
+                            </UniformGrid.Styles>
+                            <Button Classes="Secondary" Content="7" Command="{Binding PressKeyCommand}" CommandParameter="7" />
+                            <Button Classes="Secondary" Content="8" Command="{Binding PressKeyCommand}" CommandParameter="8" />
+                            <Button Classes="Secondary" Content="9" Command="{Binding PressKeyCommand}" CommandParameter="9" />
+                            <Button Classes="Secondary" Content="4" Command="{Binding PressKeyCommand}" CommandParameter="4" />
+                            <Button Classes="Secondary" Content="5" Command="{Binding PressKeyCommand}" CommandParameter="5" />
+                            <Button Classes="Secondary" Content="6" Command="{Binding PressKeyCommand}" CommandParameter="6" />
+                            <Button Classes="Secondary" Content="1" Command="{Binding PressKeyCommand}" CommandParameter="1" />
+                            <Button Classes="Secondary" Content="2" Command="{Binding PressKeyCommand}" CommandParameter="2" />
+                            <Button Classes="Secondary" Content="3" Command="{Binding PressKeyCommand}" CommandParameter="3" />
+                            <Button Classes="Secondary" Content="±" Command="{Binding PressKeyCommand}" CommandParameter="-" ToolTip.Tip="Change the sign" />
+                            <Button Classes="Secondary" Content="0" Command="{Binding PressKeyCommand}" CommandParameter="0" />
+                            <Button Classes="Secondary" Content="{x:Static vm:DailyQcViewModel.DecimalKey}" Command="{Binding PressKeyCommand}" CommandParameter="{x:Static vm:DailyQcViewModel.DecimalKey}" />
+                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="clear" ToolTip.Tip="Clear the value">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="back" ToolTip.Tip="Delete the last character">
+                                <LucideIcon Kind="Delete" />
+                            </Button>
+                            <Button Classes="Primary" Content="Record" Command="{Binding PressKeyCommand}" CommandParameter="enter" ToolTip.Tip="Record the value and go to the next check" />
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
                 <Border Classes="Panel">
                     <controls:Skeleton IsActive="{Binding Loading.ShowsSkeleton}" Rows="8">
                         <Panel>
@@ -131,7 +189,7 @@
                                                                     <Panel Grid.Column="2" VerticalAlignment="Center">
                                                                         <StackPanel IsVisible="{Binding NeedsValue}">
                                                                             <TextBox Classes="QcValue" Text="{Binding Input}" PlaceholderText="{Binding Placeholder}"
-                                                                                     KeyDown="OnValueKeyDown"
+                                                                                     KeyDown="OnValueKeyDown" GotFocus="OnValueGotFocus"
                                                                                      ToolTip.Tip="Type the value and press Enter to record it. Ctrl+D copies the last value." />
                                                                             <!-- QC.16: quick fill from the last value -->
                                                                             <Button Classes="Link" HorizontalAlignment="Left" IsVisible="{Binding CanQuickFill}"
@@ -163,6 +221,7 @@
                         </Panel>
                     </controls:Skeleton>
                 </Border>
+                </Grid>
             </TabItem>
             <TabItem x:Name="RecordsTab">
                 <TabItem.Header>

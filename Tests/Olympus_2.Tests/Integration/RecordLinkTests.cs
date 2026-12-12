@@ -109,9 +109,12 @@ public class RecordLinkTests
         {
             var home = new HomeViewModel(new PageFactory(name => new PageViewModel { PageName = name }));
             home.SearchText = RecordLinks.Format(RecordLinkKind.Unit, UidOf("Units", unit.id!.Value));
-            var hit = Assert.Single(home.SearchResults);
-            Assert.Equal(unit.id, hit.UnitId);
-            Assert.Same(hit, home.SelectedHit);   // Enter (the scanner's last key) opens it
+            // The unit first (Enter, the scanner's last key, opens it), then Record today's QC for it (QC.18).
+            Assert.Equal(2, home.SearchResults.Count);
+            var hit = home.SearchResults[0];
+            Assert.Equal((SearchHit.Unit, unit.id), (hit.Kind, hit.UnitId));
+            Assert.Same(hit, home.SelectedHit);
+            Assert.Equal(SearchActionKind.RecordQc, home.SearchResults[1].Action?.Kind);
 
             home.SearchText = "olympus://unit/0000";
             Assert.Empty(home.SearchResults);

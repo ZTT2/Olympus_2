@@ -49,6 +49,9 @@
                                Text="SIM PATIENT · Adult" />
                     <!-- SMD.01: the alarm going off, red for a crisis and amber for a warning; SMD.14: the time out -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <!-- SMD.17: the room sees that the session is being recorded -->
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorArtColor}" Text="● REC" IsVisible="{Binding IsRecording}"
+                                   ToolTip.Tip="This session is being recorded on the instructor's computer" />
                         <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTempColor}" Text="TIME OUT" IsVisible="{Binding Monitor.IsFrozen}" />
                         <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorArtColor}" Text="{Binding Monitor.AlarmText}"
                                    IsVisible="{Binding Monitor.IsCrisisAlarm}" />

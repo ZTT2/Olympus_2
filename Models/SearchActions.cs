@@ -20,7 +20,10 @@ public enum SearchActionKind
     SignOut,
 
     /// <summary>A scanned instrument label (<see cref="RecordLinks"/>): the instrument on the Test Equipment page.</summary>
-    OpenInstrument
+    OpenInstrument,
+
+    /// <summary>A scanned unit label (QC.18, <see cref="Qc.QcLabelScan"/>): the unit's QC, Daily QC for a technologist.</summary>
+    RecordQc
 }
 
 /// <summary>One search action: what to do, and the page, site, unit or test instrument it is for.</summary>

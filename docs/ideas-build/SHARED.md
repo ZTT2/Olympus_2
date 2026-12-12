@@ -49,6 +49,7 @@ Rules for every worker:
 | 32 | PDF output (packs, sheets, books) | FUP.09, SWS.01, SWS.18, RES.16, SUI.17, CBT.17, SMD.19, DCM.18, SHD.14, SHD.15 | existing | QuestPDF services, `AnnualSiteSummaryService`, `RegulatoryPack` | |
 | 33 | Client-visible items and client writes (D305 allow-list; Zack approved) | QC.14, BRD.17, MSG.04, RES.14 | per area | `ClientAccess`, `SyncSchema` client filters | |
 | 34 | Claude assistant (Claude API client, key per computer, privacy scrub, rule fallback) | RES.06, SHL.20 (any later AI idea) | W6 AI (6) | `ClaudeSpecReader` (RES.06 first release), `IDeviceSecrets` | Services/Assistant/ClaudeClient.cs (ClaudeClient.AskAsync/Save/HasKey, ClaudeApiException; Store and Handler for tests), Services/Assistant/AssistantPrivacy.cs (Scrub), Services/Assistant/AskOlympusReader.cs (W6 AI) |
+| 35 | Screen recording to a local video (LibVLC) | SMD.17 | W6 devices | `VideoEngine` | Services/Recording/ScreenRecording.cs (IScreenRecorder, ScreenRecordingPlan, ScreenRegion), LibVlcScreenRecorder.cs |
 
 ## Order changes made for reuse
 

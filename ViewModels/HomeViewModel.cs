@@ -575,7 +575,7 @@ public partial class HomeViewModel : PageViewModel
             // A scanned QR label (a barcode scanner types the record link and Enter): only the record it names.
             SearchHit? scanned = null;
             if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
-                SearchResults.Add(scanned);
+                foreach (var hit in Models.Qc.QcLabelScan.Results(scanned, GlobalConfig.currentUser)) SearchResults.Add(hit);   // QC.18: and Record today's QC
         }
         else if (!string.IsNullOrWhiteSpace(value))
         {
@@ -708,6 +708,7 @@ public partial class HomeViewModel : PageViewModel
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
                 break;
+            case SearchActionKind.RecordQc when action is { SiteId: { } qcSite, UnitId: { } qcUnit }: OpenUnitQc(qcSite, qcUnit); break;   // QC.18
             case SearchActionKind.OpenInstrument when action.InstrumentId is { } instrumentId:
                 if (!CanOpenPhysicistApplications) return;
                 Open<TestEquipmentViewModel>(ApplicationPageNames.TestEquipment, "Test Equipment", page => page.Reveal(instrumentId));

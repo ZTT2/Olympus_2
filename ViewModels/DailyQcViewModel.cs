@@ -29,6 +29,7 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
 
     public DailyQcViewModel()
     {
+        ReadPreference();
         Reload();
     }
 
@@ -113,11 +114,11 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
 
     /// <summary>Reload (F5): reads the sites, today's checks and the recent records again, keeping the site.</summary>
     [RelayCommand]
-    private void Reload()
-    {
-        var siteId = SelectedSite?.SiteID;
+    private void Reload() => LoadSite(SelectedSite?.SiteID);
+
+    /// <summary>Reads the site's checks (null: the first site), keeping a scanned unit's focus (QC.18).</summary>
+    private void LoadSite(int? siteId) =>
         _ = Loading.Run("today's QC checks", () => QcToday.Load(ClientAccess.VisibleSiteIds(GlobalConfig.currentUser), siteId, DateTime.Today), Show);
-    }
 
     public void RefreshOnReturn() => Reload();
 
@@ -130,6 +131,13 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
     {
         if (row is null) return;
         var text = row.Input?.Trim();
+        if (RecordLinks.Parse(text) is not null)
+        {
+            // QC.18: a label scanned while the cursor was in a value box is a scan, not a value.
+            row.Input = string.Empty;
+            ReadScan(text);
+            return;
+        }
         double? value = null;
         string? note = null;
         if (!string.IsNullOrEmpty(text))
@@ -229,15 +237,16 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
             _showing = false;
         }
 
-        Groups = data.Units.Select(u => new DailyQcUnitGroup(u, u.Checks.Select(c => new DailyQcRow(c, u.Label)).ToList())).ToList();
+        _allGroups = data.Units.Select(u => new DailyQcUnitGroup(u, u.Checks.Select(c => new DailyQcRow(c, u.Label)).ToList())).ToList();
+        ActiveRow = null;
         Records = data.Recent.Select(r => new DailyQcRecordRow(r)).ToList();
         foreach (var name in new[]
                  {
-                     nameof(Groups), nameof(HasUnits), nameof(ShowsNoUnits), nameof(NoUnitsTitle), nameof(NoUnitsHint), nameof(Records),
+                     nameof(NoUnitsTitle), nameof(NoUnitsHint), nameof(Records),
                      nameof(HasRecords), nameof(WaitingCount), nameof(HasWaiting), nameof(SiteName), nameof(Lead)
                  })
             OnPropertyChanged(name);
-        ShowTotals();
+        ApplyFocus();   // QC.18: a scanned unit's checks alone; else every unit (the totals follow what is shown)
         ShowRejected();
     }
 

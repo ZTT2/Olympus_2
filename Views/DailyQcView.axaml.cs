@@ -47,6 +47,20 @@ public partial class DailyQcView : UserControl
         if (_page is not null) _page.FocusRequested += OnFocusRequested;
     }
 
+    /// <summary>QC.18: Enter in the scan box reads the scanned label.</summary>
+    private void OnScanKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || _page is null) return;
+        e.Handled = true;
+        _page.ScanCommand.Execute(null);
+    }
+
+    /// <summary>QC.18: the large keypad types into the value box that has the cursor.</summary>
+    private void OnValueGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (sender is TextBox { DataContext: DailyQcRow row }) _page?.UseRow(row);
+    }
+
     private void OnValueKeyDown(object? sender, KeyEventArgs e)
     {
         // QC.16: Ctrl+D copies the last value into the box ("same as last time"); Enter then records it.
