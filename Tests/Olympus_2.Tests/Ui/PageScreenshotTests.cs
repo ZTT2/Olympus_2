@@ -24,7 +24,7 @@ public sealed class PageScreenshotTests
 {
     private static readonly (string Name, double Width, double Height)[] Sizes = [("narrow", 1700, 1060), ("laptop", 2133, 1200), ("wide", 3440, 1440)];
 
-    private static readonly (ApplicationPageNames Page, string Command)[] Pages =
+    internal static readonly (ApplicationPageNames Page, string Command)[] Pages =
     [
         (ApplicationPageNames.Dashboard, "GoToDashboardCommand"),
         (ApplicationPageNames.SiteWorkspace, "GoToSiteWorkspaceCommand"),
@@ -58,7 +58,7 @@ public sealed class PageScreenshotTests
         return folder;
     }
 
-    private static PageViewModel Create(ApplicationPageNames page) => page switch
+    internal static PageViewModel Create(ApplicationPageNames page) => page switch
     {
         ApplicationPageNames.Dashboard => new DashboardViewModel(),
         ApplicationPageNames.EquipmentManager => new EquipmentManagerViewModel(),
