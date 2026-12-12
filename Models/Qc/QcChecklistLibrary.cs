@@ -250,7 +250,12 @@ public static class QcChecklistLibrary
         int? number = null;
         if (current.Hash != HashOf(items))
         {
-            if (current.Id is { } old) Store.MarkRetired(transaction, old, AuditTrail.CurrentUserName, now);
+            if (current.Id is { } old)
+            {
+                Store.MarkRetired(transaction, old, AuditTrail.CurrentUserName, now);
+                AuditTrail.RecordChanges(transaction, "QcChecklistVersion", old.ToString(CultureInfo.InvariantCulture),
+                    new (string, string?, string?)[] { ("State", "Published", "Retired") });
+            }
             number = Publish(transaction, checklistId, items, changeNote, now);
         }
 
