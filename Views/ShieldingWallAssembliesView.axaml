@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.ShieldingWallAssembliesView"
+             x:DataType="vm:ShieldingWallAssembliesViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Wall Assemblies (SHD.03): the library of named wall builds kept on this computer. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Wall Assemblies"
+                                   Lead="Named wall builds to apply to barriers. The first lead layer (else the first layer) is the one calculated."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Outline" Command="{Binding AddAssemblyCommand}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="New Assembly" /></StackPanel>
+                    </Button>
+                    <Button Classes="Outline" Command="{Binding AddFromBarrierCommand}" IsVisible="{Binding CanAddFromBarrier}"
+                            ToolTip.Tip="A one-layer assembly from the selected barrier's material and thickness">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="BrickWall" /><TextBlock Text="From Selected Barrier" /></StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}"
+                           Text="No wall assemblies yet. Add one, for example 2 mm lead and two layers of 16 mm gypsum wallboard." />
+                <ItemsControl ItemsSource="{Binding Assemblies}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WallAssemblyRowViewModel">
+                            <Border Classes="Panel Padded">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Name" Text="{Binding Name}" />
+                                        <Button Grid.Column="1" Classes="Ghost" VerticalAlignment="Bottom" ToolTip.Tip="Remove this assembly"
+                                                Command="{Binding $parent[UserControl].((vm:ShieldingWallAssembliesViewModel)DataContext).RemoveAssemblyCommand, FallbackValue={x:Null}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="FieldLabel" Text="Layers (from the room side out)" />
+                                    <ItemsControl ItemsSource="{Binding Layers}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WallLayerRowViewModel">
+                                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                                              ItemsSource="{x:Static vm:ShieldingWallAssembliesViewModel.MaterialOptions}"
+                                                              SelectedItem="{Binding Material}" />
+                                                    <TextBox Grid.Column="1" PlaceholderText="2 mm, 5/8 in" Text="{Binding Thickness}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" ToolTip.Tip="Remove this layer"
+                                                            Command="{Binding $parent[ItemsControl].((vm:WallAssemblyRowViewModel)DataContext).RemoveLayerCommand, FallbackValue={x:Null}}"
+                                                            CommandParameter="{Binding}">
+                                                        <LucideIcon Kind="X" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding AddLayerCommand}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Add Layer" /></StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="Kept on this computer. Applying an assembly to a barrier sets its material and thickness; the other layers are recorded but not counted." />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding ConfirmCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

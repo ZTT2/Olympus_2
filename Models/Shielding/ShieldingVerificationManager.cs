@@ -170,7 +170,7 @@ public static partial class ShieldingVerificationManager
     {
         ("ThicknessResult", "TEXT"), ("InspectionStage", "TEXT"), ("InspectionHeight", "REAL"), ("InspectionFullHeight", "INTEGER"),
         ("InspectionResult", "TEXT"), ("VoidTestResult", "TEXT"), ("VoidTestMethod", "TEXT"), ("VoidTestCoverage", "TEXT"),
-        ("VoidBaseline", "REAL"), ("VoidThresholdFactor", "REAL"), ("VoidThreshold", "REAL")
+        ("VoidBaseline", "REAL"), ("VoidThresholdFactor", "REAL"), ("VoidThreshold", "REAL"), ("ScanLane", "TEXT")
     };
 
     // ------------------------------------------------------------------ reading
@@ -203,7 +203,7 @@ public static partial class ShieldingVerificationManager
     private const string BarrierColumns =
         "ID, VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness, RequiredLeadEquivalent, Result, ResultReason, Notes, " +
         "ThicknessResult, InspectionStage, InspectionHeight, InspectionFullHeight, InspectionResult, VoidTestResult, VoidTestMethod, " +
-        "VoidTestCoverage, VoidBaseline, VoidThresholdFactor, VoidThreshold";
+        "VoidTestCoverage, VoidBaseline, VoidThresholdFactor, VoidThreshold, ScanLane";
 
     private static ShieldingVerificationBarrier ReadBarrier(SqliteDataReader r) => new()
     {
@@ -212,7 +212,7 @@ public static partial class ShieldingVerificationManager
         ResultReason = r.Str(8), Notes = r.Str(9),
         ThicknessResult = r.Str(10), InspectionStage = r.Str(11), InspectionHeight = r.Real(12), InspectionFullHeight = r.Bool(13) ?? false,
         InspectionResult = r.Str(14), VoidTestResult = r.Str(15), VoidTestMethod = r.Str(16), VoidTestCoverage = r.Str(17),
-        VoidBaseline = r.Real(18), VoidThresholdFactor = r.Real(19), VoidThreshold = r.Real(20)
+        VoidBaseline = r.Real(18), VoidThresholdFactor = r.Real(19), VoidThreshold = r.Real(20), ScanLane = r.Str(21)
     };
 
     private const string InspectionColumns = "ID, VerificationID, BarrierKey, ItemCode, ItemName, Result, Notes, SortOrder";
@@ -442,15 +442,15 @@ public static partial class ShieldingVerificationManager
                                     INSERT INTO ShieldingVerificationBarriers (VerificationID, BarrierKey, BarrierName, Material, SpecifiedThickness,
                                         RequiredLeadEquivalent, Result, ResultReason, Notes, ThicknessResult, InspectionStage, InspectionHeight,
                                         InspectionFullHeight, InspectionResult, VoidTestResult, VoidTestMethod, VoidTestCoverage, VoidBaseline,
-                                        VoidThresholdFactor, VoidThreshold)
+                                        VoidThresholdFactor, VoidThreshold, ScanLane)
                                     VALUES ($v, $key, $name, $mat, $spec, $req, $result, $reason, $notes, $thick, $stage, $height,
-                                        $full, $insp, $vres, $vmethod, $vcover, $vbase, $vfactor, $vthresh)
+                                        $full, $insp, $vres, $vmethod, $vcover, $vbase, $vfactor, $vthresh, $scan)
                                     """,
                 ("$v", id), ("$key", b.BarrierKey), ("$name", b.BarrierName), ("$mat", b.Material), ("$spec", b.SpecifiedThickness),
                 ("$req", b.RequiredLeadEquivalent), ("$result", b.Result), ("$reason", b.ResultReason), ("$notes", b.Notes),
                 ("$thick", b.ThicknessResult), ("$stage", b.InspectionStage), ("$height", b.InspectionHeight), ("$full", b.InspectionFullHeight),
                 ("$insp", b.InspectionResult), ("$vres", b.VoidTestResult), ("$vmethod", b.VoidTestMethod), ("$vcover", b.VoidTestCoverage),
-                ("$vbase", b.VoidBaseline), ("$vfactor", b.VoidThresholdFactor), ("$vthresh", b.VoidThreshold));
+                ("$vbase", b.VoidBaseline), ("$vfactor", b.VoidThresholdFactor), ("$vthresh", b.VoidThreshold), ("$scan", b.ScanLane));
         }
 
         var order = 0;

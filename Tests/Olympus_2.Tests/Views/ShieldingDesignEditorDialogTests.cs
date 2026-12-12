@@ -69,7 +69,7 @@ public class ShieldingDesignEditorDialogTests
             Assert.Empty(view.GetVisualDescendants().OfType<DialogFooter>());
             Assert.Empty(view.GetVisualDescendants().OfType<Card>());
 
-            // The shared editor frame (SHD-03, S11): Back with the path, then Export PDF and the one Primary (Create Design / Save).
+            // The shared editor frame (SHD-03, S11): Back with the path, then Export PDF, Filing Pack (SHD.15) and the one Primary (Create Design / Save).
             var frame = view.GetVisualDescendants().OfType<EditorFrame>().Single();
             var header = frame.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("PanelHeader"));
             var buttons = header.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
@@ -77,7 +77,7 @@ public class ShieldingDesignEditorDialogTests
             Assert.Equal("PART_BackButton", back.Name);
             Assert.Equal("Shielding · S · " + Modalities.XRayRoom, ButtonText(back));
             Assert.Same(vm.CancelCommand, frame.BackCommand);   // Back runs Cancel, which asks about unsaved changes itself
-            Assert.Equal(new[] { "Shielding · S · " + Modalities.XRayRoom, "Export PDF", "Create Design" }, buttons.Select(ButtonText));
+            Assert.Equal(new[] { "Shielding · S · " + Modalities.XRayRoom, "Export PDF", "Filing Pack", "Create Design" }, buttons.Select(ButtonText));
             Assert.Same(vm.GenerateReportCommand, buttons[1].Command);
             var save = Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Classes.Contains("Primary"));
             Assert.Same(vm.SaveCommand, save.Command);
