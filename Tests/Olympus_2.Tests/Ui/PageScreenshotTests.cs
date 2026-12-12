@@ -107,9 +107,13 @@ public sealed class PageScreenshotTests
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;
+        var style = UiStyleService.Current.Name;
         var failures = new List<string>();
         try
         {
+            // OLYMPUS_UI_SHOTS_STYLE: the style to shoot in ("Crystal"), each file named with it. Unset: the account's style.
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
+            if (shotStyle.Length > 0) UiStyleService.Apply(shotStyle);
             // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
             // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
             var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -135,7 +139,7 @@ public sealed class PageScreenshotTests
                             go.Execute(null);
                             Settle();
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}{(shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
                             window.Close();
                             (home.CurrentView as IDisposable)?.Dispose();
                         }
@@ -149,6 +153,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            UiStyleService.Apply(style);
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
@@ -192,18 +197,29 @@ public sealed class PageScreenshotTests
 
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;
+        var style = UiStyleService.Current.Name;
         var failures = new List<string>();
         try
         {
+            // The same OLYMPUS_UI_SHOTS_STYLE, _CODING (one level) and _SIZES (each size in both themes) as above.
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
+            if (shotStyle.Length > 0) UiStyleService.Apply(shotStyle);
+            var level = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var shots = sizes.Length == 0
+                ? new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) }
+                : Sizes.Where(s => sizes.Contains(s.Name)).SelectMany(s => new[] { ("Dark", s.Name, s.Width, s.Height), ("Light", s.Name, s.Width, s.Height) }).ToArray();
+            var suffix = (level.Length > 0 ? "-" + level.ToLowerInvariant() : "") + (shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "");
             foreach (var (name, go) in scenarios)
             {
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal))) continue;
-                foreach (var (theme, size, width, height) in new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) })
+                foreach (var (theme, size, width, height) in shots)
                 {
                     try
                     {
                         ThemeService.Apply(theme);
                         var home = new HomeViewModel(new PageFactory(Create));
+                        if (level.Length > 0) ColourCodingService.Apply(ColourCodingService.Parse(level));
                         var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
                         window.Show();
                         Settle();
@@ -224,7 +240,7 @@ public sealed class PageScreenshotTests
                             }
 
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}{suffix}.png"), new PngBitmapEncoderOptions());
                         }
 
                         window.Close();
@@ -239,6 +255,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            UiStyleService.Apply(style);
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }

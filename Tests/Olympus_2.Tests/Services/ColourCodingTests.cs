@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Data;
 using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Services;
@@ -102,10 +103,11 @@ public class ColourCodingTests
         var em = ColourCodingService.FindPage("EquipmentManager")!;
         var qc = ColourCodingService.FindPage("QualityControl")!;
         Assert.True(Math.Abs(em.Offset - qc.Offset) >= 12, "Equipment Manager and QC need clearly different shades");
-        foreach (var page in new[] { "Dashboard", "Boards", "SiteWorkspace", "EquipmentManager", "QualityControl", "FollowUps", "TestEquipment",
-                     "Shielding", "Dosimetry", "DicomViewer", "Resource", "TestSuites", "ReportTemplates", "Simulation", "SimPhysics", "SimMed", "Cbt",
-                     "ClientDashboard", "ClientReportViewer", "DailyQc", "Settings", "Admin" })
-            Assert.NotNull(ColourCodingService.FindPage(page));
+        // Every page route but the sign-in screens and the shell: a page left out gets no header colours, icon chip or
+        // sidebar highlight (Messages had dark text on the dark header bar).
+        foreach (var page in Enum.GetValues<ApplicationPageNames>()
+                     .Where(p => p is not ApplicationPageNames.Login and not ApplicationPageNames.Home and not ApplicationPageNames.UnlockDatabase))
+            Assert.True(ColourCodingService.FindPage(page.ToString()) is not null, $"{page} has no page hue in ColourCodingService.Pages");
     }
 
     [Theory]
