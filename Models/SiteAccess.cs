@@ -96,16 +96,23 @@ public static class SiteAccess
         using var transaction = Db.BeginWrite(connection);
         if (!Db.Query(transaction, "SELECT 1 FROM Sites WHERE ID = $s", _ => true, ("$s", access.SiteId)).Any())
             throw new InvalidOperationException("That site no longer exists.");
-        var before = Db.QueryFirst(transaction, $"SELECT SiteID, {string.Join(", ", Columns)} FROM SiteAccess WHERE SiteID = $s ORDER BY ModifiedDate DESC, ID DESC",
-            Read, ("$s", access.SiteId)) ?? new SiteAccessInfo(access.SiteId);
+        // The newest row is the card (natural key SiteID); it is updated in place so it keeps its sync Uid and an old door code
+        // never stays live beside the new one. An older second row (left by sync) is deleted.
+        var rows = Db.Query(transaction, $"SELECT ID, SiteID, {string.Join(", ", Columns)} FROM SiteAccess WHERE SiteID = $s ORDER BY ModifiedDate DESC, ID DESC",
+            r => (Id: r.Int(0) ?? 0, Info: new SiteAccessInfo(r.Int(1) ?? 0, r.Str(2), r.Str(3), r.Str(4), r.Str(5), r.Str(6), r.Str(7), r.Str(8))),
+            ("$s", access.SiteId));
+        var before = rows.Count > 0 ? rows[0].Info : new SiteAccessInfo(access.SiteId);
         var values = Values(access).Select(v => v.NullIfBlank()).ToArray();
-        Db.Execute(transaction, "DELETE FROM SiteAccess WHERE SiteID = $s", ("$s", access.SiteId));
-        if (!access.IsEmpty)
+        var keep = access.IsEmpty || rows.Count == 0 ? (int?)null : rows[0].Id;
+        foreach (var row in rows.Where(r => r.Id != keep))
+            Db.Execute(transaction, "DELETE FROM SiteAccess WHERE ID = $id", ("$id", row.Id));
+        if (!access.IsEmpty && !Values(before).Select(v => v.NullIfBlank()).SequenceEqual(values))
         {
             var parameters = Columns.Select((c, i) => ("$" + c, (object?)values[i]))
-                .Append(("$s", access.SiteId)).Append(("$now", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))).ToArray();
-            Db.Execute(transaction,
-                $"INSERT INTO SiteAccess (SiteID, {string.Join(", ", Columns)}, ModifiedDate) VALUES ($s, {string.Join(", ", Columns.Select(c => "$" + c))}, $now)",
+                .Append(("$s", access.SiteId)).Append(("$id", keep)).Append(("$now", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))).ToArray();
+            Db.Execute(transaction, keep is null
+                    ? $"INSERT INTO SiteAccess (SiteID, {string.Join(", ", Columns)}, ModifiedDate) VALUES ($s, {string.Join(", ", Columns.Select(c => "$" + c))}, $now)"
+                    : $"UPDATE SiteAccess SET {string.Join(", ", Columns.Select(c => $"{c} = ${c}"))}, ModifiedDate = $now WHERE ID = $id",
                 parameters);
         }
 

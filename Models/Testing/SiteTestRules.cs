@@ -82,12 +82,21 @@ public static class SiteTestRules
 
     private static SiteTestRule Read(SqliteDataReader r) => new(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2), r.Int(3), r.Str(4), r.Str(5));
 
-    /// <summary>Every site's rules (none while the table does not exist yet).</summary>
+    /// <summary>
+    /// Every site's rules (none while the table does not exist yet), oldest change first: if sync ever leaves two rows for one
+    /// site and modality, <see cref="IntervalTable.AddRule"/> keeps the newest, the same one on every run.
+    /// </summary>
     public static List<SiteTestRule> All()
     {
         using var connection = Db.Open();
-        return Db.TableExists(connection, "SiteTestRules") ? Db.Query(connection, Select, Read) : new List<SiteTestRule>();
+        return Db.TableExists(connection, "SiteTestRules") ? Db.Query(connection, Select + " ORDER BY ModifiedDate, ID", Read) : new List<SiteTestRule>();
     }
+
+    /// <summary>The stored form of a rule's modality: null for every modality, else the normalised name.</summary>
+    private static string? StoredModality(string? modality) =>
+        modality is null ? null : Modalities.Normalize(modality) ?? modality.Trim();
+
+    private static string Key(string? modality) => (StoredModality(modality) ?? string.Empty).ToUpperInvariant();
 
     /// <summary>A site's rules: every-modality first, then by modality.</summary>
     public static List<SiteTestRule> ForSite(int siteId) =>
@@ -109,7 +118,11 @@ public static class SiteTestRules
         return null;
     }
 
-    /// <summary>Replaces the site's rules with <paramref name="rules"/> (staff only; audited as one change of the site).</summary>
+    /// <summary>
+    /// Makes the site's rules <paramref name="rules"/> (staff only; audited as one change of the site). A rule whose site and
+    /// modality already have a row updates that row in place (it keeps its sync Uid, the natural key SiteID + Modality); a new
+    /// modality is added and a removed one deleted, so two computers saving offline never leave two live rows for one modality.
+    /// </summary>
     public static void Save(int siteId, IReadOnlyList<SiteTestRule> rules)
     {
         ClientAccess.EnsureCanEdit();
@@ -118,18 +131,45 @@ public static class SiteTestRules
         using var transaction = Db.BeginWrite(connection);
         if (!Db.Query(transaction, "SELECT 1 FROM Sites WHERE ID = $s", _ => true, ("$s", siteId)).Any())
             throw new InvalidOperationException("That site no longer exists.");
-        var before = Db.Query(transaction, Select + " WHERE SiteID = $s", Read, ("$s", siteId));
-        Db.Execute(transaction, "DELETE FROM SiteTestRules WHERE SiteID = $s", ("$s", siteId));
+        // Newest last, so the row kept for a modality is the newest; an older second row (left by sync) is deleted.
+        var before = Db.Query(transaction, Select + " WHERE SiteID = $s ORDER BY ModifiedDate, ID", Read, ("$s", siteId));
+        var existing = new Dictionary<string, SiteTestRule>();
+        foreach (var row in before)
+        {
+            if (existing.TryGetValue(Key(row.Modality), out var older))
+                Db.Execute(transaction, "DELETE FROM SiteTestRules WHERE ID = $id", ("$id", older.Id));
+            existing[Key(row.Modality)] = row;
+        }
+
         var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+        var kept = new HashSet<string>();
         foreach (var rule in rules)
-            Db.Execute(transaction, """
-                                    INSERT INTO SiteTestRules (SiteID, Modality, IntervalMonths, RequiredTests, Reason, ModifiedDate)
-                                    VALUES ($s, $m, $i, $req, $why, $now)
-                                    """,
-                ("$s", siteId), ("$m", rule.Modality is null ? null : Modalities.Normalize(rule.Modality) ?? rule.Modality.Trim()), ("$i", rule.IntervalMonths),
-                ("$req", rule.RequiredTests.NullIfBlank()), ("$why", rule.Reason.NullIfBlank()), ("$now", now));
+        {
+            var key = Key(rule.Modality);
+            kept.Add(key);
+            var (modality, required, why) = (StoredModality(rule.Modality), rule.RequiredTests.NullIfBlank(), rule.Reason.NullIfBlank());
+            if (existing.TryGetValue(key, out var row))
+            {
+                if (row.Modality == modality && row.IntervalMonths == rule.IntervalMonths && row.RequiredTests == required && row.Reason == why) continue;
+                Db.Execute(transaction, """
+                                        UPDATE SiteTestRules SET Modality = $m, IntervalMonths = $i, RequiredTests = $req, Reason = $why, ModifiedDate = $now
+                                        WHERE ID = $id
+                                        """,
+                    ("$id", row.Id), ("$m", modality), ("$i", rule.IntervalMonths), ("$req", required), ("$why", why), ("$now", now));
+            }
+            else
+                Db.Execute(transaction, """
+                                        INSERT INTO SiteTestRules (SiteID, Modality, IntervalMonths, RequiredTests, Reason, ModifiedDate)
+                                        VALUES ($s, $m, $i, $req, $why, $now)
+                                        """,
+                    ("$s", siteId), ("$m", modality), ("$i", rule.IntervalMonths), ("$req", required), ("$why", why), ("$now", now));
+        }
+
+        foreach (var (key, row) in existing)
+            if (!kept.Contains(key))
+                Db.Execute(transaction, "DELETE FROM SiteTestRules WHERE ID = $id", ("$id", row.Id));
         AuditTrail.RecordChanges(transaction, Entity, siteId.ToString(CultureInfo.InvariantCulture),
-            new (string, string?, string?)[] { ("TestRules", Describe(before), Describe(rules)) });
+            new (string, string?, string?)[] { ("TestRules", Describe(existing.Values), Describe(rules)) });
         transaction.Commit();
     }
 
