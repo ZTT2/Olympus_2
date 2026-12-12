@@ -23,7 +23,11 @@ public sealed record ReportEmailItem(int SessionId, string Line, string FileName
 /// <param name="NeedsSigning">The test is complete and not signed: the primary button is Sign and Email.</param>
 /// <param name="CombinedFileName">Set on the site visit plan: the combined visit report is offered instead of one PDF per report.</param>
 public sealed record ReportEmailRequest(string Site, string Unit, DateTime Date, string Subject, IReadOnlyList<ReportEmailItem> Reports,
-    IReadOnlyList<SiteContact> Contacts, string? Physicist, bool NeedsSigning = false, string? CombinedFileName = null);
+    IReadOnlyList<SiteContact> Contacts, string? Physicist, bool NeedsSigning = false, string? CombinedFileName = null)
+{
+    /// <summary>A drafted text in place of the standard body (a visit letter, SWS.12); null keeps the standard body.</summary>
+    public string? Body { get; init; }
+}
 
 /// <summary>What the user chose in the compose dialog: the recipients, subject and body, and the combined visit report or one PDF per report.</summary>
 public sealed record ReportEmailChoice(IReadOnlyList<EmailAddress> To, IReadOnlyList<EmailAddress> Cc, string Subject, string Body, bool Combined)
@@ -63,7 +67,7 @@ public partial class ReportEmailViewModel : ViewModelBase
         var recipient = recipients.FirstOrDefault();
         _to = recipients.Aggregate(string.Empty, (to, c) => ReportEmail.AddAddress(to, c.Email!.Trim()));
         _subject = request.Subject;
-        _body = ReportEmail.Expand(ReportEmail.DefaultBodyTemplate, ReportEmail.Values(request.Site, recipient?.Name, request.Unit,
+        _body = request.Body ?? ReportEmail.Expand(ReportEmail.DefaultBodyTemplate, ReportEmail.Values(request.Site, recipient?.Name, request.Unit,
             request.Date, request.Reports.Select(r => r.Line), request.Physicist));
     }
 

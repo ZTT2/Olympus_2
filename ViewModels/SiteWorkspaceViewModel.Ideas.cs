@@ -33,6 +33,16 @@ public sealed partial class SiteWorkspaceViewModel
 
     public bool HasPinnedNotes => PinnedNoteRows.Count > 0;
 
+    /// <summary>The unit's lifecycle strip on its Overview (SWS.09); null on a site's record.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLifecycle))]
+    private LifecycleStripData? _lifecycle;
+
+    public bool HasLifecycle => Lifecycle is { HasMarkers: true };
+
+    private static LifecycleStripData? BuildLifecycle(WorkspaceRecordData r) => r.Unit is { } unit
+        ? LifecycleStrip.Build(TimelineOf(r, unit).Select(e => (e.When, e.Step, e.What)), r.Today)
+        : null;
+
     partial void OnPinnedNoteRowsChanged(IReadOnlyList<PinnedNoteRow> value) => OnPropertyChanged(nameof(HasPinnedNotes));
 
     /// <summary>Whether the Units tab shows each unit's trend (SWS.10), kept per user.</summary>
@@ -45,6 +55,8 @@ public sealed partial class SiteWorkspaceViewModel
         Dialog.Register<SiteAccessEditorView, SiteAccessEditorViewModel>();
         Dialog.Register<SiteTestRulesEditorView, SiteTestRulesEditorViewModel>();
         Dialog.Register<DecisionNoteView, DecisionNoteViewModel>();
+        Dialog.Register<ReportEmailView, ReportEmailViewModel>();
+        Dialog.Register<VisitCompareView, VisitCompareViewModel>();
     }
 
     // ---- Units tab columns (SWS.10) ----
@@ -241,6 +253,43 @@ public sealed partial class SiteWorkspaceViewModel
         if (_record is { } r) BuildOverview(r);
     }
 
+    // ---- Document expiry (SWS.13) ----
+
+    /// <summary>The Documents card with the expired and soon-to-expire documents first.</summary>
+    private OverviewCard DocumentsCard(WorkspaceRecordData r, OverviewCard documents)
+    {
+        var due = SiteDocumentReminders.Due(r.Documents, r.Today);
+        if (due.Count == 0) return documents;
+        var items = due.Select(d => new OverviewItem(d.Title ?? "Document", $"{d.DocumentType} · expires {d.ExpiryDate?.ToIsoDay()}",
+                WorkspaceBadge.Of(d.ExpiryStateOn(r.Today) == DocumentExpiryState.Expired ? StatusBadgeCell.Fail : StatusBadgeCell.Warning,
+                    SiteDocumentExpiry.Text(d.ExpiryDate, r.Today)), Go(WorkspaceTabKind.Documents, DocumentKey(d))))
+            .Concat(documents.Items).Take(3).ToList();
+        return documents with { Meta = $"{due.Count} expiring · {r.Documents.Count.Plural("document")}", Items = items };
+    }
+
+    /// <summary>The site header's chip for documents that need renewing.</summary>
+    private static IEnumerable<WorkspaceBadge> DocumentBadges(WorkspaceRecordData r, Action go)
+    {
+        if (r.Unit is not null) yield break;
+        var due = SiteDocumentReminders.Due(r.Documents, r.Today);
+        if (due.Count == 0) yield break;
+        var expired = due.Count(d => d.ExpiryStateOn(r.Today) == DocumentExpiryState.Expired);
+        yield return expired > 0
+            ? WorkspaceBadge.Of(StatusBadgeCell.Fail, $"{expired.Plural("document")} expired", go)
+            : WorkspaceBadge.Of(StatusBadgeCell.Warning, $"{due.Count.Plural("document")} expiring", go);
+    }
+
+    private void AddExpiryReminders(WorkspaceRecordData r)
+    {
+        if (GlobalConfig.currentUser is not { } user) return;
+        var added = 0;
+        if (Try("Expiry Reminders", () => added = SiteDocumentReminders.Add(r.Documents, r.Site.Name, r.Today, user),
+                failure: "Could not add the reminders."))
+            NotifyUser("Expiry Reminders", added == 0
+                ? "Every expiring document already has its reminder on the calendar."
+                : $"{added.Plural("reminder")} added to your calendar, {SiteDocumentReminders.LeadDays} days before each expiry");
+    }
+
     // ---- Hooks from the record builders ----
 
     /// <summary>The extra cards of a site's Overview, after the standard ones.</summary>
@@ -251,6 +300,8 @@ public sealed partial class SiteWorkspaceViewModel
         var rr = right.ToList();
         var nextDueAt = l.FindIndex(c => c.Title == "Next due tests");
         if (nextDueAt >= 0) l[nextDueAt] = ForecastCard(r, l[nextDueAt]);
+        var documentsAt = l.FindIndex(c => c.Title == "Documents");
+        if (documentsAt >= 0) l[documentsAt] = DocumentsCard(r, l[documentsAt]);
         if (PinnedNotesCard(r) is { } pinned) l.Insert(0, pinned);
         if (AccessCard(r) is { } access) rr.Insert(Math.Min(1, rr.Count), access);
         return (l, rr);
@@ -266,10 +317,13 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>The extra ⋯ menu actions of a site's record.</summary>
     private IEnumerable<WorkspaceAction> SiteIdeaActions(WorkspaceRecordData r)
     {
+        if (CanStartTest) yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
         {
             yield return WorkspaceAction.Of("Access and Rules…", () => EditAccess(r));
             yield return WorkspaceAction.Of("Test Intervals and Rules…", () => EditTestRules(r));
+            if (SiteDocumentReminders.Due(r.Documents, r.Today).Count > 0)
+                yield return WorkspaceAction.Of("Add Expiry Reminders", () => AddExpiryReminders(r));
         }
 
         yield return WorkspaceAction.Of(ShowUnitTrends ? "Hide Trend Column" : "Show Trend Column", ToggleUnitTrends);

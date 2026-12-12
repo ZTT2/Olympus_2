@@ -1,6 +1,7 @@
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.TestSupport;
 
@@ -154,5 +155,121 @@ public class SiteWorkspaceIdeasTests
         var month = new DateTime(Today.Year, Today.Month, 1);
         Assert.True(Olympus_2.ViewModels.SiteWorkspaceViewModel.DueInMonth(due, month.AddMonths(2), month.AddMonths(3), Today));
         Assert.False(Olympus_2.ViewModels.SiteWorkspaceViewModel.DueInMonth(due, month.AddMonths(3), month.AddMonths(4), Today));
+    }
+
+    [Fact]
+    public void A_visit_letter_lists_each_unit_and_its_failed_tests_with_the_finding()
+    {
+        var body = VisitLetter.Body("North Clinic", "Ms Alvarez", Today, new[]
+        {
+            new VisitLetterUnit("CT 2", 15, 16, new[] { ("CTDIvol accuracy", (string?)"Recalibrate the dose display.") }),
+            new VisitLetterUnit("Mammo 1", 12, 12, Array.Empty<(string, string?)>())
+        }, "Dana Lee");
+        Assert.StartsWith("Dear Ms Alvarez,", body);
+        Assert.Contains("We tested 2 units at North Clinic on 2026-12-11", body);
+        Assert.Contains("CT 2: 15 of 16 results passed", body);
+        Assert.Contains("Failed: CTDIvol accuracy. Recalibrate the dose display.", body);
+        Assert.Contains("Mammo 1: all 12 results passed", body);
+        Assert.Contains("Please arrange the corrections", body);
+        Assert.EndsWith("Dana Lee", body);
+    }
+
+    [Fact]
+    public void Compare_visits_puts_each_unit_and_test_in_a_row_with_a_column_per_visit()
+    {
+        var a = new Olympus_2.ViewModels.VisitCompareSide(Today, new[] { (10, "CT 2") });
+        var b = new Olympus_2.ViewModels.VisitCompareSide(Today.AddYears(-1), new[] { (5, "CT 2") });
+        var results = new[]
+        {
+            new ResultPoint(1, 10, Today, "ctdi", "CTDIvol", null, null, 9.4, "%", 1, TestStatus.Fail, null, 5),
+            new ResultPoint(1, 5, Today.AddYears(-1), "ctdi", "CTDIvol", null, null, 4.0, "%", 1, TestStatus.Pass, null, 5),
+            new ResultPoint(1, 5, Today.AddYears(-1), "kvp", "kVp accuracy", null, null, 1.8, "%", 1, TestStatus.Pass, null, 5)
+        };
+        var (items, fields) = Olympus_2.ViewModels.VisitCompareViewModel.Build(new[] { a, b }, results);
+        Assert.Equal(2, items.Count);
+        Assert.Equal(2, fields.Count);
+        Assert.Equal("9.4 % (fail)", items[0].Values["1:ctdi"]);
+        Assert.Equal("4.0 %", items[1].Values["1:ctdi"]);
+        Assert.False(items[0].Values.ContainsKey("1:kvp"));
+        Assert.All(fields, f => Assert.Equal("CT 2", f.Group));
+    }
+
+    [Fact]
+    public void The_change_feed_reads_a_unit_s_changes_in_the_period_only()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = TestUsers.AddAccount("sws-admin", AccessLevels.Administrator);
+        var (_, unit) = db.AddSiteAndUnit();
+        var before = DateTime.UtcNow.AddMinutes(-1);
+        unit.Room = "4";
+        EquipmentManager.EditUnit(unit);
+        var records = new[] { new Olympus_2.Models.Audit.ChangeFeedRecord("Unit", unit.id!.Value.ToString(), "X-ray room") };
+
+        var lines = Olympus_2.Models.Audit.ChangeFeed.Read(records, before);
+        Assert.Contains(lines, l => l.What == "Room: 3 → 4" && l.Record == "X-ray room");
+        Assert.Empty(Olympus_2.Models.Audit.ChangeFeed.Read(records, before, before.AddSeconds(1)));
+        Assert.Empty(Olympus_2.Models.Audit.ChangeFeed.Read(Array.Empty<Olympus_2.Models.Audit.ChangeFeedRecord>(), before));
+    }
+
+    [Fact]
+    public void Expiry_reminders_are_added_once_for_documents_that_need_renewing()
+    {
+        using var db = TestDatabase.Create();
+        CalendarTaskRepository.EnsureTables();
+        var admin = TestUsers.AddAccount("sws-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        var (site, _) = db.AddSiteAndUnit();
+        var today = DateTime.Today;
+        var documents = new[]
+        {
+            new SiteDocument { Id = 1, SiteId = site.SiteID!.Value, Title = "Registration", ExpiryDate = today.AddDays(45) },
+            new SiteDocument { Id = 2, SiteId = site.SiteID!.Value, Title = "Accreditation", ExpiryDate = today.AddYears(2) },
+            new SiteDocument { Id = 3, SiteId = site.SiteID!.Value, Title = "Old licence", ExpiryDate = today.AddDays(-3) }
+        };
+        Assert.Equal(new[] { "Old licence", "Registration" }, SiteDocumentReminders.Due(documents, today).Select(d => d.Title));
+        Assert.Equal(today.AddDays(15), SiteDocumentReminders.ReminderDay(today.AddDays(45), today));
+        Assert.Equal(today, SiteDocumentReminders.ReminderDay(today.AddDays(-3), today));
+
+        Assert.Equal(2, SiteDocumentReminders.Add(documents, "Test Hospital", today, admin));
+        Assert.Equal(0, SiteDocumentReminders.Add(documents, "Test Hospital", today, admin));
+    }
+
+    [Fact]
+    public void The_lifecycle_strip_places_milestones_from_the_first_event_to_today()
+    {
+        var strip = LifecycleStrip.Build(new[]
+        {
+            (Today.AddYears(-4), TimelineStep.Installed, "Installed"),
+            (Today.AddYears(-2), TimelineStep.Tested, "Tested"),
+            (Today.AddYears(-1), TimelineStep.ServiceOpened, "Service call"),
+            (Today.AddDays(-1), TimelineStep.ReportSent, "Report sent"),
+            (Today.AddDays(5), TimelineStep.Tested, "Future")
+        }, Today);
+        Assert.Equal(3, strip.Markers.Count);
+        Assert.Equal(0, strip.Markers[0].Position);
+        Assert.Equal("Ok", strip.Markers[0].Tone);
+        Assert.False(strip.Markers[1].IsMilestone);
+        Assert.Equal("Warn", strip.Markers[2].Tone);
+        Assert.Contains("4 years", strip.EndText);
+        Assert.False(LifecycleStrip.Build(Array.Empty<(DateTime, TimelineStep, string)>(), Today).HasMarkers);
+    }
+
+    [Fact]
+    public void The_briefing_picks_overdue_and_soon_due_units_and_says_what_the_last_test_found()
+    {
+        var intervals = new Dictionary<string, int> { [Modalities.XRayRoom] = 12 };
+        var overdue = TestSchedule.Evaluate(new Units { id = 1, Modality = Modalities.XRayRoom, LastTested = Today.AddMonths(-13) }, intervals, Today);
+        var soon = TestSchedule.Evaluate(new Units { id = 2, Modality = Modalities.XRayRoom, LastTested = Today.AddMonths(-11) }, intervals, Today);
+        var later = TestSchedule.Evaluate(new Units { id = 3, Modality = Modalities.XRayRoom, LastTested = Today.AddMonths(-2) }, intervals, Today);
+        Assert.Equal(new int?[] { 1, 2 }, VisitBriefing.DueUnits(new[] { later, soon, overdue }, Today).Select(d => d.Unit.id));
+
+        Assert.Equal("No completed test yet", VisitBriefing.LastTimeText(null, null));
+        Assert.Equal("2026-12-11: 15 of 16 passed · failed: CTDIvol",
+            VisitBriefing.LastTimeText(Today, new SessionResultCount(15, 16, new[] { "CTDIvol" })));
+        var pdf = VisitBriefing.Pdf(new VisitBriefingData("North Clinic", "1 Main St", Today,
+            new[] { new BriefingUnit("CT 2", "2", "Overdue", true, "No completed test yet") }, new[] { "CT 2 · CTDIvol (Major)" },
+            new[] { "Rae · RSO" }, new[] { ("Door codes", "4821") }, new[] { "CT 2: Table drifts" }, Array.Empty<Olympus_2.Models.Planning.PackingLine>()),
+            new Olympus_2.Services.ReportLetterhead("Practice", Array.Empty<string>(), null));
+        Assert.True(pdf.Length > 1000);
     }
 }

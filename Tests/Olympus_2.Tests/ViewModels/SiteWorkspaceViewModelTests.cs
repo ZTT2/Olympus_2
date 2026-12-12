@@ -71,7 +71,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
             Assert.Equal("Edit Site…", Assert.Single(page.HeaderActions).Label);   // a button of its own, not in the ⋯ menu
-            Assert.Equal(new[] { "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Access and Rules…", "Test Intervals and Rules…", "Hide Trend Column", "Site Summary…", "QR Labels…", "Export Test Results…", "Delete Site…" },
+            Assert.Equal(new[] { "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Briefing Sheet…", "Access and Rules…", "Test Intervals and Rules…", "Hide Trend Column", "Site Summary…", "QR Labels…", "Export Test Results…", "Delete Site…" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.

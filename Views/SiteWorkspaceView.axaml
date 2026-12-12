@@ -563,6 +563,17 @@
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="{DynamicResource SpaceLg}">
                     <controls:Banner Tone="Info" Text="{Binding DraftStripText}" ActionText="Continue" ActionCommand="{Binding ContinueDraftCommand}" />
+                    <!-- The unit's lifecycle strip (SWS.09): installation to today, a tick per test, a dot per milestone -->
+                    <Border Classes="Panel" Padding="{DynamicResource CardPadding}" IsVisible="{Binding HasLifecycle}"
+                            ToolTip.Tip="{Binding Lifecycle.Tip}" Background="Transparent">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Lifecycle" />
+                            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding Lifecycle.StartText}" />
+                            <controls:LifecycleStripView Grid.Column="2" Height="{DynamicResource SpaceLg}" VerticalAlignment="Center"
+                                                         Markers="{Binding Lifecycle.Markers}" />
+                            <TextBlock Grid.Column="3" Classes="Caption" VerticalAlignment="Center" Text="{Binding Lifecycle.EndText}" />
+                        </Grid>
+                    </Border>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                         <ItemsControl Grid.Column="0" ItemsSource="{Binding OverviewLeft}">
                             <ItemsControl.ItemsPanel>
