@@ -92,6 +92,22 @@
                         <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <!-- RES.17: a site's units' reference models and documents for a visit, on this computer or copied for a tablet -->
+                <MenuItem Header="Field Pack…" IsVisible="{Binding CanMakeFieldPack}"
+                          ToolTip.Tip="Choose a site's units: their reference models and documents, ready to read without a network"
+                          Command="{Binding OpenFieldPackCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Briefcase" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <!-- RES.03: named sets of documents in reading order -->
+                <MenuItem Header="Collections…" IsVisible="{Binding CanMakeFieldPack}"
+                          ToolTip.Tip="Create, rename and order document collections"
+                          Command="{Binding Library.ManageCollectionsCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Library" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
             </controls:PageHeader.MenuItems>
             <controls:PageHeader.Scope>
                 <!-- S8 scope chip (RES-09): all sites, the sites you see, or one site; narrows the reference models in both views -->

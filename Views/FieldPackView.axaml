@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.FieldPackView"
+             x:DataType="vm:FieldPackViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Field Pack (RES.17): site and units on the left, what the pack holds on the right -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}"
+                                   ShowRequiredLegend="False" />
+        </shadUi:Card.Header>
+
+        <Grid Classes="DialogBody" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <Grid Grid.Column="0" Width="{DynamicResource SideColumnMinWidth}" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="SITE" />
+                <ComboBox Grid.Row="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}"
+                          AutomationProperties.Name="Site">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Sites">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Grid.Row="2" Classes="GroupLabel" Text="UNITS" />
+                <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Units}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FieldPackUnitChoice">
+                                <CheckBox IsChecked="{Binding IsChecked}">
+                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Grid.Row="4" Classes="GroupLabel" Text="ALSO INCLUDE" />
+                <ComboBox Grid.Row="5" HorizontalAlignment="Stretch" ItemsSource="{Binding CollectionChoices}" SelectedItem="{Binding SelectedCollection}"
+                          AutomationProperties.Name="Also include a collection" ToolTip.Tip="A document collection to add to the pack" />
+            </Grid>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="{Binding Summary}" />
+                <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceXs}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <controls:StatusPill Tone="Ok" Text="Ready" IsVisible="{Binding !HasMissing}" />
+                        <controls:StatusPill Tone="Warn" Text="Not on this computer yet" IsVisible="{Binding HasMissing}" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding MissingText}" />
+                    </StackPanel>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasUnlinked}" Text="{Binding UnlinkedText}" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding ModelRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FieldPackModelRow">
+                                <StackPanel Classes="DetailField" Margin="{DynamicResource StackGapSm}">
+                                    <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Units}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Documents}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Command="{Binding DownloadMissingCommand}" IsVisible="{Binding HasMissing}"
+                            ToolTip.Tip="Download the document files that are not on this computer yet from the sync service">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Download" />
+                            <TextBlock Text="Download Missing Files" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Copy to Folder…" PrimaryIcon="FolderOutput" PrimaryCommand="{Binding CopyToFolderCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

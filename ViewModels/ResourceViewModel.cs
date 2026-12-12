@@ -60,6 +60,8 @@ public partial class ResourceViewModel : PageViewModel
         Dialog.Register<ShareDocumentView, ShareDocumentViewModel>();
         Dialog.Register<BulkModelEditView, BulkModelEditViewModel>();
         Dialog.Register<MergeModelsView, MergeModelsViewModel>();
+        Dialog.Register<DocumentCollectionsView, DocumentCollectionsViewModel>();
+        Dialog.Register<FieldPackView, FieldPackViewModel>();
         Toast = new ToastManager();
 
         foreach (var group in ModalityGroup.ResourceTabs)
