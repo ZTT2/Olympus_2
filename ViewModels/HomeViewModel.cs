@@ -716,10 +716,6 @@ public partial class HomeViewModel : PageViewModel
         }
     }
 
-    /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
-    private static void WhenShown(Action step) =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
-
     /// <summary>Opens a page through its sidebar command (each checks access).</summary>
     internal void GoToPage(ApplicationPageNames page)
     {

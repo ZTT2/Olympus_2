@@ -39,6 +39,10 @@ public partial class HomeViewModel
         Services.UserNotices.Info("Copy link", "Link copied. Paste it in Messages or an email; the search box opens it.");
     }
 
+    /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
+    private static void WhenShown(Action step) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
+
     /// <summary>
     /// A scanned unit label's Record today's QC (QC.18): a site technologist lands on Daily QC with only that unit's checks and the
     /// cursor in the first value box; staff get the unit's QC tab in the Site Workspace.
