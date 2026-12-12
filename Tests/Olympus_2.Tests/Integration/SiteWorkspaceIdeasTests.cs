@@ -392,7 +392,7 @@ public class SiteWorkspaceIdeasTests
         try
         {
             var keys = Olympus_2.Services.OfflinePack.OfflinePacks.Providers.Select(p => p.Key).ToList();
-            Assert.Equal(new[] { "sync.run", "test.ok", "test.fail", "site.files", "site.images" }, keys);
+            Assert.Equal(new[] { "sync.run", "test.ok", "test.fail", "site.files", "site.images", "resources.fieldpack", "cbt.kept" }, keys);
             Assert.Null(Olympus_2.Services.OfflinePack.OfflinePacks.Last(id));
 
             var result = await Olympus_2.Services.OfflinePack.OfflinePacks.PrepareAsync(
