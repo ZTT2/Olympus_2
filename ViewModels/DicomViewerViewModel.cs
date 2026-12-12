@@ -106,6 +106,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         WindowPresetManager.Reload();
         WindowPresetManager.Changed += OnCustomPresetsChanged;
         _focusedReadings.Changed += OnFocusedReadingChanged;
+        InitCompare();
     }
 
     private void OnCustomPresetsChanged(object? sender, EventArgs e)
@@ -567,6 +568,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         WindowPresetManager.Changed -= OnCustomPresetsChanged;
         _focusedReadings.Changed -= OnFocusedReadingChanged;
         PhantomAnalysis.Dispose();
+        Compare.Dispose();
+        FollowListener(null);
+        _qualityCts?.Cancel();
+        _qualityCts?.Dispose();
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();

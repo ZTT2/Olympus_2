@@ -39,7 +39,7 @@ Rules for every worker:
 | 22 | Formula / pass-fail evaluation trace | TST.09, SUI.07, SUI.01 | TST (2) | formula engine `Models/Testing/Suites/Formulas` | Models/Testing/Suites/Formulas/FormulaTrace.cs (FormulaTrace.Explain; SuiteTestEvaluator.ScopeFor) |
 | 23 | Document page reference (document + page) and citations | RES.10, RES.18, SUI.03, SUI.04, QC.13, TST.17, CBT.12 | RES (3); **SUI starts after RES merges** | `DocumentIndex`, `DocumentReaders`, `ReferenceUsage` | Models/Documents/DocumentReference.cs (token doc:{uid}#p{n}), DocumentCitations.cs (Cite/UsedBy; CitationOwnerKinds), DocumentBookmarks.cs; ViewModels/DocumentOpener.OpenAsync |
 | 24 | Offline pack (cache a site's data and files before travel) | SWS.20, RES.17, CBT.18, SET.18 prefetch, SHL.16 | SWS (4); RES.17 and CBT.18 add providers after SWS.20 merges | sync attachment cache, `AssetBackupService` | |
-| 25 | Image difference and blink compare | DCM.03, DCM.11, SRD.18 | DCM (3) | `DicomImageCanvas` | |
+| 25 | Image difference and blink compare | DCM.03, DCM.11, SRD.18 | DCM (3) | `DicomImageCanvas` | Models/Imaging/ImageDifference.cs (ImageDifference, ImageCompareMode, DifferenceStats), ViewModels/ImageCompareViewModel.cs (two ViewerPaneViewModels), Controls/DicomImageCanvas.Compare.cs |
 | 26 | Change feed since a time (what changed since X) | DSH.03, RPT.13, SWS.06, MSG.01 | DSH (5) builds the feed; RPT.13 uses report data only | `AuditLog` | |
 | 27 | QR labels and record links | QC.18, RPT.04, TEQ.17 | existing | `RecordLinks`, `QrCodes`, `LabelSheetService` (USB scanner types into Ctrl+K search) | |
 | 28 | Peer review / approval steps | TST.15, SUI.13, BRD.18 | existing | `TestReviews` (D306) | |

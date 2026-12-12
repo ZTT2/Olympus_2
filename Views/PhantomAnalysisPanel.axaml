@@ -210,6 +210,69 @@
                     </ItemsControl>
                 </StackPanel>
 
+                <!-- Accreditation worksheet (DCM.20): accept the analysis shown per series, then write the ACR worksheet as PDF or CSV -->
+                <StackPanel x:Name="WorksheetGroup" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasWorksheet}">
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="GroupLabel" Text="ACCREDITATION WORKSHEET" />
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                        <Button x:Name="AcceptForWorksheetButton" Classes="Secondary" Command="{Binding AcceptForWorksheetCommand}"
+                                ToolTip.Tip="Put the results shown, and the module slices, on the worksheet for this series">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Text="Accept for Worksheet" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="WorksheetPdfButton" Classes="Secondary" Command="{Binding CreateWorksheetPdfCommand}"
+                                CommandParameter="{Binding $self}" ToolTip.Tip="Save the worksheet of the accepted series as a PDF">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileText" />
+                                <TextBlock Text="Create PDF…" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="WorksheetCsvButton" Classes="Secondary" Command="{Binding ExportWorksheetCsvCommand}"
+                                CommandParameter="{Binding $self}" ToolTip.Tip="Save the worksheet of the accepted series as a CSV file">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileDown" />
+                                <TextBlock Text="Export CSV…" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <ItemsControl x:Name="WorksheetSeriesList" ItemsSource="{Binding WorksheetSeries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pa:WorksheetSeriesRow">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,0,0,4">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel>
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Description}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding RemoveCommand}"
+                                                ToolTip.Tip="{Binding RemoveTip}" AutomationProperties.Name="{Binding RemoveTip}">
+                                            <LucideIcon Kind="X" />
+                                        </Button>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Pills}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pa:WorksheetModulePill">
+                                                <Border Classes="Pill" Classes.Ok="{Binding IsOk}" Classes.Warn="{Binding IsWarn}"
+                                                        Classes.Bad="{Binding IsBad}" Classes.Info="{Binding IsInfo}" ToolTip.Tip="{Binding Tip}">
+                                                    <TextBlock Text="{Binding Text}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding WorksheetCaption}" />
+                </StackPanel>
+
                 <Expander Header="Baseline tolerances" IsExpanded="False" HorizontalAlignment="Stretch" IsVisible="{Binding HasCriteria}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="Hint" TextWrapping="Wrap"

@@ -59,13 +59,13 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 2 | Testing dialog and Focus mode | TST | claude/ideas-testing | 13 built + TST.15 review mode; TST.07 deferred; TST.12, TST.17 not done; TST.15 inline comments not done | 2.81.0, D315, SyncSchema 43 |
 | 2 | Shielding | SHD | claude/ideas-shielding | 11 built; SHD.03, 05, 12, 15, 17, 18, 19 not done | 2.80.1 (2937ea4f) |
 | 2 | Dosimetry | DOS | claude/ideas-dosimetry | 14 built; DOS.12, 17 deferred (block 21 now on master) | 2.80.2, D314, SyncSchema 42 |
-| 3 | DICOM Viewer | DCM | claude/ideas-dicom | running | |
+| 3 | DICOM Viewer | DCM | claude/ideas-dicom | DCM.01-06, 10-16, 18-20 built; DCM.07, 08, 09, 17 not done | 2.81.3, no schema change |
 | 3 | Resources | RES | claude/ideas-resources | RES.01, 02, 04, 06, 09, 10, 14, 15, 16, 18 built; RES.05 partial; RES.03, 07, 08, 11, 12, 13 not done; RES.17 deferred | 2.81.2, D316, SyncSchema 44 |
-| 3 | Test Suites | SUI | | waiting | |
+| 3 | Test Suites | SUI | claude/ideas-test-suites | running | |
 | 3 | Report Templates | RPT | claude/ideas-report-templates | running | |
-| 4 | Site Workspace | SWS | | waiting | |
-| 4 | Messages | MSG | | waiting | |
-| 4 | Sim Physics + SRD.18 | SPH, SRD | | waiting | |
+| 4 | Site Workspace | SWS | claude/ideas-site-workspace | running | |
+| 4 | Messages | MSG | claude/ideas-messages | running (MSG.04, MSG.20 in wave 6) | |
+| 4 | Sim Physics + SRD.18 | SPH, SRD | claude/ideas-sim-physics | running | |
 | 4 | Sim Med | SMD | | waiting | |
 | 4 | CBT | CBT | | waiting | |
 | 5 | Settings | SET | | waiting | |
@@ -86,6 +86,9 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **TEQ:** TEQ.13 per-site totals not built (instruments have no site). TEQ.07 now possible: show VisitPackingList on Test Equipment. Also built a generic attachments tab ViewModels/RecordAttachmentListViewModel.cs + Views/RecordAttachmentList.axaml (use it for block 1 UIs). No screenshots.
 - **Sync review of TEQ:** fixed in 2.80.0: SourceLicenceLimits natural key Nuclide + update in place; InstrumentLogEntry in AuditEntities; licence-limit audit names the nuclide in the field; pairing audit records the partner label, not a local ID. Open (LOW): pairing symmetry after concurrent pulls; InstrumentLogEntries updates should be refused on the service (insert/delete only); add sync tests that clients cannot pull/push InstrumentLogEntries or SourceLicenceLimits.
 - **SHD:** not done (time): SHD.03 wall assembly library, SHD.05 assumptions vs actual use, SHD.12 scan lane (use RecordAttachments), SHD.15 state filing pack, SHD.17 rooms from Floor maps, SHD.18 dose heat map, SHD.19 3D preview. **Debt:** SHD.02 revision compare was built as its own ShieldingRevisionCompare instead of CompareTable (#5): fold it into CompareTable. No schema change; Floorplan.ScaleSet in FloorplanData JSON only when true.
+- **DCM:** Not done: DCM.07 tile sparklines (no per-tile reading history yet), DCM.08, DCM.09, DCM.17. DCM.15 compares with DRLs only, not the unit's CT protocol values. DCM.20 ACR worksheet field lists (Accreditation/acr-*-worksheet.json) were written by the agent: Zack should check them against the current ACR forms. Listener (DCM.19) off by default, settings in Settings › This computer (local file dicom-listener.json). Later: Stop waits up to 5 s for fo-dicom to free the port; worksheet has no CTDIvol field; NPS baseline is session-only.
+- **RES sync fix (87928de1):** Resources.SharedWithClients is now the client row filter (clients pull only shared documents and their files). Residual MEDIUM: a client of site A also pulls a document shared only with site B (row filter has no reverse link term). Open LOW: ResourcePins has no owner and syncs Recent rows; no natural keys on ResourceShares/ResourcePins/ReferenceSoftwareVersions (RowDerivation.NaturalKey reads link columns as empty); no service behaviour tests for ResourceShares pull/push.
+- **TST sync fix (89622376):** RoomConditions counts in the peer-review hash when set. Open LOW: TimeEntries.DeleteFor quotes the table name; clamp pulled Seconds to MaxSeconds in TypicalMinutes.
 - **RES:** RES.05 field sources: storage and stamping done, no Field Sources dialog or pills yet. Not done: RES.03 collections (tables ResourceCollections/Items exist, no UI), RES.07 bulk edit (use UndoJournal/BulkEdit #4), RES.08 merge, RES.11 private notes, RES.12 suggestions, RES.13 software versions (table ReferenceSoftwareVersions exists, no UI). RES.17 waits for block #24. Claude API key lives in DatabaseEncryption.Device secrets (Admin › Security › Claude API); RES.06 falls back to rules. ResourceShares: clients read their own sites' rows (Client Report Viewer › Documents tab).
 - **TST:** TST.07 deferred (use InstrumentCorrections, block 21, now on master). TST.12 shared bench over the Phone companion not done (L). TST.17 trainee guidance overlay not done: needs guidance fields in Test Suites and a supervisor sign-off (access-rule change; ask Zack). TST.15 inline comments pinned to a test not done: use RecordComments (block 2, on master). Complete, Ctrl+Enter and Focus mode last step now run FinishCommand (marginal-result question + follow-up preview). Review flags and attempts are reserved InputData keys (:reviewFlag, :attempts). Test photos are RecordAttachments on TestSessions named testId~file.
 - **Lead trap:** the RPT worker was started without its own worktree and wrote into the lead worktree; the lead now merges in .claude/worktrees/lead-merge (branch claude/lead-merge, pushed to master with HEAD:master).

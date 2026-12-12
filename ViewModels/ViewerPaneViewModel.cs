@@ -92,6 +92,9 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         var markers = new List<string>();
         if (IsKeyImage) markers.Add("Key image");
         if (SavedSeries?.IsBaseline == true) markers.Add("Baseline");
+        // DX, CR and mammography (DCM.14): the exposure index in the corner, flagged when the DI is outside ±1.
+        if (!IsMpr && ExposureIndexReading.From(image?.Technique) is { } ei)
+            markers.Add(ei.Text(CultureInfo.CurrentCulture) + (ei.IsOutside ? " (outside ±1)" : string.Empty));
         var technique = new List<string>();
         if (image is not null && !IsMpr)   // a reformatted plane crosses many slices, so one slice's technique would mislead
             foreach (var name in TechniqueFormat.CornerOrder)

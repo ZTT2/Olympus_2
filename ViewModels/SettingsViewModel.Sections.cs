@@ -62,6 +62,7 @@ public partial class SettingsViewModel
     public const string AppearanceSection = "appearance";
     public const string DisplaySection = "display";
     public const string SimulationSection = "simulation";
+    public const string DicomListenerSection = "dicom-listener";
     public const string AboutSection = "about";
 
     private readonly List<SettingsSection> _sections = new();
@@ -87,7 +88,8 @@ public partial class SettingsViewModel
     /// <summary>The section shown on the right.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
-        nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsAboutShown),
+        nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
+        nameof(IsAboutShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -99,6 +101,7 @@ public partial class SettingsViewModel
     public bool IsAppearanceShown => CurrentSection?.Key == AppearanceSection;
     public bool IsDisplayShown => CurrentSection?.Key == DisplaySection;
     public bool IsSimulationShown => CurrentSection?.Key == SimulationSection;
+    public bool IsDicomListenerShown => CurrentSection?.Key == DicomListenerSection;
     public bool IsAboutShown => CurrentSection?.Key == AboutSection;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
@@ -133,6 +136,8 @@ public partial class SettingsViewModel
         Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
         Add(SimulationSection, "Simulation on this computer", computer,
             "sim rad workspace compute gpu cpu cache quota reference data radionuclide", CanUseSimulation);
+        Add(DicomListenerSection, "DICOM Listener", computer,
+            "dicom listener receive images scanner pacs c-store store scp ae title port inbox import folder", CanUseDicomListener);
         Add(AboutSection, "About Olympus", computer, "version data folder database tour radionuclide");
         ApplySectionFilter();
     }
@@ -175,6 +180,7 @@ public partial class SettingsViewModel
                 RebuildStyleChoices();
                 break;
             case SimulationSection: LoadSimulationSettings(); break;
+            case DicomListenerSection: LoadDicomListener(); break;
         }
     }
 

@@ -290,6 +290,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         }
         OnPropertyChanged(nameof(HasAnalyzer));
         OnPropertyChanged(nameof(HasCriteria));
+        RefreshWorksheet();   // the accepted series of this phantom's worksheet (PhantomAnalysisViewModel.Worksheet.cs)
         AnalyzerName = _analyzer?.Name ?? string.Empty;
         Presets = _analyzer?.RoiPresets ?? [];
         SelectedPreset = Presets.FirstOrDefault();
@@ -452,6 +453,10 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                 _ => fit.Note ?? "Not in this series",
             };
         }
+        // The slice strip marks the stations found (DCM.12).
+        if (_pane is not null)
+            _pane.StationSlices = Stations.Where(s => s.ViewerIndex is not null)
+                .GroupBy(s => s.ViewerIndex!.Value).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(s => s.Label)));
         var notes = new List<string>();
         // a rotation means something for a phantom in a volume (CT, MRI), not on a projection image
         if (_analyzer?.Modality is "CT" or "MR" && result.Fit.Stations.Any(s => s.State != StationState.Missing))
@@ -557,13 +562,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         foreach (var roi in _result.Rois)
         {
             if (_result.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station)?.ViewerIndex is not { } index) continue;
-            if (PhantomQaSeries.Geometry(series, index) is not { } g) continue;
-            double[] origin = g.Position;
-            double cs = g.ColumnSpacingMm, rs = g.RowSpacingMm, ry = roi.RadiusYMm ?? roi.RadiusMm;
-            double cx = (roi.XMm - origin[0]) / cs + PixelCentre, cy = (roi.YMm - origin[1]) / rs + PixelCentre;
-            var a = new Annotation(AnnotationKind.Ellipse) { Label = roi.Label, IsTransient = true };
-            a.Points.Add(new PixelPoint(cx - roi.RadiusMm / cs, cy - ry / rs));
-            a.Points.Add(new PixelPoint(cx + roi.RadiusMm / cs, cy + ry / rs));
+            if (RoiAnnotation(series, index, roi) is not { } a) continue;
             _pane.AnnotationsOf(index).Add(a);
             _rois.Add((index, a, roi.Id));
             if (index == _pane.SliceIndex) _pane.Remeasure(a);

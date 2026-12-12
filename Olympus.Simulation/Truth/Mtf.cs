@@ -274,7 +274,7 @@ public static class Mtf
         return 0.5 * (1.0 + Math.Cos(Math.PI * (a - flat) / LsfTaperFraction));
     }
 
-    private static int CheckImage(int length, int columns, double pixelMm, string name)
+    internal static int CheckImage(int length, int columns, double pixelMm, string name)
     {
         if (columns <= 0 || length == 0 || length % columns != 0) throw new ArgumentException("The pixel count must be a positive multiple of the column count.", name);
         if (!(pixelMm > 0)) throw new ArgumentOutOfRangeException(nameof(pixelMm), "The pixel size must be positive (mm).");
@@ -282,7 +282,7 @@ public static class Mtf
     }
 
     /// <summary>Bin means; an empty bin takes the linear interpolation of its nearest filled neighbours (the nearest one at the ends).</summary>
-    private static double[] FillEmptyBins(double[] sum, int[] count)
+    internal static double[] FillEmptyBins(double[] sum, int[] count)
     {
         int n = sum.Length;
         var esf = new double[n];

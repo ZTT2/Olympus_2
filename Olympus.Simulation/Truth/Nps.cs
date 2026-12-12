@@ -3,6 +3,19 @@ namespace Olympus.Simulation.Truth;
 /// <summary>A square noise ROI by its first (top-left) pixel; its side is the NPS's ROI size.</summary>
 public sealed record PixelRoi(int FirstRow, int FirstColumn);
 
+/// <summary>What each NPS ROI loses before its FFT: its mean, a fitted plane, or a fitted second-order surface (slow trends such as cupping).</summary>
+public enum NpsDetrend
+{
+    /// <summary>Only the ROI's mean (noise-only images).</summary>
+    Mean = 0,
+
+    /// <summary>A least-squares plane a + b·x + c·y.</summary>
+    Plane = 1,
+
+    /// <summary>A least-squares second-order surface a + b·x + c·y + d·x² + e·xy + f·y².</summary>
+    Quadratic = 2,
+}
+
 /// <summary>
 /// A 2D noise power spectrum, ensemble-averaged over ROIs, in the image's value units squared times mm² (HU²·mm² for HU images), on the
 /// ROI's DFT grid (row = v, column = u, DFT order: index k is frequency k·step for k &lt; size/2 and (k − size)·step above). Its integral over
@@ -141,8 +154,10 @@ public static class Nps
     /// <summary>
     /// The ensemble 2D NPS of <paramref name="noiseImages"/> (noise-only, row-major, <paramref name="columns"/> wide, square pixels of
     /// <paramref name="pixelMm"/> mm) over the same <paramref name="rois"/> of every image; <paramref name="roiSize"/> must be a power of two.
+    /// Each ROI loses its mean, or the plane or second-order surface fitted to it (<paramref name="detrend"/>), before its FFT.
     /// </summary>
-    public static NoisePowerSpectrum Measure(IReadOnlyList<float[]> noiseImages, int columns, double pixelMm, int roiSize, IReadOnlyList<PixelRoi> rois)
+    public static NoisePowerSpectrum Measure(IReadOnlyList<float[]> noiseImages, int columns, double pixelMm, int roiSize, IReadOnlyList<PixelRoi> rois,
+        NpsDetrend detrend = NpsDetrend.Mean)
     {
         ArgumentNullException.ThrowIfNull(noiseImages);
         ArgumentNullException.ThrowIfNull(rois);
@@ -164,14 +179,10 @@ public static class Nps
         foreach (float[] image in noiseImages)
             foreach (PixelRoi roi in rois)
             {
-                double mean = 0;
                 for (int i = 0; i < n; i++)
                     for (int j = 0; j < n; j++)
-                        mean += image[(roi.FirstRow + i) * columns + roi.FirstColumn + j];
-                mean /= cells;
-                for (int i = 0; i < n; i++)
-                    for (int j = 0; j < n; j++)
-                        re[i * n + j] = image[(roi.FirstRow + i) * columns + roi.FirstColumn + j] - mean;
+                        re[i * n + j] = image[(roi.FirstRow + i) * columns + roi.FirstColumn + j];
+                RemoveTrend(re, n, detrend);
                 Array.Clear(im);
                 Fourier2D.Forward(re, im, n);
                 for (int k = 0; k < cells; k++) power[k] += re[k] * re[k] + im[k] * im[k];
@@ -180,5 +191,86 @@ public static class Nps
         double scale = pixelMm * pixelMm / cells / m;
         for (int k = 0; k < cells; k++) power[k] *= scale;
         return new NoisePowerSpectrum(power, n, pixelMm, m);
+    }
+
+    /// <summary>Subtracts from the n×n ROI (row-major) its mean, or its least-squares plane or second-order surface.</summary>
+    internal static void RemoveTrend(double[] roi, int n, NpsDetrend detrend)
+    {
+        int cells = n * n;
+        if (detrend == NpsDetrend.Mean)
+        {
+            double mean = roi.Sum() / cells;
+            for (int k = 0; k < cells; k++) roi[k] -= mean;
+            return;
+        }
+        int terms = detrend == NpsDetrend.Plane ? 3 : 6;
+        var basis = new double[terms];
+        var normal = new double[terms, terms];
+        var rhs = new double[terms];
+        double centre = (n - 1) / 2.0, scale = Math.Max(1.0, centre);
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++)
+            {
+                Basis(basis, (j - centre) / scale, (i - centre) / scale);
+                double v = roi[i * n + j];
+                for (int p = 0; p < terms; p++)
+                {
+                    rhs[p] += basis[p] * v;
+                    for (int q = 0; q < terms; q++) normal[p, q] += basis[p] * basis[q];
+                }
+            }
+        double[] coefficients = Solve(normal, rhs);
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++)
+            {
+                Basis(basis, (j - centre) / scale, (i - centre) / scale);
+                double fit = 0;
+                for (int p = 0; p < terms; p++) fit += coefficients[p] * basis[p];
+                roi[i * n + j] -= fit;
+            }
+    }
+
+    private static void Basis(double[] b, double x, double y)
+    {
+        b[0] = 1.0;
+        b[1] = x;
+        b[2] = y;
+        if (b.Length < 6) return;
+        b[3] = x * x;
+        b[4] = x * y;
+        b[5] = y * y;
+    }
+
+    /// <summary>Gaussian elimination with partial pivoting of the small normal equations; a singular direction gets a zero coefficient.</summary>
+    private static double[] Solve(double[,] a, double[] b)
+    {
+        int m = b.Length;
+        var x = (double[])b.Clone();
+        for (int col = 0; col < m; col++)
+        {
+            int pivot = col;
+            for (int r = col + 1; r < m; r++)
+                if (Math.Abs(a[r, col]) > Math.Abs(a[pivot, col])) pivot = r;
+            if (pivot != col)
+            {
+                for (int c = 0; c < m; c++) (a[col, c], a[pivot, c]) = (a[pivot, c], a[col, c]);
+                (x[col], x[pivot]) = (x[pivot], x[col]);
+            }
+            double d = a[col, col];
+            if (Math.Abs(d) < 1e-12) continue;
+            for (int r = col + 1; r < m; r++)
+            {
+                double factor = a[r, col] / d;
+                for (int c = col; c < m; c++) a[r, c] -= factor * a[col, c];
+                x[r] -= factor * x[col];
+            }
+        }
+        for (int r = m - 1; r >= 0; r--)
+        {
+            double s = x[r];
+            for (int c = r + 1; c < m; c++) s -= a[r, c] * x[c];
+            x[r] = Math.Abs(a[r, r]) < 1e-12 ? 0.0 : s / a[r, r];
+        }
+        return x;
     }
 }

@@ -49,6 +49,27 @@ public static class RoiStatistics
         return new RoiStats(mean, sd, min, max, n, area);
     }
 
+    /// <summary>The values of the pixels inside the ROI (same pixel-centre rule as <see cref="Compute"/>), row by row.</summary>
+    public static List<float> ValuesIn(ImageFrame f, RoiShape shape, IReadOnlyList<PixelPoint> points)
+    {
+        var values = new List<float>();
+        if (points.Count < (shape == RoiShape.Freehand ? 3 : 2)) return values;
+        var minX = points.Min(p => p.X); var maxX = points.Max(p => p.X);
+        var minY = points.Min(p => p.Y); var maxY = points.Max(p => p.Y);
+        Func<double, double, bool> inside = shape switch
+        {
+            RoiShape.Rectangle => (x, y) => x >= minX && x <= maxX && y >= minY && y <= maxY,
+            RoiShape.Ellipse => EllipseTest(minX, maxX, minY, maxY),
+            _ => (x, y) => InPolygon(points, x, y),
+        };
+        var x0 = Math.Max(0, (int)Math.Floor(minX)); var x1 = Math.Min(f.Width - 1, (int)Math.Ceiling(maxX));
+        var y0 = Math.Max(0, (int)Math.Floor(minY)); var y1 = Math.Min(f.Height - 1, (int)Math.Ceiling(maxY));
+        for (var y = y0; y <= y1; y++)
+        for (var x = x0; x <= x1; x++)
+            if (inside(x + 0.5, y + 0.5)) values.Add(f.ValueAt(x, y));
+        return values;
+    }
+
     private static Func<double, double, bool> EllipseTest(double minX, double maxX, double minY, double maxY)
     {
         var rx = (maxX - minX) / 2; var ry = (maxY - minY) / 2;

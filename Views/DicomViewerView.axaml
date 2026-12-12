@@ -21,6 +21,11 @@
                              PrimaryCommand="{Binding HeaderImportCommand}">
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <!-- DICOM listener state (DCM.19): shown only while it is on; Settings › DICOM Listener turns it on -->
+                    <Border x:Name="ListenerPill" Classes="Pill" Classes.Info="{Binding IsListenerListening}" Classes.Warn="{Binding IsListenerFailed}" VerticalAlignment="Center"
+                            IsVisible="{Binding ListenerStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="The DICOM listener; images it receives open here, one series at a time">
+                        <TextBlock Text="{Binding ListenerStatus}" />
+                    </Border>
                     <Button x:Name="OpenInSiteWorkspaceButton" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
                             Command="{Binding OpenInSiteWorkspaceCommand}"
                             ToolTip.Tip="Open this series on its unit's Images tab in the Site Workspace">
@@ -83,7 +88,7 @@
 
             <!-- Panes, with the banner over their top (S7, DCM-02): a problem or notice from the last action -->
             <Grid x:Name="PanesColumn" Grid.Column="0">
-                <ItemsControl ItemsSource="{Binding Panes}">
+                <ItemsControl ItemsSource="{Binding DisplayPanes}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <UniformGrid Columns="{Binding $parent[ItemsControl].((vm:DicomViewerViewModel)DataContext).PaneColumns}" />
@@ -91,10 +96,15 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ViewerPaneViewModel">
-                            <Panel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <!-- Slice strip (DCM.12): every slice, ticks for measurements, key images and phantom stations; click to jump -->
+                                <controls:SliceStrip Grid.Column="1" Width="{DynamicResource IconSizeSm}" Margin="{DynamicResource ViewerPaneMargin}" Pane="{Binding}"
+                                                     IsVisible="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowSliceStrip}" />
                                 <controls:DicomImageCanvas Margin="{DynamicResource ViewerPaneMargin}" Pane="{Binding}"
                                                            Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}"
-                                                           ShowImageText="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowImageText}" />
+                                                           ShowImageText="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowImageText}"
+                                                           Compare="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Compare}"
+                                                           ShowLoupe="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).IsLoupeShown}" />
                                 <!-- Opening a saved series (DCM-07): download and read progress on the pane it fills, with Cancel -->
                                 <Border Classes="Callout" Margin="{DynamicResource OverlayMargin}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                         IsVisible="{Binding OpeningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -106,7 +116,7 @@
                                                 IsVisible="{Binding CanCancelOpening}" />
                                     </StackPanel>
                                 </Border>
-                            </Panel>
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

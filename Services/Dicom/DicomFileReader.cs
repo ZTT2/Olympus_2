@@ -360,6 +360,9 @@ public static class DicomFileReader
         ("Sequence", DicomTag.SequenceName),
         ("Coil", DicomTag.ReceiveCoilName),
         ("Field strength", DicomTag.MagneticFieldStrength),
+        (Models.Imaging.ExposureIndexReading.EiName, DicomTag.ExposureIndex),
+        (Models.Imaging.ExposureIndexReading.TargetName, DicomTag.TargetExposureIndex),
+        (Models.Imaging.ExposureIndexReading.DiName, DicomTag.DeviationIndex),
     };
 
     /// <summary>The technique values of <paramref name="ds"/>, plus the private-block reconstruction ("SAFIRE2 3") when there is one.</summary>
