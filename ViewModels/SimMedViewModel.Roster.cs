@@ -80,7 +80,15 @@ public sealed partial class SimMedViewModel
             {
                 TimeEntries.Add("SimMedRuns", runId, spans);
             }
-            catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
+            catch (Microsoft.Data.Sqlite.SqliteException e)
+            {
+                Services.LogService.Warn("Sim Med rotation time not saved", e);
+            }
+            catch (InvalidOperationException e)
+            {
+                Services.LogService.Warn("Sim Med rotation time not saved", e);
+            }
+            catch (UnauthorizedAccessException e)
             {
                 Services.LogService.Warn("Sim Med rotation time not saved", e);
             }
@@ -95,7 +103,7 @@ public sealed partial class SimMedViewModel
         {
             return TimeEntries.ByPart(TimeEntries.For("SimMedRuns", runId));
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or ArgumentException)
+        catch (Microsoft.Data.Sqlite.SqliteException)
         {
             return [];
         }
