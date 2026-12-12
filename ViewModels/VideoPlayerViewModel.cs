@@ -202,6 +202,7 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         _media = new Media(_libVlc, FilePath, FromType.FromPath);
+        if (StartAtSeconds > 0) _media.AddOption($":start-time={StartAtSeconds.ToString(CultureInfo.InvariantCulture)}");   // a chapter from a search result (CBT.06)
         _player.Play(_media);
     }
 

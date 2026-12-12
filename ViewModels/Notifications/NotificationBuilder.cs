@@ -45,6 +45,7 @@ public static class NotificationBuilder
         }));
         items.AddRange(Tasks(sources, now));
         items.AddRange(Mentions(sources));
+        items.AddRange(CbtAnswers(sources));
         items.AddRange(sources.QcFailures.Select(f =>
         {
             var unit = sources.Units.GetValueOrDefault(f.Record.UnitId);
@@ -144,10 +145,26 @@ public static class NotificationBuilder
         }
     }
 
+    /// <summary>
+    /// Answers to the account's CBT questions (CBT.11): one notice per answer, keyed by the comment, so each is read once; a comment
+    /// that also mentions the account shows once, as the mention. Open goes to the CBT page.
+    /// </summary>
+    private static IEnumerable<NotificationItem> CbtAnswers(NotificationSources sources)
+    {
+        var mentioned = (sources.Mentions ?? Array.Empty<Models.Records.RecordComment>()).Select(m => m.Id).ToHashSet();
+        foreach (var comment in sources.CbtAnswers.Where(c => !mentioned.Contains(c.Id)))
+        {
+            var body = comment.Body.Length > 120 ? comment.Body[..120] + "…" : comment.Body;
+            yield return new NotificationItem(NotificationKind.Mention, $"mention:{comment.Id}", $"{comment.AuthorName} answered your CBT question",
+                body, "Mention", false, comment.CreatedAt, new DashboardDestination(ApplicationPageNames.Cbt));
+        }
+    }
+
     /// <summary>The page that shows records of <paramref name="entity"/>; the Dashboard for an entity without one yet.</summary>
     private static ApplicationPageNames MentionPage(string entity) => entity switch
     {
         Models.Boards.TaskLabels.Entity => ApplicationPageNames.Boards,
+        Models.Cbt.CbtLibrary.Entity => ApplicationPageNames.Cbt,
         _ => ApplicationPageNames.Dashboard
     };
 

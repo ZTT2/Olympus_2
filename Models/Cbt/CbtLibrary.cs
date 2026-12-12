@@ -48,20 +48,28 @@ public static class CbtLibrary
                                    ModifiedDate  TEXT,
                                    Icon  TEXT,
                                    Color  TEXT,
-                                   Format  TEXT);
+                                   Format  TEXT,
+                                   Chapters  TEXT);
                                CREATE INDEX IF NOT EXISTS IX_CbtNodes_Parent ON CbtNodes(Library, ParentID, SortOrder);
                                """);
         Db.EnsureColumns(connection, "CbtNodes", ("Icon", "TEXT"), ("Color", "TEXT"), ("Format", "TEXT"));   // 2.49.0: a section's icon and colour, a text's format (D288)
+        Db.EnsureColumns(connection, "CbtNodes", ("Chapters", "TEXT"));   // CBT.06: a video's chapters
         CbtProgress.CreateTables(connection);   // CBT-09: Done marks per account (SyncSchema 32)
+        CbtSaved.CreateTables(connection);   // CBT.08: My Saved
+        CbtTextVersions.CreateTables(connection);   // CBT.10: a text's earlier versions
+        CbtRelated.CreateTables(connection);   // CBT.14: pinned and hidden related items
+        CbtTestLinks.CreateTables(connection);   // CBT.12: Read first before a test
+        Records.RecordComments.CreateTables();   // CBT.07, CBT.11: personal notes and questions (shared block #2)
+        Records.RecordTags.CreateTables();   // CBT.15: tags (shared block #3)
     }
 
     // ------------------------------------------------------------------ reads
 
-    private const string Columns = "ID, Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format";
+    private const string Columns = "ID, Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format, Chapters";
 
     private static CbtNode Map(SqliteDataReader r) => new(
         r.GetInt32(0), r.Str(1) ?? CbtLibraries.Medical, r.Int(2), r.Str(3) ?? CbtKinds.Text, r.Str(4) ?? string.Empty, r.Str(5), r.Str(6),
-        r.Str(7), r.Int(8) ?? 0, r.Str(9), r.Date(10), r.Date(11), r.Str(12), r.Str(13), r.Str(14));
+        r.Str(7), r.Int(8) ?? 0, r.Str(9), r.Date(10), r.Date(11), r.Str(12), r.Str(13), r.Str(14), r.Str(15));
 
     /// <summary>Every item of a library (or of both), in sibling order: the outline is built from this one read.</summary>
     public static List<CbtNode> GetAll(string? library = null) =>
@@ -112,11 +120,11 @@ public static class CbtLibrary
             (clean.ParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
             ("$library", clean.Library), ("$parent", clean.ParentId));
         var id = (int)Db.Insert(transaction, """
-                                             INSERT INTO CbtNodes (Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format)
-                                             VALUES ($library, $parent, $kind, $title, $body, $path, $url, $order, $by, $now, $now, $icon, $color, $format)
+                                             INSERT INTO CbtNodes (Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format, Chapters)
+                                             VALUES ($library, $parent, $kind, $title, $body, $path, $url, $order, $by, $now, $now, $icon, $color, $format, $chapters)
                                              """,
             ("$library", clean.Library), ("$parent", clean.ParentId), ("$kind", clean.Kind), ("$title", clean.Title), ("$body", clean.Body),
-            ("$path", clean.FilePath), ("$url", clean.Url), ("$order", order), ("$by", AuditTrail.CurrentUserName), ("$now", now), ("$icon", clean.Icon), ("$color", clean.Color), ("$format", clean.Format));
+            ("$path", clean.FilePath), ("$url", clean.Url), ("$order", order), ("$by", AuditTrail.CurrentUserName), ("$now", now), ("$icon", clean.Icon), ("$color", clean.Color), ("$format", clean.Format), ("$chapters", clean.Chapters));
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
             $"{clean.Kind} \"{clean.Title}\" in {clean.Library}");
         transaction.Commit();
@@ -133,11 +141,15 @@ public static class CbtLibrary
         using (var transaction = Db.BeginWrite(connection))
         {
             Db.Execute(transaction, """
-                                    UPDATE CbtNodes SET Title = $title, Body = $body, FilePath = $path, Url = $url, Icon = $icon, Color = $color, Format = $format, ModifiedDate = $now
+                                    UPDATE CbtNodes SET Title = $title, Body = $body, FilePath = $path, Url = $url, Icon = $icon, Color = $color, Format = $format, Chapters = $chapters, ModifiedDate = $now
                                     WHERE ID = $id
                                     """,
                 ("$title", clean.Title), ("$body", clean.Body), ("$path", clean.FilePath), ("$url", clean.Url), ("$icon", clean.Icon), ("$color", clean.Color), ("$format", clean.Format),
-                ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", node.Id));
+                ("$chapters", clean.Chapters), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", node.Id));
+            // CBT.10: a text whose words or format change keeps the old text as a version.
+            if (before.Kind == CbtKinds.Text && (!string.Equals(before.Body, clean.Body, StringComparison.Ordinal) || before.Format != clean.Format)
+                && Db.TableExists(connection, "CbtTextVersions"))
+                CbtTextVersions.Keep(transaction, before, AuditTrail.CurrentUserName);
             AuditTrail.RecordChanges(transaction, Entity, node.Id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
                 ("Title", before.Title, clean.Title),
@@ -147,6 +159,7 @@ public static class CbtLibrary
                 ("Icon", before.Icon, clean.Icon),
                 ("Color", before.Color, clean.Color),
                 ("Format", before.Format, clean.Format),
+                ("Chapters", before.Chapters, clean.Chapters),
             });
             transaction.Commit();
         }
@@ -232,9 +245,21 @@ public static class CbtLibrary
         {
             var readings = Db.TableExists(connection, "SimMedRunReadings");
             var progress = Db.TableExists(connection, "CbtProgress");
+            var extras = new[] { "CbtSaved", "CbtTextVersions", "CbtRelatedLinks", "CbtTestLinks" }.All(t => Db.TableExists(connection, t));
+            var comments = Db.TableExists(connection, Records.RecordComments.Table);
+            var tags = Db.TableExists(connection, Records.RecordTags.Table);
             foreach (var n in doomed)
             {
                 if (progress) Db.Execute(transaction, "DELETE FROM CbtProgress WHERE NodeID = $id", ("$id", n.Id));
+                if (extras)
+                {
+                    Db.Execute(transaction, "DELETE FROM CbtSaved WHERE NodeID = $id", ("$id", n.Id));
+                    CbtTextVersions.DeleteFor(transaction, n.Id);
+                    CbtRelated.DeleteFor(transaction, n.Id);
+                    CbtTestLinks.DeleteFor(transaction, n.Id);
+                }
+                if (comments) Records.RecordComments.DeleteAll(transaction, Entity, n.Id);
+                if (tags) Records.RecordTags.DeleteAll(transaction, Entity, n.Id);
                 // a Sim Med run's reading of this item stays, with no item (SMD-09)
                 if (readings) Db.Execute(transaction, "UPDATE SimMedRunReadings SET NodeID = NULL WHERE NodeID = $id", ("$id", n.Id));
                 Db.Execute(transaction, "DELETE FROM CbtNodes WHERE ID = $id", ("$id", n.Id));
@@ -304,7 +329,7 @@ public static class CbtLibrary
         CbtKinds.Picture or CbtKinds.Section => Services.AttachableFileTypes.Images,
         CbtKinds.Audio => Services.AttachableFileTypes.Audio,
         CbtKinds.Attachment => SafeDocuments.Concat(Services.AttachableFileTypes.Images).Concat(Services.AttachableFileTypes.Videos)
-            .Concat(Services.AttachableFileTypes.Audio).ToArray(),
+            .Concat(Services.AttachableFileTypes.Audio).Concat(CbtCaptions.FileTypes).ToArray(),
         _ => SafeDocuments
     };
 
@@ -370,8 +395,8 @@ public static class CbtLibrary
             throw new ArgumentException(attachment
                 ? "The text item no longer exists. Another computer may have deleted it."
                 : "The section no longer exists. Another computer may have deleted it.");
-        if (attachment && (parent.Kind != CbtKinds.Text || parent.Library != library))
-            throw new ArgumentException("A file can only be attached to a text item of the same library.");
+        if (attachment && (parent.Kind is not (CbtKinds.Text or CbtKinds.Video or CbtKinds.Audio) || parent.Library != library))
+            throw new ArgumentException("A file can only be attached to a text item, or captions to a video or sound, of the same library.");
         if (attachment) return;
         if (parent.Library != library) throw new ArgumentException("Items can only go inside a section of the same library.");
         if (parent.Kind == CbtKinds.Section) return;
@@ -402,7 +427,8 @@ public static class CbtLibrary
             Url = node.Url.NullIfBlank(),
             Icon = node.Kind == CbtKinds.Section ? node.Icon.NullIfBlank() : null,
             Color = node.Kind == CbtKinds.Section ? node.Color.NullIfBlank() : null,
-            Format = node.Kind == CbtKinds.Text && CbtFormats.IsTypst(node.Format?.Trim()) ? CbtFormats.Typst : null
+            Format = node.Kind == CbtKinds.Text && CbtFormats.IsTypst(node.Format?.Trim()) ? CbtFormats.Typst : null,
+            Chapters = CbtKinds.Plays(node.Kind) ? CbtChapters.Format(CbtChapters.Parse(node.Chapters)) : null
         };
         if (clean.Title.Length == 0) throw new ArgumentException("Give the item a title.");
         if (clean.Icon is { } icon && !CbtIcons.IsKnown(icon) && icon != before?.Icon) throw new ArgumentException($"Unknown section icon \"{icon}\".");

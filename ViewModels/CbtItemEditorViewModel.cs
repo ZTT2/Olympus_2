@@ -43,6 +43,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         _isSourceOpen = true;   // nothing to preview yet
         _textTab = SideBySideTab;
         if (IsExercise) LoadExerciseChoices();
+        LoadExtras(null);
     }
 
     /// <summary>Edit an existing item (a text block with its attached files).</summary>
@@ -65,6 +66,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         if (_isTypst) QueueTypstPreview(immediately: true);
         LoadPreviewPicture();
         if (IsExercise) LoadExerciseChoices();
+        LoadExtras(existing);
     }
 
     public string Kind { get; }
@@ -572,6 +574,12 @@ public partial class CbtItemEditorViewModel : ViewModelBase
             return;
         }
 
+        if (ExtrasProblem() is { } problem)
+        {
+            ValidationMessage = problem;
+            return;
+        }
+
         if (IsText && IsTypst && !string.IsNullOrWhiteSpace(Body) && TypstRenderer.Render(Body, TypstFiles()) is { IsSuccess: false } typst)
         {
             // A Typst text that does not compile is not saved (option 4J): the errors show under the text.
@@ -599,11 +607,13 @@ public partial class CbtItemEditorViewModel : ViewModelBase
                 Url = IsExercise ? ExerciseUrl : TakesUrl ? Url.NullIfBlank() : null,
                 Icon = IsSection ? Icon : null,
                 Color = IsSection ? Color : null,
-                Format = IsText && IsTypst ? CbtFormats.Typst : null
+                Format = IsText && IsTypst ? CbtFormats.Typst : null,
+                Chapters = Plays ? ChaptersText.NullIfBlank() : null
             };
             var id = _existing is null ? CbtLibrary.Add(node) : node.Id;
             if (_existing is not null) CbtLibrary.Update(node);
             if (IsText) SaveAttachments(id, copied);
+            SaveExtras(id, copied);
             saved = CbtLibrary.Get(id);
         }, "Could not save the item.");
         if (ValidationMessage is not null)

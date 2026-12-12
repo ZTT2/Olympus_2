@@ -248,12 +248,15 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         _ = Loading.Run("the CBT library", () =>
         {
             var all = CbtLibrary.GetAll();
-            return (All: all, Index: BuildIndex(all), Done: CbtProgress.DoneByCurrentUserIfAny());
+            var extras = CbtExtras.Read(all);
+            return (All: all, Index: BuildIndex(all, extras), Done: CbtProgress.DoneByCurrentUserIfAny(), Extras: extras);
         }, read =>
         {
             _all = read.All;
             _index = read.Index;
             _done = read.Done;
+            _extras = read.Extras;
+            RefreshTagChip();
             Show();
             RunSearch();
         });
@@ -318,6 +321,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         BuildOutline(path);
         RememberRecent();
         ApplyProgress();
+        ApplyExtras();
     }
 
     /// <summary>The blocks of a page, in order, each text block with its attachments and each content block with its addenda.</summary>
@@ -331,11 +335,14 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             var (s, c) = n.IsSection ? Count(n.Id) : (0, 0);
             List<CbtNode> own = n.IsSection ? [] : addenda[n.Id].ToList();
             var addendumItems = own.Select((a, j) => new CbtItemViewModel(a, 0, 0, j == 0, j == own.Count - 1,
-                a.Kind == CbtKinds.Text ? attachments[a.Id] : null, isAddendum: true));
-            return new CbtItemViewModel(n, s, c, i == 0, i == children.Count - 1, n.Kind == CbtKinds.Text ? attachments[n.Id] : null,
+                HoldsFiles(a) ? attachments[a.Id] : null, isAddendum: true));
+            return new CbtItemViewModel(n, s, c, i == 0, i == children.Count - 1, HoldsFiles(n) ? attachments[n.Id] : null,
                 addendumItems);
         }).ToList();
     }
+
+    /// <summary>A text holds attached files; a video or sound holds its caption file (CBT.05).</summary>
+    internal static bool HoldsFiles(CbtNode n) => n.Kind == CbtKinds.Text || CbtKinds.Plays(n.Kind);
 
     private static string LibraryLead(string library) => library == CbtLibraries.Medical
         ? "Clinical knowledge: patient care, safety, anatomy and protocols."
@@ -524,7 +531,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         if (ItemOf(anchor) is { } item) await PlayItem(item, anchor);
     }
 
-    private async Task PlayItem(CbtItemViewModel item, Control? anchor)
+    private async Task PlayItem(CbtItemViewModel item, Control? anchor, int startAtSeconds = 0)
     {
         if (!item.IsVideo && !item.IsAudio) return;
         if (!item.HasFile)
@@ -532,17 +539,27 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             await OpenUrlOf(item, anchor);
             return;
         }
-        if (ExistingFile(item.Node, item.FileMissing) is { } file) await PlayFile(item.Title, file, anchor, item.IsAudio, () => MarkWatched(item));
+        if (ExistingFile(item.Node, item.FileMissing) is { } file)
+            await PlayFile(item.Title, file, anchor, item.IsAudio, () => MarkWatched(item), item, startAtSeconds);
     }
 
     /// <summary>
-    /// Plays a video or sound file in the player; when the player cannot start on this computer, in the computer's own player.
+    /// Plays a video or sound file in the player (with the item's captions and chapters, from <paramref name="startAtSeconds"/>); when
+    /// the player cannot start on this computer, in the computer's own player.
     /// </summary>
-    private async Task PlayFile(string title, string file, Control? anchor, bool isAudio = false, Action? watched = null)
+    private async Task PlayFile(string title, string file, Control? anchor, bool isAudio = false, Action? watched = null,
+        CbtItemViewModel? item = null, int startAtSeconds = 0)
     {
         if (VideoEngine.TryGet() is { } engine)
         {
-            Dialog.CreateDialog(new VideoPlayerViewModel(Dialog, engine, title, file, isAudio) { Watched = watched }).Dismissible().Show();
+            var captions = item?.CaptionFile?.Node.ResolvedFile is { } captionFile ? CbtCaptions.Read(captionFile) : [];
+            Dialog.CreateDialog(new VideoPlayerViewModel(Dialog, engine, title, file, isAudio)
+            {
+                Watched = watched,
+                Captions = captions,
+                Chapters = item?.Chapters ?? [],
+                StartAtSeconds = startAtSeconds
+            }).Dismissible().Show();
             return;
         }
         await OpenInProgram(file, anchor);
