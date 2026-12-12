@@ -23,7 +23,8 @@ public enum ConversationEntryKind
 /// <summary>
 /// One row of the Messages page (pure): a free conversation, a client request or a told follow-up, with every message of the
 /// conversations about it (two computers can each start one for the same request; their messages are shown together), how many
-/// are unread for the account, and since when the site has waited for the practice (option 11).
+/// are unread for the account, and since when the site has waited for the practice (option 11). <see cref="CaseChangedAt"/> is the
+/// last step of its request or follow-up (null for a free message): a muted row speaks again after it (MSG.13).
 /// </summary>
 public sealed record ConversationEntry(
     string Key,
@@ -36,7 +37,8 @@ public sealed record ConversationEntry(
     IReadOnlyList<ConversationMessage> Messages,
     DateTime LastActivity,
     int UnreadCount,
-    DateTime? WaitingSince)
+    DateTime? WaitingSince,
+    DateTime? CaseChangedAt = null)
 {
     /// <summary>The first conversation (the one new messages go to); null for a request or follow-up nobody has written about.</summary>
     public Conversation? Conversation => Conversations.Count > 0 ? Conversations[0] : null;
@@ -104,7 +106,7 @@ public static class ConversationList
             var messages = MessagesOf(conversations);
             var last = new[] { r.CreatedDate, r.AcknowledgedDate ?? DateTime.MinValue, r.DecidedDate ?? DateTime.MinValue }.Max();
             entries.Add(new ConversationEntry(RequestKey(r.Id), ConversationEntryKind.Request, r.SiteId, r.Title, conversations, r, null, messages,
-                Last(last, messages), Unread(messages), r.IsOpen ? WaitingSince(messages, r) : null));
+                Last(last, messages), Unread(messages), r.IsOpen ? WaitingSince(messages, r) : null, last));
         }
 
         var byIssue = data.Conversations.Where(c => c.TestIssueId is not null).GroupBy(c => c.TestIssueId!.Value).ToDictionary(g => g.Key, g => g.ToList());
@@ -116,7 +118,7 @@ public static class ConversationList
             var messages = MessagesOf(conversations);
             var last = new[] { issue.NotifiedDate ?? issue.OpenedDate, issue.Response?.Date ?? DateTime.MinValue, issue.ResolvedDate ?? DateTime.MinValue }.Max();
             entries.Add(new ConversationEntry(FollowUpKey(issue.Id), ConversationEntryKind.FollowUp, site, issue.TestName, conversations, null, issue,
-                messages, Last(last, messages), Unread(messages), issue.IsOpen ? WaitingSince(messages, null) : null));
+                messages, Last(last, messages), Unread(messages), issue.IsOpen ? WaitingSince(messages, null) : null, last));
         }
 
         return entries.OrderByDescending(e => e.LastActivity).ThenBy(e => e.Key, StringComparer.Ordinal).ToList();

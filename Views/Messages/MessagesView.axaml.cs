@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Olympus.Sync.Contracts;
 using Olympus_2.Models.Messages;
@@ -20,6 +22,14 @@ public partial class MessagesView : UserControl
     public MessagesView()
     {
         InitializeComponent();
+        // Slash shortcuts (MSG.11): Tab or Enter takes the first matching quick reply instead of moving focus or adding a line.
+        DraftBox.AddHandler(KeyDownEvent, OnDraftKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    private void OnDraftKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Tab or Key.Enter) || e.KeyModifiers != KeyModifiers.None || _page is not { HasSlashMatches: true } page) return;
+        e.Handled = page.AcceptSlashMatch();
     }
 
     protected override void OnDataContextChanged(EventArgs e)

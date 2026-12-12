@@ -25,11 +25,18 @@ public sealed partial class MessagesViewModel
         IsComposingNew = false;
         IsDeclining = false;
         IsResolving = false;
-        DraftText = string.Empty;
+        WritesStaffNote = false;
+        SaveDraft();
+        RestoreDraft(value?.Key);
         PendingFiles.Clear();
         SelectedCard = null;
+        ClosePreview();
         ShowConversation();
-        MarkRead();
+        var unmarked = value is { IsMarkedUnread: true };
+        if (unmarked) ClearUnreadMark(value!);
+        MarkRead(reload: unmarked);
+        NotifyMarks();
+        LoadContext();
     }
 
     public bool HasSelection => Selected is not null && !IsComposingNew;
@@ -56,11 +63,7 @@ public sealed partial class MessagesViewModel
         {
             var me = s.Me.UserId;
             CardChoices = Conversations.CardChoices(row.Entry.SiteId, UnitNames(row.Entry.SiteId), s.IsClient);
-            Bubbles = row.Entry.Messages.Select(m => new MessageBubble(m, m.SentByUserId == me,
-                m.SentByName ?? (m.FromPractice ? "Practice" : row.SiteName), now,
-                m.Card is { } card ? Conversations.CardText(card, CardChoices) : null,
-                s.Data.Attachments.Where(a => a.MessageId == m.Id).ToList(),
-                s.Data.Reads.Where(r => r.MessageId == m.Id).ToList())).ToList();
+            Bubbles = BuildBubbles(row, s, me, now);
         }
         else
         {
@@ -75,9 +78,11 @@ public sealed partial class MessagesViewModel
                      nameof(CanAcknowledge), nameof(CanSchedule), nameof(CanDecline), nameof(CanWithdraw), nameof(CanWrite), nameof(ComposerHint),
                      nameof(QuickReplies), nameof(HasQuickReplies), nameof(HasCaseSteps), nameof(CanAnswerFollowUp), nameof(CanRequestRetest),
                      nameof(CanResolve), nameof(AssigneeText), nameof(CanAssignToMe), nameof(CanUnassign), nameof(WaitingText), nameof(HasWaiting),
-                     nameof(StatusText), nameof(StatusTone), nameof(HasStatus)
+                     nameof(StatusText), nameof(StatusTone), nameof(HasStatus), nameof(CanWriteStaffNote), nameof(LinkedTaskText), nameof(HasLinkedTask),
+                     nameof(CanCreateTask), nameof(NoteCount)
                  })
             OnPropertyChanged(name);
+        LoadLinkedTask();
     }
 
     private Dictionary<int, string> UnitNames(int siteId) =>
@@ -88,11 +93,11 @@ public sealed partial class MessagesViewModel
         _sources?.Requests.Where(r => r.TestIssueId == issueId && r.Status != ClientWrites.Withdrawn).OrderByDescending(r => r.Id).FirstOrDefault();
 
     /// <summary>Marks the open row's unread messages read (read receipts, synced); the list and bell update on the next read.</summary>
-    private void MarkRead()
+    private void MarkRead(bool reload = false)
     {
         if (Selected is not { IsUnread: true } row || _sources is not { } s) return;
         var ids = ConversationList.UnreadIds(row.Entry, s.Data, s.Me.UserId, s.IsClient);
-        if (Attempt(() => Conversations.MarkRead(ids, _now())) is null && ids.Count > 0) Reload();
+        if ((Attempt(() => Conversations.MarkRead(ids, _now())) is null && ids.Count > 0) || reload) Reload();
     }
 
     // ------------------------------------------------------------------ status, waiting, assignee (option 11)
@@ -298,11 +303,18 @@ public sealed partial class MessagesViewModel
     [RelayCommand]
     private void UseQuickReply(QuickReply? reply)
     {
-        if (reply is null || Selected is not { } row) return;
+        if (reply is null || Selected is null) return;
+        var text = FillReply(reply);
+        DraftText = string.IsNullOrWhiteSpace(DraftText) ? text : DraftText.TrimEnd() + Environment.NewLine + text;
+    }
+
+    /// <summary>The quick reply's text with the open row's {site}, {unit} and {date} filled in.</summary>
+    private string FillReply(QuickReply reply)
+    {
+        if (Selected is not { } row) return reply.Body;
         int? unitId = row.Entry.Request?.UnitId ?? row.Entry.Issue?.UnitId;
         var unit = unitId is { } id && _sources?.Units.TryGetValue(id, out var u) == true ? ExportService.UnitLabel(u) : null;
-        var text = Models.Messages.QuickReplies.Fill(reply.Body, row.SiteName, unit, row.Entry.Request?.PreferredFrom);
-        DraftText = string.IsNullOrWhiteSpace(DraftText) ? text : DraftText.TrimEnd() + Environment.NewLine + text;
+        return Models.Messages.QuickReplies.Fill(reply.Body, row.SiteName, unit, row.Entry.Request?.PreferredFrom);
     }
 
     /// <summary>The records the message can carry (option 9).</summary>
@@ -354,6 +366,11 @@ public sealed partial class MessagesViewModel
     private void Send()
     {
         if (Selected is not { } row) return;
+        if (WritesStaffNote)
+        {
+            SendStaffNote(row);
+            return;
+        }
         var body = DraftText;
         var card = SelectedCard?.Card;
         var files = PendingFiles.ToList();

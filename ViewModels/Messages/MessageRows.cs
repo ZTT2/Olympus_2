@@ -16,6 +16,12 @@ public enum MessageFilter
 {
     All,
     Unread,
+
+    /// <summary>Rows the account flagged for later (MSG.12).</summary>
+    Flagged,
+
+    /// <summary>Rows where the site waits for the practice, most urgent first (MSG.06, staff).</summary>
+    NeedsReply,
     Requests,
     Messages,
     FollowUps
@@ -24,11 +30,16 @@ public enum MessageFilter
 /// <summary>One row of the conversation list (or a card of the request board), with what it shows.</summary>
 public sealed partial class ConversationRow : ObservableObject
 {
-    public ConversationRow(ConversationEntry entry, string siteName, bool isClient, DateTime now, int answerDays, string? assignee)
+    public ConversationRow(ConversationEntry entry, string siteName, bool isClient, DateTime now, int answerDays, string? assignee,
+        MessageMarks? marks = null)
     {
         Entry = entry;
         SiteName = siteName;
         IsClient = isClient;
+        IsFlagged = marks?.IsFlagged(entry.Key) == true;
+        IsMarkedUnread = marks?.IsMarkedUnread(entry.Key) == true;
+        IsMuted = marks?.IsMutedRow(entry.Key) == true;
+        HasDraft = marks?.DraftOf(entry.Key) is not null;
         AssigneeText = assignee is null ? null : "Assigned to " + assignee;
         var last = entry.LastMessage;
         Preview = last is not null ? $"{last.SentByName ?? (last.FromPractice ? "Practice" : siteName)}: {Line(last.Body)}"
@@ -60,9 +71,32 @@ public sealed partial class ConversationRow : ObservableObject
     public bool IsWaitingTooLong { get; }
     public string? AssigneeText { get; }
     public bool HasAssignee => AssigneeText is not null;
-    public int UnreadCount => Entry.UnreadCount;
-    public bool IsUnread => Entry.IsUnread;
+    /// <summary>Unread messages for the account; at least 1 when the account marked the row unread (MSG.12).</summary>
+    public int UnreadCount => IsMarkedUnread ? Math.Max(1, Entry.UnreadCount) : Entry.UnreadCount;
+    public bool IsUnread => Entry.IsUnread || IsMarkedUnread;
     public string UnreadText => UnreadCount.ToString(CultureInfo.CurrentCulture);
+
+    /// <summary>The account flagged the row for later (MSG.12).</summary>
+    public bool IsFlagged { get; }
+
+    /// <summary>The account marked the row unread (MSG.12); opening it clears the mark.</summary>
+    public bool IsMarkedUnread { get; }
+
+    /// <summary>The account muted the row (MSG.13): no bell for its messages until a new request or follow-up step.</summary>
+    public bool IsMuted { get; }
+
+    /// <summary>The account has an unsent draft in this row (MSG.08).</summary>
+    [ObservableProperty] private bool _hasDraft;
+
+    /// <summary>The text around a search match (MSG.09), shown instead of the preview while searching.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PreviewText))] private string? _searchSnippet;
+
+    public string PreviewText => SearchSnippet ?? Preview;
+
+    /// <summary>The Needs reply view's urgency (MSG.06): how long the site has waited, and why it ranks high.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasTriage))] private TriageItem? _triage;
+
+    public bool HasTriage => Triage is not null;
 
     /// <summary>"Message", "Visit request", "Retest request", "Follow-up".</summary>
     public string KindText => Entry.Kind switch
@@ -116,18 +150,21 @@ public sealed partial class ConversationRow : ObservableObject
         : at.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
 }
 
-/// <summary>One message in the open conversation: who, when, its record card, its files and who has seen it (option 10).</summary>
+/// <summary>
+/// One entry in the open conversation: a message (who, when, its record card, its files and who has seen it, option 10), or a staff
+/// note (MSG.02: a record comment on the row, never shown to the site, drawn with another tint).
+/// </summary>
 public sealed class MessageBubble
 {
     public MessageBubble(ConversationMessage message, bool isMine, string fromText, DateTime now, string? cardText,
         IReadOnlyList<MessageAttachment> files, IReadOnlyList<MessageRead> reads)
     {
         Message = message;
+        Body = message.Body;
+        At = message.SentDate;
         IsMine = isMine;
         FromText = fromText;
-        WhenText = message.SentDate.Date == now.Date
-            ? message.SentDate.ToString("HH:mm", CultureInfo.CurrentCulture)
-            : message.SentDate.ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+        WhenText = WhenOf(message.SentDate, now);
         CardText = cardText;
         Files = files;
         var seen = reads.Where(r => r.UserId != message.SentByUserId).OrderBy(r => r.ReadDate).ToList();
@@ -135,11 +172,52 @@ public sealed class MessageBubble
             : "Seen by " + string.Join(", ", seen.Select(r => $"{r.ReaderName ?? "someone"} · {ConversationRow.When(r.ReadDate, now)}"));
     }
 
-    public ConversationMessage Message { get; }
-    public string Body => Message.Body;
+    /// <summary>A staff note (MSG.02).</summary>
+    public MessageBubble(Models.Records.RecordComment note, bool isMine, DateTime now)
+    {
+        Note = note;
+        Body = note.Body;
+        At = note.CreatedAt;
+        IsMine = isMine;
+        FromText = "Staff only · " + note.AuthorName;
+        WhenText = WhenOf(note.CreatedAt, now);
+        Files = [];
+    }
+
+    private static string WhenOf(DateTime at, DateTime now) => at.Date == now.Date
+        ? at.ToString("HH:mm", CultureInfo.CurrentCulture)
+        : at.ToString("d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+
+    /// <summary>The message (null for a staff note).</summary>
+    public ConversationMessage? Message { get; }
+
+    /// <summary>The staff note (null for a message).</summary>
+    public Models.Records.RecordComment? Note { get; }
+
+    public bool IsStaffNote => Note is not null;
+    public bool IsMessage => Note is null;
+    public string Body { get; }
+
+    /// <summary>When it was written: the conversation shows messages and notes in this order.</summary>
+    public DateTime At { get; }
+
     public bool IsMine { get; }
-    public bool FromPractice => Message.FromPractice;
+    public bool FromPractice => Message?.FromPractice ?? true;
     public string FromText { get; }
+
+    /// <summary>The site may answer this message with Confirm or Ask to Move (a visit arrival notice, MSG.05; client accounts).</summary>
+    public bool CanAnswerArrival { get; init; }
+
+    /// <summary>The site may confirm it received the report this message carries (MSG.16; client accounts).</summary>
+    public bool CanConfirmReceipt { get; init; }
+
+    /// <summary>"Receipt confirmed 2026-12-11 by Jo" under a report card (MSG.16), or null.</summary>
+    public string? ReceiptText { get; init; }
+
+    public bool HasReceiptText => ReceiptText is not null;
+
+    /// <summary>"Arrival notice" on a visit arrival notice (MSG.05).</summary>
+    public bool IsArrivalNotice => Message?.IsArrivalNotice == true;
     public string WhenText { get; }
     public string Header => $"{FromText} · {WhenText}";
     public string? CardText { get; }

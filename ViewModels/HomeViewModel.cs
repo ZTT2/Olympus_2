@@ -640,6 +640,13 @@ public partial class HomeViewModel : PageViewModel
             RunSearchAction(action);
             return;
         }
+        if (hit is { Kind: SearchHit.Message, ConversationKey: { } conversation })
+        {
+            // A conversation opens on the Messages page (MSG.09).
+            OpenMessages(conversation);
+            CloseSearch();
+            return;
+        }
         if (CanOpenPhysicistApplications && hit.SiteId is { } siteId)
         {
             // A test opens on its unit's Tests tab (EQM-04: the Equipment Manager no longer shows unit tabs).
