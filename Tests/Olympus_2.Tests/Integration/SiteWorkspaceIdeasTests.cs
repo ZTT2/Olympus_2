@@ -102,6 +102,51 @@ public class SiteWorkspaceIdeasTests
     }
 
     [Fact]
+    public void Saves_update_the_access_card_and_rules_in_place_so_their_sync_rows_keep_one_per_key()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = TestUsers.AddAccount("sws-admin", AccessLevels.Administrator);
+        var (site, unit) = db.AddSiteAndUnit();
+        var id = site.SiteID!.Value;
+
+        // Access card: one row per site, updated in place (same ID, so the same sync Uid); an older second row is removed.
+        SiteAccess.Save(new SiteAccessInfo(id, "Lot B", null, null, null, null, "4821", null));
+        var cardId = Ids("SiteAccess", id).Single();
+        SiteAccess.Save(new SiteAccessInfo(id, "Lot B", null, null, null, null, "9999", null));
+        Assert.Equal(cardId, Ids("SiteAccess", id).Single());
+        Assert.Equal("9999", SiteAccess.For(id).DoorCodes);
+        using (var connection = Db.Open())
+            Db.Execute(connection, "INSERT INTO SiteAccess (SiteID, Parking, ModifiedDate) VALUES ($s, 'Old', '2000-01-01')", ("$s", id));
+        SiteAccess.Save(new SiteAccessInfo(id, "Lot C", null, null, null, null, "9999", null));
+        Assert.Equal(cardId, Ids("SiteAccess", id).Single());
+
+        // Rules: a kept modality keeps its row, a new one is added, a removed one deleted.
+        SiteTestRules.Save(id, new[] { new SiteTestRule(0, id, null, 12, null, null), new SiteTestRule(0, id, Modalities.XRayRoom, 6, null, null) });
+        var every = SiteTestRules.ForSite(id).Single(r => r.Modality is null).Id;
+        var xray = SiteTestRules.ForSite(id).Single(r => r.Modality is not null).Id;
+        SiteTestRules.Save(id, new[] { new SiteTestRule(0, id, Modalities.XRayRoom, 9, null, "State rule"), new SiteTestRule(0, id, Modalities.CT, 12, null, null) });
+        var after = SiteTestRules.ForSite(id);
+        Assert.Equal(2, after.Count);
+        Assert.DoesNotContain(after, r => r.Id == every);
+        Assert.Equal(9, after.Single(r => r.Id == xray).IntervalMonths);
+
+        // Two rows for one modality (two computers saved offline): the newest counts on every run, and the next save keeps one.
+        using (var connection = Db.Open())
+            Db.Execute(connection, "INSERT INTO SiteTestRules (SiteID, Modality, IntervalMonths, ModifiedDate) VALUES ($s, $m, 3, '2999-01-01')",
+                ("$s", id), ("$m", Modalities.XRayRoom));
+        Assert.Equal(3, TestSchedule.Evaluate(unit, TestSchedule.GetIntervals(), Today).IntervalMonths);
+        SiteTestRules.Save(id, SiteTestRules.ForSite(id).Where(r => r.IntervalMonths != 9).ToList());
+        Assert.Single(SiteTestRules.ForSite(id), r => r.Modality == Modalities.XRayRoom);
+        Assert.Equal(3, TestSchedule.Evaluate(unit, TestSchedule.GetIntervals(), Today).IntervalMonths);
+    }
+
+    private static List<long> Ids(string table, int siteId)
+    {
+        using var connection = Db.Open();
+        return Db.Query(connection, $"SELECT ID FROM {table} WHERE SiteID = $s", r => r.GetInt64(0), ("$s", siteId));
+    }
+
+    [Fact]
     public void Deleting_a_site_removes_its_access_card_and_rules()
     {
         using var db = TestDatabase.Create();
