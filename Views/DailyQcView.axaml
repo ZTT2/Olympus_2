@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
@@ -209,6 +210,8 @@
                                                                                  ActionText="Tell my physicist"
                                                                                  ActionCommand="{Binding $parent[UserControl].((vm:DailyQcViewModel)DataContext).TellPhysicistCommand}"
                                                                                  ActionCommandParameter="{Binding}" />
+                                                                <!-- QC.13: how to do the check (steps and reference photo), folded -->
+                                                                <views:QcProcedureCardView DataContext="{Binding Procedure}" />
                                                             </StackPanel>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>

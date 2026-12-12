@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="520"
              x:Class="Olympus_2.Views.QcCheckEditorFields"
              x:DataType="vm:QcCheckEditorViewModel">
@@ -35,6 +36,22 @@
             </StackPanel>
         </Grid>
         <TextBox shadUi:ControlAssist.Label="Units" PlaceholderText="e.g. HU" Text="{Binding Units}" />
+        <!-- QC.13: the procedure card, shown where the value is recorded -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <TextBox x:Name="ProcedureBox" shadUi:ControlAssist.Label="How to do this check" AcceptsReturn="True" TextWrapping="Wrap"
+                     MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Procedure}"
+                     PlaceholderText="One step per line, e.g. Centre the phantom at isocentre" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap"
+                       Text="Steps show beside the value box on the QC page and on Daily QC, so every technologist records it the same way." />
+        </StackPanel>
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <TextBlock Classes="FieldLabel Stacked" Text="Reference photo" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsNew}"
+                       Text="Add the check first, then attach a photo of the phantom position, window or ROI." />
+            <Panel IsVisible="{Binding !IsNew}">
+                <views:RecordAttachmentList DataContext="{Binding Photos}" />
+            </Panel>
+        </StackPanel>
         <!-- A daily check's working days (N5): one toggle chip per day; other days are never due or missed -->
         <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsDaily}">
             <TextBlock Classes="FieldLabel Stacked" Text="Working days" />

@@ -10,8 +10,8 @@ namespace Olympus_2.Data;
 /// </summary>
 public sealed class VersionedStore
 {
-    private static readonly string[] AllowedTables = { "TestSuiteVersions", "ReportTemplateVersions" };
-    private static readonly string[] AllowedOwnerColumns = { "SuiteID", "TemplateID" };
+    private static readonly string[] AllowedTables = { "TestSuiteVersions", "ReportTemplateVersions", "QcChecklistVersions" };
+    private static readonly string[] AllowedOwnerColumns = { "SuiteID", "TemplateID", "ChecklistID" };
 
     private readonly string _table;
     private readonly string _owner;

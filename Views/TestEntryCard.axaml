@@ -391,6 +391,13 @@
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding HistoryText}" />
                 </StackPanel>
 
+                <!-- QC.15: the unit's QC trend of this test's twin check over the year before the test (an option of the Data menu) -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasQcTwin}"
+                            ToolTip.Tip="The unit's routine QC of the same quantity over the year before this test">
+                    <controls:Sparkline Width="{DynamicResource ComboMinWidth}" Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding QcTwinPoints}" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding QcTwinText}" />
+                </StackPanel>
+
                 <!-- TST.05: the review flag, until it is cleared -->
                 <Border Classes="Callout Warning" IsVisible="{Binding IsFlagged}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

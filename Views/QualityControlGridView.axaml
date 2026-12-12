@@ -224,6 +224,32 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <!-- QC.06 checklist library, QC.10 import of an old QC log -->
+                        <Button x:Name="UnitMoreButton" Classes="Ghost IconButton" IsEnabled="{Binding HasUnit}"
+                                ToolTip.Tip="More: checklist library, import QC history" AutomationProperties.Name="More actions">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanEdit" />
+                                    <Binding Path="IsSingleUnit" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <LucideIcon Kind="Ellipsis" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Checklist library…" Command="{Binding OpenChecklistLibraryCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Library" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Import QC history…" Command="{Binding ImportQcHistoryCommand}"
+                                              CommandParameter="{Binding #UnitMoreButton}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Import" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                         <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding LoadUnitsCommand}">
                             <LucideIcon Kind="RefreshCw" />
                         </Button>

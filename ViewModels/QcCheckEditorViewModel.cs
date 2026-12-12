@@ -27,6 +27,9 @@ public partial class QcCheckEditorViewModel : ViewModelBase
         _lowText = check.LowLimit?.ToString(CultureInfo.CurrentCulture);
         _highText = check.HighLimit?.ToString(CultureInfo.CurrentCulture);
         _units = check.Units;
+        _procedure = check.Procedure;
+        Photos = new RecordAttachmentListViewModel(QcProcedure.PhotoTable, () => !IsNew && HomeViewModel.CanOpenPhysicistApplications);
+        if (check.Id is { } id) _ = Photos.ShowAsync(id);
     }
 
     /// <summary>The sheet the editor is shown in; Save and Cancel close it.</summary>
@@ -47,6 +50,12 @@ public partial class QcCheckEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _highText;
     [ObservableProperty] private string? _units;
 
+    /// <summary>The procedure card's steps (QC.13), one per line: shown where the value is recorded.</summary>
+    [ObservableProperty] private string? _procedure;
+
+    /// <summary>The check's reference photo and other files (QC.13, shared block 1); added once the check is saved.</summary>
+    public RecordAttachmentListViewModel Photos { get; }
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
 
@@ -65,7 +74,7 @@ public partial class QcCheckEditorViewModel : ViewModelBase
     partial void OnHighTextChanged(string? value) => HighLimitError = null;
 
     private static readonly HashSet<string> EditableFields =
-        [nameof(Name), nameof(Frequency), nameof(LowText), nameof(HighText), nameof(Units)];
+        [nameof(Name), nameof(Frequency), nameof(LowText), nameof(HighText), nameof(Units), nameof(Procedure)];
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -92,6 +101,13 @@ public partial class QcCheckEditorViewModel : ViewModelBase
         _check.LowLimit = low;
         _check.HighLimit = high;
         _check.Units = Units;
+        if ((Procedure?.Length ?? 0) > QcProcedure.MaxLength)
+        {
+            ValidationMessage = $"The procedure is over {QcProcedure.MaxLength} characters.";
+            return;
+        }
+
+        _check.Procedure = QcProcedure.Clean(Procedure);
         _check.WorkingDays = SelectedWorkingDays;
         if (QualityControl.Problem(_check) is { } problem)
         {
