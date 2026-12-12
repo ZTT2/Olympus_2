@@ -10,6 +10,10 @@ namespace Olympus.Sync.Contracts;
 /// account. A decision (Approved or Returned) is made by the account the session's newest open request was asked of, never by
 /// its author, and names that request (<see cref="RequestColumn"/>). An administrator writes anything except a decision on a
 /// request of its own. No row is dated more than <see cref="FutureTolerance"/> after the service's clock.
+/// The practice's reviewer rule (<see cref="ReviewerRuleKey"/>, D-NEW-REVIEW) changes who reviews: Self-approval also lets an
+/// author approve its own test (an Approved row asked by and of the author, naming no request; never a trainee's test), and
+/// Senior reviewers asks and decides reviews only with accounts marked <see cref="SeniorReviewerColumn"/> (a trainee's review
+/// still goes to its supervisor).
 /// </summary>
 public static class ReviewWrites
 {
@@ -23,6 +27,40 @@ public static class ReviewWrites
 
     /// <summary>The link from a review row to its test session.</summary>
     public const string SessionColumn = "SessionID";
+
+    /// <summary>The synced <c>AppSettings</c> key of the reviewer rule (administrator-only): who may approve a test.</summary>
+    public const string ReviewerRuleKey = "PeerReviewReviewers";
+
+    /// <summary>The stored reviewer rule: the author may approve its own test (a solo practice).</summary>
+    public const string SelfApproval = "Self";
+
+    /// <summary>The stored reviewer rule: any other physicist reviews (the default; anything unknown reads as this).</summary>
+    public const string PeerReview = "Peer";
+
+    /// <summary>The stored reviewer rule: only accounts marked as senior reviewers review.</summary>
+    public const string SeniorReviewers = "Senior";
+
+    /// <summary>The <c>Users</c> column (1 or 0, administrator-only) that marks a senior reviewer.</summary>
+    public const string SeniorReviewerColumn = "SeniorReviewer";
+
+    /// <summary>A stored reviewer rule as <see cref="SelfApproval"/>, <see cref="PeerReview"/> or <see cref="SeniorReviewers"/>.</summary>
+    public static string NormalRule(string? stored) => stored?.Trim() switch
+    {
+        SelfApproval => SelfApproval,
+        SeniorReviewers => SeniorReviewers,
+        _ => PeerReview
+    };
+
+    /// <summary>
+    /// True for a self-approval: an Approved row asked by and of the same account, naming no request (allowed only under the
+    /// reviewer rule Self-approval).
+    /// </summary>
+    public static bool IsSelfApproval(JsonObject row)
+    {
+        if (Text(row, "State") != Approved || SyncPayload.LinkUid(row, RequestColumn) is not null) return false;
+        var by = SyncPayload.LinkUid(row, "RequestedByUserID");
+        return by is not null && by == SyncPayload.LinkUid(row, "RequestedToUserID");
+    }
 
     /// <summary>How far after the service's clock a review row may be dated (clock skew between computers).</summary>
     public static readonly TimeSpan FutureTolerance = TimeSpan.FromMinutes(10);
@@ -75,14 +113,20 @@ public static class ReviewWrites
     }
 
     /// <summary>
-    /// Null when the account <paramref name="me"/> (not an administrator) may add the review row <paramref name="written"/>, else
-    /// the reason. <paramref name="sessionRows"/> are the session's stored review rows, oldest first by the service's sequence.
+    /// Null when the account <paramref name="me"/> may add the review row <paramref name="written"/>, else the reason (an
+    /// administrator is checked here only for a self-approval). <paramref name="sessionRows"/> are the session's stored review rows,
+    /// oldest first by the service's sequence. <paramref name="reviewerRule"/> is the synced reviewer rule (null: Peer review);
+    /// <paramref name="isSeniorReviewer"/> tells whether an account (by Uid) is marked as a senior reviewer.
     /// </summary>
-    public static string? Problem(JsonObject written, string me, IReadOnlyList<(string Uid, JsonObject Row)> sessionRows, DateTimeOffset now)
+    public static string? Problem(JsonObject written, string me, IReadOnlyList<(string Uid, JsonObject Row)> sessionRows, DateTimeOffset now,
+        string? reviewerRule = null, Func<string, bool>? isSeniorReviewer = null)
     {
         if (DateProblem(written, now) is { } date) return date;
+        var rule = NormalRule(reviewerRule);
+        var senior = isSeniorReviewer ?? (_ => false);
         var by = SyncPayload.LinkUid(written, "RequestedByUserID");
         var to = SyncPayload.LinkUid(written, "RequestedToUserID");
+        var supervised = SyncPayload.Integer(written, "Supervised") == 1;
         switch (Text(written, "State"))
         {
             case Requested:
@@ -90,6 +134,13 @@ public static class ReviewWrites
                 if (to is null || to == me) return "a request is asked of another account";
                 if (written["DecidedDate"] is JsonValue) return "a request is not decided";
                 if (SyncPayload.LinkUid(written, RequestColumn) is not null) return "a request names no request";
+                if (rule == SeniorReviewers && !supervised && !senior(to)) return "under Senior reviewers a review is asked of a senior reviewer";
+                return null;
+            case Approved when IsSelfApproval(written) && by == me:
+                if (rule != SelfApproval) return "self-approval is turned off";
+                if (written["DecidedDate"] is not JsonValue) return "a decision has a date";
+                if (supervised || sessionRows.Any(r => SyncPayload.Integer(r.Row, "Supervised") == 1)) return "a trainee's test is never self-approved";
+                if (sessionRows.Count > 0 && Text(sessionRows[^1].Row, "State") == Requested) return "a review is waiting for this test";
                 return null;
             case Approved or Returned:
                 if (written["DecidedDate"] is not JsonValue) return "a decision has a date";
@@ -100,6 +151,8 @@ public static class ReviewWrites
                 var asker = SyncPayload.LinkUid(request, "RequestedByUserID");
                 if (SyncPayload.LinkUid(request, "RequestedToUserID") != me || to != me) return "only the account asked decides a review";
                 if (asker is null || asker == me || by != asker) return "an author never decides its own review";
+                if (rule == SeniorReviewers && SyncPayload.Integer(request, "Supervised") != 1 && !senior(me))
+                    return "under Senior reviewers only a senior reviewer decides a review";
                 return null;
             default:
                 return "a review row is Requested, Approved or Returned";

@@ -41,7 +41,12 @@ public static class AccessRules
         if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
         // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
-        if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
+        // An administrator writes any review row but a decision on its own request; its self-approval only under the reviewer
+        // rule Self-approval, as anyone's (D-NEW-REVIEW).
+        if (account.AccessLevel == AccessLevel.Administrator)
+            return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid)
+                   || (ReviewWrites.IsSelfApproval(SyncPayload.Row(merged)) && rows is not null
+                       && ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow));
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
         // installation's copy of a built-in seed), which changes nothing.

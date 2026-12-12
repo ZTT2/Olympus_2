@@ -21,11 +21,11 @@ public static class AdministratorTables
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// <c>AppSettings</c> keys only an administrator sets (the practice default release; peer review before signing, D306; the
+    /// <c>AppSettings</c> keys only an administrator sets (the practice default release; peer review before signing, D306; the reviewer rule, D-NEW-REVIEW; the
     /// practice's answer time for messages, D309).
     /// </summary>
     public static FrozenSet<string> SettingKeys { get; } =
-        new[] { "DefaultReleaseID", "PeerReviewRequired", "MessageAnswerDays" }.ToFrozenSet(StringComparer.Ordinal);
+        new[] { "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays" }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>True when only an administrator may change or delete this row. A keyed setting travels without its key, under
     /// the key's deterministic Uid, so the setting is recognised by <paramref name="uid"/>.</summary>

@@ -141,6 +141,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("SupervisorID", "INTEGER"));
             // ADM.03, ADM.10: a suspended account and the last day an account may sign in (administrators set both).
             Db.EnsureColumns(connection, "Users", ("SuspendedDate", "TEXT"), ("ActiveUntil", "TEXT"));
+            // D-NEW-REVIEW: a senior reviewer, who alone reviews tests under the reviewer rule Senior reviewers (administrators set it).
+            Db.EnsureColumns(connection, "Users", ("SeniorReviewer", "INTEGER NOT NULL DEFAULT 0"));
 
             SeedDefaultAdministrator(connection);
         }

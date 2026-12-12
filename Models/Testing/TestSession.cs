@@ -127,11 +127,12 @@ public sealed class TestSession
     /// <summary>The session's peer review (table <c>TestReviews</c>, D306), as the Test Results tab loaded it; null when not loaded.</summary>
     public ReviewStanding? Review { get; set; }
 
-    /// <summary>The Review column of the Test Results tab: Waiting, Returned or Approved, or blank.</summary>
+    /// <summary>The Review column of the Test Results tab: Waiting, Returned, Self-approved (D-NEW-REVIEW) or Approved, or blank.</summary>
     public string ReviewDisplay => Review?.Latest switch
     {
         { IsRequested: true } r => $"Waiting for {r.RequestedToName}",
         { IsReturned: true } => "Returned",
+        { IsSelfApproved: true } => "Self-approved",
         { IsApproved: true } => "Approved",
         _ => ""
     };

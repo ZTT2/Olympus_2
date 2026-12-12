@@ -151,13 +151,14 @@ public static class ReportContextBuilder
 
     /// <summary>
     /// The session's approved peer review (D306), or null: the newest review row when it is an approval, with the trainee who
-    /// tested it when a supervised trainee asked for it.
+    /// tested it when a supervised trainee asked for it. A self-approval (D-NEW-REVIEW) names its author as "Ann Lee (self-approved)".
     /// </summary>
     internal static ReportReview? ReviewOf(int sessionId)
     {
         var standing = TestReviews.Standing(sessionId);
         return standing.Latest is { IsApproved: true } approved
-            ? new ReportReview(approved.RequestedToName, approved.When, approved.Comment, standing.Supervised ? standing.TestedBy : null)
+            ? new ReportReview(approved.IsSelfApproved ? $"{approved.RequestedToName} (self-approved)" : approved.RequestedToName, approved.When,
+                approved.Comment, standing.Supervised ? standing.TestedBy : null)
             : null;
     }
 

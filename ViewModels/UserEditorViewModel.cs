@@ -56,6 +56,7 @@ public partial class UserEditorViewModel : ViewModelBase
         _office = existing?.OfficeNumber;
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
         _canEnterDailyQc = existing?.IsDailyQcTechnologist == true;
+        _seniorReviewer = existing?.IsSeniorReviewer == true;
         _activeUntil = existing?.ActiveUntil;
         LoadSiteChoices(existing?.UserId);
         LoadSupervisorChoices(existing);
@@ -77,7 +78,7 @@ public partial class UserEditorViewModel : ViewModelBase
     {
         nameof(Username), nameof(FirstName), nameof(LastName), nameof(UserTitle), nameof(Role), nameof(Email), nameof(Phone),
         nameof(Office), nameof(AccessLevelName), nameof(Password), nameof(ConfirmPassword), nameof(RequirePasswordChange),
-        nameof(CanEnterDailyQc), nameof(SelectedSupervisor), nameof(ReleasePinName), nameof(ActiveUntil)
+        nameof(CanEnterDailyQc), nameof(SelectedSupervisor), nameof(ReleasePinName), nameof(ActiveUntil), nameof(SeniorReviewer)
     };
 
     // Loads set these fields too (the supervisor, the pin, the sites): only the user's own changes after the loads count.
@@ -144,7 +145,18 @@ public partial class UserEditorViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsClient));
         OnPropertyChanged(nameof(IsTrainee));
+        OnPropertyChanged(nameof(CanSignTests));
     }
+
+    // ------------------------------------------------------------- a senior reviewer (D-NEW-REVIEW)
+
+    /// <summary>A physicist or administrator account: it may sign tests, so it may be a senior reviewer.</summary>
+    public bool CanSignTests => AccessLevels.CanUsePhysicistApplications(AccessLevels.FromName(AccessLevelName));
+
+    /// <summary>
+    /// "Senior reviewer": under the reviewer rule Senior reviewers only these accounts review tests. Only an administrator sets it.
+    /// </summary>
+    [ObservableProperty] private bool _seniorReviewer;
 
     // ------------------------------------------------------------- a trainee's supervisor (D306)
 
@@ -374,6 +386,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.OfficeNumber = Office.NullIfBlank();
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
         user.CanEnterDailyQc = IsClient && CanEnterDailyQc;
+        user.SeniorReviewer = CanSignTests && SeniorReviewer;
         user.SupervisorId = IsTrainee ? SelectedSupervisor?.UserId : null;
         user.ActiveUntil = ActiveUntil?.Date;
 

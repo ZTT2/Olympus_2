@@ -18,7 +18,18 @@ public sealed record PeerReviewChoice(PeerReviewRule Rule)
     public override string ToString() => Label;
 }
 
-/// <summary>Administration › Practice › Peer Review (D306): which completed tests need another physicist's approval before signing.</summary>
+/// <summary>One choice of Administration › Practice › Peer Review › Who reviews (D-NEW-REVIEW): Self-approval, Peer review, Senior reviewers.</summary>
+public sealed record ReviewerRuleChoice(ReviewerRule Rule)
+{
+    public string Label => TestReviews.Label(Rule);
+
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// Administration › Practice › Peer Review (D306): which completed tests need an approval before signing, and who reviews them
+/// (D-NEW-REVIEW: the author itself, any other physicist, or only the senior reviewers).
+/// </summary>
 public partial class AdminViewModel
 {
     public IReadOnlyList<PeerReviewChoice> PeerReviewChoices { get; } =
@@ -26,15 +37,29 @@ public partial class AdminViewModel
 
     [ObservableProperty] private PeerReviewChoice? _selectedPeerReviewChoice;
 
+    public IReadOnlyList<ReviewerRuleChoice> ReviewerRuleChoices { get; } =
+        new[] { ReviewerRule.SelfApproval, ReviewerRule.PeerReview, ReviewerRule.SeniorReviewers }.Select(r => new ReviewerRuleChoice(r)).ToList();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ReviewerRuleHint))] private ReviewerRuleChoice? _selectedReviewerRuleChoice;
+
+    /// <summary>What the chosen reviewer rule means, under its picker.</summary>
+    public string ReviewerRuleHint => SelectedReviewerRuleChoice?.Rule switch
+    {
+        ReviewerRule.SelfApproval => "The author may approve their own test (for a solo practice), or ask another physicist. The approval shows as Self-approved on the test, the report and the audit trail. A trainee's test is never self-approved.",
+        ReviewerRule.SeniorReviewers => "Tests go only to the accounts marked Senior reviewer in User Accounts, and only they approve or return them. A trainee's test still goes to its supervisor.",
+        _ => "Any other physicist reviews the test. Nobody reviews their own test."
+    };
+
     private bool _loadingPeerReview;
 
-    /// <summary>Shows the stored rule (part of the Practice tab's content).</summary>
-    private void ApplyPeerReview(PeerReviewRule rule)
+    /// <summary>Shows the stored rules (part of the Practice tab's content).</summary>
+    private void ApplyPeerReview(PeerReviewRule rule, ReviewerRule reviewers)
     {
         _loadingPeerReview = true;
         try
         {
             SelectedPeerReviewChoice = PeerReviewChoices.First(c => c.Rule == rule);
+            SelectedReviewerRuleChoice = ReviewerRuleChoices.First(c => c.Rule == reviewers);
         }
         finally
         {
@@ -54,5 +79,18 @@ public partial class AdminViewModel
                 _ => "Tests no longer need a peer review before they are signed (a trainee's test still does)."
             },
             "Could not save the peer review setting.");
+    }
+
+    partial void OnSelectedReviewerRuleChoiceChanged(ReviewerRuleChoice? value)
+    {
+        if (_loadingPeerReview || value is null) return;
+        _ = Try("Peer review", () => TestReviews.SaveReviewerRule(value.Rule),
+            value.Rule switch
+            {
+                ReviewerRule.SelfApproval => "Authors may now approve their own tests (Self-approval).",
+                ReviewerRule.SeniorReviewers => "Tests now go only to senior reviewers for review.",
+                _ => "Any other physicist now reviews a test (Peer review)."
+            },
+            "Could not save who reviews tests.");
     }
 }

@@ -26,8 +26,9 @@ public partial class TestSessionEditorViewModel
     partial void OnReviewCommentChanged(string? value) => ReviewMessage = null;
 
     /// <summary>Set by the Test Results tab when it opens the dialog.</summary>
-    internal void ShowReview(TestReview latest, bool decide)
+    internal void ShowReview(TestReview latest, bool decide, ReviewerRule rule = ReviewerRule.PeerReview)
     {
+        _reviewerRule = rule;
         Review = latest;
         IsReviewing = decide && latest.IsRequested && _sessionId is not null;
     }
@@ -42,6 +43,7 @@ public partial class TestSessionEditorViewModel
     {
         { IsRequested: true } r => $"Waiting for peer review by {r.RequestedToName} (asked {Day(r.RequestedDate)}).",
         { IsReturned: true } r => $"Returned by {r.RequestedToName} on {Day(r.When)}: {r.Comment}",
+        { IsSelfApproved: true } r => $"Self-approved by {r.RequestedToName} on {Day(r.When)}" + (string.IsNullOrWhiteSpace(r.Comment) ? "." : $": {r.Comment}"),
         { IsApproved: true } r => $"Approved by {r.RequestedToName} on {Day(r.When)}" + (string.IsNullOrWhiteSpace(r.Comment) ? "." : $": {r.Comment}"),
         _ => string.Empty
     };
@@ -60,7 +62,10 @@ public partial class TestSessionEditorViewModel
     public bool ShowReviewBlocked => Review is { IsRequested: true } && !IsReviewing && _sessionId is not null;
 
     /// <summary>The rule that keeps the signed-in account from deciding the waiting review.</summary>
-    public string ReviewBlockedReason => Review is { IsRequested: true } waiting ? UnitTestingViewModel.ReviewBlockedReason(waiting) : string.Empty;
+    public string ReviewBlockedReason => Review is { IsRequested: true } waiting ? UnitTestingViewModel.ReviewBlockedReason(waiting, _reviewerRule) : string.Empty;
+
+    /// <summary>The practice's reviewer rule "Who reviews" (D-NEW-REVIEW) when the Test Results tab opened the dialog.</summary>
+    private ReviewerRule _reviewerRule;
 
     /// <summary>Approve's tooltip: what it does, or the reviewer checklist it waits for (TST.15).</summary>
     public string ApproveReviewTip => ReviewChecklistDone

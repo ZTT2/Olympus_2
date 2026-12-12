@@ -112,7 +112,7 @@ public class ReviewDecisionActionTests
                 SignIn(TestUsers.AddAccount("bystander", AccessLevels.Physicist));
                 var other = TestResults(unit, site, id);
                 Assert.False(other.CanDecideSelectedReview);
-                Assert.Equal("This review was asked of peer. Only they can approve or return it.", other.DecideReviewTip);
+                Assert.Equal("Who reviews: Peer review. This review was asked of peer. Only they can approve or return it.", other.DecideReviewTip);
             }
             finally
             {
