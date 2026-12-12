@@ -43,11 +43,12 @@ Rules for every worker:
 | 26 | Change feed since a time (what changed since X) | DSH.03, RPT.13, SWS.06, MSG.01 | DSH (5) builds the feed; RPT.13 uses report data only | `AuditLog` | Models/Audit/ChangeFeed.cs (Read(records, from, until, limit)) by SWS; DSH builds the UI on it |
 | 27 | QR labels and record links | QC.18, RPT.04, TEQ.17 | existing | `RecordLinks`, `QrCodes`, `LabelSheetService` (USB scanner types into Ctrl+K search) | |
 | 28 | Peer review / approval steps | TST.15, SUI.13, BRD.18 | existing | `TestReviews` (D306) | |
-| 29 | Global search providers | MSG.09, SHL.08, SHL.09, CBT.13, SHL.20 | existing | `Models/GlobalSearch`, `SearchActions` | |
+| 29 | Global search providers | MSG.09, SHL.08, SHL.09, CBT.13, SHL.20 | existing | `Models/GlobalSearch`, `SearchActions` | SHL.20: Models/AskOlympus.cs (AskOlympus, AskFilter, AskUnit; SearchIndex.Units, SearchHit.Ask) |
 | 30 | Dictation | MSG.17, TST.11 | existing voice entry of the testing dialog | | |
 | 31 | Calendar export / feed | BRD.19 one-way feed | existing | `IcsWriter`, `CalendarExport` | |
 | 32 | PDF output (packs, sheets, books) | FUP.09, SWS.01, SWS.18, RES.16, SUI.17, CBT.17, SMD.19, DCM.18, SHD.14, SHD.15 | existing | QuestPDF services, `AnnualSiteSummaryService`, `RegulatoryPack` | |
 | 33 | Client-visible items and client writes (D305 allow-list; Zack approved) | QC.14, BRD.17, MSG.04, RES.14 | per area | `ClientAccess`, `SyncSchema` client filters | |
+| 34 | Claude assistant (Claude API client, key per computer, privacy scrub, rule fallback) | RES.06, SHL.20 (any later AI idea) | W6 AI (6) | `ClaudeSpecReader` (RES.06 first release), `IDeviceSecrets` | Services/Assistant/ClaudeClient.cs (ClaudeClient.AskAsync/Save/HasKey, ClaudeApiException; Store and Handler for tests), Services/Assistant/AssistantPrivacy.cs (Scrub), Services/Assistant/AskOlympusReader.cs (W6 AI) |
 
 ## Order changes made for reuse
 

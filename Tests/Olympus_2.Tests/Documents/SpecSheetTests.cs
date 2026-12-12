@@ -39,7 +39,7 @@ public class SpecSheetTests
     [Fact]
     public void The_Claude_request_holds_only_the_fields_and_the_sheet_text_and_the_answer_is_read()
     {
-        var body = JsonNode.Parse(ClaudeSpecReader.RequestBody(ClaudeSpecReader.DefaultModel, ["Tube voltage 150 kV"], Fields))!;
+        var body = JsonNode.Parse(ClaudeSpecReader.RequestBody(Olympus_2.Services.Assistant.ClaudeClient.DefaultModel, ["Tube voltage 150 kV"], Fields))!;
         Assert.Equal("claude-opus-5-5", body["model"]!.GetValue<string>());
         var prompt = body["messages"]![0]!["content"]!.GetValue<string>();
         Assert.Contains("maxKvp", prompt);
@@ -50,27 +50,6 @@ public class SpecSheetTests
             """;
         var proposal = Assert.Single(ClaudeSpecReader.ParseAnswer(answer, Fields));
         Assert.Equal(("maxKvp", "150", 1, SpecProposal.ClaudeReader), (proposal.Key, proposal.Value, proposal.Page!.Value, proposal.Reader));
-    }
-
-    [Fact]
-    public void The_key_lives_in_the_device_secret_store_and_a_blank_key_keeps_it()
-    {
-        var store = new InMemorySecrets();
-        var previous = ClaudeSpecReader.Store;
-        ClaudeSpecReader.Store = () => ("install-1", store);
-        try
-        {
-            Assert.False(ClaudeSpecReader.HasKey);
-            ClaudeSpecReader.Save("sk-test", null);
-            Assert.True(ClaudeSpecReader.HasKey);
-            Assert.Equal(ClaudeSpecReader.DefaultModel, ClaudeSpecReader.Model);
-            ClaudeSpecReader.Save("", "claude-other");
-            Assert.True(ClaudeSpecReader.HasKey);
-            Assert.Equal("claude-other", ClaudeSpecReader.Model);
-            ClaudeSpecReader.RemoveKey();
-            Assert.False(ClaudeSpecReader.HasKey);
-        }
-        finally { ClaudeSpecReader.Store = previous; }
     }
 
     [Fact]

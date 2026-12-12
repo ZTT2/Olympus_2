@@ -52,7 +52,7 @@
                 </Grid>
             </Border>
 
-            <!-- Claude API for Fill from Document (RES.06): the key stays in this computer's secret store -->
+            <!-- Claude API for Fill from Document (RES.06) and Ask Olympus (SHL.20): the key stays in this computer's secret store -->
             <Border Grid.Column="2" Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
@@ -66,7 +66,7 @@
                                  IsEnabled="{Binding CanStoreClaudeKey}" />
                         <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SaveClaudeApiCommand}"
                                 IsEnabled="{Binding CanStoreClaudeKey}"
-                                ToolTip.Tip="Keep the key on this computer only. Fill from Document then sends a spec sheet's text to the Claude API.">
+                                ToolTip.Tip="Keep the key on this computer only. Fill from Document then sends a spec sheet's text, and Ask Olympus the question typed, to the Claude API.">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Save" />
                                 <TextBlock Text="Save Key" />
