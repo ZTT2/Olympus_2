@@ -132,7 +132,7 @@ public class ViewerPolishTests
         roi.Points.Add(new PixelPoint(0, 0));
         roi.Points.Add(new PixelPoint(2, 2));
         roi.Measure(f);
-        Assert.Equal("Min 0.0  Max 5.0  Pixels 4", roi.DetailText);
+        Assert.Equal("Min 0.0  Max 5.0  Pixels 4  Skew 0.00", roi.DetailText);
         var line = new Annotation(AnnotationKind.Distance);
         line.Points.Add(new PixelPoint(0, 0));
         line.Points.Add(new PixelPoint(2, 0));

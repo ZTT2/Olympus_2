@@ -69,7 +69,8 @@ public sealed partial class DicomViewerViewModel
             await ImportPathsAsync([settled.SeriesFolder]);
             NotifyUser("DICOM listener", $"Received {settled.InstanceCount} images from a scanner");
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        catch (System.IO.IOException e) { LogService.Warn("Could not import a received series.", e); }
+        catch (UnauthorizedAccessException e)
         {
             LogService.Warn("Could not import a received series.", e);
         }

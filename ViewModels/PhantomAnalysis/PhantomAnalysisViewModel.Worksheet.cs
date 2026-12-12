@@ -214,14 +214,17 @@ public sealed partial class PhantomAnalysisViewModel
                 var png = ImageRenderer.RenderPng(frame, window, false, shapes, content);
                 images.Add(new AcceptedImage(station, $"{label} · {fit.Label} · image {index + 1}", ReportImages.CapWidth(png, WorksheetImageWidth)));
             }
-            catch (Exception e) when (e is System.IO.IOException or InvalidOperationException or ArgumentException or NotSupportedException
-                                           or FellowOakDicom.DicomException)
-            {
-                LogService.Warn($"The worksheet image of {fit.Label} (image {index + 1}) could not be drawn.", e);
-            }
+            catch (System.IO.IOException e) { ImageFailed(fit.Label, index, e); }
+            catch (InvalidOperationException e) { ImageFailed(fit.Label, index, e); }
+            catch (ArgumentException e) { ImageFailed(fit.Label, index, e); }
+            catch (NotSupportedException e) { ImageFailed(fit.Label, index, e); }
+            catch (FellowOakDicom.DicomException e) { ImageFailed(fit.Label, index, e); }
         }
         return images;
     }
+
+    private static void ImageFailed(string station, int index, Exception e) =>
+        LogService.Warn($"The worksheet image of {station} (image {index + 1}) could not be drawn.", e);
 
     /// <summary>An analysis ROI as an ellipse annotation on its slice (pixel coordinates), or null when the slice has no geometry.</summary>
     private static Annotation? RoiAnnotation(ImportedSeries series, int index, QaRoi roi)

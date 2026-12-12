@@ -35,14 +35,17 @@ public sealed partial class DicomViewerViewModel
     {
         IReadOnlyList<ViewerLayout> all;
         try { all = ViewerLayouts.Load(LayoutsFolder, LayoutAccount); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn("Could not read the saved viewer layouts.", e);
-            all = [];
-        }
+        catch (IOException e) { all = NoLayouts(e); }
+        catch (UnauthorizedAccessException e) { all = NoLayouts(e); }
         SavedLayouts.Clear();
         foreach (var l in ViewerLayouts.For(all, ActivePane.Series?.Modality)) SavedLayouts.Add(l);
         OnPropertyChanged(nameof(HasSavedLayouts));
+    }
+
+    private static IReadOnlyList<ViewerLayout> NoLayouts(Exception e)
+    {
+        LogService.Warn("Could not read the saved viewer layouts.", e);
+        return [];
     }
 
     /// <summary>Saves the viewer as it is now under <see cref="NewLayoutName"/>, for the active pane's modality.</summary>
