@@ -42,7 +42,7 @@ public sealed partial class SimPhysicsViewModel : PageViewModel
         Barrier = new BarrierDrillViewModel(Finished, next);
         Meter = new MeterDrillViewModel(Finished);
         Report = new ReportDrillViewModel(Finished);
-        Bench = new BenchViewModel(Finished, next);
+        Bench = new BenchViewModel(Finished, next) { OpenPractice = OpenPracticeTest };
         Survey = new SurveyViewModel(Finished, next);
         Flashcards = new FlashcardsViewModel();
         Competencies = new CompetenciesViewModel(Notify);
