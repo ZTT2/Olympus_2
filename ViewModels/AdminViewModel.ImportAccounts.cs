@@ -61,4 +61,23 @@ public partial class AdminViewModel
                 Refresh();
             })
             .Show();
+
+    /// <summary>Invite a Client… (ADM.11): the wizard for one new client account; the table is read again once the account is made.</summary>
+    [RelayCommand]
+    private void InviteClient()
+    {
+        InviteClientViewModel? invite = null;
+        if (Attempt(() => invite = InviteClientViewModel.Create(Dialog), "Could not read the accounts and sites.") is { } error)
+        {
+            NotifyUser("Invite a Client", error, success: false);
+            return;
+        }
+        Dialog.CreateDialog(invite!)
+            .WithSuccessCallback(_ =>
+            {
+                if (invite!.Created is { } created) NotifyUser("Invite a Client", $"Client account {created.Username} created.");
+                Refresh();
+            })
+            .Show();
+    }
 }

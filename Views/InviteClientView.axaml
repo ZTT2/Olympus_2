@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.InviteClientView"
+             x:DataType="vm:InviteClientViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Invite a Client… (ADM.11): Person, Sites, Access, then the welcome sheet with the temporary password, shown once -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Invite a Client" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <!-- Where the wizard is: the four steps, the current one marked -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Border Classes="StatusBadge" Classes.Neutral="{Binding !IsPerson}" Classes.Info="{Binding IsPerson}"><TextBlock Text="1 Person" /></Border>
+                    <Border Classes="StatusBadge" Classes.Neutral="{Binding !IsSites}" Classes.Info="{Binding IsSites}"><TextBlock Text="2 Sites" /></Border>
+                    <Border Classes="StatusBadge" Classes.Neutral="{Binding !IsAccess}" Classes.Info="{Binding IsAccess}"><TextBlock Text="3 Access" /></Border>
+                    <Border Classes="StatusBadge" Classes.Neutral="{Binding !IsWelcome}" Classes.Info="{Binding IsWelcome}"><TextBlock Text="4 Welcome" /></Border>
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding StepNumber}" />
+                </StackPanel>
+
+                <!-- Step 1: Person -->
+                <Grid IsVisible="{Binding IsPerson}" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
+                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                    <TextBox Grid.Row="0" Grid.Column="0" x:Name="InviteFirstName" shadUi:ControlAssist.Label="First name" Text="{Binding FirstName}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Last name" Text="{Binding LastName}" />
+                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Email" Text="{Binding Email}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Phone" Text="{Binding Phone}" />
+                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Username" Text="{Binding Username}" />
+                </Grid>
+
+                <!-- Step 2: Sites -->
+                <StackPanel IsVisible="{Binding IsSites}" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasSites}"
+                               Text="There are no sites yet. Add the client's site in Equipment Manager first." />
+                    <ItemsControl ItemsSource="{Binding Sites}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InviteSiteChoice">
+                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Step 3: Access -->
+                <StackPanel IsVisible="{Binding IsAccess}" Spacing="{DynamicResource SpaceMd}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <ToggleSwitch IsChecked="{Binding CanEnterDailyQc}" Content="Can enter Daily QC" AutomationProperties.Name="Can enter Daily QC" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="A site technologist enters the daily and weekly QC results of their sites." />
+                    </StackPanel>
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Physicist to call"
+                              ItemsSource="{Binding Contacts}" SelectedItem="{Binding Contact}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:User">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Create Account makes a client account with a random temporary password. The person must choose their own at first sign-in." />
+                </StackPanel>
+
+                <!-- Step 4: Welcome: the sheet's text, the PDF and Copy; the temporary password shows only now -->
+                <StackPanel IsVisible="{Binding IsWelcome}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="WELCOME SHEET" />
+                    <Border Classes="Callout">
+                        <SelectableTextBlock Classes="TraceLine" TextWrapping="Wrap" Text="{Binding WelcomeText}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Name="SaveWelcomeButton" Classes="Secondary" Command="{Binding SaveWelcomeSheetCommand}"
+                                CommandParameter="{Binding #SaveWelcomeButton}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileDown" />
+                                <TextBlock Text="Save Welcome Sheet…" />
+                            </StackPanel>
+                        </Button>
+                        <Button Name="CopyWelcomeButton" Classes="Outline" Command="{Binding CopyWelcomeCommand}"
+                                CommandParameter="{Binding #CopyWelcomeButton}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Copy" />
+                                <TextBlock Text="Copy" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Status}"
+                               IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanGoBack}" Command="{Binding BackCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock Text="Back" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="UserPlus" PrimaryCommand="{Binding NextCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

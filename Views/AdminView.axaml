@@ -95,14 +95,24 @@
                         <controls:FilterBar x:Name="AccountFilters" Grid.Column="0" State="{Binding Filters}"
                                             Watermark="Filter accounts"
                                             SearchTip="Filter by username, name, title, role or access (Ctrl+F)" />
-                        <!-- ADM.12: many client accounts from a CSV file, checked in a preview first -->
-                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Top" Command="{Binding ImportAccountsCommand}" CommandParameter="{Binding $self}"
-                                ToolTip.Tip="Create many accounts from a CSV file of names, access levels and sites; a preview shows problems before anything is saved">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Import" />
-                                <TextBlock Text="Import Accounts…" />
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceSm}">
+                            <!-- ADM.11: one client account in four steps, ending with a printable welcome sheet -->
+                            <Button x:Name="InviteClientButton" Classes="Secondary" Command="{Binding InviteClientCommand}"
+                                    ToolTip.Tip="Add a client account step by step: person, sites, access, then a welcome sheet with the sign-in steps">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="UserPlus" />
+                                    <TextBlock Text="Invite a Client…" />
+                                </StackPanel>
+                            </Button>
+                            <!-- ADM.12: many client accounts from a CSV file, checked in a preview first -->
+                            <Button Classes="Secondary" Command="{Binding ImportAccountsCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Create many accounts from a CSV file of names, access levels and sites; a preview shows problems before anything is saved">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Import" />
+                                    <TextBlock Text="Import Accounts…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                     <Border Grid.Row="1" Grid.Column="0" Classes="Panel"
                             controls:ListShortcuts.EditCommand="{Binding EditUserCommand}"
