@@ -415,6 +415,13 @@
                                     <TextBlock Text="Export PNG" />
                                 </StackPanel>
                             </Button>
+                            <Button Classes="Secondary RibbonTile" Command="{Binding ExportContactSheetCommand}"
+                                    ToolTip.Tip="Save the key images of the active pane (or the image of every pane) as a one-page PDF montage with window values and measurements">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="LayoutGrid" />
+                                    <TextBlock Text="Contact Sheet" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </controls:RibbonGroup>
                 </StackPanel>

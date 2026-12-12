@@ -98,7 +98,7 @@ public static class ViewerRibbonLayout
                     nameof(DicomViewerViewModel.ShowSliceStrip),
                 }),
                 new RibbonGroupInfo("This image", thisImage),
-                new RibbonGroupInfo("Export", new[] { nameof(DicomViewerViewModel.ExportPngCommand) }),
+                new RibbonGroupInfo("Export", new[] { nameof(DicomViewerViewModel.ExportPngCommand), nameof(DicomViewerViewModel.ExportContactSheetCommand) }),
             }),
         };
         if (!isHosted)

@@ -96,12 +96,80 @@
         <TabItem Header="Header">
             <views:ViewerHeaderTab />
         </TabItem>
-        <TabItem Header="Profile">
-            <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
-                <lvc:CartesianChart Grid.Row="1" MinHeight="{DynamicResource ChartHeight}" Series="{Binding ProfileSeries}"
-                                    XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
-            </Grid>
+        <!-- The line profile, then image quality (DCM.05, DCM.06, DCM.01, DCM.02): ROI set, z-profile of an ROI, measured MTF and NPS -->
+        <TabItem Header="Profile" ToolTip.Tip="The line profile; stamp a ROI set, plot an ROI along the series, measure the MTF and the noise power spectrum">
+            <ScrollViewer>
+                <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
+                    <lvc:CartesianChart Height="{DynamicResource ChartHeight}" Series="{Binding ProfileSeries}"
+                                        XAxes="{Binding ProfileXAxes}" YAxes="{Binding ProfileYAxes}" />
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="SectionTitle" Text="ROI set" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <ComboBox ItemsSource="{x:Static vm:DicomViewerViewModel.RoiSetOptions}" SelectedItem="{Binding SelectedRoiSet}" HorizontalAlignment="Stretch"
+                                      AutomationProperties.Name="ROI set">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RoiSetOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <NumericUpDown Grid.Column="1" Width="{DynamicResource ViewerWindowFieldWidth}" ShowButtonSpinner="False" Minimum="1" Maximum="100000" FormatString="0"
+                                           Value="{Binding RoiSetAreaMm2}" AutomationProperties.Name="ROI area in mm²" ToolTip.Tip="The area of each ROI, mm²" />
+                            <Button Grid.Column="2" Classes="Secondary" Content="Place" Command="{Binding StampRoiSetCommand}"
+                                    ToolTip.Tip="Place the ROI set on the image shown, centred on the phantom" />
+                        </Grid>
+                    </StackPanel>
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SectionTitle" Text="Z-profile" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Plot" Command="{Binding RunZProfileCommand}"
+                                    ToolTip.Tip="Measure the selected ROI on every image of the series" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Mean" IsVisible="{Binding HasZProfile}" />
+                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding ZProfileMeans}" IsVisible="{Binding HasZProfile}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="SD" IsVisible="{Binding HasZProfile}" />
+                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding ZProfileSds}" Tone="ChartSeries2" IsVisible="{Binding HasZProfile}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ZProfileSummary}" />
+                    </StackPanel>
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="SectionTitle" Text="Measured MTF" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:DicomViewerViewModel.MtfMethods}" SelectedItem="{Binding SelectedMtfMethod}"
+                                      AutomationProperties.Name="MTF method">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MtfMethodOption"><TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Hint}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="2" Classes="Secondary" Content="Measure" Command="{Binding MeasureMtfCommand}"
+                                    ToolTip.Tip="{Binding SelectedMtfMethod.Hint}" />
+                        </Grid>
+                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding MtfCurveValues}" IsVisible="{Binding HasMtf}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding MtfSummary}" />
+                    </StackPanel>
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="SectionTitle" Text="Noise power spectrum" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="Ghost" Content="Keep as baseline" Command="{Binding KeepNpsAsBaselineCommand}" IsVisible="{Binding HasNps}"
+                                    ToolTip.Tip="Compare the next NPS with this one (for example before and after a service)" />
+                            <Button Grid.Column="2" Classes="Secondary" Content="Measure" Command="{Binding MeasureNpsCommand}"
+                                    ToolTip.Tip="The NPS of the series shown: a water or uniform phantom, up to 20 middle images, five ROIs each" />
+                        </Grid>
+                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding NpsValues}" IsVisible="{Binding HasNps}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NpsSummary}" />
+                    </StackPanel>
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsMeasuringQuality}" />
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding CopyImageQualityCommand}"
+                            CommandParameter="{Binding $self}" ToolTip.Tip="Copy the z-profile, MTF curve and NPS as a table">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Copy" />
+                            <TextBlock Text="Copy Results" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
         </TabItem>
         <TabItem Header="QA" ToolTip.Tip="Phantom analysis: finds a QA phantom and measures it" IsVisible="{Binding !IsHosted}">
             <views:PhantomAnalysisPanel DataContext="{Binding PhantomAnalysis}" />

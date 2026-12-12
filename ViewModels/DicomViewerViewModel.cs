@@ -570,6 +570,8 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         PhantomAnalysis.Dispose();
         Compare.Dispose();
         FollowListener(null);
+        _qualityCts?.Cancel();
+        _qualityCts?.Dispose();
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         _importCts?.Cancel();
