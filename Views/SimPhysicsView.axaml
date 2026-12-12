@@ -54,6 +54,8 @@
             </TabItem>
         </TabControl>
 
+        <!-- The practice test's testing dialog (SPH.02) -->
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

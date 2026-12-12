@@ -642,6 +642,19 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
+                            <!-- What changed on the site and its units in the last 30 days (shared change feed, block 26) -->
+                            <StackPanel x:Name="ContextChanges" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Context.HasChanges, FallbackValue=False}">
+                                <Border Classes="GroupHeading">
+                                    <TextBlock Classes="GroupLabel" Text="What changed" ToolTip.Tip="Changes to the site and its units in the last 30 days, newest first" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Context.ChangeLines, FallbackValue={x:Null}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="Caption" Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>

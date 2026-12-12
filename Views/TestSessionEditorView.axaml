@@ -8,6 +8,7 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:simPhysics="clr-namespace:Olympus_2.Views.SimPhysics"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
              x:DataType="vm:TestSessionEditorViewModel"
@@ -212,6 +213,8 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <!-- A practice test's banner and Score Me (SPH.02); a supervised trainee's competency list (SPH.10) -->
+                    <simPhysics:TestingTrainingPanel />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCarriedResults}">
                         <TextBlock Classes="FieldLabel" Text="Results used from the original test (read-only)" />
