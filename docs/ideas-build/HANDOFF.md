@@ -128,7 +128,17 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 | BRD.19 calendars (ICS feed + Graph/Google behind config; docs/calendar-registration.md) | merged | 2.85.6, D328, SyncSchema 56 |
 | RPT.19 interactive report | merged | 2.85.5, D327 |
 | ADM.16 permissions (per physicist account; levels are presets) | merged | 2.85.7, D329, SyncSchema 57 |
-| SET.17, SET.09, ADM.11, ADM.19, SUI.04, SUI.13, SUI.19 | building on claude/ideas-w6-leftovers-1 | |
+| Leftovers 1: SET.17, SET.09, ADM.11, SUI.13 (sync review fixed); skipped SUI.04, SUI.19 (need Zack's ACR/AAPM requirement content), ADM.19 (needs restore conflict rules) | merged | 2.85.9, D331, SyncSchema 59 |
+| Leftovers 3: RES.03, 05, 07, 08, 11, 12, 13, 17; DCM.07, 08, 09, 17; SRD.18; RPT.09, 11, 15, 18; SPH.02, 10, 16; MSG.01 feed; CBT.18 (partial: RES.11 highlight text only, RES.03 tag filter overview only) | merged | 2.86.0, D332 |
+| Leftovers 2: TST.07, TST.15, DOS.12, DOS.17, QC.06, QC.10, QC.13, QC.15, TEQ.07, FUP.10, BRD.14, BRD.18, SWS.17 (straight line x 1.3), SHD.03, 05, 12, 15 (one generic PDF), 17, 18; not done: TST.12 (needs live channel), TST.17 sign-off (needs Zack), SHD.15 state forms (need Zack), SHD.19 3D preview | merged | 2.86.1, SyncSchema 60 |
 | CBT trainee pushes | asked Zack 2026-12-12 (recommended: own rows only) | |
 
 Trap: ViewModels/HomeViewModel.cs sits at 797 of 800 lines (DebtRatchet No_long_files). Put new Home code in a partial.
+
+### Open after wave 6 (2026-12-12)
+
+- Zack decisions: CBT trainee pushes (asked; recommended own rows only); TST.17 supervisor sign-off rule; SUI.04 / SUI.19 requirement content; SHD.15 state forms; ADM.19 restore conflict rules.
+- Not built: SHD.19 3D preview; TST.12; QC.18 phone camera; SMD.15 phone, SMD.16, SHL.02, SET.05 (blocked).
+- Screenshot / UI review: none done for wave 6 screens (Permissions tab, Who reviews, Mail server card, held email, Calendar settings, Interactive report, Timeline, Visit Deliverables, packing list, scan lane, invite wizard).
+- Sync LOW leftovers: FloorplanWall.Assembly dropped by older apps on draft push; imported QC records have no marker; no service tests for QcChecklists; Users admin-column last-write-wins vs owner edit (MEDIUM, pre-existing); raise MinimumAppVersion when the pilot starts (D331).
+- Flakes seen: BackupAndLogTests exit backup (twice), SimMedRigTests, MrNoiseAndSwiTests, LoadTests, FollowUpEscalation midnight.
