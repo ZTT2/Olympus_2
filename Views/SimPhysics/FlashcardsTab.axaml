@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="1000"
+             x:DataType="sp:FlashcardsViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.FlashcardsTab">
+
+    <!-- Sim Physics › Flashcards (SPH.11): one card at a time; also the content of the small practice window. -->
+    <Border Classes="Panel">
+        <ScrollViewer>
+            <StackPanel Spacing="{DynamicResource SpaceSm}" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left">
+                <TextBlock Classes="PanelTitle" Text="What is wrong in this image?" IsVisible="{Binding HasCard}" />
+                <TextBlock Classes="Caption" Text="{Binding BoxesText}" />
+                <controls:TrainingImageView x:Name="CardImage" Image="{Binding Image}" IsVisible="{Binding HasCard}" />
+                <ItemsControl x:Name="CardChoices" ItemsSource="{Binding Choices}" IsVisible="{Binding IsAsking}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sp:FlashcardChoice">
+                            <Button Classes="Secondary" Content="{Binding Name}" Margin="{DynamicResource InsetRowPadding}"
+                                    Command="{Binding $parent[UserControl].((sp:FlashcardsViewModel)DataContext).AnswerCommand}"
+                                    CommandParameter="{Binding Name}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Classes="Callout" IsVisible="{Binding IsAnswered}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <controls:StatusPill Tone="Ok" Text="Right" IsVisible="{Binding IsRight}" />
+                        <controls:StatusPill Tone="Bad" Text="Not right" IsVisible="{Binding !IsRight}" />
+                        <TextBlock TextWrapping="Wrap" Text="{Binding Feedback}" />
+                    </StackPanel>
+                </Border>
+                <Button x:Name="NextCardButton" Classes="Primary" HorizontalAlignment="Left" Content="Next card" Command="{Binding NextCardCommand}"
+                        IsVisible="{Binding IsAnswered}" />
+                <controls:EmptyState Icon="CircleCheck" IsVisible="{Binding !HasCard}" Title="No cards due" Hint="{Binding DoneText}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

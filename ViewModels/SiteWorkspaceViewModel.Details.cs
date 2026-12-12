@@ -90,6 +90,10 @@ public sealed partial class SiteWorkspaceViewModel
         var failed = s.Count?.FailedTests ?? Array.Empty<string>();
         var actions = new List<WorkspaceAction>(SessionActions(r, s, primary: true));
         if (r.Unit is null) actions.Add(OpenUnitRecordAction(s.Unit));
+        // SPH.01: a failed test that looks like a Sim Physics case opens that case as a teaching look-alike.
+        if (failed.Select(t => Models.Training.PhysicsCases.LookAlikeFor(t, s.Unit.Modality)).FirstOrDefault(c => c is not null) is { } lookAlike
+            && GlobalConfig.currentUser?.CanUseEducationApplications == true)
+            actions.Add(WorkspaceAction.Of("Show a look-alike in Sim Physics", () => Services.SimPhysicsNavigator.Open(lookAlike.Key)));
         return new WorkspaceDetail($"{session.ProtocolName ?? session.TestType} · {session.TestDate.ToIsoDay()}",
             $"{Units.MakeModelLabel(s.Unit)} · {UnitLine(s.Unit)}", badges,
             new[]

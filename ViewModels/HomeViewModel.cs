@@ -33,6 +33,7 @@ public partial class HomeViewModel : PageViewModel
         Services.BoardsNavigator.OpenHandler = OpenBoards;
         Services.SimMedNavigator.OpenHandler = OpenSimMedScenario;
         Services.CbtNavigator.OpenHandler = OpenCbtSection;
+        Services.SimPhysicsNavigator.OpenHandler = OpenSimPhysicsCase;
         NotificationCentre = CreateNotificationCentre();
         WireShellHeader();
         ShowStartPage();
@@ -459,7 +460,15 @@ public partial class HomeViewModel : PageViewModel
         else Open<CbtViewModel>(ApplicationPageNames.Cbt, "CBT", page => page.Navigate(library, sectionId));
     }
 
-    /// <summary>Sim Physics: simulated machine faults and their image artifacts (administrators, physicists and trainees; a placeholder page for now).</summary>
+    /// <summary>Opens Sim Physics at a case (SPH.01: a failed test's look-alike), from another page through <see cref="Services.SimPhysicsNavigator"/>.</summary>
+    internal void OpenSimPhysicsCase(string caseKey)
+    {
+        if (!CanOpenEducationApplications) return;
+        if (CurrentView is SimPhysicsViewModel shown) shown.OpenCase(caseKey);
+        else Open<SimPhysicsViewModel>(ApplicationPageNames.SimPhysics, "Sim Physics", page => page.OpenCase(caseKey));
+    }
+
+    /// <summary>Sim Physics: the training bench for physics tasks (administrators, physicists and trainees).</summary>
     [RelayCommand]
     private void GoToSimPhysics()
     {

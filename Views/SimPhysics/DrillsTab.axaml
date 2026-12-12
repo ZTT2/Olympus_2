@@ -1,0 +1,303 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Olympus_2.ViewModels"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:training="using:Olympus_2.Models.Training"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:DataType="vm:SimPhysicsViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.DrillsTab">
+
+    <!-- Sim Physics › Drills: the drill list (left) and the drill on screen (right). SPH.04 to SPH.09. -->
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource SidebarWidth}">
+            <ListBox x:Name="DrillList" ItemsSource="{x:Static vm:SimPhysicsViewModel.DrillNames}" SelectedIndex="{Binding SelectedDrill}"
+                     AutomationProperties.Name="Drills" />
+        </Border>
+
+        <Border Grid.Column="1" Classes="Panel">
+            <ScrollViewer>
+                <Panel>
+                    <!-- SPH.04 ROI placement -->
+                    <Panel IsVisible="{Binding ShowsRoi}">
+                        <ContentControl Content="{Binding Roi}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:RoiDrillViewModel">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <controls:TrainingImageView x:Name="RoiImage" Grid.Column="0" Width="{DynamicResource DialogWidthSm}"
+                                                                    Image="{Binding Image}" Marks="{Binding Marks}" PickCommand="{Binding PlaceCommand}" />
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="PanelTitle" Text="ROI placement" />
+                                            <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FormFieldWidth}"
+                                                      ItemsSource="{x:Static sp:RoiDrillViewModel.Procedures}" SelectedItem="{Binding Procedure}" />
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Prompt}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Rule}" />
+                                            <ItemsControl ItemsSource="{Binding Results}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="ItemTitle" Text="{Binding ScoreText}" IsVisible="{Binding ScoreText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                       Text="Dashed green circles show each allowed area once you place the ROI; red ROIs fell outside it." />
+                                            <Button Classes="Secondary" HorizontalAlignment="Left" Content="Start again" Command="{Binding StartCommand}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+
+                    <!-- SPH.05 What drift looks like -->
+                    <Panel IsVisible="{Binding ShowsDrift}">
+                        <ContentControl Content="{Binding Drift}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:DriftDrillViewModel">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="PanelTitle" Text="What drift looks like" />
+                                        <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FormFieldWidth}"
+                                                  ItemsSource="{x:Static sp:DriftDrillViewModel.Criteria}" SelectedItem="{Binding Criterion}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="training:DriftCriterion">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Classes="Caption" Text="{Binding LimitText}" />
+                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="sp:DriftStepRow">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Width="{DynamicResource PhotoSize}">
+                                                        <TextBlock Classes="SectionLabel" Text="{Binding Title}" />
+                                                        <controls:TrainingImageView Image="{Binding Image}" IsVisible="{Binding HasImage}" />
+                                                        <TextBlock Classes="ItemTitle" Text="{Binding Step.ValueText}" />
+                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Verdict}" HorizontalAlignment="Left" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="SectionLabel" Text="Eighteen weeks of the same test" />
+                                        <controls:Sparkline Points="{Binding Series}" Height="{DynamicResource RowHeightTall}" Width="{DynamicResource ColourBarMinWidth}"
+                                                            HorizontalAlignment="Left" />
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SeriesText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                                   Text="The early warning is the same drift rule the QC page uses: five values in a row on one side of the baseline, moving the same way." />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+
+                    <!-- SPH.06 Dose calculations -->
+                    <Panel IsVisible="{Binding ShowsDose}">
+                        <ContentControl Content="{Binding Dose}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:DoseDrillViewModel">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" MaxWidth="{DynamicResource DialogWidthLg}" HorizontalAlignment="Left">
+                                        <TextBlock Classes="PanelTitle" Text="Dose calculations" />
+                                        <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FormFieldWidth}"
+                                                  ItemsSource="{x:Static sp:DoseDrillViewModel.Kinds}" SelectedItem="{Binding Kind}" />
+                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Question.Prompt}" />
+                                        <ItemsControl ItemsSource="{Binding Question.Givens}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Classes="Body" Text="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="FieldLabel" Text="Your answer, with its unit" />
+                                        <TextBox x:Name="DoseAnswer" Text="{Binding Typed}" PlaceholderText="{Binding Question.Unit, StringFormat='for example 12.5 {0}'}"
+                                                 MaxWidth="{DynamicResource FormFieldWidth}" HorizontalAlignment="Left" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <Button Classes="Primary" Content="Check" Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}" />
+                                            <Button Classes="Secondary" Content="New question" Command="{Binding NewQuestionCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsChecked}">
+                                            <TextBlock Classes="SectionLabel" Text="Working (the Dosimetry page's formula)" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Question.Formula}" />
+                                            <ItemsControl ItemsSource="{Binding Question.Working}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+
+                    <!-- SPH.07 Shielding barrier -->
+                    <Panel IsVisible="{Binding ShowsBarrier}">
+                        <ContentControl Content="{Binding Barrier}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:BarrierDrillViewModel">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="PanelTitle" Text="Shielding barrier" />
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding RoomText}" />
+                                        <ItemsControl ItemsSource="{Binding Walls}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="sp:BarrierWallRow">
+                                                    <Grid ColumnDefinitions="2*,Auto,3*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <StackPanel Grid.Column="0">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                                                <controls:StatusPill Tone="Bad" Text="Weakest wall" IsVisible="{Binding IsWeakest}" />
+                                                            </StackPanel>
+                                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Facts}" />
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="1" VerticalAlignment="Center" MinWidth="{DynamicResource FilterBoxMinWidth}"
+                                                                  ItemsSource="{x:Static sp:BarrierWallRow.Sizes}" SelectedItem="{Binding Pick}"
+                                                                  ToolTip.Tip="Lead sheet thickness for this wall">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:Double">
+                                                                    <TextBlock Text="{Binding StringFormat='{}{0:0.0} mm lead'}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+                                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Result}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <Button Classes="Primary" Content="Check with the Shielding engine" Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}" />
+                                            <Button Classes="Secondary" Content="New room" Command="{Binding NewRoomCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+
+                    <!-- SPH.08 Test-equipment mistakes -->
+                    <Panel IsVisible="{Binding ShowsMeter}">
+                        <ContentControl Content="{Binding Meter}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:MeterDrillViewModel">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" MaxWidth="{DynamicResource DialogWidthXl}" HorizontalAlignment="Left">
+                                        <TextBlock Classes="PanelTitle" Text="Test-equipment mistakes" />
+                                        <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FormFieldWidth}"
+                                                  ItemsSource="{x:Static sp:MeterDrillViewModel.Cases}" SelectedItem="{Binding Case}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="training:MeterCase">
+                                                    <TextBlock Text="{Binding Title}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Case.Setting}" />
+                                        <TextBlock Classes="Hint" Text="One line of the data as entered is wrong. Pick it." />
+                                        <ListBox x:Name="MeterLines" ItemsSource="{Binding Case.Lines}" SelectedItem="{Binding SelectedLine}" IsEnabled="{Binding !IsChecked}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:DataType="training:MeterLine">
+                                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Value}" TextWrapping="Wrap" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <Button Classes="Primary" Content="Check" Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}" />
+                                            <Button Classes="Secondary" Content="Next case" Command="{Binding NextCaseCommand}" />
+                                        </StackPanel>
+                                        <Border Classes="Callout" IsVisible="{Binding IsChecked}">
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+
+                    <!-- SPH.09 Report writing -->
+                    <Panel IsVisible="{Binding ShowsReport}">
+                        <ContentControl Content="{Binding Report}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="sp:ReportDrillViewModel">
+                                    <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="PanelTitle" Text="Report writing" />
+                                            <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FormFieldWidth}"
+                                                      ItemsSource="{x:Static sp:ReportDrillViewModel.Sets}" SelectedItem="{Binding Set}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="training:ReportDrillSet">
+                                                        <TextBlock Text="{Binding Unit}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ItemsControl ItemsSource="{Binding Set.Results}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="training:DrillTestResult">
+                                                        <Grid ColumnDefinitions="3*,2*,3*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                            <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Test}" TextWrapping="Wrap" />
+                                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Value}" />
+                                                            <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Limit}" TextWrapping="Wrap" />
+                                                            <Panel Grid.Column="3">
+                                                                <controls:StatusPill Tone="Ok" Text="Pass" IsVisible="{Binding Passed}" />
+                                                                <controls:StatusPill Tone="Bad" Text="Fail" IsVisible="{Binding !Passed}" />
+                                                            </Panel>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="FieldLabel" Text="Findings" />
+                                            <TextBox x:Name="FindingsBox" Text="{Binding Findings}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" />
+                                            <TextBlock Classes="FieldLabel" Text="Recommendations" />
+                                            <TextBox x:Name="RecommendationsBox" Text="{Binding Recommendations}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" />
+                                            <Button Classes="Primary" HorizontalAlignment="Left" Content="Submit draft" Command="{Binding SubmitCommand}" />
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="SectionLabel" Text="What the report needs" />
+                                            <TextBlock Classes="Caption" Text="{Binding ScoreText}" />
+                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="training:ReportCheckItem">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                            <Panel>
+                                                                <LucideIcon Kind="CircleCheck" IsVisible="{Binding Done}" />
+                                                                <LucideIcon Kind="Circle" IsVisible="{Binding !Done}" />
+                                                            </Panel>
+                                                            <TextBlock Classes="Body" TextWrapping="Wrap">
+                                                                <Run Text="{Binding Section}" FontWeight="SemiBold" />
+                                                                <Run Text="·" />
+                                                                <Run Text="{Binding Text}" />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Panel>
+                </Panel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>
