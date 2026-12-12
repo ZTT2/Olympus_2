@@ -57,6 +57,7 @@ public static class VisitAnswers
                                CREATE TABLE IF NOT EXISTS VisitAnswers (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                    TaskID  INTEGER NOT NULL,
+                                   VisitDate  TEXT,
                                    Answer  TEXT NOT NULL,
                                    PreferredFrom  TEXT,
                                    PreferredTo  TEXT,
@@ -90,18 +91,18 @@ public static class VisitAnswers
         foreach (var taskId in taskIds.Distinct())
         {
             var task = Db.Query(transaction, """
-                                             SELECT COALESCE(t.SiteID, u.SiteID), t.IsScheduled, t.IsCompleted FROM CalendarTasks t
+                                             SELECT COALESCE(t.SiteID, u.SiteID), t.IsScheduled, t.IsCompleted, t.StartAt FROM CalendarTasks t
                                              LEFT JOIN Units u ON u.ID = t.UnitID WHERE t.ID = $id
-                                             """, r => (Site: r.Int(0), Scheduled: r.Bool(1) == true, Completed: r.Bool(2) == true), ("$id", taskId))
+                                             """, r => (Site: r.Int(0), Scheduled: r.Bool(1) == true, Completed: r.Bool(2) == true, Start: r.Str(3)), ("$id", taskId))
                 .FirstOrDefault();
             var user = ClientAccess.EnsureClientOfSite(transaction, task.Site);
             if (!ClientDashboard.IsPlannedVisit(task.Scheduled, task.Completed))
                 throw new InvalidOperationException("That visit is no longer planned.");
             Db.Insert(transaction, """
-                                   INSERT INTO VisitAnswers (TaskID, Answer, PreferredFrom, PreferredTo, Note, AnsweredByUserID, AnsweredByName, AnsweredDate)
-                                   VALUES ($t, $a, $from, $to, $note, $u, $name, $now)
-                                   """, ("$t", taskId), ("$a", answer), ("$from", preferredFrom?.ToIsoDay()), ("$to", preferredTo?.ToIsoDay()),
-                ("$note", text), ("$u", user.UserId), ("$name", user.DisplayName), ("$now", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+                                   INSERT INTO VisitAnswers (TaskID, VisitDate, Answer, PreferredFrom, PreferredTo, Note, AnsweredByUserID, AnsweredByName, AnsweredDate)
+                                   VALUES ($t, $visit, $a, $from, $to, $note, $u, $name, $now)
+                                   """, ("$t", taskId), ("$visit", task.Start), ("$a", answer), ("$from", preferredFrom?.ToIsoDay()), ("$to", preferredTo?.ToIsoDay()),
+                ("$note", text), ("$u", user.UserId), ("$name", user.DisplayName), ("$now", ClientWrites.Stamp(now)));
             AuditTrail.Record(transaction, CalendarTaskRepository.Entity, taskId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "VisitAnswer",
                 null, answer);
             added++;
@@ -110,7 +111,10 @@ public static class VisitAnswers
         return added;
     }
 
-    /// <summary>The newest answer of each of <paramref name="taskIds"/> that has one; empty when the table does not exist yet.</summary>
+    /// <summary>
+    /// The newest answer of each of <paramref name="taskIds"/> that has one, counting only answers to the task's current start: an
+    /// answer to a visit since moved is not shown (BRD.17). Empty when the table does not exist yet.
+    /// </summary>
     public static Dictionary<int, VisitAnswer> Latest(IEnumerable<int> taskIds)
     {
         var wanted = taskIds.ToHashSet();
@@ -119,13 +123,22 @@ public static class VisitAnswers
         if (!Db.TableExists(connection, "VisitAnswers")) return new Dictionary<int, VisitAnswer>();
         var ids = string.Join(",", wanted.Select(id => id.ToString(CultureInfo.InvariantCulture)));
         return Db.Query(connection, $"""
-                                     SELECT ID, TaskID, Answer, PreferredFrom, PreferredTo, Note, AnsweredByUserID, AnsweredByName, AnsweredDate
-                                     FROM VisitAnswers WHERE TaskID IN ({ids}) ORDER BY AnsweredDate, ID
+                                     SELECT a.ID, a.TaskID, a.Answer, a.PreferredFrom, a.PreferredTo, a.Note, a.AnsweredByUserID, a.AnsweredByName,
+                                            a.AnsweredDate, a.VisitDate, t.StartAt
+                                     FROM VisitAnswers a JOIN CalendarTasks t ON t.ID = a.TaskID WHERE a.TaskID IN ({ids})
                                      """,
-                r => new VisitAnswer(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? ClientWrites.VisitConfirmed, r.Date(3), r.Date(4), r.Str(5), r.Int(6),
-                    r.Str(7), r.Date(8) ?? DateTime.MinValue))
-            .GroupBy(a => a.TaskId).ToDictionary(g => g.Key, g => g.Last());
+                r => (Answer: new VisitAnswer(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? ClientWrites.VisitConfirmed, r.Date(3), r.Date(4), r.Str(5),
+                    r.Int(6), r.Str(7), Local(r.Date(8)) ?? DateTime.MinValue), Current: SameStart(r.Str(9), r.Str(10))))
+            .Where(x => x.Current).Select(x => x.Answer)
+            .GroupBy(a => a.TaskId).ToDictionary(g => g.Key, g => g.OrderBy(a => a.AnsweredDate).ThenBy(a => a.Id).Last());
     }
+
+    /// <summary>True when an answer's visit date is the task's start as it is now.</summary>
+    private static bool SameStart(string? visitDate, string? startAt) =>
+        ClientWrites.ParseDate(visitDate) is { } answered && ClientWrites.ParseDate(startAt) is { } current && answered == current;
+
+    /// <summary>A stamped (UTC) date on this computer's clock.</summary>
+    internal static DateTime? Local(DateTime? date) => date is { Kind: DateTimeKind.Utc } utc ? utc.ToLocalTime() : date;
 
     /// <summary>The newest answer among <paramref name="taskIds"/> (a visit day of several tasks), or null.</summary>
     public static VisitAnswer? NewestOf(IReadOnlyDictionary<int, VisitAnswer> answers, IEnumerable<int> taskIds) =>

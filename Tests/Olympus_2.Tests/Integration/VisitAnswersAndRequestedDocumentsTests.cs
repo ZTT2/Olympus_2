@@ -110,6 +110,35 @@ public class VisitAnswersAndRequestedDocumentsTests
     }
 
     [Fact]
+    public void Moved_visit_drops_old_answer()
+    {
+        using var db = TestDatabase.Create();
+        var seed = SeedSites(db);
+        var visit = Task(seed, seed.North, null);
+        var now = Today.AddHours(10);
+        try
+        {
+            GlobalConfig.currentUser = Client(seed, "cli", seed.North);
+            VisitAnswers.Answer([visit], ClientWrites.VisitConfirmed, null, null, null, now);
+            var answer = Assert.Single(VisitAnswers.Latest([visit]).Values);
+            Assert.Equal(now, answer.AnsweredDate);   // stored in UTC, shown on this computer's clock
+
+            // The practice moves the visit: the old answer no longer stands for it, on the dashboard or the Boards card.
+            using (var c = Db.Open())
+                Db.Execute(c, "UPDATE CalendarTasks SET StartAt = $s WHERE ID = $id", ("$s", Today.AddDays(12).ToString("yyyy-MM-ddT09:00:00")), ("$id", visit));
+            Assert.Empty(VisitAnswers.Latest([visit]));
+            Assert.False(Assert.Single(ClientDashboard.Load(ClientAccess.VisibleSiteIds(GlobalConfig.currentUser), null, Today).Visits).HasAnswer);
+
+            VisitAnswers.Answer([visit], ClientWrites.VisitMoveAsked, null, null, "Still busy that week", now.AddMinutes(1));
+            Assert.Equal(ClientWrites.VisitMoveAsked, VisitAnswers.Latest([visit])[visit].Answer);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
     public void Staff_request_documents_and_a_client_of_the_site_sends_each_once_with_a_file()
     {
         using var db = TestDatabase.Create();

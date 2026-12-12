@@ -43,6 +43,9 @@ internal static class SyncPacker
         // A trainee's comments, private notes and saved items stay on its computer: the service takes them from staff only (D321),
         // so they are not sent to be refused (no Blocked entry, no conflict).
         if (AccessLevelOf(transaction, account) == AccessLevels.Trainee) KeepTraineeRowsHere(transaction, account!);
+        // A client account's audit entries stay on its computer: the service takes the audit trail from staff only, so they are not
+        // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
+        if (AccessLevelOf(transaction, account) == AccessLevels.Client) KeepClientAuditHere(transaction, account!);
 
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
@@ -57,6 +60,7 @@ internal static class SyncPacker
         var asClient = IsClientAccount(transaction, account);
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
+        var sentUids = new HashSet<string>(StringComparer.Ordinal);
         var cut = false;
         long bytes = 0;
         foreach (var p in pending)
@@ -75,6 +79,9 @@ internal static class SyncPacker
                 Drop(transaction, p.Table, p.Uid);
                 continue;
             }
+
+            // A record whose link must go first waits while that record is still unsent and not in this batch (SentFirst).
+            if (WaitsForLinked(transaction, table, payload, sentUids)) continue;
 
             // An attachment saved before the 10 MB limit (or by another tool) would be refused; it waits, listed once (D203).
             if (SyncPayload.LargestBlobBytes(SyncPayload.Row(payload), SyncPayload.Children(payload)) > SyncPayload.MaxBlobColumnBytes)
@@ -110,6 +117,7 @@ internal static class SyncPacker
             changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, ClientRow(table, payload, asClient && p.BaseSeq is not null),
                 SyncPayload.Children(payload)?.DeepClone().AsObject()));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
+            sentUids.Add(p.Uid);
         }
 
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
@@ -126,6 +134,31 @@ internal static class SyncPacker
 
     /// <summary>The tables a trainee writes on its own computer (CBT notes, questions and My Saved) that the service takes from staff only.</summary>
     internal static readonly string[] StaffOnlyTraineeTables = ["RecordComments", "CbtSaved"];
+
+    /// <summary>Removes a client account's own unsent audit entries from the outbox: they stay local.</summary>
+    private static void KeepClientAuditHere(SqliteTransaction transaction, string account) =>
+        Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE State = 'Pending' AND TableName = 'AuditLog' AND Account = $a", ("$a", account));
+
+    /// <summary>
+    /// Optional links whose record must reach the service first (the push order follows required links only): a requested
+    /// document names the file sent for it, which the service checks on the same push (MSG.04).
+    /// </summary>
+    private static readonly (string Table, string Column)[] SentFirst = [("RequestedDocuments", "AttachmentID")];
+
+    /// <summary>
+    /// True when a <see cref="SentFirst"/> link of the record names a record still waiting in the outbox that is not in this batch:
+    /// the service would refuse the record without it, so it waits for the next run.
+    /// </summary>
+    private static bool WaitsForLinked(SqliteTransaction transaction, TableDef table, JsonObject payload, HashSet<string> sentUids)
+    {
+        foreach (var (name, column) in SentFirst)
+        {
+            if (!string.Equals(name, table.Name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (SyncPayload.LinkUid(SyncPayload.Row(payload), column) is not { } first || sentUids.Contains(first)) continue;
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u AND State = 'Pending'", ("$u", first)) > 0) return true;
+        }
+        return false;
+    }
 
     /// <summary>Removes a trainee's own unsent changes and deletes of <see cref="StaffOnlyTraineeTables"/> from the outbox: they stay local.</summary>
     private static void KeepTraineeRowsHere(SqliteTransaction transaction, string account)

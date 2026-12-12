@@ -164,4 +164,74 @@ public sealed class OutboxAccountTests
         Write(SyncHarness.AdminUsername);   // staff rows still go
         Assert.Equal(2, Packed(SyncHarness.AdminUsername).Length);
     }
+
+    /// <summary>The tables of the next batch <paramref name="account"/>'s run would push, in order; <paramref name="keep"/> commits what packing changed.</summary>
+    private static string[] PackedTables(Installation at, string? account, bool keep = true)
+    {
+        using var connection = at.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var tables = SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, at.Context.AssetsRoot, account: account)?.Request.Changes?
+            .Select(c => c.Table ?? "").ToArray() ?? [];
+        if (keep) transaction.Commit();
+        return tables;
+    }
+
+    [Fact]
+    public async Task A_client_accounts_audit_entries_stay_on_its_computer_unsent()
+    {
+        var h = new SyncHarness();
+        using var _h = h;
+        var a = await h.AddAsync("A");
+        h.As(a, () => UserManager.SaveAccount(new User { Username = "cli", FirstName = "Cli", LastName = "Ent", AccessLevel = AccessLevels.Client },
+            "local-password-1", Array.Empty<int>(), null, false));
+        await h.SyncAllAsync();
+
+        void Audit(string account)
+        {
+            SignedIn(a, account);
+            using var connection = a.Open();
+            Db.Execute(connection, "INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field) VALUES ('2026-12-12 10:00:00', $a, 'Site', '1', 'Changed', 'Name')",
+                ("$a", account));
+        }
+
+        // The service takes the audit trail from staff only: a client's entries would only be refused, so they stay here.
+        Audit("cli");
+        Assert.DoesNotContain("AuditLog", PackedTables(a, "cli"));
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'AuditLog' AND Account = 'cli'"));
+        Assert.Equal("1", Scalar(a, "SELECT COUNT(*) FROM AuditLog WHERE UserName = 'cli'"));   // the entry itself stays
+
+        Audit(SyncHarness.AdminUsername);   // staff entries still go
+        Assert.Contains("AuditLog", PackedTables(a, SyncHarness.AdminUsername));
+    }
+
+    [Fact]
+    public async Task A_requested_documents_file_goes_first_and_the_item_waits_while_its_file_does()
+    {
+        Assert.True(SyncPacker.RankOf("MessageAttachments") < SyncPacker.RankOf("RequestedDocuments"));
+        var h = new SyncHarness();
+        using var _h = h;
+        var a = await h.AddAsync("A");
+        var site = AddSite(h, a, "North Clinic");
+        await h.SyncAllAsync();
+        var admin = h.As(a, () => UserManager.GetUsers().Single(u => u.Username == SyncHarness.AdminUsername));
+        h.As(a, () =>
+        {
+            var now = DateTime.Now;
+            var conversation = Olympus_2.Models.Messages.Conversations.Start(site, "Before the visit", Olympus.Sync.Contracts.ClientWrites.MessageConversation,
+                null, null, now);
+            Olympus_2.Models.Messages.RequestedDocuments.Request(conversation, ["Floor plan"], null, now);
+            var item = Olympus_2.Models.Messages.RequestedDocuments.ForConversations([conversation]).Single();
+            Olympus_2.Models.Messages.RequestedDocuments.Provide(item.Id, new Olympus_2.Models.Messages.AttachmentFile("plan.pdf", [1, 2, 3]), now);
+        }, admin);
+
+        // In one batch the file goes before the item that names it.
+        var tables = PackedTables(a, null, keep: false).ToList();
+        Assert.Contains("RequestedDocuments", tables);
+        Assert.True(tables.LastIndexOf("MessageAttachments") < tables.IndexOf("RequestedDocuments"));
+
+        // While the file is not sent (here: another account's change), the item waits for it.
+        using (var connection = a.Open())
+            Db.Execute(connection, "UPDATE SyncOutbox SET Account = 'someone' WHERE TableName = 'MessageAttachments'");
+        Assert.DoesNotContain("RequestedDocuments", PackedTables(a, SyncHarness.AdminUsername, keep: false));
+    }
 }

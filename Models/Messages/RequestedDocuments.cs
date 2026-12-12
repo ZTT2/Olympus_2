@@ -59,7 +59,8 @@ public static class RequestedDocuments
         "ID, ConversationID, Label, DueDate, RequestedByName, RequestedDate, AttachmentID, ProvidedByUserID, ProvidedByName, ProvidedDate";
 
     private static RequestedDocument Read(SqliteDataReader r) => new(
-        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Date(3), r.Str(4), r.Date(5) ?? DateTime.MinValue, r.Int(6), r.Int(7), r.Str(8), r.Date(9));
+        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Date(3), r.Str(4), r.Date(5) ?? DateTime.MinValue, r.Int(6), r.Int(7), r.Str(8),
+        VisitAnswers.Local(r.Date(9)));
 
     /// <summary>The items of the given conversations, in the order they were asked; empty when the table does not exist yet.</summary>
     public static List<RequestedDocument> ForConversations(IEnumerable<int> conversationIds)
@@ -131,7 +132,7 @@ public static class RequestedDocuments
         Db.Execute(transaction, """
                                 UPDATE RequestedDocuments SET AttachmentID = $a, ProvidedByUserID = $u, ProvidedByName = $n, ProvidedDate = $d
                                 WHERE ID = $id
-                                """, ("$a", attachmentId), ("$u", user.UserId), ("$n", user.DisplayName), ("$d", Stamp(now)), ("$id", itemId));
+                                """, ("$a", attachmentId), ("$u", user.UserId), ("$n", user.DisplayName), ("$d", ClientWrites.Stamp(now)), ("$id", itemId));
         AuditTrail.Record(transaction, Entity, Key(itemId), AuditTrail.Changed, "Provided", null, file.FileName.Trim());
         transaction.Commit();
         return messageId;
