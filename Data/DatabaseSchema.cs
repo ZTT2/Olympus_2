@@ -143,6 +143,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("SuspendedDate", "TEXT"), ("ActiveUntil", "TEXT"));
             // D326: a senior reviewer, who alone reviews tests under the reviewer rule Senior reviewers (administrators set it).
             Db.EnsureColumns(connection, "Users", ("SeniorReviewer", "INTEGER NOT NULL DEFAULT 0"));
+            // ADM.16: a physicist account's permissions changed from its access level (administrators set it; see Permissions).
+            Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
 
             SeedDefaultAdministrator(connection);
         }

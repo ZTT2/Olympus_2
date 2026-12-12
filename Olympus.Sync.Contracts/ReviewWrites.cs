@@ -146,6 +146,7 @@ public static class ReviewWrites
                 if (supervised && !(facts.IsTrainee(me) && facts.SupervisorOf(me) == to)) return "only a trainee's request of its supervisor is Supervised";
                 if (facts.IsTrainee(me) && facts.Session?.CreatedBy != me) return "a trainee asks for a review only of a test session it started";
                 if (rule == SeniorReviewers && !supervised && !facts.IsSeniorReviewer(to)) return "under Senior reviewers a review is asked of a senior reviewer";
+                if (!supervised && !facts.MayReview(to)) return "a review is asked of an account that may approve peer reviews";
                 return null;
             case Approved when IsSelfApproval(written) && by == me:
                 if (rule != SelfApproval) return "self-approval is turned off";
@@ -170,6 +171,7 @@ public static class ReviewWrites
                 if (facts.Session?.CreatedBy == me) return "the account that started a test session never decides its review";
                 if (rule == SeniorReviewers && !facts.IsTrainee(asker) && !facts.IsSeniorReviewer(me))
                     return "under Senior reviewers only a senior reviewer decides a review";
+                if (!facts.IsTrainee(asker) && !facts.MayReview(me)) return "only an account that may approve peer reviews decides a review";
                 return null;
             default:
                 return "a review row is Requested, Approved or Returned";
@@ -196,6 +198,12 @@ public sealed record ReviewFacts
     public Func<string?, bool> IsTrainee { get; init; } = _ => false;
 
     public Func<string, string?> SupervisorOf { get; init; } = _ => null;
+
+    /// <summary>
+    /// ADM.16: false when an account's permission overrides take Approve Peer Reviews away (<see cref="PermissionOverrides.ReviewTests"/>);
+    /// a trainee's review by its supervisor is not covered.
+    /// </summary>
+    public Func<string?, bool> MayReview { get; init; } = _ => true;
 
     public ReviewSession? Session { get; init; }
 }

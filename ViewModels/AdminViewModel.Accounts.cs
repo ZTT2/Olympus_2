@@ -91,6 +91,7 @@ public partial class AdminViewModel
                 _clientSiteCounts = data.SiteCounts;
                 _pinnedReleases = data.Pins;
                 Users.ReplaceAll(data.Users);
+                PermissionMatrix.SetAccounts(data.Users);
                 AccountCount = Users.Count;
                 var admins = Users.Count(u => u.IsAdministrator);
                 UserSummary = $"{Users.Count.Plural("account")} · {admins.Plural("administrator")}";

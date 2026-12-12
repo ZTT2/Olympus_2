@@ -764,7 +764,7 @@ public partial class HomeViewModel : PageViewModel
     /// The Admin page is only for access level 0. The account menu hides Administration for everyone else,
     /// and this check stops it opening any other way.
     /// </summary>
-    public static bool CanOpenAdmin => GlobalConfig.currentUser?.IsAdministrator == true;
+    public static bool CanOpenAdmin => Permissions.Has(GlobalConfig.currentUser, Permission.ManageAccounts);
 
     [RelayCommand]
     private void GoToAdmin()

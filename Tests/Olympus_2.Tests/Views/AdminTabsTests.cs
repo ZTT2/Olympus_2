@@ -38,7 +38,7 @@ public class AdminTabsTests
         tab.Header as string ?? (tab.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;
 
     [AvaloniaFact]
-    public void Administration_has_the_six_tabs_grouped_by_job()
+    public void Administration_has_the_seven_tabs_grouped_by_job()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -48,7 +48,7 @@ public class AdminTabsTests
             var (window, tabs) = Show(new AdminViewModel());
             try
             {
-                Assert.Equal(new[] { "Accounts", "Practice", "Backups and recovery", "Security", "Multi-user Sync", "Maintenance" },
+                Assert.Equal(new[] { "Accounts", "Practice", "Backups and recovery", "Security", "Multi-user Sync", "Maintenance", "Permissions" },
                     TabItems(tabs).Select(HeaderText));
                 Assert.True(tabs.IsEffectivelyVisible);
                 Assert.Contains("Tabs", tabs.Classes);

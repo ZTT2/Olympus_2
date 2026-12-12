@@ -62,6 +62,12 @@ public class User
     /// </summary>
     public bool SeniorReviewer { get; set; }
 
+    /// <summary>
+    /// ADM.16: the account's permissions changed from its access level, as stored (<c>+Key</c> allowed, <c>-Key</c> not allowed;
+    /// see <see cref="Permissions"/>). Set by administrators only, in Administration › Permissions; counts only on a physicist account.
+    /// </summary>
+    public string? PermissionOverrides { get; set; }
+
     /// <summary>A physicist or administrator marked as a senior reviewer (<see cref="SeniorReviewer"/>).</summary>
     public bool IsSeniorReviewer => SeniorReviewer && CanUsePhysicistApplications;
 
@@ -82,13 +88,13 @@ public class User
     public bool IsAdministrator => AccessLevel == AccessLevels.Administrator;
 
     /// <summary>Administrators and physicists; clients only see the client applications.</summary>
-    public bool CanUsePhysicistApplications => AccessLevels.CanUsePhysicistApplications(AccessLevel);
+    public bool CanUsePhysicistApplications => Permissions.Has(this, Permission.PhysicistPages);
 
     /// <summary>A trainee account: education and training pages only (D163).</summary>
     public bool IsTrainee => AccessLevel == AccessLevels.Trainee;
 
     /// <summary>Administrators, physicists and trainees: Sim Rad, CBT, Resources and the DICOM Viewer (D163).</summary>
-    public bool CanUseEducationApplications => AccessLevels.CanUseEducationApplications(AccessLevel);
+    public bool CanUseEducationApplications => Permissions.Has(this, Permission.EducationPages);
 
     /// <summary>"First Last", falling back to the username (the sync service names a client account the same way, D305).</summary>
     public string DisplayName => Olympus.Sync.Contracts.ClientWrites.DisplayName(FirstName, LastName, Username);

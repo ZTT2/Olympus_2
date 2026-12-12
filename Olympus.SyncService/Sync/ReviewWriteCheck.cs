@@ -38,6 +38,7 @@ public static class ReviewWriteCheck
             IsSeniorReviewer = uid => IsSeniorReviewer(rows, uid, now),
             IsTrainee = uid => uid is not null && UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee,
             SupervisorOf = uid => UserRow(rows, uid) is { } user ? SyncPayload.LinkUid(user, TraineeWrites.SupervisorColumn) : null,
+            MayReview = uid => !PermissionCheck.Denies(rows, uid, PermissionOverrides.ReviewTests),
             Session = SessionOf(rows, session)
         };
         return ReviewWrites.Problem(row, me, sessionRows, now, facts) is null;
