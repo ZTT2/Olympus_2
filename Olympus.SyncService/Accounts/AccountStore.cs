@@ -75,7 +75,7 @@ public sealed class AccountStore
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Accounts SET PasswordHash = $hash, PasswordChangeRequired = 1 WHERE AccountUid = $uid";
+        command.CommandText = "UPDATE Accounts SET PasswordHash = $hash, PasswordChangeRequired = 1 WHERE AccountUid = $uid; " + EndFeed;
         command.Parameters.AddWithValue("$hash", passwordHash);
         command.Parameters.AddWithValue("$uid", accountUid);
         command.ExecuteNonQuery();
@@ -96,7 +96,7 @@ public sealed class AccountStore
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Accounts SET PasswordHash = $hash, PasswordChangeRequired = 0 WHERE AccountUid = $uid";
+        command.CommandText = "UPDATE Accounts SET PasswordHash = $hash, PasswordChangeRequired = 0 WHERE AccountUid = $uid; " + EndFeed;
         command.Parameters.AddWithValue("$hash", passwordHash);
         command.Parameters.AddWithValue("$uid", accountUid);
         command.ExecuteNonQuery();
@@ -106,11 +106,14 @@ public sealed class AccountStore
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Accounts SET Disabled = $d WHERE AccountUid = $uid";
+        command.CommandText = "UPDATE Accounts SET Disabled = $d WHERE AccountUid = $uid;" + (disabled ? " " + EndFeed : "");
         command.Parameters.AddWithValue("$d", disabled ? 1 : 0);
         command.Parameters.AddWithValue("$uid", accountUid);
         command.ExecuteNonQuery();
     }
+
+    /// <summary>A new password or a disabled account ends the account's calendar feed address (BRD.19): a taken-over account's feed stops.</summary>
+    private const string EndFeed = "DELETE FROM CalendarFeeds WHERE AccountUid = $uid;";
 
     /// <summary>How user names compare (without case or surrounding spaces).</summary>
     internal static string Key(string username) => username.Trim().ToLowerInvariant();

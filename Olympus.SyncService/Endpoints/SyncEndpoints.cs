@@ -24,7 +24,7 @@ public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewP
 public sealed record ForcedPasswordRequest(string? Username, string? CurrentPassword, string? NewPassword);
 public sealed record FileCheckRequest(string[]? Hashes);
 
-public static class SyncEndpoints
+public static partial class SyncEndpoints
 {
     public const int MinPasswordLength = 8;
     private const int MaxHashesPerCheck = 10_000;
@@ -170,6 +170,7 @@ public static class SyncEndpoints
 
         MapSync(app);
         MapFiles(app);
+        MapCalendar(app);
     }
 
     private static void MapSync(WebApplication app)

@@ -82,6 +82,9 @@ public interface IRowStore
     /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>.</summary>
     IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope);
 
+    /// <summary>The live (not deleted) records of one table, in <c>Seq</c> order (the calendar feed reads tasks and sites).</summary>
+    IReadOnlyList<StoredRow> LiveRows(string table);
+
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
 }
