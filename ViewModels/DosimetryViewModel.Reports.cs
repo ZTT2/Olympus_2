@@ -331,6 +331,6 @@ public partial class DosimetryViewModel
             () => Task.Run(() =>
             {
                 d.Letterhead = PracticeBrandManager.LoadLetterhead();
-                return DoseReportService.GeneratePdf(d);
+                return Olympus_2.Services.Reporting.ReportDocuments.DoseReportPdf(d);
             }));
 }

@@ -101,6 +101,7 @@ public static class BlockSummaries
         "failedTests" => sample is null ? "a section per failed test" : sample.FailedCount.Plural("section"),
         "sinceLastVisit" => "new fails, recovered tests, follow-ups",
         "verifyQr" => block.Str("content") == "code" ? "verification code" : "link and verification code",
+        "documentTable" => $"the {block.Str("table") ?? "dose.results"} table",
         "snippet" => Snippet(block.Str("snippet")) is { Length: > 0 } name ? name : "no shared text chosen",
         "pageData" => PageData(block),
         "dataChart" => DataChart(block),

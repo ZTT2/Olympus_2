@@ -174,8 +174,8 @@ public partial class BlockCanvas
 
     /// <summary>The token names that match what was typed: names starting with it first, then names containing it.</summary>
     internal static IReadOnlyList<string> MatchTokens(string typed) =>
-        ReportTokenNames.All.Where(n => n.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
-            .Concat(ReportTokenNames.All.Where(n => !n.StartsWith(typed, StringComparison.OrdinalIgnoreCase) && n.Contains(typed, StringComparison.OrdinalIgnoreCase)))
+        ReportTokenNames.Known.Where(n => n.StartsWith(typed, StringComparison.OrdinalIgnoreCase))
+            .Concat(ReportTokenNames.Known.Where(n => !n.StartsWith(typed, StringComparison.OrdinalIgnoreCase) && n.Contains(typed, StringComparison.OrdinalIgnoreCase)))
             .Take(MaxTokens).ToList();
 
     private void RefreshTokens(string text, int caret)

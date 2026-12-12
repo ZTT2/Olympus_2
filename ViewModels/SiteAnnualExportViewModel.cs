@@ -139,7 +139,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         var summary = await Task.Run(() => AnnualSiteSummaryData.Read(siteId, period, DateTime.Now), ct)
                       ?? throw new InvalidOperationException("The site no longer exists.");
         ProgressText = "Making the PDF…";
-        return await Task.Run(() => AnnualSiteSummaryService.GeneratePdf(summary), ct);
+        return await Task.Run(() => Olympus_2.Services.Reporting.ReportDocuments.AnnualSummaryPdf(summary), ct);
     }
 
     private async Task<(byte[] Zip, int LeftOut)> MakePack(int siteId, AnnualPeriod period, CancellationToken ct)
