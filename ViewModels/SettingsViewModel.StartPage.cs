@@ -32,6 +32,7 @@ public partial class SettingsViewModel
     private void LoadStartPage()
     {
         if (GlobalConfig.currentUser is { UserId: { } id }) StartOn = StartStore.StartOn(id);
+        LoadShellOptions();
         LoadPins();
     }
 
@@ -49,8 +50,58 @@ public partial class SettingsViewModel
 
     private void SaveStartPage(int userId, string value)
     {
-        if (!StartStore.Save(userId, new StartPageState { StartOn = value }))
+        var state = StartStore.Load(userId);
+        state.StartOn = value;
+        if (!StartStore.Save(userId, state))
             throw new System.IO.IOException("The start page could not be saved.");
         StartOn = value;
+    }
+
+    // ---- Show counts in the sidebar (SHL.07) and Offer to resume (SHL.15): this account, this computer ----
+
+    /// <summary>The shell reads the account's sidebar options again (set by the shell when it opens Settings).</summary>
+    public System.Action? ShellOptionsChanged { get; set; }
+
+    private bool _loadingShellOptions;
+
+    /// <summary>Counts beside Messages, Follow-ups and Boards in the sidebar.</summary>
+    [ObservableProperty] private bool _showSidebarCounts = true;
+
+    /// <summary>At sign-in, offer to open the pages of the last session again.</summary>
+    [ObservableProperty] private bool _offerResume = true;
+
+    /// <summary>The offline readiness indicator beside the sync pill (SHL.16).</summary>
+    [ObservableProperty] private bool _showOfflineReadiness = true;
+
+    private void LoadShellOptions()
+    {
+        if (GlobalConfig.currentUser is not { UserId: { } id }) return;
+        var state = StartStore.Load(id);
+        _loadingShellOptions = true;
+        try
+        {
+            ShowSidebarCounts = state.SidebarCounts;
+            OfferResume = state.OfferResume;
+            ShowOfflineReadiness = state.OfflineReadiness;
+        }
+        finally
+        {
+            _loadingShellOptions = false;
+        }
+    }
+
+    partial void OnShowSidebarCountsChanged(bool value) => SaveShellOption(s => s.SidebarCounts = value);
+
+    partial void OnOfferResumeChanged(bool value) => SaveShellOption(s => s.OfferResume = value);
+
+    partial void OnShowOfflineReadinessChanged(bool value) => SaveShellOption(s => s.OfflineReadiness = value);
+
+    private void SaveShellOption(System.Action<StartPageState> change)
+    {
+        if (_loadingShellOptions || GlobalConfig.currentUser is not { UserId: { } id }) return;
+        var state = StartStore.Load(id);
+        change(state);
+        if (!StartStore.Save(id, state)) NotifyUser("Settings", "The setting could not be saved.", success: false);
+        ShellOptionsChanged?.Invoke();
     }
 }

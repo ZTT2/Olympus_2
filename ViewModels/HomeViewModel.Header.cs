@@ -52,6 +52,7 @@ public partial class HomeViewModel
     private void FollowPage()
     {
         Places.Follow();
+        FollowShellOptions();
         if (!ReferenceEquals(_watchedWorkspace, CurrentView))
         {
             if (_watchedWorkspace is { } old) old.PropertyChanged -= OnWorkspaceChanged;
@@ -80,6 +81,7 @@ public partial class HomeViewModel
     {
         RememberWorkspaceRecord();
         RebuildCrumbs();
+        RecordVisit();   // Back and Forward (SHL.05)
     }
 
     /// <summary>The Site Workspace's record goes first in the recent places: its site, and its unit.</summary>

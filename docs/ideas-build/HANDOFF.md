@@ -69,7 +69,7 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 4 | Sim Med | SMD | claude/ideas-sim-med | SMD.01-14, 18, 19 built; SMD.15 partial; SMD.16 blocked; SMD.17 wave 6 | 2.82.6, no schema change |
 | 4 | CBT | CBT | claude/ideas-cbt | CBT.05-08, 10-15, 17 built; CBT.18 deferred (block 24 now on master) | 2.82.4, D321, SyncSchema 50 |
 | 5 | Settings | SET | | waiting | |
-| 5 | Shell, sidebar and sign-in | SHL | | waiting | |
+| 5 | Shell, sidebar and sign-in | SHL | claude/ideas-shell | SHL.01, 05-09, 12, 13, 15, 16 built; SHL.02 blocked (live presence needs a new sync channel); SHL.01 follow-up kind needs a schema change; SHL.20 wave 6 | 2.83.0, no schema change |
 | 5 | Administration | ADM | | waiting | |
 | 5 | Dashboard | DSH | | waiting (last: shows data from the other pages) | |
 | 6 | Items that waited on answers | see §3 | | waiting | |
@@ -102,6 +102,7 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **Version trap:** after a version sed, check it with grep -o "<Version>[^<]*" Olympus_2.csproj. From 2.81.1 to 2.82.3 the bumps did not land (strings stayed 2.81.0) until c5c0cf0c set 2.82.4.
 - **SWS review:** fixed in 2.82.7 (SyncSchema 51): natural keys SiteTestRules (SiteID, Modality) and SiteAccess (SiteID), in-place saves, RowDerivation.NaturalKey now compares link columns by Uid. Later: a server Duplicate on these tables shows a "rename" conflict with nothing to rename; the client needs a take-over-server-row path.
 - **CBT review:** fixed in 2.82.8 (SyncSchema 52): private RecordComments pulled only by the author (PrivateRows), RecordCommentWriteCheck, CbtWriteCheck (text versions insert-only, CbtSaved own rows), natural keys, trainee rows kept local, audit names. Later: back-fill OwnerUid/ParentUid/NaturalKey for rows stored before v51; forged SavedBy possible in CbtTextVersions; trainee CbtProgress refused and trainee CBT questions never reach staff (needs Zack's access-rule choice).
+- **Later (test):** FollowUpEscalationTests "Open 41 days" mixes DateTime.UtcNow with DateTime.Today and fails near local midnight.
 - **Drive D: failure (2026-12-12):** work moved to C:\Olympus\Olympus_2. Check every branch for NUL bytes before merging. Lost: SET.06 PIN unlock, ADM.08 interval presets (redo both).
 - **Lead trap:** the RPT worker was started without its own worktree and wrote into the lead worktree; the lead now merges in .claude/worktrees/lead-merge (branch claude/lead-merge, pushed to master with HEAD:master).
 - **DOS:** DOS.12, DOS.17 deferred (use InstrumentCorrections). Partial: DOS.11 per exam type only (no body-region override); DOS.15 compares CTDIvol/DLP with EU RP 185 paediatric DRLs, shows SSDE, no abdomen band; DOS.03 is a labelled estimate. **Debt:** DOS.04 has its own monthly medians: switch to TrendStatistics (#6); DOS.10 PDF only, not an analytics panel. DoseMonitoringStudies.PatientAgeYears/PatientWeightKg are local only (birth-date privacy). Later (sync LOW): natural keys for DoseSiteNotificationLevels (SiteID, ExamType) and DoseExamPresets (Name).

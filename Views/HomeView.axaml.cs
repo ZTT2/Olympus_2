@@ -193,6 +193,7 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        if (HandleShellIdeaKeys(e)) return;
         if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
         SearchBox.Focus();
         SearchBox.SelectAll();

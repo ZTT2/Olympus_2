@@ -6,7 +6,7 @@ namespace Olympus_2.Services;
 
 /// <summary>
 /// The undo journal (shared block #4): the actions the user could still take back, newest first, so a page's Undo button, a
-/// keyboard Undo or the shell's undo history (SHL.12) can reach the last one after its toast has gone. Every action offered
+/// keyboard Undo or the shell's Undo list (SHL.12) can reach the last one after its toast has gone. Every action offered
 /// through <see cref="UndoOffers.Offer"/> is recorded in <see cref="Shared"/>. Kept in memory for the session only; an action
 /// that was taken back (or was too late) leaves the journal.
 /// </summary>
