@@ -128,7 +128,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged),
         nameof(CanEmailReport), nameof(CanClientAcknowledge), nameof(CanCompareVersions), nameof(CanRequestReview), nameof(ShowSign),
         nameof(SignTip), nameof(ReviewText), nameof(HasReviewText), nameof(IsSelectedInReview), nameof(CanDecideSelectedReview),
-        nameof(DecideReviewTip))]
+        nameof(DecideReviewTip), nameof(CanViewInteractiveReport))]
     private TestSession? _selectedSession;
 
     /// <summary>A signed test whose report has not been marked as sent.</summary>

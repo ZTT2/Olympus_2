@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:rep="clr-namespace:Olympus_2.Services.Reporting"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.InteractiveReportView"
+             x:DataType="vm:InteractiveReportViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+
+    <!-- RPT.19 Interactive report: the test report's parts on screen, in the template's order, from the same report context as the PDF.
+         Each part opens and closes; a test row opens to its readings and finding; a chart opens to its points; Failed tests only
+         keeps the tests that need attention. Open PDF and Export PDF stay one click away. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+
+            <!-- The result, the counts, the signer, then the view's own tools -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <controls:StatusPill Tone="{Binding OverallTone}" Text="{Binding OverallResult}" VerticalAlignment="Center" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountsText}" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" Text="{Binding SignedLine}" IsVisible="{Binding SignedLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <ToggleButton Classes="Secondary" IsChecked="{Binding FailedOnly}" ToolTip.Tip="Show only the tests that failed or are near their limit">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ListFilter" />
+                            <TextBlock Text="Failed tests only" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <Button Classes="Ghost" Content="Expand all" Command="{Binding ExpandAllCommand}" ToolTip.Tip="Open every part of the report" />
+                    <Button Classes="Ghost" Content="Collapse all" Command="{Binding CollapseAllCommand}" ToolTip.Tip="Close every part of the report" />
+                    <Button Classes="Secondary" IsVisible="{Binding CanExportPdf}" Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save this report as a PDF">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileDown" />
+                            <TextBlock Text="Export PDF…" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Primary" IsVisible="{Binding CanOpenPdf}" Command="{Binding OpenPdfCommand}" ToolTip.Tip="Open the PDF of this report">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="Open PDF" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollbarGutter}">
+                    <controls:EmptyState IsVisible="{Binding HasNoSections}" Icon="FileText"
+                                         Title="Nothing to show here" Hint="This report's template has no parts to show on screen. Open the PDF instead." />
+                    <controls:EmptyState IsVisible="{Binding ShowNoFailedTests}" Icon="CircleCheck"
+                                         Title="No failed tests" Hint="Every test of this report passed or was recorded." />
+
+                    <ItemsControl ItemsSource="{Binding Sections}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InteractiveSectionViewModel">
+                                <Panel IsVisible="{Binding IsShown}">
+                                    <!-- A heading of the template -->
+                                    <TextBlock Classes="PanelTitle" IsVisible="{Binding IsHeading}" Text="{Binding Text}" TextWrapping="Wrap" />
+
+                                    <!-- Every other part: a panel that opens and closes -->
+                                    <Border Classes="Panel" IsVisible="{Binding IsCollapsible}">
+                                        <Expander IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" Margin="{DynamicResource InsetRowPadding}">
+                                            <Expander.Header>
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding HeaderText}" />
+                                                    <Border Classes="TabCount" IsVisible="{Binding CountText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                        <TextBlock Text="{Binding CountText}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Expander.Header>
+
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                <!-- Text, findings, shared text, notes -->
+                                                <SelectableTextBlock IsVisible="{Binding IsText}" Text="{Binding Text}" TextWrapping="Wrap" />
+
+                                                <!-- Tests: grouped by suite section, a row opens to its readings and finding -->
+                                                <ItemsControl IsVisible="{Binding IsTests}" ItemsSource="{Binding VisibleGroups}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="rep:InteractiveTestGroup">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <TextBlock Classes="GroupLabel" Text="{Binding Name}" IsVisible="{Binding Name, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                <ItemsControl ItemsSource="{Binding Tests}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="rep:InteractiveTest">
+                                                                            <Expander HorizontalAlignment="Stretch" IsEnabled="{Binding HasDetails}">
+                                                                                <Expander.Header>
+                                                                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Result}" />
+                                                                                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Limits, StringFormat='Limits {0}'}" />
+                                                                                        <controls:StatusPill Grid.Column="3" VerticalAlignment="Center" Tone="{Binding StatusTone}" Text="{Binding StatusText}" />
+                                                                                    </Grid>
+                                                                                </Expander.Header>
+                                                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                                    <ItemsControl ItemsSource="{Binding Readings}">
+                                                                                        <ItemsControl.ItemTemplate>
+                                                                                            <DataTemplate x:DataType="rep:InteractiveReading">
+                                                                                                <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                                                    <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                                                                    <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Target}" />
+                                                                                                    <TextBlock Grid.Column="2" Text="{Binding Value}" TextWrapping="Wrap" />
+                                                                                                </Grid>
+                                                                                            </DataTemplate>
+                                                                                        </ItemsControl.ItemTemplate>
+                                                                                    </ItemsControl>
+                                                                                    <SelectableTextBlock Text="{Binding Finding, StringFormat='Finding: {0}'}" TextWrapping="Wrap"
+                                                                                                         IsVisible="{Binding Finding, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                                    <SelectableTextBlock Text="{Binding Recommendation, StringFormat='Recommendation: {0}'}" TextWrapping="Wrap"
+                                                                                                         IsVisible="{Binding Recommendation, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                                    <TextBlock Classes="Caption" Text="{Binding FollowUp, StringFormat='Follow-up: {0}'}"
+                                                                                               IsVisible="{Binding FollowUp, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                                </StackPanel>
+                                                                            </Expander>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <!-- Follow-ups -->
+                                                <ItemsControl IsVisible="{Binding IsFollowUps}" ItemsSource="{Binding Section.FollowUps}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="rep:ReportFollowUp">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                                <TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Severity}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <!-- A chart: tap it to see its points -->
+                                                <StackPanel IsVisible="{Binding IsChart}" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding ToggleChartCommand}"
+                                                            ToolTip.Tip="Show or hide the points of this chart"
+                                                            AutomationProperties.Name="{Binding HeaderText}">
+                                                        <Image Source="{Binding ChartImage}" Stretch="Uniform" MaxHeight="{DynamicResource ListHeightLg}" />
+                                                    </Button>
+                                                    <TextBlock Classes="Hint" Text="Select the chart to see its points." IsVisible="{Binding !IsChartOpen}" />
+                                                    <ItemsControl IsVisible="{Binding IsChartOpen}" ItemsSource="{Binding ChartRows}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:InteractiveChartRow">
+                                                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                    <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding Date}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" />
+                                                                    <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Status}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+                                    </Border>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PdfOnlyNotice}"
+                               IsVisible="{Binding PdfOnlyNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </shadUi:Card>
+</UserControl>
