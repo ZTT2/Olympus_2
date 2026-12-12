@@ -77,6 +77,17 @@
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
+                <!-- State filing pack (SHD.15): one generic layout -->
+                <Button Name="FilingPackButton" Classes="Outline"
+                        ToolTip.Tip="Save a PDF filing pack for the state radiation control program: cover with enclosures, barrier schedule, floor plan and an attestation to sign (generic layout; check your state's form)"
+                        IsEnabled="{Binding !IsExporting}"
+                        Command="{Binding GenerateFilingPackCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileStack" />
+                        <TextBlock Text="Filing Pack" />
+                    </StackPanel>
+                </Button>
                 <!-- A design stored as In Review: the decision on it (turned off, with the reason, for an account that may not edit) -->
                 <Button Name="ReturnDesignButton" Classes="Outline" IsVisible="{Binding ShowReviewDecision}"
                         ToolTip.Tip="{Binding ReturnDesignTip}" ToolTip.ShowOnDisabled="True"
@@ -327,6 +338,16 @@
                                         </Button.Flyout>
                                     </Button>
                                     <CheckBox VerticalAlignment="Center" Content="Distances" IsChecked="{Binding ShowDistances}" />
+                                    <CheckBox Name="DoseHeatToggle" VerticalAlignment="Center" Content="Dose heat map" IsChecked="{Binding ShowDoseHeat}"
+                                              ToolTip.Tip="Colour each drawn barrier by the estimated dose behind its existing thickness, as a share of its design goal P: green at or below P, amber up to 2 × P, red above" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseHeatSummary}"
+                                               IsVisible="{Binding DoseHeatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <!-- Start from Floor Map (SHD.17) -->
+                                    <Button Name="StartFromFloorMapButton" Classes="Outline" VerticalAlignment="Center" Content="Start from Floor Map"
+                                            Command="{Binding StartFromFloorMapCommand}" IsVisible="{Binding ShowStartFromFloorMap}"
+                                            IsEnabled="{Binding CanStartFromFloorMap}" ToolTip.Tip="{Binding RoomStartTip}" ToolTip.ShowOnDisabled="True" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding RoomStartMessage}"
+                                               IsVisible="{Binding RoomStartMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </StackPanel>
                         </WrapPanel>
@@ -361,6 +382,7 @@
                                              MeasuredLength="{Binding DrawingImport.MeasuredScaleLength}"
                                              InsertImagePath="{Binding InsertImagePath}"
                                              Underlay="{Binding UnderlayImage}"
+                                             Markers="{Binding DoseHeatMarkers}"
                                              CursorText="{Binding CursorText}" />
 
                         <!-- Zoom controls -->
