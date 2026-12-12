@@ -120,9 +120,24 @@
             </Border>
             <!-- Peer review (D306): where the review stands for the author (returned comments as a warning) -->
             <Border Classes="Callout" Classes.Warning="{Binding IsReviewReturned}" IsVisible="{Binding HasReviewNote}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                     <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="MessageSquare" Size="{DynamicResource IconSizeSm}" />
-                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReviewNote}" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding ReviewNote}" />
+                    <!-- A review that waits for someone else: the decision shows turned off, with the rule as its tooltip -->
+                    <Button Grid.Column="2" Name="ReturnReviewBlockedButton" Classes="Outline" IsVisible="{Binding ShowReviewBlocked}" IsEnabled="False"
+                            ToolTip.Tip="{Binding ReviewBlockedReason}" ToolTip.ShowOnDisabled="True">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Undo2" />
+                            <TextBlock Text="Return with Comments" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Name="ApproveReviewBlockedButton" Classes="Primary" IsVisible="{Binding ShowReviewBlocked}" IsEnabled="False"
+                            ToolTip.Tip="{Binding ReviewBlockedReason}" ToolTip.ShowOnDisabled="True">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Check" />
+                            <TextBlock Text="Approve" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
             <!-- The reviewer of a waiting review: the test is read-only; Approve (optional comment) or Return with Comments -->
@@ -154,7 +169,7 @@
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="2" Classes="Primary" Command="{Binding ApproveReviewCommand}"
-                                ToolTip.Tip="Approve this version of the test: its author can then sign it. A later change needs a new review.">
+                                ToolTip.Tip="{Binding ApproveReviewTip}" ToolTip.ShowOnDisabled="True">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Check" />
                                 <TextBlock Text="Approve" />

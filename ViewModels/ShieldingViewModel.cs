@@ -172,6 +172,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog.Register<ShieldingNewDesignView, ShieldingNewDesignViewModel>();
         Dialog.Register<ShieldingDuplicateDesignView, ShieldingDuplicateDesignViewModel>();
         Dialog.Register<ShieldingRevisionHistoryView, ShieldingRevisionHistoryViewModel>();
+        Dialog.Register<DesignReturnToDraftView, DesignReturnToDraftViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
         BuildSources();
@@ -742,6 +743,14 @@ public partial class ShieldingViewModel : PageViewModel
             NotifyUser("Shielding", successMessage);
         };
         editor.RevisionCreated = revisionId => OpenRevision(editor, site, unit, revisionId);
+        editor.ReviewDecided = message =>   // Approve or Return with Comments in the header: the decided design opens again
+        {
+            _selectDesignAfterLoad = editor.DesignId;
+            RefreshCountsAndDesigns();
+            NotifyUser("Shielding", message);
+            if (editor.DesignId is { } id && LoadDesign(id) is { } decided)
+                OpenEditor(ShieldingEditorMode.View, site, unit, decided, successMessage);
+        };
         DesignEditor = editor;
     }
 

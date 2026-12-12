@@ -12,11 +12,11 @@ public partial class TestSessionEditorViewModel
 {
     /// <summary>The newest review row of the stored session; null when it was never asked for.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasReviewNote), nameof(ReviewNote), nameof(IsReviewReturned))]
+    [NotifyPropertyChangedFor(nameof(HasReviewNote), nameof(ReviewNote), nameof(IsReviewReturned), nameof(ShowReviewBlocked), nameof(ReviewBlockedReason))]
     private TestReview? _review;
 
     /// <summary>The signed-in account is the reviewer of a waiting review: Approve and Return with Comments show.</summary>
-    [ObservableProperty] private bool _isReviewing;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasReviewNote), nameof(ShowReviewBlocked))] private bool _isReviewing;
 
     /// <summary>The reviewer's comment: optional to approve, required to return.</summary>
     [ObservableProperty] private string? _reviewComment;
@@ -52,6 +52,20 @@ public partial class TestSessionEditorViewModel
         : string.Empty;
 
     private static string Day(DateTime date) => date.ToString("d", CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// A review waits, but not for the signed-in account: Approve and Return with Comments show turned off in the banner, with
+    /// <see cref="ReviewBlockedReason"/> as their tooltip.
+    /// </summary>
+    public bool ShowReviewBlocked => Review is { IsRequested: true } && !IsReviewing && _sessionId is not null;
+
+    /// <summary>The rule that keeps the signed-in account from deciding the waiting review.</summary>
+    public string ReviewBlockedReason => Review is { IsRequested: true } waiting ? UnitTestingViewModel.ReviewBlockedReason(waiting) : string.Empty;
+
+    /// <summary>Approve's tooltip: what it does, or the reviewer checklist it waits for (TST.15).</summary>
+    public string ApproveReviewTip => ReviewChecklistDone
+        ? "Approve this version of the test: its author can then sign it. A later change needs a new review."
+        : "Tick each check of the reviewer checklist first. Approve waits for them.";
 
     /// <summary>Raised after Approve or Return with the toast text (the Test Results tab reloads).</summary>
     public event Action<string>? Reviewed;

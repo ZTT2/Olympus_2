@@ -186,6 +186,18 @@
                                                     <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
+                                            <MenuItem Header="Approve design…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ApproveDesignCommand}"
+                                                      ToolTip.Tip="{Binding ApproveDesignTip}" ToolTip.ShowOnDisabled="True">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Return with comments…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ReturnDesignWithCommentsCommand}"
+                                                      ToolTip.Tip="{Binding ReturnDesignTip}" ToolTip.ShowOnDisabled="True">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Undo2" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
                                             <MenuItem Header="Start Verification" InputGesture="Ctrl+Shift+N" IsEnabled="{Binding HasDesignBarriers}" Command="{Binding NewVerificationCommand}">
                                                 <MenuItem.Icon>
                                                     <LucideIcon Kind="ClipboardCheck" Size="{DynamicResource IconSizeSm}" />
@@ -339,6 +351,18 @@
                                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Approve design…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ApproveDesignCommand}"
+                                              ToolTip.Tip="{Binding ApproveDesignTip}" ToolTip.ShowOnDisabled="True">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Return with comments…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ReturnDesignWithCommentsCommand}"
+                                              ToolTip.Tip="{Binding ReturnDesignTip}" ToolTip.ShowOnDisabled="True">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Undo2" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="Archive design…" IsVisible="{Binding CanArchiveDesign}" Command="{Binding ArchiveDesignCommand}">
                                         <MenuItem.Icon>
                                             <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
@@ -471,6 +495,18 @@
                                                       Command="{Binding ShowRevisionHistoryCommand}">
                                                 <MenuItem.Icon>
                                                     <LucideIcon Kind="GitCompare" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Approve design…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ApproveDesignCommand}"
+                                                      ToolTip.Tip="{Binding ApproveDesignTip}" ToolTip.ShowOnDisabled="True">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Return with comments…" IsVisible="{Binding IsDesignInReview}" Command="{Binding ReturnDesignWithCommentsCommand}"
+                                                      ToolTip.Tip="{Binding ReturnDesignTip}" ToolTip.ShowOnDisabled="True">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Undo2" Size="{DynamicResource IconSizeSm}" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
                                             <MenuItem Header="Archive design…"
