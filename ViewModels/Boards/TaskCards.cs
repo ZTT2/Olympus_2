@@ -69,6 +69,8 @@ public static class TaskCards
         var labels = plan?.LabelsOf(task.BoardId) ?? TaskLabels.StarterLabels;
         pills.AddRange(task.LabelNames.Select(name => new CardPill(name, TagPalette.ToneOf(labels, name), "Label")));
         if (task.WaitingText is { } waiting) pills.Add(new CardPill("Waiting", "Neutral", waiting));
+        // The site's Confirm or Ask to Move from its Client Dashboard (BRD.17), while the task is still planned.
+        if (task.SiteAnswer is { } answer && !task.IsCompleted) pills.Add(new CardPill(answer.ShortText, answer.Tone, answer.Text));
         if (task.ChecklistText is { } checklist)
             pills.Add(new CardPill(checklist, task.ChecklistItems.All(i => i.IsDone) ? "Ok" : "Neutral", $"Checklist: {checklist} done"));
         if (task.EstimateHours is > 0 && plan?.ShowHours != false)

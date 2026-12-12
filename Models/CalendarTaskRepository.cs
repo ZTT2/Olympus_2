@@ -77,6 +77,9 @@ public static partial class CalendarTaskRepository
                                    PRIMARY KEY (TaskID, UnitID));
                                """);
 
+        // A site's Confirm or Ask to Move on a planned visit (BRD.17): synced, a client write.
+        VisitAnswers.CreateTables(connection);
+
         // The board tables, the default board, and a column for every task that has none yet.
         TaskBoardManager.CreateTables();
         Records.RecordTags.CreateTables();
@@ -327,6 +330,7 @@ public static partial class CalendarTaskRepository
                  {
                      "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
                      "DELETE FROM CalendarTaskUnits WHERE TaskID = $id",
+                     "DELETE FROM VisitAnswers WHERE TaskID = $id",
                      "UPDATE CalendarTasks SET WaitingOnTaskID = NULL WHERE WaitingOnTaskID = $id",
                      "DELETE FROM CalendarTasks WHERE ID = $id",
                  })
