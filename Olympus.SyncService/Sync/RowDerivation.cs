@@ -37,11 +37,19 @@ public static class RowDerivation
     public static string? VisibleVia(TableDef table, JsonObject row) =>
         table.ClientFilter?.LinkTerms is [var (column, _), ..] ? SyncPayload.LinkUid(row, column) : null;
 
-    /// <summary>The natural key (§8.5) as compared: values without case or surrounding spaces; null when every part is empty.</summary>
+    /// <summary>
+    /// The natural key (§8.5) as compared: values without case or surrounding spaces, a link column by the Uid it names
+    /// (<c>{"uid": …}</c>); null when every part is empty.
+    /// </summary>
     public static string? NaturalKey(TableDef table, JsonObject row)
     {
         if (table.NaturalKey is not { Count: > 0 } key) return null;
-        var parts = key.Select(column => row[column] is JsonValue v ? v.ToString().Trim().ToLowerInvariant() : "").ToArray();
+        var parts = key.Select(column => row[column] switch
+        {
+            JsonValue v => v.ToString().Trim().ToLowerInvariant(),
+            JsonObject => SyncPayload.LinkUid(row, column)?.ToLowerInvariant() ?? "",
+            _ => ""
+        }).ToArray();
         return parts.All(p => p.Length == 0) ? null : string.Join('\u001f', parts);
     }
 

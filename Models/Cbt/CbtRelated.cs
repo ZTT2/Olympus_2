@@ -111,14 +111,26 @@ public static class CbtRelated
     {
         ClientAccess.EnsureCanEdit();
         if (kind is not (null or CbtRelatedChoice.Pin or CbtRelatedChoice.Hide)) throw new ArgumentException("Unknown related-item choice.");
+        // The title names the related item in the audit trail on every computer (a local ID differs from one computer to the next).
+        var title = CbtLibrary.Get(relatedId)?.Title ?? "an item no longer in the library";
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
-        Db.Execute(tx, "DELETE FROM CbtRelatedLinks WHERE NodeID = $node AND RelatedID = $related", ("$node", nodeId), ("$related", relatedId));
-        if (kind is not null)
+        // One row per pair (its natural key on the sync service, D321): a change of kind updates the row there is, so a pin turned
+        // into a hide is never a second row the service refuses as a duplicate.
+        var existing = Db.Query(tx, "SELECT ID FROM CbtRelatedLinks WHERE NodeID = $node AND RelatedID = $related ORDER BY ID",
+            r => r.GetInt64(0), ("$node", nodeId), ("$related", relatedId));
+        if (kind is null)
+            Db.Execute(tx, "DELETE FROM CbtRelatedLinks WHERE NodeID = $node AND RelatedID = $related", ("$node", nodeId), ("$related", relatedId));
+        else if (existing.Count == 0)
             Db.Insert(tx, "INSERT INTO CbtRelatedLinks (NodeID, RelatedID, Kind) VALUES ($node, $related, $kind)",
                 ("$node", nodeId), ("$related", relatedId), ("$kind", kind));
+        else
+        {
+            Db.Execute(tx, "UPDATE CbtRelatedLinks SET Kind = $kind WHERE ID = $id AND Kind IS NOT $kind", ("$kind", kind), ("$id", existing[0]));
+            foreach (var extra in existing.Skip(1)) Db.Execute(tx, "DELETE FROM CbtRelatedLinks WHERE ID = $id", ("$id", extra));
+        }
         AuditTrail.Record(tx, CbtLibrary.Entity, nodeId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Related",
-            null, $"{kind ?? "Cleared"} related item {relatedId.ToString(CultureInfo.InvariantCulture)}");
+            null, $"{kind ?? "Cleared"} related item \"{title}\"");
         tx.Commit();
     }
 
