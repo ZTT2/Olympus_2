@@ -25,6 +25,7 @@ public sealed partial class MessagesViewModel
         IsComposingNew = false;
         IsDeclining = false;
         IsResolving = false;
+        IsRequestingDocuments = false;
         WritesStaffNote = false;
         SaveDraft();
         RestoreDraft(value?.Key);
@@ -83,6 +84,7 @@ public sealed partial class MessagesViewModel
                  })
             OnPropertyChanged(name);
         LoadLinkedTask();
+        LoadRequestedDocuments();
     }
 
     private Dictionary<int, string> UnitNames(int siteId) =>

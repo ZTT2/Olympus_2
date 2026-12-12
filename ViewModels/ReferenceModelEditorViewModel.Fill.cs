@@ -11,6 +11,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Documents;
 using Olympus_2.Services;
+using Olympus_2.Services.Assistant;
 
 namespace Olympus_2.ViewModels;
 
@@ -20,8 +21,12 @@ public sealed class SpecProposalRow(SpecProposal proposal, IRelayCommand accept,
     public SpecProposal Proposal { get; } = proposal;
     public string Label => Proposal.Label;
     public string Value => Proposal.Value;
-    public string Detail => string.Join(" · ", new[] { Proposal.PageText, Proposal.Reader == SpecProposal.ClaudeReader ? "Claude" : "Rules" }
+    public string Detail => string.Join(" · ", new[] { Proposal.PageText, IsAiMade ? "AI-made (Claude): check it" : "Rules" }
         .Where(s => s.Length > 0));
+
+    /// <summary>True when the Claude API proposed the value: shown as AI-made, so the user checks it before Accept.</summary>
+    public bool IsAiMade => Proposal.Reader == SpecProposal.ClaudeReader;
+
     public string? Evidence => Proposal.Evidence;
     public IRelayCommand Accept { get; } = accept;
     public IRelayCommand Skip { get; } = skip;
@@ -88,7 +93,7 @@ public partial class ReferenceModelEditorViewModel
             var filled = ReferenceFieldSections.All(Sections, MoreSections).ToDictionary(e => e.Field.Key, e => e.EffectiveValue);
             var proposals = SpecSheetExtractor.Extract(pages, fields, filled);
             var note = "";
-            if (ClaudeSpecReader.HasKey)
+            if (ClaudeClient.HasKey)
             {
                 try
                 {
@@ -112,7 +117,9 @@ public partial class ReferenceModelEditorViewModel
             foreach (var proposal in proposals) Proposals.Add(RowFor(proposal, document));
             FillMessage = (Proposals.Count == 0
                 ? "Nothing in the document matched an empty field. A scanned sheet has no text to read."
-                : $"{Proposals.Count} values found. Accept the right ones; nothing is saved until you Save.") + note;
+                : $"{Proposals.Count} values found. Accept the right ones; nothing is saved until you Save.") +
+                          (Proposals.Any(p => p.IsAiMade) ? " Values marked AI-made come from the Claude API: check each one against the sheet." : "") +
+                          note;
         }
         catch (IOException e)
         {

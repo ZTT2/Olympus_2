@@ -94,6 +94,7 @@ public sealed partial class ClientDashboardViewModel
     {
         var dialog = new DialogManager();
         dialog.Register<ClientRequestDialogView, ClientRequestDialogViewModel>();
+        dialog.Register<VisitMoveDialogView, VisitMoveDialogViewModel>();
         return dialog;
     }
 
@@ -125,7 +126,7 @@ public sealed partial class ClientDashboardViewModel
         foreach (var name in new[]
                  {
                      nameof(Requests), nameof(HasRequests), nameof(CanRespond), nameof(RespondTip), nameof(AcknowledgeTip), nameof(WithdrawTip),
-                     nameof(RequestVisitTip)
+                     nameof(RequestVisitTip), nameof(ConfirmVisitTip), nameof(AskToMoveVisitTip)
                  })
             OnPropertyChanged(name);
     }

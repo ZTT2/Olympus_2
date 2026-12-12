@@ -13,10 +13,10 @@ namespace Olympus.SyncService.Sync;
 /// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
 /// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
 /// unit, every record a client links to is one it can see, a file goes on the account's own message (D309), a retest names a
-/// follow-up of its own unit, the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
+/// follow-up of its own unit, a requested document's file is on the account's own message in the item's conversation and answers no other item (MSG.04), a visit answer names its visit's current start (BRD.17), the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
 /// technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
 /// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
-/// account's display name (it is never the client's free text).
+/// account's display name (it is never the client's free text), and a rule's stamp column to the service's own time.
 /// </summary>
 public static class ClientWriteCheck
 {
@@ -91,6 +91,16 @@ public static class ClientWriteCheck
             && (UnitOfIssue(rows, issueUid) is not { } issueUnit || issueUnit != SyncPayload.LinkUid(row, "UnitID")))
             return false;
 
+        // A requested document is sent as a file on the account's own message in the item's own conversation, and one file answers
+        // one item only (MSG.04).
+        if (string.Equals(table.Name, "RequestedDocuments", StringComparison.OrdinalIgnoreCase)
+            && !IsFreshOwnFile(rows, uid, row, me))
+            return false;
+
+        // A visit answer names the start of the visit it answers: an answer to a visit since moved is not shown (BRD.17).
+        if (string.Equals(table.Name, "VisitAnswers", StringComparison.OrdinalIgnoreCase) && !AnswersCurrentVisit(rows, row))
+            return false;
+
         // A client adds only so many messages, receipts and files a day (D309): a runaway or hostile computer can't fill the service.
         if (kind == ClientWriteKind.Insert && ClientWrites.DailyLimits.TryGetValue(table.Name, out var limit))
         {
@@ -106,6 +116,7 @@ public static class ClientWriteCheck
             return false;
 
         if (rule.NameColumn is { } name) row[name] = ClientWrites.DisplayName(userRow);
+        if (rule.StampColumn is { } stamp) row[stamp] = ClientWrites.Stamp(now);
         return true;
     }
 
@@ -116,6 +127,40 @@ public static class ClientWriteCheck
         if (SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(issue.Payload)!.AsObject()), "SessionID") is not { } sessionUid) return null;
         if (rows.Find(sessionUid) is not { Deleted: false, Table: "TestSessions" } session) return null;
         return SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject()), "UnitID");
+    }
+
+    /// <summary>
+    /// True when the item's <c>AttachmentID</c> names a live file on a live message of the item's own conversation sent by
+    /// <paramref name="me"/>, and no other live requested document names the same file (one file answers one item, MSG.04).
+    /// </summary>
+    internal static bool IsFreshOwnFile(IRowWriter rows, string itemUid, JsonObject row, string me)
+    {
+        if (SyncPayload.LinkUid(row, "AttachmentID") is not { } fileUid) return false;
+        var conversationUid = SyncPayload.LinkUid(row, "ConversationID");
+        if (!IsOwnFileIn(rows, fileUid, conversationUid, me)) return false;
+        return !rows.Children(conversationUid!).Any(other =>
+            other is { Deleted: false, Table: "RequestedDocuments" } && other.Uid != itemUid
+            && SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(other.Payload)!.AsObject()), "AttachmentID") == fileUid);
+    }
+
+    /// <summary>True when the answer's <c>VisitDate</c> is the start (<c>StartAt</c>) of its live task as the service holds it.</summary>
+    private static bool AnswersCurrentVisit(IRowWriter rows, JsonObject row)
+    {
+        if (SyncPayload.LinkUid(row, "TaskID") is not { } taskUid || rows.Find(taskUid) is not { Deleted: false, Table: "CalendarTasks" } task) return false;
+        var start = SyncPayload.Row(JsonNode.Parse(task.Payload)!.AsObject())["StartAt"];
+        return ClientWrites.ParseDate(Text(row["VisitDate"])) is { } answered && ClientWrites.ParseDate(Text(start)) is { } current && answered == current;
+    }
+
+    private static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    /// <summary>True when the file is on a live message of <paramref name="conversationUid"/> sent by <paramref name="me"/>.</summary>
+    internal static bool IsOwnFileIn(IRowWriter rows, string fileUid, string? conversationUid, string me)
+    {
+        if (conversationUid is null || rows.Find(fileUid) is not { Deleted: false, Table: "MessageAttachments" } file) return false;
+        if (SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(file.Payload)!.AsObject()), "MessageID") is not { } messageUid) return false;
+        if (rows.Find(messageUid) is not { Deleted: false, Table: "Messages" } message) return false;
+        var sent = SyncPayload.Row(JsonNode.Parse(message.Payload)!.AsObject());
+        return SyncPayload.LinkUid(sent, "ConversationID") == conversationUid && SyncPayload.LinkUid(sent, "SentByUserID") == me;
     }
 
     /// <summary>The link columns a table's site path starts with (<c>SessionID</c> of <c>SessionID&gt;TestSessions.UnitID&gt;…</c>).</summary>

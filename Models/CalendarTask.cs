@@ -59,6 +59,7 @@ public partial class CalendarTask : ObservableObject
         UnitSiteId = other.UnitSiteId;
         VisitUnitIds = other.VisitUnitIds is null ? null : new System.Collections.Generic.List<int>(other.VisitUnitIds);
         VisitUnitsTested = other.VisitUnitsTested;
+        SiteAnswer = other.SiteAnswer;
         CopyPlanFrom(other);
     }
 
@@ -108,6 +109,9 @@ public partial class CalendarTask : ObservableObject
 
     /// <summary>How many of the visit's units have a test on or after the visit's day (read with the units, never written).</summary>
     public int VisitUnitsTested { get; set; }
+
+    /// <summary>The site's newest visit answer to this planned task (BRD.17), read with the visit units; never written.</summary>
+    public VisitAnswer? SiteAnswer { get; set; }
 
     /// <summary>"3 of 5 units tested" for a visit that lists units; null otherwise.</summary>
     public string? VisitProgressText => Kind == TaskKind.Visit && VisitUnitIds is { Count: > 0 } units

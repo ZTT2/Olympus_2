@@ -50,10 +50,23 @@ public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVi
 
 /// <summary>
 /// A planned visit: the day, the site and the units that one or more open scheduled calendar tasks cover. Nothing else
-/// of a task (name, notes, assignee, attachments) is part of it (the client-dashboard decision).
+/// of a task (name, notes, assignee, attachments) is part of it (the client-dashboard decision). <see cref="TaskIds"/> are the
+/// tasks the visit stands for (a Confirm or Ask to Move answers each, BRD.17); <see cref="Answer"/> is the site's newest answer.
 /// </summary>
-public sealed record PlannedVisit(DateTime Day, int SiteId, string SiteName, IReadOnlyList<Units> Units)
+public sealed record PlannedVisit(DateTime Day, int SiteId, string SiteName, IReadOnlyList<Units> Units, IReadOnlyList<int>? TaskIds = null,
+    VisitAnswer? Answer = null)
 {
+    /// <summary>The site answered this visit (BRD.17).</summary>
+    public bool HasAnswer => Answer is not null;
+
+    /// <summary>"You confirmed" or "You asked to move it", for the row's pill.</summary>
+    public string? AnswerText => Answer?.ClientText;
+
+    public string AnswerTone => Answer?.Tone ?? "Neutral";
+
+    /// <summary>Who answered, when, and the preferred days and note (the pill's tooltip).</summary>
+    public string? AnswerTip => Answer?.Text;
+
     /// <summary>"Tue", over the day number.</summary>
     public string Weekday => Day.ToString("ddd", CultureInfo.CurrentCulture);
 
@@ -283,10 +296,10 @@ public static class ClientDashboard
     {
         var last = today.AddDays(VisitDays + 1);
         var tasks = Rows("CalendarTasks", c => Db.Query(c, Db.HasColumn(c, "CalendarTasks", "UnitID")
-                ? "SELECT StartAt, UnitID, SiteID, IsScheduled, IsCompleted FROM CalendarTasks WHERE UnitID IS NOT NULL OR SiteID IS NOT NULL"
-                : "SELECT StartAt, NULL, NULL, 1, IsCompleted FROM CalendarTasks WHERE 0 = 1",
-            r => (Start: r.Date(0), Unit: r.Int(1), Site: r.Int(2), Scheduled: r.Bool(3) ?? true, Completed: r.Bool(4) ?? false)));
-        var visits = new List<(DateTime Day, int Site, Units? Unit)>();
+                ? "SELECT StartAt, UnitID, SiteID, IsScheduled, IsCompleted, ID FROM CalendarTasks WHERE UnitID IS NOT NULL OR SiteID IS NOT NULL"
+                : "SELECT StartAt, NULL, NULL, 1, IsCompleted, ID FROM CalendarTasks WHERE 0 = 1",
+            r => (Start: r.Date(0), Unit: r.Int(1), Site: r.Int(2), Scheduled: r.Bool(3) ?? true, Completed: r.Bool(4) ?? false, Id: r.Int(5) ?? 0)));
+        var visits = new List<(DateTime Day, int Site, Units? Unit, int Task)>();
         foreach (var task in tasks)
         {
             if (!IsPlannedVisit(task.Scheduled, task.Completed) || task.Start is not { } start) continue;
@@ -294,14 +307,16 @@ public static class ClientDashboard
             if (task.Unit is { } unitId)
             {
                 // A task for a unit outside the scope says nothing to this client, even when its site is in scope.
-                if (units.TryGetValue(unitId, out var unit)) visits.Add((start.Date, unit.SiteID!.Value, unit));
+                if (units.TryGetValue(unitId, out var unit)) visits.Add((start.Date, unit.SiteID!.Value, unit, task.Id));
             }
             else if (task.Site is { } siteId && sites.Contains(siteId))
             {
-                visits.Add((start.Date, siteId, null));
+                visits.Add((start.Date, siteId, null, task.Id));
             }
         }
 
+        // The site's answers to these visits (BRD.17): the newest of a day's tasks is the visit's.
+        var answers = VisitAnswers.Latest(visits.Select(v => v.Task));
         return visits.GroupBy(v => (v.Day, v.Site))
             .Select(g =>
             {
@@ -310,7 +325,9 @@ public static class ClientDashboard
                 var listed = whole
                     ? (IReadOnlyList<Units>)[]
                     : g.Select(v => v.Unit!).DistinctBy(u => u.id).OrderBy(u => Units.MakeModelLabel(u), StringComparer.CurrentCultureIgnoreCase).ToList();
-                return new PlannedVisit(g.Key.Day, g.Key.Site, siteNames.GetValueOrDefault(g.Key.Site, string.Empty), listed);
+                var taskIds = g.Select(v => v.Task).Distinct().ToList();
+                return new PlannedVisit(g.Key.Day, g.Key.Site, siteNames.GetValueOrDefault(g.Key.Site, string.Empty), listed, taskIds,
+                    VisitAnswers.NewestOf(answers, taskIds));
             })
             .OrderBy(v => v.Day).ThenBy(v => v.SiteName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();

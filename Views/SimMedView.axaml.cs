@@ -64,6 +64,7 @@ public partial class SimMedView : UserControl
             CloseAllPanels(remember: true);
         }
         _watchedVm = Vm;
+        if (_watchedVm is not null) _watchedVm.MonitorRegion = MonitorScreenRegion;   // SMD.17: what a session recording shows
         if (_watchedVm is not null)
         {
             _watchedVm.MonitorWindowRequested += OnMonitorWindowRequested;
@@ -112,6 +113,16 @@ public partial class SimMedView : UserControl
     {
         if (MonitorWindow is { } open) open.Activate();
         else OpenMonitorWindow(activate: true);
+    }
+
+    /// <summary>SMD.17: the monitor window's client area on the screen, in screen pixels; null while it is closed.</summary>
+    private Services.Recording.ScreenRegion? MonitorScreenRegion()
+    {
+        if (MonitorWindow is not { } window) return null;
+        var topLeft = window.PointToScreen(new Point(0, 0));
+        var scaling = window.RenderScaling;
+        return new Services.Recording.ScreenRegion(topLeft.X, topLeft.Y,
+            (int)Math.Round(window.ClientSize.Width * scaling), (int)Math.Round(window.ClientSize.Height * scaling));
     }
 
     private void OnMonitorWindowCloseRequested(object? sender, EventArgs e) => MonitorWindow?.Close();

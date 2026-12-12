@@ -20,7 +20,8 @@ namespace Olympus.SyncService.Sync;
 /// drill results and flashcard boxes (D318) are written under <see cref="TrainingWrites"/> (<see cref="TrainingWriteCheck"/>): a
 /// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only. Comments
 /// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
-/// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321).
+/// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321). Staff write visit answers and requested
+/// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name.
 /// </summary>
 public static class AccessRules
 {
@@ -35,6 +36,9 @@ public static class AccessRules
         // Messages (D309): staff, administrators too, write only in their own name.
         if (AccessLevel.IsStaff(account.AccessLevel) && StaffMessageCheck.Covers(table.Name))
             return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);
+        // A site's visit answers and the documents asked of it (D325): staff, administrators too, never in a site's name.
+        if (AccessLevel.IsStaff(account.AccessLevel) && StaffSiteAnswerCheck.Covers(table.Name))
+            return StaffSiteAnswerCheck.Allows(account, table, uid, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits.

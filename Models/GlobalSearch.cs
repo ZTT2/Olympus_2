@@ -60,9 +60,15 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     public bool IsInfoTone => StatusTone == Testing.UnitStatusWord.Tone.Info;
     public bool IsNeutralTone => Status is not null && !IsOkTone && !IsWarnTone && !IsBadTone && !IsInfoTone;
 
+    /// <summary>Ask Olympus (SHL.20): a plain question read into unit filters. The row that asks carries <see cref="AskQuestion"/>.</summary>
+    public const string Ask = "Ask";
+
+    /// <summary>The question an Ask row reads when opened (null on an Ask row that only tells something).</summary>
+    public string? AskQuestion { get; init; }
+
     public string Icon => Kind switch
     {
-        Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
+        Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Ask => "Sparkles", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
     };
 }
 
@@ -73,6 +79,9 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
 public sealed class SearchIndex
 {
     internal readonly List<(SearchHit Hit, string[] Fields)> Entries = new();
+
+    /// <summary>Each unit's hit with the facts Ask Olympus filters on (SHL.20).</summary>
+    internal readonly List<AskUnit> Units = new();
     public int Count => Entries.Count;
 }
 
@@ -111,16 +120,18 @@ public static class GlobalSearch
             var siteName = unit.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : null;
             var next = unit.id is { } uid ? due.GetValueOrDefault(uid) : null;
             var status = next is null ? ((string, string)?)null : UnitStatusWord.Of(unit, next);
-            index.Entries.Add((new SearchHit(SearchHit.Unit, $"{Units.MakeModelLabel(unit)} · {unit.Modality}",
-                    string.Join(" · ", new[] { siteName, Prefixed("S/N ", unit.SerialNumber), Prefixed("Room ", unit.Room) }
-                        .Where(x => !string.IsNullOrWhiteSpace(x))),
-                    unit.id ?? 0, unit.SiteID, unit.id)
-                {
-                    Status = status?.Item1, StatusTone = status?.Item2,
-                    DueText = next?.NextDue is { } d && unit is { IsRetired: false, IsInService: true } ? "Due " + d.ToIsoDay() : null
-                },
+            var unitHit = new SearchHit(SearchHit.Unit, $"{Units.MakeModelLabel(unit)} · {unit.Modality}",
+                string.Join(" · ", new[] { siteName, Prefixed("S/N ", unit.SerialNumber), Prefixed("Room ", unit.Room) }
+                    .Where(x => !string.IsNullOrWhiteSpace(x))),
+                unit.id ?? 0, unit.SiteID, unit.id)
+            {
+                Status = status?.Item1, StatusTone = status?.Item2,
+                DueText = next?.NextDue is { } d && unit is { IsRetired: false, IsInService: true } ? "Due " + d.ToIsoDay() : null
+            };
+            index.Entries.Add((unitHit,
                 new[] { unit.SerialNumber, unit.Make, unit.Model, unit.Room, unit.LocalID, unit.Modality, unit.Department, siteName }
                     .Select(Norm).ToArray()));
+            index.Units.Add(new AskUnit(unitHit, unit.Modality, unit.Make, unit.Model));
         }
 
         if (unitsById.Count > 0)

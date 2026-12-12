@@ -99,6 +99,8 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         OnPropertyChanged(nameof(MonitorStatus));
         OnPropertyChanged(nameof(MonitorPillText));
         OnPropertyChanged(nameof(MonitorPillTone));
+        // SMD.17: the recording shows the monitor window, so it ends when the window closes.
+        if (!value && IsRecording) _ = StopRecordingAsync("The patient monitor closed, so the recording stopped.");
     }
 
     /// <summary>"Normal Adult", or "Custom vitals" once vitals were typed in and applied.</summary>
@@ -292,6 +294,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     {
         if (IsDisposed) return;
         IsDisposed = true;
+        if (IsRecording) _ = StopRecordingAsync();   // SMD.17: the video is kept
         MarkScenarioRunning(false);
         CloseRigs();
         CloseRemote();
