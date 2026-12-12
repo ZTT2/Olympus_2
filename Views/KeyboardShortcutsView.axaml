@@ -30,7 +30,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:KeyboardShortcut">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <ItemsControl Width="{DynamicResource DetailLabelWidth}" ItemsSource="{Binding Keys}">
+                                            <ItemsControl Width="{DynamicResource DetailLabelWidth}" ItemsSource="{Binding CurrentKeys}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>

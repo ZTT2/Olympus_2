@@ -10,6 +10,7 @@ namespace Olympus_2.Services;
 /// The handwritten signature picture of each user account, stored as <c>&lt;root&gt;/&lt;UserId&gt;/signature.png</c> (by default under
 /// the Personnel assets folder; no database column). A saved picture is normalised: PNG, its near-white background made
 /// transparent, its longest side at most <see cref="MaxSide"/> pixels. It is printed only on reports the user has signed.
+/// The account may keep its initials too (SET.04: <c>initials.png</c> beside it, <see cref="SignatureKind.Initials"/>).
 /// </summary>
 public sealed class UserSignatures
 {
@@ -17,6 +18,59 @@ public sealed class UserSignatures
     public const int MaxSide = 1000;
 
     private const string FileName = "signature.png";
+    private const string InitialsFileName = "initials.png";
+
+    /// <summary>The path of a user's signature or initials picture (it may not exist).</summary>
+    public string PathOf(int userId, SignatureKind kind) => kind == SignatureKind.Initials
+        ? Path.Combine(_root, userId.ToString(System.Globalization.CultureInfo.InvariantCulture), InitialsFileName)
+        : PathOf(userId);
+
+    /// <summary>The user's signature or initials as PNG bytes, or null when none is stored or it cannot be read.</summary>
+    public byte[]? Get(int? userId, SignatureKind kind)
+    {
+        if (kind == SignatureKind.Full || userId is not { } id) return Get(userId);
+        try
+        {
+            var path = PathOf(id, kind);
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogService.Warn($"The initials picture of user {id} could not be read.", ex);
+            return null;
+        }
+    }
+
+    /// <summary>Stores a picture as the user's signature or initials, replacing any earlier one.</summary>
+    public void Save(int userId, byte[] source, SignatureKind kind)
+    {
+        if (kind == SignatureKind.Full)
+        {
+            Save(userId, source);
+            return;
+        }
+        if (_audit is not null) UserManager.EnsureMayChangeSignature(userId);
+        var png = Normalise(source);
+        var path = PathOf(userId, kind);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, png);
+        _audit?.Invoke(userId, false);
+    }
+
+    /// <summary>Removes the user's signature or initials picture; nothing happens when there is none.</summary>
+    public void Remove(int userId, SignatureKind kind)
+    {
+        if (kind == SignatureKind.Full)
+        {
+            Remove(userId);
+            return;
+        }
+        if (_audit is not null) UserManager.EnsureMayChangeSignature(userId);
+        var path = PathOf(userId, kind);
+        if (!File.Exists(path)) return;
+        File.Delete(path);
+        _audit?.Invoke(userId, true);
+    }
 
     // Channels at or above this count as the paper the signature was written on.
     private const byte WhiteThreshold = 235;

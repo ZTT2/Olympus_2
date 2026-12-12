@@ -1,0 +1,9 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Settings › Accessibility › Reduce motion (SET.07): no fades or slides; controls change at once.
+         Services/AccessibilityService adds this file to the app's styles only while the option is on. Plain type selectors:
+         a selector under a window class would keep an activator on the window for every control, and hold closed views. -->
+    <Style Selector=":is(Control)">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+</Styles>

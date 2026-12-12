@@ -15,7 +15,10 @@
                 <ControlTemplate>
                     <Border x:Name="PART_Root" Classes="StatusBadge">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon x:Name="PART_Icon" />
+                            <!-- Settings › Accessibility › Icons on status pills (SET.07) hides the icons through this resource -->
+                            <Panel IsVisible="{DynamicResource StatusPillIconsVisible}">
+                                <LucideIcon x:Name="PART_Icon" />
+                            </Panel>
                             <TextBlock Text="{TemplateBinding Text}" />
                         </StackPanel>
                     </Border>
@@ -173,10 +176,10 @@
     <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem, Slider, MenuItem, TreeDataGridRow, NumericUpDown, CalendarDatePicker, AutoCompleteBox, ToggleSwitch">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2"
+                <Border BorderThickness="{DynamicResource FocusRingThickness}"
                         BorderBrush="{DynamicResource FocusRingColor}"
                         CornerRadius="{DynamicResource MdCornerRadius}"
-                        Margin="-4" />
+                        Margin="{DynamicResource FocusRingMargin}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>

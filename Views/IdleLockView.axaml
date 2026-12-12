@@ -24,7 +24,7 @@
 
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGapSm}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="Olympus locked after a time without use. Your open page and unsaved work are kept. Enter your password to go on." />
+                           Text="Olympus locked after a time without use. Your open page and unsaved work are kept. Enter your password, or your PIN if you set one, to go on." />
                 <!-- What is held (SHL-10), so Sign Out Instead shows its cost first -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasKeptItems}">
                     <TextBlock Classes="SectionLabel" Text="KEPT WHILE LOCKED" />
@@ -36,14 +36,18 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+                <!-- The password, or the account's unlock PIN on this computer (SET.06) -->
                 <TextBox x:Name="PasswordBox"
-                         PlaceholderText="Password"
-                         shadUi:ControlAssist.Label="Password"
-                         AutomationProperties.Name="Password"
+                         PlaceholderText="{Binding EntryLabel, FallbackValue=Password}"
+                         shadUi:ControlAssist.Label="{Binding EntryLabel, FallbackValue=Password}"
+                         AutomationProperties.Name="{Binding EntryLabel, FallbackValue=Password}"
                          PasswordChar="•"
                          Text="{Binding Password}" />
                 <TextBlock Classes="ErrorText" TextWrapping="Wrap"
                            Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+                <Button x:Name="SwitchEntryButton" Classes="Link" HorizontalAlignment="Left"
+                        IsVisible="{Binding CanSwitchEntry}" Command="{Binding SwitchEntryCommand}"
+                        Content="{Binding SwitchEntryText}" />
             </StackPanel>
 
             <shadUi:Card.Footer>

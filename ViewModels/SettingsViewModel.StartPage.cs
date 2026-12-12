@@ -44,6 +44,7 @@ public partial class SettingsViewModel
         var before = StartOn;
         var after = StartPageState.Normalize(choice);
         if (after == before) return;
+        RecordChange(StartSection, "Start page", before, after, "Start page", before);
         DoWithUndo("Settings", $"Olympus starts on {after}", () => SaveStartPage(id, after), () => SaveStartPage(id, before),
             static () => { }, "The start page could not be saved.");
     }

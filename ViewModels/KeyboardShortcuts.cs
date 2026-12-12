@@ -12,6 +12,7 @@ namespace Olympus_2.ViewModels;
 public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, string Action)
 {
     private IReadOnlyList<KeyGesture>? _gestures;
+    private int _gesturesVersion = -1;
 
     /// <summary>Where the key may be used again (<see cref="KeyMap.Conflicts"/>).</summary>
     public KeyScope Scope { get; init; } = KeyScope.Local;
@@ -19,8 +20,31 @@ public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, s
     /// <summary>The item or wave that will use this key; while set, the key is kept free but not shown in the list.</summary>
     public string? ReservedFor { get; init; }
 
-    /// <summary>The key gestures of <see cref="Keys"/> (texts such as "Double-click" left out).</summary>
-    public IReadOnlyList<KeyGesture> Gestures => _gestures ??= Keys.Select(KeyboardShortcuts.Parse).OfType<KeyGesture>().ToList();
+    /// <summary>The shortcut's name for a rebinding (SET.14): its area and action.</summary>
+    public string Id => Area + "|" + Action;
+
+    /// <summary>
+    /// The user may choose another key (SET.14, Settings › Keyboard shortcuts): the shell's own keys (Everywhere), which one place
+    /// handles, except Alt+F4, which the operating system owns.
+    /// </summary>
+    public bool CanRebind => Scope == KeyScope.App && ReservedFor is null && Area == KeyboardShortcuts.Everywhere && Keys[0] != "Alt+F4";
+
+    /// <summary>The keys in force: the account's own choice (<see cref="ShortcutBindings"/>) or <see cref="Keys"/>.</summary>
+    public IReadOnlyList<string> CurrentKeys => ShortcutBindings.KeysFor(this);
+
+    /// <summary>The key gestures of <see cref="CurrentKeys"/> (texts such as "Double-click" left out).</summary>
+    public IReadOnlyList<KeyGesture> Gestures
+    {
+        get
+        {
+            if (_gestures is null || _gesturesVersion != ShortcutBindings.Version)
+            {
+                _gestures = CurrentKeys.Select(KeyboardShortcuts.Parse).OfType<KeyGesture>().ToList();
+                _gesturesVersion = ShortcutBindings.Version;
+            }
+            return _gestures;
+        }
+    }
 
     /// <summary>True when <paramref name="key"/> with exactly <paramref name="modifiers"/> is one of this shortcut's keys (Cmd read as Ctrl).</summary>
     public bool Matches(Key key, KeyModifiers modifiers)
@@ -30,7 +54,7 @@ public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, s
     }
 
     /// <summary>The first key as text, for a tooltip or a menu: "Ctrl+N".</summary>
-    public string KeyText => Keys[0];
+    public string KeyText => CurrentKeys[0];
 }
 
 /// <summary>The shortcuts of one area, in the order the list shows them.</summary>

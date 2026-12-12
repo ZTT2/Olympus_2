@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -71,6 +72,22 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     [ObservableProperty] private bool _hasItems;
 
+    /// <summary>The badge shows: unread notices outside quiet hours (SET.02: inside them notices wait silently).</summary>
+    public bool HasUnread => UnreadCount > 0 && !IsQuiet;
+
+    /// <summary>Quiet hours are on now (SET.02): no badge, toast, taskbar flash or daily summary until they end.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnread), nameof(ButtonTip))]
+    private bool _isQuiet;
+
+    /// <summary>The keys listed at the last read (null before the first read), to find new notices for toasts (SET.03).</summary>
+    private HashSet<string>? _seen;
+
+    /// <summary>New notices that arrived during quiet hours, counted in one notice when they end (SET.02).</summary>
+    private int _heldWhileQuiet;
+
+    /// <summary>A new notice of a kind routed to the taskbar (SET.03): the shell flashes the taskbar button.</summary>
+    public event Action? AttentionRequested;
     /// <summary>The counts beside the sidebar's Messages, Follow-ups and Boards (SHL.07); none while they are turned off.</summary>
     [ObservableProperty] private SidebarCounts _sidebar = SidebarCounts.None;
 
@@ -88,13 +105,12 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         }
     }
 
-    public bool HasUnread => UnreadCount > 0;
 
     /// <summary>The badge on the bell: the unread count, "99+" above 99.</summary>
     public string BadgeText => UnreadCount > 99 ? "99+" : UnreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>Tooltip and screen-reader name of the bell, e.g. "Notifications: 3 unread".</summary>
-    public string ButtonTip => HasUnread ? $"Notifications: {UnreadCount} unread" : "Notifications";
+    public string ButtonTip => IsQuiet ? "Notifications: quiet hours" : HasUnread ? $"Notifications: {UnreadCount} unread" : "Notifications";
 
     /// <summary>The flyout's groups, in <see cref="NotificationKind"/> order.</summary>
     public BulkObservableCollection<NotificationGroup> Groups { get; } = new();
@@ -168,7 +184,49 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _userId = userId;
         _sources = sources;
         Rebuild(now);
+        Route(userId, now);
         ShowDailySummaryIfDue(userId, now);
+    }
+
+    /// <summary>
+    /// Quiet hours and channels (SET.02, SET.03): a new unread notice of a kind routed to a toast pops up with Open; one routed to
+    /// the taskbar flashes its button. During quiet hours they are only counted, and one notice says how many when they end.
+    /// </summary>
+    private void Route(int userId, DateTime now)
+    {
+        var state = _store.Load(userId);
+        var wasQuiet = IsQuiet;
+        IsQuiet = NotificationRouting.IsQuiet(state.QuietHours, now);
+        var fresh = NotificationRouting.NewSince(_seen, _all, state.Read);
+        _seen = _all.Select(i => i.Key).ToHashSet(StringComparer.Ordinal);
+        if (!_showsDailySummary) return;
+        var routed = fresh.Where(i => NotificationRouting.Uses(state, i.Kind, NotificationChannel.Toast)
+                                      || NotificationRouting.Uses(state, i.Kind, NotificationChannel.Taskbar)).ToList();
+        if (IsQuiet)
+        {
+            _heldWhileQuiet += routed.Count;
+            return;
+        }
+        if (wasQuiet && _heldWhileQuiet > 0)
+        {
+            UserNotices.Info("Notifications", NotificationRouting.HeldText(_heldWhileQuiet), () => ShowRequested?.Invoke());
+            _heldWhileQuiet = 0;
+        }
+        var flash = false;
+        foreach (var item in routed)
+        {
+            if (NotificationRouting.Uses(state, item.Kind, NotificationChannel.Toast))
+            {
+                var destination = item.Destination;
+                UserNotices.Info(NotificationItem.GroupTitle(item.Kind), NotificationRouting.ToastText(item), () =>
+                {
+                    if (destination is { } d) OpenRequested?.Invoke(d);
+                    else SyncStatusRequested?.Invoke();
+                });
+            }
+            flash |= NotificationRouting.Uses(state, item.Kind, NotificationChannel.Taskbar);
+        }
+        if (flash) AttentionRequested?.Invoke();
     }
 
     /// <summary>The account the last read was started for (<see cref="RefreshForSignInAsync"/>).</summary>
@@ -241,7 +299,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     private void ShowDailySummaryIfDue(int userId, DateTime now)
     {
-        if (!_showsDailySummary) return;
+        if (!_showsDailySummary || IsQuiet) return;
         var state = _store.Load(userId);
         if (!DailySummary.IsDue(now, state.DailySummary, state.LastSummaryDay)) return;
         var text = DailySummary.Text(NotificationKinds.Keep(_all, state.LeftOutOfSummary));
@@ -260,6 +318,9 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _sources = null;
         _items = Array.Empty<NotificationItem>();
         _all = Array.Empty<NotificationItem>();
+        _seen = null;
+        _heldWhileQuiet = 0;
+        IsQuiet = false;
         IsAvailable = false;
         Groups.ReplaceAll(Array.Empty<NotificationGroup>());
         Sidebar = SidebarCounts.None;

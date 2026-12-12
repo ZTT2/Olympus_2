@@ -64,6 +64,15 @@ public sealed class DisplaySettings
 
     /// <summary>Sim Med turns its page dark while a scenario runs (SMD-06); the rest of the app keeps its theme.</summary>
     public bool SimMedDarkWhileLive { get; set; } = true;
+
+    /// <summary>Settings › Accessibility (SET.07).</summary>
+    public AccessibilityOptions Accessibility { get; set; } = new();
+
+    /// <summary>Settings › Region (SET.01): date format, clock, first day of the week and decimal separator.</summary>
+    public RegionOptions Region { get; set; } = new();
+
+    /// <summary>Settings › Text size and window › Field mode (SET.18).</summary>
+    public FieldModeOptions FieldMode { get; set; } = new();
 }
 
 /// <summary>

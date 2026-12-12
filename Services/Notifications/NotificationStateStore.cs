@@ -23,6 +23,28 @@ public sealed class NotificationUserState
 
     /// <summary>Settings › Notifications › In daily summary (SET-09): the kinds (by name) left out of the daily summary.</summary>
     public List<string> LeftOutOfSummary { get; set; } = new();
+
+    /// <summary>Settings › Notifications › Toast (SET.03): the kinds (by name) whose new notices also pop up as a toast.</summary>
+    public List<string> ToastKinds { get; set; } = new();
+
+    /// <summary>Settings › Notifications › Taskbar (SET.03): the kinds (by name) whose new notices flash the taskbar button.</summary>
+    public List<string> TaskbarKinds { get; set; } = new();
+
+    /// <summary>Settings › Notifications › Quiet hours (SET.02): when new notices wait silently.</summary>
+    public QuietHoursSetting QuietHours { get; set; } = new();
+}
+
+/// <summary>
+/// Quiet hours (SET.02): from <see cref="From"/> to <see cref="Until"/> (local "HH:mm", overnight when From is later) and, when
+/// <see cref="Weekends"/>, all of Saturday and Sunday, new notices wait silently: no badge, toast, taskbar flash or daily summary;
+/// they are counted together when quiet hours end.
+/// </summary>
+public sealed class QuietHoursSetting
+{
+    public bool On { get; set; }
+    public string From { get; set; } = "18:00";
+    public string Until { get; set; } = "07:00";
+    public bool Weekends { get; set; } = true;
 }
 
 /// <summary>
