@@ -95,8 +95,7 @@ public sealed partial class SiteWorkspaceViewModel
             return;
         }
 
-        OverviewLeft = new[] { nextDue, followUps, shielding, documents };
-        OverviewRight = new[] { contact, doses, activity };
+        (OverviewLeft, OverviewRight) = WithIdeaCards(r, new[] { nextDue, followUps, shielding, documents }, new[] { contact, doses, activity });
     }
 
     /// <summary>

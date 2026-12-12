@@ -20,7 +20,7 @@ public static class RegulatoryPackData
     /// signed test session up to the period's end (with results), the approved shielding designs and signed shielding
     /// verifications of the site's units, every site document, and the period's dose reports (no patient details).
     /// </summary>
-    public static RegulatoryPackSources? Read(int siteId, AnnualPeriod period, DateTime now)
+    public static RegulatoryPackSources? Read(int siteId, AnnualPeriod period, DateTime now, bool everyReport = false)
     {
         if (AnnualSiteSummaryData.Read(siteId, period, now) is not { } summary) return null;
         var end = period.To.Date;
@@ -29,10 +29,14 @@ public static class RegulatoryPackData
         var reports = new List<(Units, TestSession)>();
         foreach (var unit in units)
         {
-            var latest = TestManager.GetSessions(unit.id!.Value)
+            var signed = TestManager.GetSessions(unit.id!.Value)
                 .Where(s => s.IsComplete && s.IsSigned && s.TestDate.Date <= end)
-                .OrderByDescending(s => s.TestDate).ThenByDescending(s => s.Id).FirstOrDefault();
-            if (latest?.Id is { } id && TestManager.GetSession(id) is { } full) reports.Add((unit, full));
+                .OrderByDescending(s => s.TestDate).ThenByDescending(s => s.Id).ToList();
+            // Every signed report of the period (SWS.18), else the latest; a unit not tested in the period keeps its latest.
+            var chosen = everyReport && signed.Any(s => period.Contains(s.TestDate)) ? signed.Where(s => period.Contains(s.TestDate)).Reverse().ToList()
+                : signed.Take(1).ToList();
+            foreach (var latest in chosen)
+                if (latest.Id is { } id && TestManager.GetSession(id) is { } full) reports.Add((unit, full));
         }
 
         var designs = new List<(Units, ShieldingDesign)>();
@@ -56,7 +60,14 @@ public static class RegulatoryPackData
                 levels.Check(d, null).ChipText))
             .ToList();
 
-        return new RegulatoryPackSources(summary, reports, designs, verifications, SiteDocumentManager.ForSite(siteId), doses, now.Date);
+        // The follow-ups opened or closed in the period, for the follow-up closures list (SWS.18).
+        var followUps = TestIssues.ForSite(siteId).Where(i => labels.ContainsKey(i.UnitId) && (period.Contains(i.OpenedDate) || i.ResolvedDate is { } r && period.Contains(r)))
+            .OrderBy(i => i.OpenedDate)
+            .Select(i => new PackFollowUpRow(labels[i.UnitId], i.TestName, i.Severity, i.OpenedDate, i.ResolvedDate, i.Resolution)).ToList();
+        return new RegulatoryPackSources(summary, reports, designs, verifications, SiteDocumentManager.ForSite(siteId), doses, now.Date)
+        {
+            FollowUps = followUps
+        };
     }
 }
 

@@ -27,6 +27,11 @@ public static class SiteWorkspaceViewStore
 
     private const string Rail = "rail";
 
+    /// <summary>Whether the Units tab shows each unit's trend column (SWS.10; on unless turned off).</summary>
+    public static bool LoadShowUnitTrends() => Read("UnitTrends") != "off";
+
+    public static void SaveShowUnitTrends(bool show) => Write("UnitTrends", show ? "on" : "off");
+
     private static string? Read(string name)
     {
         if (Key(name) is not { } key) return null;

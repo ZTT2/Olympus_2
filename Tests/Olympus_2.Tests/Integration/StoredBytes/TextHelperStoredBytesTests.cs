@@ -83,6 +83,7 @@ public class TextHelperStoredBytesTests
         Email=text:'pat@example.org'
         Notes=null:NULL
         IsPrimary=integer:1
+        Receives=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

@@ -55,7 +55,18 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
         _ => "Up to date"
     };
 
-    public string IntervalText => TestSchedule.IntervalText(IntervalMonths) + (IsOverride ? " (this unit)" : "");
+    public string IntervalText => TestSchedule.IntervalText(IntervalMonths) + (IsOverride ? " (this unit)" : SiteRule is { IntervalMonths: not null } ? " (site rule)" : "");
+
+    /// <summary>The site's own test rule that applies to the unit (SWS.07; null when the unit's own interval or none applies).</summary>
+    public SiteTestRule? SiteRule { get; init; }
+
+    /// <summary>Why the unit is due when it is: the site rule's reason and required tests ("Why: State rule · Required: acceptance").</summary>
+    public string? DueReason => SiteRule is null ? null
+        : string.Join(" · ", new[]
+        {
+            string.IsNullOrWhiteSpace(SiteRule.Reason) ? "Site rule" : SiteRule.Reason.Trim(),
+            string.IsNullOrWhiteSpace(SiteRule.RequiredTests) ? null : "Required: " + SiteRule.RequiredTests.Trim()
+        }.Where(s => s is not null));
 
     public bool IsOverdue => State is DueState.Overdue or DueState.NeverTested;
     public bool IsDueSoon => State == DueState.DueSoon;
@@ -158,10 +169,14 @@ public static class TestSchedule
         return choices;
     }
 
-    /// <summary>The standard interval of every modality (stored, or <see cref="DefaultIntervalMonths"/>).</summary>
-    public static Dictionary<string, int> GetIntervals()
+    /// <summary>
+    /// The standard interval of every modality (stored, or <see cref="DefaultIntervalMonths"/>), with every site's own test rules
+    /// beside them (<see cref="IntervalTable"/>, SWS.07).
+    /// </summary>
+    public static IntervalTable GetIntervals()
     {
-        var result = Modalities.All.ToDictionary(m => m, _ => DefaultIntervalMonths, StringComparer.OrdinalIgnoreCase);
+        var result = new IntervalTable();
+        foreach (var m in Modalities.All) result[m] = DefaultIntervalMonths;
         foreach (var (modality, months) in Db.Query("SELECT Modality, IntervalMonths FROM TestIntervals",
                      r => (r.Str(0) ?? string.Empty, r.Int(1) ?? DefaultIntervalMonths)))
         {
@@ -169,6 +184,7 @@ public static class TestSchedule
             if (key.Length > 0) result[key] = Math.Max(0, months);
         }
 
+        foreach (var rule in SiteTestRules.All()) result.AddRule(rule);
         return result;
     }
 
@@ -203,6 +219,8 @@ public static class TestSchedule
     public static (int? Months, bool IsOverride) IntervalFor(Units unit, IReadOnlyDictionary<string, int> intervals)
     {
         if (unit.TestIntervalMonths is { } own) return (own > 0 ? own : null, true);
+        // A site's own rule replaces the standard interval at that site (SWS.07); a rule with only required tests keeps it.
+        if ((intervals as IntervalTable)?.RuleFor(unit) is { IntervalMonths: { } ruled }) return (ruled > 0 ? ruled : null, false);
         var key = Modalities.Normalize(unit.Modality) ?? string.Empty;
         var standard = intervals.TryGetValue(key, out var m) ? m : DefaultIntervalMonths;
         return (standard > 0 ? standard : null, false);
@@ -224,9 +242,10 @@ public static class TestSchedule
     public static DueItem Evaluate(Units unit, IReadOnlyDictionary<string, int> intervals, DateTime today, string? siteName = null)
     {
         var (months, isOverride) = IntervalFor(unit, intervals);
-        if (unit.IsRetired) return new DueItem(unit, siteName, months, isOverride, unit.LastTested, null, DueState.Retired, today.Date);
+        var rule = isOverride ? null : (intervals as IntervalTable)?.RuleFor(unit);
+        if (unit.IsRetired) return new DueItem(unit, siteName, months, isOverride, unit.LastTested, null, DueState.Retired, today.Date) { SiteRule = rule };
         return new DueItem(unit, siteName, months, isOverride, unit.LastTested, NextDue(unit.LastTested, months),
-            StateOf(unit.LastTested, months, today), today.Date);
+            StateOf(unit.LastTested, months, today), today.Date) { SiteRule = rule };
     }
 
     /// <summary>Every unit's due item, most urgent first (never tested, overdue, then by due date).</summary>

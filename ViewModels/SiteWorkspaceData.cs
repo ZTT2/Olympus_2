@@ -87,6 +87,18 @@ public sealed record WorkspaceRecordData(
     /// <summary>The reference model's values by section (<see cref="UnitSpecs.ModelSections"/>); empty without a linked model.</summary>
     public IReadOnlyList<WorkspaceSpecSection> Specs => ModelSpecs ?? Array.Empty<WorkspaceSpecSection>();
 
+    /// <summary>The site's access and rules card (SWS.02); empty for a unit's record and when none was entered.</summary>
+    public SiteAccessInfo Access { get; init; } = new(0);
+
+    /// <summary>The pinned notes of the record's units (SWS.03), newest first.</summary>
+    public IReadOnlyList<Models.Records.RecordComment> PinnedNotes { get; init; } = Array.Empty<Models.Records.RecordComment>();
+
+    /// <summary>The site's own test rules (SWS.07).</summary>
+    public IReadOnlyList<SiteTestRule> TestRules { get; init; } = Array.Empty<SiteTestRule>();
+
+    /// <summary>Each unit's pass-rate trend over its last tests, by unit ID (SWS.10).</summary>
+    public IReadOnlyDictionary<int, UnitTrend> Trends { get; init; } = new Dictionary<int, UnitTrend>();
+
     public IEnumerable<TestIssue> OpenFollowUps => FollowUps.Where(i => i.IsOpen);
     public Units? UnitById(int id) => Units.FirstOrDefault(u => u.Unit.id == id)?.Unit;
 }
@@ -128,13 +140,18 @@ public static class SiteWorkspaceData
         // A site's record reads each kind once for the whole site, not once per unit (SWS-07).
         var unitsById = scope.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
         var from = unit is null ? today.Date.AddYears(-SiteTestYears) : DateTime.MinValue;
-        var sessions = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
+        var allSessions = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
             .Where(s => unitsById.ContainsKey(s.UnitId))
             .Select(s => (Session: s, Unit: unitsById[s.UnitId]))
-            .Where(x => x.Session.IsComplete && x.Session.TestDate >= from)
+            .Where(x => x.Session.IsComplete)
             .OrderByDescending(x => x.Session.TestDate).ThenByDescending(x => x.Session.Id)
             .ToList();
-        var counts = SessionResultCounts.For(sessions.Select(x => x.Session.Id!.Value).ToList());
+        var sessions = allSessions.Where(x => x.Session.TestDate >= from).ToList();
+        // The Units tab's trend (SWS.10): each unit's last tests, older than the two years too.
+        var trendSessions = allSessions.GroupBy(x => x.Unit.id!.Value).SelectMany(g => g.Take(UnitTrends.Points)).ToList();
+        var counts = SessionResultCounts.For(sessions.Concat(trendSessions).Select(x => x.Session.Id!.Value).Distinct().ToList());
+        var trends = UnitTrends.Build(trendSessions.Select(x => (x.Unit.id!.Value, x.Session.TestDate,
+            counts.TryGetValue(x.Session.Id!.Value, out var tc) ? tc : null)));
         var workspaceSessions = sessions
             .Select(x => new WorkspaceSession(x.Session, x.Unit, counts.TryGetValue(x.Session.Id!.Value, out var c) ? c : null))
             .ToList();
@@ -185,7 +202,13 @@ public static class SiteWorkspaceData
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
             documents, model, sameModel, today.Date,
-            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts, qcSources);
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts, qcSources)
+        {
+            Access = unit is null ? SiteAccess.For(siteId) : new SiteAccessInfo(siteId),
+            PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
+            TestRules = SiteTestRules.ForSite(siteId),
+            Trends = trends
+        };
     }
 
     /// <summary>A unit's tests in Draft, newest first, with how many of their stored results have a result (as My open drafts counts).</summary>

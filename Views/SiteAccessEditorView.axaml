@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.SiteAccessEditorView"
+             x:DataType="vm:SiteAccessEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Edit Access and Rules… (SWS.02): how to get into the site and work there. Every field is optional. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Access and Rules" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Shown on the site's Overview, when a visit starts and on the briefing sheet. Staff only: client accounts never see this card." />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Parking" PlaceholderText="Visitor lot B, level 2" Text="{Binding Parking}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Badge or escort" PlaceholderText="Sign in at security, escort to MRI" Text="{Binding Entry}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="PPE" PlaceholderText="Lead apron, dosimeter badge" Text="{Binding Ppe}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Best contact hours" PlaceholderText="Weekdays 07:00-15:00" Text="{Binding ContactHours}" />
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="MRI zone rules" PlaceholderText="Screening form before Zone III; no ferrous phantoms"
+                         AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding MriRules}" />
+                <TextBox shadUi:ControlAssist.Label="Door codes" PlaceholderText="Physics store 4821" Text="{Binding DoorCodes}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Room availability" AcceptsReturn="True" TextWrapping="Wrap"
+                             MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding RoomHours}"
+                             PlaceholderText="One line per room, e.g. CT 2: after 17:00" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="One line per room: the room, a colon, then when it is free. A line without a room applies to every room. The multi-day visit planner shows these." />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

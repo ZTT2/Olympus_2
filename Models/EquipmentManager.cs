@@ -153,6 +153,8 @@ public static partial class EquipmentManager
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
         ClinicalProtocols.DeleteForSite(transaction, id);   // the site's protocol library (its units are gone)
         VisitTravel.DeleteForSite(transaction, id);   // the travel log of its visits
+        SiteAccess.DeleteForSite(transaction, id);   // its access and rules card (SWS.02)
+        Testing.SiteTestRules.DeleteForSite(transaction, id);   // its own test rules (SWS.07)
         var floorMapFiles = new List<Action>();
         FloorMaps.FloorMapManager.DeleteForSite(transaction, id, floorMapFiles);   // its floor maps with their markers and notes
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
@@ -351,6 +353,7 @@ public static partial class EquipmentManager
         Dosimetry.DoseMonitoringStudies.DeleteForUnit(transaction, id);
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
+        UnitNotes.DeleteFor(transaction, id);   // its pinned notes and comments (SWS.03)
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";

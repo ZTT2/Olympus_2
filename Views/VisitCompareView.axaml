@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.VisitCompareView"
+             x:DataType="vm:VisitCompareViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Compare Visits (SWS.06): the shared compare table (block #5), then what changed between the visits -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <views:CompareTableView DataContext="{Binding Table}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <Border Classes="GroupHeading">
+                        <TextBlock Classes="GroupLabel" Text="What changed between the visits" />
+                    </Border>
+                    <TextBlock Classes="Hint" IsVisible="{Binding HasNoChanges}" Text="No change to the units was recorded between the visits." />
+                    <ItemsControl ItemsSource="{Binding Changes}" IsVisible="{Binding HasChanges}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Classes="Outline" Content="Close" Command="{Binding CloseCommand}" />
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

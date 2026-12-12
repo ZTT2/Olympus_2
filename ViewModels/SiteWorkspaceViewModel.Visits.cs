@@ -74,7 +74,10 @@ public sealed partial class SiteWorkspaceViewModel
             },
             new[] { new WorkspaceSection("Tests on this visit", Array.Empty<string>(), visit.Sessions.Select(s => VisitEntry(r, s)).ToList()) },
             visit.Sessions.Select(s => s.Unit).DistinctBy(u => u.id).Take(4)
-                .Select(u => WorkspaceAction.Of($"Open {Units.MakeModelLabel(u)}", () => OpenUnit(u, WorkspaceTabKind.Tests))).ToList());
+                .Select(u => WorkspaceAction.Of($"Open {Units.MakeModelLabel(u)}", () => OpenUnit(u, WorkspaceTabKind.Tests)))
+                .Prepend(WorkspaceAction.Of("Draft Client Letter…", () => DraftVisitLetter(r, visit), primary: SignedOf(visit).Count > 0))
+                .Concat(PreviousVisit(r, visit) is null ? Array.Empty<WorkspaceAction>() : new[] { WorkspaceAction.Of("Compare with Previous Visit", () => CompareVisits(r, visit)) })
+                .ToList());
     }
 
     /// <summary>A test of the visit: its unit first, then the unit history line (suite, pass count, failures).</summary>

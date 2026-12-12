@@ -314,7 +314,7 @@ public sealed partial class SiteWorkspaceViewModel
                 var foldable = shownGroups.Count > 1;
                 var anyFolded = foldable && shownGroups.Any(g => _foldedUnitGroups.Contains(g.Key));
                 SetList("Units", unitSummary,
-                    new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 90), new WorkspaceColumn("Next due", 180), new WorkspaceColumn("Open", 60) },
+                    UnitColumns(),
                     shownGroups.SelectMany(g =>
                     {
                         var groupOpen = !foldable || !_foldedUnitGroups.Contains(g.Key);
@@ -326,7 +326,7 @@ public sealed partial class SiteWorkspaceViewModel
                                 new WorkspaceCell(d.Unit.Room ?? "—"),
                                 WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
                                 OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
-                            }, UnitRowActions(d.Unit))).Prepend(header);
+                            }.Concat(UnitIdeaCells(r, d.Unit)).ToArray(), UnitRowActions(d.Unit))).Prepend(header);
                     }),
                     key => UnitDetail(r, key), "No units yet", "Add a unit to this site.",
                     $"Select {(IsUnitsFloorPlan ? "a room" : "a unit")} to see a summary. Open its record for the full history.",

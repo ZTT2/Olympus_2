@@ -52,7 +52,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
     public string Title => IsPack ? "Regulatory Pack" : "Annual Summary";
 
     public string Lead => IsPack
-        ? $"Save one ZIP file of {_site.Name.TextOr("the site")} for inspectors: the annual summary, each unit's latest signed test report, approved shielding designs, signed shielding verifications, the site documents and an index of every file."
+        ? $"Save one ZIP file of {_site.Name.TextOr("the site")} for inspectors: the annual summary, the signed test reports, approved shielding designs, signed shielding verifications, the site documents, the follow-up closures and an index of every file."
         : $"Save a PDF of {_site.Name.TextOr("the site")}'s year: every unit with its latest test, open follow-ups and due state, a summary and the period's test sessions.";
 
     public string PrimaryText => IsPack ? "Save Pack…" : "Save PDF…";
@@ -66,6 +66,9 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
     private bool _isBusy;
 
     public bool CanChoose => !IsBusy;
+
+    /// <summary>The pack holds every signed test report of the period, not only each unit's latest (SWS.18; on by default).</summary>
+    [ObservableProperty] private bool _everyReport = true;
 
     /// <summary>What is being made ("Making 3 of 9: …"); empty when idle.</summary>
     [ObservableProperty] private string? _progressText;
@@ -142,7 +145,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
     private async Task<(byte[] Zip, int LeftOut)> MakePack(int siteId, AnnualPeriod period, CancellationToken ct)
     {
         ProgressText = "Reading the site's records…";
-        var sources = await Task.Run(() => RegulatoryPackData.Read(siteId, period, DateTime.Now), ct)
+        var sources = await Task.Run(() => RegulatoryPackData.Read(siteId, period, DateTime.Now, EveryReport), ct)
                       ?? throw new InvalidOperationException("The site no longer exists.");
         var entries = RegulatoryPack.Plan(sources, PackContent);
         var (zip, files) = await RegulatoryPack.BuildAsync(sources, entries, new Progress<string>(text => ProgressText = text), ct);
