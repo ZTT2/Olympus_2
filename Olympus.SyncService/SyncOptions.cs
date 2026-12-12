@@ -79,4 +79,11 @@ public sealed class SyncOptions
     /// <c>Sync:TrustedProxies</c> (list; environment variables <c>Sync__TrustedProxies__0</c>, <c>__1</c> ...).
     /// </summary>
     public string[] TrustedProxies { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Origins of the browser client's pages (for example <c>https://portal.example.org</c>) allowed to call the service
+    /// across origins (CORS). Empty: no cross-origin call is allowed. Key: <c>Sync:BrowserOrigins</c> (list; environment
+    /// variables <c>Sync__BrowserOrigins__0</c>, <c>__1</c> ...).
+    /// </summary>
+    public string[] BrowserOrigins { get; set; } = Array.Empty<string>();
 }

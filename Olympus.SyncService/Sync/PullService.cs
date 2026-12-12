@@ -21,6 +21,20 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
 
     public PullResponse Pull(Account account, long after, int? limit)
     {
+        var response = Read(account, after, limit);
+
+        // A client account that pulls from the start has begun its scope reset (§6.5). Staff accounts have no scope (ClientScopes.For).
+        if (!AccessLevel.IsStaff(account.AccessLevel) && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
+        return response;
+    }
+
+    /// <summary>
+    /// One page exactly as <see cref="Pull"/> gives it (scope, row filters, private rows, client-hidden columns), with no side
+    /// effect: for the service's read endpoints (<see cref="ClientDashboardService"/>), which must show an account what its
+    /// pull would and nothing more.
+    /// </summary>
+    public PullResponse Read(Account account, long after, int? limit)
+    {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         var scope = scopes.For(account);
         var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
@@ -29,10 +43,21 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row))).ToList();
-
-        // A client account that pulls from the start has begun its scope reset (§6.5).
-        if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
+    }
+
+    /// <summary>Every live record of <paramref name="tables"/> that <paramref name="account"/> may pull, page by page through <see cref="Read"/>.</summary>
+    public IEnumerable<PulledChange> ReadAll(Account account, IReadOnlySet<string> tables)
+    {
+        long after = 0;
+        while (true)
+        {
+            var page = Read(account, after, MaxLimit);
+            foreach (var change in page.Changes)
+                if (change.Op == SyncOp.Upsert && change.Row is not null && tables.Contains(change.Table)) yield return change;
+            if (!page.More) yield break;
+            after = page.LastSeq;
+        }
     }
 
     private static bool Visible(StoredRow row, Account account, RowScope? scope) =>

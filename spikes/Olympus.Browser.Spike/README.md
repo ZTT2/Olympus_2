@@ -24,3 +24,20 @@ Needs the `wasm-tools` workload. Serve `C:\Dev\spike-publish\wwwroot` with any s
 | Edge, `--disable-webgl --disable-3d-apis` | WebGL1 and WebGL2 are unavailable (probed); page still renders through Software2D |
 
 Rendering order in `Program.cs`: WebGL2, WebGL1, Software2D.
+
+## Live data: `GET /client/dashboard`
+
+The page signs in to a local sync service and shows the client's sites from `GET /client/dashboard`
+(`ClientDashboardResponse` in `Olympus.Sync.Contracts`). To run it:
+
+1. Start an empty local service (a spike data folder, never a real one):
+
+   ```powershell
+   $env:Sync__DataFolder='C:\Dev\sync-demo-data'; $env:Sync__SetupSecret='spike-setup-secret-0123456789-abcdef'; $env:Sync__RequireEncryptedInstallations='false'; $env:Sync__BrowserOrigins__0='http://127.0.0.1:5080'; dotnet run --project Olympus.SyncService --urls http://127.0.0.1:5090
+   ```
+
+2. Seed it: `dotnet run --file spikes/SeedDemo/SeedDemo.cs -- http://127.0.0.1:5090 spike-setup-secret-0123456789-abcdef`.
+3. Serve the publish folder on `http://127.0.0.1:5080`, sign in as `client` / `democlientpass`.
+
+`Sync:RequireEncryptedInstallations=false` is needed because a browser has no local database to encrypt. That sign-in
+rule needs a browser decision before production.

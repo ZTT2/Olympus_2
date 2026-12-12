@@ -169,6 +169,11 @@ public static class SyncEndpoints
 
         MapSync(app);
         MapFiles(app);
+
+        // Read endpoints for a client with no local copy of the rows (the browser client): what the account's pull would give it, already
+        // worked out. Staff accounts get every site.
+        app.MapGet("/client/dashboard", (HttpContext context, ClientDashboardService dashboard) =>
+            Results.Ok(dashboard.For(context.Auth()!.Account))).AddEndpointFilter(SignedIn);
     }
 
     private static void MapSync(WebApplication app)

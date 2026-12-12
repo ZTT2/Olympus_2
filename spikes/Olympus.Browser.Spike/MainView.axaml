@@ -5,29 +5,32 @@
              x:Class="Olympus.Browser.Spike.MainView"
              x:DataType="local:MainViewModel">
     <DockPanel Margin="24">
-        <TextBlock DockPanel.Dock="Top" Text="Client Dashboard (browser spike)" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+        <TextBlock DockPanel.Dock="Top" Text="Client Dashboard (browser spike)" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12" />
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <TextBox Width="220" Text="{Binding ServiceUrl}" PlaceholderText="Sync service URL" />
+            <TextBox Width="140" Text="{Binding Username}" PlaceholderText="Username" />
+            <TextBox Width="180" Text="{Binding Password}" PasswordChar="•" PlaceholderText="Password" />
+            <Button Content="Sign in and load" Command="{Binding LoadCommand}" Classes="Primary" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Opacity="0.7" Margin="0,0,0,16" />
         <Grid ColumnDefinitions="2*,16,*">
             <ScrollViewer>
-                <ItemsControl ItemsSource="{Binding Units}">
+                <ItemsControl ItemsSource="{Binding Sites}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="local:UnitCard">
-                            <shad:Card Width="260" Margin="0,0,12,12">
+                        <DataTemplate x:DataType="local:SiteCard">
+                            <shad:Card Width="380" Margin="0,0,12,12">
                                 <shad:Card.Header>
                                     <StackPanel>
                                         <shad:CardTitle Content="{Binding Name}" />
-                                        <shad:CardDescription Content="{Binding Room}" />
+                                        <shad:CardDescription Content="{Binding Counts}" />
                                     </StackPanel>
                                 </shad:Card.Header>
-                                <StackPanel Spacing="6">
-                                    <shad:Badge Content="{Binding Modality}" HorizontalAlignment="Left" />
-                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding NextDue}" Opacity="0.7" />
-                                </StackPanel>
+                                <TextBlock Text="{Binding Units}" TextWrapping="Wrap" LineHeight="22" />
                             </shad:Card>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -35,7 +38,7 @@
             </ScrollViewer>
             <shad:Card Grid.Column="2">
                 <shad:Card.Header>
-                    <shad:CardTitle Content="Messages" />
+                    <shad:CardTitle Content="Messages (mock)" />
                 </shad:Card.Header>
                 <DockPanel>
                     <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto" Margin="0,12,0,0">
