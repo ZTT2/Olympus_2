@@ -142,6 +142,7 @@ public partial class SettingsViewModel : PageViewModel
         UiScaleService.Save();
         UiStyleService.Refresh();
         RebuildStyleChoices();
+        PushRoamingAppearance();
     }
 
     /// <summary>One card per style, each with a small picture of the style in the colours in use.</summary>
@@ -161,6 +162,7 @@ public partial class SettingsViewModel : PageViewModel
         UiStyleService.Apply(style);
         UiScaleService.Settings.Style = style;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     private void RebuildStyleChoices()
@@ -200,6 +202,7 @@ public partial class SettingsViewModel : PageViewModel
         ColourCodingService.Apply(level);
         if (GlobalConfig.currentUser?.UserId is { } id)
             ColourCodingStore.Default.Save(id, new ColourCodingState { Level = level.ToString() });
+        PushRoamingAppearance();
     }
 
     /// <summary>The sidebar sections with their hue, for the Colour coding key.</summary>
@@ -233,6 +236,7 @@ public partial class SettingsViewModel : PageViewModel
         AccessibilityService.Refresh();   // larger targets stay on top of the density's sizes (SET.07)
         UiScaleService.Settings.Density = density;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     public string StyleHint =>
@@ -247,6 +251,7 @@ public partial class SettingsViewModel : PageViewModel
         UiScaleService.Settings.Theme = mode;
         UiScaleService.Settings.Colours = colours;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     public string ThemeHint =>
@@ -331,6 +336,7 @@ public partial class SettingsViewModel : PageViewModel
         s.UserScaleMultiplier = Math.Clamp(SizeAdjustment, 70, 150) / 100;
         s.StartFullScreen = StartFullScreen;
         var saved = UiScaleService.Save();
+        PushRoamingAppearance();
         OnPropertyChanged(nameof(HasDisplayChanges));
         OnPropertyChanged(nameof(CurrentScaleText));
         Notify(saved ? "Display settings applied" : "Applied, but the settings file could not be saved", saved);

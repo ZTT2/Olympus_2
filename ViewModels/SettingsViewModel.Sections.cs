@@ -90,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -109,6 +109,7 @@ public partial class SettingsViewModel
     public bool IsRegionShown => CurrentSection?.Key == RegionSection;
     public bool IsSidebarShown => CurrentSection?.Key == SidebarSection;
     public bool IsShortcutsShown => CurrentSection?.Key == ShortcutsSection;
+    public bool IsWorkDefaultsShown => CurrentSection?.Key == WorkDefaultsSection;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
 
@@ -141,6 +142,7 @@ public partial class SettingsViewModel
             OnThisComputer);
         Add(ShortcutsSection, "Keyboard shortcuts", account, "keyboard shortcuts keys rebind hotkey key binding conflicts",
             GlobalConfig.currentUser?.UserId is not null, OnThisComputer);
+        Add(WorkDefaultsSection, "Work defaults", account, "work defaults start time day mileage rate miles kit favourite equipment visit travel", CanUseWorkDefaults);
         Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
         Add(CalendarSection, "Calendar", account, "calendar outlook google microsoft 365 feed ics subscribe events visits two-way connect", CanUseCalendar,
             OnThisComputer);
@@ -196,6 +198,7 @@ public partial class SettingsViewModel
             case AppearanceSection:
                 RebuildSwatches();
                 RebuildStyleChoices();
+                LoadFollowMyAccount();
                 break;
             case SimulationSection: LoadSimulationSettings(); break;
             case DicomListenerSection: LoadDicomListener(); break;
@@ -205,7 +208,11 @@ public partial class SettingsViewModel
             case SidebarSection: LoadSidebarPages(); break;
             case ShortcutsSection: LoadShortcuts(); break;
             case AboutSection: _ = CheckHealth(); break;
-            case DisplaySection: LoadFieldMode(); break;
+            case DisplaySection:
+                LoadFieldMode();
+                LoadFollowMyAccount();
+                break;
+            case WorkDefaultsSection: LoadWorkDefaults(); break;
         }
     }
 
