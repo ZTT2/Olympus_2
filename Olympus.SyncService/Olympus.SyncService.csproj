@@ -11,6 +11,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- The email bridge (MSG.20, D-NEW-W6MAIL): SMTP out, one IMAP mailbox in. The desktop app never sends mail itself. -->
+        <PackageReference Include="MailKit" />
         <PackageReference Include="Microsoft.Data.Sqlite.Core" />
         <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
         <ProjectReference Include="..\Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />

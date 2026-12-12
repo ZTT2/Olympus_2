@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Olympus_2.Data;
 using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.ViewModels;
@@ -19,11 +18,11 @@ public sealed partial class PublishSuiteViewModel
 
     public string ApprovalText => Approval.Text;
 
-    private static string? Me => GlobalConfig.currentUser?.Username;
+    private static int? Me => SuiteApprovals.MyId;
 
     /// <summary>Ask for Approval shows while the setting is on and the draft is not approved (asking again restarts it).</summary>
     public bool CanRequestApproval => NeedsApproval && !HasPublished && !Approval.IsApproved
-                                      && !(Approval.IsRequested && string.Equals(Approval.RequestedBy, Me, System.StringComparison.OrdinalIgnoreCase) && Approval.ApprovedBy is null);
+                                      && !(Approval.IsRequested && Approval.RequestedById == Me && Approval.ApprovedById is null);
 
     /// <summary>Approve shows for another administrator once someone asked.</summary>
     public bool CanApprove => NeedsApproval && !HasPublished && SuiteApprovals.ApproveProblem(Approval, Me) is null;
@@ -32,7 +31,7 @@ public sealed partial class PublishSuiteViewModel
     public string ApprovalHint => !NeedsApproval ? string.Empty
         : Approval.IsApproved
             ? SuiteApprovals.PublishProblem(Approval, Me) ?? "Approved: you can publish."
-            : Approval.IsRequested && string.Equals(Approval.RequestedBy, Me, System.StringComparison.OrdinalIgnoreCase)
+            : Approval.IsRequested && Approval.RequestedById == Me
                 ? "Another administrator opens this sheet, reads the changes and the impact, and approves."
                 : Approval.IsRequested
                     ? "Read the changes and Check Impact, then approve if the draft is right."

@@ -71,6 +71,9 @@ public partial class SiteContactsViewModel : ViewModelBase
     [ObservableProperty] private bool _receivesFollowUps;
     [ObservableProperty] private bool _receivesBilling;
 
+    /// <summary>Messages by email (MSG.20): the practice's messages to this site go to the contact by email, and a reply comes back in.</summary>
+    [ObservableProperty] private bool _receivesMessages;
+
     /// <summary>The usual roles at a site, offered in the Role box (SWS.14); any other text is kept as typed.</summary>
     public IReadOnlyList<string> RoleSuggestions => ContactNotices.StandardRoles;
 
@@ -101,6 +104,7 @@ public partial class SiteContactsViewModel : ViewModelBase
         ReceivesReports = value is not null && ContactNotices.Receives(value, ContactNotices.Reports);
         ReceivesFollowUps = value is not null && ContactNotices.Receives(value, ContactNotices.FollowUps);
         ReceivesBilling = value is not null && ContactNotices.Receives(value, ContactNotices.Billing);
+        ReceivesMessages = value is not null && ContactNotices.Receives(value, ContactNotices.Messages);
     }
 
     private void Reload()
@@ -132,7 +136,7 @@ public partial class SiteContactsViewModel : ViewModelBase
         {
             Id = Selected.Id, SiteId = Site.SiteID ?? 0, Name = Name?.Trim() ?? string.Empty, Role = Role, Phone = Phone, Email = Email?.Trim(),
             Notes = Notes, IsPrimary = IsPrimary,
-            Receives = ContactNotices.Join(ReceivesReports, ReceivesFollowUps, ReceivesBilling)
+            Receives = ContactNotices.Join(ReceivesReports, ReceivesFollowUps, ReceivesBilling, ReceivesMessages)
         };
         if (SiteContacts.Problem(contact) is { } problem)
         {

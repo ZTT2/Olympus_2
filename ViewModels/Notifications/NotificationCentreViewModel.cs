@@ -190,7 +190,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     /// <summary>
     /// Quiet hours and channels (SET.02, SET.03): a new unread notice of a kind routed to a toast pops up with Open; one routed to
-    /// the taskbar flashes its button. During quiet hours they are only counted, and one notice says how many when they end.
+    /// the taskbar flashes its button; one routed to email is emailed by the sync service. During quiet hours they are only counted, and one notice says how many when they end.
     /// </summary>
     private void Route(int userId, DateTime now)
     {
@@ -227,6 +227,17 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
             flash |= NotificationRouting.Uses(state, item.Kind, NotificationChannel.Taskbar);
         }
         if (flash) AttentionRequested?.Invoke();
+        foreach (var item in fresh.Where(i => NotificationRouting.Uses(state, i.Kind, NotificationChannel.Email))) _ = EmailAsync(item);
+    }
+
+    /// <summary>
+    /// A new notice of a kind routed to email (SET.03): the sync service sends it to the account's own address, each notice once
+    /// (D330). A refusal (no mail server, no address, the hourly limit) is logged, never a toast.
+    /// </summary>
+    private static async Task EmailAsync(NotificationItem item)
+    {
+        if (await EmailBridge.Current.SendNoticeAsync(NotificationRouting.EmailOf(item)) is { } problem)
+            LogService.Info($"Notifications: a notice was not emailed ({problem})");
     }
 
     /// <summary>The account the last read was started for (<see cref="RefreshForSignInAsync"/>).</summary>

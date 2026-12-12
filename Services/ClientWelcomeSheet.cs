@@ -15,7 +15,7 @@ public sealed record WelcomeContact(string Name, string? Email, string? Phone);
 
 /// <summary>What the client welcome sheet shows (ADM.11): who it is for, how to sign in, the sites and the physicist to call.</summary>
 public sealed record ClientWelcomeData(string PersonName, string Username, string TemporaryPassword, IReadOnlyList<string> Sites,
-    bool CanEnterDailyQc, WelcomeContact? Contact, string? ServerAddress, string? PracticeName)
+    bool CanEnterDailyQc, WelcomeContact? Contact, string? PracticeName)
 {
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
 }
@@ -36,8 +36,6 @@ public static class ClientWelcomeSheet
     public static IReadOnlyList<string> Steps(ClientWelcomeData data)
     {
         var steps = new List<string> { "Install Olympus on your computer (the practice sends you the installer) and open it." };
-        if (!string.IsNullOrWhiteSpace(data.ServerAddress))
-            steps.Add($"When Olympus asks for the practice's server, enter {data.ServerAddress}.");
         steps.Add($"Sign in with the username {data.Username} and the temporary password below.");
         steps.Add("Choose your own password when Olympus asks. The temporary password then stops working.");
         steps.Add(data.CanEnterDailyQc

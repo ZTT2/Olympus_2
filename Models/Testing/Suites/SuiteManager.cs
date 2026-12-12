@@ -123,13 +123,14 @@ public static class SuiteManager
         return (int)Db.Insert(transaction, """
                                 INSERT INTO TestSuiteVersions (SuiteID, VersionNumber, State, SchemaVersion, Definition, ContentHash,
                                     BasedOnVersionID, ChangeNote, Source, CreatedDate, CreatedBy, ModifiedDate, PublishedDate, PublishedBy,
-                                    RetiredDate, RetiredBy, Uid)
-                                VALUES ($s, $vn, $st, $sv, $def, $h, $b, $cn, $src, $cd, $cb, $md, $pd, $pb, $rd, $rb, $uid)
+                                    RetiredDate, RetiredBy, Uid, CreatedByUserID)
+                                VALUES ($s, $vn, $st, $sv, $def, $h, $b, $cn, $src, $cd, $cb, $md, $pd, $pb, $rd, $rb, $uid, $cbu)
                                 """,
             ("$s", v.SuiteId), ("$vn", v.VersionNumber), ("$st", v.State), ("$sv", v.SchemaVersion), ("$def", v.Definition),
             ("$h", v.ContentHash), ("$b", v.BasedOnVersionId), ("$cn", v.ChangeNote), ("$src", v.Source),
             ("$cd", v.CreatedDate), ("$cb", v.CreatedBy), ("$md", v.ModifiedDate), ("$pd", v.PublishedDate),
-            ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy), ("$uid", uid));
+            ("$pb", v.PublishedBy), ("$rd", v.RetiredDate), ("$rb", v.RetiredBy), ("$uid", uid),
+            ("$cbu", v.State == SuiteStates.Draft ? GlobalConfig.currentUser?.UserId : null));   // the draft's author (SUI.13)
     }
 
     private static readonly VersionedStore Store = new("TestSuiteVersions", "SuiteID");

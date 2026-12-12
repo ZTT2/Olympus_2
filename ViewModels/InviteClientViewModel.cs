@@ -61,7 +61,7 @@ public sealed partial class InviteClientViewModel : ViewModelBase
         var staff = users.Where(u => u.AccessLevel is AccessLevels.Administrator or AccessLevels.Physicist && u.SuspendedDate is null)
             .OrderBy(u => u.UserId == me ? 0 : 1).ThenBy(u => u.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
         return new InviteClientViewModel(dialog, users.Select(u => u.Username ?? string.Empty), EquipmentManager.GetSites(), staff,
-            row => UserManager.ImportAccounts([row]).Single());
+            row => UserManager.ImportAccounts([row], "invited").Single());
     }
 
     [ObservableProperty]
@@ -195,15 +195,12 @@ public sealed partial class InviteClientViewModel : ViewModelBase
             return;
         }
         Created = created;
-        string? server = null, practice = null;
-        Attempt(() =>
-        {
-            server = SyncSettings.ServerAddress(GlobalConfig.ConnectionString)?.ToString();
-            practice = PracticeBrandManager.Get().Name.NullIfBlank();
-        }, "Could not read the server address.");
+        // No server step (ADM.11 review): the temporary password is this computer's only; the service's sign-in is set apart.
+        string? practice = null;
+        Attempt(() => practice = PracticeBrandManager.Get().Name.NullIfBlank(), "Could not read the practice name.");
         Welcome = new ClientWelcomeData(user.DisplayName, created!.Username, created.TemporaryPassword, chosen.Select(s => s.Name).ToList(),
             CanEnterDailyQc, Contact is { } c ? new WelcomeContact(c.DisplayName, c.EMail.NullIfBlank(), c.PhoneNumber.NullIfBlank()) : null,
-            server, practice);
+            practice);
         OnPropertyChanged(nameof(Created));
         OnPropertyChanged(nameof(WelcomeText));
         Current = Step.Welcome;

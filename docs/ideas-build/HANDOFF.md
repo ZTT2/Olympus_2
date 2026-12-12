@@ -123,11 +123,12 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 | SHL.20 Ask Olympus, RES.06 on the shared Claude client (block 34) | merged | 2.85.0, D323 |
 | QC.18 unit label scan (scanner only; phone camera not built), SMD.17 session recording (block 35); DCM.19 was already built (2.81.3) | merged | 2.85.1, D324 |
 | BRD.17 visit answers, MSG.04 requested documents (client writes, sync review fixed); RES.14 already built in D316 | merged | 2.85.2, D325, SyncSchema 54 |
-| Review modes "Who reviews": Self-approval / Peer review / Senior reviewers (Zack 2026-12-12, approved access-rule change) | merged; second sync pass in progress on claude/review-modes | 2.85.3, D326, SyncSchema 55 |
-| MSG.20 + SET.03 email | building on claude/ideas-w6-email | |
-| BRD.19 calendars (ICS feed + Graph/Google behind config) | building on claude/ideas-w6-calendars | |
-| RPT.19 interactive client report | building on claude/ideas-w6-client-report | |
-| ADM.16 editable capabilities | waits for the review-modes follow-up (both touch AccessRules) | |
-| SET.17, leftovers, CBT trainee pushes decision | not started | |
+| Review modes "Who reviews": Self-approval / Peer review / Senior reviewers (Zack 2026-12-12, approved access-rule change) | merged with two sync passes | 2.85.3-2.85.4, D326, SyncSchema 55 |
+| MSG.20 + SET.03 email (SMTP/IMAP on the service, verified replies only, mailto fallback) | merged | 2.85.8, D330, SyncSchema 58 |
+| BRD.19 calendars (ICS feed + Graph/Google behind config; docs/calendar-registration.md) | merged | 2.85.6, D328, SyncSchema 56 |
+| RPT.19 interactive report | merged | 2.85.5, D327 |
+| ADM.16 permissions (per physicist account; levels are presets) | merged | 2.85.7, D329, SyncSchema 57 |
+| SET.17, SET.09, ADM.11, ADM.19, SUI.04, SUI.13, SUI.19 | building on claude/ideas-w6-leftovers-1 | |
+| CBT trainee pushes | asked Zack 2026-12-12 (recommended: own rows only) | |
 
 Trap: ViewModels/HomeViewModel.cs sits at 797 of 800 lines (DebtRatchet No_long_files). Put new Home code in a partial.

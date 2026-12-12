@@ -274,5 +274,108 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <!-- ============ Mail server (MSG.20, SET.03): administrators; passwords go to the service and never come back ============ -->
+            <Border x:Name="MailServerCard" Classes="Panel FormCard" IsVisible="{Binding ShowsMailServer}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Mail server" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Reload" Command="{Binding RefreshMailCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="The sync service emails practice messages to site contacts who receive Messages, and notices people choose in Settings › Notifications. Replies come back from one mailbox. Without a mail server, Email Draft opens a draft in the mail app instead." />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding MailStatusText}" />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding MailProblem}"
+                                   IsVisible="{Binding MailProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                        <TextBlock Classes="GroupLabel" Text="Sending (SMTP)" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="SMTP server" PlaceholderText="smtp.example.org" Text="{Binding SmtpHost}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Port" Text="{Binding SmtpPort}" />
+                            <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Security" ItemsSource="{Binding MailSecurityChoices}"
+                                      SelectedItem="{Binding SmtpSecurity}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="User name" Text="{Binding SmtpUsername}" />
+                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                <TextBox shadUi:ControlAssist.Label="Password" PasswordChar="•" Text="{Binding SmtpPassword}" />
+                                <TextBlock Classes="Hint" Text="{Binding SmtpPasswordNote}"
+                                           IsVisible="{Binding SmtpPasswordNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="From address" PlaceholderText="olympus@example.org" Text="{Binding FromAddress}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="From name" Text="{Binding FromName}" />
+                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Emails per hour" Text="{Binding MailPerHour}"
+                                     ToolTip.Tip="The most emails the sync service sends in one hour; the rest wait for the next hour" />
+                        </Grid>
+
+                        <TextBlock Classes="GroupLabel" Text="Replies (IMAP, optional)" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="IMAP server" PlaceholderText="imap.example.org" Text="{Binding ImapHost}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Port" Text="{Binding ImapPort}" />
+                            <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Security" ItemsSource="{Binding MailSecurityChoices}"
+                                      SelectedItem="{Binding ImapSecurity}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="User name" Text="{Binding ImapUsername}" />
+                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                <TextBox shadUi:ControlAssist.Label="Password" PasswordChar="•" Text="{Binding ImapPassword}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ImapPasswordNote}"
+                                           IsVisible="{Binding ImapPasswordNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Reply mailbox" PlaceholderText="olympus@example.org" Text="{Binding ReplyAddress}"
+                                     ToolTip.Tip="The address replies go to; each conversation gets its own reply code after a plus sign" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Verifying server" PlaceholderText="mx.example.org" Text="{Binding VerifyingServer}"
+                                     ToolTip.Tip="The name the reply mailbox's mail server writes first in its Authentication-Results header" />
+                            <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Bottom"
+                                       Text="A reply goes into its conversation only when this server verified the sender. Without it, every reply is held for staff." />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Primary" Command="{Binding SaveMailCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Save" />
+                                    <TextBlock Text="Save" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline" Command="{Binding TurnOffMailCommand}" ToolTip.Tip="Forget the mail server and its passwords">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="MailX" />
+                                    <TextBlock Text="Turn Off" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Test address" Text="{Binding MailTestAddress}" />
+                            <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding SendTestMailCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Send" />
+                                    <TextBlock Text="Send Test Email" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Classes="GroupLabel" Text="Mail log" />
+                        <ItemsControl x:Name="MailLogList" ItemsSource="{Binding MailLog}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MailLogRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding WhenText}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </StackPanel>
 </UserControl>

@@ -82,6 +82,9 @@ public interface IRowStore
     /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>.</summary>
     IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope);
 
+    /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
+    IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);
+
     /// <summary>The live (not deleted) records of one table, in <c>Seq</c> order (the calendar feed reads tasks and sites).</summary>
     IReadOnlyList<StoredRow> LiveRows(string table);
 

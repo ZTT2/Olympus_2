@@ -2,28 +2,30 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Testing.Suites;
 
-/// <summary>Where a draft suite version stands with Second-admin approval (SUI.13).</summary>
-public sealed record SuiteApproval(string? RequestedBy, DateTime? RequestedDate, string? ApprovedBy, DateTime? ApprovedDate, bool ApprovalIsCurrent)
+/// <summary>Where a draft suite version stands with Second-admin approval (SUI.13). The IDs are the accounts; the names are for display.</summary>
+public sealed record SuiteApproval(string? RequestedBy, int? RequestedById, DateTime? RequestedDate, string? ApprovedBy, int? ApprovedById,
+    DateTime? ApprovedDate, int? AuthorId, bool ApprovalIsCurrent)
 {
-    public static SuiteApproval None { get; } = new(null, null, null, null, false);
+    public static SuiteApproval None { get; } = new(null, null, null, null, null, null, null, false);
 
-    public bool IsRequested => RequestedBy is not null;
+    public bool IsRequested => RequestedById is not null;
 
     /// <summary>Approved by another administrator, and the draft has not changed since.</summary>
-    public bool IsApproved => ApprovedBy is not null && ApprovalIsCurrent;
+    public bool IsApproved => ApprovedById is not null && ApprovalIsCurrent;
 
     /// <summary>Asked for and not (or no longer) approved: another administrator approves it in the Publish sheet.</summary>
     public bool IsWaiting => IsRequested && !IsApproved;
 
-    /// <summary>"Approved by jlee on 2026-12-12", "Asked of the other administrators by achen on …", or "Not asked for yet".</summary>
+    /// <summary>"Approved by jlee on 2026-12-12", "Waiting for another administrator: asked by …", or "Not asked for yet".</summary>
     public string Text => IsApproved
         ? $"Approved by {ApprovedBy} on {ApprovedDate?.ToLocalTime().ToIsoDay()}"
-        : ApprovedBy is not null
+        : ApprovedById is not null
             ? $"Approved by {ApprovedBy}, but the draft changed since: ask again"
             : IsRequested
                 ? $"Waiting for another administrator: asked by {RequestedBy} on {RequestedDate?.ToLocalTime().ToIsoDay()}"
@@ -32,21 +34,21 @@ public sealed record SuiteApproval(string? RequestedBy, DateTime? RequestedDate,
 
 /// <summary>
 /// Second-admin publish approval (SUI.13): when the practice setting <see cref="SettingKey"/> is on, a draft suite version is
-/// published only after another administrator approved exactly its current content (the content hash of the draft when approved).
-/// The draft's author asks (<see cref="Request"/>), another administrator reads the diff and impact in the Publish sheet and
-/// approves (<see cref="Approve"/>), and then any administrator but the approver publishes. A change to the draft after the
-/// approval makes it stale. The approval travels on the draft row (columns of <c>TestSuiteVersions</c>, synced with it) and stays
-/// on the published version as its record. The gate is the app's: the sync service does not check it (D-NEW-W6L1), as any
-/// administrator may turn the setting off.
+/// published only after another administrator approved exactly its current definition (<see cref="SuiteApprovalRules"/>). The
+/// draft's author asks (<see cref="Request"/>), another administrator, not the author, reads the diff and impact in the Publish
+/// sheet and approves (<see cref="Approve"/>), and then an administrator other than the approver publishes. A change to the draft
+/// after the approval makes it stale. Accounts are compared by UserID, never by name. The approval travels on the draft row and
+/// stays on the published version as its record; the sync service applies the same rules to a pushed publish.
 /// </summary>
 public static class SuiteApprovals
 {
     /// <summary>The synced, administrator-only <c>AppSettings</c> key: "1" when publishing a suite needs a second administrator.</summary>
-    public const string SettingKey = "SuitePublishApproval";
+    public const string SettingKey = SuiteApprovalRules.SettingKey;
 
     internal static void EnsureColumns(SqliteConnection connection) =>
-        Db.EnsureColumns(connection, "TestSuiteVersions", ("ApprovalRequestedBy", "TEXT"), ("ApprovalRequestedDate", "TEXT"),
-            ("ApprovedBy", "TEXT"), ("ApprovedDate", "TEXT"), ("ApprovedHash", "TEXT"));
+        Db.EnsureColumns(connection, "TestSuiteVersions", (SuiteApprovalRules.AuthorColumn, "INTEGER"), ("ApprovalRequestedBy", "TEXT"),
+            (SuiteApprovalRules.RequesterColumn, "INTEGER"), ("ApprovalRequestedDate", "TEXT"), ("ApprovedBy", "TEXT"),
+            (SuiteApprovalRules.ApproverColumn, "INTEGER"), ("ApprovedDate", "TEXT"), ("ApprovedHash", "TEXT"));
 
     /// <summary>True when publishing a suite needs another administrator's approval (off while <c>AppSettings</c> does not exist).</summary>
     public static bool IsRequired()
@@ -79,16 +81,21 @@ public static class SuiteApprovals
         return Read(connection, null, versionId);
     }
 
-    private static SuiteApproval Read(SqliteConnection connection, SqliteTransaction? transaction, int versionId)
-    {
-        const string sql = "SELECT ApprovalRequestedBy, ApprovalRequestedDate, ApprovedBy, ApprovedDate, ApprovedHash, Definition FROM TestSuiteVersions WHERE ID = $id";
-        static SuiteApproval Map(SqliteDataReader r) => new(r.Str(0), r.Date(1), r.Str(2), r.Date(3),
-            r.Str(4) is { } hash && string.Equals(hash, SuiteManager.ComputeStoredHash(r.GetString(5)), StringComparison.OrdinalIgnoreCase));
-        return (transaction is null ? Db.Query(connection, sql, Map, ("$id", versionId)) : Db.Query(transaction, sql, Map, ("$id", versionId)))
-            .FirstOrDefault() ?? SuiteApproval.None;
-    }
+    private const string ReadSql =
+        "SELECT ApprovalRequestedBy, ApprovalRequestedByUserID, ApprovalRequestedDate, ApprovedBy, ApprovedByUserID, ApprovedDate, CreatedByUserID, " +
+        "ApprovedHash, Definition FROM TestSuiteVersions WHERE ID = $id";
 
-    private static string Me => GlobalConfig.currentUser?.Username ?? throw new InvalidOperationException("Sign in first.");
+    private static SuiteApproval Map(SqliteDataReader r) => new(r.Str(0), r.Int(1), r.Date(2), r.Str(3), r.Int(4), r.Date(5), r.Int(6),
+        r.Str(7) is { } hash && string.Equals(hash, SuiteApprovalRules.DefinitionHash(r.GetString(8)), StringComparison.OrdinalIgnoreCase));
+
+    private static SuiteApproval Read(SqliteConnection connection, SqliteTransaction? transaction, int versionId) =>
+        (transaction is null ? Db.Query(connection, ReadSql, Map, ("$id", versionId)) : Db.Query(transaction, ReadSql, Map, ("$id", versionId)))
+        .FirstOrDefault() ?? SuiteApproval.None;
+
+    /// <summary>The signed-in account's UserID (a stored account; an unsaved one can't take part).</summary>
+    public static int? MyId => GlobalConfig.currentUser?.UserId;
+
+    private static int Me => MyId ?? throw new SuiteLifecycleException("Sign in with a saved administrator account first.");
 
     /// <summary>The signed-in administrator asks the other administrators to approve the draft (clears an earlier approval).</summary>
     public static void Request(int versionId)
@@ -98,24 +105,26 @@ public static class SuiteApprovals
         using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId);
         Db.Execute(transaction, """
-                                UPDATE TestSuiteVersions SET ApprovalRequestedBy = $by, ApprovalRequestedDate = $at, ApprovedBy = NULL, ApprovedDate = NULL,
-                                    ApprovedHash = NULL WHERE ID = $id AND State = 'Draft'
-                                """, ("$by", Me), ("$at", DateTime.UtcNow), ("$id", versionId));
+                                UPDATE TestSuiteVersions SET ApprovalRequestedBy = $by, ApprovalRequestedByUserID = $byId, ApprovalRequestedDate = $at,
+                                    ApprovedBy = NULL, ApprovedByUserID = NULL, ApprovedDate = NULL, ApprovedHash = NULL WHERE ID = $id AND State = 'Draft'
+                                """, ("$by", AuditTrail.CurrentUserName), ("$byId", Me), ("$at", DateTime.UtcNow), ("$id", versionId));
         AuditTrail.Record(transaction, "TestSuiteVersion", versionId.ToString(CultureInfo.InvariantCulture), "Approval requested");
         transaction.Commit();
     }
 
-    /// <summary>Why the signed-in administrator may not approve the draft now, or null.</summary>
-    public static string? ApproveProblem(SuiteApproval approval, string? me) =>
+    /// <summary>Why the account <paramref name="me"/> may not approve the draft now, or null.</summary>
+    public static string? ApproveProblem(SuiteApproval approval, int? me) =>
         !approval.IsRequested ? "Nobody has asked for this draft to be approved yet."
-        : string.Equals(approval.RequestedBy, me, StringComparison.OrdinalIgnoreCase) ? "Another administrator approves a draft you asked about."
+        : me is null ? "Sign in with a saved administrator account first."
+        : approval.RequestedById == me ? "Another administrator approves a draft you asked about."
+        : approval.AuthorId == me ? "Another administrator approves a draft you wrote."
         : approval.IsApproved ? "This draft is approved already."
         : null;
 
-    /// <summary>Why the signed-in administrator may not publish the draft now (setting on), or null.</summary>
-    public static string? PublishProblem(SuiteApproval approval, string? me) =>
+    /// <summary>Why the account <paramref name="me"/> may not publish the draft now (setting on), or null.</summary>
+    public static string? PublishProblem(SuiteApproval approval, int? me) =>
         !approval.IsApproved ? "Another administrator must approve this draft first."
-        : string.Equals(approval.ApprovedBy, me, StringComparison.OrdinalIgnoreCase) ? "The administrator who approved the draft does not publish it: another administrator does."
+        : approval.ApprovedById == me ? "The administrator who approved the draft does not publish it: another administrator does."
         : null;
 
     /// <summary>The signed-in administrator approves the draft as it is now (audited). Refused by <see cref="ApproveProblem"/>.</summary>
@@ -125,10 +134,13 @@ public static class SuiteApprovals
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId);
-        if (ApproveProblem(Read(connection, transaction, versionId), Me) is { } problem) throw new SuiteLifecycleException(problem);
+        if (ApproveProblem(Read(connection, transaction, versionId), MyId) is { } problem) throw new SuiteLifecycleException(problem);
         var definition = Db.Query(transaction, "SELECT Definition FROM TestSuiteVersions WHERE ID = $id", r => r.GetString(0), ("$id", versionId)).First();
-        Db.Execute(transaction, "UPDATE TestSuiteVersions SET ApprovedBy = $by, ApprovedDate = $at, ApprovedHash = $h WHERE ID = $id AND State = 'Draft'",
-            ("$by", Me), ("$at", DateTime.UtcNow), ("$h", SuiteManager.ComputeStoredHash(definition)), ("$id", versionId));
+        Db.Execute(transaction, """
+                                UPDATE TestSuiteVersions SET ApprovedBy = $by, ApprovedByUserID = $byId, ApprovedDate = $at, ApprovedHash = $h
+                                WHERE ID = $id AND State = 'Draft'
+                                """, ("$by", AuditTrail.CurrentUserName), ("$byId", Me), ("$at", DateTime.UtcNow),
+            ("$h", SuiteApprovalRules.DefinitionHash(definition)), ("$id", versionId));
         AuditTrail.Record(transaction, "TestSuiteVersion", versionId.ToString(CultureInfo.InvariantCulture), "Approved");
         transaction.Commit();
     }
@@ -137,8 +149,10 @@ public static class SuiteApprovals
     internal static void CheckPublish(SqliteConnection connection, SqliteTransaction transaction, int versionId)
     {
         if (AppSettings.Get(transaction, SettingKey) != "1") return;
-        if (PublishProblem(Read(connection, transaction, versionId), GlobalConfig.currentUser?.Username) is { } problem)
-            throw new SuiteLifecycleException(problem);
+        var a = Read(connection, transaction, versionId);
+        if (PublishProblem(a, MyId) is { } problem) throw new SuiteLifecycleException(problem);
+        if (a.ApprovedById == a.RequestedById || a.ApprovedById == a.AuthorId)
+            throw new SuiteLifecycleException("The approval must come from an administrator other than the author and the one who asked.");
     }
 
     private static void RequireDraft(SqliteTransaction transaction, int versionId)

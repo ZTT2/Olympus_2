@@ -185,7 +185,8 @@ public static partial class UserManager
     /// only; administrator accounts are refused. Any failure (a username taken meanwhile) writes nothing. Returns the accounts
     /// created with their temporary passwords, for the administrator to hand out: they are not kept anywhere else.
     /// </summary>
-    public static IReadOnlyList<ImportedAccount> ImportAccounts(IReadOnlyList<AccountImportRow> rows)
+    /// <param name="how">The audit's word for how the accounts came: "imported" (Import Accounts…) or "invited" (Invite a Client…, ADM.11).</param>
+    public static IReadOnlyList<ImportedAccount> ImportAccounts(IReadOnlyList<AccountImportRow> rows, string how = "imported")
     {
         ArgumentNullException.ThrowIfNull(rows);
         ClientAccess.EnsureAdministrator("Only an administrator can import accounts.");
@@ -207,7 +208,7 @@ public static partial class UserManager
                 row.User.PasswordResetRequired = true;
                 EnsureUniqueUsername(connection, transaction, row.User.Username!, null);
                 var password = NewTemporaryPassword();
-                var id = InsertUser(transaction, row.User, password, imported: true);
+                var id = InsertUser(transaction, row.User, password, how);
                 if (row.User.AccessLevel == AccessLevels.Client && row.SiteIds.Count > 0) ClientAccess.SetSites(transaction, id, row.SiteIds);
                 created.Add(new ImportedAccount(row.User.Username!.Trim(), password));
             }
@@ -231,7 +232,7 @@ public static partial class UserManager
     private const string LastAdministratorRefusal = "This is the only administrator account. Make another account an administrator first.";
 
     /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>
-    private static int InsertUser(SqliteTransaction transaction, User user, string password, bool imported = false)
+    private static int InsertUser(SqliteTransaction transaction, User user, string password, string? how = null)
     {
         EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
@@ -242,15 +243,15 @@ public static partial class UserManager
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
         Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", id.ToString(CultureInfo.InvariantCulture),
-            Olympus_2.Models.Audit.AuditTrail.Created, null, null, CreatedSummary(user, imported));
+            Olympus_2.Models.Audit.AuditTrail.Created, null, null, CreatedSummary(user, how));
         return id;
     }
 
-    /// <summary>The audit text of a new account: its username and access level, its access end date (ADM.10) and "imported" (ADM.12).</summary>
-    private static string CreatedSummary(User user, bool imported) =>
+    /// <summary>The audit text of a new account: its username and access level, its access end date (ADM.10) and how it came: "imported" (ADM.12) or "invited" (ADM.11).</summary>
+    private static string CreatedSummary(User user, string? how) =>
         $"{user.Username!.Trim()}, {user.AccessLevelName}"
         + (DayText(user.ActiveUntil) is { } until ? $", active until {until}" : "")
-        + (imported ? ", imported" : "");
+        + (how is null ? "" : ", " + how);
 
     /// <summary>Updates the profile and access level and records the changes against <paramref name="before"/>; returns the rows updated.</summary>
     private static int UpdateProfile(SqliteTransaction transaction, User user, User? before)

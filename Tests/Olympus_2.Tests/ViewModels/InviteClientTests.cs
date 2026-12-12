@@ -72,13 +72,13 @@ public class InviteClientTests
     }
 
     [Fact]
-    public void The_welcome_sheet_names_the_server_when_there_is_one_and_prints()
+    public void The_welcome_sheet_has_no_server_step_and_prints()
     {
         var data = new ClientWelcomeData("Jo Leigh", "jleigh", "Tmp9pass4xyz", ["North Clinic"], false,
-            new WelcomeContact("Ann Chen", "ann@practice.org", null), "https://sync.practice.org/", "North Physics");
+            new WelcomeContact("Ann Chen", "ann@practice.org", null), "North Physics");
         var steps = ClientWelcomeSheet.Steps(data);
-        Assert.Contains(steps, s => s.Contains("https://sync.practice.org/", StringComparison.Ordinal));
-        Assert.DoesNotContain(ClientWelcomeSheet.Steps(data with { ServerAddress = null }), s => s.Contains("server", StringComparison.Ordinal));
+        // The temporary password is this computer's only, so the sheet never sends the client to the sync service's sign-in.
+        Assert.DoesNotContain(steps, s => s.Contains("server", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain("Daily QC", ClientWelcomeSheet.Text(data));
         var pdf = ClientWelcomeSheet.GeneratePdf(data);
         Assert.True(pdf.Length > 1000);
@@ -106,6 +106,33 @@ public class InviteClientTests
             Assert.Equal(AccessLevels.Client, account.AccessLevel);
             Assert.True(account.PasswordResetRequired);
             Assert.Equal([site.SiteID!.Value], ClientAccess.GetSiteIds(account.UserId!.Value));
+            Assert.DoesNotContain(vm.WelcomeText, "server", StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public void Create_audits_invited()
+    {
+        using var db = TestDatabase.Create();
+        TestUsers.SignInAsAdmin(db);
+        var (site, _) = db.AddSiteAndUnit();
+        try
+        {
+            var vm = InviteClientViewModel.Create(new DialogManager());
+            vm.FirstName = "Jo";
+            vm.LastName = "Leigh";
+            vm.NextCommand.Execute(null);
+            vm.Sites.Single(s => s.SiteId == site.SiteID).IsChosen = true;
+            vm.NextCommand.Execute(null);
+            vm.NextCommand.Execute(null);
+            var id = UserManager.GetUsers().Single(u => u.Username == "jleigh").UserId!.Value;
+            var audit = Olympus_2.Tests.Suites.SuiteTestHelpers.Text(db, $"SELECT NewValue FROM AuditLog WHERE Entity = 'User' AND EntityID = '{id}' AND Action = 'Created'");
+            Assert.EndsWith(", invited", audit);
+            Assert.DoesNotContain("imported", audit);
         }
         finally
         {

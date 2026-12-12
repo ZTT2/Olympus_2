@@ -271,7 +271,7 @@
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="During quiet hours the bell shows no count and nothing pops up; when they end, one notice says how many new notices came in." />
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Kind of notice" />
                                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Show in bell" Width="{DynamicResource LabelColumnWidth}" />
                                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="In daily summary" Width="{DynamicResource LabelColumnWidth}" />
@@ -279,11 +279,13 @@
                                                ToolTip.Tip="A new notice of this kind pops up in a toast with Open" />
                                     <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Taskbar" Width="{DynamicResource LabelColumnWidth}"
                                                ToolTip.Tip="A new notice of this kind flashes Olympus's taskbar button while it is in the background" />
+                                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Email" Width="{DynamicResource LabelColumnWidth}"
+                                               ToolTip.Tip="The sync service emails each new notice of this kind to the address in your profile" />
                                 </Grid>
                                 <ItemsControl x:Name="NotificationKinds" ItemsSource="{Binding NotificationKindChoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:NotificationKindChoice">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
                                                 <ToggleSwitch Grid.Column="1" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InBell}"
                                                               AutomationProperties.Name="Show in bell" OnContent="" OffContent="" />
@@ -294,10 +296,23 @@
                                                               AutomationProperties.Name="Toast" OnContent="" OffContent="" />
                                                 <ToggleSwitch Grid.Column="4" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding OnTaskbar}"
                                                               AutomationProperties.Name="Taskbar" OnContent="" OffContent="" />
+                                                <ToggleSwitch Grid.Column="5" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding ByEmail}"
+                                                              AutomationProperties.Name="Email" OnContent="" OffContent=""
+                                                              IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanEmailNotices}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <TextBlock x:Name="EmailNoticesNote" Classes="Caption" TextWrapping="Wrap" Text="{Binding EmailNoticesNote}" />
+                                <StackPanel x:Name="NoticeAddressConfirm" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding NeedsAddressConfirm}">
+                                    <Button Classes="Secondary" Content="Send Code" Command="{Binding SendAddressCodeCommand}"
+                                            ToolTip.Tip="Email a six-digit code to the address in your profile" />
+                                    <TextBox Width="{DynamicResource LabelColumnWidth}" Text="{Binding AddressCode}" MaxLength="6" PlaceholderText="Code"
+                                             AutomationProperties.Name="Confirmation code" />
+                                    <Button Classes="Secondary" Content="Confirm" Command="{Binding ConfirmAddressCommand}" />
+                                </StackPanel>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AddressStatus}"
+                                           IsVisible="{Binding AddressStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
 
                             <!-- ===== Accessibility (this computer): SET.07 ===== -->
