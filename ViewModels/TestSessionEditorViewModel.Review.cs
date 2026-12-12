@@ -31,6 +31,7 @@ public partial class TestSessionEditorViewModel
         _reviewerRule = rule;
         Review = latest;
         IsReviewing = decide && latest.IsRequested && _sessionId is not null;
+        LoadTestComments();   // TST.15: the comments pinned to the tests
     }
 
     public bool HasReviewNote => Review is not null && !IsReviewing;
