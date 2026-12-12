@@ -8,6 +8,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
+             xmlns:offline="clr-namespace:Olympus_2.Services.OfflinePack"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -59,8 +60,16 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
 
-                    <shadUi:SidebarItem Content="Boards" Route="Boards" Command="{Binding GoToBoardsCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarBoards" Route="Boards" Command="{Binding GoToBoardsCommand}"
                                         ToolTip.Tip="Boards" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Text="Boards" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- SHL.07: the count beside the entry (Settings › Start page › Show counts in the sidebar) -->
+                            <Border Grid.Column="1" Classes="Pill Warn" VerticalAlignment="Center" IsVisible="{Binding NotificationCentre.Sidebar.HasBoards}"
+                                    ToolTip.Tip="{Binding NotificationCentre.Sidebar.BoardsTip}">
+                                <TextBlock Text="{Binding NotificationCentre.Sidebar.BoardsText}" />
+                            </Border>
+                        </Grid>
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="SquareKanban" />
@@ -68,8 +77,16 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
                     <!-- Messages with the sites, their requests and follow-ups (item 30, D309) -->
-                    <shadUi:SidebarItem x:Name="SidebarMessages" Content="Messages" Route="Messages" Command="{Binding GoToMessagesCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarMessages" Route="Messages" Command="{Binding GoToMessagesCommand}"
                                         ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Text="Messages" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- SHL.07: the count beside the entry (Settings › Start page › Show counts in the sidebar) -->
+                            <Border Grid.Column="1" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding NotificationCentre.Sidebar.HasMessages}"
+                                    ToolTip.Tip="{Binding NotificationCentre.Sidebar.MessagesTip}">
+                                <TextBlock Text="{Binding NotificationCentre.Sidebar.MessagesText}" />
+                            </Border>
+                        </Grid>
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="MessagesSquare" />
@@ -127,8 +144,16 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-                    <shadUi:SidebarItem x:Name="SidebarFollowUps" Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarFollowUps" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
                                         ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Text="Follow-ups" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- SHL.07: the count beside the entry (Settings › Start page › Show counts in the sidebar) -->
+                            <Border Grid.Column="1" Classes="Pill Bad" VerticalAlignment="Center" IsVisible="{Binding NotificationCentre.Sidebar.HasFollowUps}"
+                                    ToolTip.Tip="{Binding NotificationCentre.Sidebar.FollowUpsTip}">
+                                <TextBlock Text="{Binding NotificationCentre.Sidebar.FollowUpsText}" />
+                            </Border>
+                        </Grid>
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="Wrench" />
@@ -277,9 +302,17 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
                     <!-- A client account writes to its physicists (item 30, D309); staff have Messages under Work -->
-                    <shadUi:SidebarItem x:Name="SidebarClientMessages" Content="Messages" Route="Messages" Command="{Binding GoToMessagesCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarClientMessages" Route="Messages" Command="{Binding GoToMessagesCommand}"
                                         IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
                                         ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Text="Messages" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- SHL.07: the count beside the entry (Settings › Start page › Show counts in the sidebar) -->
+                            <Border Grid.Column="1" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding NotificationCentre.Sidebar.HasMessages}"
+                                    ToolTip.Tip="{Binding NotificationCentre.Sidebar.MessagesTip}">
+                                <TextBlock Text="{Binding NotificationCentre.Sidebar.MessagesText}" />
+                            </Border>
+                        </Grid>
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="MessagesSquare" />
@@ -399,6 +432,16 @@
                                Height="{DynamicResource IconSizeMd}"
                                VerticalAlignment="Center" />
                     <!-- The breadcrumb: the page, and in the Site Workspace its site and unit; each part above the current one opens it -->
+                    <Grid Grid.Column="2" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <!-- Back and Forward through the pages and records of this sign-in (SHL.05, Alt+Left / Alt+Right) -->
+                    <Button x:Name="BackButton" Grid.Column="0" Classes="Ghost IconButton" Command="{Binding GoBackCommand}"
+                            AutomationProperties.Name="Back" ToolTip.Tip="{Binding BackTip}">
+                        <LucideIcon Kind="ChevronLeft" Size="{DynamicResource IconSizeSm}" />
+                    </Button>
+                    <Button x:Name="ForwardButton" Grid.Column="1" Classes="Ghost IconButton" Command="{Binding GoForwardCommand}"
+                            AutomationProperties.Name="Forward" ToolTip.Tip="{Binding ForwardTip}">
+                        <LucideIcon Kind="ChevronRight" Size="{DynamicResource IconSizeSm}" />
+                    </Button>
                     <ItemsControl x:Name="Breadcrumb" Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Crumbs}"
                                   AutomationProperties.Name="{Binding ViewTitleName}">
                         <ItemsControl.ItemsPanel>
@@ -419,17 +462,29 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Copy Link (SHL.06): the record link of the site or unit on screen, for Messages or an email; pasted in the
+                         search box it opens the same place -->
+                    <Button x:Name="CopyLinkButton" Grid.Column="3" Classes="Ghost IconButton" IsVisible="{Binding CanCopyLink}"
+                            Command="{Binding CopyLinkCommand}" CommandParameter="{Binding $self}"
+                            AutomationProperties.Name="Copy link" ToolTip.Tip="{Binding CopyLinkTip}">
+                        <LucideIcon Kind="Link" Size="{DynamicResource IconSizeSm}" />
+                    </Button>
+                    </Grid>
                     <!-- Saved views of the page on screen (pages that keep filters per account; list views) -->
                     <views:SavedViewsMenu x:Name="SavedViews" Grid.Column="3" VerticalAlignment="Center" DataContext="{Binding ListViews}" />
                     <!-- Pop out (Ctrl+Shift+O): the page in a page window of its own, for a second monitor; not for the pages that
                          can't be copied safely (HomeViewModel.NeverPoppedOut) -->
-                    <Panel Grid.Column="4" VerticalAlignment="Center" IsVisible="{Binding CanPopOut}">
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <!-- Header tools: header timer (SHL.13), quick capture (SHL.01), Undo list (SHL.12) -->
+                    <views:ShellToolsView x:Name="ShellTools" />
+                    <Panel VerticalAlignment="Center" IsVisible="{Binding CanPopOut}">
                         <Button x:Name="PopOutButton" Classes="Ghost IconButton" Command="{Binding PopOutCommand}"
                                 AutomationProperties.Name="Pop out"
                                 ToolTip.Tip="Pop out: open this page in a window of its own (Ctrl+Shift+O); this window goes back to the start page">
                             <LucideIcon Kind="SquareArrowOutUpRight" Size="{DynamicResource IconSizeSm}" />
                         </Button>
                     </Panel>
+                    </StackPanel>
                     <!-- The simulation jobs indicator (step 6.6b): on every page while an acquisition exists that is not on screen;
                          it opens the jobs flyout (each job's stage, progress and time left, Open and Cancel) -->
                     <Panel x:Name="JobsIndicatorHost" Grid.Column="6" VerticalAlignment="Center" IsVisible="{Binding Jobs.HasJobs}">
@@ -450,7 +505,48 @@
                     </Panel>
                     <!-- Sync status (OLY-19 A11.3; SHL-05 moved it here from the sidebar foot): only while the signed-in account syncs
                          here; a pill with its icon and word. Opens the details, Sync Now and the account's conflicts with their actions. -->
-                    <Button Name="SyncStatusButton" Grid.Column="7" Classes="Ghost" VerticalAlignment="Center"
+                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <!-- Offline readiness (SHL.16): whether the sites of the next working day have their offline pack; its flyout
+                         lists them with Prepare Offline Packs. Only while that day has sites (Settings › Start page turns it off). -->
+                    <Button x:Name="OfflineReadinessButton" Classes="Ghost" VerticalAlignment="Center"
+                            IsVisible="{Binding OfflineReadiness.IsVisible}"
+                            AutomationProperties.Name="{Binding OfflineReadiness.PillText}"
+                            ToolTip.Tip="{Binding OfflineReadiness.Heading}">
+                        <Border Classes="Pill" Classes.Ok="{Binding OfflineReadiness.IsReady}" Classes.Warn="{Binding !OfflineReadiness.IsReady}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="HardDriveDownload" />
+                                <TextBlock x:Name="OfflineReadinessLabel" Text="{Binding OfflineReadiness.PillText}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding OfflineReadiness.Heading}" />
+                                        <ItemsControl x:Name="OfflineReadinessSites" ItemsSource="{Binding OfflineReadiness.Sites}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="offline:OfflineReadinessSite">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsReady}" />
+                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding !IsReady}" />
+                                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OfflineReadiness.Progress}"
+                                                   IsVisible="{Binding OfflineReadiness.Progress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                                            <Button Classes="Outline" Content="Check Again" Command="{Binding OfflineReadiness.RefreshCommand}" />
+                                            <Button x:Name="PrepareOfflinePacksButton" Classes="Primary" Content="Prepare Offline Packs"
+                                                    Command="{Binding OfflineReadiness.PrepareCommand}" IsEnabled="{Binding !OfflineReadiness.IsPreparing}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Name="SyncStatusButton" Classes="Ghost" VerticalAlignment="Center"
                             IsVisible="{Binding SyncStatus.IsVisible}"
                             Command="{Binding SyncStatus.ShowDetailsCommand}"
                             AutomationProperties.Name="{Binding SyncStatus.Label}"
@@ -478,6 +574,7 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
+                    </StackPanel>
                     <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
                          and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
                          conflicts, each with Open, and Mark all read -->
@@ -522,7 +619,7 @@
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, tests, documents, actions…  (Ctrl+K)"
-                                 ToolTip.Tip="Search sites, units, serial numbers, tests and the text of attached documents, or go to a page or start an action (Ctrl+K)"
+                                 ToolTip.Tip="Search sites, units, serial numbers, tests and the text of attached documents, or go to a page or start an action (Ctrl+K). Narrow it with s: u: t: m: d: or in:site"
                                  AutomationProperties.Name="Search"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
@@ -540,8 +637,11 @@
                                     <!-- The Documents group arrives after the records (SHL-04) -->
                                     <TextBlock Grid.Row="2" x:Name="SearchingDocuments" Classes="Caption" Margin="8"
                                                IsVisible="{Binding IsSearchingDocuments}" Text="Searching documents…" />
-                                    <TextBlock Grid.Row="0" Classes="Hint" Margin="8" IsVisible="{Binding HasNoSearchResults}"
-                                               Text="Nothing matches. Try a serial number, room, make or site name." />
+                                    <StackPanel Grid.Row="0" Margin="8" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNoSearchResults}">
+                                        <TextBlock Classes="Hint" Text="Nothing matches. Try a serial number, room, make or site name." />
+                                        <!-- Search operators (SHL.08) -->
+                                        <TextBlock x:Name="SearchOperatorsHelp" Classes="Caption" TextWrapping="Wrap" Text="{x:Static m:SearchQuery.Help}" />
+                                    </StackPanel>
                                     <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}"
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
@@ -560,6 +660,18 @@
                                                         <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                                    Text="{Binding Snippet}"
                                                                    IsVisible="{Binding Snippet, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                    </StackPanel>
+                                                    <!-- A unit's status and next due date, a test's outcome (SHL.09) -->
+                                                    <StackPanel Grid.Row="1" Grid.Column="2" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
+                                                                HorizontalAlignment="Right" IsVisible="{Binding HasStatus}">
+                                                        <Border Classes="Pill" HorizontalAlignment="Right"
+                                                                Classes.Ok="{Binding IsOkTone}" Classes.Warn="{Binding IsWarnTone}"
+                                                                Classes.Bad="{Binding IsBadTone}" Classes.Info="{Binding IsInfoTone}"
+                                                                Classes.Neutral="{Binding IsNeutralTone}">
+                                                            <TextBlock Text="{Binding Status}" />
+                                                        </Border>
+                                                        <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding DueText}"
+                                                                   IsVisible="{Binding DueText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>

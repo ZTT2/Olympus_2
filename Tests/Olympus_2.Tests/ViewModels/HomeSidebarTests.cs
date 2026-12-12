@@ -12,6 +12,7 @@ using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 using ShadUI;
@@ -203,7 +204,7 @@ public class HomeSidebarTests
         try
         {
             Assert.True(main.IsTrainee);
-            var shown = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).Select(i => i.Content as string);
+            var shown = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).Select(i => SidebarLabels.Of(i));
             Assert.Equal(new[] { "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT" }, shown);
             Assert.Equal(new[] { "PHYSICS TOOLS", "EDUCATION AND TRAINING" }, view.GetVisualDescendants().OfType<TextBlock>()
                 .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
@@ -231,7 +232,7 @@ public class HomeSidebarTests
 
         // One item per page, in the approved order, all at one level; no page group headers.
         var items = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).ToList();
-        Assert.Equal(SidebarPages.Select(p => p.Label), items.Select(i => i.Content as string));
+        Assert.Equal(SidebarPages.Select(p => p.Label), items.Select(i => SidebarLabels.Of(i)));
         Assert.Equal(SidebarPages.Select(p => p.Route), items.Select(i => i.Route));
         Assert.Equal(SectionLabels, view.GetVisualDescendants().OfType<TextBlock>()
             .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
@@ -336,7 +337,7 @@ public class HomeSidebarTests
         {
             "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
-        }, shown.Select(i => i.Content as string));
+        }, shown.Select(i => SidebarLabels.Of(i)));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);
         Assert.Equal(SectionLabels, view.GetVisualDescendants().OfType<TextBlock>()

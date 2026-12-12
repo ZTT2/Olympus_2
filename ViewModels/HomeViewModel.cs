@@ -593,9 +593,9 @@ public partial class HomeViewModel : PageViewModel
             if (_searchIndex is not null)
                 foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
             // The Documents group: text inside attached PDFs (the local document index).
-            foreach (var hit in DocumentIndex.Hits(value, GlobalConfig.currentUser)) SearchResults.Add(hit);
+            foreach (var hit in GlobalSearch.ScopedDocuments(_searchIndex, value, text => DocumentIndex.Hits(text, GlobalConfig.currentUser))) SearchResults.Add(hit);
             // The Actions group below: pages and general actions even without an index, a site's or unit's once it is read.
-            foreach (var action in SearchActions.Find(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
+            foreach (var action in GlobalSearch.ScopedActions(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
         }
 
         SelectedHit = SearchResults.FirstOrDefault();
@@ -796,6 +796,6 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToSettings()
     {
-        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", settings => settings.StartTour = StartTour);
+        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", WireSettings);
     }
 }

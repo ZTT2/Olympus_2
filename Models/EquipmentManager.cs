@@ -160,6 +160,7 @@ public static partial class EquipmentManager
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Dosimetry.DoseNotificationLevels.DeleteForSite(transaction, id);   // its own dose notification levels (DOS.11)
         Documents.DocumentLibraryTables.DeleteForSite(transaction, id);   // the documents shared with it (RES.14)
+        TimeEntries.DeleteFor(transaction, "Sites", "ID = $id", ("$id", id));   // the header timer's time on it (SHL.13)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link

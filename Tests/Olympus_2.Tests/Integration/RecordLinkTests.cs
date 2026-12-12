@@ -36,7 +36,7 @@ public class RecordLinkTests
 
     [Theory]
     [InlineData("SN-1")]
-    [InlineData("olympus://site/abc")]
+    [InlineData("olympus://room/abc")]   // a site link is a record link since Copy Link (SHL.06)
     [InlineData("olympus://unit/")]
     [InlineData("olympus://unit/ab cd")]
     [InlineData("https://unit/abc")]

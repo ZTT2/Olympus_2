@@ -88,6 +88,23 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     /// <summary>A new notice of a kind routed to the taskbar (SET.03): the shell flashes the taskbar button.</summary>
     public event Action? AttentionRequested;
+    /// <summary>The counts beside the sidebar's Messages, Follow-ups and Boards (SHL.07); none while they are turned off.</summary>
+    [ObservableProperty] private SidebarCounts _sidebar = SidebarCounts.None;
+
+    private bool _showsSidebarCounts = true;
+
+    /// <summary>Settings › Start page › Show counts in the sidebar, for the signed-in account (the shell sets it).</summary>
+    public bool ShowsSidebarCounts
+    {
+        get => _showsSidebarCounts;
+        set
+        {
+            if (_showsSidebarCounts == value) return;
+            _showsSidebarCounts = value;
+            Sidebar = value && _sources is not null ? SidebarCounts.From(_all, _sources.TasksAwaitingApproval) : SidebarCounts.None;
+        }
+    }
+
 
     /// <summary>The badge on the bell: the unread count, "99+" above 99.</summary>
     public string BadgeText => UnreadCount > 99 ? "99+" : UnreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
@@ -269,6 +286,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         var state = _store.Load(_userId!.Value);
         _all = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
         _items = NotificationKinds.Keep(_all, state.HiddenFromBell);
+        Sidebar = _showsSidebarCounts ? SidebarCounts.From(_all, _sources!.TasksAwaitingApproval) : SidebarCounts.None;
         ApplyRows(state);
     }
 
@@ -305,6 +323,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         IsQuiet = false;
         IsAvailable = false;
         Groups.ReplaceAll(Array.Empty<NotificationGroup>());
+        Sidebar = SidebarCounts.None;
         UnreadCount = 0;
         HasItems = false;
     }

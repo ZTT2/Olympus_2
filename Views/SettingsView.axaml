@@ -214,6 +214,13 @@
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Olympus opens this page each time you sign in on this computer. Changes apply at once." />
+                                <!-- SHL.15: offer the last session's pages at sign-in; SHL.07: counts beside sidebar entries -->
+                                <CheckBox x:Name="OfferResumeBox" Content="Offer to resume where I left off" IsChecked="{Binding OfferResume}" />
+                                <CheckBox x:Name="SidebarCountsBox" Content="Show counts in the sidebar" IsChecked="{Binding ShowSidebarCounts}" />
+                                <!-- SHL.16: the offline readiness indicator beside the sync pill -->
+                                <CheckBox x:Name="OfflineReadinessBox" Content="Show offline readiness beside the sync status" IsChecked="{Binding ShowOfflineReadiness}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Resume offers the pages, site and filters you had open when you last signed out or were locked out. Counts show unread messages, escalated follow-ups and tasks beside Messages, Follow-ups and Boards. Offline readiness shows whether the sites of your tasks on the next working day have their offline pack, with Prepare Offline Packs." />
 
                                 <!-- The sidebar site switcher's pins (SHL-01), in pin order: move up or down, unpin; each with Undo -->
                                 <TextBlock Classes="FieldLabel" Text="Pinned in the sidebar" />
