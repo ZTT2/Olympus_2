@@ -254,7 +254,7 @@
                                       AutomationProperties.Name="Peer review before signing"
                                       ItemsSource="{Binding PeerReviewChoices}" SelectedItem="{Binding SelectedPeerReviewChoice}" />
                         </Grid>
-                        <!-- Who reviews (D-NEW-REVIEW): self-approval, peer review or senior reviewers only -->
+                        <!-- Who reviews (D326): self-approval, peer review or senior reviewers only -->
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                             <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Who reviews" />
                             <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"

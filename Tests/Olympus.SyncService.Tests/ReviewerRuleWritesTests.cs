@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
+using Olympus.SyncService.Sync;
 using static Olympus.SyncService.Tests.SyncDriver;
 
 namespace Olympus.SyncService.Tests;
@@ -142,15 +143,13 @@ public sealed class ReviewerRuleWritesTests : IDisposable
         var (trainee, t) = await AccountAsync("trainee", AccessLevel.Trainee, supervisor: s);
         await SetRuleAsync(ReviewWrites.SelfApproval);
 
-        // The supervisor's own session, then a trainee's request about it: no self-approval any more.
-        var asked = await SessionOfAsync(s);
+        // The trainee's session: its supervisor decides the request, and never approves it itself.
+        var asked = await SessionOfAsync(t);
+        Forbidden(await super.PushOneAsync(SelfApproval(asked, s)));
         var request = await trainee.PushOneAsync(Review(asked, t, s, supervised: 1));
         Accepted(request);
         Accepted(await super.PushOneAsync(Review(asked, t, s, ReviewWrites.Returned, request.Uid, decided: "2026-11-08T10:30:00Z", supervised: 1)));
         Forbidden(await super.PushOneAsync(SelfApproval(asked, s)));
-
-        // A session the trainee started, before its supervised request arrives.
-        Forbidden(await super.PushOneAsync(SelfApproval(await SessionOfAsync(t), s)));
         Accepted(await super.PushOneAsync(SelfApproval(await SessionOfAsync(s), s)));
     }
 
@@ -183,10 +182,11 @@ public sealed class ReviewerRuleWritesTests : IDisposable
         Forbidden(await author.PushOneAsync(Review(_session, a, p, supervised: 1)));   // not a trainee
         Forbidden(await author.PushOneAsync(Review(_session, a, p)));
         // A trainee's request of its (not senior) supervisor is Supervised, and the supervisor decides it.
-        Forbidden(await trainee.PushOneAsync(Review(_session, t, a, supervised: 1)));  // not its supervisor
-        var request = await trainee.PushOneAsync(Review(_session, t, p, supervised: 1));
+        var own = await SessionOfAsync(t);
+        Forbidden(await trainee.PushOneAsync(Review(own, t, a, supervised: 1)));  // not its supervisor
+        var request = await trainee.PushOneAsync(Review(own, t, p, supervised: 1));
         Accepted(request);
-        Accepted(await peer.PushOneAsync(Review(_session, t, p, ReviewWrites.Approved, request.Uid, decided: "2026-11-08T10:30:00Z", supervised: 1)));
+        Accepted(await peer.PushOneAsync(Review(own, t, p, ReviewWrites.Approved, request.Uid, decided: "2026-11-08T10:30:00Z", supervised: 1)));
     }
 
     [Fact]
@@ -276,6 +276,111 @@ public sealed class ReviewerRuleWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task Author_cannot_decide_review_of_own_session()
+    {
+        await SetUpAsync();
+        var (author, a) = await AccountAsync("author");
+        var (peer, p) = await AccountAsync("peer");
+        var (_, o) = await AccountAsync("other");
+        var session = await SessionOfAsync(a);
+
+        // Another physicist asks the author about the author's own test: the author still doesn't decide it.
+        var request = await peer.PushOneAsync(Review(session, p, a));
+        Accepted(request);
+        Forbidden(await author.PushOneAsync(Review(session, p, a, ReviewWrites.Approved, request.Uid, decided: "2026-11-08T10:30:00Z")));
+
+        var others = await SessionOfAsync(o);
+        var fair = await peer.PushOneAsync(Review(others, p, a));
+        Accepted(fair);
+        Accepted(await author.PushOneAsync(Review(others, p, a, ReviewWrites.Approved, fair.Uid, decided: "2026-11-08T10:30:00Z")));
+    }
+
+    [Fact]
+    public async Task Trainee_cannot_request_review_of_others_session()
+    {
+        await SetUpAsync();
+        var (_, s) = await AccountAsync("super");
+        var (trainee, t) = await AccountAsync("trainee", AccessLevel.Trainee, supervisor: s);
+
+        Forbidden(await trainee.PushOneAsync(Review(await SessionOfAsync(s), t, s, supervised: 1)));
+        Forbidden(await trainee.PushOneAsync(Review(_session, t, s, supervised: 1)));      // nobody's
+        Accepted(await trainee.PushOneAsync(Review(await SessionOfAsync(t), t, s, supervised: 1)));
+    }
+
+    [Fact]
+    public async Task Admin_cannot_forge_request_by_other_account()
+    {
+        await SetUpAsync();
+        var (_, a) = await AccountAsync("author");
+        var (_, p) = await AccountAsync("peer");
+
+        Forbidden(await _admin.PushOneAsync(Review(_session, a, p)));             // in another's name
+        Forbidden(await _admin.PushOneAsync(Review(_session, _adminUid, _adminUid)));
+        Accepted(await _admin.PushOneAsync(Review(_session, _adminUid, p)));
+    }
+
+    [Fact]
+    public void Own_profile_cannot_add_missing_access_level()
+    {
+        // A stored Users record without the AccessLevel key: its owner may not fill it in, even with 0 (Administrator in the
+        // app's numbering), while a later-added column's default is still accepted.
+        var table = SyncSchema.Find("Users")!;
+        var uid = NewUid();
+        var account = new Account("old", "old", "hash", AccessLevel.Physicist, false, false, uid);
+        JsonObject Payload(Action<JsonObject> change)
+        {
+            var row = new JsonObject { ["Username"] = "old", ["AccessLevel"] = 1L, ["FirstName"] = "old" };
+            change(row);
+            return SyncPayload.Compose(table, row, null);
+        }
+
+        var before = Payload(r => r.Remove("AccessLevel"));
+        var stored = new StoredRow("Users", uid, 1, null, null, uid, null, null, false, false, null, "h", before.ToJsonString(),
+            Clock.Default, Clock.Default, "admin", "device");
+        Assert.False(AccessRules.CanUpsert(account, table, uid, Payload(r => r["AccessLevel"] = 0L), stored, before));
+        Assert.True(AccessRules.CanUpsert(account, table, uid, Payload(r =>
+        {
+            r.Remove("AccessLevel");
+            r[ReviewWrites.SeniorReviewerColumn] = 0L;
+        }), stored, before));
+    }
+
+    [Fact]
+    public async Task Physicist_cannot_delete_trainee_session()
+    {
+        await SetUpAsync();
+        var (super, s) = await AccountAsync("super");
+        var (trainee, t) = await AccountAsync("trainee", AccessLevel.Trainee, supervisor: s);
+
+        var started = await SessionOfAsync(t);
+        Forbidden(await super.PushOneAsync(Del("TestSessions", started, Store.Find(started)!.Seq, at: Clock.At(50))));
+        Assert.False(Store.Find(started)!.Deleted);
+
+        var plain = await SessionOfAsync(s);
+        Accepted(await super.PushOneAsync(Del("TestSessions", plain, Store.Find(plain)!.Seq, at: Clock.At(51))));
+        Accepted(await _admin.PushOneAsync(Del("TestSessions", started, Store.Find(started)!.Seq, at: Clock.At(52))));
+    }
+
+    [Fact]
+    public async Task Suspended_senior_cannot_decide()
+    {
+        await SetUpAsync();
+        var (author, a) = await AccountAsync("author");
+        var (senior, sr) = await AccountAsync("senior", senior: true);
+        await SetRuleAsync(ReviewWrites.SeniorReviewers);
+        var request = await author.PushOneAsync(Review(_session, a, sr));
+        Accepted(request);
+
+        await ChangeUserAsync(sr, "senior", AccessLevel.Physicist, row =>
+        {
+            row[ReviewWrites.SeniorReviewerColumn] = 1;
+            row["SuspendedDate"] = "2026-11-01T00:00:00Z";
+        });
+        await Assert.ThrowsAsync<HttpRequestException>(() => senior.PushOneAsync(Review(_session, a, sr, ReviewWrites.Approved, request.Uid, decided: "2026-11-08T10:30:00Z")));
+        Assert.Single(Store.ReadAfter(0, 10000, null), r => r.Table == ReviewWrites.Table && !r.Deleted);
+    }
+
+    [Fact]
     public void A_trainees_review_goes_to_its_supervisor_whatever_the_senior_rule()
     {
         JsonObject Row(string by, string to, string state, string? request, int supervised) => new()
@@ -290,7 +395,8 @@ public sealed class ReviewerRuleWritesTests : IDisposable
         {
             ReviewerRule = ReviewWrites.SeniorReviewers,
             IsTrainee = uid => uid == "trainee",
-            SupervisorOf = uid => uid == "trainee" ? "super" : null
+            SupervisorOf = uid => uid == "trainee" ? "super" : null,
+            Session = new ReviewSession("trainee", "Complete", false, true)
         };
         Assert.Null(ReviewWrites.Problem(Row("trainee", "super", ReviewWrites.Requested, null, 1), "trainee", [], now, facts));
         Assert.NotNull(ReviewWrites.Problem(Row("author", "super", ReviewWrites.Requested, null, 1), "author", [], now, facts));   // not a trainee

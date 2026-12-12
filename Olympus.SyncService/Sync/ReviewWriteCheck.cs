@@ -73,6 +73,18 @@ public static class ReviewWriteCheck
         return new ReviewSession(creator, Text(session, "Status"), !string.IsNullOrWhiteSpace(Text(session, "SignedDate")), byTrainee);
     }
 
+    /// <summary>True when a trainee account started the stored test session or asked for one of its live reviews.</summary>
+    public static bool TraineeTouched(IRowWriter rows, StoredRow session)
+    {
+        if (SyncPayload.LinkUid(PayloadRow(session), TraineeWrites.CreatorColumn) is { } creator && IsTrainee(rows, creator)) return true;
+        return rows.LiveReferrers(session.Uid, SessionLink)
+            .Where(r => string.Equals(r.Table, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase))
+            .Any(r => SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject()), "RequestedByUserID") is { } asker && IsTrainee(rows, asker));
+    }
+
+    private static bool IsTrainee(IRowWriter rows, string uid) =>
+        UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;
+
     private static JsonObject PayloadRow(StoredRow stored) => SyncPayload.Row(JsonNode.Parse(stored.Payload)!.AsObject());
 
     private static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;

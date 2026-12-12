@@ -343,8 +343,8 @@ public sealed class ScopeAndAccountTests : IDisposable
         // So are the training bench's sign-offs, drill results and flashcards (D318, TrainingWritesTests), always with the push's writer.
         // So are a site's visit answers and requested documents (D325, VisitAndDocumentWritesTests): staff never write in a site's name.
         var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName);
-        Assert.Equal(!messages, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
-        // A peer review row (D306) is checked row by row (ReviewWritesTests): an empty one is refused.
+        Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
+        // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.
         Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
         Assert.Equal(ClientOwned(tableName), AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
 
