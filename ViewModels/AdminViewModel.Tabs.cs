@@ -20,6 +20,9 @@ namespace Olympus_2.ViewModels;
 public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictionary<string, int> UnitsOnStandardInterval,
     IReadOnlyDictionary<string, IReadOnlyList<double>> Levels, PeerReviewRule PeerReview)
 {
+    /// <summary>The reviewer rule "Who reviews" (D326): Self-approval, Peer review or Senior reviewers.</summary>
+    public ReviewerRule Reviewers { get; init; }
+
     /// <summary>The sites' own notification levels (DOS.11), by site ID then exam type.</summary>
     public IReadOnlyDictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>> SiteLevels { get; init; } =
         new Dictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>>();
@@ -139,6 +142,7 @@ public partial class AdminViewModel
             .GroupBy(u => u.Modality!).ToDictionary(g => g.Key, g => g.Count());
         return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule())
         {
+            Reviewers = TestReviews.ReadReviewerRule(),
             SiteLevels = DoseNotificationLevels.GetSiteLevels(),
             LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
         };
@@ -152,7 +156,7 @@ public partial class AdminViewModel
         NotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);
-        ApplyPeerReview(data.PeerReview);
+        ApplyPeerReview(data.PeerReview, data.Reviewers);
         PracticeBrand.Load();
     }
 

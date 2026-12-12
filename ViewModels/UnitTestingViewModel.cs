@@ -219,17 +219,19 @@ public partial class UnitTestingViewModel : ViewModelBase
                 // Reviews are staff work (D306): a client's read-only list never reads them.
                 var reviews = CanEdit ? TestReviews.StandingsForUnit(id) : new Dictionary<int, ReviewStanding>();
                 var rule = CanEdit ? TestReviews.ReadRule() : PeerReviewRule.Off;
+                var reviewers = CanEdit ? TestReviews.ReadReviewerRule() : ReviewerRule.PeerReview;
                 var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
                 foreach (var s in list)
                 {
                     s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? ClientHeldWrites.Apply(d, sid, DateTime.Today) : null;
                     s.Review = s.Id is { } rid && reviews.TryGetValue(rid, out var r) ? r : ReviewStanding.None;
                 }
-                return (List: list, Rule: rule, Pending: PendingSync.Load());
+                return (List: list, Rule: rule, Reviewers: reviewers, Pending: PendingSync.Load());
             },
             loaded =>
             {
                 _reviewRule = loaded.Rule;
+                _reviewerRule = loaded.Reviewers;
                 PendingSync.Use(loaded.Pending);
                 Sessions.ReplaceAll(PendingDeletes.Current.Visible(loaded.List, "TestSessions", s => s.Id));   // hidden while Undo is offered
                 SessionCount = Sessions.Count;

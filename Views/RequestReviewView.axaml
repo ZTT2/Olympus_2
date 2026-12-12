@@ -11,17 +11,20 @@
              x:DataType="vm:RequestReviewViewModel"
              controls:DialogKeys.SaveCommand="{Binding RequestCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Request Review… (D306): the physicist who reviews a completed test before it is signed -->
+    <!-- Request Review… (D306): the physicist who reviews a completed test before it is signed; the reviewer rule (D-NEW-REVIEW)
+         offers only senior reviewers, or also Approve it myself -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="Request Review" Lead="Another physicist checks this test before it is signed. They approve it, or return it with comments."
+            <controls:DialogHeader Title="Request Review" Lead="{Binding Lead}"
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                <CheckBox IsVisible="{Binding CanSelfApprove}" IsChecked="{Binding ApproveMyself}" Content="Approve it myself (Self-approval)"
+                          ToolTip.Tip="Who reviews is Self-approval: approve your own test. The approval shows as Self-approved on the test, the report and the audit trail." />
                 <ComboBox shadUi:ControlAssist.Label="Reviewer *" HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Reviewer"
+                          AutomationProperties.Name="Reviewer" IsVisible="{Binding AsksReviewer}"
                           ItemsSource="{Binding Reviewers}" SelectedItem="{Binding SelectedReviewer}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="models:User">
@@ -29,13 +32,21 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoReviewers}"
-                           Text="There is no other physicist account to ask. An administrator adds accounts on the Admin page." />
+                <TextBox shadUi:ControlAssist.Label="Comment" IsVisible="{Binding ApproveMyself}" AcceptsReturn="True" TextWrapping="Wrap"
+                         AutomationProperties.Name="Comment" PlaceholderText="Optional" Text="{Binding Comment}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NoReviewersText}">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasNoReviewers" />
+                            <Binding Path="AsksReviewer" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
+                </TextBlock>
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>
             <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="Request Review" PrimaryIcon="Send" PrimaryCommand="{Binding RequestCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="{Binding PrimaryIcon}" PrimaryCommand="{Binding RequestCommand}"
                                    ShowKeyHints="False" />
         </shadUi:Card.Footer>
     </shadUi:Card>

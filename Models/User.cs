@@ -55,6 +55,16 @@ public class User
     /// </summary>
     public DateTime? ActiveUntil { get; set; }
 
+    /// <summary>
+    /// D326: an administrator marked the account as a senior reviewer. Under the reviewer rule Senior reviewers only these
+    /// accounts review tests (a trainee's test still goes to its supervisor). Set by administrators only; meaningful for accounts
+    /// that may sign tests.
+    /// </summary>
+    public bool SeniorReviewer { get; set; }
+
+    /// <summary>A physicist or administrator marked as a senior reviewer (<see cref="SeniorReviewer"/>).</summary>
+    public bool IsSeniorReviewer => SeniorReviewer && CanUsePhysicistApplications;
+
     public bool IsSuspended => SuspendedDate is not null;
 
     /// <summary>ADM.10: the access end date has passed on <paramref name="today"/>.</summary>

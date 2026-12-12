@@ -21,7 +21,7 @@ public static class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil, SeniorReviewer";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -236,8 +236,8 @@ public static class UserManager
         EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID, ActiveUntil)
-                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor, $activeUntil)
+                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID, ActiveUntil, SeniorReviewer)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor, $activeUntil, $senior)
                                                             """,
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
@@ -259,7 +259,7 @@ public static class UserManager
         var updated = Olympus_2.Data.Db.Execute(transaction, """
                                                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
                                                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone,
-                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor, ActiveUntil = $activeUntil
+                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor, ActiveUntil = $activeUntil, SeniorReviewer = $senior
                                                              WHERE ID = $id
                                                              """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
@@ -278,6 +278,7 @@ public static class UserManager
                     ("CanEnterDailyQc", YesNo(before.IsDailyQcTechnologist), YesNo(user.IsDailyQcTechnologist)),
                     ("SupervisorID", SupervisorText(before), SupervisorText(user)),
                     ("ActiveUntil", DayText(before.ActiveUntil), DayText(user.ActiveUntil)),
+                    ("SeniorReviewer", YesNo(before.IsSeniorReviewer), YesNo(user.IsSeniorReviewer)),
                 });
         return updated;
     }
@@ -471,6 +472,8 @@ public static class UserManager
             throw new UnauthorizedAccessException("Only an administrator can change a trainee's supervisor.");
         if (stored is not null && DayText(stored.ActiveUntil) != DayText(user.ActiveUntil))
             throw new UnauthorizedAccessException("Only an administrator can change an account's access end date.");
+        if (stored is not null && stored.IsSeniorReviewer != user.IsSeniorReviewer)
+            throw new UnauthorizedAccessException("Only an administrator can mark a senior reviewer.");
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
@@ -557,7 +560,8 @@ public static class UserManager
         ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank()),
         ("$qc", user.IsDailyQcTechnologist ? 1 : 0),   // only a client account is ever a site technologist (D305)
         ("$supervisor", user.IsTrainee ? user.SupervisorId : null),   // only a trainee has a supervisor (D306)
-        ("$activeUntil", DayText(user.ActiveUntil))   // ADM.10: the last day it may sign in
+        ("$activeUntil", DayText(user.ActiveUntil)),   // ADM.10: the last day it may sign in
+        ("$senior", user.IsSeniorReviewer ? 1 : 0)   // D326: only an account that may sign tests is a senior reviewer
     ];
 
     private static string? SupervisorText(User user) =>
@@ -599,7 +603,8 @@ public static class UserManager
         CanEnterDailyQc = r.FieldCount > 18 && r.Bool(18) == true,
         SupervisorId = r.FieldCount > 19 ? r.Int(19) : null,
         SuspendedDate = r.FieldCount > 20 ? r.Date(20) : null,
-        ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null
+        ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null,
+        SeniorReviewer = r.FieldCount > 22 && r.Bool(22) == true
     };
 
 }

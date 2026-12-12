@@ -24,6 +24,22 @@ public enum PeerReviewRule
 }
 
 /// <summary>
+/// The practice-wide reviewer rule "Who reviews" (D326), beside <see cref="PeerReviewRule"/>: who may approve a test that
+/// needs a review. A trainee's test always goes to its supervisor, whatever the rule.
+/// </summary>
+public enum ReviewerRule
+{
+    /// <summary>Any other physicist reviews; nobody reviews their own test (the default).</summary>
+    PeerReview,
+
+    /// <summary>The author may also approve its own test (a solo practice); the approval shows as Self-approved.</summary>
+    SelfApproval,
+
+    /// <summary>Only accounts an administrator marked as senior reviewers (<see cref="User.SeniorReviewer"/>) review.</summary>
+    SeniorReviewers
+}
+
+/// <summary>
 /// One row of a test session's peer review (D306): a request (State Requested) or a decision (Approved or Returned, with a
 /// comment, naming its request: <see cref="RequestId"/>). The newest row of a session counts. <see cref="ContentHash"/> is the
 /// session's content hash (<see cref="ReviewContent"/>) when the row was made, so an approval is of that content only.
@@ -44,6 +60,9 @@ public sealed record TestReview(int Id, int SessionId, string? ContentHash, stri
     public bool IsRequested => State == TestReviews.Requested;
     public bool IsApproved => State == TestReviews.Approved;
     public bool IsReturned => State == TestReviews.Returned;
+
+    /// <summary>The author approved its own test under the reviewer rule Self-approval (D326): asked by and of itself, no request.</summary>
+    public bool IsSelfApproved => IsApproved && RequestId is null && RequestedById is not null && RequestedById == RequestedToId;
 
     /// <summary>When it was decided, or asked for while still waiting.</summary>
     public DateTime When => DecidedDate ?? RequestedDate;
@@ -77,6 +96,8 @@ public sealed record ReviewRequest(int SessionId, int UnitId, int? SiteId, strin
 /// Rows are append-only (<c>TestReviews</c>, synced group C). A review is asked of another physicist (never yourself); only
 /// that reviewer approves or returns it; a session that needs one is signed only with an approval of its current version.
 /// A supervised trainee's completed session is asked of its supervisor automatically (<see cref="RequestForTrainee"/>).
+/// The reviewer rule "Who reviews" (<see cref="ReviewerRule"/>, D326) also lets the author approve its own test
+/// (<see cref="SelfApprove"/>) or keeps reviews to senior reviewers; the sync service applies the same rule (<see cref="ReviewWrites"/>).
 /// </summary>
 public static class TestReviews
 {
@@ -91,6 +112,18 @@ public static class TestReviews
     public const string NotReviewerMessage = "This review was asked of another physicist.";
     public const string NothingWaitingMessage = "No review is waiting for this test.";
     public const string ReturnNeedsCommentMessage = "Say what the author should look at.";
+
+    /// <summary>The synced <c>AppSettings</c> key of the reviewer rule "Who reviews" (administrator-only, D326).</summary>
+    public const string ReviewerRuleKey = ReviewWrites.ReviewerRuleKey;
+
+    public const string SelfApprovalOffMessage =
+        "Who reviews is not Self-approval, so you can't approve your own test. Use Request Review… to ask another physicist.";
+    public const string TraineeSelfApprovalMessage = "A trainee's test is never self-approved. Its supervisor reviews it.";
+    public const string NotAuthorSelfApprovalMessage = "Only the physicist who started this test can approve it themselves. Use Request Review… to ask for a review.";
+    public const string NotSeniorReviewerMessage =
+        "Who reviews is Senior reviewers: only an account an administrator marked as a senior reviewer reviews tests.";
+    public const string NoOtherSeniorReviewerMessage =
+        "Who reviews is Senior reviewers, and no other account is a senior reviewer. Ask an administrator to mark another senior reviewer in User Accounts.";
 
     public static void CreateTables()
     {
@@ -167,6 +200,105 @@ public static class TestReviews
         PeerReviewRule.FailedTests => overallResult == TestStatus.Fail,
         _ => false
     };
+
+    // ------------------------------------------------------------------ the reviewer rule (D326)
+
+    /// <summary>The stored text of each reviewer rule (<see cref="ReviewWrites"/> reads the same texts on the sync service).</summary>
+    public static string Text(ReviewerRule rule) => rule switch
+    {
+        ReviewerRule.SelfApproval => ReviewWrites.SelfApproval,
+        ReviewerRule.SeniorReviewers => ReviewWrites.SeniorReviewers,
+        _ => ReviewWrites.PeerReview
+    };
+
+    /// <summary>A stored text as a reviewer rule; anything unknown (or nothing) is Peer review.</summary>
+    public static ReviewerRule ParseReviewerRule(string? stored) => ReviewWrites.NormalRule(stored) switch
+    {
+        ReviewWrites.SelfApproval => ReviewerRule.SelfApproval,
+        ReviewWrites.SeniorReviewers => ReviewerRule.SeniorReviewers,
+        _ => ReviewerRule.PeerReview
+    };
+
+    /// <summary>The on-screen name of a reviewer rule (Admin › Practice › Peer Review › Who reviews, and the tooltips that name it).</summary>
+    public static string Label(ReviewerRule rule) => rule switch
+    {
+        ReviewerRule.SelfApproval => "Self-approval",
+        ReviewerRule.SeniorReviewers => "Senior reviewers",
+        _ => "Peer review"
+    };
+
+    /// <summary>The practice's reviewer rule; Peer review while <c>AppSettings</c> does not exist yet.</summary>
+    public static ReviewerRule ReadReviewerRule() => ParseReviewerRule(AppSettings.Get(ReviewerRuleKey));
+
+    private static ReviewerRule ReviewerRuleIn(SqliteTransaction transaction)
+    {
+        try
+        {
+            return ParseReviewerRule(AppSettings.Get(transaction, ReviewerRuleKey));
+        }
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
+        {
+            return ReviewerRule.PeerReview;
+        }
+    }
+
+    /// <summary>Saves the reviewer rule (administrators only, audited). It syncs to every installation of the practice.</summary>
+    public static void SaveReviewerRule(ReviewerRule rule)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can change who reviews tests.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var before = ReviewerRuleIn(transaction);
+        if (before == rule) return;
+        AppSettings.Set(transaction, ReviewerRuleKey, Text(rule));
+        AuditTrail.Record(transaction, "Setting", ReviewerRuleKey, AuditTrail.Changed, ReviewerRuleKey, Label(before), Label(rule));
+        transaction.Commit();
+    }
+
+    /// <summary>True when the account is marked as a senior reviewer and may sign tests (read in the transaction).</summary>
+    private static bool IsSeniorReviewer(SqliteTransaction transaction, int? userId) =>
+        userId is not null && Db.ScalarLong(transaction,
+            "SELECT COUNT(*) FROM Users WHERE ID = $id AND SeniorReviewer = 1 AND AccessLevel IN ($admin, $physicist) AND SuspendedDate IS NULL",
+            ("$id", userId), ("$admin", AccessLevels.Administrator), ("$physicist", AccessLevels.Physicist)) > 0;
+
+    /// <summary>True when the account is a trainee (read in the transaction).</summary>
+    private static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
+        userId is not null && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE ID = $id AND AccessLevel = $trainee",
+            ("$id", userId), ("$trainee", AccessLevels.Trainee)) > 0;
+
+    /// <summary>True when a trainee started the session or asked for one of its reviews (read in the transaction).</summary>
+    private static bool TraineeTouched(SqliteTransaction transaction, int sessionId) =>
+        IsTraineeAccount(transaction, TestManager.CreatorOf(transaction, sessionId))
+        || Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestReviews r JOIN Users u ON u.ID = r.RequestedByUserID WHERE r.SessionID = $s AND u.AccessLevel = $trainee",
+            ("$s", sessionId), ("$trainee", AccessLevels.Trainee)) > 0;
+
+    /// <summary>
+    /// The accounts the author may ask for a review under <paramref name="rule"/> (Request Review…): every other account that
+    /// may sign tests, only the senior reviewers under Senior reviewers. A trainee asks its supervisor only.
+    /// </summary>
+    public static List<User> Reviewers(ReviewerRule rule, User author, IEnumerable<User> accounts) =>
+        accounts.Where(u => u.CanUsePhysicistApplications && u.UserId is not null && u.UserId != author.UserId
+                            && (author.IsTrainee ? u.UserId == author.SupervisorId : rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer))
+            .ToList();
+
+    /// <summary>
+    /// True when the signed-in <paramref name="author"/> may approve the stored session itself now (Request Review…'s Approve it
+    /// myself): the rule Self-approval, the account that started it, never a trainee's test, no review waiting.
+    /// </summary>
+    public static bool CanSelfApprove(int sessionId, User author)
+    {
+        if (author.UserId is not { } me || author.IsTrainee || !author.CanUsePhysicistApplications) return false;
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        var standing = StandingOf(ForSession(transaction, sessionId));
+        return CanSelfApprove(ReviewerRuleIn(transaction), author, standing) && !TraineeTouched(transaction, sessionId)
+               && TestManager.CreatorOf(transaction, sessionId) == me;
+    }
+
+    /// <summary>True when the author may approve its own completed test under <paramref name="rule"/>: Self-approval, never a trainee's test.</summary>
+    public static bool CanSelfApprove(ReviewerRule rule, User? author, ReviewStanding standing) =>
+        rule == ReviewerRule.SelfApproval && author is { IsTrainee: false, CanUsePhysicistApplications: true } && !standing.Supervised
+        && standing.Latest is not { IsRequested: true };
 
     // ------------------------------------------------------------------ reading
 
@@ -284,13 +416,18 @@ public static class TestReviews
     /// <summary>
     /// Why the session may not be signed yet because of its peer review, or null. A review is needed when a trainee tested it
     /// or the practice rule asks for one; it is then signed only with an approval of the content stored now (the approval's
-    /// <see cref="TestReview.ContentHash"/> is the standing's <see cref="ReviewStanding.CurrentHash"/>).
+    /// <see cref="TestReview.ContentHash"/> is the standing's <see cref="ReviewStanding.CurrentHash"/>). The first message names
+    /// the reviewer rule <paramref name="reviewers"/> (D326).
     /// </summary>
-    public static string? SignBlocker(PeerReviewRule rule, TestSession session, ReviewStanding standing)
+    public static string? SignBlocker(PeerReviewRule rule, TestSession session, ReviewStanding standing, ReviewerRule reviewers = ReviewerRule.PeerReview)
     {
         if (!standing.Supervised && !IsRequired(rule, session.OverallResult)) return null;
         return standing.Latest switch
         {
+            null when !standing.Supervised && reviewers == ReviewerRule.SelfApproval =>
+                "This test needs an approval before it is signed. Use Request Review… to approve it yourself (Self-approval) or ask another physicist.",
+            null when !standing.Supervised && reviewers == ReviewerRule.SeniorReviewers =>
+                "This test needs a review by a senior reviewer before it is signed. Use Request Review… to ask one.",
             null => "This test needs a peer review before it is signed. Use Request Review… to ask another physicist.",
             { IsRequested: true } waiting => $"This test is waiting for review by {waiting.RequestedToName}.",
             { IsReturned: true } returned => $"{returned.RequestedToName} returned this test with comments. Change it and request the review again.",
@@ -301,11 +438,11 @@ public static class TestReviews
 
     /// <summary>The sign check for a stored session (Sign All, the Test Results tab).</summary>
     public static string? SignBlocker(TestSession session) =>
-        session.Id is { } id ? SignBlocker(ReadRule(), session, Standing(id)) : null;
+        session.Id is { } id ? SignBlocker(ReadRule(), session, Standing(id), ReadReviewerRule()) : null;
 
     /// <summary>The sign check inside a write transaction (<see cref="TestManager.Sign"/>).</summary>
     internal static string? SignBlocker(SqliteTransaction transaction, TestSession session) =>
-        session.Id is { } id ? SignBlocker(RuleIn(transaction), session, StandingIn(transaction, id)) : null;
+        session.Id is { } id ? SignBlocker(RuleIn(transaction), session, StandingIn(transaction, id), ReviewerRuleIn(transaction)) : null;
 
     /// <summary>True when a Request Review… would be offered: the session needs a review, and none is waiting or approved for it.</summary>
     public static bool NeedsRequest(PeerReviewRule rule, TestSession session, ReviewStanding standing) =>
@@ -349,6 +486,9 @@ public static class TestReviews
             ("$id", reviewerId)).FirstOrDefault();
         if (reviewer.Name is null || !AccessLevels.CanUsePhysicistApplications(reviewer.Level))
             throw new InvalidOperationException("Choose a physicist to review the test.");
+        // Senior reviewers (D326): only a senior reviewer is asked; a trainee's test still goes to its supervisor.
+        if (!requester.IsTrainee && ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsSeniorReviewer(transaction, reviewerId))
+            throw new InvalidOperationException(NotSeniorReviewerMessage + " Choose a senior reviewer.");
         SessionIn(transaction, sessionId);
         // Never older than the session's newest review row (clocks of two installations differ): the newest row is this request.
         if (StandingOf(ForSession(transaction, sessionId)).Latest?.When is { } last && last > now) now = last;
@@ -381,6 +521,8 @@ public static class TestReviews
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
+        if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
+            throw new UnauthorizedAccessException(NotSeniorReviewerMessage);
         SessionIn(transaction, sessionId);
         // The decision is never older than its request (clocks of two installations differ): the newest row is the decision.
         var decided = now < request.RequestedDate ? request.RequestedDate : now;
@@ -392,6 +534,39 @@ public static class TestReviews
             ("$rid", request.Id));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
             string.IsNullOrWhiteSpace(comment) ? $"{state} by {reviewer.DisplayName}" : $"{state} by {reviewer.DisplayName}: {comment.Trim()}");
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Self-approval (D326): the author approves its own completed, unsigned test (optional comment), only under the reviewer
+    /// rule Self-approval, and only by the account that started it (<c>CreatedByUserID</c>). Refused for a trainee's test (one a trainee
+    /// started or asked about) and while a review waits. Stored as an Approved row asked by and of the author
+    /// with no request (<see cref="TestReview.IsSelfApproved"/>) and audited as "Self-approved by …".
+    /// </summary>
+    public static void SelfApprove(int sessionId, string? comment, DateTime now)
+    {
+        if (GlobalConfig.currentUser is { IsTrainee: true }) throw new UnauthorizedAccessException(TraineeSelfApprovalMessage);
+        ClientAccess.EnsureCanEdit();
+        if (GlobalConfig.currentUser is not { UserId: { } me } author) throw new UnauthorizedAccessException("Sign in to approve a test.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (ReviewerRuleIn(transaction) != ReviewerRule.SelfApproval) throw new InvalidOperationException(SelfApprovalOffMessage);
+        SessionIn(transaction, sessionId);
+        var standing = StandingOf(ForSession(transaction, sessionId));
+        // A trainee's test: one a trainee started or asked about (the accounts, never the Supervised flag, decide; D326).
+        if (standing.Supervised || TraineeTouched(transaction, sessionId)) throw new UnauthorizedAccessException(TraineeSelfApprovalMessage);
+        if (TestManager.CreatorOf(transaction, sessionId) != me) throw new UnauthorizedAccessException(NotAuthorSelfApprovalMessage);
+        if (standing.Latest is { IsRequested: true } waiting)
+            throw new InvalidOperationException($"This test is already waiting for review by {waiting.RequestedToName}.");
+        // Never older than the session's newest review row (clocks of two installations differ): the newest row is this approval.
+        if (standing.Latest?.When is { } last && last > now) now = last;
+        Db.Insert(transaction, """
+                               INSERT INTO TestReviews (SessionID, ContentHash, State, Comment, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised, RequestID)
+                               VALUES ($s, $v, $state, $c, $me, $me, $at, $at, 0, NULL)
+                               """, ("$s", sessionId), ("$v", ContentHash(transaction, sessionId)), ("$state", Approved), ("$c", comment.NullIfBlank()),
+            ("$me", me), ("$at", Stamp(now)));
+        AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
+            string.IsNullOrWhiteSpace(comment) ? $"Self-approved by {author.DisplayName}" : $"Self-approved by {author.DisplayName}: {comment.Trim()}");
         transaction.Commit();
     }
 

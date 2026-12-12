@@ -58,6 +58,15 @@
                        Text="With a supervisor, the trainee tests units on the Equipment Manager: it saves and completes tests but never signs them. Each completed test goes to the supervisor for review, and only a physicist signs it." />
         </StackPanel>
 
+        <!-- Physicist and administrator accounts: a senior reviewer (D-NEW-REVIEW) -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanSignTests}">
+            <TextBlock Classes="SectionLabel" Text="PEER REVIEW" />
+            <CheckBox IsChecked="{Binding SeniorReviewer}" Content="Senior reviewer"
+                      ToolTip.Tip="When Who reviews is Senior reviewers (Admin › Practice › Peer Review), only senior reviewers review tests" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap"
+                       Text="Under the reviewer rule Senior reviewers, tests go only to senior reviewers for review. A trainee's test still goes to its supervisor." />
+        </StackPanel>
+
         <!-- Client accounts: which sites they can view (searchable, with a count), and whether they enter Daily QC (D305) -->
         <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
