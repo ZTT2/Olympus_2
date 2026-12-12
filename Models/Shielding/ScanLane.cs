@@ -50,7 +50,8 @@ public sealed record ScanLane
         try
         {
             var lane = JsonSerializer.Deserialize<ScanLane>(json, Json);
-            return lane is null || lane.IsEmpty ? null : lane;
+            // A pulled lane is not checked by the service: refuse one larger than a lane this app can make.
+            return lane is null || lane.IsEmpty || lane.Readings.Count > MaxPositions ? null : lane;
         }
         catch (JsonException)
         {

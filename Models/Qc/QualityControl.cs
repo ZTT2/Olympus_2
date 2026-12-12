@@ -133,8 +133,6 @@ public static class QualityControl
                                    Active  INTEGER NOT NULL DEFAULT 1,
                                    WorkingDays  INTEGER NOT NULL DEFAULT 127);
                                """);
-        // QC.13: the procedure card's steps; QC.06: the checklist library version the check came from.
-        Db.EnsureColumns(connection, "QcChecks", ("Procedure", "TEXT"), ("ChecklistVersionID", "INTEGER"));
         // WP-16 (N5, D128): the working days of a daily check. An older database gets the column with every day, then its
         // daily checks get Monday to Friday (N5's default); weekly checks keep every day. Only when the column is added.
         if (!Db.HasColumn(connection, "QcChecks", "WorkingDays"))
@@ -145,6 +143,9 @@ public static class QualityControl
                 ("$mask", QcWorkingDays.MondayToFriday), ("$daily", QcCheck.Daily));
             upgrade.Commit();
         }
+
+        // QC.13 (added after WorkingDays, so an older database keeps the recorded column order): the procedure card's steps; QC.06: the checklist library version the check came from.
+        Db.EnsureColumns(connection, "QcChecks", ("Procedure", "TEXT"), ("ChecklistVersionID", "INTEGER"));
 
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS QcRecords (

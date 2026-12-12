@@ -15,7 +15,7 @@ CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, Cre
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
-QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid
+QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent
 ShieldingDesigns: ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate, FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod, HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck, OutsideDesigner, OutsideCompany, OutsideReportReference, Version, Uid
@@ -34,7 +34,7 @@ CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, Cre
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
-QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid
+QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent
 ShieldingDesigns: ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate, FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod, HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck, OutsideDesigner, OutsideCompany, OutsideReportReference, Version, Uid
@@ -53,7 +53,7 @@ CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, Cre
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
-QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid
+QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent
 ShieldingDesigns: ID, UnitID, Name, Revision, DesignType, Status, Designer, WorkloadDistribution, PatientsPerWeek, WorkloadPerPatient, Notes, CreatedDate, ModifiedDate, FloorplanImagePath, FloorplanData, BeamKvp, TubeOutput, CalculationMethod, HeadProceduresPerWeek, BodyProceduresPerWeek, HeadDlp, BodyDlp, CtKvp, CtContrastRepeatPercent, NmHourlyCheck, OutsideDesigner, OutsideCompany, OutsideReportReference, Version, Uid
