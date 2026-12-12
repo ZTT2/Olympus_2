@@ -6,6 +6,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models.Documents"
              mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
              x:Class="Olympus_2.Views.DocumentViewerView"
              x:DataType="vm:DocumentViewerViewModel"
@@ -37,6 +38,24 @@
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <views:ViewerToolbar x:Name="Toolbar" Grid.Column="0" />
 
+                <!-- Find in the document (RES.09, Ctrl+F) -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPdf}">
+                    <ToggleButton Classes="Secondary" IsChecked="{Binding IsFindOpen}" ToolTip.Tip="Find text in the document (Ctrl+F)"
+                                  HotKey="Ctrl+F">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="Find" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <TextBox Width="220" IsVisible="{Binding IsFindOpen}" Text="{Binding FindText}" PlaceholderText="Text to find, then Enter"
+                             AutomationProperties.Name="Text to find">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding FindCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" IsVisible="{Binding IsFindOpen}" Text="{Binding FindSummary}" />
+                </StackPanel>
+
                 <Button Grid.Column="2" Classes="Secondary" ToolTip.Tip="Open the file in the application your computer uses for it"
                         Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
@@ -49,7 +68,7 @@
             <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. A PDF of more than one
                  page has the page strip at its left (RES-07): small pictures of the pages, each made only when the strip shows it;
                  choosing one goes to that page. -->
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
             <ListBox x:Name="PageStrip" Grid.Column="0" Width="{DynamicResource ViewerStripWidth}" IsVisible="{Binding ShowsPageStrip}"
                      ItemsSource="{Binding Thumbnails}" SelectedIndex="{Binding StripIndex, Mode=TwoWay}"
                      AutomationProperties.Name="Pages" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -133,6 +152,30 @@
                     </StackPanel>
                 </Panel>
             </Border>
+
+            <!-- Find results (RES.09): each place with its page; choosing one goes to the page -->
+            <ListBox Grid.Column="2" Width="{DynamicResource SideColumnMinWidth}" ItemsSource="{Binding FindHits}"
+                     AutomationProperties.Name="Find results" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     MaxHeight="{Binding #DocumentArea.Bounds.Height}">
+                <ListBox.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsFindOpen" />
+                        <Binding Path="HasFindHits" />
+                    </MultiBinding>
+                </ListBox.IsVisible>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:DocumentFindHit">
+                        <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Command="{Binding $parent[UserControl].((vm:DocumentViewerViewModel)DataContext).GoToHitCommand}"
+                                CommandParameter="{Binding}">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="FieldLabel" Text="{Binding PageText}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Snippet}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
             </Grid>
         </Grid>
 

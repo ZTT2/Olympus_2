@@ -97,6 +97,9 @@ public sealed partial class ResourceLibraryViewModel
             .ToList();
     }
 
+    /// <summary>After a read: the shelf's Recent list changed.</summary>
+    internal void RefreshShelf() => RebuildShelfAndHealth();
+
     private void ToggleHealth(LibraryHealthCheck check)
     {
         if (check == LibraryHealthCheck.NeedsSpecs)

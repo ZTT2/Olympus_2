@@ -23,6 +23,17 @@
             </StackPanel>
         </Button>
 
+        <!-- Reference model: Print Model Card (RES.16), Compare Models (RES.02) -->
+        <Button Classes="Secondary IconButton" IsVisible="{Binding IsModelsView}" ToolTip.Tip="Print Model Card: a one-page PDF of this model's specifications"
+                AutomationProperties.Name="Print Model Card"
+                Command="{Binding PrintModelCardCommand}" CommandParameter="{Binding $self}">
+            <LucideIcon Kind="Printer" />
+        </Button>
+        <Button Classes="Secondary IconButton" IsVisible="{Binding IsModelsView}" ToolTip.Tip="Compare Models: this model's specifications beside others of the same modality"
+                AutomationProperties.Name="Compare Models" Command="{Binding CompareModelsCommand}">
+            <LucideIcon Kind="Columns2" />
+        </Button>
+
         <!-- Document -->
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsResourcesView}">
             <Button Classes="Primary" IsEnabled="{Binding CanView}"
@@ -52,6 +63,10 @@
             <Button Classes="Secondary IconButton" ToolTip.Tip="{Binding EditTip}" Command="{Binding EditCommand}"
                     IsVisible="{Binding CanChange}">
                 <LucideIcon Kind="Pencil" />
+            </Button>
+            <Button Classes="Secondary IconButton" ToolTip.Tip="Share with Sites: let client sites read this document"
+                    AutomationProperties.Name="Share with Sites" Command="{Binding ShareDocumentCommand}" IsVisible="{Binding CanChange}">
+                <LucideIcon Kind="Share2" />
             </Button>
         </StackPanel>
 

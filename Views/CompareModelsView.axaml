@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.CompareModelsView"
+             x:DataType="vm:CompareModelsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Compare Models (RES.02): a model list to tick on the left, the shared compare table (block #5) on the right -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <ScrollViewer Grid.Column="0" Width="{DynamicResource SideColumnMinWidth}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="GroupLabel" Text="MODELS" />
+                    <ItemsControl ItemsSource="{Binding Choices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CompareModelChoice">
+                                <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Name}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding LimitMessage}"
+                               IsVisible="{Binding LimitMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </ScrollViewer>
+            <views:CompareTableView Grid.Column="1" DataContext="{Binding Table}" />
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Classes="Outline" Content="Close" Command="{Binding CloseCommand}" />
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -78,6 +78,30 @@ public class DocumentReferenceTests
     }
 
     [Fact]
+    public void A_shared_document_shows_only_to_staff_and_the_site_s_clients_and_goes_with_the_site()
+    {
+        using var db = TestDatabase.Create();
+        var (alphaSite, alphaUnit) = db.AddSiteAndUnit("Alpha", "SN-A");
+        var a = alphaSite.SiteID!.Value;
+        var b = db.AddSiteAndUnit("Beta", "SN-B").Site.SiteID!.Value;
+        var doc = AddDocument("Radiation safety poster");
+        TestUsers.SignInAsAdmin(db);
+        DocumentShares.SetSites(doc, [a]);
+        Assert.Single(DocumentShares.ForSite(a));
+
+        var client = TestUsers.AddAccount("client.docs", AccessLevels.Client);
+        ClientAccess.SetSites(client.UserId, [b]);
+        GlobalConfig.currentUser = client;
+        Assert.Empty(DocumentShares.ForSite(a));   // not the client's site
+        Assert.Throws<UnauthorizedAccessException>(() => DocumentShares.SetSites(doc, [b]));
+
+        TestUsers.SignInAsAdmin();
+        EquipmentManager.DeleteUnit(alphaUnit.id);
+        EquipmentManager.DeleteSite(a);
+        Assert.Empty(DocumentShares.SitesOf(doc.Id!.Value));
+    }
+
+    [Fact]
     public void Health_counts_each_check()
     {
         var today = new DateTime(2026, 12, 11);

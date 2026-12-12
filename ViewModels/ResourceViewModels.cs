@@ -586,15 +586,10 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private async Task View()
     {
         if (!IsResourcesView || !CanView || SelectedResource is not { } item) return;
-        if (await ResolveSelectedFileAsync() is not { } file)
-        {
-            NotifyUser("Resources", "The file could not be found.", success: false);
-            return;
-        }
-
-        var viewer = new DocumentViewerViewModel(_page.Dialog, string.IsNullOrWhiteSpace(item.Title) ? item.FileName : item.Title, file);
-        _page.Dialog.CreateDialog(viewer).Dismissible().Show();
-        _ = viewer.LoadAsync();
+        // The opener records the read on the Library shelf (RES.01).
+        var outcome = await DocumentOpener.OpenAsync(_page.Dialog, item);
+        if (DocumentOpener.Problem(outcome) is { } problem) NotifyUser("Resources", problem, success: false);
+        else _page.Library.RefreshShelf();
     }
 
     [RelayCommand]

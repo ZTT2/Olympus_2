@@ -11,7 +11,7 @@
     <!-- Administration › Security (ADM-01, ADM-05): the idle lock and the recovery key, then the audit trail as a table read in
          pages, filtered with the standard filter bar. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
-        <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
             <!-- Idle lock (D227): this computer's setting, not synced -->
             <Border Grid.Column="0" Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">
@@ -46,6 +46,34 @@
                                 <LucideIcon Kind="KeyRound" />
                                 <TextBlock Text="Show Recovery Key…" />
                             </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Claude API for Fill from Document (RES.06): the key stays in this computer's secret store -->
+            <Border Grid.Column="2" Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Claude API" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ClaudeApiStatus}" />
+                        <TextBox PasswordChar="•" Text="{Binding ClaudeApiKey}" PlaceholderText="API key (blank keeps the stored key)"
+                                 AutomationProperties.Name="Claude API key" IsEnabled="{Binding CanStoreClaudeKey}" />
+                        <TextBox Text="{Binding ClaudeModel}" PlaceholderText="Model id" AutomationProperties.Name="Claude model id"
+                                 IsEnabled="{Binding CanStoreClaudeKey}" />
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SaveClaudeApiCommand}"
+                                IsEnabled="{Binding CanStoreClaudeKey}"
+                                ToolTip.Tip="Keep the key on this computer only. Fill from Document then sends a spec sheet's text to the Claude API.">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Save" />
+                                <TextBlock Text="Save Key" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding RemoveClaudeApiCommand}"
+                                IsEnabled="{Binding CanStoreClaudeKey}" ToolTip.Tip="Remove the key from this computer">
+                            <TextBlock Text="Remove Key" />
                         </Button>
                     </StackPanel>
                 </Grid>

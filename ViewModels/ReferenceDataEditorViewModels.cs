@@ -203,6 +203,7 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
             model[f.Field.Key] = f.EffectiveValue;
         Protocols?.ApplyTo(model);
+        ApplyAcceptedSources(model);   // Fill from Document (RES.06): an accepted value keeps its page
         return model;
     }
 

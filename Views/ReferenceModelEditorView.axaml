@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="900"
              x:Class="Olympus_2.Views.ReferenceModelEditorView"
@@ -58,6 +59,44 @@
                                               SelectedItem="{Binding UnitType}" />
                                 </Grid>
                             </StackPanel>
+
+                            <!-- Fill from Document (RES.06): read a spec-sheet PDF from Resources; each found value waits for Accept or Skip -->
+                            <Expander Header="Fill from Document" IsExpanded="False" HorizontalAlignment="Stretch" IsVisible="{Binding HasFillDocuments}">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding FillDocuments}" SelectedItem="{Binding FillDocument}"
+                                                  PlaceholderText="Choose a spec sheet (PDF)" AutomationProperties.Name="Spec sheet">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="models:ResourceItem">
+                                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding ReadDocumentCommand}" IsEnabled="{Binding !IsReadingDocument}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ScanText" />
+                                                <TextBlock Text="Read Document" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FillMessage}"
+                                               IsVisible="{Binding FillMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <ItemsControl ItemsSource="{Binding Proposals}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SpecProposalRow">
+                                                <Grid ColumnDefinitions="2*,2*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}"
+                                                      ToolTip.Tip="{Binding Evidence}">
+                                                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Value}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                    <Button Grid.Column="3" Classes="Secondary" Content="Accept" Command="{Binding Accept}" />
+                                                    <Button Grid.Column="4" Classes="Ghost" Content="Skip" Command="{Binding Skip}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Expander>
 
                             <!-- The modality's fields, by section: Core and Recommended, then Optional under More details -->
                             <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource FieldSectionTemplate}">
