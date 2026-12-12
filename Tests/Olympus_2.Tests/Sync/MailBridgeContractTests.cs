@@ -39,6 +39,8 @@ public class MailBridgeContractTests
         Assert.Equal("Yes", MailBridge.ReplyText("Yes\n-----Original Message-----\nFrom: x"));
         Assert.Equal("Fine\nthanks", MailBridge.ReplyText("Fine\nthanks\n> quoted"));
         Assert.Equal("", MailBridge.ReplyText(null));
+        Assert.Equal("", MailBridge.ReplyText("On Mon, Olympus wrote:\n> We come on Monday."));      // quote only: held, never the thread
+        Assert.Equal("", MailBridge.ReplyText("> We come on Monday.\nSee you"));
         Assert.True(MailBridge.ReplyText(new string('a', ClientWrites.MaxBodyLength + 50)).Length <= ClientWrites.MaxBodyLength);
     }
 

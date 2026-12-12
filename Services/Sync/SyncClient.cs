@@ -330,7 +330,7 @@ public sealed partial class SyncClient(SyncContext context)
         "installation_not_encrypted", "invalid_credentials", "password_change_required", "invalid_token", "too_many_attempts",
         "invalid_request", "forbidden", "not_found", "upgrade_required",
         "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash",
-        "mail_not_set", "no_email", "rate_limited", "mail_failed"
+        "mail_not_set", "no_email", "rate_limited", "mail_failed", "email_not_confirmed", "confirm_needed", "invalid_code"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -349,6 +349,9 @@ public sealed partial class SyncClient(SyncContext context)
         "no_email" => "Your account has no email address. Add one in your profile.",
         "rate_limited" => "The hourly email limit is reached; try again later.",
         "mail_failed" => "The mail server did not accept the email. Check the mail server settings.",
+        "email_not_confirmed" => "Confirm your email address in Settings › Notifications first.",
+        "confirm_needed" => "Confirm where the email goes before it is posted.",
+        "invalid_code" => "The code is wrong or has expired. Send a new code.",
         _ => $"The sync service refused the request ({code})."   // a known code or http_NNN, never the service's own text
     };
 

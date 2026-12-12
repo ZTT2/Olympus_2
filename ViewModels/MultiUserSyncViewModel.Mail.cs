@@ -64,6 +64,9 @@ public sealed partial class MultiUserSyncViewModel
     [ObservableProperty] private string _imapUsername = string.Empty;
     [ObservableProperty] private string _imapPassword = string.Empty;
     [ObservableProperty] private string _replyAddress = string.Empty;
+
+    /// <summary>The id the reply mailbox's mail server writes first in Authentication-Results; replies post only when it verified the sender.</summary>
+    [ObservableProperty] private string _verifyingServer = string.Empty;
     [ObservableProperty] private string _mailPerHour = MailBridge.DefaultMaxPerHour.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>"A password is stored." under a password box, or empty.</summary>
@@ -140,6 +143,7 @@ public sealed partial class MultiUserSyncViewModel
         ImapPassword = string.Empty;
         ImapPasswordNote = s.HasImapPassword ? "A password is stored. Leave the box empty to keep it." : string.Empty;
         ReplyAddress = s.ReplyAddress ?? string.Empty;
+        VerifyingServer = s.VerifyingServer ?? string.Empty;
         MailPerHour = s.MaxPerHour.ToString(CultureInfo.InvariantCulture);
         var sends = !string.IsNullOrWhiteSpace(s.SmtpHost) && MailBridge.IsAddress(s.FromAddress);
         MailStatusText = !sends ? "Off: the app opens email drafts in the mail app instead."
@@ -162,7 +166,8 @@ public sealed partial class MultiUserSyncViewModel
             return null;
         }
         var update = new MailServerUpdate(SmtpHost, smtpPort, SmtpSecurity.Value, SmtpUsername, SmtpPassword.Length == 0 ? null : SmtpPassword, FromAddress,
-            FromName, ImapHost, imapPort, ImapSecurity.Value, ImapUsername, ImapPassword.Length == 0 ? null : ImapPassword, ReplyAddress, perHour);
+            FromName, ImapHost, imapPort, ImapSecurity.Value, ImapUsername, ImapPassword.Length == 0 ? null : ImapPassword, ReplyAddress, perHour,
+            VerifyingServer);
         if (MailBridge.UpdateProblem(update) is { } problem)
         {
             MailProblem = problem;

@@ -33,7 +33,8 @@ public sealed record MailServerSettings(
     string? ImapUsername,
     bool HasImapPassword,
     string? ReplyAddress,
-    int MaxPerHour)
+    int MaxPerHour,
+    string? VerifyingServer = null)
 {
     /// <summary>Nothing is set: the app falls back to a draft in the mail app.</summary>
     public static MailServerSettings Empty { get; } = new(null, 587, MailSecurity.StartTls, null, false, null, null, null, 993, MailSecurity.Tls, null, false,
@@ -42,7 +43,9 @@ public sealed record MailServerSettings(
 
 /// <summary>
 /// An administrator's change to the mail server (<c>PUT /admin/mail</c>). A null password keeps the stored one; an empty one
-/// removes it. The passwords stay on the service (never synced, never logged, never sent back).
+/// removes it. The passwords stay on the service (never synced, never logged, never sent back). <see cref="VerifyingServer"/> is
+/// the id the reply mailbox's own mail server writes first in its Authentication-Results (for example <c>mx.google.com</c>): only
+/// that server's DMARC or DKIM pass lets a reply post without staff; without it every reply is held.
 /// </summary>
 public sealed record MailServerUpdate(
     string? SmtpHost,
@@ -58,7 +61,8 @@ public sealed record MailServerUpdate(
     string? ImapUsername,
     string? ImapPassword,
     string? ReplyAddress,
-    int MaxPerHour);
+    int MaxPerHour,
+    string? VerifyingServer = null);
 
 /// <summary>What any staff account may know of the mail server (<c>GET /mail/status</c>): whether the service sends and reads email.</summary>
 public sealed record MailStatus(bool Sends, bool Receives);
@@ -73,8 +77,21 @@ public sealed record NoticeMailRequest(string? Key, string? Title, string? Text)
 public sealed record HeldMailItem(long Id, DateTimeOffset ReceivedAt, string FromAddress, string? FromName, string Subject, string Body,
     string? ConversationUid, string Reason);
 
-/// <summary>Posts a held email into a conversation (<c>POST /mail/held/{id}/post</c>); null uses the one its reply code names.</summary>
-public sealed record HeldMailPost(string? ConversationUid);
+/// <summary>
+/// Posts a held email into a conversation (<c>POST /mail/held/{id}/post</c>); null uses the one its reply code names. The service
+/// refuses with <c>confirm_needed</c> until <see cref="Confirm"/> is true when the sender is not a contact of that conversation's site
+/// or the conversation is not the one the reply code names: staff see where it goes before a site can read it.
+/// </summary>
+public sealed record HeldMailPost(string? ConversationUid, bool Confirm = false);
+
+/// <summary>
+/// The address notices go to (SET.03, <c>GET /mail/notice/address</c>): the account's profile email, and whether the account
+/// confirmed it with a code sent there. Notices go only to a confirmed address.
+/// </summary>
+public sealed record NoticeAddress(string? Address, bool Confirmed);
+
+/// <summary>The code from the confirmation email (<c>POST /mail/notice/address/confirm</c>).</summary>
+public sealed record NoticeAddressConfirm(string? Code);
 
 /// <summary>One line of the mail log (<c>GET /admin/mail/log</c>): each send, each email posted or held, each settings change.</summary>
 public sealed record MailLogItem(DateTimeOffset At, string Kind, string? Recipient, string? ConversationUid, string Outcome, string? By);
@@ -99,6 +116,26 @@ public static partial class MailBridge
 
     /// <summary>Notices one account may send itself in an hour.</summary>
     public const int NoticesPerAccountPerHour = 20;
+
+    /// <summary>Confirmation codes one account may ask for in an hour; a code works for <see cref="AddressCodeMinutes"/> and <see cref="AddressCodeTries"/> tries.</summary>
+    public const int AddressCodesPerAccountPerHour = 3, AddressCodeMinutes = 30, AddressCodeTries = 5, AddressCodeLength = 6;
+
+    /// <summary>A new six-digit confirmation code for a notice address.</summary>
+    public static string NewAddressCode() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The sender name of a held email that staff post although the sender is not a contact of the site: never its own display name.</summary>
+    public static string NotContactName(string address) => $"{address.Trim()} (not a site contact)";
+
+    /// <summary>The sender name of a held email whose sender the mail server did not verify: the address, marked, never a contact's name.</summary>
+    public static string NotVerifiedName(string address) => $"{address.Trim()} (not verified)";
+
+    /// <summary>The line added to a reply whose attachments were not brought in, or empty.</summary>
+    public static string AttachmentNote(int attachments) => attachments switch
+    {
+        <= 0 => "",
+        1 => "\n\n(1 attachment was not added. Ask the site to send it another way.)",
+        _ => $"\n\n({attachments} attachments were not added. Ask the site to send them another way.)"
+    };
 
     public const int TokenLength = 10;
 
@@ -163,7 +200,7 @@ public static partial class MailBridge
         if (!Blank(update.SmtpHost) && !IsAddress(update.FromAddress?.Trim())) return "Enter the From address as one email address.";
         if (!Blank(update.ReplyAddress) && !IsAddress(update.ReplyAddress!.Trim())) return "Enter the reply mailbox as one email address.";
         if (!Blank(update.ImapHost) && Blank(update.ReplyAddress)) return "Enter the reply mailbox address that the IMAP account reads.";
-        if (new[] { update.SmtpHost, update.SmtpUsername, update.FromName, update.ImapHost, update.ImapUsername }.Any(HasLineBreak))
+        if (new[] { update.SmtpHost, update.SmtpUsername, update.FromName, update.ImapHost, update.ImapUsername, update.VerifyingServer }.Any(HasLineBreak))
             return "A setting can't hold a line break.";
         return null;
     }
@@ -204,7 +241,8 @@ public static partial class MailBridge
 
     /// <summary>
     /// The new part of a reply: the text above the quoted earlier message ("On … wrote:", "-----Original Message-----", "From: …",
-    /// lines starting with "&gt;"), trimmed and cut to <see cref="ClientWrites.MaxBodyLength"/>.
+    /// lines starting with "&gt;"), trimmed and cut to <see cref="ClientWrites.MaxBodyLength"/>. Empty when nothing is above the quote:
+    /// the email is then held, so a quoted thread never goes into a conversation.
     /// </summary>
     public static string ReplyText(string? body)
     {
@@ -218,7 +256,6 @@ public static partial class MailBridge
         }
 
         var text = string.Join("\n", kept).Trim();
-        if (text.Length == 0) text = (body ?? "").Trim();
         return text.Length <= ClientWrites.MaxBodyLength ? text : text[..(ClientWrites.MaxBodyLength - 1)] + "…";
     }
 

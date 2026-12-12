@@ -19,22 +19,38 @@ internal sealed class FakeMailTransport : IMailTransport
     public bool Fail { get; set; }
     public MailConfig? LastConfig { get; private set; }
 
-    public Task SendAsync(MailConfig config, OutgoingMail mail, CancellationToken cancel)
+    /// <summary>The next fetch fails before it hands over the email at this place (a mailbox that drops the connection).</summary>
+    public int? FailAt { get; set; }
+
+    public async Task SendAsync(MailConfig config, OutgoingMail mail, CancellationToken cancel)
     {
+        await Task.Delay(SendDelayMs, cancel);
         if (Fail) throw new IOException("550 refused");
         lock (_gate)
         {
             LastConfig = config;
             Sent.Add(mail);
         }
-        return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<IncomingMail>> FetchAsync(MailConfig config, int max, CancellationToken cancel)
+    public int SendDelayMs { get; set; }
+
+    /// <summary>Like the IMAP mailbox: an email leaves the inbox (is marked read) only after it was handled.</summary>
+    public Task<int> ReceiveAsync(MailConfig config, int max, Action<IncomingMail> handle, CancellationToken cancel)
     {
-        var list = new List<IncomingMail>();
-        while (list.Count < max && Inbox.TryDequeue(out var mail)) list.Add(mail);
-        return Task.FromResult<IReadOnlyList<IncomingMail>>(list);
+        var handled = 0;
+        while (handled < max && Inbox.TryPeek(out var mail))
+        {
+            if (FailAt == handled)
+            {
+                FailAt = null;
+                throw new IOException("connection dropped");
+            }
+            handle(mail);
+            Inbox.Dequeue();
+            handled++;
+        }
+        return Task.FromResult(handled);
     }
 }
 
@@ -193,7 +209,7 @@ public sealed class MailBridgeTests : IDisposable
         var subject = _mail.Sent.Single().Subject;
 
         _mail.Inbox.Enqueue(new IncomingMail("Rae@Site-A.test", "Rae R", [reply], "Re: " + subject,
-            "Monday works.\n\nOn Mon, Olympus wrote:\n> We come on Monday.", false));
+            "Monday works.\n\nOn Mon, Olympus wrote:\n> We come on Monday.", false) { SenderVerified = true });
         _mail.Inbox.Enqueue(new IncomingMail("stranger@elsewhere.test", null, [reply], "Re: " + subject, "Let me in", false));      // not a contact
         _mail.Inbox.Enqueue(new IncomingMail("ola@site-b.test", null, [reply], "Re: " + subject, "Wrong site", false));            // another site's contact
         _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", null, ["olympus@practice.test"], "Hello", "No code", false));      // no reply code
@@ -221,11 +237,15 @@ public sealed class MailBridgeTests : IDisposable
         var pulled = await new SyncDriver(_s, client).PullAllAsync();
         Assert.DoesNotContain(pulled, c => c.Table == "Messages" && c.Row?["Body"]?.GetValue<string>() is "Let me in" or "Wrong site");
 
-        // Staff post a held email into its conversation; it is then a Site message by email too.
+        // Staff post a held email into its conversation after they agree (the sender is not a contact); it is then a Site message
+        // by email, named by its address.
         var stranger = held.Single(h => h.FromAddress == "stranger@elsewhere.test");
+        Assert.Equal("confirm_needed", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, $"/mail/held/{stranger.Id}/post", _adminSession,
+            JsonContent.Create(new HeldMailPost(null)))));
         Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/mail/held/{stranger.Id}/post", _adminSession,
-            JsonContent.Create(new HeldMailPost(null)))).StatusCode);
-        Assert.Contains(MessagesIn(_conversation), r => Column(r, "Body") == "Let me in" && Column(r, "Via") == MailBridge.ViaEmail);
+            JsonContent.Create(new HeldMailPost(null, Confirm: true)))).StatusCode);
+        Assert.Contains(MessagesIn(_conversation), r => Column(r, "Body") == "Let me in" && Column(r, "Via") == MailBridge.ViaEmail
+                                                       && Column(r, "SentByName") == "stranger@elsewhere.test (not a site contact)");
         var noCode = held.Single(h => h.Reason == MailBridgeService.ReasonNoCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _s.SendAsync(HttpMethod.Post, $"/mail/held/{noCode.Id}/post", _adminSession,
             JsonContent.Create(new HeldMailPost(null)))).StatusCode);                                         // no conversation named
@@ -242,11 +262,16 @@ public sealed class MailBridgeTests : IDisposable
         Assert.Equal("mail_not_set", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))));
         Assert.Equal(HttpStatusCode.OK, (await _s.SendAsync(HttpMethod.Put, "/admin/mail", _adminSession, JsonContent.Create(Settings()))).StatusCode);
 
+        Assert.Equal("email_not_confirmed", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))));
+        await ConfirmAddressAsync(_adminSession);
+        _mail.Sent.Clear();
+
         Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))).StatusCode);
         var sent = Assert.Single(_mail.Sent);
         Assert.Equal("admin@practice.test", sent.To);
         Assert.Equal("Olympus: QC out of limit", sent.Subject);
+        Assert.True(sent.Automatic);
 
         // An account without an address, and a client account, get no notice email.
         _s.AddAccount("pat", AccessLevel.Physicist);
@@ -256,6 +281,153 @@ public sealed class MailBridgeTests : IDisposable
         _s.AddAccount("cli", AccessLevel.Client);
         var client = await _s.SignInAsync("cli", device: "Site PC");
         Assert.Equal(HttpStatusCode.Forbidden, (await _s.SendAsync(HttpMethod.Post, "/mail/notice", client, JsonContent.Create(notice))).StatusCode);
+    }
+
+    /// <summary>Send Code, read the code from the email the fake server got, Confirm.</summary>
+    private async Task ConfirmAddressAsync(Session session)
+    {
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/code", session)).StatusCode);
+        var mail = _mail.Sent.Last(m => m.Subject == "Olympus confirmation code");
+        var code = System.Text.RegularExpressions.Regex.Match(mail.Body, @"\d{6}").Value;
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/confirm", session,
+            JsonContent.Create(new NoticeAddressConfirm(code)))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_notice_goes_only_to_a_confirmed_address()
+    {
+        await SetUpAsync();
+        var notice = new NoticeMailRequest(null, "QC out of limit", "CT 2");
+        var address = await (await _s.GetAsync("/mail/notice/address", _adminSession)).Content.ReadFromJsonAsync<NoticeAddress>(SyncDriver.Json);
+        Assert.Equal(new NoticeAddress("admin@practice.test", false), address);
+
+        // A wrong code counts as a try; the right one confirms.
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/code", _adminSession)).StatusCode);
+        Assert.Equal("invalid_code", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/confirm", _adminSession,
+            JsonContent.Create(new NoticeAddressConfirm("12345x")))));
+        await ConfirmAddressAsync(_adminSession);
+        Assert.True((await (await _s.GetAsync("/mail/notice/address", _adminSession)).Content.ReadFromJsonAsync<NoticeAddress>(SyncDriver.Json))!.Confirmed);
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))).StatusCode);
+
+        // The account changes its own profile address to someone else's: no notice goes there until that address is confirmed.
+        var me = User(_adminUid, "admin", AccessLevel.Administrator);
+        me.Row!["Email"] = "victim@elsewhere.test";
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(me)).Status);
+        _mail.Sent.Clear();
+        Assert.Equal("email_not_confirmed", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(notice))));
+        Assert.Empty(_mail.Sent);
+
+        // Codes are limited per hour; out of tries, even the right code fails.
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/code", _adminSession)).StatusCode);
+        var code = System.Text.RegularExpressions.Regex.Match(_mail.Sent.Last().Body, @"\d{6}").Value;
+        var wrong = code == "000000" ? "000001" : "000000";
+        for (var i = 0; i < MailBridge.AddressCodeTries; i++)
+            await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/confirm", _adminSession, JsonContent.Create(new NoticeAddressConfirm(wrong)));
+        Assert.Equal("invalid_code", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/confirm", _adminSession,
+            JsonContent.Create(new NoticeAddressConfirm(code)))));
+        Assert.Equal("rate_limited", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, "/mail/notice/address/code", _adminSession)));
+    }
+
+    [Fact]
+    public async Task Parallel_notices_stop_at_the_account_limit()
+    {
+        await SetUpAsync(perHour: 1000);
+        await ConfirmAddressAsync(_adminSession);
+        _mail.Sent.Clear();
+        _mail.SendDelayMs = 20;   // a slow mail server: without one gate every request passes the limit before any is logged
+        var answers = await Task.WhenAll(Enumerable.Range(0, MailBridge.NoticesPerAccountPerHour + 10).Select(i =>
+            _s.SendAsync(HttpMethod.Post, "/mail/notice", _adminSession, JsonContent.Create(new NoticeMailRequest($"k{i}", "Notice " + i, null)))));
+        Assert.Equal(MailBridge.NoticesPerAccountPerHour, answers.Count(a => a.StatusCode == HttpStatusCode.NoContent));
+        Assert.Equal(10, answers.Count(a => a.StatusCode == HttpStatusCode.TooManyRequests));
+        Assert.Equal(MailBridge.NoticesPerAccountPerHour, _mail.Sent.Count);
+    }
+
+    [Fact]
+    public async Task A_reply_the_mail_server_did_not_verify_is_held_and_held_mail_to_another_site_needs_confirmation()
+    {
+        await SetUpAsync();
+        await _admin.PushOneAsync(PracticeMessage(NewUid(), _conversation, _adminUid));
+        await Bridge.SendPendingAsync(CancellationToken.None);
+        var reply = _mail.Sent.Single().ReplyTo!;
+
+        // A forged From: the right contact address and code, but no DMARC or DKIM pass from the receiving server.
+        _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", "Dr Jane Smith (RSO)", [reply], "Re: x", "Cancel the visit.", false));
+        await Bridge.ReceiveAsync(CancellationToken.None);
+        Assert.DoesNotContain(MessagesIn(_conversation), r => Column(r, "Side") == ClientWrites.SiteSide);
+        var forged = Assert.Single(Bridge.Held());
+        Assert.Equal(MailBridgeService.ReasonNotVerified, forged.Reason);
+
+        // Staff post it only after a question, and it is marked: never under the contact's name, never the email's display name.
+        Assert.Equal("confirm_needed", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, $"/mail/held/{forged.Id}/post", _adminSession,
+            JsonContent.Create(new HeldMailPost(null)))));
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/mail/held/{forged.Id}/post", _adminSession,
+            JsonContent.Create(new HeldMailPost(null, Confirm: true)))).StatusCode);
+        Assert.Contains(MessagesIn(_conversation), r => Column(r, "SentByName") == "rae@site-a.test (not verified)");
+
+        // Mail without a code, put into site B's conversation: a question first; then named by address, never by its display name.
+        var other = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Up("Conversations", other, Row(("SiteID", Link(_siteB)), ("Subject", "B"),
+            ("Kind", ClientWrites.MessageConversation), ("StartedByUserID", Link(_adminUid)), ("StartedByName", "admin"),
+            ("StartedDate", "2026-11-08 10:00:00"))))).Status);
+        _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", "Ola (site B)", ["olympus@practice.test"], "Hello", "For B", false) { SenderVerified = true });
+        await Bridge.ReceiveAsync(CancellationToken.None);
+        var noCode = Assert.Single(Bridge.Held());
+        Assert.Equal("confirm_needed", await _s.ErrorOf(await _s.SendAsync(HttpMethod.Post, $"/mail/held/{noCode.Id}/post", _adminSession,
+            JsonContent.Create(new HeldMailPost(other)))));
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/mail/held/{noCode.Id}/post", _adminSession,
+            JsonContent.Create(new HeldMailPost(other, Confirm: true)))).StatusCode);
+        Assert.Contains(MessagesIn(other), r => Column(r, "SentByName") == "rae@site-a.test (not a site contact)");
+    }
+
+    [Fact]
+    public async Task A_failure_mid_batch_loses_no_reply_and_a_reread_mail_is_not_posted_twice()
+    {
+        await SetUpAsync();
+        await _admin.PushOneAsync(PracticeMessage(NewUid(), _conversation, _adminUid));
+        await Bridge.SendPendingAsync(CancellationToken.None);
+        var reply = _mail.Sent.Single().ReplyTo!;
+        IncomingMail Mail(string id, string text) => new("rae@site-a.test", null, [reply], "Re", text, false) { SenderVerified = true, MessageId = id };
+
+        _mail.Inbox.Enqueue(Mail("<1@a>", "First"));
+        _mail.Inbox.Enqueue(Mail("<2@a>", "Second"));
+        _mail.FailAt = 1;
+        await Assert.ThrowsAsync<IOException>(() => Bridge.ReceiveAsync(CancellationToken.None));
+        Assert.Single(_mail.Inbox);                                   // the second stays unread
+        Assert.Equal(1, await Bridge.ReceiveAsync(CancellationToken.None));
+
+        _mail.Inbox.Enqueue(Mail("<2@a>", "Second"));                 // marked unread again in the mailbox
+        await Bridge.ReceiveAsync(CancellationToken.None);
+        Assert.Equal(["First", "Second"], MessagesIn(_conversation).Where(r => Column(r, "Side") == ClientWrites.SiteSide).Select(r => Column(r, "Body")).Order());
+        Assert.Contains(Bridge.Log(20), l => l.Outcome == MailStore.Duplicate);
+
+        // Another sender who copies a Message-ID is not skipped (held, as not a contact); a broken email is held, not stuck.
+        _mail.Inbox.Enqueue(new IncomingMail("stranger@elsewhere.test", null, [reply], "Re", "Copy", false) { SenderVerified = true, MessageId = "<1@a>" });
+        _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", null, [reply], "Re", "", false) { Unreadable = true });
+        Assert.Equal(2, await Bridge.ReceiveAsync(CancellationToken.None));
+        Assert.Equal([MailBridgeService.ReasonUnreadable, MailBridgeService.ReasonUnknownSender], Bridge.Held().Select(h => h.Reason).Order());
+    }
+
+    [Fact]
+    public async Task An_oversized_reply_is_held_attachments_get_a_line_and_held_mail_is_capped_and_expires()
+    {
+        await SetUpAsync();
+        await _admin.PushOneAsync(PracticeMessage(NewUid(), _conversation, _adminUid));
+        await Bridge.SendPendingAsync(CancellationToken.None);
+        var reply = _mail.Sent.Single().ReplyTo!;
+        _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", null, [reply], "Re", "", false) { SenderVerified = true, TooLarge = true, Attachments = 1 });
+        _mail.Inbox.Enqueue(new IncomingMail("rae@site-a.test", null, [reply], "Re", "Plan attached.", false) { SenderVerified = true, Attachments = 2 });
+        await Bridge.ReceiveAsync(CancellationToken.None);
+        Assert.Equal(MailBridgeService.ReasonTooLarge, Assert.Single(Bridge.Held()).Reason);
+        var posted = Assert.Single(MessagesIn(_conversation), r => Column(r, "Side") == ClientWrites.SiteSide);
+        Assert.Equal("(2 attachments were not added. Ask the site to send them another way.)\n\nPlan attached.", Column(posted, "Body"));
+
+        var store = _s.Get<MailStore>();
+        for (var i = 0; i < MailStore.MaxHeld + 5; i++) store.Hold(_s.Time.GetUtcNow(), new IncomingMail("x@y.test", null, [], "s", "b", false), null, "test");
+        store.Purge(_s.Time.GetUtcNow());
+        Assert.Equal(MailStore.MaxHeld, store.HeldCount());
+        _s.Time.Advance(TimeSpan.FromDays(MailStore.HeldDays + 1));
+        store.Purge(_s.Time.GetUtcNow());
+        Assert.Equal(0, store.HeldCount());
     }
 
     [Fact]

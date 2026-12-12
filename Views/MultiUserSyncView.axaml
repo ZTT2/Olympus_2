@@ -332,6 +332,12 @@
                             <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Reply mailbox" PlaceholderText="olympus@example.org" Text="{Binding ReplyAddress}"
                                      ToolTip.Tip="The address replies go to; each conversation gets its own reply code after a plus sign" />
                         </Grid>
+                        <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Verifying server" PlaceholderText="mx.example.org" Text="{Binding VerifyingServer}"
+                                     ToolTip.Tip="The name the reply mailbox's mail server writes first in its Authentication-Results header" />
+                            <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Bottom"
+                                       Text="A reply goes into its conversation only when this server verified the sender. Without it, every reply is held for staff." />
+                        </Grid>
 
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                             <Button Classes="Primary" Command="{Binding SaveMailCommand}">

@@ -223,8 +223,17 @@ public static class SyncEndpoints
             }
 
             // The email bridge (MSG.20): accepted practice messages are queued to email to their sites' contacts.
+            // The rows are committed: a queue failure is logged and never turns the accepted push into an error.
             var accepted = response.Results.Where(r => r.Status == ChangeStatus.Accepted).Select(r => r.Uid).ToHashSet(StringComparer.Ordinal);
-            mail.QueueSent(request.Changes!.Where(c => c.Table == "Messages" && c.Uid is not null && accepted.Contains(c.Uid)).Select(c => c.Uid!));
+            try
+            {
+                mail.QueueSent(request.Changes!.Where(c => string.Equals(c.Table, "Messages", StringComparison.OrdinalIgnoreCase) && c.Uid is not null
+                                                           && accepted.Contains(c.Uid)).Select(c => c.Uid!));
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogError("Accepted messages could not be queued for email: {Error}.", e.GetType().Name);
+            }
 
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);

@@ -48,10 +48,23 @@ public sealed partial class SyncClient
     public Task<IReadOnlyList<HeldMailItem>> HeldMailAsync(CancellationToken cancel) =>
         SendAsync<IReadOnlyList<HeldMailItem>>(() => new HttpRequestMessage(HttpMethod.Get, "/mail/held"), cancel);
 
-    /// <summary>Posts a held email into a conversation (null: the one its reply code names).</summary>
-    public Task PostHeldMailAsync(long id, string? conversationUid, CancellationToken cancel) =>
+    /// <summary>Posts a held email into a conversation (null: the one its reply code names); <paramref name="confirm"/> after the user agreed.</summary>
+    public Task PostHeldMailAsync(long id, string? conversationUid, bool confirm, CancellationToken cancel) =>
         SendAsync(() => new HttpRequestMessage(HttpMethod.Post, $"/mail/held/{id.ToString(CultureInfo.InvariantCulture)}/post")
-            { Content = JsonContent.Create(new HeldMailPost(conversationUid), options: Json) }, cancel);
+            { Content = JsonContent.Create(new HeldMailPost(conversationUid, confirm), options: Json) }, cancel);
+
+    /// <summary>The address notices go to and whether the account confirmed it (SET.03).</summary>
+    public Task<NoticeAddress> NoticeAddressAsync(CancellationToken cancel) =>
+        SendAsync<NoticeAddress>(() => new HttpRequestMessage(HttpMethod.Get, "/mail/notice/address"), cancel);
+
+    /// <summary>Asks the service to email a confirmation code to the account's profile address.</summary>
+    public Task SendAddressCodeAsync(CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Post, "/mail/notice/address/code"), cancel);
+
+    /// <summary>Confirms the profile address with the code from that email.</summary>
+    public Task ConfirmAddressAsync(string code, CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Post, "/mail/notice/address/confirm")
+            { Content = JsonContent.Create(new NoticeAddressConfirm(code), options: Json) }, cancel);
 
     public Task DiscardHeldMailAsync(long id, CancellationToken cancel) =>
         SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, "/mail/held/" + id.ToString(CultureInfo.InvariantCulture)), cancel);

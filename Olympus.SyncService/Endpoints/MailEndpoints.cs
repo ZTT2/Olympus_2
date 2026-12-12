@@ -42,11 +42,22 @@ public static class MailEndpoints
                 : Answer(await mail.SendNoticeAsync(context.Auth()!.Account, request, context.RequestAborted)))
             .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
 
+        app.MapGet("/mail/notice/address", (HttpContext context, MailBridgeService mail) => Results.Ok(mail.NoticeAddressOf(context.Auth()!.Account)))
+            .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
+
+        app.MapPost("/mail/notice/address/code", async (HttpContext context, MailBridgeService mail) =>
+            Answer(await mail.SendAddressCodeAsync(context.Auth()!.Account, context.RequestAborted)))
+            .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
+
+        app.MapPost("/mail/notice/address/confirm", (NoticeAddressConfirm? request, HttpContext context, MailBridgeService mail) =>
+            Answer(mail.ConfirmAddress(context.Auth()!.Account, request?.Code)))
+            .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
+
         app.MapGet("/mail/held", (MailBridgeService mail) => Results.Ok(mail.Held()))
             .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
 
         app.MapPost("/mail/held/{id:long}/post", (long id, HeldMailPost? request, HttpContext context, MailBridgeService mail) =>
-            Answer(mail.PostHeld(id, request?.ConversationUid, context.Auth()!.Account)))
+            Answer(mail.PostHeld(id, request?.ConversationUid, request?.Confirm ?? false, context.Auth()!.Account)))
             .AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Staff);
 
         app.MapDelete("/mail/held/{id:long}", (long id, HttpContext context, MailBridgeService mail) =>

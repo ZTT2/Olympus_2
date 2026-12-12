@@ -25,9 +25,25 @@ public interface IEmailBridge
 
     Task<(IReadOnlyList<HeldMailItem> Items, string? Problem)> HeldAsync(CancellationToken cancel = default);
 
-    Task<string?> PostHeldAsync(long id, string? conversationUid, CancellationToken cancel = default);
+    /// <summary>Posts a held email; <see cref="HeldPostResult.NeedsConfirm"/> when the service wants the user to agree first (then call again with <paramref name="confirm"/>).</summary>
+    Task<HeldPostResult> PostHeldAsync(long id, string? conversationUid, bool confirm, CancellationToken cancel = default);
+
+    /// <summary>The address notices go to and whether it is confirmed; null with the sentence to show when it could not be read.</summary>
+    Task<(NoticeAddress? Address, string? Problem)> NoticeAddressAsync(CancellationToken cancel = default);
+
+    /// <summary>Emails a confirmation code to the profile address; null when sent.</summary>
+    Task<string?> SendAddressCodeAsync(CancellationToken cancel = default);
+
+    /// <summary>Confirms the profile address with the code; null when confirmed.</summary>
+    Task<string?> ConfirmAddressAsync(string code, CancellationToken cancel = default);
 
     Task<string?> DiscardHeldAsync(long id, CancellationToken cancel = default);
+}
+
+/// <summary>What posting a held email gave: the sentence to show when it failed, or that the user must agree first.</summary>
+public sealed record HeldPostResult(string? Problem, bool NeedsConfirm = false)
+{
+    public static HeldPostResult Done { get; } = new(Problem: null);
 }
 
 /// <summary>The app's email bridge: <see cref="Current"/> goes through the sync service; tests set their own.</summary>
@@ -91,9 +107,40 @@ public sealed class SyncEmailBridge : IEmailBridge
         return (items, problem);
     }
 
-    public async Task<string?> PostHeldAsync(long id, string? conversationUid, CancellationToken cancel = default) =>
+    public async Task<HeldPostResult> PostHeldAsync(long id, string? conversationUid, bool confirm, CancellationToken cancel = default)
+    {
+        if (Client() is not { } client) return new HeldPostResult("This computer is not connected to a sync service.");
+        try
+        {
+            await client.PostHeldMailAsync(id, conversationUid, confirm, cancel).ConfigureAwait(false);
+            return HeldPostResult.Done;
+        }
+        catch (SyncRefusedException e) when (e.Code == "confirm_needed")
+        {
+            return new HeldPostResult(null, NeedsConfirm: true);
+        }
+        catch (Exception e) when (e is SyncRefusedException or HttpRequestException or TaskCanceledException)
+        {
+            return new HeldPostResult(await CallAsync(() => Task.FromException(e), "post held").ConfigureAwait(false));
+        }
+    }
+
+    public async Task<(NoticeAddress? Address, string? Problem)> NoticeAddressAsync(CancellationToken cancel = default)
+    {
+        if (Client() is not { } client) return (null, "This computer is not connected to a sync service.");
+        NoticeAddress? address = null;
+        var problem = await CallAsync(async () => address = await client.NoticeAddressAsync(cancel).ConfigureAwait(false), "notice address").ConfigureAwait(false);
+        return (address, problem);
+    }
+
+    public async Task<string?> SendAddressCodeAsync(CancellationToken cancel = default) =>
         Client() is { } client
-            ? await CallAsync(() => client.PostHeldMailAsync(id, conversationUid, cancel), "post held").ConfigureAwait(false)
+            ? await CallAsync(() => client.SendAddressCodeAsync(cancel), "address code").ConfigureAwait(false)
+            : "This computer is not connected to a sync service.";
+
+    public async Task<string?> ConfirmAddressAsync(string code, CancellationToken cancel = default) =>
+        Client() is { } client
+            ? await CallAsync(() => client.ConfirmAddressAsync(code, cancel), "confirm address").ConfigureAwait(false)
             : "This computer is not connected to a sync service.";
 
     public async Task<string?> DiscardHeldAsync(long id, CancellationToken cancel = default) =>

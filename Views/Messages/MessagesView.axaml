@@ -78,6 +78,15 @@
                                             <TextBlock Classes="Caption" Text="{Binding ConversationText}" IsVisible="{Binding HasConversation}" />
                                             <TextBlock Classes="Caption" Text="{Binding ReasonText}" />
                                             <TextBlock Classes="Body" Text="{Binding Preview}" TextWrapping="Wrap" />
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding NeedsConfirm}">
+                                                <TextBlock Classes="Caption" Text="{Binding ConfirmText}" TextWrapping="Wrap" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Secondary" Content="Post Anyway"
+                                                            Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).PostHeldMailAnywayCommand}" CommandParameter="{Binding}" />
+                                                    <Button Classes="Ghost" Content="Cancel"
+                                                            Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).CancelHeldMailPostCommand}" CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </StackPanel>
                                         </StackPanel>
                                         <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Top" Content="{Binding PostText}"
                                                 Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).PostHeldMailCommand}" CommandParameter="{Binding}"

@@ -83,7 +83,21 @@ public sealed partial class MessagesViewModel
 
     /// <summary>Posts a held email into the conversation its reply code names, else into the open conversation.</summary>
     [RelayCommand]
-    private async Task PostHeldMail(HeldMailRow? row)
+    private Task PostHeldMail(HeldMailRow? row) => PostHeldAsync(row, confirm: false);
+
+    /// <summary>Post Anyway: the user read where the held email goes and agreed (the sender is not a contact, or there is no code).</summary>
+    [RelayCommand]
+    private Task PostHeldMailAnyway(HeldMailRow? row) => PostHeldAsync(row, confirm: true);
+
+    [RelayCommand]
+#pragma warning disable CA1822 // a command of the page
+    private void CancelHeldMailPost(HeldMailRow? row)
+#pragma warning restore CA1822
+    {
+        if (row is not null) row.NeedsConfirm = false;
+    }
+
+    private async Task PostHeldAsync(HeldMailRow? row, bool confirm)
     {
         if (row is null) return;
         var target = row.Item.ConversationUid is null && Selected?.Entry.Conversation is { } open ? Conversations.UidOf(open.Id) : null;
@@ -92,7 +106,16 @@ public sealed partial class MessagesViewModel
             NotifyUser("Held email", "Open the conversation to post it in first.", success: false);
             return;
         }
-        if (await EmailBridge.Current.PostHeldAsync(row.Item.Id, target) is { } problem)
+        var result = await EmailBridge.Current.PostHeldAsync(row.Item.Id, target, confirm);
+        if (result.NeedsConfirm)
+        {
+            var subject = target is null ? row.ConversationSubject : Selected?.Entry.Conversation?.Subject;
+            row.ConfirmText = $"Post it into \u201c{subject ?? "this conversation"}\u201d? The sender is not a contact of that site, or the email has no reply code for "
+                              + "this conversation. The site can read the post. It shows the sender's address, not the name in the email.";
+            row.NeedsConfirm = true;
+            return;
+        }
+        if (result.Problem is { } problem)
         {
             NotifyUser("Held email", problem, success: false);
             return;
@@ -134,9 +157,17 @@ public sealed partial class MessagesViewModel
 }
 
 /// <summary>One held email on the Messages page: who sent it, why it was held and where its reply code points.</summary>
-public sealed class HeldMailRow(HeldMailItem item, string? conversationSubject)
+public sealed partial class HeldMailRow(HeldMailItem item, string? conversationSubject) : ObservableObject
 {
     public HeldMailItem Item { get; } = item;
+
+    /// <summary>The subject of the conversation the reply code names, or null.</summary>
+    public string? ConversationSubject => conversationSubject;
+
+    /// <summary>The service asked the user to agree before this email is posted: the question and Post Anyway show.</summary>
+    [ObservableProperty] private bool _needsConfirm;
+
+    [ObservableProperty] private string _confirmText = string.Empty;
 
     public string FromText => Item.FromName is { Length: > 0 } name ? $"{name} <{Item.FromAddress}>" : Item.FromAddress;
 

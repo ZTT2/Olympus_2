@@ -74,10 +74,19 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<BlobCleanupJob>())
 builder.Services.AddSingleton<AccessLogArchiveJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AccessLogArchiveJob>());
 
-// The email bridge (MSG.20, D-NEW-W6MAIL): the mail passwords are encrypted with keys kept in the data folder's keys/ folder.
+// The email bridge (MSG.20, D-NEW-W6MAIL): the mail passwords are encrypted with keys kept in the data folder's keys/ folder
+// (owner-only; not in the backups, so the passwords are typed again after a restore on a new server).
+var mailKeys = Path.Combine(Path.GetFullPath(builder.Configuration[$"{SyncOptions.Section}:DataFolder"] ?? "data"), "keys");
+if (OperatingSystem.IsWindows()) Directory.CreateDirectory(mailKeys);
+else
+{
+    // Set on every start too: a keys/ folder made before this rule keeps its old mode otherwise.
+    Directory.CreateDirectory(mailKeys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    File.SetUnixFileMode(mailKeys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+}
 builder.Services.AddDataProtection()
     .SetApplicationName("Olympus.SyncService")
-    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Path.GetFullPath(builder.Configuration[$"{SyncOptions.Section}:DataFolder"] ?? "data"), "keys")));
+    .PersistKeysToFileSystem(new DirectoryInfo(mailKeys));
 builder.Services.AddSingleton<MailSettingsStore>();
 builder.Services.AddSingleton<MailStore>();
 builder.Services.AddSingleton<IMailTransport, MailKitTransport>();

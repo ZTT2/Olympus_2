@@ -46,7 +46,7 @@ public sealed class MailSettingsStore
             if (stored is null) return MailConfig.Empty;
             return new MailConfig(stored.SmtpHost, stored.SmtpPort, stored.SmtpSecurity, stored.SmtpUsername, Unprotect(stored.SmtpPassword),
                 stored.FromAddress, stored.FromName, stored.ImapHost, stored.ImapPort, stored.ImapSecurity, stored.ImapUsername,
-                Unprotect(stored.ImapPassword), stored.ReplyAddress, stored.MaxPerHour);
+                Unprotect(stored.ImapPassword), stored.ReplyAddress, stored.MaxPerHour, stored.VerifyingServer);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -60,12 +60,16 @@ public sealed class MailSettingsStore
     {
         var stored = new Stored(config.SmtpHost, config.SmtpPort, config.SmtpSecurity, config.SmtpUsername, Protect(config.SmtpPassword), config.FromAddress,
             config.FromName, config.ImapHost, config.ImapPort, config.ImapSecurity, config.ImapUsername, Protect(config.ImapPassword), config.ReplyAddress,
-            config.MaxPerHour);
+            config.MaxPerHour, config.VerifyingServer);
         lock (_gate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
             var temp = _file + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(stored, Json));
+            // Owner-only, like refresh.key: the passwords in it are encrypted, but with keys in the same data folder.
+            var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
+            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            if (File.Exists(temp)) File.Delete(temp);
+            using (var writer = new StreamWriter(temp, new System.Text.UTF8Encoding(false), options)) writer.Write(JsonSerializer.Serialize(stored, Json));
             File.Move(temp, _file, overwrite: true);
             _cached = config;
         }
@@ -112,5 +116,6 @@ public sealed class MailSettingsStore
         string? ImapUsername,
         string? ImapPassword,
         string? ReplyAddress,
-        int MaxPerHour);
+        int MaxPerHour,
+        string? VerifyingServer = null);
 }

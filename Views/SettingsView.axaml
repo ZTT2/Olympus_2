@@ -304,6 +304,15 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock x:Name="EmailNoticesNote" Classes="Caption" TextWrapping="Wrap" Text="{Binding EmailNoticesNote}" />
+                                <StackPanel x:Name="NoticeAddressConfirm" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding NeedsAddressConfirm}">
+                                    <Button Classes="Secondary" Content="Send Code" Command="{Binding SendAddressCodeCommand}"
+                                            ToolTip.Tip="Email a six-digit code to the address in your profile" />
+                                    <TextBox Width="{DynamicResource LabelColumnWidth}" Text="{Binding AddressCode}" MaxLength="6" PlaceholderText="Code"
+                                             AutomationProperties.Name="Confirmation code" />
+                                    <Button Classes="Secondary" Content="Confirm" Command="{Binding ConfirmAddressCommand}" />
+                                </StackPanel>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AddressStatus}"
+                                           IsVisible="{Binding AddressStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
 
                             <!-- ===== Accessibility (this computer): SET.07 ===== -->

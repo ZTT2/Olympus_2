@@ -16,9 +16,12 @@ public sealed record OutboxItem(long Id, string MessageUid, int Attempts);
 public sealed class MailStore
 {
     public const string KindMessage = "Message", KindNotice = "Notice", KindTest = "Test", KindReply = "Reply", KindHeldPosted = "Held posted",
-        KindHeldDiscarded = "Held discarded", KindSettings = "Settings";
+        KindHeldDiscarded = "Held discarded", KindSettings = "Settings", KindAddressCode = "Address code", KindAddressConfirmed = "Address confirmed";
 
-    public const string Sent = "Sent", Failed = "Failed", Posted = "Posted", Held = "Held", Done = "Done";
+    /// <summary>Held emails kept at most, and for how long; read Message-IDs are kept as long.</summary>
+    public const int MaxHeld = 500, HeldDays = 90;
+
+    public const string Sent = "Sent", Failed = "Failed", Posted = "Posted", Held = "Held", Done = "Done", Duplicate = "Already read";
 
     private readonly SqliteDatabase _db;
 
@@ -60,6 +63,18 @@ public sealed class MailStore
                 ConversationUid TEXT NULL,
                 Reason TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS MailSeen (
+                MessageId TEXT PRIMARY KEY,
+                At TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS NoticeAddresses (
+                AccountUid TEXT PRIMARY KEY,
+                Address TEXT NOT NULL,
+                ConfirmedAt TEXT NULL,
+                CodeHash TEXT NULL,
+                CodeExpires TEXT NULL,
+                Tries INTEGER NOT NULL DEFAULT 0
+            );
             """;
         command.ExecuteNonQuery();
     }
@@ -72,12 +87,12 @@ public sealed class MailStore
 
     /// <summary>Emails sent since <paramref name="since"/> (every kind): the count behind the hourly limit.</summary>
     public int SentSince(DateTimeOffset since) =>
-        Count("SELECT COUNT(*) FROM MailLog WHERE Outcome = $a AND At >= $b AND Kind IN ($c, $d, $e)", Sent, SqliteDatabase.ToText(since),
-            KindMessage, KindNotice, KindTest);
+        Count("SELECT COUNT(*) FROM MailLog WHERE Outcome = $a AND At >= $b AND Kind IN ($c, $d, $e, $f)", Sent, SqliteDatabase.ToText(since),
+            KindMessage, KindNotice, KindTest, KindAddressCode);
 
-    /// <summary>Notices <paramref name="account"/> sent itself since <paramref name="since"/>.</summary>
-    public int NoticesSince(string account, DateTimeOffset since) =>
-        Count("SELECT COUNT(*) FROM MailLog WHERE Kind = $a AND Outcome = $b AND ByAccount = $c AND At >= $d", KindNotice, Sent, account,
+    /// <summary>Emails of <paramref name="kind"/> <paramref name="account"/> sent itself since <paramref name="since"/>.</summary>
+    public int SentByAccountSince(string kind, string account, DateTimeOffset since) =>
+        Count("SELECT COUNT(*) FROM MailLog WHERE Kind = $a AND Outcome = $b AND ByAccount = $c AND At >= $d", kind, Sent, account,
             SqliteDatabase.ToText(since));
 
     /// <summary>True when an email of <paramref name="kind"/> about <paramref name="reference"/> already went to <paramref name="recipient"/>.</summary>
@@ -151,6 +166,8 @@ public sealed class MailStore
     public IReadOnlyList<HeldMailItem> HeldMail() =>
         Query("SELECT Id, ReceivedAt, FromAddress, FromName, Subject, Body, ConversationUid, Reason FROM HeldMail ORDER BY Id DESC LIMIT 200", ReadHeld);
 
+    public int HeldCount() => Count("SELECT COUNT(*) FROM HeldMail");
+
     public HeldMailItem? FindHeld(long id) =>
         Query("SELECT Id, ReceivedAt, FromAddress, FromName, Subject, Body, ConversationUid, Reason FROM HeldMail WHERE Id = $a", ReadHeld, id).FirstOrDefault();
 
@@ -165,6 +182,68 @@ public sealed class MailStore
 
     private static HeldMailItem ReadHeld(SqliteDataReader r) => new(r.GetInt64(0), SqliteDatabase.FromText(r.GetString(1)), r.GetString(2), Str(r, 3),
         r.GetString(4), r.GetString(5), Str(r, 6), r.GetString(7));
+
+    /// <summary>Removes held email older than <see cref="HeldDays"/> and the oldest past <see cref="MaxHeld"/>, and old read Message-IDs.</summary>
+    public void Purge(DateTimeOffset now)
+    {
+        var before = SqliteDatabase.ToText(now.AddDays(-HeldDays));
+        Execute("DELETE FROM HeldMail WHERE ReceivedAt < $a", before);
+        Execute("DELETE FROM HeldMail WHERE Id NOT IN (SELECT Id FROM HeldMail ORDER BY Id DESC LIMIT $a)", MaxHeld);
+        Execute("DELETE FROM MailSeen WHERE At < $a", before);
+    }
+
+    // ------------------------------------------------------------------ emails read
+
+    /// <summary>True when an email with this Message-ID was handled before.</summary>
+    public bool WasRead(string messageId) => Count("SELECT COUNT(*) FROM MailSeen WHERE MessageId = $a", Cut(messageId, 500)) > 0;
+
+    public void MarkRead(string messageId, DateTimeOffset at) =>
+        Execute("INSERT OR IGNORE INTO MailSeen (MessageId, At) VALUES ($a, $b)", Cut(messageId, 500), SqliteDatabase.ToText(at));
+
+    // ------------------------------------------------------------------ notice addresses (SET.03)
+
+    /// <summary>The address the account confirmed, or null.</summary>
+    public string? ConfirmedAddress(string accountUid) =>
+        Query("SELECT Address FROM NoticeAddresses WHERE AccountUid = $a AND ConfirmedAt IS NOT NULL", r => r.GetString(0), accountUid).FirstOrDefault();
+
+    /// <summary>Starts a confirmation of <paramref name="address"/>: a new code (kept only as a hash) replaces any earlier one and any confirmation.</summary>
+    public void StartConfirmation(string accountUid, string address, string codeHash, DateTimeOffset expires) =>
+        Execute("""
+            INSERT INTO NoticeAddresses (AccountUid, Address, ConfirmedAt, CodeHash, CodeExpires, Tries) VALUES ($a, $b, NULL, $c, $d, 0)
+            ON CONFLICT (AccountUid) DO UPDATE SET Address = $b, ConfirmedAt = NULL, CodeHash = $c, CodeExpires = $d, Tries = 0
+            """, accountUid, address, codeHash, SqliteDatabase.ToText(expires));
+
+    /// <summary>
+    /// Checks a code for the account: true (and the address confirmed) when it matches the hash for <paramref name="address"/>,
+    /// has not expired and the tries are not used up. Every try counts.
+    /// </summary>
+    public bool TryConfirm(string accountUid, string address, string codeHash, DateTimeOffset now, int maxTries)
+    {
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        using (var bump = connection.CreateCommand())
+        {
+            bump.Transaction = transaction;
+            bump.CommandText = "UPDATE NoticeAddresses SET Tries = Tries + 1 WHERE AccountUid = $a AND CodeHash IS NOT NULL";
+            bump.Parameters.AddWithValue("$a", accountUid);
+            bump.ExecuteNonQuery();
+        }
+
+        bool ok;
+        using (var check = connection.CreateCommand())
+        {
+            check.Transaction = transaction;
+            check.CommandText = """
+                UPDATE NoticeAddresses SET ConfirmedAt = $e, CodeHash = NULL, CodeExpires = NULL
+                WHERE AccountUid = $a AND lower(Address) = $b AND CodeHash = $c AND CodeExpires >= $e AND Tries <= $d
+                """;
+            Add(check, accountUid, address.ToLowerInvariant(), codeHash, maxTries, SqliteDatabase.ToText(now));
+            ok = check.ExecuteNonQuery() > 0;
+        }
+
+        transaction.Commit();
+        return ok;
+    }
 
     // ------------------------------------------------------------------ helpers
 
