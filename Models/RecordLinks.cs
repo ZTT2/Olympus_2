@@ -10,13 +10,16 @@ namespace Olympus_2.Models;
 public enum RecordLinkKind
 {
     Unit,
-    Instrument
+    Instrument,
+
+    /// <summary>A signed test report's QR code (RPT.04): the test session and its verification code.</summary>
+    Report
 }
 
 /// <summary>A record link read from a QR label: <c>olympus://unit/&lt;uid&gt;</c> or <c>olympus://instrument/&lt;uid&gt;</c>.</summary>
-public sealed record RecordLink(RecordLinkKind Kind, string Uid)
+public sealed record RecordLink(RecordLinkKind Kind, string Uid, string? Code = null)
 {
-    public string Text => RecordLinks.Format(Kind, Uid);
+    public string Text => Code is null ? RecordLinks.Format(Kind, Uid) : RecordLinks.ReportLink(Uid, Code);
 }
 
 /// <summary>One label of a QR label sheet: the record link in the QR code, then the record's name, where it is and its serial number.</summary>
@@ -34,7 +37,10 @@ public static class RecordLinks
     private const string Prefix = Scheme + "://";
 
     public static string Format(RecordLinkKind kind, string uid) =>
-        $"{Prefix}{(kind == RecordLinkKind.Unit ? "unit" : "instrument")}/{uid}";
+        $"{Prefix}{kind switch { RecordLinkKind.Unit => "unit", RecordLinkKind.Report => "report", _ => "instrument" }}/{uid}";
+
+    /// <summary>The QR code text of a signed test report (RPT.04): <c>olympus://report/&lt;session uid&gt;/&lt;verification code&gt;</c>.</summary>
+    public static string ReportLink(string sessionUid, string code) => $"{Prefix}report/{sessionUid}/{code}";
 
     /// <summary>Reads a record link (any letter case, spaces around it ignored); null for any other text.</summary>
     public static RecordLink? Parse(string? text)
@@ -42,6 +48,11 @@ public static class RecordLinks
         var t = text?.Trim();
         if (t is null || !t.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)) return null;
         var parts = t[Prefix.Length..].TrimEnd('/').Split('/');
+        static bool Safe(string s) => s.Length > 0 && s.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+        if (parts is ["report", var sessionUid, var code] && Safe(sessionUid) && Safe(code))
+            return new RecordLink(RecordLinkKind.Report, sessionUid.ToLowerInvariant(), code.ToUpperInvariant());
+        if (parts is [var reportKind, var reportUid] && reportKind.Equals("report", StringComparison.OrdinalIgnoreCase) && Safe(reportUid))
+            return new RecordLink(RecordLinkKind.Report, reportUid.ToLowerInvariant());
         if (parts is not [var kind, var uid] || uid.Length == 0 || !uid.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) return null;
         if (kind.Equals("unit", StringComparison.OrdinalIgnoreCase)) return new RecordLink(RecordLinkKind.Unit, uid.ToLowerInvariant());
         if (kind.Equals("instrument", StringComparison.OrdinalIgnoreCase)) return new RecordLink(RecordLinkKind.Instrument, uid.ToLowerInvariant());
@@ -104,6 +115,8 @@ public static class RecordLinks
                 row.Id, row.SiteId, row.Id);
         }
 
+        if (link.Kind == RecordLinkKind.Report) return ResolveReport(link, user);
+
         if (user?.CanUsePhysicistApplications != true) return null;
         var ids = Db.Query("SELECT ID FROM TestInstruments WHERE lower(Uid) = $u", r => r.GetInt32(0), ("$u", link.Uid));
         if (ids is not [var instrumentId] || InstrumentManager.GetInstrument(instrumentId) is not { } instrument) return null;
@@ -113,6 +126,29 @@ public static class RecordLinks
         {
             Action = new SearchAction(SearchActionKind.OpenInstrument, InstrumentId: instrumentId)
         };
+    }
+
+    /// <summary>
+    /// A scanned report QR code (RPT.04): the unit of the test session, when the account may see its site, with a subtitle that says
+    /// whether the printed verification code matches the stored, signed session ("Signed report verified" or "does not match").
+    /// </summary>
+    private static SearchHit? ResolveReport(RecordLink link, User? user)
+    {
+        var found = Db.Query("SELECT ID FROM TestSessions WHERE lower(Uid) = $u", r => r.GetInt32(0), ("$u", link.Uid));
+        if (found is not [var sessionId] || TestManager.GetSession(sessionId) is not { } session) return null;
+        if (EquipmentManager.GetUnit(session.UnitId) is not { } unit) return null;
+        var visible = ClientAccess.VisibleSiteIds(user);
+        if (visible is not null && (unit.SiteID is not { } siteId || !visible.Contains(siteId))) return null;
+        // A client sees only signed reports, as in the Client Report Viewer.
+        if (visible is not null && !session.IsSigned) return null;
+        var verdict = !session.IsSigned ? "Not signed"
+            : link.Code is null ? "Signed report"
+            : Reporting.ReportVerification.Matches(session, link.Code) ? "Signed report verified: the code matches"
+            : "The code does not match this signed report";
+        var site = unit.SiteID is { } sid ? EquipmentManager.GetSite(sid)?.Name : null;
+        return new SearchHit(SearchHit.Unit, $"{session.TestType} {session.TestDate.ToIsoDay()} · {Units.MakeModelLabel(unit)}",
+            string.Join(" · ", new[] { verdict, site, Prefixed("S/N ", unit.SerialNumber) }.Where(x => !string.IsNullOrWhiteSpace(x))),
+            unit.id ?? 0, unit.SiteID, unit.id);
     }
 
     private static string? Prefixed(string prefix, string? s) => string.IsNullOrWhiteSpace(s) ? null : prefix + s.Trim();

@@ -65,7 +65,10 @@ public enum PropertyKind
     Section,
 
     /// <summary>Column widths.</summary>
-    Widths
+    Widths,
+
+    /// <summary>The name of a shared text (RPT.07, <see cref="ReportSnippets"/>).</summary>
+    Snippet
 }
 
 /// <summary>One property of a block type in the block catalogue.</summary>
@@ -134,4 +137,13 @@ public static partial class BlockCatalogue
     }
 
     static partial void AddEntries(List<BlockDescription> entries);
+
+    /// <summary>
+    /// True for a property the properties pane does not show: one the app sets itself, such as the text a published Shared Text
+    /// block keeps (<see cref="ReportSnippets.FrozenTextProperty"/>, RPT.07).
+    /// </summary>
+    public static bool IsHidden(PropertyDescription property) => property.Name == ReportSnippets.FrozenTextProperty && property.Label == FrozenTextLabel;
+
+    /// <summary>The label of the hidden frozen-text property of the Shared Text block.</summary>
+    internal const string FrozenTextLabel = "Text as published";
 }

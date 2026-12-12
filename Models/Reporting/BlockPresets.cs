@@ -96,8 +96,36 @@ public static class BlockPresets
         Preset("twoColumn", "Two-column row", "columns", ("widths", Numbers(1, 1))),
         Preset("resultBadgeCounts", "Result badge with counts", "resultBadge", ("showCounts", B(true))),
         Preset("signatureBlock", "Signature block", "signature",
-            ("lines", Strings("Medical physicist[[: {session.physicist}]]", "Reviewed by", "Date")), ("showSigned", B(true)))
+            ("lines", Strings("Medical physicist[[: {session.physicist}]]", "Reviewed by", "Date")), ("showSigned", B(true))),
+
+        // RPT.14: data chart presets by modality, with axes, limits and reference lines set; the series name the practice suites'
+        // input pages (change them for another suite).
+        Preset("chartCtLinearity", "Chart preset — CT number linearity", "dataChart",
+            ("title", S("CT Number Linearity")), ("kind", S("scatter")), ("xLabel", S("Nominal CT number (HU)")), ("yLabel", S("Measured CT number (HU)")),
+            ("series", Strings("Measured | 0 ; -95 ; 120 ; 955 ; -1000 | {data.phantom.ctNumbers.water.1} ; {data.phantom.ctNumbers.poly.1} ; " +
+                               "{data.phantom.ctNumbers.acrylic.1} ; {data.phantom.ctNumbers.teflon.1} ; {data.phantom.ctNumbers.air.1} | points+fit")),
+            ("height", N(180))),
+        Preset("chartKvpAccuracy", "Chart preset — kVp accuracy", "dataChart",
+            ("title", S("kVp Accuracy")), ("kind", S("scatter")), ("xLabel", S("kVp")), ("yLabel", S("% Error")), ("yMin", N(-10)), ("yMax", N(10)),
+            ("series", Strings("% Error | {data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; {data.technique.shots.kvp.6} ; {data.technique.shots.kvp.7} | " +
+                               "{data.technique.kvpErr60} ; {data.technique.kvpErr80} ; {data.technique.kvpErr100} ; {data.technique.kvpErr120} | points")),
+            ("lines", Strings("+5 % limit | 5 | dashed", "-5 % limit | -5 | dashed"))),
+        Preset("chartMrSnrCoils", "Chart preset — MR SNR over coils", "dataChart",
+            ("title", S("SNR by Coil")), ("kind", S("bar")), ("yLabel", S("SNR")), ("grouped", B(true)),
+            ("series", Strings("Measured SNR | | {data.coils.volume.snr}", "Baseline | | {data.coils.volume.baseline}"))),
+        Preset("chartHvl", "Chart preset — HVL against kVp", "dataChart",
+            ("title", S("HVL vs. kVp")), ("kind", S("line")), ("xLabel", S("kVp")), ("yLabel", S("HVL (mm Al)")),
+            ("series", Strings("Measured HVL | {data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; {data.technique.shots.kvp.6} ; {data.technique.shots.kvp.7} | " +
+                               "{data.technique.shots.hvl.1} ; {data.technique.shots.hvl.2} ; {data.technique.shots.hvl.6} ; {data.technique.shots.hvl.7} | dashed",
+                               "Minimum allowed | {data.technique.shots.kvp.1} ; {data.technique.shots.kvp.2} ; {data.technique.shots.kvp.6} ; {data.technique.shots.kvp.7} | " +
+                               "{data.technique.shots.hvlMin.1} ; {data.technique.shots.hvlMin.2} ; {data.technique.shots.hvlMin.6} ; {data.technique.shots.hvlMin.7} | dashed"))),
+        Preset("chartHvlTrend", "Chart preset — HVL trend over visits", "chart",
+            ("title", S("HVL Trend")), ("kind", S("history")), ("sessions", I(10)), ("height", N(160)))
     };
+
+    private static JsonNode N(double value) => JsonValue.Create(value)!;
+
+    private static JsonNode I(int value) => JsonValue.Create(value)!;
 
     private static BlockPreset Preset(string key, string label, string type, params (string Name, JsonNode? Value)[] props) =>
         new(key, label, type, props.ToDictionary(p => p.Name, p => p.Value, StringComparer.Ordinal));

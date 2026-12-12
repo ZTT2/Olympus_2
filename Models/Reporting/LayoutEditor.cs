@@ -242,6 +242,11 @@ public static class LayoutEditor
                     return Refuse(layout, $"The base size must be a number from {Fmt(MinBaseSize)} to {Fmt(MaxBaseSize)} points.");
                 page.BaseSize = baseSize;
                 break;
+            case var flag when PageSettings.FlagNames.Contains(flag, StringComparer.Ordinal):
+                if (AsBool(value) is not { } on)
+                    return Refuse(layout, "The setting must be on or off.");
+                page.SetFlag(flag, on);
+                break;
             default:
                 return Refuse(layout, $"There is no page setting '{setting}'.");
         }
@@ -264,6 +269,11 @@ public static class LayoutEditor
                 if (AsBool(value) is not { } stripe)
                     return Refuse(layout, "The table stripe setting must be true or false.");
                 work.Styles.TableStripe = stripe;
+                break;
+            case "nearLimitPercent":
+                if (AsNumber(value) is not { } near || near < 0 || near > ResultInsights.MaxNearLimitPercent)
+                    return Refuse(layout, $"The near-limit band must be a number from 0 to {Fmt(ResultInsights.MaxNearLimitPercent)} percent (0 turns it off).");
+                work.Styles.NearLimitPercent = near;
                 break;
             default:
                 return Refuse(layout, $"There is no style setting '{setting}'.");
@@ -419,9 +429,13 @@ public static class LayoutEditor
             Orientation = layout.Page.Orientation,
             Margins = layout.Page.Margins,
             Font = layout.Page.Font,
-            BaseSize = layout.Page.BaseSize
+            BaseSize = layout.Page.BaseSize,
+            DraftWatermark = layout.Page.DraftWatermark,
+            InternalWatermark = layout.Page.InternalWatermark,
+            ArchivePdf = layout.Page.ArchivePdf,
+            Bookmarks = layout.Page.Bookmarks
         },
-        Styles = new StyleSettings { Accent = layout.Styles.Accent, TableStripe = layout.Styles.TableStripe },
+        Styles = new StyleSettings { Accent = layout.Styles.Accent, TableStripe = layout.Styles.TableStripe, NearLimitPercent = layout.Styles.NearLimitPercent },
         Header = CloneList(layout.Header),
         Body = CloneList(layout.Body),
         Footer = CloneList(layout.Footer)

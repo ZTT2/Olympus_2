@@ -21,6 +21,11 @@ public static class ReportTokenNames
         "session.amendmentReason", "session.signedEmail", "session.physicistEmail", "session.passCount", "session.failCount", "session.recordedCount", "session.notDoneCount",
         // Peer review (D306)
         "review.by", "review.date",
+        // Findings and the previous test session (RPT.05, RPT.13)
+        "findings.testCount", "findings.attentionCount", "findings.nearLimitCount", "findings.worstName", "findings.worstChange",
+        "findings.newFailCount", "findings.recoveredCount", "previous.date", "report.verificationCode",
+        // The site's primary contact (RPT.16)
+        "site.contactName", "site.contactRole", "site.contactEmail", "site.contactPhone",
         // Suite
         "suite.name", "suite.version", "release.name",
         // Other

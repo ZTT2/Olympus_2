@@ -166,15 +166,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
     }
 
     /// <summary>The value the test was last measured at: the result's own, else the previous test session's result of the same test.</summary>
-    private static double? PreviousOf(TestResult r, ReportContext context)
-    {
-        if (r.PreviousValue is { } own) return own;
-        var results = context.Previous?.Results;
-        if (results is null) return null;
-        var ids = context.Suite?.IdsOf(r.TestId) ?? new[] { r.TestId };
-        return results.Where(x => ids.Contains(x.TestId, StringComparer.OrdinalIgnoreCase) && x.ResultValue is not null)
-            .Select(x => x.ResultValue).FirstOrDefault();
-    }
+    private static double? PreviousOf(TestResult r, ReportContext context) => ReportInsights.PreviousValue(r, context);
 
     private static string Previous(TestResult r, ReportContext context) =>
         PreviousOf(r, context) is { } p ? TestFormat.Number(p, r.Decimals) : "—";
@@ -186,6 +178,10 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         return (diff < 0 ? "-" : "+") + TestFormat.Number(Math.Abs(diff), r.Decimals);
     }
 
+    /// <summary>The status colour, amber for a pass near its limit (RPT.12).</summary>
+    private static string StatusColorOf(TestResult r, ReportContext context) =>
+        ReportInsights.IsNearLimit(r, context) ? ReportInsights.NearLimitColor : StatusColor(r.Status);
+
     private static string CellText(string column, TestResult r, int number, ReportContext context, string? notPerformed = null) => column switch
     {
         "number" => number.ToString(C),
@@ -193,7 +189,8 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         "section" => r.Section ?? "—",
         "result" => r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim(),
         "limits" => TableBlocks.LimitText(r),
-        "status" => r.Status == TestStatus.NotPerformed && !string.IsNullOrWhiteSpace(notPerformed) ? notPerformed.Trim() : r.Status,
+        "status" => r.Status == TestStatus.NotPerformed && !string.IsNullOrWhiteSpace(notPerformed) ? notPerformed.Trim()
+            : ReportInsights.IsNearLimit(r, context) ? $"{r.Status} · {ReportInsights.NearLimitText}" : r.Status,
         "previous" => Previous(r, context),
         "change" => Change(r, context),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
@@ -211,7 +208,10 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         var statusColor = block.Flag("statusColor", true);
         // The headers line up with the columns in order; a blank or missing one keeps the column's own name.
         var custom = block.Strings("headers");
-        string HeaderOf(int i) => i < custom.Count && !string.IsNullOrWhiteSpace(custom[i]) ? custom[i].Trim() : Header(columns[i]);
+        // RPT.02: the previous column can carry the previous visit's year ("2025") instead of "Previous".
+        var previousYear = block.Flag("previousYear") && context.Previous is { } prior ? prior.TestDate.Year.ToString(CultureInfo.InvariantCulture) : null;
+        string HeaderOf(int i) => i < custom.Count && !string.IsNullOrWhiteSpace(custom[i]) ? custom[i].Trim()
+            : columns[i] == "previous" && previousYear is not null ? previousYear : Header(columns[i]);
         var notPerformed = block.Str("notPerformedText");
 
         if (block.Str("style") == "practice")
@@ -252,7 +252,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                         var text = Cell(t, shade, context, last).Text(CellText(c, r, number, context, notPerformed));
                         if (c == "number") text.FontColor(Muted);
                         else if (c == "test") text.SemiBold().FontColor(testColor);
-                        else if (c == "status") text.SemiBold().FontColor(statusColor ? StatusColor(r.Status) : Ink);
+                        else if (c == "status") text.SemiBold().FontColor(statusColor ? StatusColorOf(r, context) : Ink);
                     }
                 }
             }
@@ -294,7 +294,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                     var value = c == "status" && r.Status == TestStatus.NotPerformed ? notPerformed : CellText(c, r, number, context);
                     var text = (c == "test" ? cell : cell.AlignCenter()).Text(value).FontSize(size).FontColor(Ink);
                     if (c == "test") text.FontColor(testColor);
-                    else if (c == "status" && statusColor) text.FontColor(StatusColor(r.Status));
+                    else if (c == "status" && statusColor) text.FontColor(StatusColorOf(r, context));
                 }
             }
         });
@@ -336,6 +336,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
         var showWork = block.Flag("showWork");
         var showSteps = block.Flag("showStepImages");
         var showPages = block.Flag("showPages", true);
+        var showPrevious = block.Flag("showPrevious") && context.Previous is not null;
         var width = PageContentWidth(context);
 
         var bands = group
@@ -353,7 +354,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
                 {
                     var pages = showPages ? context.PagesFor(block.Id, r.TestId) : Array.Empty<ReportPageTable>();
                     (showFormula || showWork || showSteps || pages.Count > 0 ? col.Item() : col.Item().ShowEntire())
-                        .Column(test => ComposeTest(test, r, context, showTargets, showCriteria, showNotes, showFormula, showWork, showSteps, pages, width));
+                        .Column(test => ComposeTest(test, r, context, showTargets, showCriteria, showNotes, showFormula, showWork, showSteps, pages, width, showPrevious));
                 }
             }
         }));
@@ -368,7 +369,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
 
     private static void ComposeTest(ColumnDescriptor test, TestResult r, ReportContext context,
         bool showTargets, bool showCriteria, bool showNotes, bool showFormula, bool showWork, bool showSteps,
-        IReadOnlyList<ReportPageTable> pages, double contentWidthPt)
+        IReadOnlyList<ReportPageTable> pages, double contentWidthPt, bool showPrevious = false)
     {
         var definition = context.Protocol?.Find(r.TestId);
         test.Spacing(3);
@@ -376,11 +377,16 @@ internal sealed class ReadingsBlock : IBlockRenderer
         {
             t.Span(r.TestName).SemiBold();
             t.Span($"   {r.Status}").FontColor(StatusColor(r.Status)).SemiBold();
+            if (ReportInsights.IsNearLimit(r, context)) t.Span($"   {ReportInsights.NearLimitText}").FontColor(ReportInsights.NearLimitColor).SemiBold();
         });
         if (showCriteria && definition?.Criteria is { Length: > 0 } criteria)
             test.Item().Text(criteria).FontSize(8).FontColor(Muted);
 
         var rows = TableBlocks.ReadingRows(r, definition, context.Suite);
+        // RPT.02: the same readings of the previous test session, row by row, when the block asks for them.
+        var before = showPrevious && ReportInsights.PreviousResult(r, context) is { } then
+            ? TableBlocks.ReadingRows(then, definition, context.Suite).Select(x => x.Value).ToList()
+            : null;
         if (rows.Count > 0)
             test.Item().Table(t =>
             {
@@ -389,12 +395,15 @@ internal sealed class ReadingsBlock : IBlockRenderer
                     cols.RelativeColumn(3);
                     if (showTargets) cols.RelativeColumn(1);
                     cols.RelativeColumn(1);
+                    if (before is not null) cols.RelativeColumn(1);
                 });
                 t.Header(h =>
                 {
                     h.Cell().Element(HeaderCell).Text("Reading").FontSize(7.5f).SemiBold();
                     if (showTargets) h.Cell().Element(HeaderCell).Text("Target").FontSize(7.5f).SemiBold();
                     h.Cell().Element(HeaderCell).Text("Entered").FontSize(7.5f).SemiBold();
+                    if (before is not null)
+                        h.Cell().Element(HeaderCell).Text(context.Previous!.TestDate.Year.ToString(CultureInfo.InvariantCulture)).FontSize(7.5f).SemiBold();
                 });
                 var j = 0;
                 foreach (var (label, target, value) in rows)
@@ -404,6 +413,7 @@ internal sealed class ReadingsBlock : IBlockRenderer
                     Cell(t, shade, context, last).Text(label).FontSize(8);
                     if (showTargets) Cell(t, shade, context, last).Text(target).FontSize(8);
                     Cell(t, shade, context, last).Text(value).FontSize(8);
+                    if (before is not null) Cell(t, shade, context, last).Text(j - 1 < before.Count ? before[j - 1] : "—").FontSize(8).FontColor(Muted);
                 }
             });
 

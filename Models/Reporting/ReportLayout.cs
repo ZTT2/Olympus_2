@@ -23,6 +23,52 @@ public sealed class PageSettings
 
     /// <summary>The base text size in points.</summary>
     public double BaseSize { get; set; } = 9;
+
+    /// <summary>A copy with another orientation (a run of turned pages, RPT.08).</summary>
+    public PageSettings WithOrientation(string orientation)
+    {
+        var copy = (PageSettings)MemberwiseClone();
+        copy.Orientation = orientation;
+        return copy;
+    }
+
+    /// <summary>RPT.03: a diagonal DRAFT watermark on every page of a report whose test session is not signed.</summary>
+    public bool DraftWatermark { get; set; }
+
+    /// <summary>RPT.03: a diagonal INTERNAL watermark on every page of the internal copy (never on a client copy).</summary>
+    public bool InternalWatermark { get; set; }
+
+    /// <summary>RPT.17: make an archive-ready PDF (PDF/A-2b, fonts embedded, title, author and subject set).</summary>
+    public bool ArchivePdf { get; set; }
+
+    /// <summary>RPT.01: body headings become PDF bookmarks (the outline a PDF reader shows beside the pages).</summary>
+    public bool Bookmarks { get; set; }
+
+    /// <summary>The on/off page settings above by their JSON names, written only when on so older layouts keep their content hash.</summary>
+    public static readonly IReadOnlyList<string> FlagNames = new[] { "draftWatermark", "internalWatermark", "archivePdf", "bookmarks" };
+
+    /// <summary>The value of an on/off page setting by its JSON name; false for an unknown name.</summary>
+    public bool Flag(string name) => name switch
+    {
+        "draftWatermark" => DraftWatermark,
+        "internalWatermark" => InternalWatermark,
+        "archivePdf" => ArchivePdf,
+        "bookmarks" => Bookmarks,
+        _ => false
+    };
+
+    /// <summary>Sets an on/off page setting by its JSON name; false for an unknown name.</summary>
+    public bool SetFlag(string name, bool value)
+    {
+        switch (name)
+        {
+            case "draftWatermark": DraftWatermark = value; return true;
+            case "internalWatermark": InternalWatermark = value; return true;
+            case "archivePdf": ArchivePdf = value; return true;
+            case "bookmarks": Bookmarks = value; return true;
+            default: return false;
+        }
+    }
 }
 
 /// <summary>The colours and table style of a test report template.</summary>
@@ -33,6 +79,12 @@ public sealed class StyleSettings
 
     /// <summary>True to shade every other table row.</summary>
     public bool TableStripe { get; set; } = true;
+
+    /// <summary>
+    /// RPT.12: the near-limit band in percent (0 = off): a passing result within this share of its limit prints an amber
+    /// "Near limit" mark and counts as needing attention. Written to the layout JSON only when on.
+    /// </summary>
+    public double NearLimitPercent { get; set; }
 }
 
 /// <summary>The stored form of a test report template version: page, styles and the three lists of blocks.</summary>

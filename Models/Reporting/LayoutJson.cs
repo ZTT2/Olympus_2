@@ -108,6 +108,10 @@ public static class LayoutJson
             ["body"] = BlocksNode(layout.Body),
             ["footer"] = BlocksNode(layout.Footer)
         };
+        // On/off page settings are written only when on, so a layout without them keeps its JSON and content hash.
+        foreach (var flag in PageSettings.FlagNames)
+            if (layout.Page.Flag(flag)) o["page"]!.AsObject()[flag] = true;
+        if (layout.Styles.NearLimitPercent > 0) o["styles"]!.AsObject()["nearLimitPercent"] = layout.Styles.NearLimitPercent;
         return sorted ? SortedClone(o)! : SortedProps(o);
     }
 
@@ -228,7 +232,13 @@ public static class LayoutJson
 
         private void ReadPage(JsonObject o, PageSettings page)
         {
-            Unknown(o, "page", "size", "orientation", "margins", "font", "baseSize");
+            Unknown(o, "page", new[] { "size", "orientation", "margins", "font", "baseSize" }.Concat(PageSettings.FlagNames).ToArray());
+            foreach (var flag in PageSettings.FlagNames)
+                if (o.TryGetPropertyValue(flag, out var on) && on is not null)
+                {
+                    if (IsBool(on)) page.SetFlag(flag, on.GetValue<bool>());
+                    else Add(Join("page", flag), "R607", $"'{flag}' must be true or false");
+                }
             if (Str(o, "page", "size") is { } size) page.Size = size;
             if (Str(o, "page", "orientation") is { } orientation) page.Orientation = orientation;
             if (Num(o, "page", "margins") is { } margins) page.Margins = margins;
@@ -238,7 +248,8 @@ public static class LayoutJson
 
         private void ReadStyles(JsonObject o, StyleSettings styles)
         {
-            Unknown(o, "styles", "accent", "tableStripe");
+            Unknown(o, "styles", "accent", "tableStripe", "nearLimitPercent");
+            if (Num(o, "styles", "nearLimitPercent") is { } nearLimit) styles.NearLimitPercent = nearLimit;
             if (Str(o, "styles", "accent") is { } accent) styles.Accent = accent;
             if (o.TryGetPropertyValue("tableStripe", out var stripe) && stripe is not null)
             {
@@ -383,6 +394,9 @@ public static class LayoutJson
                 case PropertyKind.TokenText:
                 case PropertyKind.Choice:
                 case PropertyKind.ImagePath:
+                    if (!IsString(v)) Add(path, "R607", $"'{p.Name}' must be text");
+                    break;
+                case PropertyKind.Snippet:
                     if (!IsString(v)) Add(path, "R607", $"'{p.Name}' must be text");
                     break;
                 case PropertyKind.TestId:

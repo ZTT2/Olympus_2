@@ -112,7 +112,7 @@ public class SharedPropertyRulesTests
     [Fact]
     public void The_page_and_style_table_holds_the_limits_the_editor_and_the_validator_use()
     {
-        Assert.Equal(new[] { "size", "orientation", "margins", "font", "baseSize", "accent", "tableStripe" },
+        Assert.Equal(new[] { "size", "orientation", "margins", "font", "baseSize", "draftWatermark", "internalWatermark", "bookmarks", "archivePdf", "accent", "tableStripe", "nearLimitPercent" },
             PropertyRules.PageSettings.Concat(PropertyRules.StyleSettings).Select(p => p.Name));
         var margins = PropertyRules.PageSettings.Single(p => p.Name == "margins");
         var baseSize = PropertyRules.PageSettings.Single(p => p.Name == "baseSize");

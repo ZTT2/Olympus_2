@@ -148,6 +148,7 @@ public static class ReportTemplateManager
                                    RetiredDate  TEXT,
                                    RetiredBy  TEXT);
                                """);
+        ReportSnippets.CreateTables(connection);
         Db.Execute(connection, """
                                CREATE UNIQUE INDEX IF NOT EXISTS UX_ReportTemplateVersions_Number ON ReportTemplateVersions(TemplateID, VersionNumber);
                                CREATE UNIQUE INDEX IF NOT EXISTS UX_ReportTemplateVersions_OneDraft ON ReportTemplateVersions(TemplateID) WHERE State = 'Draft';
@@ -277,7 +278,10 @@ public static class ReportTemplateManager
             var source = GetVersion(sourceId);
             if (source is null || source.TemplateId != templateId) throw new TemplateLifecycleException("That template version does not belong to this test report template.");
             if (source.State == SuiteStates.Draft) throw new TemplateLifecycleException("A draft cannot be copied; copy a published or retired template version.");
-            draft.Layout = source.Layout;
+            // RPT.07: a new draft shows the shared texts as they are now, not the text frozen when the source was published.
+            draft.Layout = ReportSnippets.NamesIn(LayoutJson.Read(source.Layout).Layout ?? new ReportLayout()).Any() && LayoutJson.Read(source.Layout).Layout is { } sourceLayout
+                ? LayoutJson.Write(ReportSnippets.Thaw(sourceLayout))
+                : source.Layout;
             draft.SchemaVersion = source.SchemaVersion;
             draft.BasedOnVersionId = source.Id;
         }
@@ -380,7 +384,11 @@ public static class ReportTemplateManager
         if (problems.Any(p => p.Severity == ProblemSeverity.Error)) return new TemplatePublishResult(false, problems);
 
         var number = Store.NextVersionNumber(transaction, draft.TemplateId) ?? 1;
-        var hash = LayoutJson.ComputeHash(LayoutJson.Canonical(read.Layout));
+        // RPT.07: the published version keeps the shared texts it shows now, so a signed report never changes with them.
+        var published = ReportSnippets.Freeze(read.Layout, ReportSnippets.TextsByName());
+        if (!ReferenceEquals(published, read.Layout) && ReportSnippets.NamesIn(published).Any())
+            Db.Execute(transaction, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id", ("$l", LayoutJson.Write(published)), ("$id", versionId));
+        var hash = LayoutJson.ComputeHash(LayoutJson.Canonical(ReportSnippets.NamesIn(published).Any() ? published : read.Layout));
         var note = changeNote.Trim();
         var now = DateTime.UtcNow;
         Store.MarkPublished(transaction, versionId, number, hash, note, AuditTrail.CurrentUserName, now);

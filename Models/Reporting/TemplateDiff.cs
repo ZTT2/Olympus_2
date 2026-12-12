@@ -237,6 +237,8 @@ public sealed class TemplateDiff
         if (a.Margins != b.Margins) names.Add("margins");
         if (!string.Equals(a.Orientation, b.Orientation, StringComparison.Ordinal)) names.Add("orientation");
         if (!string.Equals(a.Size, b.Size, StringComparison.Ordinal)) names.Add("size");
+        names.AddRange(PageSettings.FlagNames.Where(f => a.Flag(f) != b.Flag(f)));
+        names.Sort(StringComparer.Ordinal);
         return names;
     }
 
@@ -245,6 +247,7 @@ public sealed class TemplateDiff
         var names = new List<string>();
         if (!string.Equals(a.Accent, b.Accent, StringComparison.OrdinalIgnoreCase)) names.Add("accent");
         if (a.TableStripe != b.TableStripe) names.Add("tableStripe");
+        if (a.NearLimitPercent != b.NearLimitPercent) names.Add("nearLimitPercent");
         return names;
     }
 }

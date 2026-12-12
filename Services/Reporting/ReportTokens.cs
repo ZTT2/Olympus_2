@@ -142,6 +142,7 @@ public static class ReportTokens
             var name = match.Groups[1].Value;
             string? raw;
             if (Values.TryGetValue(name, out var get)) raw = get(context);
+            else if (ReportInsights.TokenValue(name, context) is { } insight) raw = insight;
             else if (UnitAttributeText(name, context) is { } attribute) raw = attribute;
             else
             {
@@ -150,7 +151,7 @@ public static class ReportTokens
             }
 
             var value = raw ?? string.Empty;
-            if (inSegment && CountTokens.Contains(name) && value == "0") value = string.Empty;
+            if (inSegment && (CountTokens.Contains(name) || ReportInsights.IsCount(name)) && value == "0") value = string.Empty;
             if (string.IsNullOrWhiteSpace(value)) anyDropped |= inSegment;
             return value;
         });
@@ -169,6 +170,10 @@ public static class ReportTokens
             ["site.city"] = c => c.Site.City,
             ["site.state"] = c => c.Site.State,
             ["site.zip"] = c => c.Site.ZIP,
+            ["site.contactName"] = c => c.SiteContact?.Name,
+            ["site.contactRole"] = c => c.SiteContact?.Role,
+            ["site.contactEmail"] = c => c.SiteContact?.Email,
+            ["site.contactPhone"] = c => c.SiteContact?.Phone,
 
             // Unit
             ["unit.label"] = c => ExportService.UnitLabel(c.Unit),
@@ -210,6 +215,7 @@ public static class ReportTokens
             ["suite.name"] = c => c.Session.ProtocolName,
             ["suite.version"] = c => c.Session.ProtocolVersion.ToString(CultureInfo.CurrentCulture),
             ["release.name"] = c => c.ReleaseName,
+            ["report.verificationCode"] = c => ReportVerification.Code(c.Session),
 
             // Other
             ["user.name"] = c => c.UserName,

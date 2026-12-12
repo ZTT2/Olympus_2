@@ -216,6 +216,7 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             IReadOnlyList<(PropertyDescription Description, PropertyScope Scope)> specs = block is null
                 ? PageAndStyle
                 : (BlockCatalogue.Find(block.Type)?.Properties ?? Array.Empty<PropertyDescription>())
+                    .Where(p => !BlockCatalogue.IsHidden(p))
                     .Select(p => (p, PropertyScope.Block)).ToList();
             // RPT-08: the fields under small headings, Content (or Page) first, then Style; the catalogue's order inside each group.
             var fields = specs.Select(s => new PropertyFieldViewModel(this, s.Description, s.Scope))
@@ -301,8 +302,13 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             ["margins"] = JsonValue.Create(layout.Page.Margins),
             ["font"] = JsonValue.Create(layout.Page.Font),
             ["baseSize"] = JsonValue.Create(layout.Page.BaseSize),
+            ["draftWatermark"] = JsonValue.Create(layout.Page.DraftWatermark),
+            ["internalWatermark"] = JsonValue.Create(layout.Page.InternalWatermark),
+            ["bookmarks"] = JsonValue.Create(layout.Page.Bookmarks),
+            ["archivePdf"] = JsonValue.Create(layout.Page.ArchivePdf),
             ["accent"] = JsonValue.Create(layout.Styles.Accent),
-            ["tableStripe"] = JsonValue.Create(layout.Styles.TableStripe)
+            ["tableStripe"] = JsonValue.Create(layout.Styles.TableStripe),
+            ["nearLimitPercent"] = JsonValue.Create(layout.Styles.NearLimitPercent)
         }
     };
 
