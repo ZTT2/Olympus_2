@@ -90,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -108,6 +108,7 @@ public partial class SettingsViewModel
     public bool IsAccessibilityShown => CurrentSection?.Key == AccessibilitySection;
     public bool IsRegionShown => CurrentSection?.Key == RegionSection;
     public bool IsSidebarShown => CurrentSection?.Key == SidebarSection;
+    public bool IsShortcutsShown => CurrentSection?.Key == ShortcutsSection;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
 
@@ -138,6 +139,8 @@ public partial class SettingsViewModel
         Add(NotificationsSection, "Notifications", account, "bell daily summary notices", CanUseNotifications, OnThisComputer);
         Add(SidebarSection, "Sidebar pages", account, "sidebar pages hide order reorder collapsed folded navigation menu", CanChooseSidebarPages,
             OnThisComputer);
+        Add(ShortcutsSection, "Keyboard shortcuts", account, "keyboard shortcuts keys rebind hotkey key binding conflicts",
+            GlobalConfig.currentUser?.UserId is not null, OnThisComputer);
         Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
         Add(AppearanceSection, "Appearance", computer, "mode dark light colours colors theme style density glass transparency");
         Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
@@ -197,6 +200,9 @@ public partial class SettingsViewModel
             case AccessibilitySection: LoadAccessibility(); break;
             case RegionSection: LoadRegion(); break;
             case SidebarSection: LoadSidebarPages(); break;
+            case ShortcutsSection: LoadShortcuts(); break;
+            case AboutSection: _ = CheckHealth(); break;
+            case DisplaySection: LoadFieldMode(); break;
         }
     }
 

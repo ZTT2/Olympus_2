@@ -28,13 +28,17 @@ public sealed class AccessibilityOptions
 
 /// <summary>
 /// Applies Settings › Accessibility (SET.07): size tokens in a resource overlay (focus ring, the status pill icon switch, larger
-/// targets; added after the Density overlay so it wins) and window classes for the styles in <c>Styles/Accessibility.axaml</c>.
+/// targets; added after the Density overlay so it wins) and, while an option is on, its style file in the app's styles
+/// (<c>Styles/ReduceMotion.axaml</c>, <c>Styles/LargeTargets.axaml</c>). The style files use plain type selectors: a selector under a
+/// window class keeps an activator on the window for every control it matches, and those held every closed view alive.
 /// Field mode (SET.18) asks for larger targets too: <see cref="FieldModeLargeTargets"/>.
 /// </summary>
 public static class AccessibilityService
 {
-    public const string ReduceMotionClass = "a11yReduceMotion";
-    public const string LargeTargetsClass = "a11yLargeTargets";
+    public const string ReduceMotionStyles = "avares://Olympus_2/Styles/ReduceMotion.axaml";
+    public const string LargeTargetsStyles = "avares://Olympus_2/Styles/LargeTargets.axaml";
+
+    private static readonly Dictionary<string, Avalonia.Markup.Xaml.Styling.StyleInclude> Added = new(System.StringComparer.Ordinal);
 
     /// <summary>Larger targets in place of the Density's own sizes: least height of inputs, toolbar controls and rows.</summary>
     internal static readonly IReadOnlyDictionary<string, object> LargeTokens = new Dictionary<string, object>
@@ -85,20 +89,33 @@ public static class AccessibilityService
         return tokens;
     }
 
-    /// <summary>The window classes for the options in force (tests).</summary>
-    internal static List<string> ClassesFor(AccessibilityOptions options, bool largeTargets)
+    /// <summary>The style files for the options in force (tests).</summary>
+    internal static List<string> StylesFor(AccessibilityOptions options, bool largeTargets)
     {
-        var classes = new List<string>();
-        if (options.ReduceMotion) classes.Add(ReduceMotionClass);
-        if (largeTargets) classes.Add(LargeTargetsClass);
-        return classes;
+        var styles = new List<string>();
+        if (options.ReduceMotion) styles.Add(ReduceMotionStyles);
+        if (largeTargets) styles.Add(LargeTargetsStyles);
+        return styles;
     }
 
-    /// <summary>Puts the overlay back on top (after the Density changed its own) and the window classes in place.</summary>
+    /// <summary>Puts the overlay back on top (after the Density changed its own) and the style files of the options in force in place.</summary>
     public static void Refresh()
     {
-        WindowClasses.Set("a11y", ClassesFor(Current, LargeTargets));
         if (Application.Current is not { } app) return;
+        var wanted = StylesFor(Current, LargeTargets);
+        foreach (var source in new List<string>(Added.Keys))
+            if (!wanted.Contains(source))
+            {
+                app.Styles.Remove(Added[source]);
+                Added.Remove(source);
+            }
+        foreach (var source in wanted)
+            if (!Added.ContainsKey(source))
+            {
+                var include = new Avalonia.Markup.Xaml.Styling.StyleInclude(new System.Uri("avares://Olympus_2/")) { Source = new System.Uri(source) };
+                app.Styles.Add(include);
+                Added[source] = include;
+            }
         var merged = app.Resources.MergedDictionaries;
         if (_overlay is not null) merged.Remove(_overlay);
         _overlay = null;

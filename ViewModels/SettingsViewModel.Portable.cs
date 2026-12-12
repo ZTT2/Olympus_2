@@ -98,6 +98,13 @@ public partial class SettingsViewModel
         ImportSettingsFrom(path);
     }
 
+    private bool ImportFailed(string path, Exception e, string message)
+    {
+        LogService.Warn($"Could not import the settings file {path}", e);
+        NotifyUser("Settings", message, success: false);
+        return false;
+    }
+
     /// <summary>Reads and applies a settings file, offering Undo; a file that is not one says so and changes nothing.</summary>
     internal bool ImportSettingsFrom(string path)
     {
@@ -106,12 +113,9 @@ public partial class SettingsViewModel
         {
             file = PortableSettings.Read(File.ReadAllText(path));
         }
-        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
-        {
-            LogService.Warn($"Could not import the settings file {path}", e);
-            NotifyUser("Settings", e is InvalidDataException ? e.Message : "The settings file could not be read.", success: false);
-            return false;
-        }
+        catch (InvalidDataException e) { return ImportFailed(path, e, e.Message); }
+        catch (IOException e) { return ImportFailed(path, e, "The settings file could not be read."); }
+        catch (UnauthorizedAccessException e) { return ImportFailed(path, e, "The settings file could not be read."); }
         var before = CurrentPortableSettings();
         if (!Try("Settings", () => ApplyPortableSettings(file), failure: "Your settings could not be imported.")) return false;
         RecordChange(AboutSection, "Imported settings", "Your choices", Path.GetFileName(path));

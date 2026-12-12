@@ -70,6 +70,9 @@ public sealed class DisplaySettings
 
     /// <summary>Settings › Region (SET.01): date format, clock, first day of the week and decimal separator.</summary>
     public RegionOptions Region { get; set; } = new();
+
+    /// <summary>Settings › Text size and window › Field mode (SET.18).</summary>
+    public FieldModeOptions FieldMode { get; set; } = new();
 }
 
 /// <summary>

@@ -176,6 +176,29 @@
                                                Text="{Binding ConfirmMismatchText}" />
                                 </StackPanel>
                                 <CheckBox x:Name="ShowPasswordsBox" IsChecked="{Binding ShowPasswords}" Content="Show passwords" />
+
+                                <!-- Unlock PIN (SET.06): lifts the idle lock on this computer; setting it asks for the password -->
+                                <Separator />
+                                <StackPanel x:Name="UnlockPinPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="UNLOCK PIN · THIS COMPUTER" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding UnlockPinStatus}" />
+                                    <TextBox x:Name="NewUnlockPinBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="PIN"
+                                             MaxLength="8" Text="{Binding NewUnlockPin}" />
+                                    <TextBlock Classes="Hint" Text="{Binding UnlockPinRule}" />
+                                    <TextBox x:Name="ConfirmUnlockPinBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="Confirm PIN"
+                                             MaxLength="8" Text="{Binding ConfirmUnlockPin}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding UnlockPinMismatchText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               Text="{Binding UnlockPinMismatchText}" />
+                                    <TextBox x:Name="UnlockPinPasswordBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="Your password"
+                                             Text="{Binding UnlockPinPassword}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasUnlockPinMessage}" Text="{Binding UnlockPinMessage}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SetUnlockPinButton" Classes="Secondary" Command="{Binding SetUnlockPinCommand}"
+                                                IsEnabled="{Binding CanSetUnlockPin}" Content="{Binding SetUnlockPinText}" />
+                                        <Button x:Name="RemoveUnlockPinButton" Classes="Ghost" Command="{Binding RemoveUnlockPinCommand}"
+                                                IsVisible="{Binding HasUnlockPin}" Content="Remove PIN" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- ===== Start page (your account, this computer): SET-08 ===== -->
@@ -333,6 +356,35 @@
                                                     <LucideIcon Kind="ArrowDown" />
                                                 </Button>
                                             </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- ===== Keyboard shortcuts (your account, this computer): SET.14 ===== -->
+                            <StackPanel x:Name="ShortcutsSectionPanel" IsVisible="{Binding IsShortcutsShown}" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Click a box and press the new keys (Ctrl or Alt with a key, or a function key). A key another shortcut uses is named, and not taken. Ctrl+/ lists every shortcut." />
+                                <ItemsControl x:Name="ShortcutRowsList" ItemsSource="{Binding ShortcutRows}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ShortcutBindingRow">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Action}" />
+                                                    <TextBox Grid.Column="1" Width="{DynamicResource DetailLabelWidth}" controls:KeyCapture.IsEnabled="True"
+                                                             AutomationProperties.Name="{Binding Action}" Text="{Binding Draft}" />
+                                                    <Button Grid.Column="2" Classes="Secondary" Content="Use Key" Command="{Binding UseCommand}"
+                                                            IsEnabled="{Binding CanUse}" />
+                                                    <Button Grid.Column="3" Classes="Ghost" Command="{Binding ResetToDefaultCommand}" IsVisible="{Binding IsChanged}"
+                                                            ToolTip.Tip="{Binding DefaultKey, StringFormat='Back to {0}'}" Content="Reset to Default" />
+                                                </Grid>
+                                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -592,6 +644,21 @@
                             <!-- ===== Text size and window (this computer): waits for Apply in the footer ===== -->
                             <StackPanel x:Name="DisplaySection" IsVisible="{Binding IsDisplayShown}" Spacing="{DynamicResource SpaceLg}"
                                         MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <!-- Field mode (SET.18): one switch for a laptop on site -->
+                                <StackPanel x:Name="FieldModePanel" Spacing="{DynamicResource SpaceSm}">
+                                    <ToggleSwitch x:Name="FieldModeSwitch" IsChecked="{Binding FieldModeOn}" Content="Field mode"
+                                                  ToolTip.Tip="For a laptop on site: larger targets, the Flat style and tomorrow's sites ready offline" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Turn it on in the plant room and off back in the office. Your chosen style and sizes come back when it is off." />
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
+                                        <CheckBox IsChecked="{Binding FieldModeLargeTargets}" Content="Larger click targets" />
+                                        <CheckBox IsChecked="{Binding FieldModeFlatStyle}" Content="Flat style (easier on the battery)" />
+                                        <CheckBox IsChecked="{Binding FieldModePrefetch}" Content="Prepare tomorrow's sites for offline use" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FieldModePrefetchText}"
+                                               IsVisible="{Binding FieldModePrefetchText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </StackPanel>
+                                <Separator />
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="FieldLabel" Text="Text size" />
@@ -785,6 +852,42 @@
                                             <TextBlock Text="Take the Tour Again" />
                                         </StackPanel>
                                     </Button>
+                                </StackPanel>
+                                <!-- Computer health (SET.16): read only, each line with a fix hint -->
+                                <StackPanel x:Name="ComputerHealthPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="SectionLabel" Text="COMPUTER HEALTH" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding HealthSummary}" />
+                                        </StackPanel>
+                                        <Button x:Name="CheckHealthButton" Grid.Column="1" Classes="Secondary" VerticalAlignment="Top"
+                                                Command="{Binding CheckHealthCommand}"
+                                                ToolTip.Tip="Check the data folder, disk space, GPU, last backup and sync again">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="RefreshCw" />
+                                                <TextBlock Text="Check Again" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <ItemsControl x:Name="HealthItemsList" ItemsSource="{Binding HealthItems}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="services:HealthCheckItem">
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Title}" VerticalAlignment="Top" Width="{DynamicResource DetailLabelWidth}" />
+                                                    <controls:StatusBadge Grid.Column="1" Kind="{Binding Tone}" Text="{Binding Word}" VerticalAlignment="Top" />
+                                                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasFix}" Text="{Binding Fix}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding CanUseSimulation}"
                                            Text="Radionuclide data is under Simulation on this computer › Reference data." />

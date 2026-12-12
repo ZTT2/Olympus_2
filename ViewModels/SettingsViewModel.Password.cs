@@ -103,6 +103,7 @@ public partial class SettingsViewModel
         CurrentPassword = NewPassword = ConfirmPassword = null;
         PasswordChangeRequired = false;
         if (GlobalConfig.currentUser is { } current) current.PasswordResetRequired = false;
+        ClearUnlockPinAfterPasswordChange();
         Notify("Password changed");
     }
 

@@ -27,6 +27,8 @@ public partial class HomeViewModel : PageViewModel
         _pageFactory = pageFactory;
         // The signed-in account's Settings › Appearance › Colour coding (per account on this computer).
         Services.ColourCodingService.ApplyFor(Data.GlobalConfig.currentUser?.UserId);
+        // The account's own keys for the shell's shortcuts (Settings › Keyboard shortcuts, SET.14).
+        ShortcutBindings.ApplyFor(Data.GlobalConfig.currentUser?.UserId);
         Jobs =new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;

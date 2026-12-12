@@ -27,6 +27,7 @@ public partial class SettingsViewModel
     private void RegisterResets()
     {
         RegisterReset(AppearanceSection, ResetAppearance);
+        RegisterReset(ShortcutsSection, ResetShortcuts);
         RegisterReset(DisplaySection, ResetDisplayWithUndo);
         RegisterReset(StartSection, () =>
         {

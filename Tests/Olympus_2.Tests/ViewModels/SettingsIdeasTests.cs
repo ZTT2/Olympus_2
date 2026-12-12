@@ -111,7 +111,7 @@ public class SettingsIdeasTests
     }
 
     [Fact]
-    public void Accessibility_options_give_tokens_and_window_classes()
+    public void Accessibility_options_give_tokens_and_style_files()
     {
         Assert.Empty(AccessibilityService.TokensFor(new AccessibilityOptions(), largeTargets: false));
         var all = new AccessibilityOptions { ReduceMotion = true, ThickFocusRing = true, StatusIcons = false, LargeTargets = true };
@@ -119,8 +119,8 @@ public class SettingsIdeasTests
         Assert.Equal(new Avalonia.Thickness(4), tokens["FocusRingThickness"]);
         Assert.Equal(false, tokens["StatusPillIconsVisible"]);
         Assert.Equal(52d, tokens["InputMinHeight"]);
-        Assert.Equal([AccessibilityService.ReduceMotionClass, AccessibilityService.LargeTargetsClass],
-            AccessibilityService.ClassesFor(all, largeTargets: true));
+        Assert.Equal([AccessibilityService.ReduceMotionStyles, AccessibilityService.LargeTargetsStyles],
+            AccessibilityService.StylesFor(all, largeTargets: true));
     }
 
     [AvaloniaFact]
