@@ -48,6 +48,9 @@ public partial class HomeView : UserControl
             old.AttentionRequested -= OnDailySummaryShown;
             Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
+        // The account's sidebar pages, order and start folded (SET.15).
+        HookSidebarLayout();
+        if (ViewModel is not null) ApplySidebarLayout(startOfSession: true);
         // The header clock reads the time again on each whole minute.
         ViewModel?.Clock.AttachTimer(new DispatcherDraftTimer());
         _notificationCentre = ViewModel?.NotificationCentre;

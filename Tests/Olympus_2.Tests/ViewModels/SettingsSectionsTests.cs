@@ -26,9 +26,10 @@ public class SettingsSectionsTests
         {
             var vm = new SettingsViewModel();
             Assert.Equal([SettingsViewModel.ProfileSection, SettingsViewModel.PasswordSection, SettingsViewModel.StartSection,
-                    SettingsViewModel.NotificationsSection, SettingsViewModel.HistorySection],
+                    SettingsViewModel.NotificationsSection, SettingsViewModel.SidebarSection, SettingsViewModel.HistorySection],
                 vm.AccountSections.Select(s => s.Key));
-            Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.SimulationSection,
+            Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.AccessibilitySection,
+                    SettingsViewModel.RegionSection, SettingsViewModel.SimulationSection,
                     SettingsViewModel.DicomListenerSection, SettingsViewModel.AboutSection],
                 vm.ComputerSections.Select(s => s.Key));
             Assert.True(vm.IsAppearanceShown);

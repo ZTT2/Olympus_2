@@ -47,6 +47,8 @@ public partial class SettingsViewModel : PageViewModel
         // Each section is read when it is first shown (SET-06); a forced password change opens on Password.
         RegisterHistorySetters();
         RegisterResets();
+        RegisterComputerOptionSetters();
+        RegisterSidebarSetters();
         BuildSections();
         ShowSection(PasswordChangeRequired ? PasswordSection : AppearanceSection);
     }
@@ -228,6 +230,7 @@ public partial class SettingsViewModel : PageViewModel
     {
         var density = UiDensityService.Normalize(value);
         UiDensityService.Apply(density);
+        AccessibilityService.Refresh();   // larger targets stay on top of the density's sizes (SET.07)
         UiScaleService.Settings.Density = density;
         UiScaleService.Save();
     }

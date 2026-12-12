@@ -90,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -105,6 +105,9 @@ public partial class SettingsViewModel
     public bool IsDicomListenerShown => CurrentSection?.Key == DicomListenerSection;
     public bool IsAboutShown => CurrentSection?.Key == AboutSection;
     public bool IsHistoryShown => CurrentSection?.Key == HistorySection;
+    public bool IsAccessibilityShown => CurrentSection?.Key == AccessibilitySection;
+    public bool IsRegionShown => CurrentSection?.Key == RegionSection;
+    public bool IsSidebarShown => CurrentSection?.Key == SidebarSection;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
 
@@ -133,9 +136,14 @@ public partial class SettingsViewModel
         Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in", CanChooseStartPage,
             OnThisComputer);
         Add(NotificationsSection, "Notifications", account, "bell daily summary notices", CanUseNotifications, OnThisComputer);
+        Add(SidebarSection, "Sidebar pages", account, "sidebar pages hide order reorder collapsed folded navigation menu", CanChooseSidebarPages,
+            OnThisComputer);
         Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
         Add(AppearanceSection, "Appearance", computer, "mode dark light colours colors theme style density glass transparency");
         Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
+        Add(AccessibilitySection, "Accessibility", computer,
+            "accessibility reduce motion animation focus ring keyboard icons status pills large click targets touch");
+        Add(RegionSection, "Region", computer, "region date format time clock 12 24 hour week start monday sunday decimal separator comma");
         Add(SimulationSection, "Simulation on this computer", computer,
             "sim rad workspace compute gpu cpu cache quota reference data radionuclide", CanUseSimulation);
         Add(DicomListenerSection, "DICOM Listener", computer,
@@ -186,6 +194,9 @@ public partial class SettingsViewModel
             case SimulationSection: LoadSimulationSettings(); break;
             case DicomListenerSection: LoadDicomListener(); break;
             case HistorySection: LoadHistory(); break;
+            case AccessibilitySection: LoadAccessibility(); break;
+            case RegionSection: LoadRegion(); break;
+            case SidebarSection: LoadSidebarPages(); break;
         }
     }
 

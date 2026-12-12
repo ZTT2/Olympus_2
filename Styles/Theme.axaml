@@ -373,6 +373,13 @@
     <!-- Line height of Body text in inputs (1.45 x FontSizeBody) and the least height of a text box or drop-down -->
     <x:Double x:Key="LineHeightBody">28</x:Double>
     <x:Double x:Key="InputMinHeight">44</x:Double>
+    <!-- Keyboard focus ring (Styles/Controls.axaml); Settings › Accessibility › Thick focus ring raises it (AccessibilityService) -->
+    <Thickness x:Key="FocusRingThickness">2</Thickness>
+    <Thickness x:Key="FocusRingMargin">-4</Thickness>
+    <!-- Settings › Accessibility › Larger click targets: the least height of buttons, check boxes and switches (AccessibilityService) -->
+    <x:Double x:Key="LargeTargetMinHeight">52</x:Double>
+    <!-- Settings › Accessibility › Icons on status pills: False hides the icon beside a status pill's word -->
+    <x:Boolean x:Key="StatusPillIconsVisible">True</x:Boolean>
     <!-- A text box's edge; UiScaleService.ApplyScale raises it to one screen pixel when the UI is scaled down -->
     <Thickness x:Key="InputBorderThickness">1</Thickness>
     <!-- The Teaching notebook's prose (Simulation, Phase 6B). The UI family for now, so the Notebook can move to a reading face

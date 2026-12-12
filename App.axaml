@@ -44,5 +44,7 @@
         <StyleInclude Source="avares://Olympus_2/Styles/HeaderBars.axaml" />
         <!-- Colour coding (item 9): section hues, page hues, modality tags, status-rich surfaces; by the window's cc… classes -->
         <StyleInclude Source="avares://Olympus_2/Styles/ColourCoding.axaml" />
+        <!-- Settings › Accessibility (SET.07) and field mode (SET.18): by the window's a11y… classes -->
+        <StyleInclude Source="avares://Olympus_2/Styles/Accessibility.axaml" />
     </Application.Styles>
 </Application>

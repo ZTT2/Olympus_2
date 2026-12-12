@@ -245,6 +245,9 @@ public partial class App : Application
             // Style first: the theme is then built once, with the style's materials in it.
             Services.UiStyleService.Apply(Services.UiScaleService.Settings.Style);
             Services.ThemeService.Apply(Services.UiScaleService.Settings.Theme, Services.UiScaleService.Settings.Colours);
+            // Accessibility after Density: its larger targets win over the density's sizes (SET.07). Region before the window (SET.01).
+            Services.AccessibilityService.Apply(Services.UiScaleService.Settings.Accessibility);
+            Services.RegionService.Apply(Services.UiScaleService.Settings.Region);
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

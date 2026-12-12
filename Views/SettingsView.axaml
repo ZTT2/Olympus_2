@@ -32,6 +32,19 @@
                         <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <!-- SET.10: the settings that follow you, to a file and back on another computer -->
+                <MenuItem x:Name="ExportSettingsItem" Header="Export My Settings…" Command="{Binding ExportSettingsCommand}"
+                          CommandParameter="{Binding $parent[UserControl]}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="HardDriveDownload" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="ImportSettingsItem" Header="Import My Settings…" Command="{Binding ImportSettingsCommand}"
+                          CommandParameter="{Binding $parent[UserControl]}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <!-- The first-run tour again: callouts next to the main controls (not for trainees) -->
                 <MenuItem x:Name="TakeTourAgainButton" Header="Take the Tour Again" IsVisible="{Binding CanTakeTour}"
                           Command="{Binding TakeTourAgainCommand}">
@@ -251,6 +264,74 @@
                                                               AutomationProperties.Name="Toast" OnContent="" OffContent="" />
                                                 <ToggleSwitch Grid.Column="4" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding OnTaskbar}"
                                                               AutomationProperties.Name="Taskbar" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- ===== Accessibility (this computer): SET.07 ===== -->
+                            <StackPanel x:Name="AccessibilityPanel" IsVisible="{Binding IsAccessibilityShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Applied and saved as you choose; each change can be undone from its notice. Text size is under Text size and window." />
+                                <ToggleSwitch x:Name="ReduceMotionSwitch" IsChecked="{Binding ReduceMotion}" Content="Reduce motion"
+                                              AutomationProperties.Name="Reduce motion" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No fades or slides, and the Dashboard's chart carousel starts paused." />
+                                <ToggleSwitch IsChecked="{Binding ThickFocusRing}" Content="Thick focus ring" AutomationProperties.Name="Thick focus ring" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A wider ring round the control that has the keyboard focus." />
+                                <ToggleSwitch IsChecked="{Binding StatusIcons}" Content="Icons on status pills" AutomationProperties.Name="Icons on status pills" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A tick, cross or warning sign beside the status word, so status does not rest on colour alone." />
+                                <ToggleSwitch IsChecked="{Binding LargeTargets}" Content="Larger click targets" AutomationProperties.Name="Larger click targets" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Taller buttons, fields, check boxes and rows, for a touch screen or a less steady hand." />
+                            </StackPanel>
+
+                            <!-- ===== Region (this computer): SET.01 ===== -->
+                            <StackPanel x:Name="RegionPanel" IsVisible="{Binding IsRegionShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="System follows the region settings of this computer. Pages opened after a change use it; restart Olympus to apply it everywhere. Stored data does not change." />
+                                <ComboBox x:Name="DateFormatBox" shadUi:ControlAssist.Label="Date format" ItemsSource="{Binding DateFormatChoices}"
+                                          SelectedItem="{Binding DateFormat}" HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="Clock" ItemsSource="{Binding ClockChoices}" SelectedItem="{Binding Clock}"
+                                          HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="First day of the week" ItemsSource="{Binding WeekStartChoices}"
+                                          SelectedItem="{Binding WeekStart}" HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="Decimal separator" ItemsSource="{Binding DecimalChoices}"
+                                          SelectedItem="{Binding DecimalSeparator}" HorizontalAlignment="Stretch" />
+                                <StackPanel>
+                                    <TextBlock Classes="FieldLabel" Text="Looks like" />
+                                    <TextBlock x:Name="RegionSampleText" Classes="Body" TextWrapping="Wrap" Text="{Binding RegionSample}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ===== Sidebar pages (your account, this computer): SET.15 ===== -->
+                            <StackPanel x:Name="SidebarPagesPanel" IsVisible="{Binding IsSidebarShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Hide the pages you never use and put the others in your order within each sidebar section. Hidden pages still open from search and links. The sidebar changes at once." />
+                                <ToggleSwitch x:Name="SidebarCollapsedSwitch" IsChecked="{Binding SidebarStartsCollapsed}"
+                                              Content="Start with the sidebar folded" AutomationProperties.Name="Start with the sidebar folded" />
+                                <ItemsControl x:Name="SidebarPageList" ItemsSource="{Binding SidebarPageRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SidebarPageRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsShown}" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="{Binding Title, StringFormat='Show {0}'}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                    <TextBlock Classes="Caption" Text="{Binding Section}" />
+                                                </StackPanel>
+                                                <controls:StatusPill Grid.Column="2" Tone="Neutral" Text="Hidden" VerticalAlignment="Center"
+                                                                     IsVisible="{Binding !IsShown}" />
+                                                <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"
+                                                        AutomationProperties.Name="Move up">
+                                                    <LucideIcon Kind="ArrowUp" />
+                                                </Button>
+                                                <Button Grid.Column="4" Classes="Ghost IconButton" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down"
+                                                        AutomationProperties.Name="Move down">
+                                                    <LucideIcon Kind="ArrowDown" />
+                                                </Button>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

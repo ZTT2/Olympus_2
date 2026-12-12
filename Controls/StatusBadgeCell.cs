@@ -46,7 +46,7 @@ public static class StatusBadgeCell
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 4,
-                Children = { new LucideIcon { Kind = icon }, label }
+                Children = { IconOf(icon), label }
             };
 
         var badge = new Border
@@ -66,6 +66,14 @@ public static class StatusBadgeCell
         Pass or Fail or Warning or Pending or Accent or Ok or Warn or Bad or Info => badgeClass,
         _ => Neutral
     };
+
+    /// <summary>A cell's status icon, hidden while Settings › Accessibility › Icons on status pills is off (SET.07).</summary>
+    private static LucideIcon IconOf(LucideIconKind kind)
+    {
+        var icon = new LucideIcon { Kind = kind };
+        icon[!Avalonia.Visual.IsVisibleProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("StatusPillIconsVisible");
+        return icon;
+    }
 
     internal static LucideIconKind? IconFor(string state) => state switch
     {
