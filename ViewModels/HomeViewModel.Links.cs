@@ -40,7 +40,7 @@ public partial class HomeViewModel
     }
 
     /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
-    private static void WhenShown(Action step) =>
+    private static void WhenShown(System.Action step) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
 
     /// <summary>
