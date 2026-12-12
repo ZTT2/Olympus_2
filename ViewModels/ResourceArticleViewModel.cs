@@ -130,12 +130,13 @@ public sealed class ResourceArticleViewModel
     public const string PerformanceTabName = "Performance averages";
     public const string ProtocolsTabName = "Protocols";
     public const string LinkedUnitsTabName = "Linked units";
+    public const string SoftwareTabName = "Software versions";
 
     /// <summary>A model's tabs in order; Protocols only for CT.</summary>
     public IReadOnlyList<string> ModelTabs => IsModel
         ? string.Equals(Modality, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase)
-            ? new[] { SpecificationsTabName, PerformanceTabName, ProtocolsTabName, LinkedUnitsTabName }
-            : new[] { SpecificationsTabName, PerformanceTabName, LinkedUnitsTabName }
+            ? new[] { SpecificationsTabName, PerformanceTabName, ProtocolsTabName, LinkedUnitsTabName, SoftwareTabName }
+            : new[] { SpecificationsTabName, PerformanceTabName, LinkedUnitsTabName, SoftwareTabName }
         : Array.Empty<string>();
 
     /// <summary>The tab index (<see cref="ModalityResourcesViewModel.DetailsTabIndex"/>) of a tab name; -1 for another heading.</summary>
@@ -145,6 +146,7 @@ public sealed class ResourceArticleViewModel
         PerformanceTabName => ModalityResourcesViewModel.PerformanceTab,
         ProtocolsTabName => ModalityResourcesViewModel.ProtocolsTab,
         LinkedUnitsTabName => ModalityResourcesViewModel.LinkedUnitsTab,
+        SoftwareTabName => ModalityResourcesViewModel.SoftwareTab,
         _ => -1
     };
 
@@ -204,7 +206,7 @@ public sealed class ResourceArticleViewModel
         return (core.Count(f => !string.IsNullOrWhiteSpace(component[f.Key])), core.Count);
     }
 
-    public static ResourceArticleViewModel ForModel(ReferenceModel model, IReadOnlyList<LinkedUnitRef> units)
+    public static ResourceArticleViewModel ForModel(ReferenceModel model, IReadOnlyList<LinkedUnitRef> units, bool showSources = false)
     {
         var total = CoreTotal(model);
         var filled = model.FilledCount;
@@ -222,7 +224,7 @@ public sealed class ResourceArticleViewModel
             Chips = chips,
             Filled = filled,
             Total = total,
-            Sections = ModalityResourcesViewModel.BuildSections(model),
+            Sections = ModalityResourcesViewModel.BuildSections(model, showSources),
             LinkedUnits = units.Select(LinkOf).ToList(),
             LinkedSites = units.GroupBy(u => (u.SiteId, u.SiteName))
                 .OrderBy(g => g.Key.SiteName, StringComparer.CurrentCultureIgnoreCase)
