@@ -138,7 +138,11 @@ public sealed class ReviewWritesTests : IDisposable
 
         var request = await author.PushOneAsync(Review(_session, a, p, requested: "2026-11-08T11:00:00Z"));
         Accepted(request);
-        Accepted(await _admin.PushOneAsync(Decision(_session, a, p, request.Uid, decided: "2026-11-08T11:30:00Z")));
+        // D-NEW-REVIEW: an administrator's decision is checked like anyone's: only the account asked decides.
+        Forbidden(await _admin.PushOneAsync(Decision(_session, a, p, request.Uid, decided: "2026-11-08T11:30:00Z")));
+        var ofAdmin = await author.PushOneAsync(Review(_session, a, _adminUid, requested: "2026-11-08T11:40:00Z"));
+        Accepted(ofAdmin);
+        Accepted(await _admin.PushOneAsync(Decision(_session, a, _adminUid, ofAdmin.Uid, decided: "2026-11-08T11:45:00Z")));
     }
 
     [Fact]

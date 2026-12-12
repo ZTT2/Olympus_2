@@ -119,6 +119,7 @@ public static class TestReviews
     public const string SelfApprovalOffMessage =
         "Who reviews is not Self-approval, so you can't approve your own test. Use Request Review… to ask another physicist.";
     public const string TraineeSelfApprovalMessage = "A trainee's test is never self-approved. Its supervisor reviews it.";
+    public const string NotAuthorSelfApprovalMessage = "Only the physicist who started this test can approve it themselves. Use Request Review… to ask for a review.";
     public const string NotSeniorReviewerMessage =
         "Who reviews is Senior reviewers: only an account an administrator marked as a senior reviewer reviews tests.";
     public const string NoOtherSeniorReviewerMessage =
@@ -257,8 +258,19 @@ public static class TestReviews
     /// <summary>True when the account is marked as a senior reviewer and may sign tests (read in the transaction).</summary>
     private static bool IsSeniorReviewer(SqliteTransaction transaction, int? userId) =>
         userId is not null && Db.ScalarLong(transaction,
-            "SELECT COUNT(*) FROM Users WHERE ID = $id AND SeniorReviewer = 1 AND AccessLevel IN ($admin, $physicist)",
+            "SELECT COUNT(*) FROM Users WHERE ID = $id AND SeniorReviewer = 1 AND AccessLevel IN ($admin, $physicist) AND SuspendedDate IS NULL",
             ("$id", userId), ("$admin", AccessLevels.Administrator), ("$physicist", AccessLevels.Physicist)) > 0;
+
+    /// <summary>True when the account is a trainee (read in the transaction).</summary>
+    private static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
+        userId is not null && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE ID = $id AND AccessLevel = $trainee",
+            ("$id", userId), ("$trainee", AccessLevels.Trainee)) > 0;
+
+    /// <summary>True when a trainee started the session or asked for one of its reviews (read in the transaction).</summary>
+    private static bool TraineeTouched(SqliteTransaction transaction, int sessionId) =>
+        IsTraineeAccount(transaction, TestManager.CreatorOf(transaction, sessionId))
+        || Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestReviews r JOIN Users u ON u.ID = r.RequestedByUserID WHERE r.SessionID = $s AND u.AccessLevel = $trainee",
+            ("$s", sessionId), ("$trainee", AccessLevels.Trainee)) > 0;
 
     /// <summary>
     /// The accounts the author may ask for a review under <paramref name="rule"/> (Request Review…): every other account that
@@ -268,6 +280,20 @@ public static class TestReviews
         accounts.Where(u => u.CanUsePhysicistApplications && u.UserId is not null && u.UserId != author.UserId
                             && (author.IsTrainee ? u.UserId == author.SupervisorId : rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer))
             .ToList();
+
+    /// <summary>
+    /// True when the signed-in <paramref name="author"/> may approve the stored session itself now (Request Review…'s Approve it
+    /// myself): the rule Self-approval, the account that started it, never a trainee's test, no review waiting.
+    /// </summary>
+    public static bool CanSelfApprove(int sessionId, User author)
+    {
+        if (author.UserId is not { } me || author.IsTrainee || !author.CanUsePhysicistApplications) return false;
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        var standing = StandingOf(ForSession(transaction, sessionId));
+        return CanSelfApprove(ReviewerRuleIn(transaction), author, standing) && !TraineeTouched(transaction, sessionId)
+               && TestManager.CreatorOf(transaction, sessionId) == me;
+    }
 
     /// <summary>True when the author may approve its own completed test under <paramref name="rule"/>: Self-approval, never a trainee's test.</summary>
     public static bool CanSelfApprove(ReviewerRule rule, User? author, ReviewStanding standing) =>
@@ -495,7 +521,7 @@ public static class TestReviews
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
-        if (!request.Supervised && ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsSeniorReviewer(transaction, me))
+        if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
             throw new UnauthorizedAccessException(NotSeniorReviewerMessage);
         SessionIn(transaction, sessionId);
         // The decision is never older than its request (clocks of two installations differ): the newest row is the decision.
@@ -513,7 +539,8 @@ public static class TestReviews
 
     /// <summary>
     /// Self-approval (D-NEW-REVIEW): the author approves its own completed, unsigned test (optional comment), only under the reviewer
-    /// rule Self-approval. Refused for a trainee's test and while a review waits. Stored as an Approved row asked by and of the author
+    /// rule Self-approval, and only by the account that started it (<c>CreatedByUserID</c>). Refused for a trainee's test (one a trainee
+    /// started or asked about) and while a review waits. Stored as an Approved row asked by and of the author
     /// with no request (<see cref="TestReview.IsSelfApproved"/>) and audited as "Self-approved by …".
     /// </summary>
     public static void SelfApprove(int sessionId, string? comment, DateTime now)
@@ -524,14 +551,13 @@ public static class TestReviews
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         if (ReviewerRuleIn(transaction) != ReviewerRule.SelfApproval) throw new InvalidOperationException(SelfApprovalOffMessage);
+        SessionIn(transaction, sessionId);
         var standing = StandingOf(ForSession(transaction, sessionId));
-        if (standing.Supervised || Db.ScalarLong(transaction,
-                "SELECT COUNT(*) FROM TestSessions s JOIN Users u ON u.ID = s.CreatedByUserID WHERE s.ID = $id AND u.AccessLevel = $trainee",
-                ("$id", sessionId), ("$trainee", AccessLevels.Trainee)) > 0)
-            throw new UnauthorizedAccessException(TraineeSelfApprovalMessage);
+        // A trainee's test: one a trainee started or asked about (the accounts, never the Supervised flag, decide; D-NEW-REVIEW).
+        if (standing.Supervised || TraineeTouched(transaction, sessionId)) throw new UnauthorizedAccessException(TraineeSelfApprovalMessage);
+        if (TestManager.CreatorOf(transaction, sessionId) != me) throw new UnauthorizedAccessException(NotAuthorSelfApprovalMessage);
         if (standing.Latest is { IsRequested: true } waiting)
             throw new InvalidOperationException($"This test is already waiting for review by {waiting.RequestedToName}.");
-        SessionIn(transaction, sessionId);
         // Never older than the session's newest review row (clocks of two installations differ): the newest row is this approval.
         if (standing.Latest?.When is { } last && last > now) now = last;
         Db.Insert(transaction, """

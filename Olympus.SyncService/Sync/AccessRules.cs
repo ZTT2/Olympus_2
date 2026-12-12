@@ -45,12 +45,12 @@ public static class AccessRules
         if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
         // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
-        // An administrator writes any review row but a decision on its own request; its self-approval only under the reviewer
-        // rule Self-approval, as anyone's (D-NEW-REVIEW).
+        // An administrator writes any review row except a decision, which is checked like anyone's (its self-approval only under
+        // the reviewer rule Self-approval, its decision only on a request asked of it and, under Senior reviewers, only as a
+        // senior reviewer; D-NEW-REVIEW).
         if (account.AccessLevel == AccessLevel.Administrator)
-            return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid)
-                   || (ReviewWrites.IsSelfApproval(SyncPayload.Row(merged)) && rows is not null
-                       && ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow));
+            return !isReview || !ReviewWrites.IsDecisionRow(SyncPayload.Row(merged))
+                   || (rows is not null && ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow));
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
         // installation's copy of a built-in seed), which changes nothing.
@@ -60,6 +60,11 @@ public static class AccessRules
         // Peer review rows (D306): added only, by the rules of ReviewWrites; a trainee's also by its own rules below.
         if (isReview && (account.AccessLevel is not (AccessLevel.Physicist or AccessLevel.Trainee) || rows is null
                          || !ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow)))
+            return false;
+        // The account that started a test session is set once (D306): nobody but an administrator changes it, so a trainee's
+        // session can't be taken over to self-approve it (D-NEW-REVIEW).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && storedPayload is not null
+            && SyncPayload.Canonical(SyncPayload.Row(merged)[TraineeWrites.CreatorColumn]) != SyncPayload.Canonical(SyncPayload.Row(storedPayload)[TraineeWrites.CreatorColumn]))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
@@ -123,10 +128,25 @@ public static class AccessRules
         var now = SyncPayload.Row(merged);
         var before = SyncPayload.Row(storedPayload);
         foreach (var column in table.Columns.Where(c => c.Push == PushLevel.AdministratorOnly))
-            if (SyncPayload.Canonical(now[column.Name]) != SyncPayload.Canonical(before[column.Name])) return false;
+            if (SyncPayload.Canonical(now[column.Name]) != SyncPayload.Canonical(before[column.Name])
+                && !(!before.ContainsKey(column.Name) && IsColumnDefault(now[column.Name]))) return false;
         var kidsNow = SyncPayload.Children(merged);
         var kidsBefore = SyncPayload.Children(storedPayload);
         return AdministratorChildren.All(child =>
             SyncPayload.Canonical(kidsNow?[child]) == SyncPayload.Canonical(kidsBefore?[child]));
     }
+
+    /// <summary>
+    /// A value an administrator-only column has before anyone set it (null, empty, 0 or false): a stored Users record from before
+    /// the column existed (D-NEW-REVIEW's <c>SeniorReviewer</c>) lacks the key, and its owner's re-push sends the default.
+    /// </summary>
+    private static bool IsColumnDefault(JsonNode? value) => value switch
+    {
+        null => true,
+        JsonValue v when v.TryGetValue<bool>(out var b) => !b,
+        JsonValue v when v.TryGetValue<string>(out var s) => string.IsNullOrEmpty(s),
+        JsonValue v when v.TryGetValue<long>(out var l) => l == 0,
+        JsonValue v when v.TryGetValue<double>(out var d) => d == 0,
+        _ => false
+    };
 }

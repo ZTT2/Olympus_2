@@ -6,14 +6,14 @@ using Olympus.SyncService.Data;
 namespace Olympus.SyncService.Sync;
 
 /// <summary>
-/// The sync service's check of a peer review row (<c>TestReviews</c>, D306) pushed by a physicist or a trainee: a new row only
-/// (sending back the stored row unchanged is no change), under <see cref="ReviewWrites.Problem"/>: a request of its own to
-/// another account, or a decision on the session's newest open request (by the service's sequence) that was asked of it and
-/// that it did not ask. Dates no later than the service's clock allows. The synced reviewer rule (<see cref="ReviewWrites.ReviewerRuleKey"/>,
-/// D-NEW-REVIEW) and the accounts' synced <see cref="ReviewWrites.SeniorReviewerColumn"/> are read here: a self-approval only under
-/// Self-approval, requests and decisions only with senior reviewers under Senior reviewers. Administrators are checked in
-/// <see cref="AccessRules.CanUpsert"/> (anything but a decision on their own request, except a self-approval checked here); a
-/// trainee is also held to <see cref="TraineeWriteCheck"/>.
+/// The sync service's check of a peer review row (<c>TestReviews</c>, D306) pushed by a physicist or a trainee, and of an
+/// administrator's decision: a new row only (sending back the stored row unchanged is no change), under
+/// <see cref="ReviewWrites.Problem"/>: a request of its own to another account, or a decision on the session's newest open request
+/// (by the service's sequence) that was asked of it and that it did not ask. Dates no later than the service's clock allows. The
+/// facts come from the service's own records, never from the row (D-NEW-REVIEW): the synced reviewer rule
+/// (<see cref="ReviewWrites.ReviewerRuleKey"/>), each account's synced level, supervisor and <see cref="ReviewWrites.SeniorReviewerColumn"/>
+/// (counted only for an active physicist or administrator), and the test session's creator, state and signature. A trainee is
+/// also held to <see cref="TraineeWriteCheck"/>.
 /// </summary>
 public static class ReviewWriteCheck
 {
@@ -32,29 +32,48 @@ public static class ReviewWriteCheck
             .Where(r => string.Equals(r.Table, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase))
             .Select(r => (r.Uid, SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject())))
             .ToList();
-        // A trainee's test is never self-approved, even before its supervised request arrives (D-NEW-REVIEW).
-        if (ReviewWrites.IsSelfApproval(row) && IsTraineeSession(rows, session)) return false;
-        return ReviewWrites.Problem(row, me, sessionRows, now, ReviewerRule(rows), uid => IsSeniorReviewer(rows, uid)) is null;
-    }
-
-    /// <summary>True when the session's synced creator (<c>CreatedByUserID</c>) is a trainee account.</summary>
-    private static bool IsTraineeSession(IRowWriter rows, string sessionUid)
-    {
-        if (rows.Find(sessionUid) is not { } session
-            || SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject()), TraineeWrites.CreatorColumn) is not { } creator
-            || rows.Find(creator) is not { } user || !string.Equals(user.Table, "Users", StringComparison.OrdinalIgnoreCase)) return false;
-        return AccessLevel.FromPayload(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())["AccessLevel"]) == AccessLevel.Trainee;
+        var facts = new ReviewFacts
+        {
+            ReviewerRule = ReviewerRule(rows),
+            IsSeniorReviewer = uid => IsSeniorReviewer(rows, uid, now),
+            IsTrainee = uid => uid is not null && UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee,
+            SupervisorOf = uid => UserRow(rows, uid) is { } user ? SyncPayload.LinkUid(user, TraineeWrites.SupervisorColumn) : null,
+            Session = SessionOf(rows, session)
+        };
+        return ReviewWrites.Problem(row, me, sessionRows, now, facts) is null;
     }
 
     /// <summary>The synced reviewer rule (Peer review when the practice never set it).</summary>
-    internal static string ReviewerRule(IRowWriter rows) =>
-        rows.Find(RuleUid) is { Deleted: false } setting && Value(setting) is { } value ? ReviewWrites.NormalRule(value) : ReviewWrites.PeerReview;
+    private static string ReviewerRule(IRowWriter rows) =>
+        rows.Find(RuleUid) is { Deleted: false } setting && Text(PayloadRow(setting), "Value") is { } value ? ReviewWrites.NormalRule(value) : ReviewWrites.PeerReview;
 
-    private static string? Value(StoredRow setting) =>
-        SyncPayload.Row(JsonNode.Parse(setting.Payload)!.AsObject())["Value"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    /// <summary>The live synced <c>Users</c> record of an account, or null.</summary>
+    private static JsonObject? UserRow(IRowWriter rows, string uid) =>
+        rows.Find(uid) is { Deleted: false } user && string.Equals(user.Table, "Users", StringComparison.OrdinalIgnoreCase) ? PayloadRow(user) : null;
 
-    /// <summary>True when the account's live synced <c>Users</c> record is marked as a senior reviewer.</summary>
-    private static bool IsSeniorReviewer(IRowWriter rows, string uid) =>
-        rows.Find(uid) is { Deleted: false } user && string.Equals(user.Table, "Users", StringComparison.OrdinalIgnoreCase)
-        && SyncPayload.Integer(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject()), ReviewWrites.SeniorReviewerColumn) == 1;
+    /// <summary>
+    /// True when the account's live synced <c>Users</c> record is marked as a senior reviewer, is a physicist or administrator,
+    /// is not suspended and is not past its <c>ActiveUntil</c> (one day of margin for time zones, as at sign-in).
+    /// </summary>
+    private static bool IsSeniorReviewer(IRowWriter rows, string uid, DateTimeOffset now)
+    {
+        if (UserRow(rows, uid) is not { } user || SyncPayload.Integer(user, ReviewWrites.SeniorReviewerColumn) != 1) return false;
+        if (AccessLevel.FromPayload(user["AccessLevel"]) is not (AccessLevel.Administrator or AccessLevel.Physicist)) return false;
+        if (!string.IsNullOrWhiteSpace(Text(user, "SuspendedDate"))) return false;
+        return Account.ParseDay(Text(user, "ActiveUntil")) is not { } last || DateOnly.FromDateTime(now.UtcDateTime) <= last.AddDays(1);
+    }
+
+    /// <summary>The review's test session as the service holds it: its creator, state, signature and whether a trainee started it.</summary>
+    private static ReviewSession? SessionOf(IRowWriter rows, string sessionUid)
+    {
+        if (rows.Find(sessionUid) is not { Deleted: false } stored || !string.Equals(stored.Table, "TestSessions", StringComparison.OrdinalIgnoreCase)) return null;
+        var session = PayloadRow(stored);
+        var creator = SyncPayload.LinkUid(session, TraineeWrites.CreatorColumn);
+        var byTrainee = creator is not null && UserRow(rows, creator) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;
+        return new ReviewSession(creator, Text(session, "Status"), !string.IsNullOrWhiteSpace(Text(session, "SignedDate")), byTrainee);
+    }
+
+    private static JsonObject PayloadRow(StoredRow stored) => SyncPayload.Row(JsonNode.Parse(stored.Payload)!.AsObject());
+
+    private static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 }

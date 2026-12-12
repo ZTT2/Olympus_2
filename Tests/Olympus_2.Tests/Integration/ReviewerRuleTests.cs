@@ -90,6 +90,13 @@ public class ReviewerRuleTests
                 TestReviews.SaveReviewerRule(ReviewerRule.SelfApproval);
                 SignIn(author);
                 Assert.Contains("approve it yourself", TestReviews.SignBlocker(TestManager.GetSession(id)!));
+                TestUsers.SignInAsAdmin();
+                SignIn(TestUsers.AddAccount("other", AccessLevels.Physicist));
+                Assert.Equal(TestReviews.NotAuthorSelfApprovalMessage,
+                    Assert.Throws<UnauthorizedAccessException>(() => TestReviews.SelfApprove(id, null, At)).Message);   // not its author
+                Assert.False(TestReviews.CanSelfApprove(id, GlobalConfig.currentUser!));
+                SignIn(author);
+                Assert.True(TestReviews.CanSelfApprove(id, GlobalConfig.currentUser!));
                 Assert.True(TestReviews.CanSelfApprove(ReviewerRule.SelfApproval, GlobalConfig.currentUser, TestReviews.Standing(id)));
                 TestReviews.SelfApprove(id, "Solo practice", At);
 

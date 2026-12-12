@@ -131,10 +131,12 @@ public partial class UnitTestingViewModel
         System.Collections.Generic.List<User> reviewers = new();
         // Who reviews (D-NEW-REVIEW): every other physicist, or only the senior reviewers; the rule is read now, not at load.
         var rule = _reviewerRule;
+        var canSelfApprove = false;
         if (Attempt(() =>
                 {
                     rule = TestReviews.ReadReviewerRule();
                     reviewers = TestReviews.Reviewers(rule, author, UserManager.GetUsers());
+                    canSelfApprove = TestReviews.CanSelfApprove(id, author);
                 },
                 "Could not read the physicists' accounts.") is { } problem)
         {
@@ -144,7 +146,7 @@ public partial class UnitTestingViewModel
 
         _reviewerRule = rule;
         var requester = new RequestReviewViewModel(_dialog, id, $"{session.TestType}, {session.TestDateDisplay}", reviewers, rule,
-            TestReviews.CanSelfApprove(rule, author, session.Review ?? ReviewStanding.None));
+            canSelfApprove);
         ReviewRequester = requester;
         _dialog.CreateDialog(requester)
             .WithSuccessCallback(_ =>
