@@ -35,8 +35,8 @@ public partial class BoardsViewModel
         {
             Kind = kind,
             IsScheduled = day is not null,
-            StartAt = day is null ? start.AddHours(9) : start,
-            EndAt = day is null ? start.AddHours(10) : start.AddDays(1),
+            StartAt = day is null ? AccountPreferences.Work().StartOn(start) : start,   // the usual start time (SET.09)
+            EndAt = day is null ? AccountPreferences.Work().StartOn(start).AddHours(1) : start.AddDays(1),
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName,
         };

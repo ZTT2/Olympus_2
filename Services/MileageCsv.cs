@@ -21,20 +21,29 @@ public static class MileageCsv
 
     public const string SummaryTitle = "Summary: miles and travel time per month";
 
-    public static string Build(IReadOnlyCollection<VisitTravelEntry> rows)
+    /// <summary>The column a mileage rate adds to both tables (Settings › Work defaults, SET.09).</summary>
+    public const string AmountHeader = "Amount";
+
+    /// <param name="rate">The exporting account's mileage rate (amount per mile); with one, both tables get an Amount column.</param>
+    public static string Build(IReadOnlyCollection<VisitTravelEntry> rows, double? rate = null)
     {
-        var builder = new StringBuilder(CsvWriter.Build(Headers, rows.Select(r => new string?[]
+        var headers = rate is null ? Headers : Headers.Append(AmountHeader).ToArray();
+        var builder = new StringBuilder(CsvWriter.Build(headers, rows.Select(r => WithAmount(new string?[]
         {
             r.VisitDate.ToIsoDay(), r.SiteName, Number(r.StartOdometer), Number(r.EndOdometer), Number(r.Miles), Whole(r.TravelMinutes), r.Notes, r.RecordedBy
-        })));
+        }, r.Miles, rate))));
         builder.AppendLine();
         builder.AppendLine(CsvWriter.Field(SummaryTitle));
-        builder.Append(CsvWriter.Build(SummaryHeaders, Summary(rows).Select(s => new string?[]
+        builder.Append(CsvWriter.Build(rate is null ? SummaryHeaders : SummaryHeaders.Append(AmountHeader).ToArray(), Summary(rows).Select(s => WithAmount(new string?[]
         {
             s.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture), Whole(s.Visits), Number(s.Miles), Whole(s.Minutes)
-        })));
+        }, s.Miles, rate))));
         return builder.ToString();
     }
+
+    /// <summary>The row, plus miles × rate to two decimals when there is a rate (empty without miles).</summary>
+    private static string?[] WithAmount(string?[] row, double? miles, double? rate) =>
+        rate is not { } r ? row : row.Append(miles is { } m ? Math.Round(m * r, 2).ToString("0.00", CultureInfo.InvariantCulture) : string.Empty).ToArray();
 
     /// <summary>Visits, miles and travel minutes per month, in month order (a visit without miles or time counts as 0).</summary>
     public static List<(DateTime Month, int Visits, double Miles, int Minutes)> Summary(IEnumerable<VisitTravelEntry> rows) =>

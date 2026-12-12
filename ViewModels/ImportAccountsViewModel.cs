@@ -45,7 +45,7 @@ public sealed partial class ImportAccountsViewModel : ViewModelBase
     public static ImportAccountsViewModel Create(DialogManager dialog, string fileName, CsvTable table) =>
         new(dialog, fileName, table,
             () => (UserManager.GetUsers().Select(u => u.Username ?? string.Empty), EquipmentManager.GetSites()),
-            UserManager.ImportAccounts);
+            rows => UserManager.ImportAccounts(rows));
 
     public string FileName { get; }
 

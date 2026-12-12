@@ -53,13 +53,14 @@ public partial class AdminViewModel
     private bool _loadingPeerReview;
 
     /// <summary>Shows the stored rules (part of the Practice tab's content).</summary>
-    private void ApplyPeerReview(PeerReviewRule rule, ReviewerRule reviewers)
+    private void ApplyPeerReview(PeerReviewRule rule, ReviewerRule reviewers, bool suiteApproval)
     {
         _loadingPeerReview = true;
         try
         {
             SelectedPeerReviewChoice = PeerReviewChoices.First(c => c.Rule == rule);
             SelectedReviewerRuleChoice = ReviewerRuleChoices.First(c => c.Rule == reviewers);
+            SuitePublishApproval = suiteApproval;
         }
         finally
         {
@@ -92,5 +93,16 @@ public partial class AdminViewModel
                 _ => "Any other physicist now reviews a test (Peer review)."
             },
             "Could not save who reviews tests.");
+    }
+
+    /// <summary>Administration › Practice › Test Suite Approval (SUI.13): publishing a suite needs a second administrator.</summary>
+    [ObservableProperty] private bool _suitePublishApproval;
+
+    partial void OnSuitePublishApprovalChanged(bool value)
+    {
+        if (_loadingPeerReview) return;
+        _ = Try("Test suite approval", () => Olympus_2.Models.Testing.Suites.SuiteApprovals.SetRequired(value),
+            value ? "A test suite now publishes only after another administrator approves it." : "Any administrator now publishes a test suite without an approval.",
+            "Could not save the test suite approval setting.");
     }
 }

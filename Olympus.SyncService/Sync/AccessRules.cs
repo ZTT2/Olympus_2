@@ -22,7 +22,8 @@ namespace Olympus.SyncService.Sync;
 /// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
 /// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321). Staff write visit answers and requested
 /// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
-/// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review.
+/// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review. An account's preferences are its own
+/// (<see cref="AccountPreferencesWriteCheck"/>), and a suite publish needs a second administrator's approval when the practice asks (<see cref="SuiteApprovalCheck"/>, SUI.13).
 /// </summary>
 public static class AccessRules
 {
@@ -52,6 +53,10 @@ public static class AccessRules
         if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
         // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
+        // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
+        if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
+        // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
+        if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
         // An administrator's review rows are checked like anyone's (D326): a request only in its own name, a
         // self-approval only under the reviewer rule Self-approval, a decision only on a request asked of it and, under Senior
         // reviewers, only as a senior reviewer.
@@ -99,6 +104,8 @@ public static class AccessRules
             return RecordCommentWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (CbtWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return CbtWriteCheck.MayDelete(account, table, stored, rows, deletedWith);
+        if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;

@@ -251,19 +251,20 @@ public partial class TaskEditorViewModel : PageViewModel
         CanChangeAssignee = currentUser.IsAdministrator;
 
         var baseDay = defaultDay.Date;
+        var usualStart = AccountPreferences.Work().StartOn(baseDay);   // Settings › Work defaults (SET.09)
         _live = task;
         _task = task is null ? draft ?? new CalendarTask
         {
-            StartAt = baseDay.AddHours(9),
-            EndAt = baseDay.AddHours(10),
+            StartAt = usualStart,
+            EndAt = usualStart.AddHours(1),
             AssignedUserId = currentUser.UserId ?? 0,
         } : new CalendarTask(task);
         if (!_task.IsScheduled)
         {
             // A task with no date holds no dates worth showing: the When fields start at the default hour, ready
             // for "On the Schedule" to be ticked.
-            _task.StartAt = baseDay.AddHours(9);
-            _task.EndAt = baseDay.AddHours(10);
+            _task.StartAt = usualStart;
+            _task.EndAt = usualStart.AddHours(1);
         }
 
         var users = CanChangeAssignee ? CalendarTaskRepository.GetUsers() : new List<User> { currentUser };

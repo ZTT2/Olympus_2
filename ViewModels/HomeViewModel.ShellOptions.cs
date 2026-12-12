@@ -19,6 +19,15 @@ public partial class HomeViewModel
     {
         ColourCodingService.ApplyFor(GlobalConfig.currentUser?.UserId);
         ShortcutBindings.ApplyFor(GlobalConfig.currentUser?.UserId);
+        // Follow my account (SET.17): the appearance and text size the account takes to every computer.
+        try
+        {
+            RoamingAppearance.ApplyForSignedIn();
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Warn("Could not read the account's roaming appearance", e);
+        }
     }
 
     /// <summary>Where the shell options are kept (tests use their own).</summary>
