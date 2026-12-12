@@ -552,6 +552,16 @@
                                 <controls:Banner Tone="Warn" Text="{Binding RadionuclideDataNotice}" />
                                 <!-- Stale design after a unit swap (SHD.16) -->
                                 <controls:Banner Name="StaleDesignBanner" Tone="Warn" Text="{Binding StaleDesignNotice}" />
+                                <!-- Design assumptions versus actual use (SHD.05) -->
+                                <StackPanel Name="ActualUsePanel" Spacing="{DynamicResource SpaceXs}"
+                                            IsVisible="{Binding ActualUseNotice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <controls:Banner Tone="Warn" Text="{Binding ActualUseNotice}"
+                                                     ActionText="Start Re-review" ActionCommand="{Binding StartActualUseReviewCommand}" />
+                                    <Button Classes="Ghost" HorizontalAlignment="Right" Command="{Binding DismissActualUseCommand}"
+                                            ToolTip.Tip="Hide this warning until the use grows by another 10 %">
+                                        <TextBlock Text="Dismiss" />
+                                    </Button>
+                                </StackPanel>
 
                                 <!-- The floor plan, as large as the pane allows (keeps its aspect), decoded off the UI thread (SHD-05) -->
                                 <controls:Skeleton IsActive="{Binding IsFloorplanLoading}" IsVisible="{Binding IsFloorplanLoading}"

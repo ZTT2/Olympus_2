@@ -503,6 +503,24 @@
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Thickness" PlaceholderText="1/16 in"
                                                      Text="{Binding SelectedWall.Thickness}" />
                                         </Grid>
+                                        <!-- Wall assembly library (SHD.03): its shielding layer sets the material and thickness above -->
+                                        <StackPanel Name="WallAssemblyPicker" Spacing="{DynamicResource SpaceXs}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Wall assembly"
+                                                          PlaceholderText="{Binding WallAssemblyPlaceholder}"
+                                                          ItemsSource="{Binding WallAssemblyOptions}" SelectedItem="{Binding ChosenWallAssembly}" />
+                                                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding ApplyWallAssemblyCommand}"
+                                                        ToolTip.Tip="Set this barrier's material and thickness from the assembly">
+                                                    <TextBlock Text="Apply" />
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Bottom" Command="{Binding ManageWallAssembliesCommand}"
+                                                        ToolTip.Tip="Add or change wall assemblies (kept on this computer)">
+                                                    <LucideIcon Kind="Settings2" />
+                                                </Button>
+                                            </Grid>
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedWallAssemblyText}"
+                                                       IsVisible="{Binding SelectedWallAssemblyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        </StackPanel>
                                         <!-- Radiographic (NCRP 147) inputs; CT, nuclear medicine and outside designs don't use them -->
                                         <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"

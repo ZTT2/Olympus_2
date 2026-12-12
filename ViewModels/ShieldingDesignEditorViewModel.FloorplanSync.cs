@@ -37,6 +37,7 @@ public partial class ShieldingDesignEditorViewModel
             OnPropertyChanged(nameof(SelectedWallDistanceDisplay));
             OnPropertyChanged(nameof(SelectedWallLengthDisplay));
             OnPropertyChanged(nameof(SelectedWallAreaDisplay));
+            OnPropertyChanged(nameof(SelectedWallAssemblyText));
             OnPropertyChanged(nameof(SelectedZoneGoalDisplay));
             OnPropertyChanged(nameof(SelectedSourceWorkloadDisplay));
             OnPropertyChanged(nameof(HasFloorplanContent));

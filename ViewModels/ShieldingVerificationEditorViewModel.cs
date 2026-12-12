@@ -71,7 +71,10 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
             Surveyor = GlobalConfig.currentUser?.DisplayName,
             Barriers = ShieldingVerificationManager.BarriersFromDesign(design, _nuclearMedicine)
         };
-        _context = new VerificationSectionContext(() => _v, Guid.NewGuid().ToString("N"), () => Changed(), () => IsReadOnly);
+        _context = new VerificationSectionContext(() => _v, Guid.NewGuid().ToString("N"), () => Changed(), () => IsReadOnly)
+        {
+            FindWall = key => Floorplan.Walls.FirstOrDefault(w => w.Id == key)
+        };
         IsNew = existing is null;
         _ = new WeakThemeSubscription<ShieldingVerificationEditorViewModel>(this, editor => editor.RefreshThemeBrushes());
         LoadInventory();
