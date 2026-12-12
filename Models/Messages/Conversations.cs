@@ -73,23 +73,27 @@ public static partial class Conversations
                                    SortOrder  INTEGER NOT NULL DEFAULT 0,
                                    CreatedDate  TEXT NOT NULL);
                                """);
+        // The ideas wave (MSG.03, MSG.05): the Boards task a conversation was turned into (staff only), and a practice message's notice kind.
+        if (!Db.HasColumn(connection, "Conversations", "TaskID")) Db.Execute(connection, "ALTER TABLE Conversations ADD COLUMN TaskID INTEGER");
+        if (!Db.HasColumn(connection, "Messages", "Notice")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Notice TEXT");
+        TeamChannels.CreateTables(connection);
     }
 
     // ------------------------------------------------------------------ reads
 
     private const string ConversationColumns =
-        "ID, SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, AssignedUserID";
+        "ID, SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, AssignedUserID, TaskID";
 
     private static Conversation ReadConversation(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? ClientWrites.MessageConversation, r.Int(4), r.Int(5), r.Int(6),
-        r.Str(7), r.Date(8) ?? DateTime.MinValue, r.Int(9));
+        r.Str(7), r.Date(8) ?? DateTime.MinValue, r.Int(9), r.Int(10));
 
     private const string MessageColumns =
-        "m.ID, m.ConversationID, m.Side, m.Body, m.SentByUserID, m.SentByName, m.SentDate, m.UnitID, m.TestSessionID, m.ReportDeliveryID, m.TestIssueID";
+        "m.ID, m.ConversationID, m.Side, m.Body, m.SentByUserID, m.SentByName, m.SentDate, m.UnitID, m.TestSessionID, m.ReportDeliveryID, m.TestIssueID, m.Notice";
 
     private static ConversationMessage ReadMessage(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? ClientWrites.SiteSide, r.Str(3) ?? string.Empty, r.Int(4), r.Str(5), r.Date(6) ?? DateTime.MinValue,
-        r.Int(7), r.Int(8), r.Int(9), r.Int(10));
+        r.Int(7), r.Int(8), r.Int(9), r.Int(10), r.Str(11));
 
     /// <summary>
     /// The conversations of the given sites (every site when null) with their messages, read receipts and the files' names and
@@ -183,6 +187,28 @@ public static partial class Conversations
         return id;
     }
 
+    /// <summary>Starts a free conversation inside the caller's transaction (the arrival notice, MSG.05).</summary>
+    internal static int StartIn(SqliteTransaction transaction, int siteId, string subject, DateTime now) =>
+        Start(transaction, siteId, subject, ClientWrites.MessageConversation, null, null, now);
+
+    /// <summary>Sends a practice message with a notice kind inside the caller's transaction (the arrival notice, MSG.05).</summary>
+    internal static int SendIn(SqliteTransaction transaction, int conversationId, string body, DateTime now, string? notice) =>
+        Send(transaction, conversationId, body, null, null, now, notice);
+
+    /// <summary>
+    /// The sent reports the record cards point at (MSG.16), by ReportDeliveries ID: the test session and the day the site
+    /// acknowledged it (null while it has not). Empty when the table is missing.
+    /// </summary>
+    public static IReadOnlyDictionary<int, (int SessionId, DateTime? Acknowledged)> ReportReceipts(IEnumerable<int> deliveryIds)
+    {
+        var wanted = deliveryIds.ToHashSet();
+        if (wanted.Count == 0) return new Dictionary<int, (int, DateTime?)>();
+        using var connection = Db.Open();
+        if (!Db.TableExists(connection, "ReportDeliveries")) return new Dictionary<int, (int, DateTime?)>();
+        return Db.Query(connection, "SELECT ID, SessionID, AcknowledgedDate FROM ReportDeliveries", r => (Id: r.Int(0) ?? 0, Session: r.Int(1) ?? 0, Ack: r.Date(2)))
+            .Where(d => wanted.Contains(d.Id)).ToDictionary(d => d.Id, d => (d.Session, d.Ack));
+    }
+
     private static int? Existing(SqliteTransaction transaction, string column, int id) =>
         Db.Query(transaction, $"SELECT ID FROM Conversations WHERE {column} = $id ORDER BY ID LIMIT 1", r => r.Int(0), ("$id", id)).FirstOrDefault();
 
@@ -215,12 +241,14 @@ public static partial class Conversations
         return id;
     }
 
-    private static int Send(SqliteTransaction transaction, int conversationId, string body, MessageCard? card, IReadOnlyList<AttachmentFile>? files, DateTime now)
+    private static int Send(SqliteTransaction transaction, int conversationId, string body, MessageCard? card, IReadOnlyList<AttachmentFile>? files, DateTime now,
+        string? notice = null)
     {
         var site = Db.Query(transaction, "SELECT CAST(SiteID AS INTEGER) FROM Conversations WHERE ID = $id", r => r.Int(0), ("$id", conversationId)).FirstOrDefault();
         if (site is null) throw new InvalidOperationException("That conversation no longer exists.");
         var user = Writer(transaction, site);
         var client = ClientAccess.IsClient(user);
+        if (notice is not null && client) throw new UnauthorizedAccessException("Only the practice sends notices.");
         var text = body.NullIfBlank() ?? throw new ArgumentException("Write a message.", nameof(body));
         if (text.Length > ClientWrites.MaxBodyLength) throw new ArgumentException($"Keep the message under {ClientWrites.MaxBodyLength} characters.", nameof(body));
         if (card is not null) CheckCard(transaction, card, site.Value, client);
@@ -234,9 +262,10 @@ public static partial class Conversations
 
         var id = (int)Db.Insert(transaction, """
                                              INSERT INTO Messages (ConversationID, Side, Body, SentByUserID, SentByName, SentDate, UnitID, TestSessionID,
-                                                                   ReportDeliveryID, TestIssueID)
-                                             VALUES ($c, $side, $body, $user, $name, $now, $unit, $session, $report, $issue)
+                                                                   ReportDeliveryID, TestIssueID, Notice)
+                                             VALUES ($c, $side, $body, $user, $name, $now, $unit, $session, $report, $issue, $notice)
                                              """, ("$c", conversationId), ("$side", client ? ClientWrites.SiteSide : ClientWrites.PracticeSide), ("$body", text),
+            ("$notice", notice),
             ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)),
             ("$unit", card?.Kind == MessageCardKind.Unit ? card.RecordId : null), ("$session", card?.Kind == MessageCardKind.TestSession ? card.RecordId : null),
             ("$report", card?.Kind == MessageCardKind.Report ? card.RecordId : null), ("$issue", card?.Kind == MessageCardKind.FollowUp ? card.RecordId : null));
@@ -325,6 +354,9 @@ public static partial class Conversations
         Db.Execute(transaction, $"DELETE FROM MessageAttachments WHERE MessageID IN ({messages})", ("$s", siteId));
         Db.Execute(transaction, "DELETE FROM Messages WHERE ConversationID IN (SELECT ID FROM Conversations WHERE SiteID = $s)", ("$s", siteId));
         Db.Execute(transaction, "DELETE FROM Conversations WHERE SiteID = $s", ("$s", siteId));
+        // A team channel about the site stays (its talk is the practice's), no longer tied to it (MSG.07).
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'TeamChannels'") > 0)
+            Db.Execute(transaction, "UPDATE TeamChannels SET SiteID = NULL WHERE SiteID = $s", ("$s", siteId));
     }
 
     /// <summary>

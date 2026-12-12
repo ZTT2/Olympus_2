@@ -21,9 +21,13 @@ public sealed record MessageSources(
     IReadOnlyDictionary<int, Units> Units,
     User Me,
     IReadOnlyList<User> Staff,
-    int AnswerDays)
+    int AnswerDays,
+    MessageMarks? Marks = null)
 {
     public bool IsClient => ClientAccess.IsClient(Me);
+
+    /// <summary>The account's own flags, unread marks, muted rows and drafts on this computer (MSG.08, MSG.12, MSG.13).</summary>
+    public MessageMarks MarksOrEmpty => Marks ?? new MessageMarks();
 
     /// <summary>The rows of the Messages page for this account.</summary>
     public IReadOnlyList<ConversationEntry> Entries() =>
@@ -37,8 +41,9 @@ public sealed record MessageSources(
         IsClient || ConversationList.IsForStaff(entry.AssignedUserId, Sites.GetValueOrDefault(entry.SiteId)?.Owner, Me, Staff);
 
     /// <summary>Reads everything for <paramref name="me"/> (any thread; throws on a database error).</summary>
-    public static MessageSources Read(User me)
+    public static MessageSources Read(User me, MessageMarkStore? marks = null)
     {
+        marks ??= MessageMarkStore.Default;
         ArgumentNullException.ThrowIfNull(me);
         var visible = ClientAccess.VisibleSiteIds(me);
         var sites = EquipmentManager.GetSites().Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)))
@@ -51,6 +56,6 @@ public sealed record MessageSources(
         var followUpSites = followUps.ToDictionary(i => i.Id, i => units[i.UnitId].SiteID!.Value);
         var staff = ClientAccess.IsClient(me) ? [] : UserManager.GetUsers().Where(u => u.CanUsePhysicistApplications).ToList();
         return new MessageSources(Conversations.Read(visible), ClientRequests.ForSites(visible), followUps, followUpSites, sites, units, me, staff,
-            MessageAnswerTime.Days());
+            MessageAnswerTime.Days(), me.UserId is { } id ? marks.Load(id) : null);
     }
 }

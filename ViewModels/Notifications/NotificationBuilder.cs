@@ -140,15 +140,22 @@ public static class NotificationBuilder
         {
             var body = comment.Body.Length > 120 ? comment.Body[..120] + "…" : comment.Body;
             yield return new NotificationItem(NotificationKind.Mention, $"mention:{comment.Id}", $"{comment.AuthorName} mentioned you",
-                body, "Mention", false, comment.CreatedAt, new DashboardDestination(MentionPage(comment.Entity)));
+                body, "Mention", false, comment.CreatedAt, MentionDestination(comment.Entity, comment.EntityId));
         }
     }
 
-    /// <summary>The page that shows records of <paramref name="entity"/>; the Dashboard for an entity without one yet.</summary>
-    private static ApplicationPageNames MentionPage(string entity) => entity switch
+    /// <summary>
+    /// Where a mention opens: a staff note opens its Messages row (MSG.02), a team channel post the Messages page (MSG.07), a board
+    /// task the Boards page; the Dashboard for an entity without a page yet.
+    /// </summary>
+    internal static DashboardDestination MentionDestination(string entity, int entityId) => entity switch
     {
-        Models.Boards.TaskLabels.Entity => ApplicationPageNames.Boards,
-        _ => ApplicationPageNames.Dashboard
+        Models.Boards.TaskLabels.Entity => new DashboardDestination(ApplicationPageNames.Boards),
+        "Conversation" => DashboardDestination.Conversation(Models.Messages.ConversationList.MessageKey(entityId)),
+        "ClientRequest" => DashboardDestination.Conversation(Models.Messages.ConversationList.RequestKey(entityId)),
+        "TestIssue" => DashboardDestination.Conversation(Models.Messages.ConversationList.FollowUpKey(entityId)),
+        Models.Messages.TeamChannels.Entity => new DashboardDestination(ApplicationPageNames.Messages),
+        _ => new DashboardDestination(ApplicationPageNames.Dashboard)
     };
 
     private static string Day(DateTime? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none";

@@ -4,6 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Messages"
              xmlns:msg="clr-namespace:Olympus_2.Models.Messages"
+             xmlns:rec="clr-namespace:Olympus_2.Models.Records"
+             xmlns:img="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
@@ -63,15 +65,39 @@
                                       Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.Messages}" />
                         <ToggleButton x:Name="FilterFollowUps" Classes="FilterChip" Content="Follow-ups" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.FollowUps}, Mode=OneWay}"
                                       Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.FollowUps}" />
+                        <ToggleButton x:Name="FilterFlagged" Classes="FilterChip" Content="Flagged" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.Flagged}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.Flagged}" ToolTip.Tip="Rows you flagged to come back to" />
+                        <ToggleButton x:Name="FilterNeedsReply" Classes="FilterChip" Content="Needs reply" IsVisible="{x:Static vm:MessagesViewModel.ShowsNeedsReply}"
+                                      IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.NeedsReply}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.NeedsReply}"
+                                      ToolTip.Tip="Rows the site waits on, most urgent first: critical follow-ups, mammography, overdue, then the longest wait" />
                         <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding UnreadTotalText}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <ToggleButton x:Name="ListViewButton" Classes="FilterChip" Content="List" IsChecked="{Binding !ShowsBoard, Mode=OneWay}"
+                        <ToggleButton x:Name="ListViewButton" Classes="FilterChip" Content="List" IsChecked="{Binding ShowsConversations, Mode=OneWay}"
                                       Command="{Binding ShowListCommand}" ToolTip.Tip="Conversations, requests and follow-ups, newest first" />
                         <ToggleButton x:Name="BoardViewButton" Classes="FilterChip" Content="Request board" IsChecked="{Binding ShowsBoard, Mode=OneWay}"
                                       Command="{Binding ShowBoardCommand}" ToolTip.Tip="Requests by state: Open, Acknowledged, Scheduled, Closed" />
+                        <ToggleButton x:Name="ChannelsViewButton" Classes="FilterChip" Content="Team channels" IsChecked="{Binding ShowsChannels, Mode=OneWay}"
+                                      IsVisible="{x:Static vm:MessagesViewModel.IsStaff}" Command="{Binding ShowChannelsCommand}"
+                                      ToolTip.Tip="Staff-only talk about a site or a topic; sites never see it" />
                     </StackPanel>
                 </Grid>
+                <!-- Search inside Messages (MSG.09) -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsConversations}">
+                    <TextBox x:Name="MessageSearchBox" AutomationProperties.Name="Search messages" Text="{Binding SearchText}" Width="{DynamicResource FilterBoxWidthWide}"
+                             PlaceholderText="Search subjects, sites and messages" ToolTip.Tip="Every word must appear in the row's subject, site, request note or messages" />
+                    <Button x:Name="SearchDatesButton" Classes="Ghost" Command="{Binding ToggleSearchDatesCommand}" ToolTip.Tip="Show only rows with a message between two dates">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CalendarRange" />
+                            <TextBlock Text="Dates" />
+                        </StackPanel>
+                    </Button>
+                    <controls:DateField x:Name="SearchFromField" Label="From" SelectedDate="{Binding SearchFromDate}" IsVisible="{Binding ShowsSearchDates}" />
+                    <controls:DateField x:Name="SearchToField" Label="To" SelectedDate="{Binding SearchToDate}" IsVisible="{Binding ShowsSearchDates}" />
+                    <Button x:Name="ClearSearchButton" Classes="Ghost" Content="Clear Search" Command="{Binding ClearSearchCommand}" IsVisible="{Binding IsSearching}"
+                            VerticalAlignment="Bottom" />
+                </StackPanel>
             </StackPanel>
 
             <!-- The request board (option 8) -->
@@ -120,7 +146,7 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding !ShowsBoard}">
+            <Grid Grid.Row="2" ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsConversations}">
                 <!-- The list (option 3) -->
                 <Border Classes="Panel">
                     <controls:Skeleton IsActive="{Binding Loading.ShowsSkeleton}" Rows="8">
@@ -131,9 +157,19 @@
                                      AutomationProperties.Name="Conversations">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ConversationRow">
-                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
-                                                       />
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Background="Transparent">
+                                            <Grid.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Mark Unread" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).MarkUnreadCommand}" CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Flag or Unflag" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ToggleFlagCommand}" CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Mute or Unmute" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ToggleMuteCommand}" CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Grid.ContextMenu>
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="Flag" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding IsFlagged}" ToolTip.Tip="Flagged" />
+                                                <LucideIcon Kind="BellOff" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding IsMuted}" ToolTip.Tip="Muted: no bell notices until the case changes" />
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <Border Classes="TabCount" IsVisible="{Binding IsUnread}" ToolTip.Tip="Unread messages">
                                                     <TextBlock Text="{Binding UnreadText}" />
@@ -143,9 +179,17 @@
                                             <TextBlock Grid.Row="1" Classes="Caption" Text="{Binding Subline}" TextTrimming="CharacterEllipsis" />
                                             <controls:StatusPill Grid.Row="1" Grid.Column="1" Tone="{Binding StatusTone}" Text="{Binding StatusText}"
                                                                  IsVisible="{Binding HasStatus}" HorizontalAlignment="Right" />
-                                            <TextBlock Grid.Row="2" Classes="Caption" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Caption" Text="Draft ·" IsVisible="{Binding HasDraft}" />
+                                                <TextBlock Classes="Caption" Text="{Binding PreviewText}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
                                             <controls:StatusPill Grid.Row="2" Grid.Column="1" Tone="Warn" Text="{Binding WaitingText}"
                                                                  IsVisible="{Binding IsWaitingTooLong}" HorizontalAlignment="Right" />
+                                            <!-- Needs reply (MSG.06): why the row ranks here, and how long the site has waited -->
+                                            <TextBlock Grid.Row="3" Classes="Caption" Text="{Binding Triage.ReasonText, FallbackValue=''}" IsVisible="{Binding HasTriage}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Grid.Row="3" Grid.Column="1" Tone="{Binding Triage.Tone, FallbackValue=Neutral}" Text="{Binding Triage.TimerText, FallbackValue=''}"
+                                                                 IsVisible="{Binding HasTriage}" HorizontalAlignment="Right" ToolTip.Tip="Waiting time against the answer time" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -189,6 +233,61 @@
                                         <controls:StatusPill Tone="Info" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
                                         <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding AssigneeText}" />
                                     </StackPanel>
+                                    <!-- Flag, mute and mark unread (MSG.12, MSG.13); a task or visit from it (MSG.03, MSG.05); the context rail (MSG.01) -->
+                                    <WrapPanel>
+                                        <Button x:Name="FlagButton" Classes="Ghost" Command="{Binding ToggleFlagCommand}" ToolTip.Tip="Flag the row to come back to it (only you see flags)">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Flag" />
+                                                <TextBlock Text="{Binding FlagText}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="MuteButton" Classes="Ghost" Command="{Binding ToggleMuteCommand}"
+                                                ToolTip.Tip="No bell notices for this row until its request or follow-up changes state">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="BellOff" />
+                                                <TextBlock Text="{Binding MuteText}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="MarkUnreadButton" Classes="Ghost" Command="{Binding MarkUnreadCommand}" ToolTip.Tip="Show the row as unread again (only for you)">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Mail" />
+                                                <TextBlock Text="Mark Unread" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="CreateTaskButton" Classes="Ghost" Command="{Binding CreateTaskCommand}" IsVisible="{Binding CanCreateTask}"
+                                                ToolTip.Tip="Add a task for you on Boards with the site and unit filled in, linked to this conversation">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ClipboardPlus" />
+                                                <TextBlock Text="Create Task" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="CreateVisitButton" Classes="Ghost" Command="{Binding CreateVisitCommand}" IsVisible="{Binding CanCreateTask}"
+                                                ToolTip.Tip="Add a visit to the site on Boards, linked to this conversation">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="CalendarCheck" />
+                                                <TextBlock Text="Create Visit" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="ContextRailButton" Classes="Ghost" Command="{Binding ToggleContextRailCommand}" IsVisible="{x:Static vm:MessagesViewModel.IsStaff}"
+                                                ToolTip.Tip="Show or hide the site and unit facts beside the conversation">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="PanelRight" />
+                                                <TextBlock Text="Context" />
+                                            </StackPanel>
+                                        </Button>
+                                    </WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLinkedTask}">
+                                        <Button x:Name="LinkedTaskButton" Classes="Link" Content="{Binding LinkedTaskText}" Command="{Binding OpenLinkedTaskCommand}"
+                                                ToolTip.Tip="Open the linked task on Boards" />
+                                        <Button x:Name="ArrivalNoticeButton" Classes="Secondary" Command="{Binding SendArrivalNoticeCommand}" IsVisible="{Binding CanSendArrivalNotice}"
+                                                ToolTip.Tip="Tell the site when you arrive and what you test; the site can confirm or ask to move the visit">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Send" />
+                                                <TextBlock Text="Send Arrival Notice" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" Text="{Binding ArrivalText}" IsVisible="{Binding HasArrivalText}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
                                     <Button x:Name="AssignToMeButton" Classes="Secondary" Content="Assign to me" Command="{Binding AssignToMeCommand}"
@@ -273,20 +372,36 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:MessageBubble">
-                                                <Border Classes="BoardCard" HorizontalAlignment="{Binding Alignment}" MaxWidth="{DynamicResource DetailPaneWidth}">
+                                                <Border Classes="BoardCard" Classes.Callout="{Binding IsStaffNote}" HorizontalAlignment="{Binding Alignment}" MaxWidth="{DynamicResource DetailPaneWidth}">
                                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                        <TextBlock Classes="Caption" Text="{Binding Header}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <LucideIcon Kind="Lock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding IsStaffNote}"
+                                                                        ToolTip.Tip="A staff note: the site never sees it" />
+                                                            <TextBlock Classes="Caption" Text="{Binding Header}" />
+                                                            <controls:StatusPill Tone="Info" Text="Arrival notice" IsVisible="{Binding IsArrivalNotice}" />
+                                                        </StackPanel>
                                                         <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" />
                                                         <controls:StatusPill Tone="Neutral" Text="{Binding CardText}" IsVisible="{Binding HasCard}" HorizontalAlignment="Left" />
+                                                        <TextBlock Classes="Caption" Text="{Binding ReceiptText}" IsVisible="{Binding HasReceiptText}" />
                                                         <ItemsControl ItemsSource="{Binding Files}" IsVisible="{Binding HasFiles}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="msg:MessageAttachment">
                                                                     <Button Classes="Link" HorizontalAlignment="Left" Content="{Binding Text}"
-                                                                            Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).OpenFileCommand}"
-                                                                            CommandParameter="{Binding}" ToolTip.Tip="Open the file" />
+                                                                            Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ShowFileCommand}"
+                                                                            CommandParameter="{Binding}" ToolTip.Tip="Show the file (a picture or PDF opens in the preview)" />
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
+                                                        <!-- The site's answers (MSG.05, MSG.16) -->
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanAnswerArrival}">
+                                                            <Button Classes="Primary" Content="Confirm" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ConfirmArrivalCommand}"
+                                                                    CommandParameter="{Binding}" ToolTip.Tip="Tell your physicist the visit suits you" />
+                                                            <Button Classes="Secondary" Content="Ask to Move" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).AskToMoveArrivalCommand}"
+                                                                    CommandParameter="{Binding}" ToolTip.Tip="Write which days suit you better" />
+                                                        </StackPanel>
+                                                        <Button Classes="Secondary" Content="Confirm Receipt" HorizontalAlignment="Left" IsVisible="{Binding CanConfirmReceipt}"
+                                                                Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ConfirmReceiptCommand}" CommandParameter="{Binding}"
+                                                                ToolTip.Tip="Tell your physicist you received the report (it is marked acknowledged)" />
                                                         <TextBlock Classes="Caption" Text="{Binding SeenText}" IsVisible="{Binding HasSeenText}" />
                                                     </StackPanel>
                                                 </Border>
@@ -312,8 +427,31 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <!-- To the site, or a staff note only staff see (MSG.02) -->
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanWriteStaffNote}">
+                                    <ToggleButton x:Name="WriteToSiteButton" Classes="FilterChip" Content="Message to the site" IsChecked="{Binding WritesToSite, Mode=OneWay}"
+                                                  Command="{Binding WriteToSiteCommand}" ToolTip.Tip="The site reads what you send" />
+                                    <ToggleButton x:Name="WriteStaffNoteButton" Classes="FilterChip" Content="Staff note" IsChecked="{Binding WritesStaffNote, Mode=OneWay}"
+                                                  Command="{Binding WriteStaffNoteCommand}" ToolTip.Tip="A note only staff see, in this conversation; @name tells a colleague" />
+                                </StackPanel>
                                 <TextBox x:Name="DraftBox" AutomationProperties.Name="Message" Text="{Binding DraftText}" PlaceholderText="{Binding ComposerHint}" AcceptsReturn="True" TextWrapping="Wrap"
                                          MinHeight="{DynamicResource NotesMinHeight}" MaxLength="10000" />
+                                <!-- Slash shortcuts (MSG.11): /name picks a quick reply; Tab or Enter takes the first -->
+                                <ItemsControl x:Name="SlashMatchList" ItemsSource="{Binding SlashMatches}" IsVisible="{Binding HasSlashMatches}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="msg:QuickReply">
+                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding Name, StringFormat='/{0}'}"
+                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).UseSlashReplyCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Body}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="Caption" Text="{Binding DictationStatus}" IsVisible="{Binding HasDictationStatus}" TextWrapping="Wrap" />
                                 <ItemsControl ItemsSource="{Binding PendingFiles}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -328,7 +466,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                     <Button x:Name="AttachFileButton" Classes="Secondary" Command="{Binding AttachFilesCommand}"
                                             ToolTip.Tip="Attach a PDF, picture, text, Word, Excel or DICOM file (at most 10 MB each)">
                                         <StackPanel Classes="ButtonContent">
@@ -339,10 +477,16 @@
                                     <ComboBox x:Name="CardPicker" AutomationProperties.Name="Attach a record" Grid.Column="1" ItemsSource="{Binding CardChoices}" SelectedItem="{Binding SelectedCard}"
                                               PlaceholderText="Attach a record" HorizontalAlignment="Left" MaxWidth="{DynamicResource DetailPaneWidth}"
                                               ToolTip.Tip="Show a unit, test, report or follow-up of this site in the message" />
-                                    <Button x:Name="SendButton" Grid.Column="2" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message">
+                                    <!-- Dictate (MSG.17): the voice model of the testing dialog, on this computer only -->
+                                    <ToggleButton x:Name="DictateButton" Grid.Column="2" Classes="Secondary" IsChecked="{Binding IsDictating, Mode=OneWay}"
+                                                  Command="{Binding DictateCommand}" IsVisible="{x:Static vm:MessagesViewModel.CanDictate}" IsEnabled="{Binding !IsDictationBusy}"
+                                                  ToolTip.Tip="{Binding DictateTip}" AutomationProperties.Name="Dictate">
+                                        <LucideIcon Kind="Mic" />
+                                    </ToggleButton>
+                                    <Button x:Name="SendButton" Grid.Column="3" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message, or add the staff note">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Send" />
-                                            <TextBlock Text="Send" />
+                                            <TextBlock Text="{Binding SendText}" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -350,8 +494,185 @@
                         </Grid>
                     </Panel>
                 </Border>
+
+                <!-- The context rail (MSG.01, staff): the site's and unit's facts beside the conversation -->
+                <Border x:Name="ContextRail" Grid.Column="2" Classes="Panel Padded" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding ShowsContextRail}">
+                    <ScrollViewer>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <Border Classes="GroupHeading">
+                                <TextBlock Classes="GroupLabel" Text="Context" />
+                            </Border>
+                            <TextBlock Classes="ItemTitle" Text="{Binding ContextSiteName}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Caption" Text="{Binding Context.FollowUpsText, FallbackValue=''}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Caption" Text="{Binding Context.NextVisitText, FallbackValue=''}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Caption" Text="{Binding Context.LastReportText, FallbackValue=''}" TextWrapping="Wrap" />
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasContextUnit}">
+                                <Border Classes="GroupHeading">
+                                    <TextBlock Classes="GroupLabel" Text="Unit" />
+                                </Border>
+                                <TextBlock Classes="ItemTitle" Text="{Binding ContextUnitText}" TextWrapping="Wrap" />
+                                <controls:StatusPill Tone="Warn" Text="{Binding ContextServiceStatus}" IsVisible="{Binding HasContextServiceStatus}" HorizontalAlignment="Left" />
+                                <TextBlock Classes="Caption" Text="{Binding ContextQcText}" TextWrapping="Wrap" />
+                                <ItemsControl ItemsSource="{Binding ContextUnitLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="Caption" Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Team channels (MSG.07, staff only) -->
+            <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsChannels}">
+                <Border Classes="Panel Padded">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Border Classes="GroupHeading">
+                                <TextBlock Classes="GroupLabel" Text="Team channels" />
+                            </Border>
+                            <Button x:Name="NewChannelButton" Grid.Column="1" Classes="Secondary" Command="{Binding StartAddChannelCommand}" ToolTip.Tip="Start a channel about a site or a topic">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="New Channel" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <Panel Grid.Row="1">
+                            <controls:EmptyState Icon="Hash" Title="No team channels yet" Hint="Start one about a site or a topic. Sites never see team channels."
+                                                 IsVisible="{Binding !HasChannels}" />
+                            <ListBox x:Name="ChannelList" Classes="MessageList" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}" IsVisible="{Binding HasChannels}"
+                                     AutomationProperties.Name="Team channels">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="msg:TeamChannel">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="Hash" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Tone="Neutral" Text="Closed" IsVisible="{Binding IsClosed}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Panel>
+                        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsAddingChannel}">
+                            <TextBox x:Name="NewChannelNameBox" AutomationProperties.Name="Channel name" Text="{Binding NewChannelName}" MaxLength="80"
+                                     PlaceholderText="Name (empty: the site's name)" />
+                            <ComboBox x:Name="NewChannelSitePicker" AutomationProperties.Name="About" ItemsSource="{Binding ChannelSiteOptions}" SelectedItem="{Binding NewChannelSite}"
+                                      HorizontalAlignment="Stretch" />
+                            <TextBox x:Name="NewChannelPurposeBox" AutomationProperties.Name="Purpose" Text="{Binding NewChannelPurpose}" PlaceholderText="What it is for (optional)" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button x:Name="AddChannelButton" Classes="Primary" Content="Add Channel" Command="{Binding AddChannelCommand}" />
+                                <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelAddChannelCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1" Classes="Panel Padded">
+                    <Panel>
+                        <controls:EmptyState Icon="Hash" Title="No channel open" Hint="Choose a channel on the left." IsVisible="{Binding !HasChannel}" />
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasChannel}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding ChannelTitle}" />
+                                    <TextBlock Classes="Caption" Text="{Binding ChannelSubline}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button x:Name="CloseChannelButton" Grid.Column="1" Classes="Ghost" Content="{Binding CloseChannelText}" Command="{Binding ToggleChannelClosedCommand}"
+                                        VerticalAlignment="Top" ToolTip.Tip="A closed channel keeps its posts but takes no new ones" />
+                            </Grid>
+                            <ScrollViewer Grid.Row="1">
+                                <Panel>
+                                    <TextBlock Classes="Caption" Text="No posts yet." IsVisible="{Binding !HasChannelPosts}" />
+                                    <ItemsControl x:Name="ChannelPostList" ItemsSource="{Binding ChannelPosts}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rec:RecordComment">
+                                                <Border Classes="BoardCard">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <TextBlock Classes="Caption" Text="{Binding Byline}" />
+                                                        <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Panel>
+                            </ScrollViewer>
+                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanPost}">
+                                <TextBox x:Name="ChannelDraftBox" AutomationProperties.Name="Post" Text="{Binding ChannelDraft}" AcceptsReturn="True" TextWrapping="Wrap"
+                                         PlaceholderText="Write to the team; @name tells a colleague" MaxLength="10000" />
+                                <Button x:Name="PostButton" Grid.Column="1" Classes="Primary" Command="{Binding PostToChannelCommand}" VerticalAlignment="Bottom">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Send" />
+                                        <TextBlock Text="Post" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Panel>
+                </Border>
             </Grid>
         </Grid>
+
+        <!-- File preview (MSG.15): a picture or PDF shown in the page, with zoom; rings drawn on a picture go back as a marked copy -->
+        <Border x:Name="FilePreviewPanel" Classes="Panel FormCard" IsVisible="{Binding IsPreviewing}" HorizontalAlignment="Center"
+                VerticalAlignment="Stretch" Width="{DynamicResource SidePanelWidth}">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="ItemTitle" Text="{Binding PreviewTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button x:Name="ClosePreviewButton" Grid.Column="1" Classes="Ghost" Command="{Binding ClosePreviewCommand}" ToolTip.Tip="Close the preview"
+                            AutomationProperties.Name="Close the preview">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </Grid>
+                <WrapPanel Grid.Row="1">
+                    <Button x:Name="ZoomOutButton" Classes="Ghost" Command="{Binding ZoomPreviewOutCommand}" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out">
+                        <LucideIcon Kind="ZoomOut" />
+                    </Button>
+                    <Button x:Name="ZoomResetButton" Classes="Ghost" Content="{Binding PreviewZoomText}" Command="{Binding ZoomPreviewResetCommand}" ToolTip.Tip="Back to 100 %" />
+                    <Button x:Name="ZoomInButton" Classes="Ghost" Command="{Binding ZoomPreviewInCommand}" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in">
+                        <LucideIcon Kind="ZoomIn" />
+                    </Button>
+                    <ToggleButton x:Name="DrawRingsButton" Classes="FilterChip" Content="Draw Rings" IsChecked="{Binding IsDrawingRings}" IsVisible="{Binding IsPicturePreview}"
+                                  ToolTip.Tip="Drag on the picture to ring a part of it" />
+                    <Button x:Name="ClearRingsButton" Classes="Ghost" Content="Clear Rings" Command="{Binding ClearRingsCommand}" IsVisible="{Binding IsPicturePreview}" />
+                    <Button x:Name="AttachMarkedCopyButton" Classes="Secondary" Content="Attach Marked Copy" Command="{Binding AttachMarkedCopyCommand}"
+                            IsVisible="{Binding IsPicturePreview}" ToolTip.Tip="Add a copy of the picture with your rings to the message you write" />
+                    <Button x:Name="OpenWithAppButton" Classes="Ghost" Command="{Binding OpenPreviewWithAppCommand}" ToolTip.Tip="Open the file in its own app">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ExternalLink" />
+                            <TextBlock Text="Open" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="PreviewPageList" ItemsSource="{Binding PreviewPages}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="img:Bitmap">
+                                <Panel HorizontalAlignment="Left" Width="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).PreviewImageWidth}">
+                                    <Image Source="{Binding}" Stretch="Uniform" />
+                                    <controls:MarkupCanvas Rings="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).PreviewRings}"
+                                                           IsDrawing="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).IsDrawingRings}"
+                                                           IsVisible="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).IsPicturePreview}" />
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Grid.Row="3" Classes="Caption" Text="{Binding PreviewNote}" IsVisible="{Binding HasPreviewNote}" TextWrapping="Wrap" />
+            </Grid>
+        </Border>
 
         <!-- Manage quick replies (option 6, staff) -->
         <Border x:Name="QuickRepliesPanel" Classes="Panel FormCard" IsVisible="{Binding IsManagingReplies}" HorizontalAlignment="Center"

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 
@@ -87,6 +88,33 @@ public static class QuickReplies
         body.Replace("{site}", site ?? "{site}", StringComparison.Ordinal)
             .Replace("{unit}", unit ?? "{unit}", StringComparison.Ordinal)
             .Replace("{date}", date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "{date}", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The slash shortcut being typed at the end of the message box (MSG.11): the word after a "/" at the start of the text or after
+    /// a space or new line ("Thanks, /vis" gives "vis", "/" alone gives ""). Null when the text does not end in one.
+    /// </summary>
+    public static string? SlashQuery(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        var slash = text.LastIndexOf('/');
+        if (slash < 0 || (slash > 0 && !char.IsWhiteSpace(text[slash - 1]))) return null;
+        var query = text[(slash + 1)..];
+        return query.Any(char.IsWhiteSpace) || query.Length > 40 ? null : query;
+    }
+
+    /// <summary>The quick replies whose name starts with, or else contains, <paramref name="query"/> (every one for an empty query).</summary>
+    public static IReadOnlyList<QuickReply> Matching(IReadOnlyList<QuickReply> replies, string query) =>
+        replies.Where(r => r.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase))
+            .Concat(replies.Where(r => !r.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase)
+                                       && r.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)))
+            .ToList();
+
+    /// <summary>The message box text with the slash shortcut at its end replaced by <paramref name="filled"/> (the quick reply's text).</summary>
+    public static string ReplaceSlash(string text, string filled)
+    {
+        if (SlashQuery(text) is null) return text;
+        return text[..text.LastIndexOf('/')] + filled;
+    }
 
     private static string Key(int id) => id.ToString(CultureInfo.InvariantCulture);
 }

@@ -35,7 +35,16 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     /// <summary>A document's text around the match (null for anything else).</summary>
     public string? Snippet { get; init; }
 
-    public string Icon => Kind switch { Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Document => "FileText", _ => "ClipboardList" };
+    /// <summary>A conversation of the Messages page whose subject or messages match (MSG.09): <see cref="ConversationKey"/> opens it.</summary>
+    public const string Message = "Message";
+
+    /// <summary>A conversation's Messages row key (null for anything else).</summary>
+    public string? ConversationKey { get; init; }
+
+    public string Icon => Kind switch
+    {
+        Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
+    };
 }
 
 /// <summary>
@@ -109,7 +118,38 @@ public static class GlobalSearch
             }
         }
 
+        AddConversations(index, InSite, siteNames);
         return index;
+    }
+
+    /// <summary>
+    /// Conversations of the Messages page (MSG.09), newest first, after the tests: the subject, the site and the words of every
+    /// message. A client account gets only its own sites' conversations (the same rule as the page); trainees none.
+    /// </summary>
+    private static void AddConversations(SearchIndex index, Func<int?, bool> inSite, IReadOnlyDictionary<int, string?> siteNames)
+    {
+        if (GlobalConfig.currentUser is { IsTrainee: true }) return;
+        using var connection = Db.Open();
+        if (!Db.TableExists(connection, "Conversations") || !Db.TableExists(connection, "Messages")) return;
+        var bodies = Db.Query(connection, "SELECT ConversationID, Body, SentByName, SentDate FROM Messages ORDER BY SentDate, ID",
+                r => (Conversation: r.Int(0) ?? 0, Body: r.Str(1), By: r.Str(2), At: r.Date(3)))
+            .GroupBy(m => m.Conversation).ToDictionary(g => g.Key, g => g.ToList());
+        var conversations = Db.Query(connection, "SELECT ID, CAST(SiteID AS INTEGER), Subject, Kind, RequestID, TestIssueID, StartedDate FROM Conversations",
+            r => (Id: r.Int(0) ?? 0, Site: r.Int(1), Subject: r.Str(2), Kind: r.Str(3), Request: r.Int(4), Issue: r.Int(5), Started: r.Date(6)));
+        foreach (var c in conversations
+                     .Where(c => inSite(c.Site))
+                     .Select(c => (c, Messages: bodies.TryGetValue(c.Id, out var list) ? list : []))
+                     .OrderByDescending(x => x.Messages.LastOrDefault().At ?? x.c.Started))
+        {
+            var siteName = c.c.Site is { } s && siteNames.TryGetValue(s, out var n) ? n : null;
+            var key = c.c.Request is { } r ? Messages.ConversationList.RequestKey(r)
+                : c.c.Issue is { } i ? Messages.ConversationList.FollowUpKey(i)
+                : Messages.ConversationList.MessageKey(c.c.Id);
+            var last = c.Messages.LastOrDefault();
+            var subtitle = string.Join(" · ", new[] { siteName, last.At?.ToIsoDay(), last.By }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            index.Entries.Add((new SearchHit(SearchHit.Message, c.c.Subject ?? "Conversation", subtitle, c.c.Id, c.c.Site) { ConversationKey = key },
+                new[] { c.c.Subject, siteName }.Concat(c.Messages.Select(m => m.Body)).Concat(c.Messages.Select(m => m.By)).Select(Norm).ToArray()));
+        }
     }
 
     /// <summary>Hits for the query from a prepared index.</summary>

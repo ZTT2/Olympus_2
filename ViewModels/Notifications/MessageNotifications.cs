@@ -26,8 +26,11 @@ public static class MessageNotifications
     {
         ArgumentNullException.ThrowIfNull(sources);
         var entries = sources.Entries();
+        var marks = sources.MarksOrEmpty;
         foreach (var entry in entries)
         {
+            // A muted row (MSG.13) stops its message and waiting notices until a new request or follow-up step appears.
+            var silenced = marks.Silences(entry);
             var routed = sources.IsForMe(entry);
             var site = sources.SiteName(entry.SiteId);
             var detail = Detail(sources, entry, site);
@@ -44,7 +47,7 @@ public static class MessageNotifications
                         request.Status, request.Status == ClientWrites.Declined, changed, destination);
             }
 
-            if (entry.IsUnread && routed && entry.LastMessage is { } last)
+            if (entry.IsUnread && routed && !silenced && entry.LastMessage is { } last)
             {
                 var from = last.SentByName ?? (last.FromPractice ? "The practice" : site);
                 yield return new NotificationItem(NotificationKind.Message, $"message:{entry.Key}:{last.Id}", entry.Title,
@@ -52,7 +55,7 @@ public static class MessageNotifications
                     entry.UnreadCount);
             }
 
-            if (!sources.IsClient && routed && entry.WaitingSince is { } since
+            if (!sources.IsClient && routed && !silenced && entry.WaitingSince is { } since
                 && ConversationList.WorkingDaysBetween(since, now) is var days && days > sources.AnswerDays)
                 yield return new NotificationItem(NotificationKind.MessageWaiting, $"waiting:{entry.Key}:{since:yyyyMMddHHmm}", entry.Title, detail,
                     $"Waiting {days} working days", true, since, destination);

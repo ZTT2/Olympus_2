@@ -21,7 +21,8 @@ public sealed record Conversation(
     int? StartedByUserId,
     string? StartedByName,
     DateTime StartedDate,
-    int? AssignedUserId)
+    int? AssignedUserId,
+    int? TaskId = null)
 {
     public bool IsRequest => Kind == ClientWrites.RequestConversation;
     public bool IsFollowUp => Kind == ClientWrites.FollowUpConversation;
@@ -42,9 +43,15 @@ public sealed record ConversationMessage(
     int? UnitId = null,
     int? TestSessionId = null,
     int? ReportDeliveryId = null,
-    int? TestIssueId = null)
+    int? TestIssueId = null,
+    string? Notice = null)
 {
+    /// <summary><see cref="Notice"/> of a visit arrival notice (MSG.05): the site answers it with Confirm or Ask to Move.</summary>
+    public const string ArrivalNotice = "Arrival";
+
     public bool FromPractice => Side == ClientWrites.PracticeSide;
+
+    public bool IsArrivalNotice => Notice == ArrivalNotice && FromPractice;
 
     /// <summary>The record card the message carries, or null.</summary>
     public MessageCard? Card => (UnitId, TestSessionId, ReportDeliveryId, TestIssueId) switch

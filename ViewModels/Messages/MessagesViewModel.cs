@@ -25,6 +25,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     public const string Title = "Messages";
 
     private readonly Func<DateTime> _now;
+    private readonly MessageMarkStore _markStore;
     private MessageSources? _sources;
     private ToastManager? _toast;
     private string? _pendingKey;
@@ -34,9 +35,11 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     {
     }
 
-    public MessagesViewModel(Func<DateTime> now)
+    /// <param name="marks">Where the account's flags, unread marks, muted rows and drafts are kept (tests pass their own file).</param>
+    public MessagesViewModel(Func<DateTime> now, MessageMarkStore? marks = null)
     {
         _now = now;
+        _markStore = marks ?? MessageMarkStore.Default;
         Reload();
     }
 
@@ -61,7 +64,8 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     public void Reload()
     {
         if (GlobalConfig.currentUser is not { } me) return;
-        _ = Loading.Run("messages", () => MessageSources.Read(me), Show);
+        var store = _markStore;
+        _ = Loading.Run("messages", () => MessageSources.Read(me, store), Show);
     }
 
     [RelayCommand]
@@ -76,13 +80,17 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         Filter = MessageFilter.All;
         SelectedSiteOption = SiteOptions.FirstOrDefault();
         ShowsBoard = false;
+        ShowsChannels = false;
+        ClearSearch();
         if (_sources is not null) SelectKey(key);
     }
 
     private void Show(MessageSources sources)
     {
         _showing = true;
+        SaveDraft();   // the open row's draft, before the rows are replaced (MSG.08)
         _sources = sources;
+        _marks = sources.MarksOrEmpty;
         var keep = _pendingKey ?? Selected?.Key;
         _pendingKey = null;
         var siteId = SelectedSiteOption?.SiteId;
@@ -100,7 +108,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     private ConversationRow NewRow(ConversationEntry entry)
     {
         var assignee = entry.AssignedUserId is { } id ? _sources!.Staff.FirstOrDefault(u => u.UserId == id)?.DisplayName : null;
-        return new ConversationRow(entry, _sources!.SiteName(entry.SiteId), _sources.IsClient, _now(), _sources.AnswerDays, assignee);
+        return new ConversationRow(entry, _sources!.SiteName(entry.SiteId), _sources.IsClient, _now(), _sources.AnswerDays, assignee, _marks);
     }
 
     // ------------------------------------------------------------------ list and filters
@@ -116,12 +124,15 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
 
     public string NoRowsHint => _allRows.Count == 0
         ? IsClient ? "Write to your physicists with New message." : "Messages from your sites and their requests show here."
-        : "Choose All or another site.";
+        : IsSearching ? "Change the search, or Clear Search." : Filter == MessageFilter.NeedsReply ? "No site is waiting for an answer." : "Choose All or another site.";
 
     public string UnreadTotalText => _allRows.Sum(r => r.UnreadCount) is var n and > 0 ? $"{n} unread" : "All read";
 
     public IReadOnlyList<MessageFilter> Filters { get; } =
-        [MessageFilter.All, MessageFilter.Unread, MessageFilter.Requests, MessageFilter.Messages, MessageFilter.FollowUps];
+    [
+        MessageFilter.All, MessageFilter.Unread, MessageFilter.Flagged, MessageFilter.NeedsReply, MessageFilter.Requests, MessageFilter.Messages,
+        MessageFilter.FollowUps
+    ];
 
     [ObservableProperty] private MessageFilter _filter = MessageFilter.All;
 
@@ -146,6 +157,8 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         (siteId is null || row.Entry.SiteId == siteId) && filter switch
         {
             MessageFilter.Unread => row.IsUnread,
+            MessageFilter.Flagged => row.IsFlagged,
+            MessageFilter.NeedsReply => row.Entry.WaitingSince is not null,
             MessageFilter.Requests => row.Entry.Kind == ConversationEntryKind.Request,
             MessageFilter.Messages => row.Entry.Kind == ConversationEntryKind.Message,
             MessageFilter.FollowUps => row.Entry.Kind == ConversationEntryKind.FollowUp,
@@ -155,9 +168,18 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     private void ApplyFilter()
     {
         var siteId = SelectedSiteOption?.SiteId;
+        var words = MessageSearch.Words(SearchText);
         Rows.Clear();
-        foreach (var row in _allRows.Where(r => Matches(r, Filter, siteId))) Rows.Add(row);
+        var shown = _allRows.Where(r => Matches(r, Filter, siteId) && MessageSearch.Matches(r.Entry, r.SiteName, words, SearchFrom, SearchTo)).ToList();
+        if (Filter == MessageFilter.NeedsReply) shown = RankByUrgency(shown);
+        else foreach (var row in _allRows) row.Triage = null;
+        foreach (var row in shown)
+        {
+            row.SearchSnippet = MessageSearch.Snippet(row.Entry, words);
+            Rows.Add(row);
+        }
         foreach (var row in Rows) row.IsSelected = row.Key == Selected?.Key;
+        OnPropertyChanged(nameof(IsSearching));
         RefreshBoard();
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(ShowsNoRows));
@@ -173,6 +195,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         {
             Filter = MessageFilter.All;
             SelectedSiteOption = SiteOptions[0];
+            ClearSearch();
         }
         Selected = Rows.FirstOrDefault(r => r.Key == key);
     }
@@ -182,10 +205,12 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     /// <summary>Shows the request board instead of the list (requests only).</summary>
     [ObservableProperty] private bool _showsBoard;
 
-    partial void OnShowsBoardChanged(bool value) => RefreshBoard();
-
     [RelayCommand]
-    private void ShowList() => ShowsBoard = false;
+    private void ShowList()
+    {
+        ShowsBoard = false;
+        ShowsChannels = false;
+    }
 
     [RelayCommand]
     private void ShowBoard() => ShowsBoard = true;
