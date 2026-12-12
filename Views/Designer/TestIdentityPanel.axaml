@@ -165,7 +165,7 @@
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                                       IsVisible="{Binding !IsReferenceDocument}">
-                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ReferenceDocuments}" SelectedItem="{Binding CiteDocument}"
+                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ReferenceDocuments}" SelectedItem="{Binding CiteDocument}" AutomationProperties.Name="Document to cite"
                                               PlaceholderText="Cite a Resources document">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="models:ResourceItem">

@@ -209,7 +209,7 @@
                             </ItemsControl>
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBox Grid.Column="0" Text="{Binding NewTestCaseName}" PlaceholderText="Test case name, such as Exactly at upper limit" />
-                                <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding TestCaseStatuses}" SelectedItem="{Binding NewTestCaseExpect}"
+                                <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding TestCaseStatuses}" SelectedItem="{Binding NewTestCaseExpect}" AutomationProperties.Name="Expected result"
                                           ToolTip.Tip="The result these readings must give" />
                                 <Button Grid.Column="2" Classes="Outline" Command="{Binding SaveTestCaseCommand}">
                                     <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Save Test Case" /></StackPanel>

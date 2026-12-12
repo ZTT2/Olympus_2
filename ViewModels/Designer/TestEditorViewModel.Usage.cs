@@ -25,7 +25,7 @@ public sealed partial class TestEditorViewModel
                 _history = TestManager.GetTestHistory(ids, _context?.Modality);
                 if (_history.Count > 0 && SuiteMinutes.LearntByGroup(_context?.Modality).TryGetValue(Test.Section, out var minutes)) _groupMinutes = minutes;
             }
-            catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            catch (Microsoft.Data.Sqlite.SqliteException e)
             {
                 Services.LogService.Warn("The test's stored results could not be read for its usage statistics.", e);
             }

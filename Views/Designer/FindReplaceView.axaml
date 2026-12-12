@@ -20,7 +20,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Classes="StackXs">
                     <TextBlock Classes="FieldLabel" Text="Replace with" />
-                    <TextBox x:Name="ReplaceBox" Text="{Binding ReplaceText}" />
+                    <TextBox x:Name="ReplaceBox" Text="{Binding ReplaceText}" PlaceholderText="Replacement text" AutomationProperties.Name="Replace with" />
                 </StackPanel>
             </Grid>
             <StackPanel Grid.Row="1" Classes="StackXs">

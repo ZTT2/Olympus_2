@@ -26,7 +26,7 @@ public sealed partial class TestEditorViewModel
                 {
                     _libraryEntry = TestLibrary.Get(origin.EntryId);
                 }
-                catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or System.Text.Json.JsonException)
+                catch (Microsoft.Data.Sqlite.SqliteException e)
                 {
                     Services.LogService.Warn("The test library could not be read for the library copy check.", e);
                 }

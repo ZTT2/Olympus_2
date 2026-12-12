@@ -13,7 +13,7 @@
             <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="RowTitle" Text="{Binding SelectionText}" VerticalAlignment="Center" />
                 <AutoCompleteBox MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding GroupNames}" Text="{Binding BulkGroup}"
-                                 Watermark="Group" FilterMode="ContainsOrdinal" ToolTip.Tip="A group name; a new name makes a new group" />
+                                 PlaceholderText="Group" FilterMode="ContainsOrdinal" ToolTip.Tip="A group name; a new name makes a new group" />
                 <Button Classes="Outline" Command="{Binding MoveSelectionToGroupCommand}" ToolTip.Tip="Move the selected tests to this group">
                     <StackPanel Classes="ButtonContent"><LucideIcon Kind="FolderInput" /><TextBlock Text="Move" /></StackPanel>
                 </Button>
