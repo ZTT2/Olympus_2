@@ -252,6 +252,7 @@ public static partial class SuiteValidator
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, scope, test.Id,
                     prefix + $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
             AddWalkthroughProblems(problems, test, scope, prefix, imageExists);
+            AddScenarioProblems(problems, test, scope, prefix, resolved.Constants);
         }
 
         // W502: unused inputs of numeric tests; in a layer only for tests the layer itself touched.

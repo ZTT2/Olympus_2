@@ -9,6 +9,33 @@
     <ScrollViewer>
         <StackPanel Classes="ScreenBody Sections">
 
+            <!-- SUI.12: a test copied from the test library and how it compares with its entry now -->
+            <Border x:Name="LibraryDriftCallout" Classes="Callout" IsVisible="{Binding HasLibraryOrigin}">
+                <StackPanel Classes="StackSm">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="Library" />
+                        <TextBlock Classes="Body" Text="{Binding LibraryDriftText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding LibraryDriftLines}" IsVisible="{Binding IsLibraryDrifted}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Hint" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel IsVisible="{Binding IsLibraryDrifted}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Outline" Command="{Binding UpdateFromLibraryCommand}"
+                                ToolTip.Tip="This copy takes the library entry's test as it is now; its id, group and scenarios stay">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Update From Library" /></StackPanel>
+                        </Button>
+                        <Button Classes="Ghost" Command="{Binding KeepLibraryCopyCommand}"
+                                ToolTip.Tip="Keep this copy as it is and stop showing the difference until either side changes again">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Keep This Copy" /></StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <Border Classes="Panel FormCard">
                 <StackPanel x:Name="IdentityGroup">
                     <Border Classes="SectionHeader">

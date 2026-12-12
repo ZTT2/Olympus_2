@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:formulas="clr-namespace:Olympus_2.Models.Testing.Suites.Formulas"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestCalculationPanel">
     <!-- Definition > Calculation And Limits: the result formula, its unit and decimals, and the limits. -->
@@ -160,6 +161,72 @@
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- SUI.02: saved test scenarios, worked out again after every edit and before publish (W515) -->
+            <Border x:Name="ScenariosCard" Classes="Panel FormCard" IsVisible="{Binding IsNumeric}">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="Scenarios" />
+                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding ScenarioSummary}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <StackPanel Classes="StackMd">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                       Text="Type readings in the preview, then save them with the result they must give. Every scenario is checked after each edit and before publishing." />
+                            <ItemsControl ItemsSource="{Binding ScenarioOutcomes}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="suites:ScenarioOutcome">
+                                        <Border Classes="ZebraRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <Border Grid.Column="0" Classes="StatusBadge" Classes.Pass="{Binding IsOk}" Classes.Fail="{Binding !IsOk}" VerticalAlignment="Center">
+                                                    <Panel>
+                                                        <TextBlock Text="ok" IsVisible="{Binding IsOk}" />
+                                                        <TextBlock Text="fails" IsVisible="{Binding !IsOk}" />
+                                                    </Panel>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" />
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove scenario"
+                                                        Command="{Binding $parent[UserControl].((vm:TestEditorViewModel)DataContext).RemoveScenarioCommand}" CommandParameter="{Binding}">
+                                                    <LucideIcon Kind="Trash" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox Grid.Column="0" Text="{Binding NewScenarioName}" PlaceholderText="Scenario name, such as Exactly at upper limit" />
+                                <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding ScenarioStatuses}" SelectedItem="{Binding NewScenarioExpect}"
+                                          ToolTip.Tip="The result these readings must give" />
+                                <Button Grid.Column="2" Classes="Outline" Command="{Binding SaveScenarioCommand}">
+                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Save Scenario" /></StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- SUI.16: typical minutes, totalled for the suite -->
+            <Border x:Name="MinutesCard" Classes="Panel FormCard">
+                <StackPanel>
+                    <Border Classes="SectionHeader">
+                        <TextBlock Classes="PanelTitle" Text="Visit planning" />
+                    </Border>
+                    <Border Classes="SectionBody">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Classes="FieldLabel Stacked" Text="Typical minutes" />
+                                <TextBox Width="{DynamicResource CompactFieldWidth}" Text="{Binding MinutesText}" PlaceholderText="Not set"
+                                         ToolTip.Tip="How long this test usually takes on a visit; the suite total helps plan visits" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Bottom" Text="{Binding SuiteMinutesText}" />
+                        </Grid>
                     </Border>
                 </StackPanel>
             </Border>

@@ -273,6 +273,12 @@ public static class SuiteDiff
         string.Join("\u001f", r.Tokens.Where(t => t.Kind != TokenKind.End).Select(t =>
             t.Kind == TokenKind.Number ? "N" + t.Number.ToString("R", CultureInfo.InvariantCulture) : (int)t.Kind + ":" + t.Text));
 
+    /// <summary>The saved scenarios of a test as one comparable text (names, values and expected results); null when none.</summary>
+    private static string? ScenarioText(SuiteTest t) =>
+        t.Scenarios is not { Count: > 0 } s ? null
+        : string.Join("; ", s.Select(x => x.Name + " → " + x.Expect + " {" +
+            string.Join(", ", x.Values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => v.Key + "=" + (v.Value ?? "∅"))) + "}"));
+
     private static void CompareTest(SuiteTest a, SuiteTest b, string prefix, List<FieldChange> into, ref int formatting)
     {
         Plain(prefix + "name", a.Name, b.Name, into);
@@ -285,6 +291,8 @@ public static class SuiteDiff
         Plain(prefix + "decimals", Num(a.Decimals), Num(b.Decimals), into);
         Plain(prefix + "changeFlagPercent", a.ChangeFlagPercent is { } fa ? Num(fa) : null,
             b.ChangeFlagPercent is { } fb ? Num(fb) : null, into);
+        Plain(prefix + "minutes", a.Minutes is { } ma ? Num(ma) : null, b.Minutes is { } mb ? Num(mb) : null, into);
+        Plain(prefix + "scenarios", ScenarioText(a), ScenarioText(b), into);
         Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
         Formula(prefix + "when", a.When, b.When, into, ref formatting);
         Formula(prefix + "applies", a.Applies, b.Applies, into, ref formatting);

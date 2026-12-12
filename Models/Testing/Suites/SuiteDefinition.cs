@@ -107,6 +107,24 @@ public sealed class SuiteTest
     public double? ChangeFlagPercent { get; set; }
 
     /// <summary>
+    /// The typical minutes the test takes on a visit (SUI.16); null means not set (visit planning then uses the learnt median when there
+    /// is one). Optional and additive (suite file key <c>minutes</c>, written only when set, so older content hashes hold).
+    /// </summary>
+    public double? Minutes { get; set; }
+
+    /// <summary>
+    /// Saved test scenarios (SUI.02): named sample readings with the result they must give, re-run on each edit and before publish.
+    /// Null means none. Optional and additive (suite file key <c>scenarios</c>, written only when set).
+    /// </summary>
+    public List<SuiteScenario>? Scenarios { get; set; }
+
+    /// <summary>
+    /// The test library entry this test was copied from and that entry's test as it was then (SUI.12), so a copy that has since drifted
+    /// from the library can be found. Null for a test not from the library. Optional and additive (suite file key <c>library</c>).
+    /// </summary>
+    public LibraryOrigin? Library { get; set; }
+
+    /// <summary>
     /// Set only on a for-each instance, never stored: the key of the fitted component under test (<see cref="ForEachExpander"/>).
     /// Empty on the one Not performed row of a unit with none of that kind fitted.
     /// </summary>
@@ -119,6 +137,30 @@ public sealed class SuiteTest
 
     /// <summary>True for an informational test (result Recorded, no limits).</summary>
     [JsonIgnore] public bool IsInformational => string.Equals(Kind, Informational, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// One saved test scenario (SUI.02): sample readings by flat reading key (<c>id</c> or <c>id#n</c>, see <see cref="ReadingKeys"/>) and the
+/// result status they must give (<see cref="TestStatus"/>: Pass, Fail, Recorded, Not performed or Incomplete).
+/// </summary>
+public sealed class SuiteScenario
+{
+    public string Name { get; set; } = string.Empty;
+    public Dictionary<string, string?> Values { get; set; } = new(StringComparer.Ordinal);
+    public string Expect { get; set; } = TestStatus.Pass;
+}
+
+/// <summary>Where a suite test came from in the test library (SUI.12): the entry's id and the canonical hash of its test when copied.</summary>
+public sealed class LibraryOrigin
+{
+    /// <summary>The <c>TestLibrary.ID</c> of the entry.</summary>
+    public int EntryId { get; set; }
+
+    /// <summary>The library test's canonical hash (<see cref="TestLibraryDrift.HashOf"/>) when it was copied in or last updated from the library.</summary>
+    public string Hash { get; set; } = string.Empty;
+
+    /// <summary>The copy's own hash at that moment (page ids may have been renamed on the way in); null means the same as <see cref="Hash"/>.</summary>
+    public string? CopyHash { get; set; }
 }
 
 /// <summary>One input of a test: one reading, a fixed number of readings, or as many as are entered (<see cref="Readings"/>).</summary>

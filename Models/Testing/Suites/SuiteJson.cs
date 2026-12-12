@@ -178,6 +178,7 @@ public static partial class SuiteJson
         Put(o, "forEach", t.ForEach);
         PutList(o, "previousIds", t.PreviousIds);
         if (t.ChangeFlagPercent is { } changeFlag) o["changeFlagPercent"] = changeFlag;
+        PutTestExtras(o, t);
         Put(o, "reference", t.Reference);
         Put(o, "criteria", t.Criteria);
         o["inputs"] = new JsonArray(t.Inputs.Select(i =>
@@ -566,7 +567,7 @@ public static partial class SuiteJson
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
                 "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds", "forEach",
-                "changeFlagPercent");
+                "changeFlagPercent", "minutes", "scenarios", "library");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)
@@ -589,6 +590,7 @@ public static partial class SuiteJson
             test.Applies = Str(t, path, "applies", false);
             test.PreviousIds = PreviousIdList(t, path);
             test.ChangeFlagPercent = ChangeFlag(t, path);
+            ReadTestExtras(t, path, test);
             test.ForEach = Str(t, path, "forEach", false);
             if (test.ForEach is not null && !ForEachKinds.IsKnown(test.ForEach))
                 Error(path + ".forEach", "Must be \"detector\", \"transducer\" or \"collimator\".");
