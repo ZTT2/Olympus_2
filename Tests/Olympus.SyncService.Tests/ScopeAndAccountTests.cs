@@ -364,7 +364,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "Sites",
             "TestIssues", "TestSessions", "UnitMapMarkers", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
-                "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
+                "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
         foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications" })

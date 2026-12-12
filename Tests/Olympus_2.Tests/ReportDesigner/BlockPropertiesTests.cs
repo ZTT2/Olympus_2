@@ -135,7 +135,7 @@ public sealed class BlockPropertiesTests : IDisposable
         var vm = Open(host, "b1");
 
         Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Column headers", "Not performed prints as", "Indented tests (ids)",
-            "Test name color", "Style", "Color the status", "Compact rows (practice style)" }, vm.Fields.Select(f => f.Label));   // Content, then Style (RPT-08)
+            "Name the previous column by its year", "Test name color", "Style", "Color the status", "Compact rows (practice style)" }, vm.Fields.Select(f => f.Label));   // Content, then Style (RPT-08)
         var columns = Field(vm, "columns");
         Assert.Equal(PropertyKind.OrderedChoices, columns.Kind);
         Assert.Equal(9, columns.Options.Count);
@@ -157,8 +157,10 @@ public sealed class BlockPropertiesTests : IDisposable
             var vm = Open(host, "b1");
 
             Assert.Equal(description.Label, vm.Title);
-            Assert.Equal(description.Properties.Count, vm.Fields.Count);
-            foreach (var property in description.Properties)
+            // A hidden property (the frozen text of a Shared Text block, RPT.07) has no field.
+            var shown = description.Properties.Where(p => !BlockCatalogue.IsHidden(p)).ToList();
+            Assert.Equal(shown.Count, vm.Fields.Count);
+            foreach (var property in shown)
             {
                 var field = Field(vm, property.Name);
                 Assert.Equal(property.Kind, field.Kind);
@@ -328,7 +330,8 @@ public sealed class BlockPropertiesTests : IDisposable
 
         Assert.Equal("Page and style", vm.Title);
         Assert.False(vm.HasBlock);
-        Assert.Equal(new[] { "Paper size", "Orientation", "Margins (pt)", "Font", "Base size (pt)", "Accent color", "Stripe table rows" },
+        Assert.Equal(new[] { "Paper size", "Orientation", "Margins (pt)", "Font", "Base size (pt)", "DRAFT watermark on unsigned reports", "INTERNAL watermark on the internal copy",
+                "PDF bookmarks from headings", "Archive-ready PDF (PDF/A)", "Accent color", "Stripe table rows", "Near-limit band (% of the limit, 0 = off)" },
             vm.Fields.Select(f => f.Label));
         Assert.Equal("Letter", Field(vm, "size").Selected);
         Assert.Equal("portrait", Field(vm, "orientation").Selected);
@@ -357,7 +360,7 @@ public sealed class BlockPropertiesTests : IDisposable
     {
         var host = HostWith(Block("heading", "b1"));
         var vm = Open(host, null);
-        Assert.Equal(7, vm.Fields.Count);
+        Assert.Equal(12, vm.Fields.Count);
 
         host.SelectedBlockId = "b1";
         Assert.Equal("Heading", vm.Title);
@@ -365,7 +368,7 @@ public sealed class BlockPropertiesTests : IDisposable
 
         host.SelectedBlockId = null;
         Assert.Equal("Page and style", vm.Title);
-        Assert.Equal(7, vm.Fields.Count);
+        Assert.Equal(12, vm.Fields.Count);
     }
 
     [Fact]

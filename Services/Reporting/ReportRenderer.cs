@@ -240,17 +240,24 @@ public static class ReportRenderer
     {
         using var ms = new MemoryStream();
         _covers = 0;
-        Document.Create(doc =>
+        _report = 0;
+        _sectionsKnown = true;
+        var document = Document.Create(doc =>
             {
                 foreach (var (layout, context) in pages) ComposePage(doc, layout, context);
             })
-            .WithMetadata(metadata)
-            .GeneratePdf(ms);
+            .WithMetadata(metadata);
+        // RPT.17: an archive-ready PDF (PDF/A-2b: fonts embedded, document properties set) when every report asks for it.
+        if (pages.Count > 0 && pages.All(p => p.Layout.Page.ArchivePdf))
+            document = document.WithSettings(new DocumentSettings { PDFA_Conformance = PDFA_Conformance.PDFA_2B });
+        try { document.GeneratePdf(ms); }
+        finally { _sectionsKnown = false; }
         return ms.ToArray();
     }
 
     private static void ComposePage(IDocumentContainer doc, ReportLayout layout, ReportContext context)
     {
+        _report++;
         // A cover page block first in the body gets a page of its own, without header and footer; the body's page
         // numbers then count from the page after it.
         if (CoverOf(layout, context) is { } cover)
@@ -259,10 +266,58 @@ public static class ReportRenderer
             context = context with { PageSection = "olympus-body-" + (++_covers).ToString(System.Globalization.CultureInfo.InvariantCulture) };
         }
 
-        var section = context.PageSection;
+        // RPT.08: a page break that turns the pages starts a new run of pages in that orientation. With more than one run, a
+        // cover's numbering section becomes a page offset (a section can't span runs).
+        var runs = OrientationRuns(layout);
+        if (runs.Count > 1)
+        {
+            var offset = context.PageSection is null ? 0 : 1;
+            foreach (var (orientation, blocks) in runs)
+            {
+                var turned = context with { PageSection = null, PageOffset = offset, Layout = WithOrientation(context.Layout, orientation) };
+                ComposeBody(doc, turned.Layout, turned, blocks, null);
+            }
+            return;
+        }
+
+        ComposeBody(doc, layout, context, layout.Body, context.PageSection);
+    }
+
+    /// <summary>
+    /// The body split into runs of pages of one orientation (RPT.08): a Page Break whose "Pages after it" is portrait or landscape
+    /// and differs from the run's ends the run there (the break itself is not drawn; the new run starts a page anyway).
+    /// </summary>
+    internal static List<(string Orientation, List<ReportBlock> Blocks)> OrientationRuns(ReportLayout layout)
+    {
+        var runs = new List<(string, List<ReportBlock>)>();
+        var current = layout.Page.Orientation;
+        var blocks = new List<ReportBlock>();
+        foreach (var block in layout.Body)
+        {
+            if (block.Type == "pageBreak" && block.Str("orientation") is "portrait" or "landscape" && block.Str("orientation") != current)
+            {
+                runs.Add((current, blocks));
+                current = block.Str("orientation")!;
+                blocks = new List<ReportBlock>();
+                continue;
+            }
+            blocks.Add(block);
+        }
+        runs.Add((current, blocks));
+        return runs.Where((r, i) => i == 0 || r.Item2.Count > 0).ToList();
+    }
+
+    private static ReportLayout WithOrientation(ReportLayout layout, string orientation) => new()
+    {
+        Page = layout.Page.WithOrientation(orientation), Styles = layout.Styles, Header = layout.Header, Body = layout.Body, Footer = layout.Footer
+    };
+
+    private static void ComposeBody(IDocumentContainer doc, ReportLayout layout, ReportContext context, IReadOnlyList<ReportBlock> body, string? section)
+    {
         doc.Page(page =>
         {
             ConfigurePage(page, layout.Page, _fallback);
+            Watermark(page, layout.Page, context);
             // The header and footer are composed before the body, so a body probe knows which of their blocks failed.
             if (!_fallback)
             {
@@ -278,7 +333,7 @@ public static class ReportRenderer
                     col.Item().Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6).Text(notice);
                 if (context.Session.HasNewerRules)   // WP-69: saved by a newer Olympus with newer formula rules
                     col.Item().Border(0.75f).BorderColor(Colors.Grey.Medium).Padding(6).Text(FormulaRuleSets.NewerReportText);
-                InRegion(PageRegion.Body, () => DrawBlocks(col, layout.Body, context));
+                InRegion(PageRegion.Body, () => DrawBlocks(col, body, context));
             });
         });
     }
@@ -295,6 +350,7 @@ public static class ReportRenderer
         doc.Page(page =>
         {
             ConfigurePage(page, layout.Page, _fallback);
+            Watermark(page, layout.Page, context);
             page.Margin(0);
             page.Content().Element(c => InRegion(PageRegion.Cover, () =>
             {
@@ -309,6 +365,25 @@ public static class ReportRenderer
             }));
         });
     }
+
+    /// <summary>
+    /// RPT.03: the watermark text of a report page: DRAFT on an unsigned test session when the template asks for it, else INTERNAL on
+    /// the internal copy when it asks for that; null for none.
+    /// </summary>
+    internal static string? WatermarkText(PageSettings page, ReportContext context) =>
+        page.DraftWatermark && !context.Session.IsSigned ? "DRAFT"
+        : page.InternalWatermark && !context.Options.ClientCopy ? "INTERNAL"
+        : null;
+
+    /// <summary>Draws the page's watermark (if any) diagonally over the page, faint, so the content stays readable.</summary>
+    private static void Watermark(PageDescriptor page, PageSettings settings, ReportContext context)
+    {
+        if (WatermarkText(settings, context) is not { } text) return;
+        page.Foreground().AlignCenter().AlignMiddle().Rotate(-40).Text(text).FontSize(96).Bold().FontColor(WatermarkColor);
+    }
+
+    // A faint grey-red (alpha 0x30) that does not hide the text under it.
+    private const string WatermarkColor = "#30B03030";
 
     /// <summary>Runs <paramref name="compose"/> with the given page region current, then puts the old region back.</summary>
     private static void InRegion(PageRegion region, Action compose)
@@ -419,6 +494,8 @@ public static class ReportRenderer
         var probing = _probing;
         var region = _region;
         var measured = context with { PageSection = null };
+        var known = _sectionsKnown;
+        _sectionsKnown = false;
         try
         {
             _probing = false;
@@ -449,6 +526,7 @@ public static class ReportRenderer
         {
             _probing = probing;
             _region = region;
+            _sectionsKnown = known;
         }
     }
 
@@ -462,6 +540,20 @@ public static class ReportRenderer
     /// <summary>Draws one block, with its page-break marker layer when the render asks for anchors.</summary>
     private static void DrawMarked(IContainer container, ReportBlock block, ReportContext context)
     {
+        // RPT.01: a body heading is a named destination (the contents block links to it and prints its page), and with
+        // bookmarks on it is a tagged heading, which the PDF outline lists.
+        if (_region == PageRegion.Body && string.Equals(block.Type, "heading", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(block.Id))
+        {
+            container = container.Section(HeadingSection(block.Id));
+            if (context.Layout.Page.Bookmarks)
+                container = (int)(block.Num("level") ?? 2) switch
+                {
+                    1 => container.SemanticHeading1(),
+                    2 => container.SemanticHeading2(),
+                    _ => container.SemanticHeading3()
+                };
+        }
+
         if (context.Options.Anchors && _region == PageRegion.Body && AnchorFor(block) is { } marker)
         {
             // The block's normal drawing is the primary layer (it alone decides the size); the marker is one extra 1 pt white layer.
@@ -475,6 +567,21 @@ public static class ReportRenderer
 
         DrawBlock(container, block, context);
     }
+
+    /// <summary>The name of the document section (named destination) of a body heading, for the contents block (RPT.01).</summary>
+    internal static string HeadingSection(string blockId) =>
+        "olympus-heading-" + _report.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + blockId;
+
+    /// <summary>
+    /// True while the real report document is composed (not a probe, a fit check or a block picture): only then do the heading
+    /// sections exist, so the contents block may print their page numbers (a link to a missing section would fail the page).
+    /// </summary>
+    internal static bool HeadingSectionsKnown => _sectionsKnown;
+
+    [ThreadStatic] private static bool _sectionsKnown;
+
+    // Which report of the document is being composed (a combined visit report holds several), so heading sections stay unique.
+    [ThreadStatic] private static int _report;
 
     /// <summary>
     /// The page-break marker text of a top-level body block, <c>@@id@@</c>, or null when the block gets none: a block without an id,
@@ -604,6 +711,8 @@ public static class ReportRenderer
         var region = _region;
         var fallback = _fallback;
         var layout = context.Layout;
+        var known = _sectionsKnown;
+        _sectionsKnown = false;
         try
         {
             using var ms = new MemoryStream();
@@ -631,6 +740,10 @@ public static class ReportRenderer
         catch (Exception ex)
         {
             return ex;
+        }
+        finally
+        {
+            _sectionsKnown = known;
         }
     }
 

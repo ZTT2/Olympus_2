@@ -20,7 +20,7 @@ public sealed class BlockPresetsTests
     {
         var presets = BlockPresets.All;
 
-        Assert.InRange(presets.Count, 10, 12);
+        Assert.InRange(presets.Count, 10, 18);
         Assert.Equal(presets.Count, presets.Select(p => p.Key).Distinct().Count());
         Assert.Equal(presets.Count, presets.Select(p => p.Label).Distinct().Count());
         foreach (var label in new[]
@@ -61,7 +61,8 @@ public sealed class BlockPresetsTests
         foreach (var preset in BlockPresets.All)
         {
             var texts = new List<string>();
-            foreach (var value in preset.Props.Values)
+            // A data chart's series and reference lines are formulas over input pages (RPT.14 presets), not token text.
+            foreach (var value in preset.Props.Where(p => !(preset.Type == "dataChart" && p.Key is "series" or "lines")).Select(p => p.Value))
             {
                 switch (value)
                 {

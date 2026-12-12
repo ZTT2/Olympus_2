@@ -33,7 +33,7 @@ public static class SimpleBlocks
     /// each page token as the live page number or page count. With a <paramref name="section"/> (a report with a cover page)
     /// the number and count are those within the section, so the page after the cover is page 1.
     /// </summary>
-    internal static void Write(TextDescriptor text, string expanded, Action<TextDescriptor, string> span, string? section = null)
+    internal static void Write(TextDescriptor text, string expanded, Action<TextDescriptor, string> span, string? section = null, int offset = 0)
     {
         foreach (var segment in ReportTokens.Segments(expanded))
         {
@@ -44,6 +44,12 @@ public static class SimpleBlocks
                     break;
                 case TextSegmentKind.PageCount when section is not null:
                     text.TotalPagesWithinSection(section);
+                    break;
+                case TextSegmentKind.PageNumber when offset > 0:
+                    text.CurrentPageNumber().Format(n => n is { } v ? (v - offset).ToString(System.Globalization.CultureInfo.CurrentCulture) : "");
+                    break;
+                case TextSegmentKind.PageCount when offset > 0:
+                    text.TotalPages().Format(n => n is { } v ? (v - offset).ToString(System.Globalization.CultureInfo.CurrentCulture) : "");
                     break;
                 case TextSegmentKind.PageNumber:
                     text.CurrentPageNumber();
@@ -73,7 +79,7 @@ internal sealed class TextBlock : IBlockRenderer
         SimpleBlocks.Aligned(container, block.Str("align")).Text(t =>
         {
             t.DefaultTextStyle(s => StyleOf(s, block, style, context.Layout.Styles.Accent));
-            SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value), context.PageSection);
+            SimpleBlocks.Write(t, expanded, (target, value) => target.Span(value), context.PageSection, context.PageOffset);
         });
     }
 
@@ -136,7 +142,7 @@ internal sealed class HeadingBlock : IBlockRenderer
                     var span = target.Span(value).FontSize(size).FontColor(color);
                     if (accent) span.Bold();
                     else span.SemiBold();
-                }, context.PageSection);
+                }, context.PageSection, context.PageOffset);
             });
 
             if (level is 1 or 2 && block.Flag("rule", true))

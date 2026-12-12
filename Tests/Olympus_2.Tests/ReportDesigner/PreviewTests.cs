@@ -111,7 +111,7 @@ public sealed class PreviewTests : IDisposable
         var vm = new BlockPaletteViewModel(HostWith());
 
         var catalogue = BlockCatalogue.All;
-        Assert.Equal(22, catalogue.Count);
+        Assert.Equal(28, catalogue.Count);
         Assert.Equal(catalogue.Select(d => d.Type), vm.Entries.Take(catalogue.Count).Select(e => e.Id));
         Assert.All(vm.Entries.Take(catalogue.Count), e => Assert.False(e.IsPreset));
         Assert.Equal(catalogue.Select(d => d.Label), vm.Entries.Take(catalogue.Count).Select(e => e.Label));
@@ -573,7 +573,7 @@ public sealed class PreviewTests : IDisposable
         var host = HostWith(Block("text", "b1"));
         var vm = new BlockPaletteViewModel(host);
         var pane = new BlockPalettePane { DataContext = vm };
-        var window = ShowIn(pane);
+        var window = ShowIn(pane, 420, 7200);   // tall enough that every entry is realized
         try
         {
             Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"pane bounds {pane.Bounds}");

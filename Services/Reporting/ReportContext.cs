@@ -10,7 +10,16 @@ using Olympus_2.Services.Imaging;
 namespace Olympus_2.Services.Reporting;
 
 /// <summary>A follow-up listed in a test report.</summary>
-public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen);
+public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen, string? TestId = null);
+
+/// <summary>
+/// RPT.13: what happened at the unit since the previous test session, beside the result changes (which the renderer works out from
+/// the two sessions): follow-ups opened and closed since then, and units added at the site.
+/// </summary>
+public sealed record ReportSinceLastVisit(DateTime PreviousDate, int FollowUpsOpened, int FollowUpsClosed, int UnitsAdded);
+
+/// <summary>RPT.16: the site's primary contact for the cover page and the <c>{site.contact…}</c> tokens.</summary>
+public sealed record ReportSiteContact(string Name, string? Role, string? Email, string? Phone);
 
 /// <summary>
 /// The approved peer review of a test session (D306): who approved it, when, with what comment, and the trainee who tested it
@@ -97,6 +106,9 @@ public sealed record ReportContext
     /// </summary>
     public string? PageSection { get; init; }
 
+    /// <summary>Pages to take off the printed page number and count (a cover before turned pages, RPT.08); set only by the renderer.</summary>
+    public int PageOffset { get; init; }
+
     /// <summary>The key images to show.</summary>
     public IReadOnlyList<ReportImage> KeyImages { get; init; } = Array.Empty<ReportImage>();
 
@@ -132,6 +144,25 @@ public sealed record ReportContext
     /// image:&lt;stored path&gt; (template images).
     /// </summary>
     public IReadOnlyDictionary<string, byte[]> Bitmaps { get; init; } = new Dictionary<string, byte[]>();
+
+    /// <summary>The test session's sync Uid, for the verification QR code (RPT.04); null when no block needs it.</summary>
+    public string? SessionUid { get; init; }
+
+    /// <summary>The standard finding that fits each failed test, by test id (RPT.06); empty when no block needs them.</summary>
+    public IReadOnlyDictionary<string, StandardFinding> StandardTexts { get; init; } =
+        new Dictionary<string, StandardFinding>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Follow-ups and units since the previous test session (RPT.13); null when no block needs it or there is none.</summary>
+    public ReportSinceLastVisit? SinceLastVisit { get; init; }
+
+    /// <summary>The shared texts by name (RPT.07) for the Shared Text blocks; empty when no block needs them.</summary>
+    public IReadOnlyDictionary<string, string> Snippets { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The site's own picture (its logo) as PNG or JPEG bytes, for a co-branded cover (RPT.16); null when none or not needed.</summary>
+    public byte[]? SiteLogo { get; init; }
+
+    /// <summary>The site's primary contact (RPT.16); null when none or not needed.</summary>
+    public ReportSiteContact? SiteContact { get; init; }
 
     /// <summary>The layout being drawn; set only by the renderer.</summary>
     public ReportLayout Layout { get; init; } = new();

@@ -40,14 +40,19 @@ public static class PropertyRules
         new("orientation", "Orientation", PropertyKind.Choice, null, Choices: PageOrientations),
         new("margins", "Margins (pt)", PropertyKind.Number, null, MinMargins, MaxMargins),
         new("font", "Font", PropertyKind.Text, null),
-        new("baseSize", "Base size (pt)", PropertyKind.Number, null, MinBaseSize, MaxBaseSize)
+        new("baseSize", "Base size (pt)", PropertyKind.Number, null, MinBaseSize, MaxBaseSize),
+        new("draftWatermark", "DRAFT watermark on unsigned reports", PropertyKind.Boolean, null),
+        new("internalWatermark", "INTERNAL watermark on the internal copy", PropertyKind.Boolean, null),
+        new("bookmarks", "PDF bookmarks from headings", PropertyKind.Boolean, null),
+        new("archivePdf", "Archive-ready PDF (PDF/A)", PropertyKind.Boolean, null)
     };
 
     /// <summary>The style settings as properties, in the order the properties pane shows them.</summary>
     public static readonly IReadOnlyList<PropertyDescription> StyleSettings = new PropertyDescription[]
     {
         new("accent", "Accent color", PropertyKind.Text, null),
-        new("tableStripe", "Stripe table rows", PropertyKind.Boolean, null)
+        new("tableStripe", "Stripe table rows", PropertyKind.Boolean, null),
+        new("nearLimitPercent", "Near-limit band (% of the limit, 0 = off)", PropertyKind.Number, null, 0, ResultInsights.MaxNearLimitPercent)
     };
 
     /// <summary>Null when the value fits the property's kind, range and choices; otherwise the first problem as one readable sentence.</summary>
@@ -80,6 +85,9 @@ public static class PropertyRules
                 break;
             case PropertyKind.Boolean:
                 if (Flag(value) is null) yield return $"{label} must be true or false.";
+                break;
+            case PropertyKind.Snippet:
+                if (Text(value) is null) yield return $"{label} must be the name of a shared text.";
                 break;
             case PropertyKind.TestId:
             case PropertyKind.Section:

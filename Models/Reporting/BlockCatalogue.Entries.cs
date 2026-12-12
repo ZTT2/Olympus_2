@@ -102,6 +102,7 @@ public static partial class BlockCatalogue
             Prop("notPerformedText", "Not performed prints as", PropertyKind.Text, Str("")),
             Prop("indent", "Indented tests (ids)", PropertyKind.TextList, Empty()),
             Prop("compact", "Compact rows (practice style)", PropertyKind.Boolean, Bool(false)),
+            Prop("previousYear", "Name the previous column by its year", PropertyKind.Boolean, Bool(false)),
         ]));
 
         entries.Add(new BlockDescription("readings", "Readings", "list-checks", BodyColumn,
@@ -117,6 +118,7 @@ public static partial class BlockCatalogue
             Prop("showStepImages", "Show step images", PropertyKind.Boolean, Bool(false)),
             Prop("skipNotPerformed", "Skip not performed", PropertyKind.Boolean, Bool(false)),
             Prop("showPages", "Show input pages", PropertyKind.Boolean, Bool(true)),
+            Prop("showPrevious", "Show the previous visit's readings", PropertyKind.Boolean, Bool(false)),
         ]));
 
         entries.Add(new BlockDescription("formula", "Formula", "sigma", BodyColumn,
@@ -181,7 +183,10 @@ public static partial class BlockCatalogue
             SkipFirstPage(),
         ]));
 
-        entries.Add(new BlockDescription("pageBreak", "Page Break", "scissors", BlockPlacement.Body, []));
+        entries.Add(new BlockDescription("pageBreak", "Page Break", "scissors", BlockPlacement.Body,
+        [
+            Prop("orientation", "Pages after it", PropertyKind.Choice, Str("same"), choices: ["same", "portrait", "landscape"]),
+        ]));
 
         entries.Add(new BlockDescription("pageData", "Page Data Table", "table-2", BodyColumn,
         [
@@ -235,6 +240,61 @@ public static partial class BlockCatalogue
             Prop("footer", "Footer", PropertyKind.TokenText, Str("")),
             Prop("background", "Page artwork", PropertyKind.ImagePath, null),
             Prop("copyright", "Line under the band", PropertyKind.TokenText, Str("")),
+            Prop("useSiteLogo", "Use the site's picture as the logo", PropertyKind.Boolean, Bool(false)),
+        ]));
+
+        entries.Add(new BlockDescription("contents", "Contents", "list-ordered", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Contents")),
+            Prop("levels", "Heading levels", PropertyKind.Integer, Int(2), min: 1, max: 3),
+            Prop("pageNumbers", "Page numbers", PropertyKind.Boolean, Bool(true)),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("findings", "Findings Narrative", "message-square-text", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("")),
+            Prop("allPass", "When every test passes", PropertyKind.TokenText,
+                Str("All {findings.testCount} tests meet their criteria.")),
+            Prop("someFail", "When tests need attention", PropertyKind.TokenText,
+                Str("{findings.attentionCount} of {findings.testCount} tests need attention.[[ The largest change since the last visit is {findings.worstName} ({findings.worstChange}).]]")),
+            Prop("extra", "Then always", PropertyKind.TokenText, Str("")),
+            Prop("style", "Style", PropertyKind.Choice, Str("callout"), choices: ["callout", "body"]),
+        ]));
+
+        entries.Add(new BlockDescription("failedTests", "Failed Test Sections", "list-x", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.Text, Str("Tests that need attention")),
+            Prop("include", "Tests", PropertyKind.Choice, Str("failed"), choices: ["failed", "failedAndNearLimit"]),
+            Prop("showFinding", "Show the finding", PropertyKind.Boolean, Bool(true)),
+            Prop("showRecommendation", "Show the recommendation", PropertyKind.Boolean, Bool(true)),
+            Prop("showStandardText", "Show the standard finding text", PropertyKind.Boolean, Bool(false)),
+            Prop("showFollowUp", "Show the follow-up", PropertyKind.Boolean, Bool(true)),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("sinceLastVisit", "Since Last Visit", "calendar-clock", BodyColumn,
+        [
+            Prop("title", "Title", PropertyKind.TokenText, Str("Since the last visit[[ ({previous.date})]]")),
+            Prop("showLists", "List the tests", PropertyKind.Boolean, Bool(true)),
+            Prop("hideWhenEmpty", "Hide when there was no earlier visit", PropertyKind.Boolean, Bool(true)),
+        ]));
+
+        entries.Add(new BlockDescription("verifyQr", "Verification QR", "qr-code", Everywhere,
+        [
+            Prop("content", "QR code holds", PropertyKind.Choice, Str("link"), choices: ["link", "code"]),
+            Prop("size", "Size", PropertyKind.Number, Num(64), min: 36, max: 160),
+            Prop("caption", "Caption", PropertyKind.TokenText, Str("Verification code {report.verificationCode}")),
+            Prop("align", "Align", PropertyKind.Choice, Str("right"), choices: ["left", "center", "right"]),
+            SkipFirstPage(),
+        ]));
+
+        entries.Add(new BlockDescription("snippet", "Shared Text", "text-quote", Everywhere,
+        [
+            Prop("snippet", "Shared text", PropertyKind.Snippet, null),
+            Prop(ReportSnippets.FrozenTextProperty, FrozenTextLabel, PropertyKind.TokenText, Str("")),
+            Prop("style", "Style", PropertyKind.Choice, Str("body"), choices: ["body", "caption", "small"]),
+            SkipFirstPage(),
         ]));
     }
 }

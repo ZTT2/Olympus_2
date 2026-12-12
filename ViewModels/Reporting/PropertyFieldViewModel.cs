@@ -308,7 +308,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
     public bool IsImage => Kind == PropertyKind.ImagePath;
 
     /// <summary>True for a picker: a suite test, or one suite section.</summary>
-    public bool IsPicker => Kind == PropertyKind.TestId || (Kind == PropertyKind.Section && !IsMultiSection);
+    public bool IsPicker => Kind is PropertyKind.TestId or PropertyKind.Snippet || (Kind == PropertyKind.Section && !IsMultiSection);
 
     /// <summary>True when the pane shows the label above the editor (a tick shows it as its own text).</summary>
     public bool ShowsLabel => !IsFlag;
@@ -498,6 +498,9 @@ public sealed class PropertyFieldViewModel : ObservableObject
                     break;
                 case PropertyKind.Section when IsMultiSection:
                     RefreshSections(source.Strings(Name));
+                    break;
+                case PropertyKind.Snippet:
+                    RefreshPicker(source.Str(Name), ReportSnippets.List().Select(s => new PickerOptionViewModel(s.Name, s.Name, false)));
                     break;
                 case PropertyKind.Section:
                     RefreshPicker(source.Str(Name), _owner.Host.SectionChoices.Select(s => new PickerOptionViewModel(s, s, false)));

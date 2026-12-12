@@ -75,7 +75,8 @@ public static class ReportContextBuilder
         var history = new Dictionary<string, IReadOnlyList<ReportHistoryPoint>>();
 
         TestSession? previous = null;
-        if (blocks.Any(b => b.Type == "summaryTable" && b.Strings("columns").Any(c => c is "previous" or "change")))
+        var layoutText = LayoutJson.Write(layout);
+        if (NeedsPrevious(blocks, layoutText))
             previous = Optional("the previous test session", () => unit.id is { } unitId
                 ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate)?.Counted() : null);
 
@@ -90,7 +91,7 @@ public static class ReportContextBuilder
         }
 
         IReadOnlyList<ReportFollowUp> followUps = Array.Empty<ReportFollowUp>();
-        if (blocks.Any(b => b.Type == "followUps"))
+        if (blocks.Any(b => b.Type is "followUps" or "failedTests"))
             followUps = Optional("the follow-ups", () => FollowUpsOf(session, unit)) ?? followUps;
 
         var charts = blocks.Where(b => b.Type == "chart").ToList();
@@ -106,6 +107,8 @@ public static class ReportContextBuilder
             pages = Optional("the input pages", () => PagesOf(blocks, session, suite)) ?? pages;
 
         AddTemplateImages(blocks, bitmaps);
+
+        var extras = Optional("the report's added data", () => ExtrasOf(blocks, layoutText, site, unit, session, previous)) ?? new ReportExtras();
 
         var user = GlobalConfig.currentUser;
         var accounts = Optional("the user accounts", UserManager.GetUsers) ?? new List<User>();
@@ -132,7 +135,13 @@ public static class ReportContextBuilder
             UserName = user?.DisplayName,
             UserCredentials = user?.Title,
             Now = DateTime.Now,
-            Bitmaps = bitmaps
+            Bitmaps = bitmaps,
+            SessionUid = extras.SessionUid,
+            StandardTexts = extras.StandardTexts,
+            SinceLastVisit = extras.SinceLastVisit,
+            Snippets = extras.Snippets,
+            SiteLogo = extras.SiteLogo,
+            SiteContact = extras.SiteContact
         };
     }
 
@@ -209,6 +218,88 @@ public static class ReportContextBuilder
         return values;
     }
 
+    // ------------------------------------------------------------------ ideas wave RPT
+
+    /// <summary>
+    /// True when a block or token of the layout reads the previous test session: the summary table's previous or change column, the
+    /// readings' previous column, the findings, failed-test and since-last-visit blocks, or a <c>{findings.…}</c> or
+    /// <c>{previous.…}</c> token.
+    /// </summary>
+    internal static bool NeedsPrevious(IEnumerable<ReportBlock> blocks, string layoutText) =>
+        blocks.Any(b => (b.Type == "summaryTable" && b.Strings("columns").Any(c => c is "previous" or "change"))
+                        || (b.Type == "readings" && b.Flag("showPrevious"))
+                        || b.Type is "findings" or "sinceLastVisit")
+        || layoutText.Contains("{findings.", StringComparison.Ordinal) || layoutText.Contains("{previous.", StringComparison.Ordinal);
+
+    private sealed record ReportExtras
+    {
+        public string? SessionUid { get; init; }
+        public IReadOnlyDictionary<string, StandardFinding> StandardTexts { get; init; } = new Dictionary<string, StandardFinding>(StringComparer.OrdinalIgnoreCase);
+        public ReportSinceLastVisit? SinceLastVisit { get; init; }
+        public IReadOnlyDictionary<string, string> Snippets { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public byte[]? SiteLogo { get; init; }
+        public ReportSiteContact? SiteContact { get; init; }
+    }
+
+    /// <summary>The data of the RPT blocks, each read only when a block or token needs it.</summary>
+    private static ReportExtras ExtrasOf(List<ReportBlock> blocks, string layoutText, Sites site, Units unit, TestSession session, TestSession? previous)
+    {
+        var extras = new ReportExtras();
+        if (blocks.Any(b => b.Type == "verifyQr") && session.Id is { } sessionId)
+            extras = extras with
+            {
+                SessionUid = Optional("the test session's Uid", () => Db.Query("SELECT Uid FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault())
+            };
+        if (blocks.Any(b => b.Type == "failedTests" && b.Flag("showStandardText")))
+            extras = extras with { StandardTexts = Optional("the standard findings", () => StandardTextsOf(session, unit)) ?? extras.StandardTexts };
+        if (previous is not null && blocks.Any(b => b.Type == "sinceLastVisit"))
+            extras = extras with { SinceLastVisit = Optional("the changes since the last visit", () => SinceLastVisitOf(site, unit, session, previous)) };
+        if (blocks.Any(b => b.Type == "snippet"))
+            extras = extras with { Snippets = Optional("the shared texts", ReportSnippets.TextsByName) ?? extras.Snippets };
+        if (blocks.Any(b => b.Type == "coverPage" && b.Flag("useSiteLogo")) && !string.IsNullOrWhiteSpace(site.PhotoPath))
+            extras = extras with { SiteLogo = Optional("the site's picture", () => SitePicture(site.PhotoPath)) };
+        if (layoutText.Contains("{site.contact", StringComparison.Ordinal) && site.SiteID is { } siteId)
+            extras = extras with { SiteContact = Optional("the site's contact", () => SiteContactOf(siteId)) };
+        return extras;
+    }
+
+    private static IReadOnlyDictionary<string, StandardFinding> StandardTextsOf(TestSession session, Units unit)
+    {
+        var entries = StandardFindings.List().Where(e => StandardFindings.FitsModality(e, unit.Modality)).ToList();
+        var result = new Dictionary<string, StandardFinding>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in session.Results.Where(r => r.Status == TestStatus.Fail || r.Status == TestStatus.Pass))
+            if (entries.FirstOrDefault(e => StandardFindings.MatchesTest(e, r.TestId, r.TestName)) is { } entry)
+                result[r.TestId] = entry;
+        return result;
+    }
+
+    private static ReportSinceLastVisit SinceLastVisitOf(Sites site, Units unit, TestSession session, TestSession previous)
+    {
+        var from = previous.TestDate.Date;
+        var to = session.TestDate.Date.AddDays(1);
+        var issues = TestIssues.Get(unit.id, includeResolved: true);
+        var opened = issues.Count(i => i.OpenedDate >= from && i.OpenedDate < to);
+        var closed = issues.Count(i => i.ResolvedDate is { } d && d >= from && d < to);
+        var added = site.SiteID is { } siteId
+            ? Db.Query("SELECT COUNT(*) FROM Units WHERE SiteID = $s AND InstallDate IS NOT NULL AND InstallDate >= $f AND InstallDate < $t",
+                r => r.GetInt32(0), ("$s", siteId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay())).FirstOrDefault()
+            : 0;
+        return new ReportSinceLastVisit(previous.TestDate, opened, closed, added);
+    }
+
+    private static byte[]? SitePicture(string? storedPath)
+    {
+        var path = GlobalConfig.ResolveAssetFileIn(storedPath, GlobalConfig.assetsRoot);
+        return path is null ? null : System.IO.File.ReadAllBytes(path);
+    }
+
+    private static ReportSiteContact? SiteContactOf(int siteId)
+    {
+        var contacts = SiteContacts.ForSite(siteId);
+        var primary = contacts.FirstOrDefault(c => c.IsPrimary) ?? contacts.FirstOrDefault();
+        return primary is null ? null : new ReportSiteContact(primary.Name, primary.Role, primary.Email, primary.Phone);
+    }
+
     // ------------------------------------------------------------------ follow-ups
 
     private static IReadOnlyList<ReportFollowUp> FollowUpsOf(TestSession session, Units unit)
@@ -216,7 +307,7 @@ public static class ReportContextBuilder
         if (session.Id is not { } id) return Array.Empty<ReportFollowUp>();
         return TestIssues.Get(unit.id, includeResolved: true)
             .Where(i => i.SessionId == id)
-            .Select(i => new ReportFollowUp(string.IsNullOrWhiteSpace(i.TestName) ? i.TestId : i.TestName, i.Severity, i.IsOpen))
+            .Select(i => new ReportFollowUp(string.IsNullOrWhiteSpace(i.TestName) ? i.TestId : i.TestName, i.Severity, i.IsOpen, i.TestId))
             .ToList();
     }
 
