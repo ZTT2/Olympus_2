@@ -13,7 +13,7 @@
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                <ComboBox x:Name="AccountPicker" MinWidth="{DynamicResource FormFieldWidth}" ItemsSource="{Binding Accounts}"
+                <ComboBox x:Name="AccountPicker" AutomationProperties.Name="Account" MinWidth="{DynamicResource FormFieldWidth}" ItemsSource="{Binding Accounts}"
                           SelectedItem="{Binding SelectedAccount}" IsVisible="{Binding CanPickAccount}" ToolTip.Tip="Whose competency list is shown">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="models:User">

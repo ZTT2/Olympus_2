@@ -119,7 +119,7 @@ public sealed partial class CaseBuilderViewModel : ObservableObject
         {
             _save(physicsCase);
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or ArgumentException)
+        catch (Microsoft.Data.Sqlite.SqliteException e) // the Problem check above already refused what Save would throw ArgumentException for
         {
             Problem = "Could not save the case. The details are in the log.";
             Services.LogService.Error("Sim Physics: save case", e);

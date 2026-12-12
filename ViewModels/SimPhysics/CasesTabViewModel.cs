@@ -124,7 +124,11 @@ public sealed partial class CasesTabViewModel : ObservableObject
             TrainingCaseStore.Delete(id);
             _notify("Delete Case", $"\"{title}\" was deleted.", true);
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            _notify("Delete Case", "Could not delete the case.", false);
+        }
+        catch (InvalidOperationException)
         {
             _notify("Delete Case", "Could not delete the case.", false);
         }

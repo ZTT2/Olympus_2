@@ -13,7 +13,7 @@
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
         <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource SidebarWidth}">
             <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                <ComboBox x:Name="FamilyPicker" Grid.Row="0" HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CasesTabViewModel.Families}"
+                <ComboBox x:Name="FamilyPicker" AutomationProperties.Name="Modality family" Grid.Row="0" HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CasesTabViewModel.Families}"
                           SelectedItem="{Binding Family}" ToolTip.Tip="Show the cases of one modality family" />
                 <CheckBox x:Name="CaseFileFirstBox" Grid.Row="1" IsChecked="{Binding CaseFileFirst}" Content="Show the case file first"
                           ToolTip.Tip="On: read the service log, QC numbers and symptom, name the cause, then see the images. Off: the image shows from the start." />

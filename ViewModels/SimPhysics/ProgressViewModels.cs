@@ -205,9 +205,13 @@ public sealed partial class CompetenciesViewModel : ObservableObject
             Competencies.SignOff(me, id, row.Status.Competency.Key);
             _notify("Sign Off", $"{row.Name} is signed for {SelectedAccount.DisplayName}.", true);
         }
-        catch (Exception e) when (e is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        catch (InvalidOperationException e)
         {
-            _notify("Sign Off", e is InvalidOperationException ? e.Message : "Could not sign the competency.", false);
+            _notify("Sign Off", e.Message, false);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            _notify("Sign Off", "Could not sign the competency.", false);
         }
 
         Refresh();
