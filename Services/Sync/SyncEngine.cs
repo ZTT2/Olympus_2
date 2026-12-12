@@ -488,6 +488,14 @@ public static class SyncEngine
 
                         break;
 
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && DuplicatesDropped.Contains(tableName):
+                        // The service already holds the same pair (a CBT item saved, pinned or linked on two computers, D321): the copy
+                        // made here goes; the service's row comes with the next pull. Nothing to resolve.
+                        Drop(transaction, tableName, result.Uid);
+                        SyncApplier.RemoveLocal(transaction, translator, table, result.Uid);
+                        context.Log.Info($"Not sent: {tableName} {result.Uid} is already on the sync service as {result.OtherUid}");
+                        break;
+
                     case ChangeStatus.Rejected:
                         lost++;
                         Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Blocked', BlockReason = $r WHERE TableName = $t AND RowUid = $u",
@@ -506,6 +514,13 @@ public static class SyncEngine
         });
         return (accepted, lost, progress);
     }
+
+    /// <summary>
+    /// Tables whose rows are only a pair of things (an account's saved CBT item, a pinned or hidden related item, a CBT item to read
+    /// before a test): a copy the service refuses as a duplicate of its natural key is removed here, not listed as a conflict (D321).
+    /// </summary>
+    internal static readonly IReadOnlySet<string> DuplicatesDropped =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CbtSaved", "CbtRelatedLinks", "CbtTestLinks" };
 
     private static void Drop(SqliteTransaction transaction, string table, string uid) =>
         Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));

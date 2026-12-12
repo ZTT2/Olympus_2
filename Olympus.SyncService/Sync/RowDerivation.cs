@@ -47,7 +47,7 @@ public static class RowDerivation
         var parts = key.Select(column => row[column] switch
         {
             JsonValue v => v.ToString().Trim().ToLowerInvariant(),
-            JsonObject => SyncPayload.LinkUid(row, column) ?? "",
+            JsonObject => SyncPayload.LinkUid(row, column)?.ToLowerInvariant() ?? "",
             _ => ""
         }).ToArray();
         return parts.All(p => p.Length == 0) ? null : string.Join('\u001f', parts);

@@ -123,4 +123,45 @@ public sealed class OutboxAccountTests
         Assert.Equal(2, Packed("dana"));
         Assert.Equal(2, Packed(null));                       // the founding upload sends everything
     }
+
+    [Fact]
+    public async Task A_trainees_comments_and_saved_items_stay_on_its_computer_unsent()
+    {
+        var h = new SyncHarness();
+        using var _h = h;
+        var a = await h.AddAsync("A");
+        h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "Lee", AccessLevel = AccessLevels.Trainee },
+            "local-password-1", Array.Empty<int>(), null, false));
+        var node = h.As(a, () => Olympus_2.Models.Cbt.CbtLibrary.Add(new Olympus_2.Models.Cbt.CbtNode(0, Olympus_2.Models.Cbt.CbtLibraries.Physics, null,
+            Olympus_2.Models.Cbt.CbtKinds.Text, "Beam hardening", Body: "x")));
+        await h.SyncAllAsync();
+        var user = Scalar(a, $"SELECT ID FROM Users WHERE Username = '{SyncHarness.AdminUsername}'");
+
+        void Write(string? account)
+        {
+            SignedIn(a, account);
+            using var connection = a.Open();
+            Db.Execute(connection, "INSERT INTO RecordComments (Entity, EntityID, Kind, UserID, CreatedAt, Body) VALUES ('CbtNode', $n, 'Private', $u, '2026-12-11 10:00:00', 'note')",
+                ("$n", node.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("$u", user));
+            Db.Execute(connection, "INSERT INTO CbtSaved (UserID, NodeID, SavedAt) VALUES ($u, $n, '2026-12-11T10:00:00Z')", ("$u", user), ("$n", node));
+        }
+
+        string[] Packed(string account)
+        {
+            using var connection = a.Open();
+            using var transaction = Db.BeginWrite(connection);
+            var tables = SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, a.Context.AssetsRoot, account: account)?.Request.Changes?
+                .Select(c => c.Table ?? "").Where(t => t is "RecordComments" or "CbtSaved").ToArray() ?? [];
+            transaction.Commit();
+            return tables;
+        }
+
+        Write("pat");
+        Assert.Empty(Packed("pat"));
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved')"));
+        Assert.Equal("1", Scalar(a, "SELECT COUNT(*) FROM RecordComments"));   // the note itself stays
+
+        Write(SyncHarness.AdminUsername);   // staff rows still go
+        Assert.Equal(2, Packed(SyncHarness.AdminUsername).Length);
+    }
 }
