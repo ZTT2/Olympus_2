@@ -114,7 +114,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ForecastCell">
-                                    <ToggleButton Classes="Ghost" Padding="{DynamicResource SpaceXs}" HorizontalAlignment="Stretch"
+                                    <ToggleButton Classes="Ghost" Padding="{DynamicResource InsetXs}" HorizontalAlignment="Stretch"
                                                   IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Choose}"
                                                   ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
