@@ -43,6 +43,24 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </Grid>
+                    <!-- Suggest scan setting and linked test (DCM.08): from the image header, filled in one click -->
+                    <Border x:Name="SaveSuggestion" Classes="Callout" IsVisible="{Binding HasSuggestion}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Kind="Sparkles" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SuggestionText}" />
+                            <Button x:Name="UseSuggestionButton" Grid.Column="2" Classes="Secondary" Command="{Binding UseSuggestionCommand}"
+                                    ToolTip.Tip="Fill the suggested scan setting and link the suggested open test">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Check" />
+                                    <TextBlock Text="Use Suggestion" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding DismissSuggestionCommand}"
+                                    ToolTip.Tip="Dismiss the suggestion" AutomationProperties.Name="Dismiss the suggestion">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                        </Grid>
+                    </Border>
                 </StackPanel>
 
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
