@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels;
@@ -8,6 +9,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// Copy Link in the header (SHL.06): the record link of the site or unit the Site Workspace shows, for Messages or an email. Pasted
 /// in the search box (Ctrl+K) it opens the same record, for an account that may see it (<see cref="RecordLinks.Resolve"/>).
+/// A scanned unit label's Record today's QC opens the unit's QC (QC.18).
 /// </summary>
 public partial class HomeViewModel
 {
@@ -35,6 +37,24 @@ public partial class HomeViewModel
         if (clipboard is null) return;
         await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, link);
         Services.UserNotices.Info("Copy link", "Link copied. Paste it in Messages or an email; the search box opens it.");
+    }
+
+    /// <summary>
+    /// A scanned unit label's Record today's QC (QC.18): a site technologist lands on Daily QC with only that unit's checks and the
+    /// cursor in the first value box; staff get the unit's QC tab in the Site Workspace.
+    /// </summary>
+    internal void OpenUnitQc(int siteId, int unitId)
+    {
+        if (GlobalConfig.currentUser is { IsDailyQcTechnologist: true })
+        {
+            Open<DailyQcViewModel>(ApplicationPageNames.DailyQc, DailyQcViewModel.Title, page =>
+            {
+                page.OpenAllChecks = GoToQualityControl;
+                page.FocusUnit(siteId, unitId);
+            });
+            return;
+        }
+        if (CanOpenPhysicistApplications) OpenSiteWorkspace(Services.SiteWorkspaceRequest.Unit(siteId, unitId, WorkspaceTabKind.Qc));
     }
 
     private void FollowCopyLink()

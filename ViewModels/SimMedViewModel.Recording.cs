@@ -162,7 +162,11 @@ public sealed partial class SimMedViewModel
             {
                 rows = Recordings.ForRun(run).Select(info => SimRecordingRow.Of(Recordings.VideoPath(info), info, SimSessionRecordings.Marks(run, info))).ToList();
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (IOException e)
+            {
+                LogService.Warn("The session recordings could not be read.", e);
+            }
+            catch (UnauthorizedAccessException e)
             {
                 LogService.Warn("The session recordings could not be read.", e);
             }
