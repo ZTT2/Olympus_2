@@ -466,7 +466,7 @@ public sealed partial class ReportPreviewViewModel : ViewModelBase, IDisposable
     // ---- the real steps ----
 
     /// <summary>The Complete test sessions of a scope (any modality for "Any"), newest first, up to a limit.</summary>
-    private static IReadOnlyList<PreviewSessionChoice> ListCompleteSessions(string scope)
+    internal static IReadOnlyList<PreviewSessionChoice> ListCompleteSessions(string scope)
     {
         var any = string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase);
         var sql = """
@@ -492,7 +492,7 @@ public sealed partial class ReportPreviewViewModel : ViewModelBase, IDisposable
             SiteId: r.Int(6), UnitId: r.Int(7));
     }
 
-    private static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
+    internal static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
     {
         var (site, unit, session) = await Task.Run(() =>
         {

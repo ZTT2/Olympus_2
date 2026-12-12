@@ -28,6 +28,8 @@ public partial class ReportTemplatesView : UserControl
             if (DataContext is not ReportTemplatesViewModel vm) return;
             vm.List.PickSavePath = PickSavePathAsync;
             vm.List.PickOpenPath = PickOpenPathAsync;
+            vm.PickUnderlayFile = PickReferencePdfAsync;
+            if (vm.Designer is { } open) open.PickUnderlayFile = PickReferencePdfAsync;
         };
     }
 
@@ -76,4 +78,6 @@ public partial class ReportTemplatesView : UserControl
         PageViewHelpers.SaveFileAsync(this, "Export template version", suggestedName, "json", TemplateFile);
 
     private Task<string?> PickOpenPathAsync() => PageViewHelpers.OpenFileAsync(this, "Import template version", TemplateFile);
+
+    private Task<string?> PickReferencePdfAsync() => PageViewHelpers.OpenFileAsync(this, "Choose a reference PDF", Services.ExportService.PdfFile);
 }
