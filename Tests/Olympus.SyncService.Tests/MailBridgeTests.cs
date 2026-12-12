@@ -135,6 +135,21 @@ public sealed class MailBridgeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_changed_server_never_gets_the_stored_password_and_none_never_carries_one()
+    {
+        await SetUpAsync();
+        var elsewhere = Settings() with { SmtpHost = "smtp.elsewhere.test", SmtpPassword = null, ImapPassword = null };
+        Assert.Equal(HttpStatusCode.OK, (await _s.SendAsync(HttpMethod.Put, "/admin/mail", _adminSession, JsonContent.Create(elsewhere))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, "/admin/mail/test", _adminSession,
+            JsonContent.Create(new MailTestRequest("admin@practice.test")))).StatusCode);
+        Assert.Null(_mail.LastConfig!.SmtpPassword);
+        Assert.Equal("imap-secret-2", _s.Get<MailSettingsStore>().Load().ImapPassword);     // the same IMAP server keeps its password
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _s.SendAsync(HttpMethod.Put, "/admin/mail", _adminSession,
+            JsonContent.Create(Settings() with { SmtpSecurity = MailSecurity.None }))).StatusCode);
+    }
+
+    [Fact]
     public async Task A_practice_message_goes_once_to_the_site_contacts_who_receive_messages_with_its_reply_code()
     {
         await SetUpAsync();

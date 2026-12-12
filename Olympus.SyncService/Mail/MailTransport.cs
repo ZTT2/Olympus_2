@@ -47,10 +47,21 @@ public sealed record MailConfig(
     {
         if (MailBridge.UpdateProblem(update) is { } problem) return (null, problem);
         static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-        return (new MailConfig(Clean(update.SmtpHost), update.SmtpPort, update.SmtpSecurity ?? MailSecurity.StartTls, Clean(update.SmtpUsername),
-            update.SmtpPassword is null ? stored.SmtpPassword : Clean(update.SmtpPassword), Clean(update.FromAddress), Clean(update.FromName),
-            Clean(update.ImapHost), update.ImapPort, update.ImapSecurity ?? MailSecurity.Tls, Clean(update.ImapUsername),
-            update.ImapPassword is null ? stored.ImapPassword : Clean(update.ImapPassword), Clean(update.ReplyAddress), update.MaxPerHour), null);
+        static bool Same(string? a, string? b) => string.Equals(Clean(a), Clean(b), StringComparison.OrdinalIgnoreCase);
+        var smtpSecurity = update.SmtpSecurity ?? MailSecurity.StartTls;
+        var imapSecurity = update.ImapSecurity ?? MailSecurity.Tls;
+        // A stored password is kept only for the same server, port, user and security: a changed server never receives it.
+        var smtpPassword = update.SmtpPassword is not null ? Clean(update.SmtpPassword)
+            : Same(update.SmtpHost, stored.SmtpHost) && update.SmtpPort == stored.SmtpPort && Same(update.SmtpUsername, stored.SmtpUsername)
+              && smtpSecurity == stored.SmtpSecurity ? stored.SmtpPassword : null;
+        var imapPassword = update.ImapPassword is not null ? Clean(update.ImapPassword)
+            : Same(update.ImapHost, stored.ImapHost) && update.ImapPort == stored.ImapPort && Same(update.ImapUsername, stored.ImapUsername)
+              && imapSecurity == stored.ImapSecurity ? stored.ImapPassword : null;
+        if ((smtpPassword is not null && smtpSecurity == MailSecurity.None) || (imapPassword is not null && imapSecurity == MailSecurity.None))
+            return (null, "A password is sent only over STARTTLS or TLS. Choose one, or remove the password.");
+        return (new MailConfig(Clean(update.SmtpHost), update.SmtpPort, smtpSecurity, Clean(update.SmtpUsername), smtpPassword, Clean(update.FromAddress),
+            Clean(update.FromName), Clean(update.ImapHost), update.ImapPort, imapSecurity, Clean(update.ImapUsername), imapPassword,
+            Clean(update.ReplyAddress), update.MaxPerHour), null);
     }
 }
 

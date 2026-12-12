@@ -124,7 +124,7 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
                 var m = Row(message);
                 var token = store.TokenFor(conversationUid);
                 var reply = config.Receives ? MailBridge.ReplyAddress(config.ReplyAddress, token) : null;
-                var subject = MailBridge.Subject(Text(Row(conversation), "Subject") ?? "Message from your physicist", token);
+                var subject = MailBridge.Subject((Text(Row(conversation), "Subject") ?? "Message from your physicist").ReplaceLineEndings(" "), token);
                 var body = MailBridge.MessageBody(Text(m, "Body") ?? "", Text(m, "SentByName"), reply is not null);
                 var failed = false;
                 foreach (var contact in recipients)
