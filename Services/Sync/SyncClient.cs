@@ -50,7 +50,7 @@ public sealed class SyncRefusedException(string code, string message) : Exceptio
 /// The engine's calls to the sync service (§6, §10.3): sign-in, token refresh, <c>hello</c>, push and pull. Holds the access
 /// token for one run; the refresh token lives in <see cref="SyncContext.Tokens"/>. A 401 refreshes once and repeats the call.
 /// </summary>
-public sealed class SyncClient(SyncContext context)
+public sealed partial class SyncClient(SyncContext context)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -329,7 +329,8 @@ public sealed class SyncClient(SyncContext context)
     {
         "installation_not_encrypted", "invalid_credentials", "password_change_required", "invalid_token", "too_many_attempts",
         "invalid_request", "forbidden", "not_found", "upgrade_required",
-        "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash"
+        "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash",
+        "mail_not_set", "no_email", "rate_limited", "mail_failed"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -344,6 +345,10 @@ public sealed class SyncClient(SyncContext context)
         "invalid_setup_secret" => "The setup secret is wrong.",
         "already_bootstrapped" => "The sync service is already set up; connect with an account instead.",
         "not_signed_in" => "This installation is not signed in to the sync service.",
+        "mail_not_set" => "No mail server is set on the sync service.",
+        "no_email" => "Your account has no email address. Add one in your profile.",
+        "rate_limited" => "The hourly email limit is reached; try again later.",
+        "mail_failed" => "The mail server did not accept the email. Check the mail server settings.",
         _ => $"The sync service refused the request ({code})."   // a known code or http_NNN, never the service's own text
     };
 

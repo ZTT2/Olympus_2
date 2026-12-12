@@ -170,6 +170,7 @@ public static class SyncEndpoints
 
         MapSync(app);
         MapFiles(app);
+        app.MapMailEndpoints();
     }
 
     private static void MapSync(WebApplication app)
@@ -203,7 +204,7 @@ public static class SyncEndpoints
         }).AddEndpointFilter(SignedIn);
 
         // The body is optional to the binder so a signed-out request is answered 401 by the filter, never 400 by the binder.
-        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push, ILogger<PushService> log) =>
+        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push, Mail.MailBridgeService mail, ILogger<PushService> log) =>
         {
             if (request is null) return Error(400, "invalid_request");
             var auth = context.Auth()!;
@@ -220,6 +221,10 @@ public static class SyncEndpoints
                 log.LogWarning("Account {Account} (device {Device}) had {Count} change(s) refused as forbidden in {Tables}.",
                     auth.Account.AccountUid, auth.DeviceUid, refused.Count, string.Join(",", tables));
             }
+
+            // The email bridge (MSG.20): accepted practice messages are queued to email to their sites' contacts.
+            var accepted = response.Results.Where(r => r.Status == ChangeStatus.Accepted).Select(r => r.Uid).ToHashSet(StringComparer.Ordinal);
+            mail.QueueSent(request.Changes!.Where(c => c.Table == "Messages" && c.Uid is not null && accepted.Contains(c.Uid)).Select(c => c.Uid!));
 
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);
@@ -274,13 +279,13 @@ public static class SyncEndpoints
         }).AddEndpointFilter(SignedIn);
     }
 
-    private static ValueTask<object?> SignedIn(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> SignedIn(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         context.HttpContext.Auth() is null ? ValueTask.FromResult<object?>(Error(401, "invalid_token")) : next(context);
 
-    private static ValueTask<object?> Administrator(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> Administrator(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         context.HttpContext.Auth()?.Account.AccessLevel == AccessLevel.Administrator ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
 
-    private static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         AccessLevel.IsStaff(context.HttpContext.Auth()?.Account.AccessLevel) ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
 
     /// <summary>Constant-time comparison: both sides are hashed first so the lengths match and nothing leaks about either.</summary>
@@ -296,7 +301,7 @@ public static class SyncEndpoints
         return Error(429, "too_many_attempts");
     }
 
-    private static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
+    internal static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
 
     private static object ToJson(TokenPair pair) => new
     {

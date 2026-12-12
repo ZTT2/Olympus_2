@@ -64,6 +64,13 @@ public sealed class SyncOptions
     /// </summary>
     public bool RequireEncryptedInstallations { get; set; } = true;
 
+    /// <summary>
+    /// Seconds between passes of the email bridge (MSG.20, D-NEW-W6MAIL): queued practice messages go out and the reply mailbox is
+    /// read. 0 turns the timer off (the tests run passes by hand). The mail server itself is set in Administration. Key:
+    /// <c>Sync:MailPollSeconds</c>.
+    /// </summary>
+    public int MailPollSeconds { get; set; } = 120;
+
     public const int MinSetupSecretLength = 32;
 
     /// <summary>

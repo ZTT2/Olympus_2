@@ -47,12 +47,50 @@
                                 <TextBlock Text="Quick replies" />
                             </StackPanel>
                         </Button>
+                        <!-- The email bridge (MSG.20): emails the sync service could not place, for staff to post or discard -->
+                        <Button x:Name="HeldMailButton" Classes="Secondary" Command="{Binding ToggleHeldMailCommand}" IsVisible="{Binding HasHeldMail}"
+                                ToolTip.Tip="Emails to the practice that the sync service did not post: an unknown sender or no reply code">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="MailWarning" />
+                                <TextBlock Text="{Binding HeldMailText}" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </controls:PageHeader.Secondary>
             </controls:PageHeader>
 
             <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <!-- Held email (MSG.20, staff): post into the conversation its reply code names (or the open one), or discard -->
+                <Border x:Name="HeldMailPanel" Classes="Panel Padded" IsVisible="{Binding ShowsHeldMail}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Held email" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="The sync service holds an email it can't place: the sender is not a contact of the site, or the reply code is missing. Sites never see held email." />
+                        <TextBlock Classes="Caption" Text="{Binding HeldMailProblem}" IsVisible="{Binding HasHeldMailProblem}" TextWrapping="Wrap" />
+                        <ItemsControl x:Name="HeldMailList" ItemsSource="{Binding HeldMail}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HeldMailRow">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="RowTitle" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Caption" Text="{Binding FromText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Caption" Text="{Binding ConversationText}" IsVisible="{Binding HasConversation}" />
+                                            <TextBlock Classes="Caption" Text="{Binding ReasonText}" />
+                                            <TextBlock Classes="Body" Text="{Binding Preview}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Top" Content="{Binding PostText}"
+                                                Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).PostHeldMailCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Post it in the conversation as the sender's message, marked by email" />
+                                        <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Top" Content="Discard"
+                                                Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).DiscardHeldMailCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Remove it from the held email" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                         <ToggleButton x:Name="FilterAll" Classes="FilterChip" Content="All" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.All}, Mode=OneWay}"
@@ -110,7 +148,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:BoardColumn">
-                            <Border Classes="BoardColumn" Margin="{DynamicResource RowGapXs}" VerticalAlignment="Stretch">
+                            <Border Classes="BoardColumn" Margin="{DynamicResource ListRowMargin}" VerticalAlignment="Stretch">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Border Classes="GroupHeading">
                                         <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
@@ -347,7 +385,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:CaseStep">
-                                                    <controls:StatusPill Margin="{DynamicResource RowGapXs}" Tone="{Binding Tone}" Text="{Binding Text}" />
+                                                    <controls:StatusPill Margin="{DynamicResource ListRowMargin}" Tone="{Binding Tone}" Text="{Binding Text}" />
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -485,7 +523,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="msg:QuickReply">
-                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding Name}"
+                                            <Button Classes="FilterChip" Margin="{DynamicResource ListRowMargin}" Content="{Binding Name}"
                                                     Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).UseQuickReplyCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="{Binding Body}" />
                                         </DataTemplate>
@@ -509,7 +547,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="msg:QuickReply">
-                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding Name, StringFormat='/{0}'}"
+                                            <Button Classes="FilterChip" Margin="{DynamicResource ListRowMargin}" Content="{Binding Name, StringFormat='/{0}'}"
                                                     Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).UseSlashReplyCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="{Binding Body}" />
                                         </DataTemplate>
@@ -524,13 +562,15 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="msg:AttachmentFile">
-                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding FileName}"
+                                            <Button Classes="FilterChip" Margin="{DynamicResource ListRowMargin}" Content="{Binding FileName}"
                                                     Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).RemoveFileCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="Remove this file from the message" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock x:Name="EmailsContactsNote" Classes="Caption" IsVisible="{Binding EmailsContacts}" TextWrapping="Wrap"
+                                           Text="The sync service also emails your message to this site's contacts who receive Messages; their email replies come back here." />
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                     <Button x:Name="AttachFileButton" Classes="Secondary" Command="{Binding AttachFilesCommand}"
                                             ToolTip.Tip="Attach a PDF, picture, text, Word, Excel or DICOM file (at most 10 MB each)">
                                         <StackPanel Classes="ButtonContent">
@@ -547,7 +587,15 @@
                                                   ToolTip.Tip="{Binding DictateTip}" AutomationProperties.Name="Dictate">
                                         <LucideIcon Kind="Mic" />
                                     </ToggleButton>
-                                    <Button x:Name="SendButton" Grid.Column="3" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message, or add the staff note">
+                                    <!-- Email Draft (MSG.20): with no mail server on the sync service, a draft to the site's contacts in the mail app -->
+                                    <Button x:Name="EmailDraftButton" Grid.Column="3" Classes="Secondary" Command="{Binding EmailDraftCommand}" IsVisible="{Binding CanEmailDraft}"
+                                            ToolTip.Tip="Open a draft in your mail app to this site's contacts who receive Messages, with this subject">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Mail" />
+                                            <TextBlock Text="Email Draft" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="SendButton" Grid.Column="4" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message, or add the staff note">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Send" />
                                             <TextBlock Text="{Binding SendText}" />

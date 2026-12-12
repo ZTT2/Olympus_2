@@ -86,6 +86,8 @@
                             <CheckBox IsEnabled="{Binding CanEdit}" Content="Reports" IsChecked="{Binding ReceivesReports}" />
                             <CheckBox IsEnabled="{Binding CanEdit}" Content="Follow-ups" IsChecked="{Binding ReceivesFollowUps}" />
                             <CheckBox IsEnabled="{Binding CanEdit}" Content="Billing" IsChecked="{Binding ReceivesBilling}" />
+                            <CheckBox IsEnabled="{Binding CanEdit}" Content="Messages by email" IsChecked="{Binding ReceivesMessages}"
+                                      ToolTip.Tip="The practice's messages to this site go to this contact by email, and a reply by email comes back into the conversation (needs a mail server on the sync service)" />
                         </WrapPanel>
                     </StackPanel>
                     <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"

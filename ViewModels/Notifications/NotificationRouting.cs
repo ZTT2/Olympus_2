@@ -6,13 +6,16 @@ using Olympus_2.Services.Notifications;
 
 namespace Olympus_2.ViewModels.Notifications;
 
-/// <summary>Where a kind of notice goes (SET.03): the bell, the daily summary, a toast, the taskbar button.</summary>
+/// <summary>Where a kind of notice goes (SET.03): the bell, the daily summary, a toast, the taskbar button, an email to the account.</summary>
 public enum NotificationChannel
 {
     Bell,
     Summary,
     Toast,
-    Taskbar
+    Taskbar,
+
+    /// <summary>An email to the account's own address, sent by the sync service (D-NEW-W6MAIL); only when a mail server is set there.</summary>
+    Email
 }
 
 /// <summary>
@@ -39,14 +42,19 @@ public static class NotificationRouting
     public static bool TryTime(string? text, out TimeSpan time) =>
         TimeSpan.TryParseExact(text, @"hh\:mm", CultureInfo.InvariantCulture, out time) && time < TimeSpan.FromDays(1);
 
-    /// <summary>The stored list of a channel (Bell and Summary hold the kinds left out; Toast and Taskbar the kinds put in).</summary>
+    /// <summary>The stored list of a channel (Bell and Summary hold the kinds left out; Toast, Taskbar and Email the kinds put in).</summary>
     public static List<string> ListOf(NotificationUserState state, NotificationChannel channel) => channel switch
     {
         NotificationChannel.Bell => state.HiddenFromBell,
         NotificationChannel.Summary => state.LeftOutOfSummary,
         NotificationChannel.Toast => state.ToastKinds,
+        NotificationChannel.Email => state.EmailKinds,
         _ => state.TaskbarKinds
     };
+
+    /// <summary>The email of a new notice (SET.03): the key sends it once, the title is the subject, the state text the body.</summary>
+    public static Olympus.Sync.Contracts.NoticeMailRequest EmailOf(NotificationItem item) =>
+        new(item.Key, item.Title, string.IsNullOrWhiteSpace(item.StateText) ? item.Title : $"{item.Title}\n{item.StateText}");
 
     /// <summary>True when <paramref name="kind"/> goes to <paramref name="channel"/>.</summary>
     public static bool Uses(NotificationUserState state, NotificationKind kind, NotificationChannel channel)

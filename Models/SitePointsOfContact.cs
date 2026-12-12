@@ -190,8 +190,14 @@ public static class ContactNotices
     public const string FollowUps = "Follow-ups";
     public const string Billing = "Billing";
 
+    /// <summary>
+    /// Messages by email (MSG.20): the contact gets the practice's messages in the site's conversations by email and may answer by
+    /// email; the sync service sends and reads them (D-NEW-W6MAIL).
+    /// </summary>
+    public const string Messages = Olympus.Sync.Contracts.MailBridge.MessagesKind;
+
     /// <summary>The notice kinds in the order the editor lists them.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = new[] { Reports, FollowUps, Billing };
+    public static IReadOnlyList<string> Kinds { get; } = new[] { Reports, FollowUps, Billing, Messages };
 
     /// <summary>The role suggestions in the contact editor.</summary>
     public static IReadOnlyList<string> StandardRoles { get; } = new[]
@@ -218,8 +224,8 @@ public static class ContactNotices
     }
 
     /// <summary>The text to store from the editor's three ticks.</summary>
-    public static string? Join(bool reports, bool followUps, bool billing) =>
-        Join(new[] { reports ? Reports : null, followUps ? FollowUps : null, billing ? Billing : null }.OfType<string>());
+    public static string? Join(bool reports, bool followUps, bool billing, bool messages = false) =>
+        Join(new[] { reports ? Reports : null, followUps ? FollowUps : null, billing ? Billing : null, messages ? Messages : null }.OfType<string>());
 
     public static bool Receives(SiteContact contact, string kind) => Parse(contact.Receives).Contains(kind, StringComparer.OrdinalIgnoreCase);
 

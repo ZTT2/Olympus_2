@@ -74,7 +74,7 @@ public sealed partial class MessagesViewModel
         CaseSteps = Selected?.Entry.Issue is { } issue ? CaseStep.Of(issue, RetestRequestOf(issue.Id)) : [];
         foreach (var name in new[]
                  {
-                     nameof(HasSelection), nameof(Bubbles), nameof(HasBubbles), nameof(SelectedTitle), nameof(SelectedSubline), nameof(RequestText),
+                     nameof(HasSelection), nameof(CanEmailDraft), nameof(EmailsContacts), nameof(Bubbles), nameof(HasBubbles), nameof(SelectedTitle), nameof(SelectedSubline), nameof(RequestText),
                      nameof(HasRequest), nameof(RequestNote), nameof(HasRequestNote), nameof(RequestDecision), nameof(HasRequestDecision),
                      nameof(CanAcknowledge), nameof(CanSchedule), nameof(CanDecline), nameof(CanWithdraw), nameof(CanWrite), nameof(ComposerHint),
                      nameof(QuickReplies), nameof(HasQuickReplies), nameof(HasCaseSteps), nameof(CanAnswerFollowUp), nameof(CanRequestRetest),

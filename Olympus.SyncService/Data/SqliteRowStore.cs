@@ -98,6 +98,12 @@ public sealed class SqliteRowStore : IRowStore
         return Read(command);
     }
 
+    public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid)
+    {
+        using var connection = _db.Open();
+        return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND SiteUid = $b AND Deleted = 0 ORDER BY Seq", table, siteUid);
+    }
+
     public bool IsFileInScope(string sha256, RowScope scope)
     {
         using var connection = _db.Open();

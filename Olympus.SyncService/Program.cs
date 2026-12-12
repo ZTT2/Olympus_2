@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Olympus.SyncService;
@@ -6,6 +7,7 @@ using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Endpoints;
 using Olympus.SyncService.Files;
+using Olympus.SyncService.Mail;
 using Olympus.SyncService.Sync;
 
 // "evidence <folder>": the pilot's evidence from the row store (D236), then exit; the service itself does not start.
@@ -71,6 +73,17 @@ builder.Services.AddSingleton<BlobCleanupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BlobCleanupJob>());
 builder.Services.AddSingleton<AccessLogArchiveJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AccessLogArchiveJob>());
+
+// The email bridge (MSG.20, D-NEW-W6MAIL): the mail passwords are encrypted with keys kept in the data folder's keys/ folder.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Olympus.SyncService")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Path.GetFullPath(builder.Configuration[$"{SyncOptions.Section}:DataFolder"] ?? "data"), "keys")));
+builder.Services.AddSingleton<MailSettingsStore>();
+builder.Services.AddSingleton<MailStore>();
+builder.Services.AddSingleton<IMailTransport, MailKitTransport>();
+builder.Services.AddSingleton<MailBridgeService>();
+builder.Services.AddSingleton<MailJob>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MailJob>());
 
 var app = builder.Build();
 
