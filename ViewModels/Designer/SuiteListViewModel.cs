@@ -531,6 +531,25 @@ public partial class SuiteListViewModel : VersionListViewModel
         return new VersionExport(bytes, name, notice);
     }
 
+    /// <summary>Print Procedure Book is offered for a published or retired suite version (SUI.17).</summary>
+    public override bool CanPrintBook => CanExport && SelectedRow?.State is SuiteStates.Published or SuiteStates.Retired;
+
+    /// <inheritdoc />
+    public override bool HasPrintBook => true;
+
+    /// <summary>The procedure book PDF of the given suite version, on the practice letterhead (SUI.17).</summary>
+    protected override VersionExport BuildBook(IVersionRow row)
+    {
+        var suite = SelectedSuite!;
+        var version = ((SuiteVersionRow)row).Version;
+        var definition = version.ParseDefinition();
+
+        var book = ProcedureBook.For(definition, suite.Name, version.VersionNumber, suite.Modality, PracticeBrandManager.LoadLetterhead(),
+            SuiteViewerTest.LimitsOf, t => Olympus_2.Models.Documents.DocumentReference.Readable(t.Reference),
+            SuiteManager.ReadStepImage, DateTime.Now);
+        return new VersionExport(SuiteProcedureBookService.GeneratePdf(book), SuiteProcedureBookService.FileName(book), string.Empty);
+    }
+
     /// <summary>Builds the <see cref="SuiteDiffViewModel"/> of two suite versions.</summary>
     protected override object BuildDiff(IVersionRow older, IVersionRow newer)
     {
