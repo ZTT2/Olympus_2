@@ -48,6 +48,14 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                    <!-- Packing List (TEQ.07): what to load for one of your planned visits -->
+                    <Button Classes="Secondary" Command="{Binding PackingListCommand}"
+                            ToolTip.Tip="What to load for one of your planned visits: the kits' instruments, cables and batteries, ticked as you load them">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="PackageCheck" />
+                            <TextBlock Text="Packing List" />
+                        </StackPanel>
+                    </Button>
                     <!-- The calibration lab round trip (TEQ.15 shipment list, TEQ.11 costs) and check-source inventory (TEQ.13) -->
                     <Button x:Name="LabButton" Classes="Secondary" IsEnabled="{Binding !HasNoItems}"
                             ToolTip.Tip="Shipment list for the calibration lab, calibration costs and the check-source inventory">

@@ -461,6 +461,43 @@ public partial class FloorplanWall : ObservableObject
     [ObservableProperty] private string? _barrierType = "Secondary";
     [ObservableProperty] private string? _material = Olympus_2.Data.ShieldingMaterials.Lead;
     [ObservableProperty] private string? _thickness;
+
+    /// <summary>
+    /// The wall assembly applied to this barrier ("Std CT wall · 2 mm Lead + 2 × 16 mm Gypsum Wallboard", SHD.03); null when none.
+    /// Cleared when the material or thickness is changed by hand. Written to the JSON only when set. Declared after the material and
+    /// thickness so a saved plan reads them first.
+    /// </summary>
+    [ObservableProperty]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    private string? _assembly;
+
+    private bool _applyingAssembly;
+
+    /// <summary>Sets the material and thickness from an assembly's shielding layer and records the assembly.</summary>
+    public void ApplyAssembly(string material, string thickness, string assembly)
+    {
+        _applyingAssembly = true;
+        try
+        {
+            Material = material;
+            Thickness = thickness;
+        }
+        finally
+        {
+            _applyingAssembly = false;
+        }
+
+        Assembly = assembly;
+    }
+
+    partial void OnMaterialChanged(string? value) => ForgetAssembly();
+    partial void OnThicknessChanged(string? value) => ForgetAssembly();
+
+    private void ForgetAssembly()
+    {
+        if (!_applyingAssembly) Assembly = null;
+    }
+
     /// <summary>Use factor U (0–1); only used for primary barriers.</summary>
     [ObservableProperty] private double _useFactor = 1;
 

@@ -17,13 +17,21 @@
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Filters -->
-                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ComboBox Grid.Column="0" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Physicist"
                               ItemsSource="{Binding PhysicistChoices}" SelectedItem="{Binding SelectedPhysicist, Mode=TwoWay}"
                               ToolTip.Tip="Only the sites of this primary physicist" />
                     <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="Due within 30 days" IsChecked="{Binding DueWithin30Days}"
                               ToolTip.Tip="Only sites with a unit overdue or due within 30 days" />
                     <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Summary}" />
+                    <!-- SWS.17: Plan a Route (off by default) -->
+                    <ToggleButton Grid.Column="3" Classes="Outline" IsChecked="{Binding IsPlanningRoute}"
+                                  ToolTip.Tip="Tick several sites to get a suggested driving order and approximate mileage">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Route" />
+                            <TextBlock Text="Plan a Route" />
+                        </StackPanel>
+                    </ToggleButton>
                 </Grid>
 
                 <!-- The map: drag to pan, wheel or + / - to zoom -->
@@ -44,6 +52,51 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+
+                <!-- Plan a Route (SWS.17): the sites shown with their due units, the suggested order and approximate miles -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPlanningRoute}">
+                    <TextBlock Classes="GroupLabel" Text="PLAN A ROUTE" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Tick the sites to visit. The order is a suggestion; the distances are estimates." />
+                    <ItemsControl ItemsSource="{Binding RouteChoices}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RouteSiteChoice">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <CheckBox VerticalAlignment="Center" IsChecked="{Binding IsPicked}" Content="{Binding Name}" />
+                                    <controls:StatusPill VerticalAlignment="Center" Tone="{Binding DueTone}" Text="{Binding DueText}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding RouteOrderText}" />
+                    <ItemsControl ItemsSource="{Binding RouteLegs}" IsVisible="{Binding HasRoute}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RouteLegRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Distance}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasRoute}">
+                        <TextBlock Classes="FieldValue" Text="{Binding RouteTotalText}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RouteEstimateNote}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanRecordRouteMiles}">
+                        <controls:DateField Grid.Column="0" Label="Day of the Visits" SelectedDate="{Binding RouteDay}" IsEnabled="{Binding HasRoute}" />
+                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" IsEnabled="{Binding HasRoute}" Command="{Binding RecordRouteMilesCommand}"
+                                ToolTip.Tip="Put each leg's approximate miles on the visit travel of the site it arrives at (Visit Summary); visits with miles already recorded keep them">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Car" />
+                                <TextBlock Text="Add Miles to Visit Travel" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Bottom" TextWrapping="Wrap" Text="{Binding RouteMessage}" />
+                    </Grid>
+                </StackPanel>
 
                 <!-- Sites without coordinates -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasMissing}">

@@ -19,6 +19,7 @@ public partial class TestSessionEditorViewModel
 
     private void InitRoomConditions(TestSession? session)
     {
+        HookCorrections();   // TST.07: the corrected readings follow the instruments ticked
         if (session?.RoomConditions is not { } room) return;
         RoomTemperatureText = Format(room.TemperatureC);
         RoomPressureText = Format(room.PressureKPa);

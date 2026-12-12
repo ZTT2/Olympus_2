@@ -229,6 +229,15 @@ public partial class TestEquipmentViewModel
     private void SourceInventory() =>
         Dialog.CreateDialog(new SourceInventoryViewModel(Dialog, Items, CanEdit, DateTime.Today)).Show();
 
+    /// <summary>Packing List… (TEQ.07): one of your planned visits, its kits' instruments and the extras, ticked at loading.</summary>
+    [RelayCommand]
+    private void PackingList()
+    {
+        if (GlobalConfig.currentUser is not { } user) return;
+        _ = Loading.Run("your planned visits", () => PackingListData.Read(user, DateTime.Now),
+            data => Dialog.CreateDialog(new PackingListViewModel(Dialog, data, user.UserId, DateTime.Today)).Dismissible().Show());
+    }
+
     // ------------------------------------------------------------------ Who is free (TEQ.12, the Kits view)
 
     public const string AnyModality = "Any modality";

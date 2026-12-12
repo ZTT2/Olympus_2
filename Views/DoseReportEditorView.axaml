@@ -236,11 +236,22 @@
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseFieldViewModel">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMarginSm}">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMarginSm}">
                                     <TextBox Grid.Column="0" shadUi:ControlAssist.Label="{Binding Label}"
                                              shadUi:ControlAssist.Hint="{Binding Hint}" Text="{Binding Value}" />
                                     <TextBlock Grid.Column="1" Classes="Hint" MinWidth="70" VerticalAlignment="Center" Margin="0,18,0,0"
                                                Text="{Binding Unit}" />
+                                    <!-- DOS.12: the unit's last measured tube output, from its signed test -->
+                                    <WrapPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Name="TubeOutputOffer" IsVisible="{Binding HasSuggestion}"
+                                               ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding Suggestion.ValueText, FallbackValue={x:Null}}" />
+                                        <controls:StatusPill Tone="Info" VerticalAlignment="Center" ToolTip.Tip="{Binding Suggestion.SourceText, FallbackValue={x:Null}}"
+                                                             Text="{Binding Suggestion.DateText, StringFormat='From test {0}', FallbackValue={x:Null}}" />
+                                        <Button Classes="Link" Content="Use Value" Command="{Binding UseSuggestionCommand}"
+                                                ToolTip.Tip="Put this measured output in the box (and its kVp, when that box is empty)" />
+                                        <Button Classes="Link" Content="Type My Own" Command="{Binding DismissSuggestionCommand}"
+                                                ToolTip.Tip="Hide this offer and type the output yourself" />
+                                    </WrapPanel>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

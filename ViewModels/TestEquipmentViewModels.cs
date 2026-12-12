@@ -41,6 +41,7 @@ public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
         Dialog.Register<InstrumentLogEntryView, InstrumentLogEntryViewModel>();
         Dialog.Register<ShipmentListView, ShipmentListViewModel>();
         Dialog.Register<SourceInventoryView, SourceInventoryViewModel>();
+        Dialog.Register<PackingListView, PackingListViewModel>();
         Toast = new ToastManager();
 
         // Grouped by instrument category; the instrument's name is each row's own text. Make / model, source / range

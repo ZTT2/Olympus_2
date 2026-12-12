@@ -35,6 +35,18 @@ public sealed class QcCheck
     /// </summary>
     public int WorkingDays { get; set; } = QcWorkingDays.MondayToFriday;
 
+    /// <summary>
+    /// The check's procedure card (QC.13): how to do it, one step per line (phantom position, scan settings, ROI), shown where
+    /// the value is recorded. Its reference photo is a <see cref="RecordAttachments"/> file on the check. Null when none.
+    /// </summary>
+    public string? Procedure { get; set; }
+
+    /// <summary>The checklist library version the check came from (QC.06, <see cref="QcChecklistLibrary"/>); null for a check added by hand.</summary>
+    public int? ChecklistVersionId { get; set; }
+
+    /// <summary>The procedure's steps: its non-blank lines, trimmed, with a leading "1." or "-" taken off.</summary>
+    public IReadOnlyList<string> ProcedureSteps => QcProcedure.Steps(Procedure);
+
     /// <summary>The mask as stored: the check's working days for a daily check, every day for a weekly one.</summary>
     public int StoredWorkingDays => Frequency == Daily ? WorkingDays & QcWorkingDays.EveryDay : QcWorkingDays.EveryDay;
 
@@ -132,6 +144,9 @@ public static class QualityControl
             upgrade.Commit();
         }
 
+        // QC.13 (added after WorkingDays, so an older database keeps the recorded column order): the procedure card's steps; QC.06: the checklist library version the check came from.
+        Db.EnsureColumns(connection, "QcChecks", ("Procedure", "TEXT"), ("ChecklistVersionID", "INTEGER"));
+
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS QcRecords (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -161,13 +176,14 @@ public static class QualityControl
                                """);
     }
 
-    private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays";
+    private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID";
 
     private static QcCheck ReadCheck(SqliteDataReader r) => new()
     {
         Id = r.Int(0), UnitId = r.Int(1) ?? 0, Frequency = r.Str(2) ?? QcCheck.Daily, Name = r.Str(3) ?? string.Empty,
         LowLimit = r.Real(4), HighLimit = r.Real(5), Units = r.Str(6), CreatedDate = r.Date(7) ?? DateTime.Today,
-        Active = r.Bool(8) ?? true, WorkingDays = ReadWorkingDays(r.Str(2), r.Int(9))
+        Active = r.Bool(8) ?? true, WorkingDays = ReadWorkingDays(r.Str(2), r.Int(9)),
+        Procedure = r.Str(10), ChecklistVersionId = r.Int(11)
     };
 
     /// <summary>
@@ -244,10 +260,10 @@ public static class QualityControl
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         check.Id = (int)Db.Insert(transaction, """
-                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
-                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
+                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID)
+                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days, $proc, $ver)
                                 """,
-            ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$proc", QcProcedure.Clean(check.Procedure)), ("$ver", check.ChecklistVersionId), ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
             ("$units", check.Units.NullIfBlank()), ("$created", check.CreatedDate.Date));
         AuditTrail.Record(transaction, "QcCheck", check.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Name", null, check.Name.Trim());
@@ -267,10 +283,10 @@ public static class QualityControl
         foreach (var check in checks)
         {
             var id = (int)Db.Insert(transaction, """
-                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays)
-                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days)
+                                INSERT INTO QcChecks (UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID)
+                                VALUES ($u, $f, $n, $lo, $hi, $units, $created, 1, $days, $proc, $ver)
                                 """,
-                ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+                ("$proc", QcProcedure.Clean(check.Procedure)), ("$ver", check.ChecklistVersionId), ("$days", check.StoredWorkingDays), ("$u", check.UnitId), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
                 ("$units", string.IsNullOrWhiteSpace(check.Units) ? null : check.Units.Trim()), ("$created", check.CreatedDate.Date));
             AuditTrail.Record(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Name", null, check.Name.Trim());
             ids.Add(id);
@@ -292,10 +308,11 @@ public static class QualityControl
         var before = Db.Query(transaction, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", id)).FirstOrDefault()
                      ?? throw new InvalidOperationException("That check no longer exists.");
         Db.Execute(transaction, """
-                                UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units, WorkingDays = $days
+                                UPDATE QcChecks SET Frequency = $f, Name = $n, LowLimit = $lo, HighLimit = $hi, Units = $units, WorkingDays = $days,
+                                                    Procedure = $proc, ChecklistVersionID = $ver
                                 WHERE ID = $id
                                 """,
-            ("$days", check.StoredWorkingDays), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
+            ("$proc", QcProcedure.Clean(check.Procedure)), ("$ver", check.ChecklistVersionId), ("$days", check.StoredWorkingDays), ("$f", check.Frequency), ("$n", check.Name.Trim()), ("$lo", check.LowLimit), ("$hi", check.HighLimit),
             ("$units", check.Units.NullIfBlank()), ("$id", id));
         AuditTrail.RecordChanges(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
         {
@@ -305,6 +322,9 @@ public static class QualityControl
             ("HighLimit", before.HighLimit?.ToString("R", CultureInfo.InvariantCulture), check.HighLimit?.ToString("R", CultureInfo.InvariantCulture)),
             ("Units", before.Units, check.Units.NullIfBlank()),
             ("WorkingDays", QcWorkingDays.Text(before.StoredWorkingDays), QcWorkingDays.Text(check.StoredWorkingDays)),
+            ("Procedure", QcProcedure.Clean(before.Procedure), QcProcedure.Clean(check.Procedure)),
+            ("ChecklistVersionID", before.ChecklistVersionId?.ToString(CultureInfo.InvariantCulture),
+                check.ChecklistVersionId?.ToString(CultureInfo.InvariantCulture)),
         });
         transaction.Commit();
     }

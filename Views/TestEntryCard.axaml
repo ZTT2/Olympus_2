@@ -4,6 +4,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:cbt="clr-namespace:Olympus_2.Models.Cbt"
+             xmlns:records="clr-namespace:Olympus_2.Models.Records"
              x:Class="Olympus_2.Views.TestEntryCard"
              x:DataType="vm:TestEntryViewModel">
 
@@ -91,6 +92,9 @@
                                               ToolTip.Tip="Type P, F or N to choose, then Enter for the next item"
                                               ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" />
                                     <TextBlock Classes="ErrorText" IsVisible="{Binding IsInvalid}" Text="Not a number" />
+                                    <!-- TST.07: the reading with the instrument's calibration factors applied -->
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCorrected}"
+                                               ToolTip.Tip="{Binding CorrectedTip}" Text="{Binding CorrectedText}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -158,6 +162,53 @@
                                     <StackPanel Classes="StackXs" MaxWidth="{DynamicResource DialogWidthSm}">
                                         <TextBlock Classes="FieldLabel" Text="Why this result" />
                                         <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding WhyText}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- TST.15: comments pinned to this test in the peer review -->
+                        <Button Name="CommentsButton" Classes="Ghost" IsVisible="{Binding ShowCommentsButton}" Height="NaN"
+                                ToolTip.Tip="{Binding CommentsTip}" AutomationProperties.Name="Comments on this test">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="MessageSquare" />
+                                <TextBlock VerticalAlignment="Center" IsVisible="{Binding HasComments}" Text="{Binding CommentCountText}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Classes="StackSm" Width="{DynamicResource DialogWidthSm}">
+                                        <TextBlock Classes="FieldLabel" Text="Comments on this test" />
+                                        <TextBlock Classes="Hint" IsVisible="{Binding !HasComments}" TextWrapping="Wrap"
+                                                   Text="No comments yet. Type @ and a name to tell a colleague." />
+                                        <ItemsControl ItemsSource="{Binding Comments}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="records:RecordComment">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <StackPanel Grid.Column="0" Classes="StackXxs">
+                                                            <TextBlock Classes="Hint" Text="{Binding Byline}" />
+                                                            <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Body}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top"
+                                                                IsVisible="{Binding Converter={x:Static vm:TestEntryViewModel.CanDeleteCommentConverter}}"
+                                                                ToolTip.Tip="Delete this comment" AutomationProperties.Name="Delete comment"
+                                                                Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).DeleteCommentCommand, FallbackValue={x:Null}}"
+                                                                CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Trash" />
+                                                        </Button>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Classes="StackXs" IsVisible="{Binding CanAddComment}">
+                                            <TextBox Text="{Binding NewComment}" AcceptsReturn="True" TextWrapping="Wrap"
+                                                     PlaceholderText="Add a comment…" AutomationProperties.Name="New comment on this test" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="ErrorText" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding CommentError}" />
+                                                <Button Grid.Column="1" Classes="Primary" Content="Add Comment" Command="{Binding AddCommentCommand}" />
+                                            </Grid>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
@@ -231,6 +282,9 @@
                                 <StackPanel Grid.Column="3" VerticalAlignment="Center" Classes="StackXs">
                                     <TextBlock Classes="Hint" Text="{Binding Unit}" />
                                     <TextBlock Classes="ErrorText" IsVisible="{Binding IsInvalid}" Text="Not a number" />
+                                    <!-- TST.07: the readings with the instrument's calibration factors applied -->
+                                    <TextBlock Classes="Hint" IsVisible="{Binding HasCorrected}"
+                                               ToolTip.Tip="{Binding CorrectedTip}" Text="{Binding CorrectedText}" />
                                 </StackPanel>
                                 <!-- Multi-reading input: a wrapping row of numeric boxes, one per reading -->
                                 <ItemsControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" IsVisible="{Binding IsMultiReading}"
@@ -264,6 +318,41 @@
 
                 <!-- How the result was reached (e.g. which readings it used): a muted line under the row -->
                 <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" Text="{Binding Detail}" />
+
+                <!-- TST.17: trainee guidance from the test's walkthrough (the Guidance switch on the Tests tab) -->
+                <Expander Name="GuidanceExpander" Header="Guidance" IsVisible="{Binding ShowGuidance}" HorizontalAlignment="Stretch">
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasGuidanceEquipment}" Text="{Binding GuidanceEquipment}" />
+                        <StackPanel Classes="StackXs" IsVisible="{Binding HasGuidanceSteps}">
+                            <TextBlock Classes="FieldLabel" Text="Set-up" />
+                            <ItemsControl ItemsSource="{Binding GuidanceSteps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Classes="StackXs" IsVisible="{Binding HasGuidanceWatchOut}">
+                            <TextBlock Classes="FieldLabel" Text="Watch out for" />
+                            <ItemsControl ItemsSource="{Binding GuidanceWatchOut}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding HasGuidanceImage}"
+                                Command="{Binding GuidanceImageStep.OpenImageCommand, FallbackValue={x:Null}}"
+                                ToolTip.Tip="Open the walkthrough's step image full size">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Image" />
+                                <TextBlock Text="Show Step Image" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Expander>
 
                 <!-- TST.01: a failed test's quick actions, right under the row -->
                 <WrapPanel Name="FailActions" IsVisible="{Binding ShowFailActions}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
@@ -300,6 +389,13 @@
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHistory}">
                     <controls:Sparkline Width="{DynamicResource ComboMinWidth}" Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding SparkPoints}" />
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding HistoryText}" />
+                </StackPanel>
+
+                <!-- QC.15: the unit's QC trend of this test's twin check over the year before the test (an option of the Data menu) -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasQcTwin}"
+                            ToolTip.Tip="The unit's routine QC of the same quantity over the year before this test">
+                    <controls:Sparkline Width="{DynamicResource ComboMinWidth}" Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding QcTwinPoints}" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding QcTwinText}" />
                 </StackPanel>
 
                 <!-- TST.05: the review flag, until it is cleared -->

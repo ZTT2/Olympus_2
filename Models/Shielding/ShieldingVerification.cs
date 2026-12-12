@@ -400,6 +400,9 @@ public sealed class ShieldingVerificationBarrier
     /// <summary>The threshold in use (the lower of factor × baseline and the expected reading for the specification + 10 %); filled by the calculator.</summary>
     public double? VoidThreshold { get; set; }
 
+    /// <summary>The void test's scan lane as JSON (<see cref="Olympus_2.Models.Shielding.ScanLane"/>, SHD.12); null when none.</summary>
+    public string? ScanLane { get; set; }
+
     /// <summary>Default inspection height for x-ray and CT rooms, metres (7 ft).</summary>
     public const double DefaultInspectionHeight = 2.1;
 

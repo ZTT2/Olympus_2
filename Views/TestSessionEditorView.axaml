@@ -316,6 +316,15 @@
                                     <TextBlock VerticalAlignment="Center" Text="{Binding TimerText}" />
                                 </StackPanel>
                             </ToggleButton>
+                            <!-- TST.17: trainee guidance on each test card (on by default for a trainee account) -->
+                            <ToggleButton Name="GuidanceToggle" Classes="ChoiceChip" VerticalAlignment="Top" IsVisible="{Binding HasAnyGuidance}"
+                                          IsChecked="{Binding ShowTraineeGuidance}"
+                                          ToolTip.Tip="Show a Guidance hint on each test: the set-up, what to watch out for and the step image, from the walkthrough">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Lightbulb" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" Text="Guidance" />
+                                </StackPanel>
+                            </ToggleButton>
                             <!-- TST.04: the next failed or unanswered test, across the sections (F8) -->
                             <Button Name="NextProblemButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding NextProblemCommand}"
                                     ToolTip.Tip="{Binding NextProblemTip}" AutomationProperties.Name="Next problem">
@@ -414,6 +423,10 @@
                                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <!-- QC.15: the unit's QC trend beside tests with a QC twin; remembered per account -->
+                                    <MenuItem Name="ShowQcTwinsItem" Header="Show QC beside matching tests" ToggleType="CheckBox"
+                                              IsChecked="{Binding ShowQcTwins}"
+                                              ToolTip.Tip="Beside a test that routine QC also measures (water CT number, noise, uniformity …), show the unit's QC values over the year before the test" />
                                     <!-- The three Add image series items are added after this separator in code-behind (ImageSeriesMenu):
                                          one definition, shared with the Images tab's Add image series button. -->
                                     <Separator Name="ImageSeriesSeparator" IsVisible="{Binding CanLinkImages}" />
@@ -729,6 +742,14 @@
                             <Border Classes="Callout Warning" IsVisible="{Binding SessionEquipment.HasPairingWarning}">
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SessionEquipment.PairingWarning}" />
                             </Border>
+                            <!-- TST.07: the ticked instrument's calibration factors, shown applied beside the dose readings -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CorrectionInstrument, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Grid.Column="0" Name="CorrectionSummaryText" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Text="{Binding CorrectionSummary}" />
+                                <ToggleSwitch Grid.Column="1" Name="CorrectedReadingsSwitch" IsChecked="{Binding ShowCorrectedReadings}"
+                                              OnContent="Show corrected readings" OffContent="Show corrected readings"
+                                              ToolTip.Tip="Show each dose reading with this instrument's correction factors applied, beside the reading. The readings and results are not changed." />
+                            </Grid>
                             <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
                             <ItemsControl ItemsSource="{Binding SessionEquipment.Instruments}">

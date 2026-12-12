@@ -658,6 +658,57 @@
                                                                     </ItemsControl.ItemTemplate>
                                                                 </ItemsControl>
                                                             </StackPanel>
+                                                            <!-- SHD.12: scan lane, numbered positions along the barrier; the strip colours readings above the threshold -->
+                                                            <StackPanel Name="ScanLanePanel" Spacing="{DynamicResource SpaceSm}" DataContext="{Binding ScanLane}"
+                                                                        x:DataType="vm:ScanLaneViewModel">
+                                                                <TextBlock Classes="GroupLabel" Text="SCAN LANE" />
+                                                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Positions" IsReadOnly="{Binding IsReadOnly}" Text="{Binding CountText}" />
+                                                                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Spacing (m)" IsReadOnly="{Binding IsReadOnly}" Text="{Binding SpacingText}" />
+                                                                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="First at (m)" IsReadOnly="{Binding IsReadOnly}" Text="{Binding StartText}" />
+                                                                    <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Height (m)" IsReadOnly="{Binding IsReadOnly}" Text="{Binding HeightText}" />
+                                                                </Grid>
+                                                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                                                                    <Button Classes="Outline" Command="{Binding GenerateCommand}" IsEnabled="{Binding !IsReadOnly}"
+                                                                            ToolTip.Tip="Lay out the numbered positions; readings already entered are kept">
+                                                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Ruler" /><TextBlock Text="Generate" /></StackPanel>
+                                                                    </Button>
+                                                                    <Button Classes="Ghost" Command="{Binding FitToBarrierCommand}" IsEnabled="{Binding !IsReadOnly}"
+                                                                            IsVisible="{Binding WallLengthText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                                            ToolTip.Tip="{Binding WallLengthText}">
+                                                                        <TextBlock Text="Fit to Barrier" />
+                                                                    </Button>
+                                                                    <Button Classes="Ghost" Command="{Binding ClearCommand}" IsVisible="{Binding HasLane}" IsEnabled="{Binding !IsReadOnly}">
+                                                                        <TextBlock Text="Clear" />
+                                                                    </Button>
+                                                                </WrapPanel>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}"
+                                                                           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding HasLane}">
+                                                                    <ctl:HeatMapGrid Name="ScanLaneStrip" HorizontalAlignment="Left" Data="{Binding Strip}" Scale="{Binding StripScale}" />
+                                                                </ScrollViewer>
+                                                                <ItemsControl ItemsSource="{Binding Positions}" IsVisible="{Binding HasLane}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate>
+                                                                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                                        </ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:ScanPositionViewModel">
+                                                                            <StackPanel Spacing="0" Width="{DynamicResource CompactFieldWidthMd}" ToolTip.Tip="{Binding AlongText}">
+                                                                                <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                                                                <TextBox IsReadOnly="{Binding IsReadOnly}" Text="{Binding ReadingText}" Classes.Error="{Binding IsAbove}" />
+                                                                            </StackPanel>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding SummaryText}" />
+                                                                <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding RecordVoidsCommand}"
+                                                                        IsVisible="{Binding HasAbove}" IsEnabled="{Binding !IsReadOnly}"
+                                                                        ToolTip.Tip="Record a void at every position above the threshold">
+                                                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Crosshair" /><TextBlock Text="Record Voids" /></StackPanel>
+                                                                </Button>
+                                                            </StackPanel>
                                                         </StackPanel>
                                                     </ScrollViewer>
                                                 </Panel>

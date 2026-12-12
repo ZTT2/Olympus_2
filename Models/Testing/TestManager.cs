@@ -630,6 +630,9 @@ public static class TestManager
         // The test photos (TST.02) and the test timer's entries (TST.03) go with the session.
         RecordAttachments.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         TimeEntries.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
+        // The reviewers' comments pinned to its tests (TST.15).
+        if (Db.TableExists(transaction.Connection!, Records.RecordComments.Table))
+            Records.RecordComments.DeleteAll(transaction, TestComments.Entity, sessionId);
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
     }
 

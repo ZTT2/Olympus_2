@@ -56,7 +56,7 @@ public class AuditCoverageTests
             new Dictionary<string, string>
             {
                 ["Frequency"] = "Frequency", ["Name"] = "Name", ["LowLimit"] = "LowLimit", ["HighLimit"] = "HighLimit", ["Units"] = "Units",
-                ["WorkingDays"] = "WorkingDays"
+                ["WorkingDays"] = "WorkingDays", ["Procedure"] = "Procedure", ["ChecklistVersionID"] = "ChecklistVersionID"
             },
             new Dictionary<string, string>()),
         new("ServiceCall", "Models/ServiceCalls.cs", "Update", "ServiceCalls",
