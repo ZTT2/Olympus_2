@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.SiteTestRulesEditorView"
+             x:DataType="vm:SiteTestRulesEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Test Intervals and Rules… (SWS.07): a site's own interval and required tests per modality -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Test Intervals and Rules" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="A site rule replaces the modality's standard interval at this site; a unit's own interval still comes first. Leave the interval blank to keep the standard one and only list the tests the site requires. The reason is shown beside the due date." />
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoRows}">
+                    <LucideIcon Kind="CalendarClock" />
+                    <TextBlock Text="No site rules: the standard intervals apply" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SiteTestRuleRow">
+                            <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
+                                <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                                    <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                                              ItemsSource="{Binding Modalities}" SelectedItem="{Binding Modality, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Interval (months)" PlaceholderText="Blank: standard interval"
+                                             Text="{Binding Interval}" />
+                                    <Button Grid.Row="0" Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Bottom" Command="{Binding RemoveCommand}"
+                                            ToolTip.Tip="Remove this rule" AutomationProperties.Name="Remove this rule">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Required tests" PlaceholderText="Acceptance test on new units"
+                                             Text="{Binding RequiredTests}" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Reason" PlaceholderText="State rule, accreditation"
+                                             Text="{Binding Reason}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddRuleCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Rule" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Rules" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

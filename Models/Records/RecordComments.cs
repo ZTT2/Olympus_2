@@ -67,6 +67,24 @@ public static class RecordComments
                   """, Read, ("$e", entity), ("$id", id.ToString(CultureInfo.InvariantCulture)), ("$viewer", viewerId));
 
     /// <summary>
+    /// The pinned notes of several records of one kind, newest first (a site's units' notes in one read, SWS.03); none while the
+    /// table does not exist yet.
+    /// </summary>
+    public static List<RecordComment> Pinned(string entity, IReadOnlyCollection<int> ids)
+    {
+        if (ids.Count == 0) return new List<RecordComment>();
+        using (var connection = Db.Open())
+            if (!Db.TableExists(connection, Table)) return new List<RecordComment>();
+        var wanted = ids.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToHashSet(StringComparer.Ordinal);
+        return Db.Query($"""
+                         {Select}
+                         WHERE c.Entity = $e AND c.Kind = 'Pinned'
+                         ORDER BY c.CreatedAt DESC, c.ID DESC
+                         """, Read, ("$e", entity))
+            .Where(c => wanted.Contains(c.EntityId.ToString(CultureInfo.InvariantCulture))).ToList();
+    }
+
+    /// <summary>
     /// Adds a comment by <paramref name="author"/> and returns it. Refused for a client account and for an empty text; the text
     /// is cut at <see cref="MaxLength"/>.
     /// </summary>

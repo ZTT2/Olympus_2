@@ -468,6 +468,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
         BuildActions(record);
+        PinnedNoteRows = BuildPinnedNoteRows(record);
         if (!sameRecord) RebuildRail();
 
         UnitTabs.SetUnit(record.Unit, record.Unit is null ? null : record.Site);
@@ -554,6 +555,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             if (!unit.IsRetired)
                 actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
             actions.AddRange(UnitTools(record, unit));
+            actions.AddRange(UnitIdeaActions(record, unit));
             MoreActions = actions;
             return;
         }
@@ -570,6 +572,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
+        siteActions.AddRange(SiteIdeaActions(record));
         siteActions.AddRange(SiteTools(record));
         MoreActions = siteActions;
     }

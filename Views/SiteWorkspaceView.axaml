@@ -107,6 +107,26 @@
                         </Grid>
                     </Border>
                     <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}">
+                        <!-- The due forecast strip (SWS.08): units due per month for a year; a click lists that month's units -->
+                        <ItemsControl ItemsSource="{Binding MonthCells}" IsVisible="{Binding HasMonths}" Margin="{DynamicResource InsetRowPadding}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ForecastCell">
+                                    <ToggleButton Classes="Ghost" Padding="{DynamicResource SpaceXs}" HorizontalAlignment="Stretch"
+                                                  IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Choose}"
+                                                  ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding CountText}" />
+                                            <controls:MiniBar Orientation="Vertical" Height="{DynamicResource DashboardSparklineHeight}"
+                                                              Parts="{Binding Parts}" Maximum="{Binding Maximum}" />
+                                            <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding MonthText}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}" />
                         <ItemsControl ItemsSource="{Binding Facts}" IsVisible="{Binding HasFacts}" Margin="{DynamicResource InsetRowPadding}" />
                         <!-- Titled groups (Unit details): scroll inside the card, so the page itself never has to -->
@@ -142,6 +162,10 @@
                 <TextBlock Classes="Body" IsVisible="{Binding IsText}" Text="{Binding Text}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                            ToolTip.Tip="{Binding Text}" />
                 <controls:StatusBadge IsVisible="{Binding IsBadge}" HorizontalAlignment="Left" Kind="{Binding BadgeKind}" Text="{Binding Text}" />
+                <!-- The Units tab's trend (SWS.10): the pass rate of the unit's last tests -->
+                <Border IsVisible="{Binding IsSpark}" Background="Transparent" ToolTip.Tip="{Binding Text}">
+                    <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding Spark}" Tone="{Binding SparkTone}" />
+                </Border>
             </Panel>
         </DataTemplate>
 
@@ -436,6 +460,17 @@
                 <!-- From Boards (BRD-04): the task this hand-off came from, ticked done here -->
                 <controls:Banner x:Name="FromBoardsBand" Tone="Info" Text="{Binding FromBoardsText}"
                                  ActionText="{Binding FromBoardsAction}" ActionCommand="{Binding MarkBoardTaskDoneCommand}" />
+                <!-- Pinned notes (SWS.03): a unit's short warnings for whoever tests it next -->
+                <ItemsControl ItemsSource="{Binding PinnedNoteRows}" IsVisible="{Binding HasPinnedNotes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PinnedNoteRow">
+                            <controls:Banner Tone="Warn" Text="{Binding BannerText}" ActionText="{Binding UnpinText}" ActionCommand="{Binding Unpin}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 </StackPanel>
 
                 <!-- Header: crumb (a unit's site), kind, title and facts, state chips; the record's actions on the right -->

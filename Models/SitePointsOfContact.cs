@@ -22,6 +22,9 @@ public sealed class SiteContact
 
     /// <summary>The contact shown first, and used when a single contact is needed. At most one per site.</summary>
     public bool IsPrimary { get; set; }
+
+    /// <summary>The notices this contact receives (SWS.14): <see cref="ContactNotices"/> kinds joined by "; ", or null.</summary>
+    public string? Receives { get; set; }
 }
 
 /// <summary>
@@ -47,6 +50,8 @@ public static class SiteContacts
                                    IsPrimary  INTEGER NOT NULL DEFAULT 0);
                                """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_SiteContacts_Site ON SiteContacts(SiteID)");
+        // Who receives which notice (SWS.14).
+        Db.EnsureColumns(connection, "SiteContacts", ("Receives", "TEXT"));
     }
 
     /// <summary>Why a contact can't be saved, or null when it is valid.</summary>
@@ -82,14 +87,14 @@ public static class SiteContacts
     /// <summary>A site's contacts, primary first, then by name.</summary>
     public static List<SiteContact> ForSite(int siteId) =>
         Db.Query("""
-                 SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts
+                 SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary, Receives FROM SiteContacts
                  WHERE SiteID = $s ORDER BY IsPrimary DESC, Name COLLATE NOCASE
                  """, Read, ("$s", siteId));
 
     private static SiteContact Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), SiteId = r.Int(1) ?? 0, Name = r.Str(2) ?? string.Empty, Role = r.Str(3), Phone = r.Str(4),
-        Email = r.Str(5), Notes = r.Str(6), IsPrimary = r.Bool(7) ?? false
+        Email = r.Str(5), Notes = r.Str(6), IsPrimary = r.Bool(7) ?? false, Receives = r.Str(8)
     };
 
     /// <summary>Adds or updates a contact. Making one primary clears the flag on the site's other contacts.</summary>
@@ -109,7 +114,7 @@ public static class SiteContacts
     {
         var now = DateTime.UtcNow;
         var previous = contact.Id is { } existing
-            ? Db.Query(transaction, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
+            ? Db.Query(transaction, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary, Receives FROM SiteContacts WHERE ID = $id",
                 Read, ("$id", existing))
             : new List<SiteContact>();
         var before = previous.Count > 0 ? previous[0] : null;
@@ -118,7 +123,7 @@ public static class SiteContacts
         [
             ("$site", contact.SiteId), ("$name", contact.Name.Trim()), ("$role", contact.Role.NullIfBlank()),
             ("$phone", contact.Phone.NullIfBlank()), ("$email", contact.Email.NullIfBlank()), ("$notes", contact.Notes.NullIfBlank()),
-            ("$primary", contact.IsPrimary ? 1 : 0)
+            ("$primary", contact.IsPrimary ? 1 : 0), ("$receives", ContactNotices.Normalize(contact.Receives))
         ];
 
         if (contact.IsPrimary)
@@ -129,8 +134,8 @@ public static class SiteContacts
         if (contact.Id is null)
         {
             contact.Id = (int)Db.Insert(transaction, """
-                                    INSERT INTO SiteContacts (SiteID, Name, Role, Phone, Email, Notes, IsPrimary)
-                                    VALUES ($site, $name, $role, $phone, $email, $notes, $primary)
+                                    INSERT INTO SiteContacts (SiteID, Name, Role, Phone, Email, Notes, IsPrimary, Receives)
+                                    VALUES ($site, $name, $role, $phone, $email, $notes, $primary, $receives)
                                     """, values);
             entityId = contact.Id.Value.ToString(CultureInfo.InvariantCulture);
             AuditTrail.Record(transaction, Entity, entityId, AuditTrail.Created, "Name", null, contact.Name.Trim(), now);
@@ -139,7 +144,7 @@ public static class SiteContacts
         {
             Db.Execute(transaction, """
                                     UPDATE SiteContacts SET SiteID = $site, Name = $name, Role = $role, Phone = $phone, Email = $email,
-                                        Notes = $notes, IsPrimary = $primary
+                                        Notes = $notes, IsPrimary = $primary, Receives = $receives
                                     WHERE ID = $id
                                     """, values.Append(("$id", contact.Id)).ToArray());
             entityId = contact.Id.Value.ToString(CultureInfo.InvariantCulture);
@@ -150,6 +155,7 @@ public static class SiteContacts
                     ("Phone", before.Phone, contact.Phone.NullIfBlank()), ("Email", before.Email, contact.Email.NullIfBlank()),
                     ("Notes", before.Notes, contact.Notes.NullIfBlank()),
                     ("IsPrimary", before.IsPrimary ? "Yes" : "No", contact.IsPrimary ? "Yes" : "No"),
+                    ("Receives", ContactNotices.Normalize(before.Receives), ContactNotices.Normalize(contact.Receives)),
                 }, now);
         }
 
@@ -161,7 +167,7 @@ public static class SiteContacts
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var existing = Db.Query(connection, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
+        var existing = Db.Query(connection, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary, Receives FROM SiteContacts WHERE ID = $id",
             Read, ("$id", contactId));
         using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE ID = $id", ("$id", contactId));
@@ -171,4 +177,62 @@ public static class SiteContacts
         transaction.Commit();
     }
 
+}
+
+/// <summary>
+/// Contact roles and who receives which notice (glossary: contact roles and notify rules, SWS.14). A contact's Role stays free
+/// text; <see cref="StandardRoles"/> are the suggestions. <see cref="SiteContact.Receives"/> holds the notice kinds, and the
+/// email drafts (Email Reports, a follow-up notice) address the contacts that receive that kind, else the primary contact.
+/// </summary>
+public static class ContactNotices
+{
+    public const string Reports = "Reports";
+    public const string FollowUps = "Follow-ups";
+    public const string Billing = "Billing";
+
+    /// <summary>The notice kinds in the order the editor lists them.</summary>
+    public static IReadOnlyList<string> Kinds { get; } = new[] { Reports, FollowUps, Billing };
+
+    /// <summary>The role suggestions in the contact editor.</summary>
+    public static IReadOnlyList<string> StandardRoles { get; } = new[]
+    {
+        "Radiation Safety Officer", "Chief Technologist", "Imaging Manager", "Billing", "Facilities Manager", "Medical Director"
+    };
+
+    /// <summary>The stored text's kinds (known kinds only, in <see cref="Kinds"/> order).</summary>
+    public static IReadOnlyList<string> Parse(string? stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored)) return Array.Empty<string>();
+        var parts = stored.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return Kinds.Where(k => parts.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
+    }
+
+    /// <summary>The text to store: the known kinds joined by "; ", or null.</summary>
+    public static string? Normalize(string? stored) => Join(Parse(stored));
+
+    public static string? Join(IEnumerable<string> kinds)
+    {
+        var list = kinds.ToList();
+        var text = string.Join("; ", Kinds.Where(k => list.Contains(k, StringComparer.OrdinalIgnoreCase)));
+        return text.Length == 0 ? null : text;
+    }
+
+    /// <summary>The text to store from the editor's three ticks.</summary>
+    public static string? Join(bool reports, bool followUps, bool billing) =>
+        Join(new[] { reports ? Reports : null, followUps ? FollowUps : null, billing ? Billing : null }.OfType<string>());
+
+    public static bool Receives(SiteContact contact, string kind) => Parse(contact.Receives).Contains(kind, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Who an email of <paramref name="kind"/> goes to: the contacts with an email address that receive it; when none does, the
+    /// primary contact (else the first with an email address).
+    /// </summary>
+    public static IReadOnlyList<SiteContact> RecipientsFor(IEnumerable<SiteContact> contacts, string kind)
+    {
+        var withEmail = contacts.Where(c => !string.IsNullOrWhiteSpace(c.Email)).ToList();
+        var chosen = withEmail.Where(c => Receives(c, kind)).ToList();
+        if (chosen.Count > 0) return chosen;
+        var fallback = withEmail.OrderByDescending(c => c.IsPrimary).FirstOrDefault();
+        return fallback is null ? Array.Empty<SiteContact>() : new[] { fallback };
+    }
 }

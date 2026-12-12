@@ -124,11 +124,22 @@ public sealed record WorkspaceColumn(string Header, double? Width = null)
 /// <summary>A cell after the first column of a list row: plain text or a status chip.</summary>
 public sealed record WorkspaceCell(string Text, string? BadgeKind = null, double? Width = null)
 {
-    public bool IsBadge => BadgeKind is not null;
-    public bool IsText => BadgeKind is null;
+    public bool IsBadge => BadgeKind is not null && Spark is null;
+    public bool IsText => BadgeKind is null && Spark is null;
     public double CellWidth => Width ?? double.NaN;
 
+    /// <summary>A small line of values (the Units tab's trend, SWS.10); <see cref="Text"/> is its tooltip.</summary>
+    public IReadOnlyList<double>? Spark { get; init; }
+
+    public bool IsSpark => Spark is not null;
+
+    /// <summary>The spark line's tone: the chart's first series, or the warning tone when it is falling.</summary>
+    public string SparkTone { get; init; } = "ChartSeries1";
+
     public static WorkspaceCell Badge(string kind, string text) => new(text, kind);
+
+    public static WorkspaceCell Trend(IReadOnlyList<double> values, string tip, bool warn) =>
+        new(tip) { Spark = values, SparkTone = warn ? "Warn" : "ChartSeries1" };
 }
 
 /// <summary>A row of a tab's list: its title and second line, then cells under the other columns.</summary>
@@ -232,9 +243,14 @@ public sealed record OverviewCard(
     IRelayCommand? ViewAll = null,
     IReadOnlyList<WorkspaceSpecSection>? Sections = null,
     IRelayCommand? Expand = null,
-    string? ViewAllText = null)
+    string? ViewAllText = null,
+    IReadOnlyList<ForecastCell>? Months = null)
 {
     public bool HasViewAll => ViewAll is not null;
+
+    /// <summary>The due-date forecast strip (SWS.08): a bar per month above the card's items.</summary>
+    public IReadOnlyList<ForecastCell> MonthCells => Months ?? Array.Empty<ForecastCell>();
+    public bool HasMonths => MonthCells.Count > 0;
 
     /// <summary>The View All button's text ("View Timeline" on a unit's Activity card).</summary>
     public string ViewAllLabel => ViewAllText ?? "View All";
@@ -248,5 +264,24 @@ public sealed record OverviewCard(
 
     /// <summary>The card's Expand button: the same content in a large dialog.</summary>
     public bool CanExpand => Expand is not null;
-    public bool IsEmpty => Items.Count == 0 && Facts.Count == 0 && Events.Count == 0 && SpecSections.Count == 0;
+    public bool IsEmpty => Items.Count == 0 && Facts.Count == 0 && Events.Count == 0 && SpecSections.Count == 0 && MonthCells.Count == 0;
+}
+
+/// <summary>
+/// One month of the site Overview's due forecast (SWS.08): how many units fall due, a bar scaled to the busiest month, and a
+/// click that lists that month's units on the card.
+/// </summary>
+public sealed record ForecastCell(string MonthText, int Units, double Maximum, bool IsCrunch, bool IsSelected, string Tip, IRelayCommand Choose)
+{
+    public string CountText => Units == 0 ? "–" : Units.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    /// <summary>The month's bar: amber for a crunch month, the chart's first series otherwise.</summary>
+    public IReadOnlyList<BarPart> Parts => new[] { new BarPart(Units, IsCrunch ? "Warn" : "ChartSeries1") };
+}
+
+/// <summary>A pinned note on a unit (SWS.03) as a banner: its text, who pinned it and when, and Unpin for its author or an administrator.</summary>
+public sealed record PinnedNoteRow(string Text, string Byline, IRelayCommand? Unpin)
+{
+    public string BannerText => $"{Text} ({Byline})";
+    public string? UnpinText => Unpin is null ? null : "Unpin";
 }

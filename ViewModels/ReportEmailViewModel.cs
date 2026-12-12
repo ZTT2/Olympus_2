@@ -58,8 +58,10 @@ public partial class ReportEmailViewModel : ViewModelBase
         _dialog = dialog;
         _request = request;
         Contacts = ReportEmail.WithEmail(request.Contacts).Select(c => new ReportEmailContact(c)).ToList();
-        var recipient = ReportEmail.DefaultRecipient(request.Contacts);
-        _to = recipient?.Email?.Trim() ?? string.Empty;
+        // The contacts that receive reports (SWS.14), else the primary contact.
+        var recipients = ContactNotices.RecipientsFor(request.Contacts, ContactNotices.Reports);
+        var recipient = recipients.FirstOrDefault();
+        _to = recipients.Aggregate(string.Empty, (to, c) => ReportEmail.AddAddress(to, c.Email!.Trim()));
         _subject = request.Subject;
         _body = ReportEmail.Expand(ReportEmail.DefaultBodyTemplate, ReportEmail.Values(request.Site, recipient?.Name, request.Unit,
             request.Date, request.Reports.Select(r => r.Line), request.Physicist));
