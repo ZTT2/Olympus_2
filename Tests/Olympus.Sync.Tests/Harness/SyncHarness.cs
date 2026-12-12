@@ -82,7 +82,8 @@ public sealed class SyncHarness : IDisposable
     private readonly List<Installation> _installations = [];
     private readonly IDisposable _elsewhere;
 
-    public SyncHarness()
+    /// <param name="requireEncryptedInstallations">Turns on <c>Sync:RequireEncryptedInstallations</c> (off by default since the browser sign-in decision).</param>
+    public SyncHarness(bool requireEncryptedInstallations = false)
     {
         Root = Path.Combine(TestEnvironment.Root, "harness-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(Root);
@@ -91,7 +92,8 @@ public sealed class SyncHarness : IDisposable
             ["Sync:DataFolder"] = Path.Combine(Root, "service"),
             ["Sync:PasswordIterations"] = "1000",
             ["Sync:BackupIntervalHours"] = "0",
-            ["Sync:SetupSecret"] = SetupSecret
+            ["Sync:SetupSecret"] = SetupSecret,
+            ["Sync:RequireEncryptedInstallations"] = requireEncryptedInstallations ? "true" : "false"
         };
         _service = BuildService();
 

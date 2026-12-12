@@ -59,10 +59,11 @@ public sealed class SyncOptions
     public int AccessLogLocalDays { get; set; } = 400;
 
     /// <summary>
-    /// Refuse to register a device whose installation does not say its database is encrypted (rev. 2 §4.2, U5). On by
-    /// default; only a test service turns it off. Key: <c>Sync:RequireEncryptedInstallations</c>.
+    /// Refuse to register a device whose installation does not say its database is encrypted (rev. 2 §4.2, U5). Off by
+    /// default since the browser sign-in decision (a browser has no local database to encrypt); a service that sets it to
+    /// true refuses such sign-ins. Key: <c>Sync:RequireEncryptedInstallations</c>.
     /// </summary>
-    public bool RequireEncryptedInstallations { get; set; } = true;
+    public bool RequireEncryptedInstallations { get; set; }
 
     public const int MinSetupSecretLength = 32;
 

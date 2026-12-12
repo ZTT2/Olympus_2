@@ -172,9 +172,25 @@ public static class SyncEndpoints
 
         // Read endpoints for a client with no local copy of the rows (the browser client): what the account's pull would give it, already
         // worked out. Staff accounts get every site.
-        app.MapGet("/client/dashboard", (HttpContext context, ClientDashboardService dashboard) =>
-            Results.Ok(dashboard.For(context.Auth()!.Account))).AddEndpointFilter(SignedIn);
+        // ?today=yyyy-MM-dd is the client's local date (ClientDate); without it the service's UTC date is used.
+        app.MapGet("/client/dashboard", (string? today, HttpContext context, ClientReadService client, TimeProvider time) =>
+            ClientToday(today, time) is { } day ? Results.Ok(client.Dashboard(context.Auth()!.Account, day)) : Error(400, "invalid_today"))
+            .AddEndpointFilter(SignedIn);
+
+        app.MapGet("/client/units", (string? today, HttpContext context, ClientReadService client, TimeProvider time) =>
+            ClientToday(today, time) is { } day ? Results.Ok(client.Units(context.Auth()!.Account, day)) : Error(400, "invalid_today"))
+            .AddEndpointFilter(SignedIn);
+
+        // A unit the account may not see looks the same as a missing one.
+        app.MapGet("/client/units/{uid}", (string uid, string? today, HttpContext context, ClientReadService client, TimeProvider time) =>
+            ClientToday(today, time) is not { } day ? Error(400, "invalid_today")
+            : client.Unit(context.Auth()!.Account, uid, day) is { } unit ? Results.Ok(unit)
+            : Error(404, "not_found"))
+            .AddEndpointFilter(SignedIn);
     }
+
+    private static DateOnly? ClientToday(string? sent, TimeProvider time) =>
+        ClientDate.Resolve(sent, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
 
     private static void MapSync(WebApplication app)
     {

@@ -274,9 +274,9 @@ public sealed class CheckpointTests
     }
 
     [Fact]
-    public async Task An_installation_that_says_its_database_is_plain_is_refused_at_sign_in()
+    public async Task With_the_encryption_rule_on_an_installation_that_says_its_database_is_plain_is_refused_at_sign_in()
     {
-        using var h = new SyncHarness();
+        using var h = new SyncHarness(requireEncryptedInstallations: true);
         var plain = await h.AddAsync("Plain", encrypted: false, signIn: false);
 
         var refused = await Assert.ThrowsAsync<SyncRefusedException>(() => h.SignInAsync(plain, SyncHarness.AdminUsername));

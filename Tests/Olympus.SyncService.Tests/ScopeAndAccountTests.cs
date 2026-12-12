@@ -282,17 +282,26 @@ public sealed class ScopeAndAccountTests : IDisposable
     // ------------------------------------------------------------------ encryption, hello, access log
 
     [Fact]
-    public async Task An_installation_that_does_not_say_its_database_is_encrypted_gets_no_device()
+    public async Task With_the_encryption_rule_on_an_installation_that_does_not_say_its_database_is_encrypted_gets_no_device()
     {
-        _s.AddAccount("pat", AccessLevel.Physicist);
-        var refused = await _s.Client.PostAsJsonAsync("/auth/login", new { username = "pat", password = ServiceFixture.Password, deviceName = "PC" });
+        using var strict = new ServiceFixture(settings => settings["Sync:RequireEncryptedInstallations"] = "true");
+        strict.AddAccount("pat", AccessLevel.Physicist);
+        var refused = await strict.Client.PostAsJsonAsync("/auth/login", new { username = "pat", password = ServiceFixture.Password, deviceName = "PC" });
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-        Assert.Equal("installation_not_encrypted", await _s.ErrorOf(refused));
+        Assert.Equal("installation_not_encrypted", await strict.ErrorOf(refused));
+        Assert.Equal(HttpStatusCode.OK, (await strict.Client.PostAsJsonAsync("/auth/login",
+            new { username = "pat", password = ServiceFixture.Password, deviceName = "PC", databaseEncrypted = true })).StatusCode);
+    }
 
-        using var lax = new ServiceFixture(settings => settings["Sync:RequireEncryptedInstallations"] = "false");
-        lax.AddAccount("pat", AccessLevel.Physicist);
+    [Fact]
+    public async Task The_encryption_rule_is_off_by_default_so_a_browser_can_sign_in()
+    {
+        // The browser sign-in decision: a browser has no local database to encrypt.
+        _s.AddAccount("pat", AccessLevel.Physicist);
         Assert.Equal(HttpStatusCode.OK,
-            (await lax.Client.PostAsJsonAsync("/auth/login", new { username = "pat", password = ServiceFixture.Password, deviceName = "PC" })).StatusCode);
+            (await _s.Client.PostAsJsonAsync("/auth/login", new { username = "pat", password = ServiceFixture.Password, deviceName = "Browser" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _s.Client.PostAsJsonAsync("/auth/login",
+            new { username = "pat", password = ServiceFixture.Password, deviceName = "Browser", databaseEncrypted = false })).StatusCode);
     }
 
     [Fact]

@@ -18,12 +18,19 @@ public sealed record LoginAnswer(string AccessToken, string RefreshToken, string
 [JsonSerializable(typeof(LoginBody))]
 [JsonSerializable(typeof(LoginAnswer))]
 [JsonSerializable(typeof(ClientDashboardResponse))]
+[JsonSerializable(typeof(ClientUnitsResponse))]
+[JsonSerializable(typeof(ClientUnitDetail))]
 internal sealed partial class SpikeJson : JsonSerializerContext;
 
-/// <summary>Signs in to the sync service and reads <c>GET /client/dashboard</c> (the browser's fetch under HttpClient).</summary>
+/// <summary>Signs in to the sync service and reads the client endpoints (the browser's fetch under HttpClient).</summary>
 public sealed class DashboardClient(Uri service)
 {
     private readonly HttpClient _http = new() { BaseAddress = service };
+
+    /// <summary>The browser's local date (its time zone), sent so due states match the client's day, not the service's UTC day.</summary>
+    public static string Today => DateTime.Now.ToString(ClientDate.Format, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string WithToday(string path) => $"{path}?{ClientDate.QueryName}={Today}";
 
     public async Task SignInAsync(string username, string password)
     {
@@ -37,6 +44,14 @@ public sealed class DashboardClient(Uri service)
     }
 
     public async Task<ClientDashboardResponse> DashboardAsync() =>
-        await _http.GetFromJsonAsync("/client/dashboard", SpikeJson.Default.ClientDashboardResponse)
+        await _http.GetFromJsonAsync(WithToday("/client/dashboard"), SpikeJson.Default.ClientDashboardResponse)
         ?? throw new InvalidOperationException("The dashboard was empty.");
+
+    public async Task<ClientUnitsResponse> UnitsAsync() =>
+        await _http.GetFromJsonAsync(WithToday("/client/units"), SpikeJson.Default.ClientUnitsResponse)
+        ?? throw new InvalidOperationException("The units list was empty.");
+
+    public async Task<ClientUnitDetail> UnitAsync(string uid) =>
+        await _http.GetFromJsonAsync(WithToday($"/client/units/{Uri.EscapeDataString(uid)}"), SpikeJson.Default.ClientUnitDetail)
+        ?? throw new InvalidOperationException("The unit was empty.");
 }

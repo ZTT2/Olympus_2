@@ -30,7 +30,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
 
     /// <summary>
     /// One page exactly as <see cref="Pull"/> gives it (scope, row filters, private rows, client-hidden columns), with no side
-    /// effect: for the service's read endpoints (<see cref="ClientDashboardService"/>), which must show an account what its
+    /// effect: for the service's read endpoints (<see cref="ClientReadService"/>), which must show an account what its
     /// pull would and nothing more.
     /// </summary>
     public PullResponse Read(Account account, long after, int? limit)

@@ -13,8 +13,8 @@
             <Button Content="Sign in and load" Command="{Binding LoadCommand}" Classes="Primary" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Opacity="0.7" Margin="0,0,0,16" />
-        <Grid ColumnDefinitions="2*,16,*">
-            <ScrollViewer>
+        <Grid RowDefinitions="Auto,*">
+            <ScrollViewer MaxHeight="300">
                 <ItemsControl ItemsSource="{Binding Sites}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -36,24 +36,26 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-            <shad:Card Grid.Column="2">
-                <shad:Card.Header>
-                    <shad:CardTitle Content="Messages (mock)" />
-                </shad:Card.Header>
-                <DockPanel>
-                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto" Margin="0,12,0,0">
-                        <TextBox Text="{Binding Draft}" PlaceholderText="Write a message" />
-                        <Button Grid.Column="2" Content="Send" Command="{Binding SendCommand}" Classes="Primary" />
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Messages}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,16,*" Margin="0,4,0,0">
+                <shad:Card>
+                    <shad:Card.Header>
+                        <shad:CardTitle Content="Units (GET /client/units)" />
+                    </shad:Card.Header>
+                    <ListBox ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:UnitLine">
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </DockPanel>
-            </shad:Card>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </shad:Card>
+                <shad:Card Grid.Column="2">
+                    <shad:Card.Header>
+                        <shad:CardTitle Content="Unit" />
+                    </shad:Card.Header>
+                    <TextBlock Text="{Binding UnitDetail}" TextWrapping="Wrap" LineHeight="22" />
+                </shad:Card>
+            </Grid>
         </Grid>
     </DockPanel>
 </UserControl>
