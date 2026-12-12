@@ -419,7 +419,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         {
             if (SelectedTest is not { } t) return string.Empty;
             var lines = new List<string>();
-            if (!string.IsNullOrWhiteSpace(t.Reference)) lines.Add("Reference: " + t.Reference);
+            if (!string.IsNullOrWhiteSpace(t.Reference)) lines.Add("Reference: " + Olympus_2.Models.Documents.DocumentReference.Readable(t.Reference));
             if (!string.IsNullOrWhiteSpace(t.Criteria)) lines.Add("Criteria: " + t.Criteria);
             lines.Add("Inputs: " + t.Inputs.Count);
             if (!t.IsChecklist && !t.IsInformational)

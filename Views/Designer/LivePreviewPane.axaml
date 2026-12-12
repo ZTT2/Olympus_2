@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:models="clr-namespace:Olympus_2.Models.Testing.Suites.Formulas"
              x:DataType="vm:LivePreviewViewModel"
              x:Class="Olympus_2.Views.LivePreviewPane">
     <!-- Two sections: the test result on the left, the unit attributes on the right (one above the other when IsStacked: a narrow detail pane) -->
@@ -23,6 +24,44 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+            </Border>
+
+            <!-- SUI.07: the formula evaluation trace of the sample result, collapsed until opened -->
+            <Border Classes="Panel" IsVisible="{Binding HasTrace}">
+                <Expander x:Name="FormulaTraceExpander" HorizontalAlignment="Stretch" Margin="{DynamicResource PanelPadding}">
+                    <Expander.Header>
+                        <TextBlock Classes="PanelTitle" Text="Formula trace" />
+                    </Expander.Header>
+                    <ContentControl Content="{Binding Trace}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="models:FormulaExplanation">
+                    <StackPanel Classes="StackSm">
+                        <SelectableTextBlock Classes="TraceLine" Text="{Binding Formula}" />
+                        <SelectableTextBlock Classes="TraceLine Secondary" Text="{Binding WithNumbers}" />
+                        <ItemsControl ItemsSource="{Binding Values}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:TraceValue">
+                                    <SelectableTextBlock Classes="TraceLine">
+                                        <Run Text="{Binding Reference}" /><Run Text=" = " /><Run Text="{Binding Value}" />
+                                    </SelectableTextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Steps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:TraceStep">
+                                    <SelectableTextBlock Classes="TraceLine" Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Result, StringFormat='Result: {0}'}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Limits}" />
+                        <TextBlock Classes="RowTitle" TextWrapping="Wrap" Text="{Binding Verdict}" />
+                    </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Expander>
             </Border>
 
             <!-- Sample results of the other tests this test reads -->

@@ -80,6 +80,8 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasCard));
             OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(Trace));
+            OnPropertyChanged(nameof(HasTrace));
         }
     }
 
@@ -195,8 +197,30 @@ public sealed partial class LivePreviewViewModel : ViewModelBase
     private void OnCardPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(TestEntryViewModel.Status) or nameof(TestEntryViewModel.ResultText) or nameof(TestEntryViewModel.Evaluation))
+        {
             OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(Trace));
+            OnPropertyChanged(nameof(HasTrace));
+        }
     }
+
+    /// <summary>
+    /// The formula evaluation trace of the sample result (SUI.07, shared block 22): each sub-expression with its value, the result and the
+    /// verdict; null for a checklist or when the card cannot be worked out.
+    /// </summary>
+    public FormulaExplanation? Trace
+    {
+        get
+        {
+            if (_owner is null || _card is null || _card.IsChecklist) return null;
+            FormulaExplanation? explanation = null;
+            Attempt(() => explanation = _owner.Explain(_card), "The formula trace could not be worked out.");
+            return explanation;
+        }
+    }
+
+    /// <summary>True when there is a trace with at least one step or value to show.</summary>
+    public bool HasTrace => Trace is { } t && (t.Steps.Count > 0 || t.Values.Count > 0);
 
     // ------------------------------------------------------------------ building the card
 
