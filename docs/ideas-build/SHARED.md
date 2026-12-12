@@ -34,9 +34,9 @@ Rules for every worker:
 | 17 | CSV / spreadsheet import with column mapping and preview | EQM.10, QC.10, SHD.13, ADM.12, TEQ | EQM (1) | `EquipmentImport`, `TableImportTypes`, `CsvReader`, `MeterImport` | not generic yet: EquipmentImport + UnitChangeList (EQM); next user generalises |
 | 18 | Analytics workspace with pluggable panels | EQM.18, FUP.14, QC.17, SUI.05, SUI.06, RES.12, BRD.16, DOS.10 | EQM (1) | `DashboardCharts`, `DataChartView` | Models/Analytics/AnalyticsPanels.cs (IAnalyticsPanel, AnalyticsPanel, AnalyticsCard), AnalyticsWorkspaceViewModel, Views/Shared/AnalyticsWorkspaceView (EQM) |
 | 19 | Map / floor view of sites and units | EQM.17, SWS.17, SHD.17, SHD.18, SPH.19 | existing | `SiteMap`, `FloorMaps`, `FloorMapCanvas`, `RoomFloorPlan` | |
-| 20 | Time entries (timer per test / section / visit) | TST.03, SHL.13, SUI.16, DSH.13, SMD.13 | TST (2) | `VisitTravel` | |
+| 20 | Time entries (timer per test / section / visit) | TST.03, SHL.13, SUI.16, DSH.13, SMD.13 | TST (2) | `VisitTravel` | Models/TimeEntries.cs (TimeEntries, TimeTracker; synced TimeEntries; owner calls DeleteFor) |
 | 21 | Instrument correction factors and calibrated range | TEQ.03, TEQ.09, TST.07, DOS.12, DOS.17 | TEQ (2); TST after TEQ | `TestInstrument`, `InstrumentCalibrations` | Models/Testing/InstrumentCorrections.cs (InstrumentCorrections.Apply, RangeProblems; CalibratedRange.Check/Covers) (TEQ) |
-| 22 | Formula / pass-fail evaluation trace | TST.09, SUI.07, SUI.01 | TST (2) | formula engine `Models/Testing/Suites/Formulas` | |
+| 22 | Formula / pass-fail evaluation trace | TST.09, SUI.07, SUI.01 | TST (2) | formula engine `Models/Testing/Suites/Formulas` | Models/Testing/Suites/Formulas/FormulaTrace.cs (FormulaTrace.Explain; SuiteTestEvaluator.ScopeFor) |
 | 23 | Document page reference (document + page) and citations | RES.10, RES.18, SUI.03, SUI.04, QC.13, TST.17, CBT.12 | RES (3); **SUI starts after RES merges** | `DocumentIndex`, `DocumentReaders`, `ReferenceUsage` | |
 | 24 | Offline pack (cache a site's data and files before travel) | SWS.20, RES.17, CBT.18, SET.18 prefetch, SHL.16 | SWS (4); RES.17 and CBT.18 add providers after SWS.20 merges | sync attachment cache, `AssetBackupService` | |
 | 25 | Image difference and blink compare | DCM.03, DCM.11, SRD.18 | DCM (3) | `DicomImageCanvas` | |

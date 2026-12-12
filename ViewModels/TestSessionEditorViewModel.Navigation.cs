@@ -91,6 +91,7 @@ public partial class TestSessionEditorViewModel
         FocusedReadings.Clear(this);
         ClosePhone();
         CloseVoice();
+        CloseTimer();
         ReleaseWalkthroughImages();
         CloseReportPreview();
         CloseFocusSteps();

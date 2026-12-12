@@ -180,7 +180,7 @@ public class TestingDialogTests
             try
             {
                 var primary = Assert.Single(FooterPrimaries(view));
-                Assert.Same(draft.CompleteCommand, primary.Command);
+                Assert.Same(draft.FinishCommand, primary.Command);
                 Assert.True(HasText(primary, "Complete"));
             }
             finally { window.Close(); }
@@ -192,7 +192,7 @@ public class TestingDialogTests
             try
             {
                 var primary = Assert.Single(FooterPrimaries(view));
-                Assert.Same(signed.CompleteCommand, primary.Command);
+                Assert.Same(signed.FinishCommand, primary.Command);
                 Assert.True(HasText(primary, "Save Amendment"));
             }
             finally { window.Close(); }
@@ -248,7 +248,7 @@ public class TestingDialogTests
                 // The commands the old dialog bound to its buttons, its image-series menu and its keys.
                 Assert.True(Bound(editor.CancelCommand), "Close");
                 Assert.True(Bound(editor.SaveDraftCommand), "Save Draft");
-                Assert.True(Bound(editor.CompleteCommand), "Complete");
+                Assert.True(Bound(editor.FinishCommand), "Complete");
                 Assert.True(Bound(editor.ExportPdfCommand), "Export PDF");
                 Assert.True(Bound(editor.FillFromPreviousCommand), "Copy Previous Readings");
                 Assert.True(Bound(editor.ImportMeterFileCommand), "Import Meter File");
@@ -260,7 +260,7 @@ public class TestingDialogTests
                 // The shortcuts are unchanged: Ctrl+S saves a draft, Ctrl+Enter completes, and Esc closes.
                 Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.S, KeyModifiers.Control).Equals(k.Gesture)); // through DialogKeys.SaveCommand
                 Assert.Same(editor.SaveDraftCommand, DialogKeys.GetSaveCommand(view));
-                Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.Enter, KeyModifiers.Control).Equals(k.Gesture) && ReferenceEquals(k.Command, editor.CompleteCommand));
+                Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.Enter, KeyModifiers.Control).Equals(k.Gesture) && ReferenceEquals(k.Command, editor.FinishCommand));
                 Assert.Contains(view.KeyBindings, k => new KeyGesture(Key.Escape).Equals(k.Gesture));
                 menu.Hide();
                 Dispatcher.UIThread.RunJobs();

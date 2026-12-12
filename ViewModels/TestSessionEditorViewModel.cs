@@ -106,8 +106,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _archived.AddRange(stored.Values);
         _sessionId = existing?.Id;
         LoadInstruments(existing);
+        InitRoomConditions(existing);
         UpdateSummary();
         InitImages();
+        InitTimer();
+        InitHistory();
         RegisterDocumentViewer();
 
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
@@ -215,8 +218,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // A trial run has no stored session: with no id, nothing can be linked to it or saved over it.
         _sessionId = IsTrial ? null : session.Id;
         LoadInstruments(_existing);
+        InitRoomConditions(_existing ?? session);
         UpdateSummary();
         InitImages();
+        InitTimer();
+        InitHistory();
         RegisterDocumentViewer();
 
         _savedState = CurrentState();
@@ -318,20 +324,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 _unitAttributes, _suite.LeftOutIds, _pageSlots, evaluatePages: false, rules: Rules);
         _suiteResults[id] = result;
         entry.ApplySuiteResult(result);
-    }
-
-    /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
-    private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
-    {
-        if (leftOutIds.Count == 0 || test.IsChecklist) return false;
-        foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass, test.When })
-        {
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            var parsed = FormulaParser.Parse(text);
-            if (parsed.Root is not null && FormulaWalker.TestIds(parsed.Root).Any(id => leftOutIds.Contains(id, StringComparer.Ordinal))) return true;
-        }
-
-        return false;
     }
 
     /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
@@ -582,6 +574,8 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         session.Results.AddRange(Tests.Select(t => t.ToResult()));
         session.Results.AddRange(_archived);
         session.Instruments = SessionEquipment.Selected();
+        session.RoomConditions = RoomConditionsNow();
+        session.FollowUpPlans = FollowUpPlansNow();
         session.OverallResult = TestStatus.Overall(session.CountedResults.Select(r => r.Status));   // as the summary: not the rows kept for left-out tests
         return session;
     }
@@ -791,8 +785,11 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 t.Definition.Id,
                 Inputs = t.Values().Where(v => !string.IsNullOrWhiteSpace(v.Value)).OrderBy(v => v.Key, StringComparer.Ordinal).ToList(),
                 Notes = Text(t.Notes),
-                t.NotPerformed
+                t.NotPerformed,
+                t.ReviewFlag,
+                Attempts = t.EarlierAttempts.ToList()
             }).ToList(),
+            Room = RoomConditionsNow()?.ToJson(),
             Instruments = SessionEquipment.Selected()
         });
     }

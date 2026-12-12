@@ -170,6 +170,7 @@ public static class DatabaseSchema
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
+        TimeEntries.CreateTables();
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();

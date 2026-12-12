@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.TestPlanView"
+             x:DataType="vm:TestPlanViewModel"
+             controls:DialogKeys.SaveCommand="{Binding BeginCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- TST.14: before the readings start: the unit, the test equipment, the typical time, and tests to skip with a reason -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="Check the unit and the test equipment, and skip tests that don't apply today."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="StackMd">
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="GroupLabel" Text="THIS UNIT" />
+                    <ItemsControl ItemsSource="{Binding Context}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" IsVisible="{Binding HasTypicalTime}" Text="{Binding TypicalTime}" />
+                </StackPanel>
+
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="GroupLabel" Text="TEST EQUIPMENT" />
+                    <TextBlock Classes="Hint" IsVisible="{Binding !HasInstruments}" TextWrapping="Wrap"
+                               Text="No test equipment recorded yet. Add it on the Test Equipment page." />
+                    <ItemsControl ItemsSource="{Binding Instruments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TestPlanInstrument">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                    <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Status}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="GroupLabel" Text="TESTS" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TestPlanRow">
+                                <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
+                                    <CheckBox Grid.Column="0" Content="Skip" IsChecked="{Binding Skip}"
+                                              ToolTip.Tip="Mark this test Not performed before starting; the reason goes in its notes" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Section}" />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="2" IsVisible="{Binding Skip}" Text="{Binding Reason}" PlaceholderText="Reason (for example: vendor did it, report attached)" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Begin" PrimaryIcon="Play" PrimaryCommand="{Binding BeginCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

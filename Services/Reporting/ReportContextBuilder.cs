@@ -89,6 +89,10 @@ public static class ReportContextBuilder
             }
         }
 
+        // TST.02: each test's photos print under the test in the readings block (with its notes).
+        if (session.Id is { } photoSession && blocks.Any(b => b.Type == "readings" && b.Flag("showNotes", true)))
+            AddTestPhotos(photoSession, bitmaps);
+
         IReadOnlyList<ReportFollowUp> followUps = Array.Empty<ReportFollowUp>();
         if (blocks.Any(b => b.Type == "followUps"))
             followUps = Optional("the follow-ups", () => FollowUpsOf(session, unit)) ?? followUps;
@@ -146,6 +150,44 @@ public static class ReportContextBuilder
         return standing.Latest is { IsApproved: true } approved
             ? new ReportReview(approved.RequestedToName, approved.When, approved.Comment, standing.Supervised ? standing.TestedBy : null)
             : null;
+    }
+
+    /// <summary>The bitmap key of a test's photo number <paramref name="index"/> (from 0).</summary>
+    internal static string TestPhotoKey(string testId, int index) => $"photo:{TestPhotos.KeyOf(testId)}:{index}";
+
+    /// <summary>The picture files on each test of the session (TST.02) as bitmaps under <see cref="TestPhotoKey"/>; a failure leaves them out.</summary>
+    private static void AddTestPhotos(int sessionId, Dictionary<string, byte[]> bitmaps)
+    {
+        try
+        {
+            foreach (var (test, files) in TestPhotos.For(sessionId))
+            {
+                var index = 0;
+                foreach (var file in files.Where(f => f.IsImage))
+                    if (RecordAttachments.Data(file.Id) is { Length: > 0 } data && ReportPhoto(data) is { } png)
+                        bitmaps[$"photo:{test}:{index++}"] = png;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogService.Warn("The test photos of the report could not be read; leaving them out.", ex);
+        }
+    }
+
+    /// <summary>A photo as a JPEG at most 1024 px wide for the report, or null when it can't be decoded.</summary>
+    internal static byte[]? ReportPhoto(byte[] data)
+    {
+        using var decoded = SkiaSharp.SKBitmap.Decode(data);
+        if (decoded is null) return null;
+        var scale = Math.Min(1.0, 1024.0 / Math.Max(1, decoded.Width));
+        using var sized = scale < 1
+            ? decoded.Resize(new SkiaSharp.SKImageInfo((int)(decoded.Width * scale), Math.Max(1, (int)(decoded.Height * scale))),
+                new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear))
+            : decoded.Copy();
+        if (sized is null) return null;
+        using var image = SkiaSharp.SKImage.FromBitmap(sized);
+        using var encoded = image.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 85);
+        return encoded?.ToArray();
     }
 
     // ------------------------------------------------------------------ blocks

@@ -38,7 +38,8 @@
          question about unsaved changes is never skipped. Plain Enter never completes, saves or signs: the footer has no
          PrimaryCommand (DialogKeys would run it on Enter) and Complete is a plain Primary button, as in Sign Test. -->
     <UserControl.KeyBindings>
-        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding CompleteCommand}" />
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding FinishCommand}" />
+        <KeyBinding Gesture="F8" Command="{Binding NextProblemCommand}" />
     </UserControl.KeyBindings>
 
     <Panel>
@@ -128,6 +129,19 @@
             <Border Classes="Callout" IsVisible="{Binding IsReviewing}">
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ReviewRequestText}" />
+                    <!-- TST.15: show only the tests to look at, and the checklist Approve waits for -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <ToggleSwitch Name="ReviewFocusSwitch" IsChecked="{Binding ReviewFocusOnly}" OnContent="Only tests to look at" OffContent="All tests"
+                                      ToolTip.Tip="Show only failed, marginal and flagged tests, sharp changes and tests with notes" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ReviewFocusText}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding ReviewChecklist}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReviewCheck">
+                                <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBox shadUi:ControlAssist.Label="Comment" Text="{Binding ReviewComment}" AcceptsReturn="True" TextWrapping="Wrap"
                              PlaceholderText="Optional to approve; required to return" AutomationProperties.Name="Review comment" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -274,6 +288,33 @@
                                     ToolTip.Tip="Focus mode options: layout and features" AutomationProperties.Name="Focus mode options">
                                 <LucideIcon Kind="SlidersHorizontal" />
                                 <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><views:FocusModeOptionsView DataContext="{Binding FocusModePanel}" /></Flyout></Button.Flyout>
+                            </Button>
+                            <!-- TST.03: the optional test timer (time per section is on Summary) -->
+                            <ToggleButton Name="TimerToggle" Classes="ChoiceChip" VerticalAlignment="Top" IsVisible="{Binding CanUseTimer}"
+                                          IsChecked="{Binding IsTimerOn}"
+                                          ToolTip.Tip="Time this test, section by section; the time is kept with the test when it is saved">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Timer" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding TimerText}" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <!-- TST.04: the next failed or unanswered test, across the sections (F8) -->
+                            <Button Name="NextProblemButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding NextProblemCommand}"
+                                    ToolTip.Tip="{Binding NextProblemTip}" AutomationProperties.Name="Next problem">
+                                <LucideIcon Kind="ChevronsDown" />
+                            </Button>
+                            <!-- TST.14: the test plan (unit, test equipment, typical time, tests to skip) -->
+                            <Button Name="TestPlanButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenPlanCommand}"
+                                    IsVisible="{Binding CanPlan}" ToolTip.Tip="Test plan: the unit, the test equipment, the typical time, and tests to skip"
+                                    AutomationProperties.Name="Test plan">
+                                <LucideIcon Kind="ListChecks" />
+                            </Button>
+                            <!-- TST.13: prefill readings from a CT dose structured report or a mammography RDSR, with a diff against what was typed -->
+                            <Button Name="ImportDoseReportButton" Classes="Ghost IconButton" VerticalAlignment="Top"
+                                    Command="{Binding ImportDoseReportCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding CanImportDoseReport}"
+                                    ToolTip.Tip="Fill readings from a dose report (DICOM RDSR) of the unit; you see each value against what you typed first"
+                                    AutomationProperties.Name="Import dose report">
+                                <LucideIcon Kind="ScanLine" />
                             </Button>
                         </StackPanel>
                         <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
@@ -515,6 +556,50 @@
                                 </Border>
                             </UniformGrid>
 
+                            <!-- TST.05: tests flagged to check; signing waits until each flag is cleared -->
+                            <Border Classes="Callout Warning" IsVisible="{Binding HasFlaggedTests}">
+                                <StackPanel Classes="StackXs">
+                                    <TextBlock Classes="Body" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding FlaggedText}" />
+                                    <ItemsControl ItemsSource="{Binding FlaggedTests}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TestEntryViewModel">
+                                                <Button Classes="Link" HorizontalAlignment="Left"
+                                                        Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).GoToTestCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock>
+                                                        <TextBlock.Text>
+                                                            <MultiBinding StringFormat="{}{0} · {1}">
+                                                                <Binding Path="Name" />
+                                                                <Binding Path="ReviewFlag" />
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- TST.03: time per section from the test timer -->
+                            <StackPanel Classes="StackXs" IsVisible="{Binding HasSectionTimes}">
+                                <TextBlock Classes="FieldLabel" Text="{Binding TimerText, StringFormat='Time on this test: {0}'}" />
+                                <ItemsControl ItemsSource="{Binding SectionTimes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SectionTime">
+                                            <TextBlock Classes="Hint">
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="{}{0} · {1}">
+                                                        <Binding Path="Section" />
+                                                        <Binding Path="Time" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <Grid ColumnDefinitions="0.4*,3*,1.6*,1.6*,1.6*,1*" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="#" />
@@ -601,6 +686,25 @@
                                 </StackPanel>
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding SessionEquipment.HasKitNote}"
                                            Text="{Binding SessionEquipment.KitNote}" />
+                            </StackPanel>
+                            <!-- TST.06: room conditions and the k_TP worked out from them (printed under the test equipment) -->
+                            <StackPanel Classes="StackXs">
+                                <TextBlock Classes="FieldLabel" Text="Room conditions" />
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
+                                    <TextBox Name="RoomTemperatureBox" MinWidth="{DynamicResource ComboMinWidth}" shadUi:ControlAssist.Label="Temperature (°C)"
+                                             Text="{Binding RoomTemperatureText}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="22" />
+                                    <TextBox Name="RoomPressureBox" MinWidth="{DynamicResource ComboMinWidth}" shadUi:ControlAssist.Label="Pressure (kPa)"
+                                             Text="{Binding RoomPressureText}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="101.3" />
+                                    <TextBox Name="RoomHumidityBox" MinWidth="{DynamicResource ComboMinWidth}" shadUi:ControlAssist.Label="Humidity (%)"
+                                             Text="{Binding RoomHumidityText}" IsReadOnly="{Binding IsReadOnly}" PlaceholderText="50" />
+                                </WrapPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding KtpText}" />
+                                    <Button Classes="Link" Content="Fill k_TP" IsVisible="{Binding CanEdit}" Command="{Binding FillKtpCommand}"
+                                            ToolTip.Tip="Put this k_TP into every empty temperature-pressure correction reading" />
+                                </StackPanel>
+                                <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
+                                           IsVisible="{Binding HasRoomProblem}" Text="{Binding RoomProblem}" />
                             </StackPanel>
                             <TextBlock Classes="FieldLabel" Text="{Binding SessionEquipment.InstrumentsSummary}" />
                             <!-- A chamber and electrometer calibrated together, used apart (TEQ.08) -->
@@ -826,7 +930,7 @@
                 </Button>
                 <Button Grid.Column="6" Name="CompleteButton" Classes="Primary" IsVisible="{Binding ShowComplete}"
                         ToolTip.Tip="Save as complete: the results count towards averages and comparisons (Ctrl+Enter)"
-                        Command="{Binding CompleteCommand}">
+                        Command="{Binding FinishCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="CircleCheck" />
                         <TextBlock Text="{Binding CompleteText}" />

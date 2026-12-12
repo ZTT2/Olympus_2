@@ -56,6 +56,12 @@ public static partial class SignCheck
         var items = new List<SignCheckItem>();
         foreach (var result in results.OrderBy(r => r.SortOrder))
         {
+            // TST.05: a review flag is listed even with a note (signing is refused until it is cleared).
+            if (result.ReviewFlag is { } flag)
+            {
+                items.Add(new SignCheckItem(result.TestId, result.TestName, [$"Flagged to check: {flag}"]));
+                continue;
+            }
             if (!string.IsNullOrWhiteSpace(result.Notes)) continue;   // a note answers every question below
             var problems = new List<string>();
             if (result.Status == TestStatus.NotPerformed)

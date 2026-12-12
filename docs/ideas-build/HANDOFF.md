@@ -56,13 +56,13 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 1 | Quality Control | QC | claude/ideas-qc | 14 built; QC.06, 13, 15 not done; QC.10 deferred; QC.18 wave 6 | 2.79.2 (348d527a), D312, SyncSchema 39 |
 | 1 | Follow-ups | FUP | claude/ideas-followups | built; FUP.10 not done | 2.79.0 (7f10a4ce), D311, SyncSchema 37 |
 | 2 | Test Equipment | TEQ | claude/ideas-test-equipment | 14 built; TEQ.07 deferred (reuse VisitPackingList) | 2.80.0, SyncSchema 41 |
-| 2 | Testing dialog and Focus mode | TST | | waiting (after TEQ: TST.07 uses TEQ.03 factors) | |
+| 2 | Testing dialog and Focus mode | TST | claude/ideas-testing | 13 built + TST.15 review mode; TST.07 deferred; TST.12, TST.17 not done; TST.15 inline comments not done | 2.81.0, D315, SyncSchema 43 |
 | 2 | Shielding | SHD | claude/ideas-shielding | 11 built; SHD.03, 05, 12, 15, 17, 18, 19 not done | 2.80.1 (2937ea4f) |
 | 2 | Dosimetry | DOS | claude/ideas-dosimetry | 14 built; DOS.12, 17 deferred (block 21 now on master) | 2.80.2, D314, SyncSchema 42 |
-| 3 | DICOM Viewer | DCM | | waiting | |
-| 3 | Resources | RES | | waiting | |
+| 3 | DICOM Viewer | DCM | claude/ideas-dicom | running | |
+| 3 | Resources | RES | claude/ideas-resources | running | |
 | 3 | Test Suites | SUI | | waiting | |
-| 3 | Report Templates | RPT | | waiting | |
+| 3 | Report Templates | RPT | claude/ideas-report-templates | running | |
 | 4 | Site Workspace | SWS | | waiting | |
 | 4 | Messages | MSG | | waiting | |
 | 4 | Sim Physics + SRD.18 | SPH, SRD | | waiting | |
@@ -86,6 +86,8 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **TEQ:** TEQ.13 per-site totals not built (instruments have no site). TEQ.07 now possible: show VisitPackingList on Test Equipment. Also built a generic attachments tab ViewModels/RecordAttachmentListViewModel.cs + Views/RecordAttachmentList.axaml (use it for block 1 UIs). No screenshots.
 - **Sync review of TEQ:** fixed in 2.80.0: SourceLicenceLimits natural key Nuclide + update in place; InstrumentLogEntry in AuditEntities; licence-limit audit names the nuclide in the field; pairing audit records the partner label, not a local ID. Open (LOW): pairing symmetry after concurrent pulls; InstrumentLogEntries updates should be refused on the service (insert/delete only); add sync tests that clients cannot pull/push InstrumentLogEntries or SourceLicenceLimits.
 - **SHD:** not done (time): SHD.03 wall assembly library, SHD.05 assumptions vs actual use, SHD.12 scan lane (use RecordAttachments), SHD.15 state filing pack, SHD.17 rooms from Floor maps, SHD.18 dose heat map, SHD.19 3D preview. **Debt:** SHD.02 revision compare was built as its own ShieldingRevisionCompare instead of CompareTable (#5): fold it into CompareTable. No schema change; Floorplan.ScaleSet in FloorplanData JSON only when true.
+- **TST:** TST.07 deferred (use InstrumentCorrections, block 21, now on master). TST.12 shared bench over the Phone companion not done (L). TST.17 trainee guidance overlay not done: needs guidance fields in Test Suites and a supervisor sign-off (access-rule change; ask Zack). TST.15 inline comments pinned to a test not done: use RecordComments (block 2, on master). Complete, Ctrl+Enter and Focus mode last step now run FinishCommand (marginal-result question + follow-up preview). Review flags and attempts are reserved InputData keys (:reviewFlag, :attempts). Test photos are RecordAttachments on TestSessions named testId~file.
+- **Lead trap:** the RPT worker was started without its own worktree and wrote into the lead worktree; the lead now merges in .claude/worktrees/lead-merge (branch claude/lead-merge, pushed to master with HEAD:master).
 - **DOS:** DOS.12, DOS.17 deferred (use InstrumentCorrections). Partial: DOS.11 per exam type only (no body-region override); DOS.15 compares CTDIvol/DLP with EU RP 185 paediatric DRLs, shows SSDE, no abdomen band; DOS.03 is a labelled estimate. **Debt:** DOS.04 has its own monthly medians: switch to TrendStatistics (#6); DOS.10 PDF only, not an analytics panel. DoseMonitoringStudies.PatientAgeYears/PatientWeightKg are local only (birth-date privacy). Later (sync LOW): natural keys for DoseSiteNotificationLevels (SiteID, ExamType) and DoseExamPresets (Name).
 - **Worker base trap:** a worktree worker starts from **origin/master**, not the lead's local HEAD. Push the merge before starting a worker that needs it.
 

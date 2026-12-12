@@ -76,6 +76,7 @@ public partial class TestSessionEditorViewModel
             entry.SetImages(perTest.TryGetValue(entry.Definition.Id, out var list) ? list : Array.Empty<ImageSeries>());
         OnPropertyChanged(nameof(HasLinkedSeries));
         OnPropertyChanged(nameof(HasKeyImages));
+        RefreshTestPhotos();
     }
 
     /// <summary>

@@ -190,6 +190,7 @@ public partial class TestSessionEditorViewModel
         _savedState = CurrentState();
         _autosavedState = _savedState;
         ClearRecovery();   // saved: the autosave file is no longer needed
+        StoreTime();   // TST.03: the test timer's time so far goes with the save
     }
 
     /// <summary>

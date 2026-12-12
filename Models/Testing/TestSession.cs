@@ -90,6 +90,15 @@ public sealed class TestSession
     public FormulaRuleSet Rules => IsComplete || IsSigned ? FormulaRuleSets.Of(FormulaRules) : FormulaRuleSets.Newest;
 
     /// <summary>
+    /// The follow-ups the physicist reviewed before Complete (TST.10), by test id: their wording, severity and responsible person. Used
+    /// by <see cref="TestIssues.OpenForFailures(TestSession, DateTime)"/> when the completed test opens them. Not stored on the session.
+    /// </summary>
+    public Dictionary<string, FollowUpPlan> FollowUpPlans { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The room's temperature, pressure and humidity when the test was done (TST.06; <c>TestSessions.RoomConditions</c>), or null.</summary>
+    public RoomConditions? RoomConditions { get; set; }
+
+    /// <summary>
     /// A line to show when the editor opens (Start from last: "Started from the 12 March 2027 test ... This test uses v3: ...").
     /// Not stored.
     /// </summary>
@@ -226,11 +235,44 @@ public sealed class TestResult
         _ => null
     };
 
+    /// <summary>The input key that stores <see cref="ReviewFlag"/> in <c>TestResults.InputData</c>: read into it, never kept in <see cref="Inputs"/>.</summary>
+    public const string ReviewFlagKey = ":reviewFlag";
+
+    /// <summary>
+    /// A test flagged to check later (TST.05, glossary "Review flag"): what to check ("check with the vendor", "recheck"), or null. A
+    /// flagged test blocks signing until the flag is cleared.
+    /// </summary>
+    public string? ReviewFlag { get; set; }
+
+    /// <summary>The input key that stores <see cref="EarlierAttempts"/> in <c>TestResults.InputData</c> (JSON list of numbers).</summary>
+    public const string AttemptsKey = ":attempts";
+
+    /// <summary>
+    /// The results of earlier attempts at a marginal test that was repeated (TST.16, glossary "Marginal result"), oldest first; the
+    /// stored value is the latest attempt. Empty when it was measured once.
+    /// </summary>
+    public List<double> EarlierAttempts { get; set; } = new();
+
+    /// <summary>Reads the reserved keys of <see cref="ReviewFlag"/> and <see cref="EarlierAttempts"/> out of <paramref name="inputs"/>.</summary>
+    internal void TakeReservedKeys(Dictionary<string, string?> inputs)
+    {
+        ReviewFlag = inputs.Remove(ReviewFlagKey, out var flag) ? flag.NullIfBlank() : null;
+        EarlierAttempts = inputs.Remove(AttemptsKey, out var attempts) ? ReadAttempts(attempts) : new List<double>();
+    }
+
+    private static List<double> ReadAttempts(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new List<double>();
+        try { return JsonSerializer.Deserialize<List<double>>(json) ?? new List<double>(); }
+        catch (JsonException) { return new List<double>(); }
+    }
+
     /// <summary>A copy of this row (its own inputs).</summary>
     public TestResult Copy()
     {
         var copy = (TestResult)MemberwiseClone();
         copy.Inputs = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
+        copy.EarlierAttempts = new List<double>(EarlierAttempts);
         return copy;
     }
 
@@ -254,10 +296,13 @@ public sealed class TestResult
     public string InputsJson()
     {
         var strict = StrictLimitsText;
-        if (!LeftOutByRules && strict is null) return JsonSerializer.Serialize(Inputs);
+        var flag = ReviewFlag.NullIfBlank();
+        if (!LeftOutByRules && strict is null && flag is null && EarlierAttempts.Count == 0) return JsonSerializer.Serialize(Inputs);
         var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
         if (LeftOutByRules) stored[LeftOutByRulesKey] = "true";
         if (strict is not null) stored[StrictLimitsKey] = strict;
+        if (flag is not null) stored[ReviewFlagKey] = flag;
+        if (EarlierAttempts.Count > 0) stored[AttemptsKey] = JsonSerializer.Serialize(EarlierAttempts);
         return JsonSerializer.Serialize(stored);
     }
 
@@ -295,3 +340,9 @@ public sealed record ResultPoint(
     string Status,
     double? LimitMin,
     double? LimitMax);
+
+/// <summary>
+/// The follow-up a failed test will open when its test session is completed (TST.10, glossary "Follow-up preview"): the wording (the
+/// follow-up's name), its severity and the person responsible.
+/// </summary>
+public sealed record FollowUpPlan(string Title, string Severity, string? Responsible);

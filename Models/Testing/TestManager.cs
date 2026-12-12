@@ -67,6 +67,8 @@ public static class TestManager
             ("SignedCredentials", "TEXT"), ("SignedDate", "TEXT"), ("RetestOfSessionID", "INTEGER"));
         // D306: the account that started the test (a trainee changes only its own). Synced; set once, when the test is created.
         Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
+        // TST.06: the room's temperature, pressure and humidity when the test was done (JSON, RoomConditions). Synced.
+        Db.EnsureColumns(connection, "TestSessions", (RoomConditionsColumn, "TEXT"));
 
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
@@ -156,8 +158,11 @@ public static class TestManager
     private static TestResult ReadResult(SqliteDataReader r)
     {
         var inputs = TestResult.InputsFromJson(r.Str(13));
+        var reserved = new TestResult();
+        reserved.TakeReservedKeys(inputs);   // the review flag (TST.05) and earlier attempts (TST.16)
         return new TestResult
         {
+            ReviewFlag = reserved.ReviewFlag, EarlierAttempts = reserved.EarlierAttempts,
             Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
             Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
             Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
@@ -221,7 +226,18 @@ public static class TestManager
         session.Results = Db.Query(connection, $"SELECT {ResultColumns} FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID",
             ReadResult, ("$id", sessionId));
         session.Instruments = InstrumentManager.GetSessionInstruments(connection, sessionId);
+        ReadRoomConditions(connection, session);
         return session;
+    }
+
+    /// <summary>The <c>TestSessions</c> column of the room conditions (TST.06): JSON of <see cref="RoomConditions"/>.</summary>
+    private const string RoomConditionsColumn = "RoomConditions";
+
+    private static void ReadRoomConditions(SqliteConnection connection, TestSession session)
+    {
+        if (session.Id is not { } id || !Db.HasColumn(connection, "TestSessions", RoomConditionsColumn)) return;
+        session.RoomConditions = RoomConditions.FromJson(
+            Db.Query(connection, $"SELECT {RoomConditionsColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault());
     }
 
     /// <summary>
@@ -237,6 +253,9 @@ public static class TestManager
         session.Results = Db.Query(transaction, $"SELECT {ResultColumns} FROM TestResults WHERE SessionID = $id ORDER BY SortOrder, ID",
             ReadResult, ("$id", sessionId));
         session.Instruments = InstrumentManager.GetSessionInstruments(transaction, sessionId);
+        if (Db.HasColumn(transaction.Connection!, "TestSessions", RoomConditionsColumn))
+            session.RoomConditions = RoomConditions.FromJson(Db.Query(transaction,
+                $"SELECT {RoomConditionsColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault());
         return session;
     }
 
@@ -399,6 +418,9 @@ public static class TestManager
         }
 
         InstrumentManager.SaveSessionInstruments(transaction, session.Id!.Value, session.Instruments);
+        if (Db.HasColumn(connection, "TestSessions", RoomConditionsColumn))
+            Db.Execute(transaction, $"UPDATE TestSessions SET {RoomConditionsColumn} = $rc WHERE ID = $id",
+                ("$rc", session.RoomConditions?.ToJson()), ("$id", session.Id));
         UpdateUnitStatus(transaction, session.UnitId);
         WriteAudit(transaction, session, stored, now);
         // Every failed result of a completed test is followed up until it is resolved: opened with the save or not at all.
@@ -443,6 +465,7 @@ public static class TestManager
             ("OverallResult", before.OverallResult, session.OverallResult),
             ("Notes", before.Notes, session.Notes),
             ("Instruments", InstrumentNames(before), InstrumentNames(session)),
+            ("RoomConditions", before.RoomConditions?.Text, session.RoomConditions?.Text),
             ("FormulaRules", before.FormulaRules?.ToString(CultureInfo.InvariantCulture), session.FormulaRules?.ToString(CultureInfo.InvariantCulture)),
         }, at);
 
@@ -516,6 +539,8 @@ public static class TestManager
         if (session.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         // D306: a test that needs a peer review is signed only with an approval of the version stored now.
         if (TestReviews.SignBlocker(transaction, session) is { } review) throw new InvalidOperationException(review);
+        // TST.05: a test flagged to check later blocks signing until its flag is cleared in the testing dialog.
+        if (FlagBlocker(session) is { } flagged) throw new InvalidOperationException(flagged);
         AfterStoredRead.Value?.Invoke(transaction);
 
         var when = at ?? DateTime.UtcNow;
@@ -526,6 +551,18 @@ public static class TestManager
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
             null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Why the session can't be signed because of its review flags (TST.05): "2 tests are flagged to check: kVp accuracy, HVL. Clear
+    /// the flags in the testing dialog first.", or null when none is flagged.
+    /// </summary>
+    public static string? FlagBlocker(TestSession session)
+    {
+        var flagged = session.CountedResults.Where(r => r.ReviewFlag is not null).Select(r => r.TestName).ToList();
+        if (flagged.Count == 0) return null;
+        return $"{TextTools.Plural(flagged.Count, "test is", "tests are")} flagged to check: {string.Join(", ", flagged)}. " +
+               "Clear the flags in the testing dialog first.";
     }
 
     /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>
@@ -587,6 +624,9 @@ public static class TestManager
         Db.Execute(transaction, "UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "UPDATE TestSessions SET RetestOfSessionID = NULL WHERE RetestOfSessionID = $id", ("$id", sessionId));
         Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);
+        // The test photos (TST.02) and the test timer's entries (TST.03) go with the session.
+        RecordAttachments.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
+        TimeEntries.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
     }
 
