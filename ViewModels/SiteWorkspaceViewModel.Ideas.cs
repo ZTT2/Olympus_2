@@ -290,6 +290,43 @@ public sealed partial class SiteWorkspaceViewModel
                 : $"{added.Plural("reminder")} added to your calendar, {SiteDocumentReminders.LeadDays} days before each expiry");
     }
 
+    // ---- Offline pack (SWS.20, shared block #24) ----
+
+    /// <summary>True while Prepare Offline Pack runs (the action is not offered twice).</summary>
+    private bool _preparingPack;
+
+    /// <summary>The site header's chip for the last offline pack prepared on this computer.</summary>
+    private static IEnumerable<WorkspaceBadge> OfflinePackBadges(WorkspaceRecordData r)
+    {
+        if (r.Unit is not null || r.Site.SiteID is not { } id || Services.OfflinePack.OfflinePacks.Last(id) is not { } last) yield break;
+        var text = $"Offline pack {(last.IsReady ? "ready" : "incomplete")} · {last.PreparedAt.ToIsoDay()}";
+        yield return WorkspaceBadge.Of(last.IsReady ? StatusBadgeCell.Neutral : StatusBadgeCell.Warning, text);
+    }
+
+    private async System.Threading.Tasks.Task PrepareOfflinePack(WorkspaceRecordData r)
+    {
+        if (_preparingPack || r.Site.SiteID is not { } siteId) return;
+        _preparingPack = true;
+        try
+        {
+            NotifyUser("Offline Pack", "Preparing: syncing, then fetching the site's files and image series…");
+            var scope = new Services.OfflinePack.OfflinePackScope(siteId, r.Site.Name.TextOr("Site"),
+                r.AllSiteUnits.Where(u => u.id is not null && !u.IsRetired).Select(u => u.id!.Value).ToList(),
+                r.AllSiteUnits.Select(u => u.Modality).OfType<string>().Distinct().ToList(), r.Today);
+            await TryAsync("Offline Pack", async () =>
+            {
+                var result = await Services.OfflinePack.OfflinePacks.PrepareAsync(scope);
+                NotifyUser("Offline Pack", (result.IsReady ? "Ready for the visit. " : "Prepared with gaps. ") + result.Summary.Replace(Environment.NewLine, " · "),
+                    success: result.IsReady);
+                ReloadRecord();
+            }, failure: "Could not prepare the offline pack.");
+        }
+        finally
+        {
+            _preparingPack = false;
+        }
+    }
+
     // ---- Hooks from the record builders ----
 
     /// <summary>The extra cards of a site's Overview, after the standard ones.</summary>
@@ -317,7 +354,11 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>The extra ⋯ menu actions of a site's record.</summary>
     private IEnumerable<WorkspaceAction> SiteIdeaActions(WorkspaceRecordData r)
     {
-        if (CanStartTest) yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));
+        if (CanStartTest)
+        {
+            yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));
+            yield return WorkspaceAction.Of("Prepare Offline Pack", () => _ = PrepareOfflinePack(r));
+        }
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
         {
             yield return WorkspaceAction.Of("Access and Rules…", () => EditAccess(r));

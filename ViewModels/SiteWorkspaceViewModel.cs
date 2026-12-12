@@ -464,7 +464,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         // Another record: a sheet with nothing unsaved closes (an unsaved one stays, so nothing typed is lost).
         if (!sameRecord && !SheetIsDirty) CloseSheets();
-        HeaderBadges = BuildHeaderBadges(record).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).ToList();
+        HeaderBadges = BuildHeaderBadges(record).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).Concat(OfflinePackBadges(record)).ToList();
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
         BuildActions(record);

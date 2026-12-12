@@ -23,6 +23,9 @@ public sealed record PackedFile(PackEntry Entry, byte[]? Bytes, string? Problem)
 /// <summary>A dose report as the pack's index lists it: no patient details.</summary>
 public sealed record PackDoseRow(DateTime ExamDate, string ExamType, string Units, string Level);
 
+/// <summary>A follow-up opened or closed in the pack's period (the follow-up closures list, SWS.18).</summary>
+public sealed record PackFollowUpRow(string Unit, string Test, string Severity, DateTime Opened, DateTime? Resolved, string? Resolution);
+
 /// <summary>What a regulatory pack is made from (read by <see cref="RegulatoryPackData.Read"/>).</summary>
 public sealed record RegulatoryPackSources(
     AnnualSiteSummary Summary,
@@ -35,6 +38,9 @@ public sealed record RegulatoryPackSources(
 {
     public Sites Site => Summary.Site;
     public AnnualPeriod Period => Summary.Period;
+
+    /// <summary>The follow-ups opened or closed in the period (SWS.18); none leaves the closures list out.</summary>
+    public IReadOnlyList<PackFollowUpRow> FollowUps { get; init; } = Array.Empty<PackFollowUpRow>();
 }
 
 /// <summary>How the pack's files are made. <see cref="RegulatoryPackContent"/> renders the real reports; tests pass a stand-in.</summary>
@@ -59,6 +65,7 @@ public static class RegulatoryPack
     public const string TestReportsFolder = "Test reports";
     public const string ShieldingFolder = "Shielding";
     public const string DocumentsFolder = "Site documents";
+    public const string FollowUpsFolder = "Follow-ups";
 
     /// <summary>e.g. "Prov Test_Regulatory Pack_2025.zip".</summary>
     public static string DefaultFileName(Sites site, AnnualPeriod period) =>
@@ -108,7 +115,26 @@ public static class RegulatoryPack
                 ct => content.DocumentFile(document, ct));
         }
 
+        if (s.FollowUps.Count > 0)
+        {
+            var csv = FollowUpsCsv(s.FollowUps);
+            var closed = s.FollowUps.Count(f => f.Resolved is not null);
+            Add(FollowUpsFolder, "Follow-up closures", ".csv", "Follow-up closures", "Follow-ups opened or closed in the period", s.Period.To,
+                $"{s.FollowUps.Count} follow-ups, {closed} closed", _ => Task.FromResult(System.Text.Encoding.UTF8.GetPreamble()
+                    .Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray()));
+        }
+
         return entries;
+    }
+
+    /// <summary>The follow-up closures list: one row per follow-up with its dates and how it was closed (SWS.18).</summary>
+    public static string FollowUpsCsv(IEnumerable<PackFollowUpRow> rows)
+    {
+        var text = new System.Text.StringBuilder("Unit,Test,Severity,Opened,Closed,Resolution\r\n");
+        foreach (var r in rows)
+            text.Append(string.Join(",", new[] { r.Unit, r.Test, r.Severity, r.Opened.ToIsoDay(), r.Resolved?.ToIsoDay() ?? "Open", r.Resolution }
+                .Select(CsvWriter.Field))).Append("\r\n");
+        return text.ToString();
     }
 
     /// <summary>"Expired 2025-03-01", "Expires in 12 days (2026-12-20)", "Valid to 2027-06-30", or null without an expiry date.</summary>

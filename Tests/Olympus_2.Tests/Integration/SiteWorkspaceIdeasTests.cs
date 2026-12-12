@@ -272,4 +272,69 @@ public class SiteWorkspaceIdeasTests
             new Olympus_2.Services.ReportLetterhead("Practice", Array.Empty<string>(), null));
         Assert.True(pdf.Length > 1000);
     }
+
+    [Fact]
+    public void The_follow_up_closures_list_has_a_row_per_follow_up_with_its_dates()
+    {
+        var csv = RegulatoryPack.FollowUpsCsv(new[]
+        {
+            new PackFollowUpRow("CT 2", "CTDIvol, head", "Major", Today.AddDays(-40), Today.AddDays(-10), "Retest passed"),
+            new PackFollowUpRow("Mammo 1", "AGD", "Minor", Today.AddDays(-5), null, null)
+        });
+        var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("Unit,Test,Severity,Opened,Closed,Resolution", lines[0]);
+        Assert.Equal("CT 2,\"CTDIvol, head\",Major,2026-11-01,2026-12-01,Retest passed", lines[1]);
+        Assert.Equal("Mammo 1,AGD,Minor,2026-12-06,Open,", lines[2]);
+    }
+
+    private sealed class FakeProvider(string key, int order, bool fail) : Olympus_2.Services.OfflinePack.IOfflinePackProvider
+    {
+        public string Key => key;
+        public string Title => "Fake " + key;
+        public int Order => order;
+
+        public Task<Olympus_2.Services.OfflinePack.OfflinePackPart> PrepareAsync(Olympus_2.Services.OfflinePack.OfflinePackScope scope,
+            IProgress<string>? progress, CancellationToken cancel) =>
+            fail ? throw new InvalidOperationException("boom")
+                : Task.FromResult(new Olympus_2.Services.OfflinePack.OfflinePackPart(Key, Title, scope.UnitIds.Count, 0, Array.Empty<string>()));
+    }
+
+    [Fact]
+    public async Task The_offline_pack_runs_every_provider_in_order_keeps_a_failing_one_as_a_problem_and_remembers_the_result()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = TestUsers.AddAccount("sws-admin", AccessLevels.Administrator);
+        var (site, unit) = db.AddSiteAndUnit();
+        var id = site.SiteID!.Value;
+        using (var connection = Db.Open())   // the test database has no AppSettings table (SyncStore adds its Uid)
+        {
+            Db.Execute(connection, AppSettings.TableSql);
+            Db.Execute(connection, "ALTER TABLE AppSettings ADD COLUMN Uid TEXT");
+        }
+        Olympus_2.Services.OfflinePack.OfflinePacks.Register(new FakeProvider("test.ok", 5, false));
+        Olympus_2.Services.OfflinePack.OfflinePacks.Register(new FakeProvider("test.fail", 6, true));
+        try
+        {
+            var keys = Olympus_2.Services.OfflinePack.OfflinePacks.Providers.Select(p => p.Key).ToList();
+            Assert.Equal(new[] { "sync.run", "test.ok", "test.fail", "site.files", "site.images" }, keys);
+            Assert.Null(Olympus_2.Services.OfflinePack.OfflinePacks.Last(id));
+
+            var result = await Olympus_2.Services.OfflinePack.OfflinePacks.PrepareAsync(
+                new Olympus_2.Services.OfflinePack.OfflinePackScope(id, "Test Hospital", new[] { unit.id!.Value }, new[] { unit.Modality! }, Today), null, TestContext.Current.CancellationToken);
+            Assert.False(result.IsReady);
+            Assert.Equal(1, result.Parts.Single(p => p.Key == "test.ok").Ready);
+            Assert.Contains("could not be prepared", Assert.Single(result.Parts.Single(p => p.Key == "test.fail").Problems));
+            Assert.True(result.Parts.Single(p => p.Key == "sync.run").IsReady);   // a computer that does not sync has the data already
+
+            var last = Olympus_2.Services.OfflinePack.OfflinePacks.Last(id);
+            Assert.NotNull(last);
+            Assert.False(last.Value.IsReady);
+            Assert.Contains("Fake test.ok: 1 ready", last.Value.Summary);
+        }
+        finally
+        {
+            Olympus_2.Services.OfflinePack.OfflinePacks.Unregister("test.ok");
+            Olympus_2.Services.OfflinePack.OfflinePacks.Unregister("test.fail");
+        }
+    }
 }
