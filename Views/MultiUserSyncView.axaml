@@ -315,7 +315,7 @@
                                      ToolTip.Tip="The most emails the sync service sends in one hour; the rest wait for the next hour" />
                         </Grid>
 
-                        <TextBlock Classes="GroupLabel" Text="Replies (IMAP, optional)" />
+                        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="Replies (IMAP, optional)" />
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="IMAP server" PlaceholderText="imap.example.org" Text="{Binding ImapHost}" />
                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Port" Text="{Binding ImapPort}" />

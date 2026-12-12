@@ -51,6 +51,18 @@ public partial class SimMedView : UserControl
 
     private SimMedViewModel? Vm => DataContext as SimMedViewModel;
 
+    /// <summary>
+    /// Below this page width (logical px) the header's secondary buttons show their icons only (the Compact class), so the title,
+    /// the lead and the Primary stay on the page. A laptop at 150 % (page about 1,700 wide) keeps the labels.
+    /// </summary>
+    internal const double CompactBelowWidth = 1500;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        HeaderActions.Classes.Set("Compact", e.NewSize.Width > 0 && e.NewSize.Width < CompactBelowWidth);
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
