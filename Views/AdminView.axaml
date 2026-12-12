@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:AdminViewModel"
@@ -26,6 +27,36 @@
         <StackPanel Grid.Row="0">
             <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
+            <!-- ADM.15: the weekly digest, on the first opening of each week until dismissed -->
+            <Border Classes="Panel FormCard" Margin="{DynamicResource ScrollGutterMargin}" IsVisible="{Binding IsDigestVisible}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Grid.Column="0" Kind="Newspaper" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding DigestTitle}" />
+                            <Button Grid.Column="2" Classes="Link" Content="Hide Weekly Digest" Command="{Binding HideDigestCommand}"
+                                    ToolTip.Tip="Stop showing the weekly digest on this computer (Maintenance turns it back on)" />
+                            <Button Grid.Column="3" Classes="Secondary" Content="Dismiss" Command="{Binding DismissDigestCommand}"
+                                    ToolTip.Tip="Hide the digest until next week" />
+                        </Grid>
+                    </Border>
+                    <ItemsControl Grid.Row="1" Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding DigestLines}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:AdminDigestLine">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
+                                    <controls:StatusPill VerticalAlignment="Center" Tone="{Binding Tone}" Text="{Binding Value}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
         </StackPanel>
         <!-- Shown only if someone without administrator access reaches this page -->
         <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Center" VerticalAlignment="Center"

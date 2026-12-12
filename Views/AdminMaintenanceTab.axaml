@@ -101,6 +101,9 @@
                                 <TextBlock Text="Check Phantom Analysis…" />
                             </StackPanel>
                         </Button>
+                        <!-- ADM.15: the weekly digest at the top of Administration, per computer -->
+                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding IsDigestEnabled}" Content="Show Weekly Digest"
+                                  ToolTip.Tip="A short summary of the last 7 days at the top of Administration, on its first opening each week" />
                     </WrapPanel>
                 </Grid>
             </Border>

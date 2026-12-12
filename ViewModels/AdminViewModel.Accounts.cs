@@ -97,6 +97,12 @@ public partial class AdminViewModel
                 if (Filters.Chip(AttentionKey) is { } attention) attention.Count = Users.Count(u => StatesOf(u, DateTime.Now).Any(s => s.NeedsAttention));
                 FilterUsersNow();
                 Select(Users.FirstOrDefault(u => u.UserId == selectedId));
+                // ADM.15: the weekly digest counts the dormant accounts, so it is read once the accounts are.
+                if (!_digestRead)
+                {
+                    _digestRead = true;
+                    DigestLoad = LoadDigestAsync();
+                }
             });
     }
 
