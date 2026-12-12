@@ -27,7 +27,8 @@ namespace Olympus_2.ViewModels;
 /// <param name="Date">The date of the test session (the picker lists the newest first).</param>
 /// <param name="SiteId">The site of the session's unit, for Open in Site Workspace; null when the unit has no site.</param>
 /// <param name="UnitId">The unit of the session, for Open in Site Workspace; null when not known.</param>
-public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime Date, int? SiteId = null, int? UnitId = null);
+/// <param name="Kind">RPT.18: the template kind when the choice is a dose report (SessionId is its id) or a site (SessionId is the site id) for an annual summary; null for a test session.</param>
+public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime Date, int? SiteId = null, int? UnitId = null, string? Kind = null);
 
 /// <summary>
 /// The steps of a preview that tests can replace, so a test does not need a database or a real PDF for every case. A null member means
@@ -466,8 +467,9 @@ public sealed partial class ReportPreviewViewModel : ViewModelBase, IDisposable
     // ---- the real steps ----
 
     /// <summary>The Complete test sessions of a scope (any modality for "Any"), newest first, up to a limit.</summary>
-    private static IReadOnlyList<PreviewSessionChoice> ListCompleteSessions(string scope)
+    internal static IReadOnlyList<PreviewSessionChoice> ListCompleteSessions(string scope)
     {
+        if (ReportKinds.IsKind(scope)) return ListDocuments(scope);
         var any = string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase);
         var sql = """
                   SELECT s.ID, s.TestDate, st.SiteName, u.Make, u.Model, u.Modality, st.ID, u.ID
@@ -492,8 +494,9 @@ public sealed partial class ReportPreviewViewModel : ViewModelBase, IDisposable
             SiteId: r.Int(6), UnitId: r.Int(7));
     }
 
-    private static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
+    internal static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
     {
+        if (choice.Kind is { } kind) return await BuildDocumentContext(kind, choice.SessionId, ct);
         var (site, unit, session) = await Task.Run(() =>
         {
             var found = TestManager.GetSession(choice.SessionId)

@@ -358,6 +358,8 @@
                         <LucideIcon Kind="FileDown" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Keep This Section on This Computer" ToggleType="CheckBox" IsChecked="{Binding IsSectionKept}" IsVisible="{Binding CanKeepSection}"
+                          ToolTip.Tip="Download this section's files in advance (and with every offline pack) so it opens without a connection" />
                 <Separator />
                 <MenuItem Header="Show Related Items" ToggleType="CheckBox" IsChecked="{Binding ShowRelated}" />
                 <MenuItem Header="Preview Search Results" ToggleType="CheckBox" IsChecked="{Binding PreviewResults}" />
@@ -611,7 +613,12 @@
                                                         <TextBlock Classes="Caption" Text="{Binding ProgressText}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </StackPanel>
-                                                <controls:StatusPill Grid.Column="2" Tone="Neutral" Text="{Binding Summary}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                    <!-- CBT.18: kept on this computer -->
+                                                    <controls:StatusPill Tone="Ok" Text="Ready" IsVisible="{Binding ShowsReady}" ToolTip.Tip="{Binding KeepTip}" />
+                                                    <controls:StatusPill Tone="Warn" Text="{Binding KeptMissingText}" IsVisible="{Binding ShowsKeptMissing}" ToolTip.Tip="{Binding KeepTip}" />
+                                                    <controls:StatusPill Tone="Neutral" Text="{Binding Summary}" />
+                                                </StackPanel>
                                                 <LucideIcon Grid.Column="3" Kind="ChevronRight" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
                                             </Grid>
                                         </Button>
@@ -624,6 +631,7 @@
                                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                                                         <MenuItem Header="Move Up" InputGesture="Alt+Shift+Up" IsEnabled="{Binding CanMoveUp}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).MoveItemUpCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="ArrowUp" /></MenuItem.Icon></MenuItem>
                                                         <MenuItem Header="Move Down" InputGesture="Alt+Shift+Down" IsEnabled="{Binding CanMoveDown}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).MoveItemDownCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="ArrowDown" /></MenuItem.Icon></MenuItem>
+                                                        <MenuItem Header="Keep on This Computer" ToggleType="CheckBox" IsChecked="{Binding IsKept, Mode=OneWay}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).ToggleKeepCommand}" CommandParameter="{Binding}" />
                                                         <Separator />
                                                         <MenuItem Header="Delete…" InputGesture="Delete" Classes="Destructive" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).DeleteItemCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Trash" /></MenuItem.Icon></MenuItem>
                                                     </MenuFlyout>

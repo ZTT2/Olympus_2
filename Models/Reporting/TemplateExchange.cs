@@ -265,9 +265,8 @@ public static class TemplateExchange
             description = Text(t, "template", "description", errors, required: false);
             if (Text(t, "template", "scope", errors, required: true) is { } rawScope)
             {
-                var canonical = string.Equals(rawScope.Trim(), "Any", StringComparison.OrdinalIgnoreCase) ? "Any" : Modalities.Normalize(rawScope);
-                if (canonical is not null && (canonical == "Any" || Array.IndexOf(Modalities.All, canonical) >= 0)) scope = canonical;
-                else errors.Add(new TemplateFileIssue("template.scope", $"'{rawScope}' is neither \"Any\" nor a known modality."));
+                if (ReportKinds.Canonical(rawScope) is { } canonical) scope = canonical;
+                else errors.Add(new TemplateFileIssue("template.scope", $"'{rawScope}' is neither \"Any\", a known modality nor a template kind."));
             }
             if (name.Length == 0 && !errors.Any(e => e.Path == "template.name"))
                 errors.Add(new TemplateFileIssue("template.name", "The template needs a name."));

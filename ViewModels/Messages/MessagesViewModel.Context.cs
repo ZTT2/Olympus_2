@@ -14,7 +14,7 @@ namespace Olympus_2.ViewModels.Messages;
 /// <summary>
 /// The context rail beside an open conversation (MSG.01, staff only, a view option): the site, the unit the conversation is about
 /// with its QC trend, open follow-ups and service calls (shared block 10), the site's next visit and last report, so a physicist
-/// answers without leaving the page. The "what changed since" part waits for the Dashboard change feed (shared block 26).
+/// answers without leaving the page, and what changed on the site and its units in the last 30 days (shared change feed, block 26).
 /// </summary>
 public sealed partial class MessagesViewModel
 {

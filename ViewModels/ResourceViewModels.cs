@@ -13,8 +13,11 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>A label and value in the details panel.</summary>
-public sealed record DetailRow(string Label, string Value, bool IsEmpty = false);
+/// <summary>A label and value in the details panel; a reference model's value may carry its source pill (RES.05).</summary>
+public sealed record DetailRow(string Label, string Value, bool IsEmpty = false, FieldSourcePill? Source = null)
+{
+    public bool HasSource => Source is not null;
+}
 
 /// <summary>A titled group of rows in the details panel.</summary>
 public sealed record DetailSection(string Name, IReadOnlyList<DetailRow> Rows)
@@ -44,7 +47,12 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         ResourceSource = BuildResourceSource();
         ComponentSource = BuildComponentSource();
         ComponentSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedComponent();
-        ModelSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedModel();
+        ModelSource.RowSelection!.SingleSelect = false;   // Set Field acts on several models (RES.07)
+        ModelSource.RowSelection!.SelectionChanged += (_, _) =>
+        {
+            UpdateSelectedModel();
+            OnModelSelectionCountChanged();
+        };
         ResourceSource.RowSelection!.SelectionChanged += (_, _) => UpdateSelectedResource();
     }
 
@@ -65,7 +73,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsModelsView), nameof(IsResourcesView), nameof(IsComponentsView), nameof(ListTitle), nameof(CreateTip),
         nameof(EditTip), nameof(DeleteTip), nameof(CanEdit), nameof(HasSelection), nameof(EmptyListText), nameof(EmptyListHint),
         nameof(ShowEmptyList), nameof(CreateText), nameof(FilterPlaceholder), nameof(NoMatches), nameof(Summary), nameof(DetailTitle),
-        nameof(IsModelsChecked), nameof(IsComponentsChecked), nameof(IsResourcesChecked))]
+        nameof(IsModelsChecked), nameof(IsComponentsChecked), nameof(IsResourcesChecked), nameof(CanBulkEdit))]
     private string _selectedView = ResourceViewModel.ModelsView;
 
     public bool IsModelsView => !IsGeneral && SelectedView != ResourceViewModel.ResourcesView && !IsComponentsView;
@@ -328,6 +336,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     public const int PerformanceTab = 1;
     public const int ProtocolsTab = 2;
     public const int LinkedUnitsTab = 3;
+    public const int SoftwareTab = 4;
 
     public bool IsCt => string.Equals(Name, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase);
 
@@ -342,6 +351,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     partial void OnDetailsTabIndexChanged(int value)
     {
         if (value == PerformanceTab) EnsurePerformance();
+        if (value == SoftwareTab) EnsureSoftware();
     }
 
     private void EnsurePerformance()
@@ -367,6 +377,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         ModelSections = SelectedModel is null ? Array.Empty<DetailSection>() : BuildSections(SelectedModel);
         SelectedModelProtocols = IsCt && SelectedModel is { } model ? new CtProtocolsViewModel(model, editable: false) : null;
         SelectedModelPerformance = null;
+        SelectedModelSoftware = null;
+        if (DetailsTabIndex == SoftwareTab) EnsureSoftware();
         if (DetailsTabIndex == PerformanceTab || IsPerformanceShown) EnsurePerformance();
         RefreshArticle();
     }
@@ -392,7 +404,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     internal void RefreshArticle()
     {
         Article = IsModelsView
-            ? SelectedModel is { } model ? ResourceArticleViewModel.ForModel(model, _page.Usage.UnitsOf(model)) : null
+            ? SelectedModel is { } model ? ResourceArticleViewModel.ForModel(model, _page.Usage.UnitsOf(model), ShowFieldSources) : null
             : IsComponentsView
                 ? SelectedComponent is { } component
                     ? ResourceArticleViewModel.ForComponent(component, Name, _page.Usage.FittedCount(component))
@@ -446,8 +458,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     /// <summary>The selected item of the current list, or null.</summary>
     public object? SelectedItem => IsModelsView ? SelectedModel : IsComponentsView ? SelectedComponent : SelectedResource;
 
-    /// <summary>Details of a model grouped by schema section; values for fields no longer in the schema go under "Other".</summary>
-    public static IReadOnlyList<DetailSection> BuildSections(ReferenceModel model)
+    /// <summary>
+    /// Details of a model grouped by schema section; values for fields no longer in the schema go under "Other". With
+    /// <paramref name="showSources"/> each filled field carries its source pill (RES.05).
+    /// </summary>
+    public static IReadOnlyList<DetailSection> BuildSections(ReferenceModel model, bool showSources = false)
     {
         var fields = ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType);
         var sections = new List<DetailSection>
@@ -461,7 +476,10 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
         foreach (var section in ReferenceModelSchema.SectionsFor(model.Modality, model.UnitType))
             sections.Add(new DetailSection(section, fields.Where(f => f.Section == section)
-                .Select(f => Row(f.DisplayLabel, DisplayValue(f, model[f.Key]))).ToList()));
+                .Select(f => Row(f.DisplayLabel, DisplayValue(f, model[f.Key])) with
+                {
+                    Source = showSources ? FieldSourcePill.ForSaved(model.Sources, f.Key, model[f.Key]) : null
+                }).ToList()));
 
         var known = fields.Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var other = model.Values.Where(kv => !known.Contains(kv.Key) && !CtProtocols.IsProtocolKey(kv.Key))

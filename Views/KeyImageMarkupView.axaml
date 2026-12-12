@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="620"
+             x:Class="Olympus_2.Views.KeyImageMarkupView"
+             x:DataType="vm:KeyImageMarkupViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Mark up key image (DCM.17): the shared markup layer over the slice as the report prints it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Mark up key image" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                <ToggleButton x:Name="ArrowTool" Classes="Outline" IsChecked="{Binding IsArrowTool, Mode=OneWay}"
+                              Command="{Binding SetToolCommand}" CommandParameter="Arrow" ToolTip.Tip="Drag from the tail to the point of the arrow">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="MoveUpRight" />
+                        <TextBlock Text="Arrow" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton x:Name="RingTool" Classes="Outline" IsChecked="{Binding IsRingTool, Mode=OneWay}"
+                              Command="{Binding SetToolCommand}" CommandParameter="Ring" ToolTip.Tip="Drag a ring around the artifact">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Circle" />
+                        <TextBlock Text="Circle" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton x:Name="CaptionTool" Classes="Outline" IsChecked="{Binding IsCaptionTool, Mode=OneWay}"
+                              Command="{Binding SetToolCommand}" CommandParameter="Caption" ToolTip.Tip="Type the caption, then click where it goes">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Type" />
+                        <TextBlock Text="Caption" />
+                    </StackPanel>
+                </ToggleButton>
+                <TextBox x:Name="CaptionBox" MinWidth="{DynamicResource ViewerStripWidth}" IsVisible="{Binding IsCaptionTool}"
+                         PlaceholderText="Caption text" Text="{Binding CaptionText}" />
+                <Button Classes="Ghost" Command="{Binding UndoCommand}" ToolTip.Tip="Take the last mark back">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Undo2" />
+                        <TextBlock Text="Undo" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Ghost" Command="{Binding ClearMarksCommand}" Content="Clear" ToolTip.Tip="Remove every mark" />
+            </WrapPanel>
+
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+                <Panel Width="{Binding Picture.Size.Width}" Height="{Binding Picture.Size.Height}">
+                    <Image Source="{Binding Picture}" Stretch="Fill" />
+                    <controls:MarkupCanvas x:Name="Marks" IsDrawing="True" Tool="{Binding Tool}" CaptionText="{Binding CaptionText}"
+                                           Rings="{Binding Rings}" Arrows="{Binding Arrows}" Captions="{Binding Captions}" />
+                </Panel>
+            </Viewbox>
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}" PrimaryText="Save" PrimaryIcon="Save"
+                                   PrimaryCommand="{Binding SaveCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

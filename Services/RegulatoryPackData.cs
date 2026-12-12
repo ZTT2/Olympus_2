@@ -78,7 +78,7 @@ public static class RegulatoryPackData
 public sealed class RegulatoryPackContent : IRegulatoryPackContent
 {
     public Task<byte[]> SummaryPdf(AnnualSiteSummary summary, CancellationToken ct) =>
-        Task.Run(() => AnnualSiteSummaryService.GeneratePdf(summary), ct);
+        Task.Run(() => Olympus_2.Services.Reporting.ReportDocuments.AnnualSummaryPdf(summary), ct);
 
     public Task<byte[]> TestReportPdf(Sites site, Units unit, TestSession session, CancellationToken ct) =>
         TestReportService.GeneratePdfAsync(site, unit, session, new RenderOptions(ClientCopy: true), ct);

@@ -38,8 +38,31 @@
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <views:ViewerToolbar x:Name="Toolbar" Grid.Column="0" />
 
+                <WrapPanel Grid.Column="1" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                <!-- A document collection's Previous and Next Document (RES.03) -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSequence}">
+                    <Button Classes="Ghost IconButton" Command="{Binding PreviousDocumentCommand}" ToolTip.Tip="Previous document in the collection"
+                            AutomationProperties.Name="Previous document">
+                        <LucideIcon Kind="ChevronsLeft" />
+                    </Button>
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding SequenceText}" />
+                    <Button Classes="Ghost IconButton" Command="{Binding NextDocumentCommand}" ToolTip.Tip="Next document in the collection"
+                            AutomationProperties.Name="Next document">
+                        <LucideIcon Kind="ChevronsRight" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Highlights and notes on the pages (RES.11) -->
+                <ToggleButton Classes="Secondary" IsChecked="{Binding IsNotesOpen}" IsVisible="{Binding SupportsNotes}"
+                              ToolTip.Tip="Your notes and the practice's shared notes on this document's pages">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="StickyNote" />
+                        <TextBlock Text="{Binding NotesButtonText}" />
+                    </StackPanel>
+                </ToggleButton>
+
                 <!-- Find in the document (RES.09, Ctrl+F) -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPdf}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPdf}">
                     <ToggleButton Classes="Secondary" IsChecked="{Binding IsFindOpen}" ToolTip.Tip="Find text in the document (Ctrl+F)"
                                   HotKey="Ctrl+F">
                         <StackPanel Classes="ButtonContent">
@@ -55,6 +78,7 @@
                     </TextBox>
                     <TextBlock Classes="Caption" VerticalAlignment="Center" IsVisible="{Binding IsFindOpen}" Text="{Binding FindSummary}" />
                 </StackPanel>
+                </WrapPanel>
 
                 <Button Grid.Column="2" Classes="Secondary" ToolTip.Tip="Open the file in the application your computer uses for it"
                         Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
@@ -68,7 +92,7 @@
             <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. A PDF of more than one
                  page has the page strip at its left (RES-07): small pictures of the pages, each made only when the strip shows it;
                  choosing one goes to that page. -->
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
             <ListBox x:Name="PageStrip" Grid.Column="0" Width="{DynamicResource ViewerStripWidth}" IsVisible="{Binding ShowsPageStrip}"
                      ItemsSource="{Binding Thumbnails}" SelectedIndex="{Binding StripIndex, Mode=TwoWay}"
                      AutomationProperties.Name="Pages" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -169,13 +193,75 @@
                                 Command="{Binding $parent[UserControl].((vm:DocumentViewerViewModel)DataContext).GoToHitCommand}"
                                 CommandParameter="{Binding}">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                <TextBlock Classes="FieldLabel" Text="{Binding PageText}" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding PageText}" />
+                                    <!-- RES.11: a note that highlights this passage -->
+                                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Note on this passage"
+                                            AutomationProperties.Name="Note on this passage"
+                                            IsVisible="{Binding $parent[UserControl].((vm:DocumentViewerViewModel)DataContext).CanAddNotes}"
+                                            Command="{Binding $parent[UserControl].((vm:DocumentViewerViewModel)DataContext).NoteOnHitCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Highlighter" />
+                                    </Button>
+                                </Grid>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Snippet}" />
                             </StackPanel>
                         </Button>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <!-- Notes (RES.11): the notes on the shown page first, then the others; a new note goes on the shown page -->
+            <Border Grid.Column="3" Classes="Panel" Width="{DynamicResource SideColumnMinWidth}" IsVisible="{Binding IsNotesOpen}"
+                    MaxHeight="{Binding #DocumentArea.Bounds.Height}">
+                <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasNotes}"
+                                       Text="No notes on this document yet." />
+                            <ItemsControl ItemsSource="{Binding NoteRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DocumentNoteRow">
+                                        <Border Classes="Callout" Classes.Selected="{Binding IsOnPage}" Margin="{DynamicResource StackGapSm}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <Button Classes="Crumb" HorizontalAlignment="Left" Content="{Binding PageText}" Command="{Binding GoTo}"
+                                                            ToolTip.Tip="Go to the page" />
+                                                    <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding Delete}" IsVisible="{Binding CanDelete}"
+                                                            ToolTip.Tip="Delete the note" AutomationProperties.Name="Delete the note">
+                                                        <LucideIcon Kind="X" />
+                                                    </Button>
+                                                </Grid>
+                                                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasQuote}"
+                                                           Text="{Binding Quote, StringFormat='“{0}”'}" />
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
+                                                <TextBlock Classes="Caption" Text="{Binding Byline}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanAddNotes}">
+                        <TextBlock Classes="GroupLabel" Text="{Binding NewNoteHeading}" />
+                        <TextBox Text="{Binding NewNoteQuote}" PlaceholderText="Passage to highlight (optional)" TextWrapping="Wrap"
+                                 AutomationProperties.Name="Passage to highlight" />
+                        <TextBox Text="{Binding NewNoteText}" PlaceholderText="Your note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
+                                 AutomationProperties.Name="Note" />
+                        <CheckBox IsChecked="{Binding NewNoteShared}" Content="Share with the practice"
+                                  ToolTip.Tip="Off: only you see the note. On: every staff account sees it." />
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddNoteCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Note" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding NoteError}"
+                                   IsVisible="{Binding NoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
             </Grid>
         </Grid>
 

@@ -143,6 +143,7 @@ public static class ReportTokens
             string? raw;
             if (Values.TryGetValue(name, out var get)) raw = get(context);
             else if (ReportInsights.TokenValue(name, context) is { } insight) raw = insight;
+            else if (ReportTokenNames.IsDocument(name)) raw = context.DocumentValues.TryGetValue(name, out var document) ? document : string.Empty;
             else if (UnitAttributeText(name, context) is { } attribute) raw = attribute;
             else
             {

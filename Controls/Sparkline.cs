@@ -19,9 +19,18 @@ public class Sparkline : Control
 
     public static readonly StyledProperty<string> ToneProperty = AvaloniaProperty.Register<Sparkline, string>(nameof(Tone), "ChartSeries1");
 
+    /// <summary>The smallest value range drawn at full height (1 by default, so small changes of large values stay flat); 0 scales any range.</summary>
+    public static readonly StyledProperty<double> MinSpanProperty = AvaloniaProperty.Register<Sparkline, double>(nameof(MinSpan), 1);
+
+    public double MinSpan
+    {
+        get => GetValue(MinSpanProperty);
+        set => SetValue(MinSpanProperty, value);
+    }
+
     static Sparkline()
     {
-        AffectsRender<Sparkline>(PointsProperty, ToneProperty);
+        AffectsRender<Sparkline>(PointsProperty, ToneProperty, MinSpanProperty);
         Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.OverrideDefaultValue<Sparkline>(
             Avalonia.Automation.AccessibilityView.Raw);
     }
@@ -51,7 +60,7 @@ public class Sparkline : Control
         IBrush? brush = value switch { IBrush b => b, Color c => new SolidColorBrush(c), _ => null };
         if (brush is null) return;
         var min = points.Min();
-        var span = Math.Max(1, points.Max() - min);
+        var span = Math.Max(Math.Max(MinSpan, 1e-9), points.Max() - min);
         var w = Bounds.Width - 2;
         var h = Bounds.Height - 2;
         var geometry = new StreamGeometry();

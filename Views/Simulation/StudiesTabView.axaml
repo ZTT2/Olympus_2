@@ -145,6 +145,21 @@
                     <!-- Storage footer and the quota warning -->
                     <Border x:Name="StorageFooter" Grid.Row="2" Classes="SectionFooter">
                         <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <!-- Compare with… (SRD.18): the kept study waits for a second one -->
+                            <Border x:Name="CompareCallout" Classes="Callout" IsVisible="{Binding IsChoosingCompare}">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding CompareText}" />
+                                    <Button x:Name="CompareStudiesButton" Grid.Column="1" Classes="Primary" Command="{Binding CompareCommand}"
+                                            ToolTip.Tip="Open both studies side by side with linked slices and their difference image">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Columns2" />
+                                            <TextBlock Text="Compare" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2" Classes="Outline" Content="Cancel" Command="{Binding CancelCompareCommand}"
+                                            ToolTip.Tip="Stop choosing a study to compare" />
+                                </Grid>
+                            </Border>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <TextBlock x:Name="StorageLine" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StorageText}" />
                                 <Button x:Name="DeleteRawDataButton" Grid.Column="1" Classes="Secondary" Command="{Binding DeleteRawDataCommand}"

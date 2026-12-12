@@ -218,6 +218,58 @@
                         </ItemsControl>
                     </StackPanel>
 
+                    <!-- Collections (RES.03): named sets of documents; Open reads them in order in the document viewer -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Library.HasCollections}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="COLLECTIONS" />
+                            <Button Classes="Crumb" Content="Manage" Command="{Binding Library.ManageCollectionsCommand}"
+                                    IsVisible="{Binding Library.CanEditDocuments}" ToolTip.Tip="Create, rename and order collections" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Library.CollectionEntries}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LibraryCollectionEntry">
+                                    <Button Classes="Secondary" Command="{Binding Open}" ToolTip.Tip="{Binding CountText, StringFormat='Open the collection: read its {0} in order'}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Library" />
+                                            <TextBlock Text="{Binding Name}" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Tone="Neutral" Text="{Binding CountText}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="ErrorText" Text="{Binding Library.CollectionError}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Library.CollectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+
+                    <!-- Tags (RES.03): a chip per document tag; checking one shows only its documents -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Library.HasTagChips}">
+                        <TextBlock Classes="GroupLabel" Text="TAGS" />
+                        <ItemsControl ItemsSource="{Binding Library.TagChips}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LibraryTagChip">
+                                    <ToggleButton Classes="Secondary" IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding Toggle}"
+                                                  ToolTip.Tip="{Binding Name, StringFormat='Show only the documents tagged {0}'}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Tag" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
                     <!-- Health (RES.15): a tile per check; a click shows only the failing entries -->
                     <ItemsControl ItemsSource="{Binding Library.HealthTiles}">
                         <ItemsControl.ItemsPanel>
@@ -408,6 +460,36 @@
                                         <TextBlock Text="{Binding PinText}" />
                                     </StackPanel>
                                 </Button>
+                                <!-- RES.03: put the document in a collection or take it out -->
+                                <Button Classes="Secondary" x:DataType="vm:ResourceLibraryViewModel"
+                                        DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
+                                        ToolTip.Tip="Put this document in a collection, or take it out">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsDocumentArticle" />
+                                            <Binding Path="CanEditDocuments" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Library" />
+                                        <TextBlock Text="Add to Collection" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedLeft">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="{DynamicResource SideColumnMinWidth}">
+                                                <ItemsControl ItemsSource="{Binding CollectionChoices}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:LibraryCollectionChoice">
+                                                            <CheckBox IsChecked="{Binding Contains, Mode=OneWay}" Command="{Binding Toggle}" Content="{Binding Header}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Classes="Crumb" HorizontalAlignment="Left" Content="New or Manage Collections…"
+                                                        Command="{Binding ManageCollectionsCommand}" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
 
@@ -450,6 +532,40 @@
                         <StackPanel Spacing="{DynamicResource SpaceXl}" x:DataType="vm:ResourceLibraryViewModel"
                                     DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
                                     IsVisible="{Binding IsDocumentArticle}">
+                            <!-- Tags (RES.03): free words, comma-separated; the overview's tag chips filter by them -->
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="TAGS" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding ArticleTags}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <controls:StatusPill Tone="Neutral" Text="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEditDocuments}">
+                                    <TextBox Text="{Binding ArticleTagsText}" PlaceholderText="Tags, comma-separated, e.g. ACR, mammography"
+                                             AutomationProperties.Name="Tags">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding SaveTagsCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+                                    <Button Grid.Column="1" Classes="Secondary" Command="{Binding SaveTagsCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Tag" />
+                                            <TextBlock Text="Save Tags" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="ErrorText" Text="{Binding CollectionError}" TextWrapping="Wrap"
+                                           IsVisible="{Binding CollectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="GroupLabel" Text="BOOKMARKS" />
                                 <Rectangle Classes="HDivider" />

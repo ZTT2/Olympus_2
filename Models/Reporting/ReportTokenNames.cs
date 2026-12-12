@@ -32,6 +32,26 @@ public static class ReportTokenNames
         "user.name", "user.credentials", "now", "page.number", "page.count"
     };
 
+    /// <summary>RPT.18: the tokens of a dose report template (template kind "Dose report").</summary>
+    public static IReadOnlyList<string> DoseReport { get; } = new[]
+    {
+        "dose.title", "dose.site", "dose.patient", "dose.patientName", "dose.mrn", "dose.examType", "dose.examDate", "dose.units",
+        "dose.method", "dose.physicist", "dose.result", "dose.reference", "dose.recalculationNote"
+    };
+
+    /// <summary>RPT.18: the tokens of an annual summary template (template kind "Annual summary").</summary>
+    public static IReadOnlyList<string> AnnualSummary { get; } = new[]
+    {
+        "annual.title", "annual.site", "annual.period", "annual.range", "annual.asOf", "annual.generated", "annual.units", "annual.tested",
+        "annual.dueSoon", "annual.overdue", "annual.failedTests", "annual.sessionsWithFailures", "annual.openFollowUps", "annual.sessionCount"
+    };
+
+    /// <summary>Every token a template may use: the test report tokens, then the tokens of the template kinds.</summary>
+    public static IReadOnlyList<string> Known { get; } = All.Concat(DoseReport).Concat(AnnualSummary).ToList();
+
+    /// <summary>True for a token of a template kind (<c>dose.*</c> or <c>annual.*</c>).</summary>
+    public static bool IsDocument(string name) => DoseReport.Contains(name, StringComparer.Ordinal) || AnnualSummary.Contains(name, StringComparer.Ordinal);
+
     /// <summary>A token that is not in the table, with the closest known name (within 3 edits) or null.</summary>
     public sealed record UnknownToken(string Token, string? Suggestion);
 
@@ -45,11 +65,11 @@ public static class ReportTokenNames
         foreach (Match m in TokenPattern.Matches(text))
         {
             var name = m.Groups[1].Value;
-            if (All.Contains(name, StringComparer.Ordinal)) continue;
+            if (Known.Contains(name, StringComparer.Ordinal)) continue;
             if (IsUnitAttribute(name)) continue;
             string? best = null;
             var bestDistance = int.MaxValue;
-            foreach (var known in All)
+            foreach (var known in Known)
             {
                 var d = Distance(name, known);
                 if (d < bestDistance) { bestDistance = d; best = known; }

@@ -34,6 +34,20 @@ public sealed record PhantomAnalysisLine(string Test, string Label, string Measu
     public bool HasLimit => LimitText.Length > 0;
     public bool HasBaseline => BaselineText.Length > 0;
     public bool HasDetail => Detail.Length > 0;
+
+    /// <summary>The same reading from the unit's earlier analyses, oldest first, the value shown last (DCM.07); null when there is none.</summary>
+    public IReadOnlyList<double>? History { get; init; }
+
+    /// <summary>"6 analyses · drifting up" beside the sparkline.</summary>
+    public string HistoryText { get; init; } = string.Empty;
+
+    /// <summary>The history drifts (shared block #6): the sparkline takes the warning colour.</summary>
+    public bool HistoryDrifts { get; init; }
+
+    public bool HasHistory => History is { Count: >= 2 };
+
+    /// <summary>The sparkline's colour tone (<see cref="Olympus_2.Controls.MiniBar.BrushKey"/>).</summary>
+    public string HistoryTone => HistoryDrifts ? "Warn" : "ChartSeries1";
     public string AccessibleName => $"{Label}: {MeasuredText}" + (Verdict is { } v ? $", {v.Label}" : string.Empty);
 }
 

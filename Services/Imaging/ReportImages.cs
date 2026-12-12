@@ -144,6 +144,8 @@ public static class ReportImages
             MmPerPixel = header.Image?.ColumnSpacingMm,
         };
         var png = ImageRenderer.RenderPng(frame, window, false, shapes, content, scale: 1, lut: ColourLuts.ByName(key.Lut));
+        // The key image's arrows, rings and captions (DCM.17) are drawn over it.
+        if (MarkupMarks.FromGeometry(key.GeometryJson) is { IsEmpty: false } marks) png = ImageMarkup.Draw(png, marks);
         return new ReportImage(CapWidth(png, MaxWidth), caption);
     }
 

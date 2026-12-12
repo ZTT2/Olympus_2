@@ -3,7 +3,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-                    xmlns:vm="clr-namespace:Olympus_2.ViewModels">
+                    xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+                    xmlns:models="clr-namespace:Olympus_2.Models"
+                    xmlns:controls="clr-namespace:Olympus_2.Controls">
     <!-- One field: text or number, choice, list (free items or fixed choices) or link. The help is the field's why. -->
     <DataTemplate x:Key="FieldTemplate" x:DataType="vm:ReferenceFieldEditor">
         <StackPanel Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding Help}">
@@ -82,6 +84,40 @@
                           ItemsSource="{Binding LinkOptions}" SelectedItem="{Binding LinkToAdd}" />
             </StackPanel>
             <TextBlock Classes="Hint" Text="{Binding NoLinkOptionsText}" IsVisible="{Binding HasNoLinkOptions}" TextWrapping="Wrap" />
+
+            <!-- RES.05: where the value came from (hover: who confirmed it), and the menu that records its source -->
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSourcePill}">
+                <controls:StatusPill VerticalAlignment="Center" Tone="{Binding SourcePill.Tone, FallbackValue=Neutral}"
+                                     Text="{Binding SourcePill.Label, FallbackValue=''}" ToolTip.Tip="{Binding SourcePill.Tip, FallbackValue=''}" />
+                <Button Classes="Ghost IconButton" ToolTip.Tip="Set Source" AutomationProperties.Name="Set Source">
+                    <LucideIcon Kind="Ellipsis" />
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource ComboMinWidth}">
+                                <TextBlock Classes="GroupLabel" Text="SOURCE" />
+                                <Button Classes="Secondary" HorizontalAlignment="Stretch" Content="Confirm as Typed" Command="{Binding ConfirmTypedCommand}"
+                                        ToolTip.Tip="Confirm the value as typed by you today" />
+                                <Button Classes="Secondary" HorizontalAlignment="Stretch" Content="From DICOM" Command="{Binding MarkFromDicomCommand}"
+                                        ToolTip.Tip="The value was read from a unit's DICOM header" />
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSourceDocuments}">
+                                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Document" AutomationProperties.Name="Source document"
+                                              ItemsSource="{Binding SourceDocuments}" SelectedItem="{Binding SourceDocument}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ResourceItem">
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                        <TextBox PlaceholderText="Page" Text="{Binding SourcePage}" AutomationProperties.Name="Page" />
+                                        <Button Grid.Column="1" Classes="Secondary" Content="Set Document" Command="{Binding SetDocumentSourceCommand}" />
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
         </StackPanel>
     </DataTemplate>
 

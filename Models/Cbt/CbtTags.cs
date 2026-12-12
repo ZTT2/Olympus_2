@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
-using Olympus_2.Data;
-using Olympus_2.Models.Audit;
 using Olympus_2.Models.Records;
 
 namespace Olympus_2.Models.Cbt;
@@ -35,22 +32,14 @@ public static class CbtTags
             .OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Tags typed in one box, split at commas ("CT, dosimetry").</summary>
-    public static List<string> ParseInput(string? text) => RecordTags.Clean((text ?? string.Empty).Split(','));
+    public static List<string> ParseInput(string? text) => RecordTags.ParseInput(text);
 
-    public static string FormatInput(IEnumerable<string> tags) => string.Join(", ", tags);
+    public static string FormatInput(IEnumerable<string> tags) => RecordTags.FormatInput(tags);
 
-    /// <summary>Replaces an item's tags. Returns true when they changed.</summary>
+    /// <summary>Replaces an item's tags (audited). Returns true when they changed.</summary>
     public static bool Set(int nodeId, IEnumerable<string> tags)
     {
         ClientAccess.EnsureCanEdit();
-        using var connection = Db.Open();
-        using var transaction = Db.BeginWrite(connection);
-        var before = RecordTags.Get(transaction, CbtLibrary.Entity, nodeId);
-        if (!RecordTags.Set(transaction, CbtLibrary.Entity, nodeId, tags)) return false;
-        var after = RecordTags.Get(transaction, CbtLibrary.Entity, nodeId);
-        AuditTrail.Record(transaction, CbtLibrary.Entity, nodeId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Tags",
-            FormatInput(before), FormatInput(after));
-        transaction.Commit();
-        return true;
+        return RecordTags.SetAudited(CbtLibrary.Entity, nodeId, tags);
     }
 }

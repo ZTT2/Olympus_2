@@ -111,6 +111,9 @@ public static class TemplateValidator
             var id = block.Id;
             switch (block.Type)
             {
+                case "documentTable" when !ReportKinds.HasTable(_scope, block.Str("table")):
+                    Warning("R603", id, $"Block {id} prints the {block.Str("table")} table, which a template whose scope is {_scope} does not have; it prints nothing");
+                    break;
                 case "pageData":
                     var pageId = block.Str("page") ?? string.Empty;
                     var tableId = block.Str("table") ?? string.Empty;

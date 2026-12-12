@@ -141,6 +141,44 @@
                                                   ToolTip.Tip="Show the margins and each block's size in points">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Ruler" /><TextBlock Text="Redline" /></StackPanel>
                                     </ToggleButton>
+                                    <!-- RPT.11: a page of a company PDF drawn faintly over the sheets, to line blocks up against it (kept on this computer) -->
+                                    <Button x:Name="ReferencePdfButton" Grid.Column="3" Classes="Ghost" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                            ToolTip.Tip="Draw a page of a company PDF faintly over the sheets, to line blocks up against it. Kept on this computer; never published.">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Layers" /><TextBlock Text="Reference PDF" /></StackPanel>
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                                <StackPanel x:Name="ReferencePdfPanel" Classes="StackSm" MinWidth="{DynamicResource InspectorWidth}"
+                                                            DataContext="{Binding #ReferencePdfButton.DataContext}" x:DataType="vm:ReportDesignerViewModel">
+                                                    <TextBlock Classes="ItemTitle" Text="{Binding UnderlayFileName}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Caption" Text="{Binding UnderlayError}" IsVisible="{Binding HasUnderlayError}" TextWrapping="Wrap" />
+                                                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                                                        <Button x:Name="ChooseReferencePdfButton" Classes="Secondary" Command="{Binding ChooseUnderlayCommand}">
+                                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileUp" /><TextBlock Text="Choose PDF…" /></StackPanel>
+                                                        </Button>
+                                                        <Button x:Name="RemoveReferencePdfButton" Classes="Ghost" Command="{Binding RemoveUnderlayCommand}" IsVisible="{Binding HasUnderlay}">
+                                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="X" /><TextBlock Text="Remove" /></StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <StackPanel Classes="StackSm" IsVisible="{Binding HasUnderlay}">
+                                                        <CheckBox x:Name="ShowReferencePdf" Content="Show on the sheets" IsChecked="{Binding ShowUnderlay}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <Button Classes="Ghost IconButton" AutomationProperties.Name="Previous page of the reference PDF"
+                                                                    Command="{Binding PreviousUnderlayPageCommand}"><LucideIcon Kind="ChevronLeft" /></Button>
+                                                            <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding UnderlayPageText}" />
+                                                            <Button Classes="Ghost IconButton" AutomationProperties.Name="Next page of the reference PDF"
+                                                                    Command="{Binding NextUnderlayPageCommand}"><LucideIcon Kind="ChevronRight" /></Button>
+                                                        </StackPanel>
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                            <TextBlock Classes="Body" Text="Opacity" VerticalAlignment="Center" />
+                                                            <Slider x:Name="ReferencePdfOpacity" Grid.Column="1" Minimum="10" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
+                                                                    Value="{Binding UnderlayOpacity}" AutomationProperties.Name="Opacity of the reference PDF" />
+                                                            <TextBlock Grid.Column="2" Classes="Body" Text="{Binding UnderlayOpacityText}" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
                                     <Button x:Name="AddPageButton" Grid.Column="4" Classes="Ghost" Command="{Binding AddPageCommand}" VerticalAlignment="Center"
                                             ToolTip.Tip="Add a page: a Page Break at the end of the body">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="Add page" /></StackPanel>
@@ -177,7 +215,8 @@
                                 <controls:BlockCanvas x:Name="DesignCanvas" Grid.Row="1" Host="{Binding Draft}" Facts="{Binding Facts}"
                                                       PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}"
                                                       Zoom="{Binding CanvasZoom}" Sample="{Binding Sample}" View="{Binding CanvasView}"
-                                                      Redline="{Binding Redline}" />
+                                                      Redline="{Binding Redline}" Underlay="{Binding ShownUnderlay}"
+                                                      UnderlayOpacity="{Binding UnderlayOpacityFraction}" />
                             </Grid>
 
                             <!-- The selected block: Duplicate and Remove (Ctrl+D, Delete), then its properties, or the page and style -->
@@ -214,6 +253,66 @@
                         <Border Margin="{DynamicResource SectionBodyPadding}">
                             <views:ReportPreviewPane x:Name="PreviewPane" DataContext="{Binding Preview}" />
                         </Border>
+                    </TabItem>
+
+                    <!-- RPT.09 Sample cases: the client copy rendered with each sample scenario side by side, one page at a time -->
+                    <TabItem x:Name="SampleCasesTab">
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="Sample cases" VerticalAlignment="Center" />
+                                <controls:StatusPill x:Name="SampleCasesOutOfDate" Tone="Warn" Text="Out of date" IsVisible="{Binding SampleCasesOutOfDate}"
+                                                     ToolTip.Tip="The draft has changed since the cases were rendered. Refresh renders them again." />
+                            </StackPanel>
+                        </TabItem.Header>
+                        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource SectionBodyPadding}">
+                            <Grid x:Name="SampleCasesToolbar" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Button x:Name="RefreshSampleCasesButton" Grid.Column="0" Classes="Secondary" Command="{Binding RefreshSampleCasesCommand}"
+                                        ToolTip.Tip="Render the client copy of the draft with each sample scenario">
+                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Refresh" /></StackPanel>
+                                </Button>
+                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Text="{Binding SelectedSample.Label, StringFormat='The same page for each scenario of the sample modality ({0})'}" />
+                                <StackPanel x:Name="SampleCasesPageBar" Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <Button x:Name="SampleCasesPreviousPage" Classes="Ghost IconButton" AutomationProperties.Name="Previous page"
+                                            ToolTip.Tip="Previous page" Command="{Binding PreviousComparePageCommand}">
+                                        <LucideIcon Kind="ChevronLeft" />
+                                    </Button>
+                                    <TextBlock x:Name="SampleCasesPageText" Classes="Body" VerticalAlignment="Center" Text="{Binding ComparePageText}" />
+                                    <Button x:Name="SampleCasesNextPage" Classes="Ghost IconButton" AutomationProperties.Name="Next page"
+                                            ToolTip.Tip="Next page" Command="{Binding NextComparePageCommand}">
+                                        <LucideIcon Kind="ChevronRight" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="SampleCasesList" ItemsSource="{Binding SampleCases}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SampleCaseViewModel">
+                                            <Border Classes="Panel Padded">
+                                                <StackPanel Classes="StackSm">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Classes="ItemTitle" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                        <Panel Grid.Column="1">
+                                                            <controls:StatusPill Tone="Neutral" Text="{Binding PageCountText}"
+                                                                                 IsVisible="{Binding !DiffersFromTypical}" />
+                                                            <controls:StatusPill Tone="Warn" Text="{Binding PageCountText}" IsVisible="{Binding DiffersFromTypical}"
+                                                                                 ToolTip.Tip="A different page count from the Typical case" />
+                                                        </Panel>
+                                                    </Grid>
+                                                    <TextBlock Classes="Caption" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+                                                    <Image Source="{Binding Picture}" IsVisible="{Binding HasPicture}" Stretch="Uniform" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
                     </TabItem>
                 </TabControl>
 

@@ -25,7 +25,7 @@ public sealed record ModelCard(ReportLetterhead Letterhead, string Title, string
             .Where(f => !string.IsNullOrWhiteSpace(model[f.Key]))
             .Select(f => new ModelCardLine(f.Section, f.Label,
                 string.IsNullOrWhiteSpace(f.Unit) ? model[f.Key]!.Trim() : $"{model[f.Key]!.Trim()} {f.Unit}",
-                model.Sources.CurrentFor(f.Key, model[f.Key])?.Label))
+                model.Sources.CurrentFor(f.Key, model[f.Key])?.Label ?? ReferenceFieldSources.UnconfirmedLabel))
             .ToList();
         var subtitle = string.Join(" · ", new[] { model.UnitType ?? model.Modality, $"{model.FilledCount} of {CoreCount(model)} core fields filled" });
         return new ModelCard(letterhead, model.DisplayName, subtitle, lines, unitsInUse, model.Notes.NullIfBlank(), generated);

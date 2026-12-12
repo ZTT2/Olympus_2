@@ -70,6 +70,7 @@ public sealed partial class BenchViewModel : ObservableObject
         foreach (var item in _bench.Items) Items.Add(new BenchItemRow(item));
         ResultText = null;
         FaultText = null;
+        PracticeProblem = null;
         IsScored = false;
     }
 
@@ -106,6 +107,40 @@ public sealed partial class BenchViewModel : ObservableObject
         FaultText = "What the unit had: " + _bench.FaultText;
         IsScored = true;
         _finished(DrillKinds.Bench, total, total >= 80);
+    }
+
+    /// <summary>Opens a practice test in the real testing dialog and returns why it could not open (null: it opened). The page sets it.</summary>
+    public Func<PracticeCheck, string?>? OpenPractice { get; init; }
+
+    [ObservableProperty] private string? _practiceProblem;
+
+    /// <summary>
+    /// Practice in Testing Dialog (SPH.02): the same simulated unit in the real testing dialog on the CT suite, as a trial run (nothing
+    /// is saved). Score Me there scores the dialog's results against this bench's truth and records the drill once, as Score me here does.
+    /// </summary>
+    [RelayCommand]
+    private void PracticeInTestingDialog()
+    {
+        if (IsScored || OpenPractice is null) return;
+        var bench = _bench;
+        var check = new PracticeCheck
+        {
+            Title = "Practice test · simulated CT with a hidden fault (or none)",
+            Truths = PracticeTests.TruthsFor(bench),
+            Reveal = bench.FaultText,
+            Notes = Measurements.ToList(),
+            Scored = total => PracticeScored(bench, total)
+        };
+        PracticeProblem = OpenPractice(check);
+    }
+
+    private void PracticeScored(QcBench bench, double total)
+    {
+        if (IsScored || !ReferenceEquals(bench, _bench)) return;
+        ResultText = string.Create(CultureInfo.CurrentCulture, $"Score {total:0} % in the testing dialog.");
+        FaultText = "What the unit had: " + bench.FaultText;
+        IsScored = true;
+        _finished(DrillKinds.Bench, total, total >= PracticeTests.PassMark);
     }
 }
 

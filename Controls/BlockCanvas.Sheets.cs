@@ -111,7 +111,7 @@ public partial class BlockCanvas
         var ratio = PaperRatio(page);
         var paper = Themed(new Border
         {
-            Child = grid,
+            Child = WithUnderlay(grid),
             MinHeight = SheetBaseWidth * ratio,
             BorderThickness = new Thickness(1),
         }, Border.BackgroundProperty, "DocumentPageColor", OrTransparent);
