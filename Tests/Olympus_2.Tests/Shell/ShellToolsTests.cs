@@ -126,6 +126,7 @@ public class ShellToolsTests : IDisposable
     [Fact]
     public void Quick_capture_is_for_staff_and_checks_the_line()
     {
+        using var db = AsAdmin();   // the capture reads Sites; without a database the test depends on run order
         var client = new User { UserId = 9002, Username = "cli", AccessLevel = AccessLevels.Client };
         var capture = new QuickCaptureViewModel(() => (1, null), () => client);
         Assert.False(capture.CanCapture);
