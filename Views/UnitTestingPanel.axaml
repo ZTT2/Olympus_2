@@ -129,6 +129,13 @@
                                         <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Interactive report" IsEnabled="{Binding CanViewInteractiveReport}"
+                                          ToolTip.Tip="View the selected test's report on screen: parts that open and close, charts with their points, failed tests only" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding ViewInteractiveReportCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="LayoutList" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}"
                                           ToolTip.Tip="Export the selected test's report as a PDF" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding ExportReportCommand}" CommandParameter="{Binding #TestMoreButton}">
@@ -236,6 +243,11 @@
                     <MenuItem Header="View report" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ViewReportCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Interactive report" IsEnabled="{Binding CanViewInteractiveReport}" Command="{Binding ViewInteractiveReportCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="LayoutList" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ExportReportCommand}" CommandParameter="{Binding #TestMoreButton}">
