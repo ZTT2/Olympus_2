@@ -94,6 +94,6 @@ public sealed partial class PublishTemplateViewModel
             .Select(s => new BatchCheckSession(s.SessionId, s.Label)).ToList());
     }
 
-    private static Task<ReportContext> BuildFromDatabase(BatchCheckSession session, ReportLayout layout, CancellationToken ct) =>
-        ReportPreviewViewModel.BuildContextFor(new PreviewSessionChoice(session.SessionId, session.Label, DateTime.MinValue), layout, ct);
+    private Task<ReportContext> BuildFromDatabase(BatchCheckSession session, ReportLayout layout, CancellationToken ct) =>
+        ReportPreviewViewModel.BuildContextFor(new PreviewSessionChoice(session.SessionId, session.Label, DateTime.MinValue, Kind: ReportKinds.Of(_scope)), layout, ct);
 }

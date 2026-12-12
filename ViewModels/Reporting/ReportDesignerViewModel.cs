@@ -297,7 +297,9 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         var baseKey = modality + "|" + scenario;
         if (_baseSamples.TryGetValue(baseKey, out var context)) return context;
         var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), modality, StringComparison.Ordinal) ? own : null;
-        context = SampleReportContext.Build(modality, scenario, suite, SampleReportContext.PracticeLetterhead());
+        // RPT.18: a template kind draws a made-up dose report or annual summary instead of a test session.
+        context = ReportDocumentSamples.For(Draft.Scope, scenario, SampleReportContext.PracticeLetterhead())
+                  ?? SampleReportContext.Build(modality, scenario, suite, SampleReportContext.PracticeLetterhead());
         _baseSamples[baseKey] = context;
         return context;
     }

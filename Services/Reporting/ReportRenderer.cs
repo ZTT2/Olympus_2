@@ -72,9 +72,9 @@ public static class ReportRenderer
         var ctx = ReportPageData.Prepare(context with { Layout = layout, Options = options }, layout);
         var metadata = new DocumentMetadata
         {
-            Title = $"{ctx.Session.TestType} – {ExportService.UnitLabel(ctx.Unit)}",
+            Title = ctx.DocumentTitle ?? $"{ctx.Session.TestType} – {ExportService.UnitLabel(ctx.Unit)}",
             Author = ctx.Session.Physicist ?? "Olympus",
-            Subject = $"{ctx.Site.Name} – {ExportService.UnitLabel(ctx.Unit)}",
+            Subject = ctx.DocumentTitle is null ? $"{ctx.Site.Name} – {ExportService.UnitLabel(ctx.Unit)}" : ctx.Site.Name ?? "Olympus",
             Creator = ctx.Letterhead.CreatorName,
             Producer = "Olympus (QuestPDF)"
         };

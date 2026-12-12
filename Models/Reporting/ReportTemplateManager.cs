@@ -199,6 +199,16 @@ public static class ReportTemplateManager
               JOIN ReportTemplates t ON t.ID = v.TemplateID WHERE t.Name = $n AND v.VersionNumber = 1
               """, ReadVersion, ("$n", StandardName)).FirstOrDefault();
 
+    /// <summary>
+    /// RPT.18: the layout JSON of the newest published version of any template with this scope (a template kind such as "Dose report");
+    /// null when none is published.
+    /// </summary>
+    public static string? NewestPublishedLayout(string scope) =>
+        Read("""
+             SELECT v.Layout FROM ReportTemplateVersions v JOIN ReportTemplates t ON t.ID = v.TemplateID
+             WHERE t.Scope = $s AND v.State = $p ORDER BY v.PublishedDate DESC, v.ID DESC LIMIT 1
+             """, r => r.GetString(0), ("$s", scope), ("$p", SuiteStates.Published)).FirstOrDefault();
+
     private static ReportTemplateVersion? GetDraft(int templateId) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE TemplateID = $t AND State = 'Draft'", ReadVersion, ("$t", templateId)).FirstOrDefault();
 
@@ -236,14 +246,12 @@ public static class ReportTemplateManager
         if (state != SuiteStates.Draft) throw new TemplateLifecycleException(refusal);
     }
 
-    /// <summary>Creates a template (administrator only); the name must be new and the scope "Any" or a modality.</summary>
+    /// <summary>Creates a template (administrator only); the name must be new and the scope "Any", a modality or a template kind (RPT.18).</summary>
     public static ReportTemplate CreateTemplate(string name, string scope, string? description)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can create a test report template.");
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A test report template needs a name.", nameof(name));
-        var canonical = string.Equals(scope?.Trim(), "Any", StringComparison.OrdinalIgnoreCase)
-            ? "Any"
-            : Modalities.Normalize(scope) is { } m && Array.IndexOf(Modalities.All, m) >= 0 ? m : throw new ArgumentException("Unknown scope.", nameof(scope));
+        var canonical = ReportKinds.Canonical(scope) ?? throw new ArgumentException("Unknown scope.", nameof(scope));
         var template = new ReportTemplate
         {
             Name = name.Trim(), Scope = canonical, Description = description, CreatedDate = DateTime.UtcNow, CreatedBy = AuditTrail.CurrentUserName
