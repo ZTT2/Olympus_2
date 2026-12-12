@@ -28,7 +28,13 @@ public enum BoardTabKind
     UnitPipeline,
 
     /// <summary>Archived tasks, as a list.</summary>
-    Archive
+    Archive,
+
+    /// <summary>Several weeks of tasks, one lane per person (BRD.14).</summary>
+    Timeline,
+
+    /// <summary>Each visit as a lane of deliverables; read-only (BRD.18).</summary>
+    Deliverables
 }
 
 /// <summary>A tab of the Boards page.</summary>
@@ -99,7 +105,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     public BulkObservableCollection<BoardTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTaskBoard), nameof(IsMyTasks), nameof(IsUnitPipeline), nameof(IsArchive), nameof(ShowsBoard),
+    [NotifyPropertyChangedFor(nameof(IsTaskBoard), nameof(IsMyTasks), nameof(IsUnitPipeline), nameof(IsArchive), nameof(IsTimeline), nameof(IsDeliverables), nameof(ShowsBoard),
         nameof(ShowsTaskTools), nameof(CanEditBoard), nameof(CanCloseBoard), nameof(BoardHint), nameof(ShowsTray))]
     private BoardTab? _selectedTab;
 
@@ -107,9 +113,11 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     public bool IsMyTasks => SelectedTab?.Kind == BoardTabKind.MyTasks;
     public bool IsUnitPipeline => SelectedTab?.Kind == BoardTabKind.UnitPipeline;
     public bool IsArchive => SelectedTab?.Kind == BoardTabKind.Archive;
+    public bool IsTimeline => SelectedTab?.Kind == BoardTabKind.Timeline;
+    public bool IsDeliverables => SelectedTab?.Kind == BoardTabKind.Deliverables;
 
-    /// <summary>Every tab but the archive shows a board.</summary>
-    public bool ShowsBoard => SelectedTab is not null && !IsArchive;
+    /// <summary>Every tab but the archive, the timeline and the visit deliverables shows a board.</summary>
+    public bool ShowsBoard => SelectedTab is not null && !IsArchive && !IsTimeline && !IsDeliverables;
 
     /// <summary>The task filters, Add task and the week strip belong to the tabs whose cards are tasks.</summary>
     public bool ShowsTaskTools => IsTaskBoard || IsMyTasks;
@@ -126,6 +134,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         BoardTabKind.MyTasks => "Your tasks on every board, by stage.",
         BoardTabKind.UnitPipeline => "Units move by themselves as testing progresses. Open a card to work on the unit.",
         BoardTabKind.Archive => "Approved tasks that have left their board's Done column.",
+        BoardTabKind.Timeline => "Several weeks of tasks, a lane per person; shaded days are away. Drag a bar to move a task, drag its right end to change its last day.",
+        BoardTabKind.Deliverables => "Each visit of the last 60 days and the next 14, from testing to the report sent. Read from the tests, reviews and deliveries.",
         _ => string.Empty
     };
 
@@ -150,6 +160,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
             tabs.Add(new BoardTab(BoardTabKind.MyTasks, "My tasks"));
             tabs.Add(new BoardTab(BoardTabKind.UnitPipeline, "Unit pipeline"));
             tabs.Add(new BoardTab(BoardTabKind.Archive, "Archive"));
+            tabs.Add(new BoardTab(BoardTabKind.Timeline, "Timeline"));
+            tabs.Add(new BoardTab(BoardTabKind.Deliverables, "Visit Deliverables"));
             _settingTabs = true;
             Tabs.ReplaceAll(tabs);
             BoardChoices.ReplaceAll(tabs.Where(t => t.Kind == BoardTabKind.Board));
@@ -197,6 +209,12 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                     _pipeline = columns;
                     ShowPipeline();
                 });
+                break;
+            case BoardTabKind.Timeline:
+                LoadTimeline();
+                break;
+            case BoardTabKind.Deliverables:
+                LoadDeliverables();
                 break;
             case BoardTabKind.Archive:
                 LoadArchive();

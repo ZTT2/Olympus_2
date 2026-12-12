@@ -8,6 +8,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
+             xmlns:boardViews="clr-namespace:Olympus_2.Views.Boards"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="boards:BoardsViewModel"
@@ -401,6 +402,10 @@
                     <controls:BoardView x:Name="BoardHost" DataContext="{Binding Board}" />
                 </controls:Skeleton>
             </Panel>
+
+            <!-- Timeline (BRD.14) and Visit Deliverables (BRD.18) -->
+            <boardViews:BoardTimelineView Grid.Row="3" IsVisible="{Binding IsTimeline}" />
+            <boardViews:VisitDeliverablesView Grid.Row="3" IsVisible="{Binding IsDeliverables}" />
 
             <!-- The archive as a table (BRD-07, standards S3): Task, Kind, Board, Site · unit, Completed, Assignee; Open and Re-open on hover -->
             <Border Grid.Row="3" Classes="Panel" IsVisible="{Binding IsArchive}">
