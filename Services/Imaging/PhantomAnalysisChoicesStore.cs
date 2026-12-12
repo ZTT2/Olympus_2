@@ -46,5 +46,35 @@ public static class PhantomAnalysisChoicesStore
         }
     }
 
+    /// <summary>The account's Show history switch of the analysis results (DCM.07); on when unset, no one is signed in or it cannot be read.</summary>
+    public static bool LoadShowHistory()
+    {
+        if (Prefix is not { } prefix) return true;
+        try
+        {
+            return AppSettings.Get(prefix + "ShowHistory") != "0";
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not read the phantom analysis settings.", e);
+            return true;
+        }
+    }
+
+    /// <summary>Keeps the account's Show history switch (nothing when no one is signed in; a failure is logged).</summary>
+    public static void SaveShowHistory(bool show)
+    {
+        if (Prefix is not { } prefix) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, prefix + "ShowHistory", show ? "1" : "0");
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not keep the phantom analysis settings.", e);
+        }
+    }
+
     private static decimal? Number(string? s) => decimal.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
 }
