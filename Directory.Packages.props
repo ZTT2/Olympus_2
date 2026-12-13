@@ -45,6 +45,8 @@
         <PackageVersion Include="TreeDataGrid.Controls.Avalonia" Version="12.2.0" />
         <!-- Dawn (WebGPU) for Olympus.Simulation.Gpu; pinned exactly (plan decision P11: the version the spike passed with). -->
         <PackageVersion Include="WebGPUSharp" Version="[0.5.8]" />
+        <!-- In-app updates (D340, docs/updater-plan.md); Packaging/release.* installs the vpk tool of the same version. -->
+        <PackageVersion Include="Velopack" Version="1.2.161" />
         <PackageVersion Include="Whisper.net" Version="1.9.1" />
         <PackageVersion Include="Whisper.net.Runtime" Version="1.9.1" />
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />

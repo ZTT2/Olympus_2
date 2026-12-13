@@ -60,6 +60,9 @@ public partial class MainViewModel : PageViewModel
         // Undo toasts (a delete waiting for its Undo time, any other reversible action: Services/UndoOffers) live here, so
         // leaving the page doesn't take them away.
         Services.UndoOffers.Toast = ShowUndo;
+        // In-app updates (D340): "Update ready" with Restart Now; Restart Now from Settings comes here too.
+        Services.AppUpdates.ReadyToast = version => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowUpdateReady(version));
+        Services.AppUpdates.RestartHandler = RestartToUpdate;
         IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
             () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked };
         // A changed idle lock setting (Administration › Data) applies at once.
@@ -284,6 +287,46 @@ public partial class MainViewModel : PageViewModel
             .Dismissible()
             .Show();
     }
+
+    /// <summary>The button of the "Update ready" toast and Settings › About Olympus.</summary>
+    public const string RestartNowLabel = "Restart Now";
+
+    /// <summary>How long the "Update ready" toast stays (the update also installs on the next exit, so missing it costs nothing).</summary>
+    public const double UpdateReadySeconds = 20;
+
+    /// <summary>"Update ready" toast (D340): the app update is downloaded; Restart Now installs it at once.</summary>
+    internal void ShowUpdateReady(string version) =>
+        ToastManager.CreateToast("Update ready")
+            .WithContent($"Olympus {version} is downloaded. Restart Olympus to use it, or it installs when you exit.")
+            .WithAction(RestartNowLabel, RestartToUpdate)
+            .WithDelay(UpdateReadySeconds)
+            .DismissOnClick()
+            .ShowInfo();
+
+    /// <summary>
+    /// Restart Now (D340): asks about unsaved work and a running simulation like Exit Olympus, but not "Exit Olympus?"
+    /// (the user just asked for it), then closes Olympus; the exit path installs the app update and starts Olympus again.
+    /// </summary>
+    internal void RestartToUpdate()
+    {
+        if (!MayLeaveOpenPage(RestartToUpdate)) return;
+        if (SimulationJobs.PromptBeforeLeaving(AppLeaveKind.Exit) == AppLeavePrompt.CancelSimulation)
+        {
+            AskToCancelSimulation(SimulationJobs.CancelBeforeExitMessage, RestartAndClose);
+            return;
+        }
+
+        RestartAndClose();
+    }
+
+    private void RestartAndClose()
+    {
+        RestartRequested?.Invoke();
+        CloseOlympus();
+    }
+
+    /// <summary>Marks the restart before Olympus closes; tests replace it so the app's one updater is not touched.</summary>
+    internal Action? RestartRequested { get; set; } = () => Services.AppUpdates.Current.RestartAfterExit = true;
 
     /// <summary>"Cancel the running simulation?": Yes cancels every job, waits for them to stop and runs <paramref name="proceed"/>; No, Esc or a click outside does nothing.</summary>
     private void AskToCancelSimulation(string message, Action proceed) =>
