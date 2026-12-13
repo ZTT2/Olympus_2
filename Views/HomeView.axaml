@@ -569,12 +569,12 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
-                    <Button Name="SyncStatusButton" Classes="Ghost" VerticalAlignment="Center"
+                    <Button Name="SyncStatusButton" Classes="Ghost PillButton" VerticalAlignment="Center"
                             IsVisible="{Binding SyncStatus.IsVisible}"
                             Command="{Binding SyncStatus.ShowDetailsCommand}"
                             AutomationProperties.Name="{Binding SyncStatus.Label}"
                             ToolTip.Tip="{Binding SyncStatus.Label}">
-                        <Border Classes="Pill"
+                        <Border x:Name="SyncStatusPill" Classes="Pill"
                                 Classes.Ok="{Binding SyncStatus.IsPassTone}"
                                 Classes.Warn="{Binding SyncStatus.IsWarningTone}"
                                 Classes.Info="{Binding SyncStatus.IsInfoTone}"

@@ -102,17 +102,17 @@
 
                     <!-- Limit and Previous as two small labelled values (the reference source is on the criteria line) -->
                     <StackPanel Grid.Column="2" Name="RowLimits" Classes="StackXxs" VerticalAlignment="Center"
-                                MaxWidth="{DynamicResource ComboMinWidth}">
-                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasLimits}"
+                                MaxWidth="{DynamicResource FormFieldWidth}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasLimits}"
                                    ToolTip.Tip="{Binding LimitText}" Text="{Binding LimitText, StringFormat='Limit {0}'}" />
-                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPrevious}"
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasPrevious}"
                                    Text="{Binding PreviousShortText, StringFormat='Previous {0}'}" />
                     </StackPanel>
 
-                    <!-- The live result and its status chip -->
+                    <!-- The live result and its status chip. The whole result shows: a long one (value, unit and "per" text) wraps, never an ellipsis. -->
                     <Grid Grid.Column="3" Name="RowResult" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                          VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="{DynamicResource FormFieldWidth}">
-                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                          VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="{DynamicResource DialogWidthSm}">
+                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
                                    ToolTip.Tip="{Binding ResultText}" Text="{Binding ResultText}" />
                         <Panel Grid.Column="1" VerticalAlignment="Center">
                             <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
@@ -469,13 +469,20 @@
                                 <Border Classes="ReadingsUsed">
                                     <StackPanel Classes="StackXs">
                                         <TextBlock Classes="Hint" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <!-- A real table: the row labels share one column (ReadingsLabel) and the values spread
+                                             evenly over the rest of the width (UniformGrid, one row), so every column lines up
+                                             under its header. A wide table scrolls sideways at ReadingsCellWidth a cell. -->
                                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                            <StackPanel Classes="StackXxs">
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                    <TextBlock Classes="ReadingsRowLabel Hint" Text="{Binding RowHeader}" />
-                                                    <ItemsControl ItemsSource="{Binding Headers}">
+                                            <StackPanel Name="ReadingsTable" Classes="StackXs" Grid.IsSharedSizeScope="True">
+                                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="ReadingsLabel" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Classes="ReadingsRowLabel Hint" FontWeight="SemiBold" Text="{Binding RowHeader}" />
+                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Headers}">
                                                         <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                                            <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
                                                         </ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="x:String">
@@ -483,15 +490,19 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                </StackPanel>
+                                                </Grid>
                                                 <ItemsControl ItemsSource="{Binding Rows}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:ReadingsUsedRow">
-                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                                <TextBlock Classes="ReadingsRowLabel Secondary" Text="{Binding Label}" />
-                                                                <ItemsControl ItemsSource="{Binding Values}">
+                                                            <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="ReadingsLabel" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Classes="ReadingsRowLabel Secondary" Text="{Binding Label}" />
+                                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Values}">
                                                                     <ItemsControl.ItemsPanel>
-                                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                                                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
                                                                     </ItemsControl.ItemsPanel>
                                                                     <ItemsControl.ItemTemplate>
                                                                         <DataTemplate x:DataType="x:String">
@@ -499,7 +510,7 @@
                                                                         </DataTemplate>
                                                                     </ItemsControl.ItemTemplate>
                                                                 </ItemsControl>
-                                                            </StackPanel>
+                                                            </Grid>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
