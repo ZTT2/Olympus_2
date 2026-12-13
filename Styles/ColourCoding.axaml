@@ -146,19 +146,21 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <!-- A scope picker (Dashboard's site) on the gradient: a light chip with the header's text colour -->
+    <!-- A scope picker (Dashboard's site) on the gradient: a light chip with the header's text colour. Only the closed box: the chip and its text
+         (Border#Border, Border#Background, the ContentControl) and never its list, which keeps the theme's solid popup and text
+         (a bare "/template/ Border" and "ComboBox TextBlock" made the list see-through with white items) -->
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border">
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Border, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Background">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox TextBlock">
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentControl TextBlock, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ TextBlock#PlaceholderTextBlock">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ PathIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ LucideIcon">
