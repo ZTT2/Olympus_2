@@ -1,0 +1,3594 @@
+{
+    "format":  "olympus-requirements",
+    "formatVersion":  1,
+    "datasetVersion":  "2026.12-1",
+    "status":  "Draft: requirement names are paraphrased and every value must be checked against the source by a physicist.",
+    "sources":  [
+                    {
+                        "id":  "acr-ct-qc",
+                        "title":  "ACR Computed Tomography Quality Control Manual",
+                        "edition":  "2017 edition (ACR support page revised 2-24-2025)",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Quality-Control-Manuals/CT-Quality-Control-Manual.pdf",
+                        "short":  "ACR CT QC Manual 2017"
+                    },
+                    {
+                        "id":  "acr-ct-phantom",
+                        "title":  "ACR CT Accreditation Program: Phantom Testing (CT)",
+                        "edition":  "Support article revised 11-9-2022",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://accreditationsupport.acr.org/support/solutions/articles/11000056197",
+                        "short":  "ACR CT phantom testing"
+                    },
+                    {
+                        "id":  "acr-mr-qc",
+                        "title":  "ACR Magnetic Resonance Imaging Quality Control Manual",
+                        "edition":  "2015 edition",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Quality-Control-Manuals/MRI-Quality-Control-Manual.pdf",
+                        "short":  "ACR MRI QC Manual 2015"
+                    },
+                    {
+                        "id":  "acr-mr-phantom",
+                        "title":  "ACR MRI Accreditation: Large/Medium Phantom Testing",
+                        "edition":  "Support article revised 2-6-2026",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://accreditationsupport.acr.org/support/solutions/articles/11000061035",
+                        "short":  "ACR MRI large/medium phantom testing"
+                    },
+                    {
+                        "id":  "acr-nm-qc",
+                        "title":  "ACR Nuclear Medicine Quality Control Manual (PET not included)",
+                        "edition":  "2024 edition",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Quality-Control-Manuals/Nuclear-Medicine-Quality-Control-Manual.pdf",
+                        "short":  "ACR NM QC Manual 2024"
+                    },
+                    {
+                        "id":  "acr-nm-phantom",
+                        "title":  "ACR Nuclear Medicine Accreditation: Phantom Testing",
+                        "edition":  "Support article (revision seen December 2026)",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://accreditationsupport.acr.org/support/solutions/articles/11000062798",
+                        "short":  "ACR NM phantom testing"
+                    },
+                    {
+                        "id":  "acr-pet-qc",
+                        "title":  "ACR Positron Emission Tomography Quality Control Manual",
+                        "edition":  "October 2025 edition",
+                        "publisher":  "American College of Radiology",
+                        "url":  "https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/Clinical/Quality-Control-Manuals/PET-Quality-Control-Manual.pdf",
+                        "short":  "ACR PET QC Manual 2025"
+                    },
+                    {
+                        "id":  "aapm-tg142",
+                        "title":  "Task Group 142 report: Quality assurance of medical accelerators (Klein et al.)",
+                        "edition":  "Med Phys 36(9):4197-4212, 2009",
+                        "publisher":  "AAPM",
+                        "url":  "https://doi.org/10.1118/1.3190392",
+                        "short":  "AAPM TG-142 (2009)"
+                    },
+                    {
+                        "id":  "aapm-tg198",
+                        "title":  "AAPM Task Group 198 Report: An implementation guide for TG 142 quality assurance of medical accelerators (Hanley et al.)",
+                        "edition":  "Med Phys 48(10):e830-e885, 2021",
+                        "publisher":  "AAPM",
+                        "url":  "https://doi.org/10.1002/mp.14992",
+                        "short":  "AAPM TG-198 (2021)"
+                    },
+                    {
+                        "id":  "aapm-tg150",
+                        "title":  "AAPM Report No. 150: Acceptance Testing and Quality Control of Digital Radiographic Imaging Systems",
+                        "edition":  "July 2024",
+                        "publisher":  "AAPM",
+                        "url":  "https://www.aapm.org/pubs/reports/TG-150_final.pdf",
+                        "short":  "AAPM Report 150 (2024)"
+                    },
+                    {
+                        "id":  "aapm-tg151",
+                        "title":  "Ongoing quality control in digital radiography: Report of AAPM Imaging Physics Committee Task Group 151 (Jones et al.)",
+                        "edition":  "Med Phys 42(11):6658-6670, 2015 (sections 2.B.6 to 2.D.2 superseded by AAPM Report 305)",
+                        "publisher":  "AAPM",
+                        "url":  "https://doi.org/10.1118/1.4932623",
+                        "short":  "AAPM TG-151 (2015)"
+                    }
+                ],
+    "sets":  [
+                 {
+                     "id":  "ct-tech",
+                     "source":  "acr-ct-qc",
+                     "name":  "ACR CT technologist QC",
+                     "modality":  "CT",
+                     "frequency":  "Daily, weekly and monthly"
+                 },
+                 {
+                     "id":  "ct-annual",
+                     "source":  "acr-ct-qc",
+                     "name":  "ACR CT annual physicist survey",
+                     "modality":  "CT",
+                     "frequency":  "Annual"
+                 },
+                 {
+                     "id":  "ct-phantom",
+                     "source":  "acr-ct-phantom",
+                     "name":  "ACR CT phantom submission",
+                     "modality":  "CT",
+                     "frequency":  "Each accreditation submission"
+                 },
+                 {
+                     "id":  "mr-weekly",
+                     "source":  "acr-mr-qc",
+                     "name":  "ACR MRI technologist weekly QC",
+                     "modality":  "MRI",
+                     "frequency":  "Weekly"
+                 },
+                 {
+                     "id":  "mr-annual",
+                     "source":  "acr-mr-qc",
+                     "name":  "ACR MRI annual physicist evaluation",
+                     "modality":  "MRI",
+                     "frequency":  "Annual"
+                 },
+                 {
+                     "id":  "mr-phantom",
+                     "source":  "acr-mr-phantom",
+                     "name":  "ACR MRI phantom submission",
+                     "modality":  "MRI",
+                     "frequency":  "Each accreditation submission"
+                 },
+                 {
+                     "id":  "nm-routine",
+                     "source":  "acr-nm-qc",
+                     "name":  "ACR NM technologist QC",
+                     "modality":  "Nuclear Medicine (Gamma Camera)",
+                     "frequency":  "Daily to semiannual"
+                 },
+                 {
+                     "id":  "nm-annual",
+                     "source":  "acr-nm-qc",
+                     "name":  "ACR NM annual physicist survey",
+                     "modality":  "Nuclear Medicine (Gamma Camera)",
+                     "frequency":  "Annual"
+                 },
+                 {
+                     "id":  "nm-phantom",
+                     "source":  "acr-nm-phantom",
+                     "name":  "ACR NM phantom submission",
+                     "modality":  "Nuclear Medicine (Gamma Camera)",
+                     "frequency":  "Each accreditation submission"
+                 },
+                 {
+                     "id":  "pet-routine",
+                     "source":  "acr-pet-qc",
+                     "name":  "ACR PET technologist QC",
+                     "modality":  "Nuclear Medicine (PET)",
+                     "frequency":  "Daily to semiannual"
+                 },
+                 {
+                     "id":  "pet-annual",
+                     "source":  "acr-pet-qc",
+                     "name":  "ACR PET annual physicist evaluation",
+                     "modality":  "Nuclear Medicine (PET)",
+                     "frequency":  "Annual"
+                 },
+                 {
+                     "id":  "tg142-daily",
+                     "source":  "aapm-tg142",
+                     "name":  "TG-142 daily linac QA",
+                     "frequency":  "Daily",
+                     "note":  "TG-198 (2021) gives procedures for these checks."
+                 },
+                 {
+                     "id":  "tg142-monthly",
+                     "source":  "aapm-tg142",
+                     "name":  "TG-142 monthly linac QA",
+                     "frequency":  "Monthly",
+                     "note":  "TG-198 (2021) gives procedures for these checks."
+                 },
+                 {
+                     "id":  "tg142-annual",
+                     "source":  "aapm-tg142",
+                     "name":  "TG-142 annual linac QA",
+                     "frequency":  "Annual",
+                     "note":  "TG-198 (2021) gives procedures for these checks."
+                 },
+                 {
+                     "id":  "tg142-mlc",
+                     "source":  "aapm-tg142",
+                     "name":  "TG-142 MLC QA",
+                     "frequency":  "Monthly and annual",
+                     "note":  "TG-198 (2021) gives procedures for these checks."
+                 },
+                 {
+                     "id":  "tg142-imaging",
+                     "source":  "aapm-tg142",
+                     "name":  "TG-142 imaging QA",
+                     "frequency":  "Daily and monthly",
+                     "note":  "TG-198 (2021) gives procedures for these checks."
+                 },
+                 {
+                     "id":  "tg150-annual",
+                     "source":  "aapm-tg150",
+                     "name":  "TG-150 DR physicist annual tests",
+                     "modality":  "X-Ray (Room)",
+                     "frequency":  "Annual"
+                 },
+                 {
+                     "id":  "tg150-acceptance",
+                     "source":  "aapm-tg150",
+                     "name":  "TG-150 DR detector acceptance tests",
+                     "modality":  "X-Ray (Room)",
+                     "frequency":  "Acceptance"
+                 },
+                 {
+                     "id":  "tg151-routine",
+                     "source":  "aapm-tg151",
+                     "name":  "TG-151 DR routine QC",
+                     "modality":  "X-Ray (Room)",
+                     "frequency":  "Daily to annual",
+                     "note":  "Written from the report summary; check every line against the report."
+                 }
+             ],
+    "requirements":  [
+                         {
+                             "id":  "ct-tech/water-mean-ct-number",
+                             "set":  "ct-tech",
+                             "group":  "Image quality",
+                             "name":  "Water mean CT number",
+                             "frequency":  "Daily",
+                             "tolerance":  "0 ± 5 HU or vendor limit (typical ±3 HU)",
+                             "kind":  "abs",
+                             "max":  5,
+                             "unit":  "HU",
+                             "reference":  "Tech Daily QC A, p.33",
+                             "keywords":  [
+                                              "water",
+                                              "CT number",
+                                              "mean",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/water-ct-number-acr-phantom",
+                             "set":  "ct-tech",
+                             "group":  "Image quality",
+                             "name":  "Water CT number, ACR phantom",
+                             "frequency":  "Daily",
+                             "tolerance":  "should be 0 ± 5 HU; must be 0 ± 7 HU",
+                             "kind":  "abs",
+                             "max":  7,
+                             "unit":  "HU",
+                             "reference":  "Tech Daily QC A step 4, p.34",
+                             "keywords":  [
+                                              "water",
+                                              "ACR phantom",
+                                              "CT number",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/water-noise-sd",
+                             "set":  "ct-tech",
+                             "group":  "Image quality",
+                             "name":  "Water noise (SD)",
+                             "frequency":  "Daily",
+                             "tolerance":  "within QMP-set limit; 10-day average baseline suggested",
+                             "kind":  "check",
+                             "reference":  "Tech Daily QC A steps 3-4, p.33-34",
+                             "keywords":  [
+                                              "noise",
+                                              "standard deviation",
+                                              "water",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/daily-water-phantom-artifact-review",
+                             "set":  "ct-tech",
+                             "group":  "Artifacts",
+                             "name":  "Daily water phantom artifact review",
+                             "frequency":  "Daily",
+                             "tolerance":  "no clinically relevant artifacts",
+                             "kind":  "check",
+                             "reference":  "Tech Daily QC B, p.35-36",
+                             "keywords":  [
+                                              "artifact",
+                                              "ring",
+                                              "streak",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/wet-laser-film-densities",
+                             "set":  "ct-tech",
+                             "group":  "Hard copy",
+                             "name":  "Wet laser film densities",
+                             "frequency":  "Weekly",
+                             "tolerance":  "SMPTE 0/10/40/90%: 3.00/2.20/1.15/0.30 ±0.15 OD",
+                             "kind":  "abs",
+                             "max":  0.15,
+                             "unit":  "OD",
+                             "reference":  "Tech Weekly QC, Table 2, p.40-41",
+                             "keywords":  [
+                                              "wet laser",
+                                              "film",
+                                              "optical density",
+                                              "SMPTE"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/monthly-visual-checklist",
+                             "set":  "ct-tech",
+                             "group":  "Safety",
+                             "name":  "Monthly visual checklist",
+                             "frequency":  "Monthly",
+                             "tolerance":  "all listed items present and working",
+                             "kind":  "check",
+                             "reference":  "Tech Monthly QC A, p.44",
+                             "keywords":  [
+                                              "visual checklist",
+                                              "table",
+                                              "indicator",
+                                              "safety"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/dry-laser-film-densities",
+                             "set":  "ct-tech",
+                             "group":  "Hard copy",
+                             "name":  "Dry laser film densities",
+                             "frequency":  "Monthly",
+                             "tolerance":  "SMPTE 0/10/40/90%: 3.00/2.20/1.15/0.30 ±0.15 OD",
+                             "kind":  "abs",
+                             "max":  0.15,
+                             "unit":  "OD",
+                             "reference":  "Tech Monthly QC B, Table 3, p.45-46",
+                             "keywords":  [
+                                              "dry laser",
+                                              "film",
+                                              "optical density",
+                                              "SMPTE"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-tech/console-monitor-gray-levels",
+                             "set":  "ct-tech",
+                             "group":  "Display",
+                             "name":  "Console monitor gray levels",
+                             "frequency":  "Monthly",
+                             "tolerance":  "5% and 95% patches visible; steps distinct",
+                             "kind":  "check",
+                             "reference":  "Tech Monthly QC C, p.48",
+                             "keywords":  [
+                                              "display",
+                                              "monitor",
+                                              "SMPTE",
+                                              "gray level"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/annual-survey-interval",
+                             "set":  "ct-annual",
+                             "group":  "Program",
+                             "name":  "Annual survey interval",
+                             "frequency":  "Annual",
+                             "tolerance":  "annual; at most 14 months apart",
+                             "kind":  "max",
+                             "max":  14,
+                             "unit":  "months",
+                             "reference":  "Important Points, p.9; Table 1",
+                             "keywords":  [
+                                              "annual survey",
+                                              "physicist",
+                                              "interval",
+                                              "accreditation"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/clinical-protocol-review",
+                             "set":  "ct-annual",
+                             "group":  "Protocols",
+                             "name":  "Clinical protocol review",
+                             "frequency":  "Annual",
+                             "tolerance":  "at least six protocols reviewed with the protocol team",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC A, p.58-62",
+                             "keywords":  [
+                                              "protocol review",
+                                              "clinical",
+                                              "dose",
+                                              "image quality"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/adult-head-abdomen-image-thickness",
+                             "set":  "ct-annual",
+                             "group":  "Protocols",
+                             "name":  "Adult head/abdomen image thickness",
+                             "frequency":  "Annual",
+                             "tolerance":  "reconstructed thickness ≤ 5 mm",
+                             "kind":  "max",
+                             "max":  5,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC A, p.60",
+                             "keywords":  [
+                                              "image thickness",
+                                              "slice",
+                                              "adult head",
+                                              "abdomen"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/protocol-ctdivol-vs-acr-levels",
+                             "set":  "ct-annual",
+                             "group":  "Dose",
+                             "name":  "Protocol CTDIvol vs ACR levels",
+                             "frequency":  "Annual",
+                             "tolerance":  "must not exceed pass/fail; should not exceed reference",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC A item 6, p.61",
+                             "keywords":  [
+                                              "CTDIvol",
+                                              "protocol",
+                                              "reference level",
+                                              "pass/fail"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/alignment-light-accuracy",
+                             "set":  "ct-annual",
+                             "group":  "Geometry",
+                             "name":  "Alignment light accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "scan location within 2 mm of light position",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC B, p.63-64",
+                             "keywords":  [
+                                              "alignment light",
+                                              "laser",
+                                              "localization",
+                                              "positioning"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/scout-prescription-accuracy",
+                             "set":  "ct-annual",
+                             "group":  "Geometry",
+                             "name":  "Scout prescription accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "scan location within 2 mm of scout prescription",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC B, p.63-64",
+                             "keywords":  [
+                                              "scout",
+                                              "prescription",
+                                              "localizer",
+                                              "positioning"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/table-travel-accuracy",
+                             "set":  "ct-annual",
+                             "group":  "Geometry",
+                             "name":  "Table travel accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "table translation within 2 mm",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC C, p.64-65",
+                             "keywords":  [
+                                              "table travel",
+                                              "couch",
+                                              "translation",
+                                              "indexing"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/table-return-to-position",
+                             "set":  "ct-annual",
+                             "group":  "Geometry",
+                             "name":  "Table return to position",
+                             "frequency":  "Annual",
+                             "tolerance":  "return to fixed position within 2 mm",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC C, p.65",
+                             "keywords":  [
+                                              "table",
+                                              "return",
+                                              "reproducibility",
+                                              "couch"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/radiation-beam-width",
+                             "set":  "ct-annual",
+                             "group":  "Geometry",
+                             "name":  "Radiation beam width",
+                             "frequency":  "Annual",
+                             "tolerance":  "vendor spec, else within 3 mm or 30% of N×T, whichever larger",
+                             "kind":  "abs",
+                             "max":  3,
+                             "unit":  "mm",
+                             "reference":  "QMP Annual QC D, p.66-67",
+                             "keywords":  [
+                                              "beam width",
+                                              "collimation",
+                                              "z-axis",
+                                              "FWHM"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/low-contrast-cnr-adult-head",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Low contrast CNR, adult head",
+                             "frequency":  "Annual",
+                             "tolerance":  "ACR phantom CNR ≥ 1.0",
+                             "kind":  "min",
+                             "min":  1,
+                             "reference":  "QMP Annual QC E, p.69",
+                             "keywords":  [
+                                              "low contrast",
+                                              "CNR",
+                                              "adult head",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/low-contrast-cnr-pediatric-head",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Low contrast CNR, pediatric head",
+                             "frequency":  "Annual",
+                             "tolerance":  "ACR phantom CNR ≥ 0.7",
+                             "kind":  "min",
+                             "min":  0.7,
+                             "reference":  "QMP Annual QC E, p.69",
+                             "keywords":  [
+                                              "low contrast",
+                                              "CNR",
+                                              "pediatric head",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/low-contrast-cnr-adult-abdomen",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Low contrast CNR, adult abdomen",
+                             "frequency":  "Annual",
+                             "tolerance":  "ACR phantom CNR ≥ 1.0",
+                             "kind":  "min",
+                             "min":  1,
+                             "reference":  "QMP Annual QC E, p.69",
+                             "keywords":  [
+                                              "low contrast",
+                                              "CNR",
+                                              "adult abdomen",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/low-contrast-cnr-pediatric-abdomen",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Low contrast CNR, pediatric abdomen",
+                             "frequency":  "Annual",
+                             "tolerance":  "ACR phantom CNR ≥ 0.4",
+                             "kind":  "min",
+                             "min":  0.4,
+                             "reference":  "QMP Annual QC E, p.69",
+                             "keywords":  [
+                                              "low contrast",
+                                              "CNR",
+                                              "pediatric abdomen",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/spatial-resolution-adult-abdomen",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Spatial resolution, adult abdomen",
+                             "frequency":  "Annual",
+                             "tolerance":  "limiting resolution ≥ 6 lp/cm",
+                             "kind":  "min",
+                             "min":  6,
+                             "unit":  "lp/cm",
+                             "reference":  "QMP Annual QC F, p.71",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "high contrast",
+                                              "line pairs",
+                                              "abdomen"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/spatial-resolution-hr-chest",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "Spatial resolution, HR chest",
+                             "frequency":  "Annual",
+                             "tolerance":  "limiting resolution ≥ 8 lp/cm (sharp kernel)",
+                             "kind":  "min",
+                             "min":  8,
+                             "unit":  "lp/cm",
+                             "reference":  "QMP Annual QC F, p.71",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "high contrast",
+                                              "line pairs",
+                                              "chest"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/water-ct-number-120-kv",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Water CT number (120 kV)",
+                             "frequency":  "Annual",
+                             "tolerance":  "-7 to +7 HU",
+                             "kind":  "range",
+                             "min":  -7,
+                             "max":  7,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC G, p.74",
+                             "keywords":  [
+                                              "CT number accuracy",
+                                              "water",
+                                              "ACR phantom",
+                                              "120 kV"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/air-ct-number",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Air CT number",
+                             "frequency":  "Annual",
+                             "tolerance":  "-1005 to -970 HU",
+                             "kind":  "range",
+                             "min":  -1005,
+                             "max":  -970,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC G, p.74",
+                             "keywords":  [
+                                              "CT number accuracy",
+                                              "air",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/teflon-bone-ct-number",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Teflon (bone) CT number",
+                             "frequency":  "Annual",
+                             "tolerance":  "850 to 970 HU",
+                             "kind":  "range",
+                             "min":  850,
+                             "max":  970,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC G, p.74",
+                             "keywords":  [
+                                              "CT number accuracy",
+                                              "teflon",
+                                              "bone",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/polyethylene-ct-number",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Polyethylene CT number",
+                             "frequency":  "Annual",
+                             "tolerance":  "-107 to -84 HU",
+                             "kind":  "range",
+                             "min":  -107,
+                             "max":  -84,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC G, p.74",
+                             "keywords":  [
+                                              "CT number accuracy",
+                                              "polyethylene",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/acrylic-ct-number",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Acrylic CT number",
+                             "frequency":  "Annual",
+                             "tolerance":  "110 to 135 HU",
+                             "kind":  "range",
+                             "min":  110,
+                             "max":  135,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC G, p.74",
+                             "keywords":  [
+                                              "CT number accuracy",
+                                              "acrylic",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/water-and-air-all-kv",
+                             "set":  "ct-annual",
+                             "group":  "CT number",
+                             "name":  "Water and air, all kV",
+                             "frequency":  "Annual",
+                             "tolerance":  "every kV station meets the water and air ranges",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC G, p.73-74",
+                             "keywords":  [
+                                              "CT number",
+                                              "kV",
+                                              "water",
+                                              "air",
+                                              "all kV"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/annual-artifact-evaluation",
+                             "set":  "ct-annual",
+                             "group":  "Artifacts",
+                             "name":  "Annual artifact evaluation",
+                             "frequency":  "Annual",
+                             "tolerance":  "none clinically relevant; subclinical ones fixed within 30 days",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC H, p.75-76",
+                             "keywords":  [
+                                              "artifact",
+                                              "uniform phantom",
+                                              "ring",
+                                              "streak"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/ct-number-uniformity",
+                             "set":  "ct-annual",
+                             "group":  "Image quality",
+                             "name":  "CT number uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "edge minus centre ≤ 5 HU (should); ≤ 7 HU (must)",
+                             "kind":  "abs",
+                             "max":  7,
+                             "unit":  "HU",
+                             "reference":  "QMP Annual QC I, p.77",
+                             "keywords":  [
+                                              "uniformity",
+                                              "CT number",
+                                              "peripheral ROI",
+                                              "center ROI"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/measured-vs-displayed-ctdivol",
+                             "set":  "ct-annual",
+                             "group":  "Dose",
+                             "name":  "Measured vs displayed CTDIvol",
+                             "frequency":  "Annual",
+                             "tolerance":  "measured within 20% of the scanner value",
+                             "kind":  "pct",
+                             "max":  20,
+                             "unit":  "%",
+                             "reference":  "QMP Annual QC J, p.81",
+                             "keywords":  [
+                                              "CTDIvol",
+                                              "dosimetry",
+                                              "displayed dose",
+                                              "accuracy"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/ctdivol-year-to-year-change",
+                             "set":  "ct-annual",
+                             "group":  "Dose",
+                             "name":  "CTDIvol year-to-year change",
+                             "frequency":  "Annual",
+                             "tolerance":  "identical protocols differ ≤ 5% year to year",
+                             "kind":  "pct",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "QMP Annual QC J, p.81",
+                             "keywords":  [
+                                              "CTDIvol",
+                                              "reproducibility",
+                                              "dosimetry",
+                                              "trend"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/ctdivol-vs-acr-ctap-values",
+                             "set":  "ct-annual",
+                             "group":  "Dose",
+                             "name":  "CTDIvol vs ACR CTAP values",
+                             "frequency":  "Annual",
+                             "tolerance":  "should be ≤ reference; must be ≤ pass/fail values",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC J, p.81",
+                             "keywords":  [
+                                              "CTDIvol",
+                                              "reference value",
+                                              "pass/fail",
+                                              "ACR CTAP"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/display-maximum-luminance",
+                             "set":  "ct-annual",
+                             "group":  "Display",
+                             "name":  "Display maximum luminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "maximum luminance ≥ 100 cd/m²",
+                             "kind":  "min",
+                             "min":  100,
+                             "unit":  "cd/m²",
+                             "reference":  "QMP Annual QC K, p.83",
+                             "keywords":  [
+                                              "display",
+                                              "luminance",
+                                              "monitor",
+                                              "photometer"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/display-luminance-ratio",
+                             "set":  "ct-annual",
+                             "group":  "Display",
+                             "name":  "Display luminance ratio",
+                             "frequency":  "Annual",
+                             "tolerance":  "luminance ratio ≥ 100",
+                             "kind":  "min",
+                             "min":  100,
+                             "reference":  "QMP Annual QC K, p.83",
+                             "keywords":  [
+                                              "display",
+                                              "luminance ratio",
+                                              "contrast",
+                                              "monitor"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/luminance-nonuniformity-flat-panel",
+                             "set":  "ct-annual",
+                             "group":  "Display",
+                             "name":  "Luminance nonuniformity, flat panel",
+                             "frequency":  "Annual",
+                             "tolerance":  "nonuniformity within ±15% (CRT ≤ 30%)",
+                             "kind":  "pct",
+                             "max":  15,
+                             "unit":  "%",
+                             "reference":  "QMP Annual QC K, p.83",
+                             "keywords":  [
+                                              "display",
+                                              "nonuniformity",
+                                              "flat panel",
+                                              "LCD"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-annual/display-visual-test-pattern",
+                             "set":  "ct-annual",
+                             "group":  "Display",
+                             "name":  "Display visual test pattern",
+                             "frequency":  "Annual",
+                             "tolerance":  "5%/95% patches seen; no distortion, bleed or scalloping",
+                             "kind":  "check",
+                             "reference":  "QMP Annual QC K, p.82-83",
+                             "keywords":  [
+                                              "display",
+                                              "SMPTE",
+                                              "test pattern",
+                                              "line pairs"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-phantom/acr-ct-phantom-scanned-with-site-protocols",
+                             "set":  "ct-phantom",
+                             "group":  "Phantom",
+                             "name":  "ACR CT phantom scanned with site protocols",
+                             "frequency":  "Submission",
+                             "tolerance":  "average manual technique per protocol; no dose modulation",
+                             "kind":  "check",
+                             "reference":  "Phantom testing (CT), set-up section",
+                             "keywords":  [
+                                              "ACR phantom",
+                                              "464",
+                                              "phantom scan",
+                                              "protocol"
+                                          ]
+                         },
+                         {
+                             "id":  "ct-phantom/phantom-scan-date-within-window",
+                             "set":  "ct-phantom",
+                             "group":  "Phantom",
+                             "name":  "Phantom scan date within window",
+                             "frequency":  "Submission",
+                             "tolerance":  "scanned within 14 months of the testing package date",
+                             "kind":  "max",
+                             "max":  14,
+                             "unit":  "months",
+                             "reference":  "Phantom testing (CT), timing",
+                             "keywords":  [
+                                              "phantom",
+                                              "submission",
+                                              "date",
+                                              "accreditation"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/phantom-setup-and-prescan",
+                             "set":  "mr-weekly",
+                             "group":  "Setup",
+                             "name":  "Phantom setup and prescan",
+                             "frequency":  "Weekly",
+                             "tolerance":  "ACR phantom set up; prescan values recorded",
+                             "kind":  "check",
+                             "reference":  "Tech IV.A, p.32; Table 1 p.28",
+                             "keywords":  [
+                                              "setup",
+                                              "phantom",
+                                              "prescan",
+                                              "positioning"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/table-position-accuracy",
+                             "set":  "mr-weekly",
+                             "group":  "Setup",
+                             "name":  "Table position accuracy",
+                             "frequency":  "Weekly",
+                             "tolerance":  "grid superior edge within ±5 mm of isocentre",
+                             "kind":  "abs",
+                             "max":  5,
+                             "unit":  "mm",
+                             "reference":  "Tech IV.A, p.34",
+                             "keywords":  [
+                                              "table position",
+                                              "isocenter",
+                                              "laser",
+                                              "localizer"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/centre-frequency-weekly-change",
+                             "set":  "mr-weekly",
+                             "group":  "Prescan",
+                             "name":  "Centre frequency weekly change",
+                             "frequency":  "Weekly",
+                             "tolerance":  "physicist sets the limit; example 2 ppm per week",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "ppm",
+                             "reference":  "Tech IV.B, p.37; Phys III.C.1, p.69-70",
+                             "keywords":  [
+                                              "center frequency",
+                                              "resonance",
+                                              "Larmor",
+                                              "drift",
+                                              "ppm"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/transmitter-gain-trend",
+                             "set":  "mr-weekly",
+                             "group":  "Prescan",
+                             "name":  "Transmitter gain trend",
+                             "frequency":  "Weekly",
+                             "tolerance":  "record dB; report a change past the physicist-set limit",
+                             "kind":  "info",
+                             "unit":  "dB",
+                             "reference":  "Tech IV.B, p.38; Phys III.C.2, p.70",
+                             "keywords":  [
+                                              "transmitter gain",
+                                              "attenuation",
+                                              "TX",
+                                              "RF power",
+                                              "dB"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/geometric-accuracy-large-phantom",
+                             "set":  "mr-weekly",
+                             "group":  "Image quality",
+                             "name":  "Geometric accuracy (large phantom)",
+                             "frequency":  "Weekly",
+                             "tolerance":  "length and diameters within ±2 mm",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Tech IV.C, p.41; Phys III.C.3, p.71",
+                             "keywords":  [
+                                              "geometric accuracy",
+                                              "distortion",
+                                              "length",
+                                              "diameter",
+                                              "linearity"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/high-contrast-spatial-resolution",
+                             "set":  "mr-weekly",
+                             "group":  "Image quality",
+                             "name":  "High-contrast spatial resolution",
+                             "frequency":  "Weekly",
+                             "tolerance":  "large phantom resolves 1.0 mm holes (small 0.8 mm)",
+                             "kind":  "max",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Tech IV.C, p.43; Phys III.C.4, p.72",
+                             "keywords":  [
+                                              "high-contrast resolution",
+                                              "spatial resolution",
+                                              "hole array"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/low-contrast-detectability-spokes",
+                             "set":  "mr-weekly",
+                             "group":  "Image quality",
+                             "name":  "Low-contrast detectability spokes",
+                             "frequency":  "Weekly",
+                             "tolerance":  "below 3 T at least 9 of 40 spokes; at 3 T at least 37",
+                             "kind":  "min",
+                             "min":  9,
+                             "unit":  "spokes",
+                             "reference":  "Phys III.C.5, p.72-73, Table 1",
+                             "keywords":  [
+                                              "low-contrast",
+                                              "LCD",
+                                              "spokes"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/lcd-drop-from-baseline",
+                             "set":  "mr-weekly",
+                             "group":  "Image quality",
+                             "name":  "LCD drop from baseline",
+                             "frequency":  "Weekly",
+                             "tolerance":  "loss of more than 3 spokes needs physicist review",
+                             "kind":  "max",
+                             "max":  3,
+                             "unit":  "spokes",
+                             "reference":  "Tech IV.C, p.51; Phys III.C.5, p.73",
+                             "keywords":  [
+                                              "low-contrast",
+                                              "LCD",
+                                              "baseline",
+                                              "spokes"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/artifact-evaluation",
+                             "set":  "mr-weekly",
+                             "group":  "Image quality",
+                             "name":  "Artifact evaluation",
+                             "frequency":  "Weekly",
+                             "tolerance":  "no ghosts, streaks, spots or new features",
+                             "kind":  "check",
+                             "reference":  "Tech IV.D, p.51-52",
+                             "keywords":  [
+                                              "artifacts",
+                                              "ghosting",
+                                              "streaks",
+                                              "distortion"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/film-printer-density-patches",
+                             "set":  "mr-weekly",
+                             "group":  "Hard copy",
+                             "name":  "Film printer density patches",
+                             "frequency":  "Weekly",
+                             "tolerance":  "OD 2.45/2.10/1.15 within ±0.15; 0.30 within ±0.08",
+                             "kind":  "abs",
+                             "max":  0.15,
+                             "unit":  "OD",
+                             "reference":  "Tech V, p.55, Table 2",
+                             "keywords":  [
+                                              "film printer",
+                                              "optical density",
+                                              "SMPTE",
+                                              "laser"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-weekly/visual-checklist",
+                             "set":  "mr-weekly",
+                             "group":  "Safety",
+                             "name":  "Visual checklist",
+                             "frequency":  "Weekly",
+                             "tolerance":  "every checklist item passes; failures fixed at once",
+                             "kind":  "check",
+                             "reference":  "Tech VI, p.57; App VIII.B",
+                             "keywords":  [
+                                              "visual checklist",
+                                              "bed",
+                                              "lights",
+                                              "signage",
+                                              "emergency cart"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/magnetic-field-homogeneity",
+                             "set":  "mr-annual",
+                             "group":  "Magnet",
+                             "name":  "Magnetic field homogeneity",
+                             "frequency":  "Annual",
+                             "tolerance":  "within vendor spec over the phantom DSV",
+                             "kind":  "check",
+                             "unit":  "ppm",
+                             "reference":  "Phys IV.A, p.78 and p.92",
+                             "keywords":  [
+                                              "homogeneity",
+                                              "B0",
+                                              "shim",
+                                              "DSV",
+                                              "ppm"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/slice-position-accuracy",
+                             "set":  "mr-annual",
+                             "group":  "Geometry",
+                             "name":  "Slice-position accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "bar-length difference at most 5 mm (slices 1 and 11)",
+                             "kind":  "abs",
+                             "max":  5,
+                             "unit":  "mm",
+                             "reference":  "Phys IV.B, p.94",
+                             "keywords":  [
+                                              "slice position",
+                                              "crossed wedges",
+                                              "bar length"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/slice-thickness-accuracy",
+                             "set":  "mr-annual",
+                             "group":  "Geometry",
+                             "name":  "Slice-thickness accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "5.0 mm ± 0.7 mm for 5 mm prescribed",
+                             "kind":  "abs",
+                             "max":  0.7,
+                             "unit":  "mm",
+                             "reference":  "Phys IV.C, p.96",
+                             "keywords":  [
+                                              "slice thickness",
+                                              "ramps",
+                                              "RF pulse"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/coil-snr-vs-baseline",
+                             "set":  "mr-annual",
+                             "group":  "RF coils",
+                             "name":  "Coil SNR vs baseline",
+                             "frequency":  "Annual",
+                             "tolerance":  "physicist sets limits from baseline",
+                             "kind":  "info",
+                             "reference":  "Phys IV.D, p.114, Table 2 item 13a",
+                             "keywords":  [
+                                              "SNR",
+                                              "signal-to-noise",
+                                              "RF coil",
+                                              "baseline"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/head-coil-percent-image-uniformity",
+                             "set":  "mr-annual",
+                             "group":  "RF coils",
+                             "name":  "Head coil percent image uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "PIU ≥ 87.5% at ≤ 1.5 T; ≥ 82% at 3 T",
+                             "kind":  "min",
+                             "min":  87.5,
+                             "unit":  "%",
+                             "reference":  "Phys IV.D, p.114",
+                             "keywords":  [
+                                              "PIU",
+                                              "uniformity",
+                                              "head coil",
+                                              "volume coil"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/percent-signal-ghosting",
+                             "set":  "mr-annual",
+                             "group":  "RF coils",
+                             "name":  "Percent signal ghosting",
+                             "frequency":  "Annual",
+                             "tolerance":  "ghosting ratio below 2.5%, head coil T1 SE",
+                             "kind":  "max",
+                             "max":  2.5,
+                             "unit":  "%",
+                             "reference":  "Phys IV.D, p.114, Table 2 item 13c",
+                             "keywords":  [
+                                              "ghosting",
+                                              "PSG",
+                                              "ghosting ratio",
+                                              "head coil"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/surface-coil-snr-and-uniformity",
+                             "set":  "mr-annual",
+                             "group":  "RF coils",
+                             "name":  "Surface coil SNR and uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "record each coil; compare with acceptance baseline",
+                             "kind":  "info",
+                             "reference":  "Phys IV.D.2, p.109-114",
+                             "keywords":  [
+                                              "surface coil",
+                                              "phased array",
+                                              "SNR",
+                                              "coil elements"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/review-of-weekly-qc-results",
+                             "set":  "mr-annual",
+                             "group":  "Phantom review",
+                             "name":  "Review of weekly QC results",
+                             "frequency":  "Annual",
+                             "tolerance":  "weekly table, frequency, gain, geometry, resolution, LCD and artifacts reviewed",
+                             "kind":  "check",
+                             "reference":  "Phys IV Table 2 items 1-7, p.77",
+                             "keywords":  [
+                                              "annual review",
+                                              "weekly QC",
+                                              "trend"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/geometric-accuracy-physicist",
+                             "set":  "mr-annual",
+                             "group":  "Phantom review",
+                             "name":  "Geometric accuracy (physicist)",
+                             "frequency":  "Annual",
+                             "tolerance":  "within ±2 mm; stricter for stereotactic or RT use",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Phys III.C.3, p.71; Table 2 item 4, p.77",
+                             "keywords":  [
+                                              "geometric accuracy",
+                                              "distortion",
+                                              "linearity"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/high-contrast-resolution-physicist",
+                             "set":  "mr-annual",
+                             "group":  "Phantom review",
+                             "name":  "High-contrast resolution (physicist)",
+                             "frequency":  "Annual",
+                             "tolerance":  "large phantom 1.0 mm resolved (small 0.8 mm)",
+                             "kind":  "max",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Phys III.C.4, p.72; Table 2 item 5, p.77",
+                             "keywords":  [
+                                              "high-contrast resolution",
+                                              "spatial resolution",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/low-contrast-detectability-physicist",
+                             "set":  "mr-annual",
+                             "group":  "Phantom review",
+                             "name":  "Low-contrast detectability (physicist)",
+                             "frequency":  "Annual",
+                             "tolerance":  "≥ 9 of 40 spokes below 3 T; ≥ 37 at 3 T",
+                             "kind":  "min",
+                             "min":  9,
+                             "unit":  "spokes",
+                             "reference":  "Phys III.C.5, p.72-73, Table 1",
+                             "keywords":  [
+                                              "low-contrast",
+                                              "LCD",
+                                              "spokes",
+                                              "field strength"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/monitor-maximum-luminance",
+                             "set":  "mr-annual",
+                             "group":  "Display",
+                             "name":  "Monitor maximum luminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "brightest level above 90 cd/m²",
+                             "kind":  "min",
+                             "min":  90,
+                             "unit":  "cd/m²",
+                             "reference":  "Phys IV.E, p.117",
+                             "keywords":  [
+                                              "monitor",
+                                              "luminance",
+                                              "display",
+                                              "soft-copy"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/monitor-minimum-luminance",
+                             "set":  "mr-annual",
+                             "group":  "Display",
+                             "name":  "Monitor minimum luminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "darkest level below 1.2 cd/m²",
+                             "kind":  "max",
+                             "max":  1.2,
+                             "unit":  "cd/m²",
+                             "reference":  "Phys IV.E, p.117",
+                             "keywords":  [
+                                              "monitor",
+                                              "black level",
+                                              "luminance",
+                                              "display"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/monitor-luminance-uniformity",
+                             "set":  "mr-annual",
+                             "group":  "Display",
+                             "name":  "Monitor luminance uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "centre vs corners difference ≤ 30%",
+                             "kind":  "max",
+                             "max":  30,
+                             "unit":  "%",
+                             "reference":  "Phys IV.E.2, p.116-117",
+                             "keywords":  [
+                                              "luminance uniformity",
+                                              "monitor",
+                                              "display"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-annual/mr-safety-program-review",
+                             "set":  "mr-annual",
+                             "group":  "Safety",
+                             "name":  "MR safety program review",
+                             "frequency":  "Annual",
+                             "tolerance":  "policies, zones, signage, access and training documented",
+                             "kind":  "check",
+                             "reference":  "Phys IV.F, p.117-118",
+                             "keywords":  [
+                                              "safety policy",
+                                              "zones",
+                                              "signage",
+                                              "training",
+                                              "MR safety"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-phantom/right-coil-and-phantom-size",
+                             "set":  "mr-phantom",
+                             "group":  "Phantom",
+                             "name":  "Right coil and phantom size",
+                             "frequency":  "Submission",
+                             "tolerance":  "routine head coil; medium phantom when the large one does not fit",
+                             "kind":  "check",
+                             "reference":  "Large/Medium Phantom Testing, coil and phantom section",
+                             "keywords":  [
+                                              "coil",
+                                              "large phantom",
+                                              "medium phantom",
+                                              "head coil"
+                                          ]
+                         },
+                         {
+                             "id":  "mr-phantom/no-dl-or-ai-reconstruction",
+                             "set":  "mr-phantom",
+                             "group":  "Phantom",
+                             "name":  "No DL or AI reconstruction",
+                             "frequency":  "Submission",
+                             "tolerance":  "ACR series acquired without DL or AI reconstruction",
+                             "kind":  "check",
+                             "reference":  "Large/Medium Phantom Testing, set-up section",
+                             "keywords":  [
+                                              "reconstruction",
+                                              "deep learning",
+                                              "AI",
+                                              "ACR series"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/daily-photopeak-energy-check",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "Daily photopeak energy check",
+                             "frequency":  "Daily",
+                             "tolerance":  "photopeak centred in window; procedure set by the QMP",
+                             "kind":  "check",
+                             "reference":  "Tech VI.D.2, p.32; Table 3-1 p.29",
+                             "keywords":  [
+                                              "energy peaking",
+                                              "photopeak",
+                                              "window",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/daily-flood-uniformity",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "Daily flood uniformity",
+                             "frequency":  "Daily",
+                             "tolerance":  "visual review plus QMP limits; at least 4M counts LFOV",
+                             "kind":  "check",
+                             "reference":  "Tech VI.D.3, p.33-34",
+                             "keywords":  [
+                                              "flood",
+                                              "uniformity",
+                                              "daily",
+                                              "UFOV",
+                                              "CFOV"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/intrinsic-bar-phantom-resolution",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "Intrinsic bar phantom resolution",
+                             "frequency":  "Monthly",
+                             "tolerance":  "2.9 mm bars or smaller resolved",
+                             "kind":  "max",
+                             "max":  2.9,
+                             "unit":  "mm",
+                             "reference":  "Tech VI.E.1, p.36-38",
+                             "keywords":  [
+                                              "bar phantom",
+                                              "resolution",
+                                              "linearity",
+                                              "intrinsic"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/extrinsic-bar-phantom-resolution",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "Extrinsic bar phantom resolution",
+                             "frequency":  "Monthly",
+                             "tolerance":  "LEHR collimator: 3.4 mm bars or smaller resolved",
+                             "kind":  "max",
+                             "max":  3.4,
+                             "unit":  "mm",
+                             "reference":  "Tech VI.E.1, p.38",
+                             "keywords":  [
+                                              "bar phantom",
+                                              "resolution",
+                                              "extrinsic",
+                                              "LEHR"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/high-count-uniformity-verification",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "High-count uniformity verification",
+                             "frequency":  "Monthly",
+                             "tolerance":  "high-count flood; action levels set by the QMP",
+                             "kind":  "check",
+                             "reference":  "Tech VI.E.2, p.39",
+                             "keywords":  [
+                                              "uniformity",
+                                              "calibration",
+                                              "high-count flood"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/cor-and-detector-alignment-check",
+                             "set":  "nm-routine",
+                             "group":  "Gamma camera",
+                             "name":  "COR and detector alignment check",
+                             "frequency":  "Monthly",
+                             "tolerance":  "offsets within QMP limits",
+                             "kind":  "check",
+                             "reference":  "Tech VI.E.3, p.40",
+                             "keywords":  [
+                                              "center of rotation",
+                                              "COR",
+                                              "alignment",
+                                              "SPECT"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/acr-spect-phantom-image-quality",
+                             "set":  "nm-routine",
+                             "group":  "SPECT",
+                             "name":  "ACR SPECT phantom image quality",
+                             "frequency":  "Semiannual",
+                             "tolerance":  "ACR phantom; quarterly recommended",
+                             "kind":  "check",
+                             "reference":  "Tech VI.E.4, p.41; Table 3-1 p.29",
+                             "keywords":  [
+                                              "SPECT phantom",
+                                              "image quality",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/daily-constancy-check",
+                             "set":  "nm-routine",
+                             "group":  "Dose calibrator",
+                             "name":  "Daily constancy check",
+                             "frequency":  "Daily",
+                             "tolerance":  "remove from service past ±10%",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Tech VI.E.5, p.42-43",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "constancy",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/daily-probe-energy-peaking",
+                             "set":  "nm-routine",
+                             "group":  "Uptake probe/well counter",
+                             "name":  "Daily probe energy peaking",
+                             "frequency":  "Daily",
+                             "tolerance":  "photopeak within ±10% of preset window",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Tech VI.E.6, p.44",
+                             "keywords":  [
+                                              "uptake probe",
+                                              "well counter",
+                                              "energy peaking"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/daily-probe-constancy",
+                             "set":  "nm-routine",
+                             "group":  "Uptake probe/well counter",
+                             "name":  "Daily probe constancy",
+                             "frequency":  "Daily",
+                             "tolerance":  "within ±10% of expected value",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Tech VI.E.6, p.44; Phys III.C.2, p.91",
+                             "keywords":  [
+                                              "uptake probe",
+                                              "well counter",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-routine/chi-square-counting-statistics",
+                             "set":  "nm-routine",
+                             "group":  "Uptake probe/well counter",
+                             "name":  "Chi-square counting statistics",
+                             "frequency":  "Quarterly",
+                             "tolerance":  "10 counts: 4.17 to 14.68 (90% CI)",
+                             "kind":  "range",
+                             "min":  4.17,
+                             "max":  14.68,
+                             "reference":  "Phys III.C.3, p.92",
+                             "keywords":  [
+                                              "chi-square",
+                                              "well counter",
+                                              "uptake probe",
+                                              "statistics"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/display-luminance-nonuniformity",
+                             "set":  "nm-annual",
+                             "group":  "Workstation display",
+                             "name":  "Display luminance nonuniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "nonuniformity ≤ 30%; maximum luminance ≥ 90 cd/m²",
+                             "kind":  "max",
+                             "max":  30,
+                             "unit":  "%",
+                             "reference":  "Phys III.A.2, p.58-59",
+                             "keywords":  [
+                                              "monitor",
+                                              "luminance",
+                                              "display",
+                                              "uniformity"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/photopeak-energy-verification",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Photopeak energy verification",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 2% of the physical photopeak",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Phys III.A.3, p.61",
+                             "keywords":  [
+                                              "photopeak",
+                                              "energy",
+                                              "peaking",
+                                              "keV"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/intrinsic-flood-uniformity",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Intrinsic flood uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "IU UFOV/CFOV vs manufacturer spec; ≥ 30M counts",
+                             "kind":  "check",
+                             "reference":  "Phys III.A.4, p.62-63",
+                             "keywords":  [
+                                              "intrinsic uniformity",
+                                              "integral uniformity",
+                                              "flood",
+                                              "UFOV",
+                                              "CFOV"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/extrinsic-flood-uniformity",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Extrinsic flood uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "all clinical collimators; ≥ 10M counts; QMP limits",
+                             "kind":  "check",
+                             "reference":  "Phys III.A.5, p.64-65",
+                             "keywords":  [
+                                              "extrinsic uniformity",
+                                              "system uniformity",
+                                              "collimator"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/off-peak-intrinsic-flood",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Off-peak intrinsic flood",
+                             "frequency":  "Annual",
+                             "tolerance":  "±10% shifted windows; no hydration or PMT pattern",
+                             "kind":  "check",
+                             "reference":  "Phys III.A.6, p.66-67",
+                             "keywords":  [
+                                              "off-peak",
+                                              "crystal hydration",
+                                              "PMT",
+                                              "flood"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/tc-99m-energy-resolution",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Tc-99m energy resolution",
+                             "frequency":  "Annual",
+                             "tolerance":  "NaI(Tl) below 11% FWHM",
+                             "kind":  "max",
+                             "max":  11,
+                             "unit":  "%",
+                             "reference":  "Phys III.A.7, p.68-69",
+                             "keywords":  [
+                                              "energy resolution",
+                                              "FWHM",
+                                              "Tc-99m"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/maximum-count-rate",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Maximum count rate",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 5% of baseline; heads differ ≤ 5%",
+                             "kind":  "pct",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Phys III.A.8, p.70",
+                             "keywords":  [
+                                              "count rate",
+                                              "deadtime",
+                                              "maximum count rate"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/intrinsic-bar-resolution-and-linearity",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Intrinsic bar resolution and linearity",
+                             "frequency":  "Annual",
+                             "tolerance":  "2.9 mm bars or smaller; straight bars",
+                             "kind":  "max",
+                             "max":  2.9,
+                             "unit":  "mm",
+                             "reference":  "Phys III.A.9, p.71-72",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "linearity",
+                                              "bar phantom",
+                                              "intrinsic"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/planar-acr-phantom-rods",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Planar ACR phantom rods",
+                             "frequency":  "Annual",
+                             "tolerance":  "7.9 mm rods resolved, LEHR",
+                             "kind":  "max",
+                             "max":  7.9,
+                             "unit":  "mm",
+                             "reference":  "Phys III.A.9 extrinsic methods, p.75",
+                             "keywords":  [
+                                              "extrinsic resolution",
+                                              "ACR phantom",
+                                              "rods",
+                                              "planar"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/extrinsic-planar-sensitivity",
+                             "set":  "nm-annual",
+                             "group":  "Gamma camera",
+                             "name":  "Extrinsic planar sensitivity",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 5% of acceptance and between heads",
+                             "kind":  "pct",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Phys III.A.10, p.76-77",
+                             "keywords":  [
+                                              "sensitivity",
+                                              "cpm/uCi",
+                                              "planar",
+                                              "collimator"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/spect-phantom-spatial-resolution",
+                             "set":  "nm-annual",
+                             "group":  "SPECT",
+                             "name":  "SPECT phantom spatial resolution",
+                             "frequency":  "Annual",
+                             "tolerance":  "11.1 mm rod sector resolved at minimum",
+                             "kind":  "max",
+                             "max":  11.1,
+                             "unit":  "mm",
+                             "reference":  "Phys III.A.11, p.78",
+                             "keywords":  [
+                                              "SPECT",
+                                              "rods",
+                                              "spatial resolution",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/spect-phantom-contrast-detectability",
+                             "set":  "nm-annual",
+                             "group":  "SPECT",
+                             "name":  "SPECT phantom contrast detectability",
+                             "frequency":  "Annual",
+                             "tolerance":  "19.1 mm and larger spheres seen",
+                             "kind":  "max",
+                             "max":  19.1,
+                             "unit":  "mm",
+                             "reference":  "Phys III.A.11, p.78",
+                             "keywords":  [
+                                              "SPECT",
+                                              "spheres",
+                                              "contrast",
+                                              "ACR phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/spect-phantom-uniformity-and-artifacts",
+                             "set":  "nm-annual",
+                             "group":  "SPECT",
+                             "name":  "SPECT phantom uniformity and artifacts",
+                             "frequency":  "Annual",
+                             "tolerance":  "no ring artifacts that affect clinical imaging",
+                             "kind":  "check",
+                             "reference":  "Phys III.A.11, p.78-79",
+                             "keywords":  [
+                                              "SPECT",
+                                              "uniformity",
+                                              "ring artifacts"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/spect-ct-image-registration",
+                             "set":  "nm-annual",
+                             "group":  "SPECT-CT",
+                             "name":  "SPECT-CT image registration",
+                             "frequency":  "Annual",
+                             "tolerance":  "misregistration under 5 mm on each axis",
+                             "kind":  "max",
+                             "max":  5,
+                             "unit":  "mm",
+                             "reference":  "Phys III.A.12, p.80-81",
+                             "keywords":  [
+                                              "SPECT-CT",
+                                              "registration",
+                                              "alignment",
+                                              "fusion"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/dose-calibrator-accuracy",
+                             "set":  "nm-annual",
+                             "group":  "Dose calibrator",
+                             "name":  "Dose calibrator accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "within ±10% of decay-corrected activity",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.B.4, p.88",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "accuracy",
+                                              "NIST source"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/dose-calibrator-linearity",
+                             "set":  "nm-annual",
+                             "group":  "Dose calibrator",
+                             "name":  "Dose calibrator linearity",
+                             "frequency":  "Annual",
+                             "tolerance":  "all readings within ±10%; quarterly recommended",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.B.3, p.86-87",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "linearity",
+                                              "decay"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/dose-calibrator-geometry",
+                             "set":  "nm-annual",
+                             "group":  "Dose calibrator",
+                             "name":  "Dose calibrator geometry",
+                             "frequency":  "Acceptance",
+                             "tolerance":  "each volume within ±10% of the reference volume",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.B.1, p.84",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "geometry",
+                                              "volume",
+                                              "syringe",
+                                              "vial"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-annual/probe-energy-calibration-and-resolution",
+                             "set":  "nm-annual",
+                             "group":  "Uptake probe/well counter",
+                             "name":  "Probe energy calibration and resolution",
+                             "frequency":  "Annual",
+                             "tolerance":  "Cs-137 energy resolution generally below 10% FWHM",
+                             "kind":  "max",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.C.1, p.89",
+                             "keywords":  [
+                                              "uptake probe",
+                                              "high voltage",
+                                              "energy calibration",
+                                              "Cs-137"
+                                          ]
+                         },
+                         {
+                             "id":  "nm-phantom/acr-approved-spect-phantom-used",
+                             "set":  "nm-phantom",
+                             "group":  "Phantom",
+                             "name":  "ACR-approved SPECT phantom used",
+                             "frequency":  "Submission",
+                             "tolerance":  "phantom from the ACR-approved list",
+                             "kind":  "check",
+                             "reference":  "Phantom testing (NM), phantom list",
+                             "keywords":  [
+                                              "SPECT phantom",
+                                              "Jaszczak",
+                                              "approved phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/basic-system-integrity-inspection",
+                             "set":  "pet-routine",
+                             "group":  "PET",
+                             "name":  "Basic system integrity inspection",
+                             "frequency":  "Daily",
+                             "tolerance":  "room, scanner and barriers checked before the first scan",
+                             "kind":  "check",
+                             "reference":  "Tech II.A.1, p.27; Table 3-1 p.25",
+                             "keywords":  [
+                                              "inspection",
+                                              "integrity",
+                                              "daily",
+                                              "PET"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/time-clock-synchronization",
+                             "set":  "pet-routine",
+                             "group":  "PET",
+                             "name":  "Time clock synchronization",
+                             "frequency":  "Daily",
+                             "tolerance":  "resync when clocks differ by more than 3 minutes",
+                             "kind":  "max",
+                             "max":  3,
+                             "unit":  "min",
+                             "reference":  "Tech II.A.2, p.28",
+                             "keywords":  [
+                                              "clock",
+                                              "synchronization",
+                                              "dose calibrator",
+                                              "time"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/daily-detector-qc",
+                             "set":  "pet-routine",
+                             "group":  "PET",
+                             "name":  "Daily detector QC",
+                             "frequency":  "Daily",
+                             "tolerance":  "vendor QC passes plus visual check",
+                             "kind":  "check",
+                             "reference":  "Tech II.A.3, p.29",
+                             "keywords":  [
+                                              "daily QC",
+                                              "detector",
+                                              "normalization",
+                                              "coincidence"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/daily-ct-qc-on-pet-ct",
+                             "set":  "pet-routine",
+                             "group":  "CT",
+                             "name":  "Daily CT QC on PET/CT",
+                             "frequency":  "Daily",
+                             "tolerance":  "water phantom; artifacts and CT number per vendor",
+                             "kind":  "check",
+                             "reference":  "Tech II.A.3, p.29; Table 3-1 p.25",
+                             "keywords":  [
+                                              "CT",
+                                              "water phantom",
+                                              "CT number",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/daily-dose-calibrator-constancy",
+                             "set":  "pet-routine",
+                             "group":  "Dose calibrator",
+                             "name":  "Daily dose calibrator constancy",
+                             "frequency":  "Daily",
+                             "tolerance":  "within ±10% of decay-corrected reference",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Tech II.A.4, p.31",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "constancy",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/suv-calibration-check",
+                             "set":  "pet-routine",
+                             "group":  "PET",
+                             "name":  "SUV calibration check",
+                             "frequency":  "Semiannual",
+                             "tolerance":  "background SUV 0.90 to 1.10; quarterly preferred",
+                             "kind":  "range",
+                             "min":  0.9,
+                             "max":  1.1,
+                             "unit":  "SUV",
+                             "reference":  "Tech IV.A.1, p.33",
+                             "keywords":  [
+                                              "SUV",
+                                              "calibration",
+                                              "ACR PET phantom",
+                                              "quantitative"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-routine/acr-pet-phantom-image-quality",
+                             "set":  "pet-routine",
+                             "group":  "PET",
+                             "name":  "ACR PET phantom image quality",
+                             "frequency":  "Semiannual",
+                             "tolerance":  "ACR PET phantom; quarterly preferred",
+                             "kind":  "check",
+                             "reference":  "Table 3-1 p.25; Table 2-1 p.18",
+                             "keywords":  [
+                                              "ACR PET phantom",
+                                              "image quality"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/cold-rod-spatial-resolution",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "Cold rod spatial resolution",
+                             "frequency":  "Annual",
+                             "tolerance":  "11.1 mm and 12.7 mm rods visible",
+                             "kind":  "max",
+                             "max":  11.1,
+                             "unit":  "mm",
+                             "reference":  "Phys III.2, p.43-44",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "rods",
+                                              "ACR PET phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/background-suvmean-accuracy",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "Background SUVmean accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "background SUVmean 0.95 to 1.05; investigate outside 0.9 to 1.1",
+                             "kind":  "range",
+                             "min":  0.95,
+                             "max":  1.05,
+                             "unit":  "SUV",
+                             "reference":  "Phys III.3, p.47",
+                             "keywords":  [
+                                              "SUV",
+                                              "accuracy",
+                                              "background",
+                                              "SUVmean"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/25-mm-hot-vial-ratio",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "25 mm hot vial ratio",
+                             "frequency":  "Annual",
+                             "tolerance":  "SUVmax to background SUVmean 1.87 to 2.91",
+                             "kind":  "range",
+                             "min":  1.87,
+                             "max":  2.91,
+                             "reference":  "Phys III.3, p.47",
+                             "keywords":  [
+                                              "SUV ratio",
+                                              "hot vial",
+                                              "contrast",
+                                              "recovery"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/pet-ct-image-co-registration",
+                             "set":  "pet-annual",
+                             "group":  "PET/CT",
+                             "name":  "PET-CT image co-registration",
+                             "frequency":  "Annual",
+                             "tolerance":  "no visible misregistration; below PET FWHM on each axis",
+                             "kind":  "check",
+                             "reference":  "Phys III.4, p.49-50",
+                             "keywords":  [
+                                              "registration",
+                                              "PET/CT",
+                                              "alignment"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/high-count-rate-suv-ratio",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "High count rate SUV ratio",
+                             "frequency":  "Annual",
+                             "tolerance":  "boosted to standard SUVmean ratio 0.9 to 1.1",
+                             "kind":  "range",
+                             "min":  0.9,
+                             "max":  1.1,
+                             "reference":  "Phys III.5, p.51-52",
+                             "keywords":  [
+                                              "count rate",
+                                              "dead time",
+                                              "SUV"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/system-sensitivity-change",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "System sensitivity change",
+                             "frequency":  "Annual",
+                             "tolerance":  "change from the previous year below 10%",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.6, p.53-55",
+                             "keywords":  [
+                                              "sensitivity",
+                                              "trues",
+                                              "cross-calibration"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/axial-uniformity",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "Axial uniformity",
+                             "frequency":  "Annual",
+                             "tolerance":  "investigate a slice past 5% from the mean; fail past 10%",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Phys III.7, p.56-58",
+                             "keywords":  [
+                                              "uniformity",
+                                              "axial",
+                                              "slice",
+                                              "cylinder phantom"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/ct-subsystem-assessment",
+                             "set":  "pet-annual",
+                             "group":  "CT",
+                             "name":  "CT subsystem assessment",
+                             "frequency":  "Annual",
+                             "tolerance":  "per the ACR CT QC Manual",
+                             "kind":  "check",
+                             "reference":  "Phys III.8, p.59-60",
+                             "keywords":  [
+                                              "CT",
+                                              "PET/CT",
+                                              "dosimetry",
+                                              "image quality"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/display-maximum-luminance",
+                             "set":  "pet-annual",
+                             "group":  "Workstation display",
+                             "name":  "Display maximum luminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "maximum luminance at least 90 cd/m²",
+                             "kind":  "min",
+                             "min":  90,
+                             "unit":  "cd/m²",
+                             "reference":  "Phys III.9, p.62",
+                             "keywords":  [
+                                              "monitor",
+                                              "luminance",
+                                              "display"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/display-minimum-luminance",
+                             "set":  "pet-annual",
+                             "group":  "Workstation display",
+                             "name":  "Display minimum luminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "minimum luminance at most 1.0 cd/m²",
+                             "kind":  "max",
+                             "max":  1,
+                             "unit":  "cd/m²",
+                             "reference":  "Phys III.9, p.62",
+                             "keywords":  [
+                                              "monitor",
+                                              "luminance",
+                                              "black level"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/safety-evaluation",
+                             "set":  "pet-annual",
+                             "group":  "PET",
+                             "name":  "Safety evaluation",
+                             "frequency":  "Annual",
+                             "tolerance":  "safety items checked and documented",
+                             "kind":  "check",
+                             "reference":  "Phys III.10, p.63; Table 4-1 p.40",
+                             "keywords":  [
+                                              "safety",
+                                              "interlocks",
+                                              "emergency stop"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/dose-calibrator-accuracy",
+                             "set":  "pet-annual",
+                             "group":  "Dose calibrator",
+                             "name":  "Dose calibrator accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "within ±10% of decay-corrected activity",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Appendix B A.1, p.69-70",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "accuracy",
+                                              "NIST source"
+                                          ]
+                         },
+                         {
+                             "id":  "pet-annual/dose-calibrator-linearity",
+                             "set":  "pet-annual",
+                             "group":  "Dose calibrator",
+                             "name":  "Dose calibrator linearity",
+                             "frequency":  "Annual",
+                             "tolerance":  "within ±10% of expected; quarterly recommended",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Appendix B A.2, p.71-72",
+                             "keywords":  [
+                                              "dose calibrator",
+                                              "linearity",
+                                              "decay"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/x-ray-output-constancy",
+                             "set":  "tg142-daily",
+                             "group":  "Dosimetry",
+                             "name":  "X-ray output constancy",
+                             "frequency":  "Daily",
+                             "tolerance":  "±3% all energies",
+                             "kind":  "pct",
+                             "max":  3,
+                             "unit":  "%",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "output",
+                                              "constancy",
+                                              "photon",
+                                              "daily"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/electron-output-constancy",
+                             "set":  "tg142-daily",
+                             "group":  "Dosimetry",
+                             "name":  "Electron output constancy",
+                             "frequency":  "Daily",
+                             "tolerance":  "±3%; weekly allowed without unique electron monitoring",
+                             "kind":  "pct",
+                             "max":  3,
+                             "unit":  "%",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "output",
+                                              "constancy",
+                                              "electron"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/laser-localization",
+                             "set":  "tg142-daily",
+                             "group":  "Mechanical",
+                             "name":  "Laser localization",
+                             "frequency":  "Daily",
+                             "tolerance":  "±1.5 mm IMRT (2 mm non-IMRT, 1 mm SRS/SBRT)",
+                             "kind":  "abs",
+                             "max":  1.5,
+                             "unit":  "mm",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "laser",
+                                              "localization",
+                                              "isocentre"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/optical-distance-indicator-at-isocentre",
+                             "set":  "tg142-daily",
+                             "group":  "Mechanical",
+                             "name":  "Optical distance indicator at isocentre",
+                             "frequency":  "Daily",
+                             "tolerance":  "±2 mm",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "ODI",
+                                              "distance",
+                                              "SSD",
+                                              "isocentre"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/collimator-field-size-indicator",
+                             "set":  "tg142-daily",
+                             "group":  "Mechanical",
+                             "name":  "Collimator field size indicator",
+                             "frequency":  "Daily",
+                             "tolerance":  "±2 mm (1 mm SRS/SBRT)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "field size",
+                                              "jaw",
+                                              "collimator",
+                                              "indicator"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/door-interlock-beam-off",
+                             "set":  "tg142-daily",
+                             "group":  "Safety",
+                             "name":  "Door interlock beam off",
+                             "frequency":  "Daily",
+                             "tolerance":  "functional",
+                             "kind":  "check",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "door",
+                                              "interlock",
+                                              "safety"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/beam-on-indicator",
+                             "set":  "tg142-daily",
+                             "group":  "Safety",
+                             "name":  "Beam-on indicator",
+                             "frequency":  "Daily",
+                             "tolerance":  "functional",
+                             "kind":  "check",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "beam on",
+                                              "light",
+                                              "indicator",
+                                              "safety"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/audiovisual-patient-monitors",
+                             "set":  "tg142-daily",
+                             "group":  "Safety",
+                             "name":  "Audiovisual patient monitors",
+                             "frequency":  "Daily",
+                             "tolerance":  "functional",
+                             "kind":  "check",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "audio",
+                                              "video",
+                                              "monitor",
+                                              "safety"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-daily/radiation-area-monitor",
+                             "set":  "tg142-daily",
+                             "group":  "Safety",
+                             "name":  "Radiation area monitor",
+                             "frequency":  "Daily",
+                             "tolerance":  "functional, if used",
+                             "kind":  "check",
+                             "reference":  "Table I, p.3",
+                             "keywords":  [
+                                              "area monitor",
+                                              "radiation",
+                                              "safety"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/x-ray-output-constancy",
+                             "set":  "tg142-monthly",
+                             "group":  "Dosimetry",
+                             "name":  "X-ray output constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2%",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "output",
+                                              "constancy",
+                                              "photon"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/electron-output-constancy",
+                             "set":  "tg142-monthly",
+                             "group":  "Dosimetry",
+                             "name":  "Electron output constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2%",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "output",
+                                              "constancy",
+                                              "electron"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/backup-monitor-chamber-constancy",
+                             "set":  "tg142-monthly",
+                             "group":  "Dosimetry",
+                             "name":  "Backup monitor chamber constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2%",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "backup",
+                                              "monitor chamber",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/output-at-typical-dose-rate",
+                             "set":  "tg142-monthly",
+                             "group":  "Dosimetry",
+                             "name":  "Output at typical dose rate",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2%",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "dose rate",
+                                              "output",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/photon-beam-profile-constancy",
+                             "set":  "tg142-monthly",
+                             "group":  "Dosimetry",
+                             "name":  "Photon beam profile constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1% from baseline",
+                             "kind":  "pct",
+                             "max":  1,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "profile",
+                                              "flatness",
+                                              "symmetry",
+                                              "photon"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/light-radiation-field-coincidence",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Light/radiation field coincidence",
+                             "frequency":  "Monthly",
+                             "tolerance":  "2 mm or 1% per side (asymmetric 1 mm)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "light field",
+                                              "radiation field",
+                                              "coincidence"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/distance-check-vs-front-pointer",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Distance check vs front pointer",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1 mm",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "distance",
+                                              "front pointer",
+                                              "laser"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/gantry-collimator-angle-indicators",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Gantry/collimator angle indicators",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1.0° at cardinal angles",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "°",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "gantry",
+                                              "collimator",
+                                              "angle",
+                                              "indicator"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/crosshair-centering-walkout",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Crosshair centering walkout",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1 mm",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "crosshair",
+                                              "walkout",
+                                              "centering"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/couch-position-indicators",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Couch position indicators",
+                             "frequency":  "Monthly",
+                             "tolerance":  "2 mm / 1° (SRS/SBRT 1 mm / 0.5°)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "couch",
+                                              "table",
+                                              "position",
+                                              "indicator"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/jaw-position-indicators",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Jaw position indicators",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2 mm symmetric (asymmetric 1 mm)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "jaw",
+                                              "symmetric",
+                                              "position",
+                                              "indicator"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/wedge-and-block-tray-latching",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Wedge and block tray latching",
+                             "frequency":  "Monthly",
+                             "tolerance":  "functional",
+                             "kind":  "check",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "wedge",
+                                              "tray",
+                                              "latch",
+                                              "accessory"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/localizing-lasers",
+                             "set":  "tg142-monthly",
+                             "group":  "Mechanical",
+                             "name":  "Localizing lasers",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1 mm IMRT and SRS (2 mm non-IMRT)",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "laser",
+                                              "localization",
+                                              "isocentre"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-monthly/gated-beam-output-constancy",
+                             "set":  "tg142-monthly",
+                             "group":  "Respiratory gating",
+                             "name":  "Gated beam output constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2%",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table II, p.4",
+                             "keywords":  [
+                                              "gating",
+                                              "respiratory",
+                                              "output"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/output-calibration-tg-51",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "Output calibration (TG-51)",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1% absolute",
+                             "kind":  "pct",
+                             "max":  1,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "calibration",
+                                              "TG-51",
+                                              "absolute dose",
+                                              "output"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/x-ray-flatness-and-symmetry-change",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "X-ray flatness and symmetry change",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1% from baseline",
+                             "kind":  "pct",
+                             "max":  1,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "flatness",
+                                              "symmetry",
+                                              "profile",
+                                              "baseline"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/x-ray-beam-quality-pdd-or-tmr",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "X-ray beam quality (PDD or TMR)",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1% from baseline",
+                             "kind":  "pct",
+                             "max":  1,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "PDD",
+                                              "TMR",
+                                              "beam quality",
+                                              "energy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/electron-beam-quality-r50",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "Electron beam quality (R50)",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1 mm",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "R50",
+                                              "electron",
+                                              "energy",
+                                              "beam quality"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/x-ray-mu-linearity",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "X-ray MU linearity",
+                             "frequency":  "Annual",
+                             "tolerance":  "±2% at ≥ 5 MU (IMRT/SRS ±5% at 2-4 MU)",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "MU",
+                                              "linearity",
+                                              "monitor units"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/output-vs-dose-rate",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "Output vs dose rate",
+                             "frequency":  "Annual",
+                             "tolerance":  "±2% from baseline",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "dose rate",
+                                              "output",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/output-vs-gantry-angle",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "Output vs gantry angle",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1% from baseline",
+                             "kind":  "pct",
+                             "max":  1,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "gantry angle",
+                                              "output",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/srs-arc-delivery",
+                             "set":  "tg142-annual",
+                             "group":  "Dosimetry",
+                             "name":  "SRS arc delivery",
+                             "frequency":  "Annual",
+                             "tolerance":  "1.0 MU or 2%; 1.0° or 2%, whichever greater",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "SRS",
+                                              "arc",
+                                              "MU",
+                                              "gantry"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/rotation-isocentres-collimator-gantry-couch",
+                             "set":  "tg142-annual",
+                             "group":  "Mechanical",
+                             "name":  "Rotation isocentres (collimator, gantry, couch)",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1 mm from baseline",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "isocentre",
+                                              "rotation",
+                                              "gantry",
+                                              "collimator",
+                                              "couch"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/radiation-vs-mechanical-isocentre",
+                             "set":  "tg142-annual",
+                             "group":  "Mechanical",
+                             "name":  "Radiation vs mechanical isocentre",
+                             "frequency":  "Annual",
+                             "tolerance":  "±2 mm from baseline (SRS/SBRT 1 mm)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "isocentre",
+                                              "coincidence",
+                                              "radiation",
+                                              "mechanical"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/table-top-sag",
+                             "set":  "tg142-annual",
+                             "group":  "Mechanical",
+                             "name":  "Table top sag",
+                             "frequency":  "Annual",
+                             "tolerance":  "2 mm from baseline",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "couch",
+                                              "sag",
+                                              "table top"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/table-angle",
+                             "set":  "tg142-annual",
+                             "group":  "Mechanical",
+                             "name":  "Table angle",
+                             "frequency":  "Annual",
+                             "tolerance":  "±1°",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "°",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "couch",
+                                              "table",
+                                              "angle",
+                                              "rotation"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-annual/gate-on-temporal-accuracy",
+                             "set":  "tg142-annual",
+                             "group":  "Respiratory gating",
+                             "name":  "Gate-on temporal accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 100 ms of expected",
+                             "kind":  "abs",
+                             "max":  100,
+                             "unit":  "ms",
+                             "reference":  "Table III, p.5",
+                             "keywords":  [
+                                              "gating",
+                                              "respiratory",
+                                              "timing",
+                                              "phase"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-mlc/leaf-position-accuracy-imrt",
+                             "set":  "tg142-mlc",
+                             "group":  "MLC",
+                             "name":  "Leaf position accuracy (IMRT)",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±1 mm at four cardinal gantry angles",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table V, p.6",
+                             "keywords":  [
+                                              "MLC",
+                                              "leaf position",
+                                              "picket fence",
+                                              "IMRT"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-mlc/mlc-transmission",
+                             "set":  "tg142-mlc",
+                             "group":  "MLC",
+                             "name":  "MLC transmission",
+                             "frequency":  "Annual",
+                             "tolerance":  "±0.5% from baseline, all energies",
+                             "kind":  "pct",
+                             "max":  0.5,
+                             "unit":  "%",
+                             "reference":  "Table V, p.6",
+                             "keywords":  [
+                                              "MLC",
+                                              "transmission",
+                                              "leakage",
+                                              "interleaf"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/planar-positioning-repositioning",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "Planar positioning/repositioning",
+                             "frequency":  "Daily",
+                             "tolerance":  "±2 mm (SRS/SBRT 1 mm), kV and MV",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "positioning",
+                                              "repositioning",
+                                              "kV",
+                                              "MV",
+                                              "EPID"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/imaging-and-treatment-isocentre-coincidence",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "Imaging and treatment isocentre coincidence",
+                             "frequency":  "Daily",
+                             "tolerance":  "±2 mm (SRS/SBRT 1 mm)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "coincidence",
+                                              "isocentre",
+                                              "kV",
+                                              "MV",
+                                              "EPID"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/cbct-positioning-repositioning",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "CBCT positioning/repositioning",
+                             "frequency":  "Daily",
+                             "tolerance":  "±1 mm",
+                             "kind":  "abs",
+                             "max":  1,
+                             "unit":  "mm",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "CBCT",
+                                              "cone beam",
+                                              "positioning",
+                                              "repositioning"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/planar-image-scaling",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "Planar image scaling",
+                             "frequency":  "Monthly",
+                             "tolerance":  "±2 mm (kV SRS/SBRT 1 mm)",
+                             "kind":  "abs",
+                             "max":  2,
+                             "unit":  "mm",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "scaling",
+                                              "geometry",
+                                              "kV",
+                                              "MV"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/spatial-resolution-and-contrast",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "Spatial resolution and contrast",
+                             "frequency":  "Monthly",
+                             "tolerance":  "equal to or better than the acceptance baseline",
+                             "kind":  "check",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "contrast",
+                                              "image quality"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/uniformity-and-noise",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "Uniformity and noise",
+                             "frequency":  "Monthly",
+                             "tolerance":  "equal to or better than the acceptance baseline",
+                             "kind":  "check",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "uniformity",
+                                              "noise",
+                                              "image quality"
+                                          ]
+                         },
+                         {
+                             "id":  "tg142-imaging/cbct-hu-constancy",
+                             "set":  "tg142-imaging",
+                             "group":  "Imaging",
+                             "name":  "CBCT HU constancy",
+                             "frequency":  "Monthly",
+                             "tolerance":  "equal to or better than the acceptance baseline",
+                             "kind":  "check",
+                             "reference":  "Table VI, p.7",
+                             "keywords":  [
+                                              "HU",
+                                              "CT number",
+                                              "CBCT",
+                                              "constancy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/sid-indicator-accuracy",
+                             "set":  "tg150-annual",
+                             "group":  "Collimator",
+                             "name":  "SID indicator accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 2% of SID",
+                             "kind":  "pct",
+                             "max":  2,
+                             "unit":  "%",
+                             "reference":  "Table 10, p.54",
+                             "keywords":  [
+                                              "SID",
+                                              "distance",
+                                              "indicator"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/x-ray-light-field-alignment",
+                             "set":  "tg150-annual",
+                             "group":  "Collimator",
+                             "name":  "X-ray/light field alignment",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 2% of SID",
+                             "kind":  "max",
+                             "max":  2,
+                             "unit":  "% SID",
+                             "reference":  "Table 10, p.54",
+                             "keywords":  [
+                                              "light field",
+                                              "x-ray field",
+                                              "alignment"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/x-ray-field-receptor-centring",
+                             "set":  "tg150-annual",
+                             "group":  "Collimator",
+                             "name":  "X-ray field/receptor centring",
+                             "frequency":  "Annual",
+                             "tolerance":  "field centre to receptor centre \u003c 2% of SID",
+                             "kind":  "max",
+                             "max":  2,
+                             "unit":  "% SID",
+                             "reference":  "Table 10, p.54",
+                             "keywords":  [
+                                              "centring",
+                                              "receptor",
+                                              "alignment",
+                                              "crosshair"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/positive-beam-limitation",
+                             "set":  "tg150-annual",
+                             "group":  "Collimator",
+                             "name":  "Positive beam limitation",
+                             "frequency":  "Annual",
+                             "tolerance":  "≤ 3% SID per side; sum ≤ 4% SID",
+                             "kind":  "max",
+                             "max":  3,
+                             "unit":  "% SID",
+                             "reference":  "Table 10, p.54",
+                             "keywords":  [
+                                              "PBL",
+                                              "collimation",
+                                              "field size"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/light-field-illuminance",
+                             "set":  "tg150-annual",
+                             "group":  "Collimator",
+                             "name":  "Light field illuminance",
+                             "frequency":  "Annual",
+                             "tolerance":  "\u003e 160 lux at 100 cm or maximum SID",
+                             "kind":  "min",
+                             "min":  160,
+                             "unit":  "lux",
+                             "reference":  "Table 10, p.54",
+                             "keywords":  [
+                                              "illuminance",
+                                              "light field",
+                                              "lux"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/tube-voltage-accuracy",
+                             "set":  "tg150-annual",
+                             "group":  "Generator",
+                             "name":  "Tube voltage accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 5 kV or 5%, whichever greater",
+                             "kind":  "pct",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Table 5, p.32",
+                             "keywords":  [
+                                              "kV",
+                                              "tube voltage",
+                                              "accuracy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/tube-output-vs-baseline",
+                             "set":  "tg150-annual",
+                             "group":  "Generator",
+                             "name":  "Tube output vs baseline",
+                             "frequency":  "Annual",
+                             "tolerance":  "±10% from baseline",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Table 5, p.32",
+                             "keywords":  [
+                                              "tube output",
+                                              "mGy/mAs",
+                                              "baseline"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/air-kerma-reproducibility",
+                             "set":  "tg150-annual",
+                             "group":  "Generator",
+                             "name":  "Air kerma reproducibility",
+                             "frequency":  "Annual",
+                             "tolerance":  "coefficient of variation ≤ 5%",
+                             "kind":  "max",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Table 5, p.32",
+                             "keywords":  [
+                                              "reproducibility",
+                                              "COV",
+                                              "air kerma"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/air-kerma-linearity",
+                             "set":  "tg150-annual",
+                             "group":  "Generator",
+                             "name":  "Air kerma linearity",
+                             "frequency":  "Annual",
+                             "tolerance":  "mGy/mAs within 10% between adjacent stations",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Table 5, p.32",
+                             "keywords":  [
+                                              "linearity",
+                                              "mAs",
+                                              "mGy/mAs"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/exposure-timer-accuracy",
+                             "set":  "tg150-annual",
+                             "group":  "Generator",
+                             "name":  "Exposure timer accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "1 ms at ≤ 20 ms; 5% above 20 ms",
+                             "kind":  "pct",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Table 5, p.32",
+                             "keywords":  [
+                                              "timer",
+                                              "exposure time",
+                                              "accuracy"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/exposure-indicator-accuracy",
+                             "set":  "tg150-annual",
+                             "group":  "System",
+                             "name":  "Exposure indicator accuracy",
+                             "frequency":  "Annual",
+                             "tolerance":  "must be within ±35%; should be within ±20%",
+                             "kind":  "pct",
+                             "max":  35,
+                             "unit":  "%",
+                             "reference":  "Table 18, p.116",
+                             "keywords":  [
+                                              "exposure index",
+                                              "EI",
+                                              "accuracy",
+                                              "detector dose"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/displayed-air-kerma-and-kap",
+                             "set":  "tg150-annual",
+                             "group":  "System",
+                             "name":  "Displayed air kerma and KAP",
+                             "frequency":  "Annual",
+                             "tolerance":  "±35%",
+                             "kind":  "pct",
+                             "max":  35,
+                             "unit":  "%",
+                             "reference":  "Sec. 4.8.3, p.125",
+                             "keywords":  [
+                                              "KAP",
+                                              "DAP",
+                                              "air kerma",
+                                              "display"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/flat-field-visual-inspection",
+                             "set":  "tg150-annual",
+                             "group":  "Detector",
+                             "name":  "Flat field visual inspection",
+                             "frequency":  "Annual",
+                             "tolerance":  "no visible artifacts",
+                             "kind":  "check",
+                             "reference":  "Table 2 p.25; Sec. 4.3.12, p.84",
+                             "keywords":  [
+                                              "flat field",
+                                              "artifact",
+                                              "visual"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/detector-spatial-resolution",
+                             "set":  "tg150-annual",
+                             "group":  "Detector",
+                             "name":  "Detector spatial resolution",
+                             "frequency":  "Annual",
+                             "tolerance":  "not below acceptance value or manufacturer spec",
+                             "kind":  "check",
+                             "reference":  "Sec. 4.3.13, p.86",
+                             "keywords":  [
+                                              "spatial resolution",
+                                              "MTF",
+                                              "bar pattern",
+                                              "line pairs"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/contrast-to-noise-ratio",
+                             "set":  "tg150-annual",
+                             "group":  "Detector",
+                             "name":  "Contrast-to-noise ratio",
+                             "frequency":  "Annual",
+                             "tolerance":  "within 10% of baseline",
+                             "kind":  "pct",
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Sec. 4.3.15, p.89",
+                             "keywords":  [
+                                              "CNR",
+                                              "contrast",
+                                              "noise"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/passive-ghost-check",
+                             "set":  "tg150-annual",
+                             "group":  "Detector",
+                             "name":  "Passive ghost check",
+                             "frequency":  "Annual",
+                             "tolerance":  "no residual high-contrast object in the flat field",
+                             "kind":  "check",
+                             "reference":  "Table 2 note 8, p.27; Sec. 4.3.17, p.92",
+                             "keywords":  [
+                                              "ghost",
+                                              "lag",
+                                              "residual image"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/grid-alignment",
+                             "set":  "tg150-annual",
+                             "group":  "Grid",
+                             "name":  "Grid alignment",
+                             "frequency":  "Annual",
+                             "tolerance":  "detent kerma ≤ 5% above minimum, or ≤ 1.5% SID",
+                             "kind":  "max",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Table 16, p.106",
+                             "keywords":  [
+                                              "grid",
+                                              "alignment",
+                                              "detent",
+                                              "cutoff"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/grid-uniformity-and-artifacts",
+                             "set":  "tg150-annual",
+                             "group":  "Grid",
+                             "name":  "Grid uniformity and artifacts",
+                             "frequency":  "Annual",
+                             "tolerance":  "side ROIs within 20% of centre; no artifacts",
+                             "kind":  "pct",
+                             "max":  20,
+                             "unit":  "%",
+                             "reference":  "Table 16, p.106",
+                             "keywords":  [
+                                              "grid",
+                                              "uniformity",
+                                              "artifact"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/aec-reproducibility",
+                             "set":  "tg150-annual",
+                             "group":  "AEC",
+                             "name":  "AEC reproducibility",
+                             "frequency":  "Annual",
+                             "tolerance":  "coefficient of variation \u003c 5%",
+                             "kind":  "max",
+                             "max":  5,
+                             "unit":  "%",
+                             "reference":  "Table 13, p.93",
+                             "keywords":  [
+                                              "AEC",
+                                              "reproducibility",
+                                              "COV"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/aec-sensitivity",
+                             "set":  "tg150-annual",
+                             "group":  "AEC",
+                             "name":  "AEC sensitivity",
+                             "frequency":  "Annual",
+                             "tolerance":  "receptor dose within 15% of expected",
+                             "kind":  "pct",
+                             "max":  15,
+                             "unit":  "%",
+                             "reference":  "Table 13, p.93",
+                             "keywords":  [
+                                              "AEC",
+                                              "sensitivity",
+                                              "receptor dose"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-annual/aec-backup-timer",
+                             "set":  "tg150-annual",
+                             "group":  "AEC",
+                             "name":  "AEC backup timer",
+                             "frequency":  "Annual",
+                             "tolerance":  "ends at 600 mAs (≥ 51 kV) or 2000 mAs (\u003c 51 kV)",
+                             "kind":  "max",
+                             "max":  600,
+                             "unit":  "mAs",
+                             "reference":  "Table 13, p.93",
+                             "keywords":  [
+                                              "backup timer",
+                                              "AEC",
+                                              "termination",
+                                              "mAs"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-acceptance/pixel-value-vs-air-kerma",
+                             "set":  "tg150-acceptance",
+                             "group":  "Detector",
+                             "name":  "Pixel value vs air kerma",
+                             "frequency":  "Acceptance",
+                             "tolerance":  "within ±20% of the expected response",
+                             "kind":  "pct",
+                             "max":  20,
+                             "unit":  "%",
+                             "reference":  "Table 2 p.25; Sec. 4.3.3, p.77",
+                             "keywords":  [
+                                              "linearity",
+                                              "response",
+                                              "pixel value",
+                                              "air kerma"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-acceptance/signal-uniformity",
+                             "set":  "tg150-acceptance",
+                             "group":  "Detector",
+                             "name":  "Signal uniformity",
+                             "frequency":  "Acceptance",
+                             "tolerance":  "global and local nonuniformity vs acceptance or manufacturer",
+                             "kind":  "info",
+                             "reference":  "Table 2 p.25; Sec. 4.3.4, p.77",
+                             "keywords":  [
+                                              "uniformity",
+                                              "flat field",
+                                              "nonuniformity"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-acceptance/minimum-snr",
+                             "set":  "tg150-acceptance",
+                             "group":  "Detector",
+                             "name":  "Minimum SNR",
+                             "frequency":  "Acceptance",
+                             "tolerance":  "≥ manufacturer spec and ≥ 90% of acceptance value",
+                             "kind":  "min",
+                             "min":  90,
+                             "unit":  "%",
+                             "reference":  "Table 2 p.25; Sec. 4.3.7, p.80",
+                             "keywords":  [
+                                              "SNR",
+                                              "signal-to-noise",
+                                              "NNPS",
+                                              "noise"
+                                          ]
+                         },
+                         {
+                             "id":  "tg150-acceptance/detective-quantum-efficiency",
+                             "set":  "tg150-acceptance",
+                             "group":  "Detector",
+                             "name":  "Detective quantum efficiency",
+                             "frequency":  "Acceptance",
+                             "tolerance":  "optional; within a set percentage of the expected DQE",
+                             "kind":  "info",
+                             "reference":  "Table 2 note 9, p.27; Sec. 4.3.10, p.83",
+                             "keywords":  [
+                                              "DQE",
+                                              "MTF",
+                                              "NNPS",
+                                              "efficiency"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/reject-rate-analysis",
+                             "set":  "tg151-routine",
+                             "group":  "Program",
+                             "name":  "Reject rate analysis",
+                             "frequency":  "Quarterly",
+                             "tolerance":  "target 8%; investigate above 10% or below 5%",
+                             "kind":  "range",
+                             "min":  5,
+                             "max":  10,
+                             "unit":  "%",
+                             "reference":  "Reject analysis section (to verify)",
+                             "keywords":  [
+                                              "reject",
+                                              "repeat",
+                                              "analysis",
+                                              "rate"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/pediatric-reject-rate",
+                             "set":  "tg151-routine",
+                             "group":  "Program",
+                             "name":  "Pediatric reject rate",
+                             "frequency":  "Quarterly",
+                             "tolerance":  "target 5%; investigate above 7% or below 2%",
+                             "kind":  "range",
+                             "min":  2,
+                             "max":  7,
+                             "unit":  "%",
+                             "reference":  "Reject analysis section (to verify)",
+                             "keywords":  [
+                                              "reject",
+                                              "pediatric",
+                                              "repeat"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/exposure-indicator-monitoring",
+                             "set":  "tg151-routine",
+                             "group":  "Exposure",
+                             "name":  "Exposure indicator monitoring",
+                             "frequency":  "Quarterly",
+                             "tolerance":  "track deviation index by exam and room; investigate outliers",
+                             "kind":  "info",
+                             "reference":  "Exposure analysis section (to verify; partly superseded by Report 305)",
+                             "keywords":  [
+                                              "exposure index",
+                                              "deviation index",
+                                              "DI",
+                                              "EI"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/qc-test-object-image",
+                             "set":  "tg151-routine",
+                             "group":  "Detector",
+                             "name":  "QC test object image",
+                             "frequency":  "Weekly",
+                             "tolerance":  "technologist QC image reviewed against baseline limits",
+                             "kind":  "check",
+                             "reference":  "QC test object section (to verify)",
+                             "keywords":  [
+                                              "QC phantom",
+                                              "test object",
+                                              "weekly",
+                                              "uniformity"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/flat-field-artifact-review",
+                             "set":  "tg151-routine",
+                             "group":  "Detector",
+                             "name":  "Flat-field artifact review",
+                             "frequency":  "Weekly",
+                             "tolerance":  "no visible artifacts in a flat-field image",
+                             "kind":  "check",
+                             "reference":  "Artifact section (to verify)",
+                             "keywords":  [
+                                              "artifact",
+                                              "flat field",
+                                              "uniformity",
+                                              "detector"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/detector-calibration",
+                             "set":  "tg151-routine",
+                             "group":  "Detector",
+                             "name":  "Detector calibration",
+                             "frequency":  "Semiannual",
+                             "tolerance":  "flat-field calibration per the manufacturer schedule",
+                             "kind":  "check",
+                             "reference":  "Detector calibration section (to verify)",
+                             "keywords":  [
+                                              "calibration",
+                                              "flat field",
+                                              "gain",
+                                              "offset"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/acquisition-display-check",
+                             "set":  "tg151-routine",
+                             "group":  "Display",
+                             "name":  "Acquisition display check",
+                             "frequency":  "Daily",
+                             "tolerance":  "test pattern viewed; low and high contrast patches visible",
+                             "kind":  "check",
+                             "reference":  "Display section (to verify)",
+                             "keywords":  [
+                                              "display",
+                                              "TG18-QC",
+                                              "monitor",
+                                              "test pattern"
+                                          ]
+                         },
+                         {
+                             "id":  "tg151-routine/physicist-review-of-the-qc-program",
+                             "set":  "tg151-routine",
+                             "group":  "Program",
+                             "name":  "Physicist review of the QC program",
+                             "frequency":  "Annual",
+                             "tolerance":  "QMP reviews QC records, reject and exposure data",
+                             "kind":  "check",
+                             "reference":  "Program review section (to verify)",
+                             "keywords":  [
+                                              "review",
+                                              "physicist",
+                                              "program",
+                                              "records"
+                                          ]
+                         }
+                     ]
+}

@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.Designer.CoveragePane"
+             x:DataType="vm:CoverageViewModel">
+    <!-- SUI.04 and SUI.19: a requirement set against a test suite, the mapping of the selected requirement, and the starter packs. -->
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Border Grid.Row="0" Classes="ScreenHeader Large">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Classes="StackSm">
+                    <TextBlock Classes="PageTitle" Text="Coverage" />
+                    <TextBlock Classes="ScreenLead" TextWrapping="Wrap"
+                               Text="Which requirements of an accreditation or task group report each suite covers, and which are missing, before an audit." />
+                    <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                    <Button x:Name="ExportPdfButton" Classes="Outline" Command="{Binding ExportPdfCommand}"
+                            CommandParameter="{Binding #ExportPdfButton}" ToolTip.Tip="Export the matrix as a PDF">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileDown" /><TextBlock Text="Export PDF" /></StackPanel>
+                    </Button>
+                    <Button x:Name="ExportCsvButton" Classes="Outline" Command="{Binding ExportCsvCommand}"
+                            CommandParameter="{Binding #ExportCsvButton}" ToolTip.Tip="Export the matrix as a CSV spreadsheet">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileSpreadsheet" /><TextBlock Text="Export CSV" /></StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- The dataset state, the pickers and the starter pack. -->
+        <StackPanel Grid.Row="1" Classes="StackSm" Margin="{DynamicResource ScreenPadding}">
+            <Border x:Name="DraftDatasetCallout" Classes="Callout Warning" IsVisible="{Binding IsDraftDataset}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Grid.Column="0" Kind="TriangleExclamationPoint" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="{Binding VerificationText, StringFormat='{}{0}. Requirement names are paraphrased; check every value against the source.'}" />
+                    <Button Grid.Column="2" Classes="Outline" Content="Mark Verified" Command="{Binding MarkVerifiedCommand}"
+                            ToolTip.Tip="Record that a physicist checked this dataset version against its sources" />
+                </Grid>
+            </Border>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsVerified}">
+                <controls:StatusPill Grid.Column="0" Tone="Ok" Text="Verified" />
+                <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding VerificationText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <Button Grid.Column="2" Classes="Ghost" Content="Mark As Draft" Command="{Binding MarkDraftCommand}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Requirement set" />
+                    <ComboBox x:Name="SetBox" AutomationProperties.Name="Requirement set" HorizontalAlignment="Stretch" ItemsSource="{Binding SetOptions}" SelectedItem="{Binding SelectedSet}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Test suite" />
+                    <ComboBox x:Name="SuiteBox" AutomationProperties.Name="Test suite" HorizontalAlignment="Stretch" ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Classes="StackXs" VerticalAlignment="Bottom">
+                    <TextBlock Classes="Hint" Text="{Binding VersionText}" />
+                    <TextBlock Classes="Body" Text="{Binding SummaryText}" />
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="Hint" Text="{Binding SourceText}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Classes="Hint" Text="{Binding SourceUrl}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                    <Button Classes="Outline" Command="{Binding InstallAsDraftCommand}" IsEnabled="{Binding CanInstallAsDraft}"
+                            ToolTip.Tip="{Binding PackText}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Package" /><TextBlock Text="Add Pack To Suite Draft" /></StackPanel>
+                    </Button>
+                    <Button Classes="Outline" Command="{Binding InstallInLibraryCommand}" ToolTip.Tip="{Binding PackText}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Library" /><TextBlock Text="Add Pack To Library" /></StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Border Classes="Callout" IsVisible="{Binding HasConfirmation}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Confirmation}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="Primary" Content="Add Pack" Command="{Binding ConfirmCommand}" />
+                    <Button Grid.Column="2" Classes="Ghost" Content="Cancel" Command="{Binding CancelConfirmationCommand}" />
+                </Grid>
+            </Border>
+            <TextBlock Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+        </StackPanel>
+
+        <!-- The matrix, and the selected requirement's mapping beside it. -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="{DynamicResource ScreenPadding}">
+            <Border Grid.Column="0" Classes="Panel">
+                <ListBox x:Name="RequirementList" Classes="Zebra" Grid.IsSharedSizeScope="True" BorderThickness="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CoverageRowItem">
+                            <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CoverageState" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="2*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:StatusPill Grid.Column="0" Tone="{Binding Tone}" Text="{Binding StateText}" HorizontalAlignment="Left"
+                                                     VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1" Classes="StackXs">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Hint" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Classes="StackXs">
+                                    <TextBlock Classes="Body" Text="{Binding TestsText}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Hint" Text="{Binding Group}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel DetailPane" IsVisible="{Binding HasSelection}">
+                <ScrollViewer>
+                    <StackPanel Classes="StackMd" Margin="{DynamicResource PanelPadding}">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="PanelTitle" Text="{Binding SelectedRow.Name}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Body" Text="{Binding SelectedRow.Detail}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Hint" Text="{Binding SelectedRow.Reference}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <TextBlock Classes="GroupLabel" Text="MAPPED TESTS" />
+                        <Border Classes="HDivider" />
+                        <TextBlock Classes="Hint" Text="No test covers this requirement yet." IsVisible="{Binding !HasMappedTests}" />
+                        <ItemsControl ItemsSource="{Binding MappedTests}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:SuiteTest">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <Button Grid.Column="1" Classes="Ghost" Content="Remove"
+                                                Command="{Binding $parent[UserControl].((vm:CoverageViewModel)DataContext).UnmapTestCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="GroupLabel" Text="SUGGESTED" IsVisible="{Binding HasSuggestions}" />
+                        <ItemsControl ItemsSource="{Binding Suggestions}" IsVisible="{Binding HasSuggestions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:CoverageSuggestion">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Test.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <Button Grid.Column="1" Classes="Outline" Content="Map"
+                                                Command="{Binding $parent[UserControl].((vm:CoverageViewModel)DataContext).MapSuggestionCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="GroupLabel" Text="MAP A TEST" />
+                        <Border Classes="HDivider" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding TestOptions}" SelectedItem="{Binding TestToMap}"
+                                      PlaceholderText="Pick a test of the suite">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="m:SuiteTest">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="Primary" Content="Map" Command="{Binding MapTestCommand}" CommandParameter="{Binding TestToMap}" />
+                        </Grid>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Mapping changes the suite's draft (one is made from the newest published version when there is none). Publish the draft to keep it." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

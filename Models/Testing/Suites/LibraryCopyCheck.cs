@@ -49,7 +49,7 @@ public static class LibraryCopyCheck
 {
     /// <summary>
     /// The hash of what a test does, for comparing a copy with its library entry: the canonical test without its id, group, previous ids,
-    /// saved test cases and library link (those are the suite's own).
+    /// saved test cases, library link and requirement mapping (those are the suite's own).
     /// </summary>
     public static string HashOf(SuiteTest test) => SuiteJson.ComputeHash(SuiteJson.Canonical(new SuiteDefinition { Tests = { Comparable(test) } }));
 
@@ -62,6 +62,7 @@ public static class LibraryCopyCheck
         copy.PreviousIds = null;
         copy.Library = null;
         copy.TestCases = null;
+        copy.Requirements = null;   // the suite's own requirement mapping (SUI.04)
         return copy;
     }
 

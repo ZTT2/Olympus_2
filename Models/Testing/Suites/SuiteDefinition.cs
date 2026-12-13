@@ -125,6 +125,12 @@ public sealed class SuiteTest
     public LibraryOrigin? Library { get; set; }
 
     /// <summary>
+    /// The accreditation requirements this test covers (SUI.04): ids from the requirement dataset (<see cref="RequirementDataset"/>), such as
+    /// <c>ct-annual/air-ct-number</c>. Null means none. Optional and additive (suite file key <c>requirements</c>, written only when set).
+    /// </summary>
+    public List<string>? Requirements { get; set; }
+
+    /// <summary>
     /// Set only on a for-each instance, never stored: the key of the fitted component under test (<see cref="ForEachExpander"/>).
     /// Empty on the one Not performed row of a unit with none of that kind fitted.
     /// </summary>
