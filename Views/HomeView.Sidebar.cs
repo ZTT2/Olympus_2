@@ -19,6 +19,20 @@ public partial class HomeView
 
     private bool _sidebarLayoutHooked;
 
+    /// <summary>A layout waits for the shell to be in the window (<see cref="ApplySidebarLayout"/>).</summary>
+    private bool _sidebarPending;
+
+    private bool _sidebarPendingStart;
+
+    private void ApplyWhenAttached(object? sender, Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        AttachedToVisualTree -= ApplyWhenAttached;
+        _sidebarPending = false;
+        var start = _sidebarPendingStart;
+        _sidebarPendingStart = false;
+        ApplySidebarLayout(start);
+    }
+
     private void HookSidebarLayout()
     {
         if (_sidebarLayoutHooked) return;
@@ -39,6 +53,16 @@ public partial class HomeView
     /// <summary>Puts the signed-in account's layout on the sidebar; at the start of a session also folds it when asked.</summary>
     internal void ApplySidebarLayout(bool startOfSession)
     {
+        // Only while the shell is in the window: pages moved while it is not (at the next sign-in) lost their
+        // $parent[Window] bindings, so a hidden page (the trainee's Equipment Manager) showed and an administrator page hid.
+        if (TopLevel.GetTopLevel(this) is null)
+        {
+            _sidebarPendingStart |= startOfSession;
+            if (_sidebarPending) return;
+            _sidebarPending = true;
+            AttachedToVisualTree += ApplyWhenAttached;
+            return;
+        }
         var layout = GlobalConfig.currentUser?.UserId is { } id ? SidebarLayoutStore.Default.Load(id) : new SidebarLayout();
         if (_sidebarOriginal.Count == 0)
             foreach (var item in this.GetLogicalDescendants().OfType<ShadUI.SidebarItem>())
