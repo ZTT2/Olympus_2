@@ -18,10 +18,10 @@
             <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
                 <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
                     <StackPanel Classes="StackSm">
-                        <TextBox Name="FilterBox" PlaceholderText="Filter by title or text" Text="{Binding Filter}">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Classes="FilterIcon" Kind="Search" />
-                            </TextBox.InnerRightContent>
+                        <TextBox Name="FilterBox" Classes="Search" PlaceholderText="Filter by title or text" Text="{Binding Filter}">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
                         </TextBox>
                         <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl Name="FindingRows" ItemsSource="{Binding Rows}">

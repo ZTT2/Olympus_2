@@ -20,7 +20,7 @@
                                  PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource TemplatedParent}}"
                                  ToolTip.Tip="{Binding SearchTip, RelativeSource={RelativeSource TemplatedParent}}">
                             <TextBox.InnerLeftContent>
-                                <LucideIcon Kind="Search" Classes="FilterIcon" />
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
 

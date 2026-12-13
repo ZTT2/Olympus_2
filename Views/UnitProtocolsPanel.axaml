@@ -65,7 +65,11 @@
                 </Button>
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
-                <TextBox Width="220" PlaceholderText="Search protocols" Text="{Binding SearchText}" Classes="Search" />
+                <TextBox Width="220" PlaceholderText="Search protocols" Text="{Binding SearchText}" Classes="Search">
+                    <TextBox.InnerLeftContent>
+                        <LucideIcon Kind="Search" Classes="SearchIcon" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
                 <CheckBox Content="Show retired" IsChecked="{Binding ShowRetired}" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>

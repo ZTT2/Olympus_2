@@ -302,7 +302,7 @@
                                  ToolTip.Tip="Show only the entries of this tab whose name holds the text"
                                  AutomationProperties.Name="Filter this tab">
                             <TextBox.InnerLeftContent>
-                                <LucideIcon Kind="ListFilter" Classes="FilterIcon" />
+                                <LucideIcon Kind="ListFilter" Classes="SearchIcon" />
                             </TextBox.InnerLeftContent>
                         </TextBox>
                         <Button Grid.Column="1" Classes="Secondary" Command="{Binding Library.ExpandAllOverviewCommand}"

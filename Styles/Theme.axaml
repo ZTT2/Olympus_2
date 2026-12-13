@@ -422,6 +422,10 @@
     <Thickness x:Key="SidebarLogoMargin">4</Thickness>
     <Thickness x:Key="IconButtonPadding">8</Thickness>
     <Thickness x:Key="SearchIconMargin">12,0,0,0</Thickness>
+    <!-- A search box (TextBox.Search, TextBox.FilterSearch): its icon 12 in from the edge with 8 before the text, and no side
+         padding of its own (the icon and ShadUI's right-hand slot give the side gaps, so the placeholder can end in an ellipsis) -->
+    <Thickness x:Key="SearchBoxIconMargin">12,0,8,0</Thickness>
+    <Thickness x:Key="SearchBoxPadding">0,4</Thickness>
     <Thickness x:Key="SidebarHeaderMargin">4,8</Thickness>
     <Thickness x:Key="SidebarHeaderTextMargin">8,0,4,0</Thickness>
     <Thickness x:Key="SidebarSeparatorGap">0,0,0,8</Thickness>
@@ -431,7 +435,7 @@
     <x:Double x:Key="SearchBoxWidth">480</x:Double>
     <!-- Top inset of every tab of the selected unit (Equipment Manager, Client Report Viewer) -->
     <Thickness x:Key="UnitTabInset">0,12,0,0</Thickness>
-    <!-- Gap between a filter box's search icon and its right edge -->
+    <!-- Gap after the small status icons in front of a Messages row's title -->
     <Thickness x:Key="FilterIconMargin">0,0,8,0</Thickness>
 
     <!-- ================= Component sizes ================= -->

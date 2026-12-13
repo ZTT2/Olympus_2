@@ -137,7 +137,7 @@ public class ColourCodingTests
         Assert.Contains("ccRich", ColourCodingService.ClassesFor(ColourCodingLevel.Balanced));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Every_motif_parses()
     {
         foreach (var name in ColourCodingService.Motifs.Keys)
