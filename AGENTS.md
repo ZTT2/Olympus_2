@@ -52,6 +52,11 @@ logs, user data → §6.
     (`git push -u origin HEAD` for a new worktree branch). Every commit gets pushed. Don't
     switch branches or merge unless asked; the user merges worktree branches. Report the
     short hash.
+  - **Release after a merge that changes the app** (D340; the user's standing yes, 2026-12-13):
+    once the merge is on `origin/master`, run `.\Packaging\release.ps1` from an up-to-date
+    master checkout on this PC. It uploads the new version to the update feed; installed
+    copies pick it up within 4 hours. It refuses a version the feed already has. Details:
+    `docs/updater-plan.md`.
 - `.gitattributes` keeps LF in the repository and CRLF in the working copy: files you
   write by script keep CRLF.
 
