@@ -18,9 +18,9 @@ it is not legal advice and does not replace the practice's own risk analysis.
 
 | # | Confirm | Evidence | ✓ | Notes |
 |---|---|---|---|---|
-| 1 | A signed BAA with the hosting provider covers the VM, its disks and the backup bucket | the BAA; provider's HIPAA-eligible services list | ☐ | |
+| 1 | A signed BAA with the hosting provider covers the VM, its disks and the backup bucket | the BAA; provider's HIPAA-eligible services list (Azure: `azure.md` step 1) | ☐ | |
 | 2 | VM and bucket are in a US region | provider console | ☐ | |
-| 3 | Encryption at rest: VM disk and backup bucket | provider console (disk encryption; bucket default encryption) | ☐ | |
+| 3 | Encryption at rest: VM disk and backup bucket | provider console (disk encryption; bucket default encryption; Azure: `azure.md` steps 3-5) | ☐ | |
 | 4 | Encryption in transit: HTTPS only, TLS 1.2+, HSTS, nothing on plain HTTP but a redirect | `bash deploy/check-tls.sh <domain>` output, dated | ☐ | |
 | 5 | Only ports 80 and 443 are open to the internet; SSH limited to named addresses | provider firewall rules | ☐ | |
 | 6 | The service has no route to the internet and runs as a non-root user on a read-only file system | `deploy/docker-compose.yml` (`internal` network, `read_only`, `cap_drop`); `docker compose exec sync id` | ☐ | |
