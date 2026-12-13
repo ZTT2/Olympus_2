@@ -23,7 +23,11 @@ public interface IAppUpdateBackend
     /// <summary>A newer app version on the update feed, or null when this one is the newest.</summary>
     Task<AppUpdateOffer?> CheckAsync(CancellationToken cancel);
 
-    Task DownloadAsync(AppUpdateOffer offer, CancellationToken cancel);
+    /// <summary>Downloads the app update; <paramref name="progress"/> gets 0 to 100 (on a worker thread).</summary>
+    Task DownloadAsync(AppUpdateOffer offer, Action<int>? progress, CancellationToken cancel);
+
+    /// <summary>Installs a downloaded app update now and starts Olympus again: this process ends. Launch update only.</summary>
+    void ApplyAndRestart(AppUpdateOffer offer);
 
     /// <summary>Starts the helper that waits for Olympus to close, installs the app update and, with <paramref name="restart"/>, starts Olympus again.</summary>
     void ApplyAfterExit(AppUpdateOffer offer, bool restart);
@@ -140,7 +144,7 @@ public sealed class AppUpdater
             DownloadingVersion = offer.Version;
             SetState(AppUpdateState.Downloading);
             LogService.Info($"App updates: downloading Olympus {offer.Version}");
-            await _backend.DownloadAsync(offer, cancel).ConfigureAwait(false);
+            await _backend.DownloadAsync(offer, null, cancel).ConfigureAwait(false);
             _ready = offer;
             DownloadingVersion = null;
             LastChecked = _clock.GetUtcNow();
@@ -221,10 +225,26 @@ public static class AppUpdates
     public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
 
     private static readonly Lazy<AppUpdater> current = new(() =>
-        new AppUpdater(new VelopackUpdateBackend(Environment.GetEnvironmentVariable("OLYMPUS_UPDATE_FEED") is { Length: > 0 } feed ? feed : FeedUrl),
-            TimeProvider.System));
+        new AppUpdater(Backend, TimeProvider.System));
+
+    private static readonly Lazy<IAppUpdateBackend> backend = new(() =>
+        new VelopackUpdateBackend(Environment.GetEnvironmentVariable("OLYMPUS_UPDATE_FEED") is { Length: > 0 } feed ? feed : FeedUrl));
 
     public static AppUpdater Current => current.Value;
+
+    /// <summary>Velopack on the update feed: the one backend of <see cref="Current"/> and of the launch update.</summary>
+    public static IAppUpdateBackend Backend => backend.Value;
+
+    /// <summary>
+    /// The launch update: a newer app version on the update feed when Olympus starts, or null (up to date, offline, slow
+    /// feed, not an installed copy). Blocks for at most <see cref="AppUpdateLaunch.CheckTimeout"/>; call it before the
+    /// main window, off any synchronization context's await chain (it waits on the thread pool).
+    /// </summary>
+    public static AppUpdateOffer? CheckAtLaunch()
+    {
+        if (Environment.GetEnvironmentVariable("OLYMPUS_NO_LAUNCH_UPDATE") is { Length: > 0 }) return null;
+        return Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout)).GetAwaiter().GetResult();
+    }
 
     private static int started;
 
@@ -249,6 +269,95 @@ public static class AppUpdates
         {
             if (result.ErrorCode == "upgrade_required") _ = Current.CheckNowAsync();
         };
+    }
+}
+
+/// <summary>How the launch update ended when Olympus did not restart into the new version.</summary>
+public enum LaunchUpdateOutcome
+{
+    /// <summary>Installed: the backend ends this process and starts the new version (a fake backend returns).</summary>
+    Restarting,
+    /// <summary>The user chose Start Without Updating (or the download took too long).</summary>
+    Skipped,
+    /// <summary>The download or the install failed; Olympus starts as it is and the background checks try again.</summary>
+    Failed,
+}
+
+/// <summary>
+/// The launch update (Zack, 2026-12-13): when Olympus starts and the update feed has a newer version, it installs that
+/// version and starts again before the main window opens, with no clicks. A slow or unreachable feed never holds up
+/// the start: the check gives up after <see cref="CheckTimeout"/>, and the later background checks (<see cref="AppUpdater"/>)
+/// still find the version.
+/// </summary>
+public static class AppUpdateLaunch
+{
+    /// <summary>The longest the start waits for the feed's answer.</summary>
+    public static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>The longest the update window downloads before Olympus starts as it is.</summary>
+    public static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
+
+    /// <summary>A newer version on the feed, or null. Never throws; never waits longer than <paramref name="timeout"/>.</summary>
+    public static async Task<AppUpdateOffer?> CheckAsync(IAppUpdateBackend backend, TimeSpan timeout)
+    {
+        try
+        {
+            if (!backend.IsInstalled) return null;
+            using var cancel = new CancellationTokenSource(timeout);
+            var check = backend.CheckAsync(cancel.Token);
+            // Velopack's check takes no cancellation token: stop waiting for it instead.
+            if (await Task.WhenAny(check, Task.Delay(timeout)).ConfigureAwait(false) != check)
+            {
+                _ = check.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                LogService.Info($"App updates: the update feed did not answer within {timeout.TotalSeconds:0} s at start; Olympus starts and checks again later");
+                return null;
+            }
+
+            var offer = await check.ConfigureAwait(false);
+            if (offer is not null) LogService.Info($"App updates: Olympus {offer.Version} is on the update feed; installing it before start");
+            return offer;
+        }
+        catch (Exception e)
+        {
+            LogService.Warn("App updates: the check at start failed; Olympus starts and checks again later", e);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Downloads <paramref name="offer"/> and installs it, which ends this process and starts the new version. Returns
+    /// only when it did not (a fake backend returns <see cref="LaunchUpdateOutcome.Restarting"/>). Never throws.
+    /// </summary>
+    public static async Task<LaunchUpdateOutcome> InstallAsync(IAppUpdateBackend backend, AppUpdateOffer offer,
+        Action<int>? progress, CancellationToken cancel)
+    {
+        try
+        {
+            await backend.DownloadAsync(offer, progress, cancel).ConfigureAwait(false);
+            cancel.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            LogService.Info($"App updates: Olympus {offer.Version} was not installed at start (skipped or too slow); it downloads in the background");
+            return LaunchUpdateOutcome.Skipped;
+        }
+        catch (Exception e)
+        {
+            LogService.Warn($"App updates: Olympus {offer.Version} could not download at start; Olympus starts as it is", e);
+            return LaunchUpdateOutcome.Failed;
+        }
+
+        try
+        {
+            LogService.Info($"App updates: installing Olympus {offer.Version}; Olympus starts again after it");
+            backend.ApplyAndRestart(offer);
+            return LaunchUpdateOutcome.Restarting;
+        }
+        catch (Exception e)
+        {
+            LogService.Error($"App updates: Olympus {offer.Version} could not install at start; Olympus starts as it is", e);
+            return LaunchUpdateOutcome.Failed;
+        }
     }
 }
 
@@ -281,19 +390,20 @@ internal sealed class VelopackUpdateBackend : IAppUpdateBackend
         return info is null ? null : new AppUpdateOffer(info.TargetFullRelease.Version.ToString(), info);
     }
 
-    public Task DownloadAsync(AppUpdateOffer offer, CancellationToken cancel) =>
-        Manager.DownloadUpdatesAsync((UpdateInfo)offer.Handle, cancelToken: cancel);
+    public Task DownloadAsync(AppUpdateOffer offer, Action<int>? progress, CancellationToken cancel) =>
+        Manager.DownloadUpdatesAsync((UpdateInfo)offer.Handle, progress, cancel);
 
-    public void ApplyAfterExit(AppUpdateOffer offer, bool restart)
+    public void ApplyAndRestart(AppUpdateOffer offer) => Manager.ApplyUpdatesAndRestart(Asset(offer));
+
+    public void ApplyAfterExit(AppUpdateOffer offer, bool restart) =>
+        Manager.WaitExitThenApplyUpdates(Asset(offer), silent: !restart, restart: restart);
+
+    private static VelopackAsset Asset(AppUpdateOffer offer) => offer.Handle switch
     {
-        var asset = offer.Handle switch
-        {
-            UpdateInfo info => info.TargetFullRelease,
-            VelopackAsset a => a,
-            _ => throw new ArgumentException("Not a Velopack app update", nameof(offer)),
-        };
-        Manager.WaitExitThenApplyUpdates(asset, silent: !restart, restart: restart);
-    }
+        UpdateInfo info => info.TargetFullRelease,
+        VelopackAsset a => a,
+        _ => throw new ArgumentException("Not a Velopack app update", nameof(offer)),
+    };
 
     private UpdateManager Manager => _manager ?? throw new InvalidOperationException("The update manager did not start");
 }

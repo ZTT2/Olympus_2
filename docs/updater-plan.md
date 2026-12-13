@@ -36,6 +36,13 @@ Block Public Access keeps the two ACL settings on.
   `~/Library/Application Support/Olympus/Olympus2`): an update never touches the database or the assets.
 - **Only installed copies update.** A dev build (Rider, `dotnet run`) or an old unzipped copy is not a Velopack
   install (`UpdateManager.IsInstalled` is false): the updater does nothing there, and says so in the log.
+- **Launch update (D345, Zack 2026-12-13: "update on launch"):** at start, before the database opens and before the
+  main window, Olympus asks the feed (`AppUpdateLaunch.CheckAsync`, at most 3 s). A newer version: a small
+  "Updating Olympus to X" window downloads it with a progress bar, installs it (`ApplyUpdatesAndRestart`) and Olympus
+  starts again as the new version, with no clicks. **Start Without Updating**, closing that window, a failed download
+  or a download over 5 minutes starts Olympus as it is (the background checks below finish the job). Offline or a slow
+  feed: no window, the start goes on after 3 s at most. A version downloaded by an earlier run installs at start too
+  (Velopack's `AutoApplyOnStartup`, on by default). `OLYMPUS_NO_LAUNCH_UPDATE=1` turns the launch check off.
 - **Check:** 30 seconds after start, then every 4 hours while Olympus runs, and at once when the sync service
   refuses this computer because the app version is too old (`upgrade_required`, `SyncOptions.MinimumAppVersion`).
   Settings › About Olympus has **Check for Updates** for a check by hand.

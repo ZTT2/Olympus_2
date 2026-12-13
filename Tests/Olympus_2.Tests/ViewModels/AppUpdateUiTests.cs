@@ -113,6 +113,54 @@ public class AppUpdateUiTests
         Assert.False(settings.IsAppUpdateReady);
         settings.Dispose();
     }
+
+    [AvaloniaFact]
+    public async Task The_launch_update_window_installs_with_no_clicks_and_does_not_start_the_old_version()
+    {
+        var backend = new AppUpdaterTests.FakeBackend();
+        var started = 0;
+        var window = new AppUpdateWindow(backend, new AppUpdateOffer("2.90.0", "2.90.0"), () => started++);
+        window.Show();
+
+        await window.RunAsync();
+
+        Assert.Equal(["2.90.0"], backend.AppliedNow);
+        Assert.Equal(0, started);
+        Assert.StartsWith("Installing", window.StatusText);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_failed_launch_update_starts_Olympus_as_it_is()
+    {
+        var backend = new AppUpdaterTests.FakeBackend { DownloadFails = new System.IO.IOException("offline") };
+        var started = 0;
+        var window = new AppUpdateWindow(backend, new AppUpdateOffer("2.90.0", "2.90.0"), () => started++);
+        window.Show();
+
+        await window.RunAsync();
+
+        Assert.Equal(1, started);
+        Assert.False(window.IsVisible);
+        Assert.Empty(backend.AppliedNow);
+    }
+
+    [AvaloniaFact]
+    public async Task Start_Without_Updating_or_closing_the_window_starts_Olympus_at_once_without_the_update()
+    {
+        var backend = new AppUpdaterTests.FakeBackend { HoldDownload = new TaskCompletionSource() };
+        var started = 0;
+        var window = new AppUpdateWindow(backend, new AppUpdateOffer("2.90.0", "2.90.0"), () => started++);
+        window.Show();
+        var run = window.RunAsync();
+
+        window.Close();   // the window's close box: same as Start Without Updating
+        await run;
+
+        Assert.Equal(1, started);
+        Assert.False(window.IsVisible);
+        Assert.Empty(backend.AppliedNow);
+    }
 }
 
 internal static class AppUpdateUiTestExtensions

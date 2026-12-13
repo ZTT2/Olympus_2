@@ -19,6 +19,7 @@ public class AppUpdaterTests
         public Exception? CheckFails { get; set; }
         public Exception? DownloadFails { get; set; }
         public TaskCompletionSource? HoldDownload { get; set; }
+        public TaskCompletionSource? CheckHangs { get; set; }
         public int Checks { get; private set; }
         public List<string> DownloadedVersions { get; } = [];
         public List<(string Version, bool Restart)> Applied { get; } = [];
@@ -27,18 +28,29 @@ public class AppUpdaterTests
         {
             Checks++;
             await Task.Yield();
+            if (CheckHangs is not null) await CheckHangs.Task;   // like Velopack: the token is not passed on
             if (CheckFails is not null) throw CheckFails;
             return FeedVersion is null ? null : new AppUpdateOffer(FeedVersion, FeedVersion);
         }
 
-        public async Task DownloadAsync(AppUpdateOffer offer, CancellationToken cancel)
+        public async Task DownloadAsync(AppUpdateOffer offer, Action<int>? progress, CancellationToken cancel)
         {
-            if (HoldDownload is not null) await HoldDownload.Task;
+            if (HoldDownload is not null) await HoldDownload.Task.WaitAsync(cancel);
+            progress?.Invoke(50);
             if (DownloadFails is not null) throw DownloadFails;
             DownloadedVersions.Add(offer.Version);
         }
 
         public void ApplyAfterExit(AppUpdateOffer offer, bool restart) => Applied.Add((offer.Version, restart));
+
+        public List<string> AppliedNow { get; } = [];
+        public Exception? ApplyFails { get; set; }
+
+        public void ApplyAndRestart(AppUpdateOffer offer)
+        {
+            if (ApplyFails is not null) throw ApplyFails;
+            AppliedNow.Add(offer.Version);
+        }
     }
 
     private static AppUpdater New(FakeBackend backend) => new(backend, TimeProvider.System);

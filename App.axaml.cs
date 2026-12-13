@@ -94,6 +94,33 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // The launch update (Zack, 2026-12-13): a newer version on the update feed installs before anything else starts, and
+        // Olympus starts again as that version with no clicks. The check waits at most 3 s; nothing on a dev build.
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            Services.LogService.Start();
+            Services.CrashHandler.Install();
+            if (Services.AppUpdates.CheckAtLaunch() is { } offer)
+            {
+                var window = new AppUpdateWindow(Services.AppUpdates.Backend, offer, () =>
+                {
+                    // Not installed (skipped, failed or too slow): Olympus starts as it is.
+                    StartOlympus();
+                    desktop.MainWindow?.Show();
+                });
+                desktop.MainWindow = window;
+                window.Opened += (_, _) => _ = window.RunAsync();
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+        }
+
+        StartOlympus();
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void StartOlympus()
+    {
         var serviceProvider = BuildServices();
 
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
@@ -267,8 +294,6 @@ public partial class App : Application
             // In-app updates (D340): checks the update feed 30 s after start, then every 4 hours; nothing on a dev build.
             Dispatcher.UIThread.Post(Services.AppUpdates.Start, DispatcherPriority.Background);
         }
-
-        base.OnFrameworkInitializationCompleted();
     }
 
     private static void StartBackgroundWork()
