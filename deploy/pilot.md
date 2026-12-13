@@ -20,7 +20,7 @@ what evidence to keep.
 
 These need you, your accounts or your money; nothing in the repository can do them.
 
-1. **The server:** a VM, a DNS name and a backup bucket, as `README.md` *Before you start* says; on Azure, `azure.md` has the exact steps. For the pilot a BAA is
+1. **The server:** a VM, a DNS name and a backup bucket, as `README.md` *Before you start* says; the practice's AWS server is in `aws.md` (Azure alternative: `azure.md`). For the pilot a BAA is
    still needed if anything real could reach it; with the pilot copy below (no dose reports, no artifact series) the
    data is equipment and QA records.
 2. **The HIPAA checklist** (`hipaa-review-checklist.md`): rows that the pilot itself does not test can wait for the
