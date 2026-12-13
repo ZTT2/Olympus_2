@@ -257,8 +257,28 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>Modalities that have no test suite yet (the choices of New Suite).</summary>
     public ObservableCollection<string> NewSuiteModalities { get; } = new();
 
+    /// <summary>
+    ///     Every modality as a New Suite choice, in <see cref="Modalities.All"/> order; a modality that already has its test suite
+    ///     (one suite per modality) is listed but cannot be picked, so the list is never empty.
+    /// </summary>
+    public ObservableCollection<NewSuiteModalityChoice> NewSuiteChoices { get; } = new();
+
     /// <summary>The modality chosen in New Suite.</summary>
-    [ObservableProperty] private string? _newSuiteModality;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanCreateSuite)), NotifyPropertyChangedFor(nameof(NewSuiteChoice))] private string? _newSuiteModality;
+
+    /// <summary>The Modality list's selection: the choice of <see cref="NewSuiteModality"/>; picking a modality that has a suite is ignored.</summary>
+    public NewSuiteModalityChoice? NewSuiteChoice
+    {
+        get => NewSuiteChoices.FirstOrDefault(c => c.Modality == NewSuiteModality);
+        set
+        {
+            if (value is { IsFree: true }) NewSuiteModality = value.Modality;
+            else OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The prompt the Modality list shows when nothing is chosen: every modality already has its suite.</summary>
+    public string NewSuiteModalityPrompt => NewSuiteModalities.Count == 0 ? "Every modality has a suite" : "Choose a modality";
 
     /// <summary>The name typed in New Suite.</summary>
     [ObservableProperty] private string _newSuiteName = string.Empty;
@@ -287,8 +307,8 @@ public partial class SuiteListViewModel : VersionListViewModel
         NewSuiteStart = NewSuiteStarts.FirstOrDefault(c => c.VersionId == keep) ?? NewSuiteStart.Empty;
     }
 
-    /// <summary>True when there is a modality without a suite, so New Suite has something to create.</summary>
-    public bool CanCreateSuite => NewSuiteModalities.Count > 0;
+    /// <summary>True when the chosen modality has no suite yet, so New Suite has something to create.</summary>
+    public bool CanCreateSuite => NewSuiteModality is { } m && NewSuiteModalities.Contains(m);
 
     /// <summary>New Suite: creates the empty suite for the chosen modality (administrators only; one suite per modality) and selects it.</summary>
     [RelayCommand]
@@ -407,8 +427,12 @@ public partial class SuiteListViewModel : VersionListViewModel
             foreach (var f in filters) ModalityFilters.Add(f);
             NewSuiteModalities.Clear();
             foreach (var m in freeModalities) NewSuiteModalities.Add(m);
+            NewSuiteChoices.Clear();
+            foreach (var m in Modalities.All) NewSuiteChoices.Add(new NewSuiteModalityChoice(m, !freeModalities.Contains(m)));
             NewSuiteModality = NewSuiteModalities.FirstOrDefault();
             OnPropertyChanged(nameof(CanCreateSuite));
+            OnPropertyChanged(nameof(NewSuiteModalityPrompt));
+            OnPropertyChanged(nameof(NewSuiteChoice));
             OnPropertyChanged(nameof(SummaryText));
             SelectedSuite = suite;
             Versions.Clear();
@@ -622,6 +646,21 @@ public partial class SuiteListViewModel : VersionListViewModel
             Reload();
         }
     }
+}
+
+/// <summary>One Modality choice of New Suite: the modality, and whether it already has its test suite (then it cannot be picked).</summary>
+/// <param name="Modality">The canonical modality name.</param>
+/// <param name="HasSuite">True when the modality already has a test suite.</param>
+public sealed record NewSuiteModalityChoice(string Modality, bool HasSuite)
+{
+    /// <summary>True when the modality can be picked (it has no suite yet).</summary>
+    public bool IsFree => !HasSuite;
+
+    /// <summary>The text in the list: the modality, with "has a suite" after a taken one.</summary>
+    public string Display => HasSuite ? Modality + " (has a suite)" : Modality;
+
+    /// <inheritdoc />
+    public override string ToString() => Display;
 }
 
 /// <summary>One Copy From choice of New Suite (SUI.10): the empty suite, or a published or retired suite version of any suite.</summary>

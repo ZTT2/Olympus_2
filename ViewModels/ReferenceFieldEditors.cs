@@ -108,6 +108,9 @@ public partial class ReferenceFieldEditor : ObservableObject
     /// <summary>Records a link can still pick (not yet picked).</summary>
     public IReadOnlyList<LinkOption> LinkOptions => _linkOptions.Where(o => Items.All(i => i.Value != o.Uid)).ToList();
 
+    /// <summary>A multi-link with records still to pick: only then its Add… list shows (an empty one opened as a blank bar).</summary>
+    public bool CanAddLink => IsLinkMany && LinkOptions.Count > 0;
+
     public IReadOnlyList<LinkOption> AllLinkOptions => _linkOptions;
     public bool HasNoLinkOptions => Field.Kind == ReferenceFieldKind.Link && _linkOptions.Count == 0;
 
@@ -190,6 +193,7 @@ public partial class ReferenceFieldEditor : ObservableObject
     private void ItemsChanged()
     {
         OnPropertyChanged(nameof(LinkOptions));
+        OnPropertyChanged(nameof(CanAddLink));
         OnPropertyChanged(nameof(EffectiveValue));
     }
 

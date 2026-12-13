@@ -1,7 +1,10 @@
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Olympus_2.Data;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -18,6 +21,17 @@ public partial class SuiteListPane : UserControl
         InitializeComponent();
         // Enter on a row opens it; seen even when the list box marked the key handled.
         SuiteRows.AddHandler(KeyDownEvent, OnRowsKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+        AttachedToVisualTree += (_, _) => FitModalityColumn();
+    }
+
+    /// <summary>
+    ///     Makes the Modality column as wide as the widest modality name, so no row cuts it ("Fluoroscopy (C-arm)"): the list only
+    ///     realizes the rows on screen, so the shared column alone would size to those. 0 (no application) keeps the design width.
+    /// </summary>
+    private void FitModalityColumn()
+    {
+        var widest = Modalities.All.Max(m => ListColumnFit.Text(m));
+        if (widest > ModalityHeader.MinWidth) ModalityHeader.MinWidth = widest;
     }
 
     /// <summary>Opens the selected suite (double-click or Enter on a row) with the page's Open Suite command.</summary>

@@ -4617,20 +4617,20 @@ The suite list and suite version list of the Test Suites page's Suites tab. It d
 | `ModalityFilterOption` state | - | - | `Group`, `Count`, observable `IsActive` |
 | `SuiteListViewModel` (class) | - | - | The list view model (see overview) |
 | `SuiteListViewModel.ctor` | - | - | Calls `Reload()` |
-| State properties | - | - | Collections `Suites`, `FilteredSuites`, `ModalityFilters`, `NewSuiteModalities`, `Versions`; observable `FilterText`, `SelectedSuiteRow`, `OpenCommand` (ICommand set by the page), `SelectedGroup`, `NewSuiteModality`, `NewSuiteName`, `SelectedSuite` (notifies `HasSuite`); private `_allRows` |
+| State properties | - | - | Collections `Suites`, `FilteredSuites`, `ModalityFilters`, `NewSuiteModalities` (modalities without a suite), `NewSuiteChoices` (every modality as a `NewSuiteModalityChoice`: `HasSuite`, `IsFree`, `Display`), `Versions`; observable `FilterText`, `SelectedSuiteRow`, `OpenCommand` (ICommand set by the page), `SelectedGroup`, `NewSuiteModality` (notifies `CanCreateSuite`, `NewSuiteChoice`), `NewSuiteChoice` (the Modality list's selection; a choice that has a suite is ignored), `NewSuiteModalityPrompt` (placeholder: "Every modality has a suite" when none is free), `NewSuiteName`, `SelectedSuite` (notifies `HasSuite`); private `_allRows` |
 | `SuiteListViewModel.SummaryText` | - | string | "N suites · M drafts" counted over all rows, ignoring filters |
 | `SuiteListViewModel.SelectGroup` | `group` (string?) | void ([RelayCommand]) | Sets `SelectedGroup`; null or empty means All |
 | `OnSelectedGroupChanged` | `value` (string?) | void | Re-applies the filter |
 | `SuiteListViewModel.ClearFilter` | - | void ([RelayCommand]) | Empties `FilterText` and sets `SelectedGroup` null |
 | `RebuildModalityFilters` | - | void | Rebuilds the buttons: All plus every `ModalityGroup.All` entry with its row count; marks the active one |
 | `MarkActiveFilter` | - | void | Sets `IsActive` on each button whose group equals `SelectedGroup` |
-| `CanCreateSuite` | - | bool | True when some modality still has no suite |
+| `CanCreateSuite` | - | bool | True when the chosen modality has no suite yet |
 | `CreateSuite` | - | void ([RelayCommand]) | Does nothing without a chosen modality. Name defaults to "{modality} annual survey". Calls `SuiteManager.CreateSuite(modality, name, null)` inside `Try` (administrator check inside the manager); on success clears the name, reloads, selects the new suite and sets `Message` |
 | `IsNoSuitesVisible` / `IsNoMatchVisible` | - | bool | Empty-state flags: no suites at all; suites exist but the filter hides all |
 | `SelectedVersion` / `CompareWith` / `Diff` | get/set | typed row / `SuiteDiffViewModel?` | Typed mirrors of the base `SelectedRow`, `CompareWithRow`, `DiffContent` |
 | `VersionsTitle`, `ActionTitle` | - | string | "Suite Versions", "Test Suites" |
 | `HasSuite` / `HasOwner` | - | bool | True when a suite is selected |
-| `Reload` | - | void (override) | Remembers selected suite and version ids; rebuilds `Suites`, builds a `SuiteListRow` per suite (two queries: latest published, draft), rebuilds filters, the New Suite modality choices (modalities without a suite; selects the first), raises `CanCreateSuite`, `SummaryText`, applies the filter, reselects the old suite (else the first), reloads versions and reselects the old version (else the first) |
+| `Reload` | - | void (override) | Remembers selected suite and version ids; rebuilds `Suites`, builds a `SuiteListRow` per suite (two queries: latest published, draft), rebuilds filters, the New Suite modality choices (every modality, the free ones pickable; selects the first free one), raises `CanCreateSuite`, `NewSuiteModalityPrompt`, `NewSuiteChoice`, `SummaryText`, applies the filter, reselects the old suite (else the first), reloads versions and reselects the old version (else the first) |
 | `OnSelectedSuiteChanged` | `value` (TestSuite?) | void | Loads the versions, selects the first, clears `CompareWith`, syncs the selected row |
 | `OnFilterTextChanged` | `value` (string) | void | Re-applies the filter |
 | `OnSelectedSuiteRowChanged` | `value` (SuiteListRow?) | void | Selects the row's suite when it differs from the current one |
