@@ -224,6 +224,8 @@ public partial class App : Application
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
                 Services.StartupTasks.RunOnExit(DateTime.Now);
+                // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
+                Services.AppUpdates.Current.ApplyOnExit();
             };
         }
 
@@ -262,6 +264,8 @@ public partial class App : Application
 
             // A locked database starts them when it is unlocked (above).
             if (!locked) StartBackgroundWork();
+            // In-app updates (D340): checks the update feed 30 s after start, then every 4 hours; nothing on a dev build.
+            Dispatcher.UIThread.Post(Services.AppUpdates.Start, DispatcherPriority.Background);
         }
 
         base.OnFrameworkInitializationCompleted();

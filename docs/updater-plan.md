@@ -11,14 +11,22 @@ before it stops. Decision row: D340 in `architecture.md` (number taken at merge;
 | Step | State | Notes |
 |---|---|---|
 | 1. Plan (this file) | done | |
-| 2. Update feed on AWS (S3 + CloudFront) | in progress | see "Hosting" |
-| 3. App code (Velopack start-up hook, `AppUpdates`, banner, exit apply, sync tie-in) | not started | branch `claude/auto-update` |
-| 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | not started | |
-| 5. Tests, final check, merge to master | not started | |
+| 2. Update feed on AWS | half done | bucket made (private). CloudFront refused: "account must be verified". Waiting on Zack: public-read bucket (recommended) or serve from the sync server. See "Hosting" |
+| 3. App code (Velopack start-up hook, `AppUpdates`, "Update ready" toast, Settings › About › Updates, exit apply, sync tie-in) | done | `Services/AppUpdates.cs`, `ViewModels/SettingsViewModel.AppUpdates.cs`; 16 tests (`AppUpdaterTests`, `AppUpdateUiTests`) |
+| 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | done (Windows dry run passed; the Mac script is untested) | `release.ps1 -DryRun` packs 2.88.3: Setup.exe 219 MB, full package 212 MB |
+| 5. Tests, final check, merge to master | done at merge | version 2.89.0 |
 | 6. First release on the feed + one-time install on each computer | not started | Zack runs `release.ps1`; see "Rollout" |
 | 7. Code signing | later | ask Zack before buying anything |
 
-Last agent note: _(write one line here when you stop: what is half done, what to do next)_
+Last agent note (2026-12-13): the app side is merged. Nothing is on the feed yet, so no computer updates until (a) the
+bucket is readable by the app (step 2) and (b) Zack runs `release.ps1` and installs `Olympus-win-Setup.exe` once.
+Not tested end to end yet: the first real install plus a second version (2.89.1) is the test. If the hosting choice
+changes, change `AppUpdates.FeedUrl` and `$Feed` in both release scripts together.
+
+**Public-read bucket, if chosen** (us-east-2, bucket `olympus-updates-369523796343`): set the bucket's
+Block Public Access `BlockPublicPolicy` and `RestrictPublicBuckets` to false (keep the ACL settings true), then add a
+statement `Allow` `Principal: *` `s3:GetObject` on `arn:aws:s3:::olympus-updates-369523796343/*` next to the existing
+`DenyInsecureTransport` statement (read the policy first; put-bucket-policy replaces it). No `ListBucket`.
 
 ## How it works
 
@@ -51,11 +59,13 @@ Last agent note: _(write one line here when you stop: what is half done, what to
 The repository is private, so GitHub Releases is not used. The feed is on AWS, project Region us-east-2, CLI
 profile `olympus`.
 
-- **S3 bucket** `olympus-updates-369523796343` (us-east-2): private (Block Public Access on), versioned, SSE-S3,
-  HTTPS-only bucket policy. Only CloudFront reads it (origin access control); only Zack's `olympus` profile writes.
-- **CloudFront distribution** with the default `*.cloudfront.net` name (a custom name such as
-  `updates.olympusmedicalphysics.com` needs an ACM certificate in us-east-1; later, optional). The app's feed URL
-  is the constant `AppUpdates.FeedUrl`.
+- **S3 bucket** `olympus-updates-369523796343` (us-east-2): versioned (old versions expire after 90 days), SSE-S3,
+  HTTPS-only bucket policy. Only Zack's `olympus` profile writes. Made 2026-12-13.
+- **Planned: CloudFront** in front of a private bucket. AWS refused it on 2026-12-13 ("Your account must be verified
+  before you can add new CloudFront resources": an AWS Support case). Until then the app reads the bucket's own HTTPS
+  URL, which needs public read on objects (`s3:GetObject` only, no listing). Zack decides; see the status note.
+- The app's feed URL is the constant `AppUpdates.FeedUrl`
+  (`https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com`); the release scripts hold the same URL.
 - **Layout:** the bucket root holds what `vpk pack` writes: `releases.win.json`, `releases.osx.json`,
   `Olympus-<version>-full.nupkg`, `Olympus-<version>-delta.nupkg`, `Olympus-win-Setup.exe`,
   `Olympus-osx-Setup.pkg`, `Olympus-win-Portable.zip`, `assets.*.json`, `RELEASES`.

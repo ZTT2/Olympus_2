@@ -985,18 +985,36 @@
 
                             <!-- ===== About Olympus (this computer) ===== -->
                             <StackPanel x:Name="AboutSection" IsVisible="{Binding IsAboutShown}" Spacing="{DynamicResource SpaceMd}">
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
                                     <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Version" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding Version}" />
-                                    <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Data folder" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DataFolder}" />
-                                    <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Database" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
-                                    <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Display settings" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SettingsFile}" />
+                                    <!-- In-app updates (D340): the updater's state in one sentence -->
+                                    <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Updates" />
+                                    <TextBlock x:Name="AppUpdateStatusText" Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding AppUpdateStatus}" />
+                                    <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Data folder" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DataFolder}" />
+                                    <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Database" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding DatabasePath}" />
+                                    <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Display settings" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SettingsFile}" />
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button x:Name="RestartToUpdateButton" Classes="Primary" IsVisible="{Binding IsAppUpdateReady}"
+                                            Command="{Binding RestartToUpdateCommand}"
+                                            ToolTip.Tip="Close Olympus, install the downloaded update and start Olympus again">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="RotateCw" />
+                                            <TextBlock Text="Restart Now" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="CheckForUpdatesButton" Classes="Secondary" Command="{Binding CheckForUpdatesCommand}"
+                                            ToolTip.Tip="Look for a newer version of Olympus now">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Download" />
+                                            <TextBlock Text="Check for Updates" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="Secondary" Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="FolderOpen" />
