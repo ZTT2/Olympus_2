@@ -61,6 +61,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         Dialog.Register<InviteClientView, InviteClientViewModel>();
         Dialog.Register<RecoveryKeyView, RecoveryKeyViewModel>();
         Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
+        Dialog.Register<RecoverRecordView, RecoverRecordViewModel>();
         Toast = new ToastManager();
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);

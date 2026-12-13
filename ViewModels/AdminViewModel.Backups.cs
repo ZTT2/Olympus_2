@@ -149,6 +149,25 @@ public partial class AdminViewModel
             ConfirmRestore(backup.Path, $"the {backup.Kind.ToLower(CultureInfo.CurrentCulture)} backup from {backup.CreatedDisplay} ({backup.SizeDisplay})", backup.Created);
     }
 
+    /// <summary>
+    /// Recover a Record… (ADM.19): one site, unit or test from a backup in the Backups folder (the selected one first),
+    /// compared side by side with the current record before anything is restored.
+    /// </summary>
+    [RelayCommand]
+    private void RecoverRecord()
+    {
+        if (Backups.Count == 0)
+        {
+            NotifyUser("Recover a Record", "There is no backup in the Backups folder yet. Back up the database first.", success: false);
+            return;
+        }
+
+        var recover = new RecoverRecordViewModel(Dialog, Backups.ToList(), SelectedBackup);
+        Dialog.CreateDialog(recover)
+            .WithSuccessCallback(done => NotifyUser("Recover a Record", $"{done.Restored.Plural("record")} restored from the backup."))
+            .Show();
+    }
+
     /// <summary>Restores a database file chosen anywhere (for example a backup copied from another computer).</summary>
     [RelayCommand]
     private async Task RestoreFromFile(Control? anchor)
