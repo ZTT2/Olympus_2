@@ -34,7 +34,7 @@ VM=olympus-sync-vm
 SA=olympussync$RANDOM                 # storage account: 3-24 lower-case letters and digits, unique in Azure
 CONTAINER=olympus-sync-backups
 DOMAIN=sync.yourpractice.com          # CHANGE: the DNS name the computers will use
-MYIP=$(curl -s https://api.ipify.org) # CHANGE if you are not at the computer you will use SSH from
+MYIP=YOUR.IP.HERE                     # CHANGE: open https://api.ipify.org on your own computer, not in Cloud Shell (which shows Azure's address)
 ADMIN=olympus                         # the Linux user on the VM
 echo "$SA" > ~/olympus-storage-account.txt   # Cloud Shell keeps your home folder; you need this name later
 ```
@@ -84,7 +84,7 @@ az vm show -d -g $RG -n $VM --query publicIps -o tsv
 - **Disk size:** 64 GB is enough when the practice's `Assets` folder is under 20 GB. The rule: twice `Assets` plus
   20 GB. A larger disk: change `--os-disk-size-gb` before you create the VM.
 - **The SSH key** is in Cloud Shell's `~/.ssh/id_rsa`. Copy `~/.ssh/id_rsa` to the computer you use for SSH (Cloud Shell
-  › Manage files › Download), or SSH from Cloud Shell itself: `ssh olympus@<address>`.
+  › Manage files › Download). Cloud Shell itself cannot SSH in: the firewall lets in only your own address.
 - **Your address changes** (another network): run the `ssh-from-me` rule again with `--source-address-prefixes
   <new address>`; it replaces the old one.
 - **No VM backup is needed.** Everything the service keeps goes to the storage account (step 5); a lost VM is rebuilt by
