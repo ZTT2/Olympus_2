@@ -239,7 +239,7 @@ public static class SyncTriggers
     /// <summary>
     /// Upserts the outbox row of <paramref name="table"/>'s record whose Uid is <paramref name="uid"/> in <paramref name="from"/>.
     /// An edit of a record held back as a duplicate sends it again (the user renamed it, OLY-19 §8.5, 3b), and so does an edit
-    /// of one held back as "upgrade required" (an older app wrote it; the edit is made by the app that runs now, D334). Other
+    /// of one held back as "upgrade required" (an older app wrote it; the edit is made by the app that runs now, D335). Other
     /// holds stay.
     /// </summary>
     private static string Queue(string table, string from, string uid, string condition) => $"""
