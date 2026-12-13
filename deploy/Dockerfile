@@ -1,7 +1,19 @@
 # Olympus sync service image (multi-user sync Stage 5, D212). Build from the repository root:
 #   docker build -f deploy/Dockerfile -t olympus-sync .
-# Only the service, the contracts and the build props go into the build (deploy/Dockerfile.dockerignore).
+# Only the service, the contracts, the browser client and the build props go into the build (deploy/Dockerfile.dockerignore).
+# The browser client (Avalonia WebAssembly) is published in its own stage and served by the service at /app/ (BrowserApp).
 
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS browser
+# The wasm-tools workload links SkiaSharp's native code into dotnet.native.wasm; without it the page loads and stays black.
+# Its Emscripten needs Python on Linux.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/* \
+    && dotnet workload install wasm-tools
+WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props ./
+COPY spikes/Directory.Packages.props spikes/
+COPY Olympus.Sync.Contracts/ Olympus.Sync.Contracts/
+COPY spikes/Olympus.Browser.Spike/ spikes/Olympus.Browser.Spike/
+RUN dotnet publish spikes/Olympus.Browser.Spike/Olympus.Browser.Spike.csproj -c Release -o /browser
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
@@ -15,6 +27,7 @@ RUN dotnet publish Olympus.SyncService/Olympus.SyncService.csproj -c Release -o 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app ./
+COPY --from=browser /browser/wwwroot /app/browser/
 COPY deploy/healthcheck.sh /app/healthcheck.sh
 
 # The data folder belongs to the image's unprivileged "app" user, so a new named volume starts with that owner.

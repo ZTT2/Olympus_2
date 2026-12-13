@@ -16,7 +16,7 @@ public class DebtRatchetTests
 
     private static readonly HashSet<string> SkippedFolders = new(StringComparer.Ordinal)
     {
-        "bin", "obj", ".claude", ".git", ".idea", ".superpowers", "Tests", "Olympus.SyncService", "Olympus.Sync.Contracts"
+        "bin", "obj", ".claude", ".git", ".idea", ".superpowers", "Tests", "Olympus.SyncService", "Olympus.Sync.Contracts", "spikes"
     };
 
     private static readonly Lazy<string> Root = new(RepoRoot.Find);

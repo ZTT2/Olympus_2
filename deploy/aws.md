@@ -40,6 +40,8 @@ Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of
 cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --build
 ```
 
+The image also builds the browser client and the service serves it at `https://sync.olympusmedicalphysics.com/app/`, on the API's own origin, so it needs no `Sync__BrowserOrigins` and no other new setting. The first build after this change takes a few minutes more (the WebAssembly publish).
+
 ## Before real patient data (not needed for the pilot)
 
 1. AWS Settings › upgrade the project from the Free plan to the paid plan.

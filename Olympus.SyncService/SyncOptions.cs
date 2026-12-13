@@ -72,6 +72,13 @@ public sealed class SyncOptions
     /// </summary>
     public int MailPollSeconds { get; set; } = 120;
 
+    /// <summary>
+    /// The browser client's files (its WebAssembly publish output), served at <c>/app/</c> on the API's own origin. Unset: the
+    /// <c>browser</c> folder beside the service's files, where the image puts them. No <c>index.html</c> there: <c>/app</c> is not
+    /// served. Key: <c>Sync:BrowserAppFolder</c>.
+    /// </summary>
+    public string? BrowserAppFolder { get; set; }
+
     public const int MinSetupSecretLength = 32;
 
     /// <summary>
@@ -87,4 +94,11 @@ public sealed class SyncOptions
     /// <c>Sync:TrustedProxies</c> (list; environment variables <c>Sync__TrustedProxies__0</c>, <c>__1</c> ...).
     /// </summary>
     public string[] TrustedProxies { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Origins of the browser client's pages (for example <c>https://portal.example.org</c>) allowed to call the service
+    /// across origins (CORS). Empty: no cross-origin call is allowed. Key: <c>Sync:BrowserOrigins</c> (list; environment
+    /// variables <c>Sync__BrowserOrigins__0</c>, <c>__1</c> ...).
+    /// </summary>
+    public string[] BrowserOrigins { get; set; } = Array.Empty<string>();
 }

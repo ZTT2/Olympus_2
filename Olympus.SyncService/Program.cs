@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
@@ -70,6 +71,14 @@ builder.Services.AddSingleton(sp => new BlobStore(sp.GetRequiredService<SqliteDa
 builder.Services.AddSingleton<ClientScopes>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<PullService>();
+builder.Services.AddSingleton<ClientReadService>();
+builder.Services.AddSingleton<ClientMessagesService>();
+// The browser client (a page on another origin) may call the service only from the origins listed in Sync:BrowserOrigins; none by default.
+// Bearer tokens only, never cookies, so credentials are not allowed.
+builder.Services.AddCors();
+builder.Services.AddOptions<CorsOptions>().Configure<IOptions<SyncOptions>>((cors, sync) =>
+    cors.AddDefaultPolicy(policy => policy.WithOrigins(sync.Value.BrowserOrigins.Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()).ToArray())
+        .WithHeaders("Authorization", "Content-Type").WithMethods("GET", "POST")));
 builder.Services.AddSingleton<IBlobAccess, RowStoreBlobAccess>();
 builder.Services.AddSingleton<BackupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BackupJob>());
@@ -132,6 +141,16 @@ else
 {
     app.Logger.LogInformation("Client address: the connection's own address (no trusted proxy configured; X-Forwarded-For is ignored).");
 }
+
+// Before the access log and sign-in, so a browser's preflight request is answered without a token.
+if (syncOptions.BrowserOrigins.Length > 0)
+{
+    app.UseCors();
+    app.Logger.LogInformation("Browser clients allowed from {Origins}.", string.Join(", ", syncOptions.BrowserOrigins));
+}
+
+// The browser client's static files, before the access log: a page load is some 60 files and no API call.
+app.UseBrowserApp();
 
 app.UseMiddleware<AccessLogMiddleware>();
 app.UseMiddleware<PushSizeLimitMiddleware>();

@@ -22,16 +22,44 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
 
     public PullResponse Pull(Account account, long after, int? limit)
     {
-        var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
-        var scope = scopes.For(account);
-        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
-        var page = rows.Take(take).ToList();
-        // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
-        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table))
-            .Select(row => Change(row, account, scope)).ToList();
+        var response = ReadPage(account, after, limit, out var scope);
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
+        return response;
+    }
+
+    /// <summary>
+    /// One page exactly as <see cref="Pull"/> gives it (scope, row filters, private rows, client-hidden columns, local-only tables), with
+    /// no side effect: for the service's read endpoints (<see cref="ClientReadService"/>), which must show an account what its pull
+    /// would and nothing more.
+    /// </summary>
+    public PullResponse Read(Account account, long after, int? limit) => ReadPage(account, after, limit, out _);
+
+    /// <summary>Every live record of <paramref name="tables"/> that <paramref name="account"/> may pull, page by page through <see cref="Read"/>.</summary>
+    public IEnumerable<PulledChange> ReadAll(Account account, IReadOnlySet<string> tables)
+    {
+        long after = 0;
+        while (true)
+        {
+            var page = Read(account, after, MaxLimit);
+            foreach (var change in page.Changes)
+                if (change.Op == SyncOp.Upsert && change.Row is not null && tables.Contains(change.Table)) yield return change;
+            if (!page.More) yield break;
+            after = page.LastSeq;
+        }
+    }
+
+    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope)
+    {
+        var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
+        scope = scopes.For(account);
+        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
+        var page = rows.Take(take).ToList();
+        // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
+        var pageScope = scope;
+        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table))
+            .Select(row => Change(row, account, pageScope)).ToList();
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }
 
