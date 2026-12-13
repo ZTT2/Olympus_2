@@ -13,7 +13,7 @@ namespace Olympus.SyncService.Sync;
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
 /// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
 /// account, staff included, gets a delete for it that names nobody. Rows of a local-only table (<see cref="PushService.IsLocalOnly"/>)
-/// are left out.
+/// are left out. A trainee (D-NEW-CBTSYNC) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
@@ -27,14 +27,42 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
         var page = rows.Take(take).ToList();
         // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
-        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table)).Select(row => IsPrivateToAnother(row, account) ? GoneUnnamed(row)
-            : !Visible(row, account, scope) ? Gone(row)
-            : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
-            : WithoutClientHidden(PushService.Pulled(row))).ToList();
+        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table))
+            .Select(row => Change(row, account, scope)).ToList();
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
+    }
+
+    /// <summary>
+    /// What <paramref name="account"/> gets for <paramref name="row"/>. A trainee (D-NEW-CBTSYNC) gets the CBT
+    /// library whole (<see cref="RowScope.ReadTables"/>) and the staff answers on the CBT items it asked about, by the role their author
+    /// gave them when writing (<see cref="CommentMark"/>): an answer made private or moved since gets a delete that names nobody.
+    /// </summary>
+    private PulledChange Change(StoredRow row, Account account, RowScope? scope)
+    {
+        if (scope is not null && !IsOwn(row, account))
+        {
+            if (scope.ReadsWhole(row.Table)) return row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
+            if (scope.StaffAnswers && RecordCommentWriteCheck.Covers(row.Table) && !row.ClientVisible
+                && store.FindCommentMark(row.Uid) is { Role: CommentRole.StaffAnswer or CommentRole.WithdrawnAnswer } mark)
+                // The mark is read after the row: the row itself must still be an answer (never a private version of it).
+                return mark.Role == CommentRole.WithdrawnAnswer || IsPrivateToAnother(row, account) || (!row.Deleted && !IsCbtAnswerShape(row)) ? GoneUnnamed(row)
+                    : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
+        }
+        return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
+            : !Visible(row, account, scope) ? Gone(row)
+            : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
+            : WithoutClientHidden(PushService.Pulled(row));
+    }
+
+    /// <summary>True when the stored version is a comment or pinned comment on a CBT item: what a staff answer looks like.</summary>
+    private static bool IsCbtAnswerShape(StoredRow row)
+    {
+        var comment = SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject());
+        return RecordCommentWriteCheck.ItemOf(comment) is not null
+               && comment[RecordCommentWriteCheck.KindColumn] is JsonValue v && v.TryGetValue<string>(out var kind) && kind is "Comment" or "Pinned";
     }
 
     private static bool Visible(StoredRow row, Account account, RowScope? scope) =>

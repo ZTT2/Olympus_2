@@ -28,14 +28,22 @@ public sealed record StoredRow(
     string DeviceUid);
 
 /// <summary>
-/// What a client account may pull (§10.2): records of its sites in <see cref="SiteTables"/>, every record of
-/// <see cref="GlobalTables"/>, and the rows it owns. Null scope: everything (staff).
+/// What a client or trainee account may pull (§10.2): records of its sites in <see cref="SiteTables"/>, every record of
+/// <see cref="GlobalTables"/>, and the rows it owns. A trainee account (D-NEW-CBTSYNC) also reads every record of
+/// <see cref="ReadTables"/> (the CBT library) and, with <see cref="StaffAnswers"/>, the staff answers on the CBT items it asked about
+/// (<see cref="CommentMark"/>). Null scope: everything (staff).
 /// </summary>
 public sealed record RowScope(
     IReadOnlyCollection<string> SiteUids,
     IReadOnlyCollection<string> SiteTables,
     IReadOnlyCollection<string> GlobalTables,
-    string? OwnerUid);
+    string? OwnerUid,
+    IReadOnlyCollection<string>? ReadTables = null,
+    bool StaffAnswers = false)
+{
+    /// <summary>True when the account reads every record of <paramref name="table"/> (a trainee's CBT library, read-only).</summary>
+    public bool ReadsWhole(string table) => ReadTables?.Contains(table, StringComparer.OrdinalIgnoreCase) == true;
+}
 
 /// <summary>A sync conflict the server recorded (§8.6): who lost what to which version.</summary>
 public sealed record ConflictEntry(
@@ -88,6 +96,9 @@ public interface IRowStore
     /// <summary>The live (not deleted) records of one table, in <c>Seq</c> order (the calendar feed reads tasks and sites).</summary>
     IReadOnlyList<StoredRow> LiveRows(string table);
 
+    /// <summary>A comment's mark (<see cref="IRowWriter.MarkComment"/>), or null.</summary>
+    CommentMark? FindCommentMark(string uid);
+
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
 }
@@ -127,6 +138,15 @@ public interface IRowWriter : IDisposable
     /// <summary>Notes a client account's accepted insert at the service's time <paramref name="at"/>, for <see cref="AddedBy"/>.</summary>
     void LogClientWrite(string table, string changedBy, long bytes, DateTimeOffset at);
 
+
+    /// <summary>
+    /// Notes a written comment's role (D-NEW-CBTSYNC, <see cref="CommentMark"/>): the first write sets its Seq and CBT item; a later
+    /// write keeps them and only moves the role (<see cref="CommentMarks.Next"/>).
+    /// </summary>
+    void MarkComment(string uid, long seq, string? itemUid, CommentRole? role);
+
+    CommentMark? FindCommentMark(string uid);
+
     /// <summary>The records whose client visibility follows <paramref name="uid"/> (§10.2, <c>Col&gt;Table</c> filters).</summary>
     IReadOnlyList<StoredRow> VisibleVia(string uid);
 
@@ -157,4 +177,41 @@ public interface IRowWriter : IDisposable
     void RequireScopeReset(string? userUid);
 
     void Commit();
+}
+
+/// <summary>
+/// A comment's role, fixed by the account that wrote it at the time it wrote it (D-NEW-CBTSYNC): a trainee pulls the staff answers on a
+/// CBT item where it asked a question, written after that question. Fixing the role at write time means a later change of an account's
+/// access level never turns a trainee's old question into an answer, and never stops the deletes of an answer.
+/// </summary>
+public enum CommentRole
+{
+    /// <summary>Anything else: a trainee pulls nothing of it.</summary>
+    Other = 0,
+    /// <summary>A staff account's comment or pinned comment on a CBT item, in its own name.</summary>
+    StaffAnswer = 1,
+    /// <summary>Was a staff answer, then changed (made private, moved): a trainee that had it gets a delete.</summary>
+    WithdrawnAnswer = 2,
+    /// <summary>A trainee's question on a CBT item (stays so, even made private): its author pulls the later answers there.</summary>
+    Question = 3,
+}
+
+/// <summary>A comment's mark: the Seq it was first written at, the CBT item it was first written on, and its role.</summary>
+public sealed record CommentMark(long FirstSeq, string? ItemUid, CommentRole Role);
+
+/// <summary>The role rules of <see cref="CommentMark"/>.</summary>
+public static class CommentMarks
+{
+    /// <summary>
+    /// The role after a write that found the role <paramref name="written"/> (null: written by another account, which keeps the role) on
+    /// <paramref name="itemUid"/>. An answer moved off its first item is withdrawn; a question stays a question.
+    /// </summary>
+    public static CommentRole Next(CommentMark? before, string? itemUid, CommentRole? written)
+    {
+        if (before is null) return written ?? CommentRole.Other;
+        if (written is not { } role || before.Role == CommentRole.Question) return before.Role;
+        if (role == CommentRole.StaffAnswer && !string.Equals(before.ItemUid, itemUid, StringComparison.Ordinal)) role = CommentRole.Other;
+        if (role == CommentRole.Question && before.Role != CommentRole.Other) role = CommentRole.Other;
+        return role == CommentRole.Other && before.Role is CommentRole.StaffAnswer or CommentRole.WithdrawnAnswer ? CommentRole.WithdrawnAnswer : role;
+    }
 }

@@ -20,9 +20,20 @@ public sealed class ClientScopes(IRowStore store)
     public static IReadOnlyList<string> GlobalTables { get; } =
         SyncSchema.Tables.Where(t => t is { IsRecord: true, ClientRows: not null, SitePath: null }).Select(t => t.Name).ToArray();
 
+    /// <summary>
+    /// The tables a trainee account reads whole, read-only (D-NEW-CBTSYNC): the CBT library, so its own saved items, questions and notes
+    /// have their CBT items on a computer only it syncs. It never writes them (<see cref="AccessRules"/>).
+    /// </summary>
+    public static IReadOnlyList<string> TraineeReadTables { get; } = ["CbtNodes", "CbtRelatedLinks"];
+
     /// <summary>Null for an administrator or physicist.</summary>
-    public RowScope? For(Account account) =>
-        AccessLevel.IsStaff(account.AccessLevel) ? null : new RowScope(AssignedSites(account), SiteTables, GlobalTables, account.UserUid);
+    public RowScope? For(Account account)
+    {
+        if (AccessLevel.IsStaff(account.AccessLevel)) return null;
+        if (account.AccessLevel != AccessLevel.Trainee || account.UserUid is not { } me)
+            return new RowScope(AssignedSites(account), SiteTables, GlobalTables, account.UserUid);
+        return new RowScope(AssignedSites(account), SiteTables, GlobalTables, me, TraineeReadTables, StaffAnswers: true);
+    }
 
     /// <summary>The site Uids in the account's synced <c>ClientSites</c>; none before its <c>Users</c> record has synced.</summary>
     public IReadOnlyList<string> AssignedSites(Account account)

@@ -67,11 +67,11 @@ public static class RecordCommentWriteCheck
         // never a trainee's (staff never write a trainee's rows, D-NEW-CBTSYNC).
         if (stored.Deleted)
             return isAuthor || (account.AccessLevel == AccessLevel.Administrator && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload)
-                                && (author is null || (rows is not null && !IsTraineeAccount(rows, author))));
+                                && (author is null || (rows is not null && IsStaffAccount(rows, author))));
         if (isAuthor) return true;
 
-        // Staff read a trainee's questions but never change them, a pin included (D-NEW-CBTSYNC).
-        if (author is not null && (rows is null || IsTraineeAccount(rows, author))) return false;
+        // Staff read a trainee's questions but never change them, a pin included (D-NEW-CBTSYNC): only a live staff author's comment is pinned.
+        if (author is not null && (rows is null || !IsStaffAccount(rows, author))) return false;
         // Another staff account pins or unpins: only Kind changes, between Comment and Pinned.
         if (!PinKinds.Contains(Text(before, KindColumn)) || !PinKinds.Contains(Text(row, KindColumn))) return false;
         var columns = row.Select(p => p.Key).Union(before.Select(p => p.Key)).Where(c => c != KindColumn).ToList();
@@ -105,10 +105,27 @@ public static class RecordCommentWriteCheck
         SyncPayload.LinkUid(row, UserColumn) == me && string.Equals(Text(row, EntityNameColumn), TraineeEntity, StringComparison.Ordinal)
         && TraineeKinds.Contains(Text(row, KindColumn));
 
-    /// <summary>True when the live synced <c>Users</c> record <paramref name="uid"/> is a trainee account's.</summary>
-    public static bool IsTraineeAccount(IRowWriter rows, string uid) =>
+    /// <summary>True when the live synced <c>Users</c> record <paramref name="uid"/> is an administrator's or a physicist's.</summary>
+    public static bool IsStaffAccount(IRowWriter rows, string uid) =>
         rows.Find(uid) is { Deleted: false } user && string.Equals(user.Table, "Users", StringComparison.OrdinalIgnoreCase)
-        && AccessLevel.FromPayload(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())["AccessLevel"]) == AccessLevel.Trainee;
+        && AccessLevel.IsStaff(AccessLevel.FromPayload(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())["AccessLevel"]));
+
+    /// <summary>
+    /// The role of a comment just written by <paramref name="account"/> (D-NEW-CBTSYNC, <see cref="CommentRole"/>): in its own name, a
+    /// staff account's comment or pinned comment on a CBT item is an answer and a trainee's comment there a question; anything else it
+    /// writes in its own name is <see cref="CommentRole.Other"/>. Null (the role stays) when another account wrote it (a pin, a restore).
+    /// </summary>
+    public static CommentRole? RoleOnWrite(Account account, JsonObject row)
+    {
+        if (account.UserUid is not { } me || SyncPayload.LinkUid(row, UserColumn) != me) return null;
+        if (!string.Equals(Text(row, EntityNameColumn), TraineeEntity, StringComparison.Ordinal)) return CommentRole.Other;
+        if (AccessLevel.IsStaff(account.AccessLevel)) return PinKinds.Contains(Text(row, KindColumn)) ? CommentRole.StaffAnswer : CommentRole.Other;
+        return account.AccessLevel == AccessLevel.Trainee && Text(row, KindColumn) == "Comment" ? CommentRole.Question : CommentRole.Other;
+    }
+
+    /// <summary>The CBT item a comment is on, or null for a comment on anything else.</summary>
+    public static string? ItemOf(JsonObject row) =>
+        string.Equals(Text(row, EntityNameColumn), TraineeEntity, StringComparison.Ordinal) ? Text(row, EntityColumn) : null;
 
     /// <summary>
     /// True when <paramref name="account"/> may delete the stored comment: a trainee only its own (D-NEW-CBTSYNC); a staff account its own, an

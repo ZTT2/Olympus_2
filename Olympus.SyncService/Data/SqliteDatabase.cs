@@ -195,6 +195,15 @@ public sealed class SqliteDatabase
             At TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS IX_ClientWriteLog ON ClientWriteLog (ChangedBy, TableName, At);
+        -- D-NEW-CBTSYNC: per comment, the Seq and CBT item it was first written at and its role (CommentRole), fixed by the account
+        -- that wrote it: which staff answers a trainee who asked on the item pulls.
+        CREATE TABLE IF NOT EXISTS CommentMarks (
+            Uid TEXT NOT NULL PRIMARY KEY,
+            FirstSeq INTEGER NOT NULL,
+            ItemUid TEXT NULL,
+            Role INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS IX_CommentMarks_Item ON CommentMarks (ItemUid, Role, FirstSeq);
         CREATE TABLE IF NOT EXISTS RowFiles (
             Uid TEXT NOT NULL,
             Sha256 TEXT NOT NULL,

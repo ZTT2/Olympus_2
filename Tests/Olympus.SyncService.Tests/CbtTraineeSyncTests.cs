@@ -1,3 +1,6 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
@@ -146,9 +149,10 @@ public sealed class CbtTraineeSyncTests : IDisposable
         // Another trainee gets nothing of them, not even a delete.
         var samPulled = await _sam.PullAllAsync();
         Assert.DoesNotContain(samPulled, c => c.Uid == saved.Uid || c.Uid == question.Uid || c.Uid == note.Uid || c.Uid == physComment.Uid || c.Uid == physSaved.Uid);
-        // The trainee gets its own rows only.
+        // The trainee gets its own rows, and the staff comment as an answer in the thread it asked in; never staff saved items.
         var patPulled = await _pat.PullAllAsync();
-        Assert.DoesNotContain(patPulled, c => c.Uid == physComment.Uid || c.Uid == physSaved.Uid);
+        Assert.DoesNotContain(patPulled, c => c.Uid == physSaved.Uid);
+        Assert.Contains(patPulled, c => c.Uid == physComment.Uid && c.Op == SyncOp.Upsert);
 
         // Staff read the saved item and the question; the private note comes as a delete that names nobody.
         var physPulled = await _phys.PullAllAsync();
@@ -229,5 +233,152 @@ public sealed class CbtTraineeSyncTests : IDisposable
 
         Forbidden(await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid, body: new string('x', RecordCommentWriteCheck.MaxBodyLength + 1))));
         Accepted(await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid, body: new string('x', RecordCommentWriteCheck.MaxBodyLength))));
+    }
+
+    [Fact]
+    public async Task A_trainee_reads_the_cbt_library_and_its_files_but_never_writes_it_and_a_client_never_sees_it()
+    {
+        await SetUpAsync();
+        var bytes = "a CBT handout"u8.ToArray();
+        var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        Assert.True((await _s.SendAsync(HttpMethod.Put, "/files/" + sha, _admin.Session, new ByteArrayContent(bytes))).IsSuccessStatusCode);
+        var file = await _admin.PushOneAsync(Up("CbtNodes", NewUid(), Row(("Library", "Physics"), ("ParentID", Link(_node)), ("Kind", "File"),
+            ("Title", "Handout"), ("FilePath", new JsonObject { ["file"] = new JsonObject { ["sha256"] = sha } }), ("SortOrder", 2),
+            ("CreatedBy", "admin"), ("CreatedDate", "2026-12-01T10:00:00Z"), ("ModifiedDate", "2026-12-01T10:00:00Z"))));
+        Accepted(file);
+        var related = await _admin.PushOneAsync(Up("CbtRelatedLinks", NewUid(), Row(("NodeID", Link(_node)), ("RelatedID", Link(file.Uid)), ("Kind", "Pin"))));
+        Accepted(related);
+
+        var pulled = await _pat.PullAllAsync();
+        foreach (var uid in new[] { _node, file.Uid, related.Uid })
+            Assert.Contains(pulled, c => c.Uid == uid && c.Op == SyncOp.Upsert);
+        Assert.Equal(HttpStatusCode.OK, (await _s.GetAsync("/files/" + sha, _pat.Session)).StatusCode);
+
+        // Read-only: no edit, no new item, no delete.
+        var node = Store.Find(_node)!;
+        Forbidden(await _pat.PushOneAsync(Up("CbtNodes", _node, Row(("Title", "Mine now")), node.Seq, Clock.At(1))));
+        Forbidden(await _pat.PushOneAsync(Up("CbtNodes", NewUid(), Row(("Library", "Physics"), ("Kind", "Text"), ("Title", "New"), ("SortOrder", 3),
+            ("CreatedBy", "pat"), ("CreatedDate", "2026-12-01T10:00:00Z"), ("ModifiedDate", "2026-12-01T10:00:00Z")))));
+        Forbidden(await _pat.PushOneAsync(Del("CbtNodes", file.Uid, file.Seq, at: Clock.At(1))));
+        Forbidden(await _pat.PushOneAsync(Del("CbtRelatedLinks", related.Uid, related.Seq, at: Clock.At(1))));
+        Forbidden(await _pat.PushOneAsync(Up("CbtRelatedLinks", NewUid(), Row(("NodeID", Link(file.Uid)), ("RelatedID", Link(_node)), ("Kind", "Hide")))));
+        Assert.Contains("Beam hardening", Store.Find(_node)!.Payload);
+
+        // A deleted item reaches the trainee as a delete.
+        var cursor = (await _pat.PullAsync()).LastSeq;
+        Accepted(await _admin.PushOneAsync(Del("CbtRelatedLinks", related.Uid, Store.Find(related.Uid)!.Seq, at: Clock.At(2))));
+        Accepted(await _admin.PushOneAsync(Del("CbtNodes", file.Uid, Store.Find(file.Uid)!.Seq, at: Clock.At(2))));
+        Assert.Contains(await _pat.PullAllAsync(cursor), c => c.Uid == file.Uid && c.Op == SyncOp.Delete);
+
+        // A client account never sees the CBT library.
+        _s.AddAccount("cli", AccessLevel.Client);
+        var cliUid = NewUid();
+        Accepted(await _admin.PushOneAsync(User(cliUid, "cli", AccessLevel.Client)));
+        var client = new SyncDriver(_s, await _s.SignInAsync("cli", device: "cli PC"));
+        Assert.DoesNotContain(await client.PullAllAsync(), c => c.Table is "CbtNodes" or "CbtRelatedLinks");
+        Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/files/" + sha, client.Session)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Staff_answers_to_a_trainees_question_reach_it_but_nothing_else_of_the_thread_does()
+    {
+        await SetUpAsync();
+        var other = await _admin.PushOneAsync(Up("CbtNodes", NewUid(), Row(("Library", "Physics"), ("Kind", "Text"), ("Title", "Grids"), ("Body", "w"),
+            ("SortOrder", 2), ("CreatedBy", "admin"), ("CreatedDate", "2026-12-01T10:00:00Z"), ("ModifiedDate", "2026-12-01T10:00:00Z"))));
+        Accepted(other);
+        Accepted(await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid)));
+        var answer = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "Because the soft photons go first."));
+        var staffNote = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, kind: "Private", body: "staff private"));
+        var samQuestion = await _sam.PushOneAsync(Comment(NewUid(), _node, _samUid, body: "sam asks too"));
+        var elsewhere = await _phys.PushOneAsync(Comment(NewUid(), other.Uid, _physUid, body: "on another item"));
+        Assert.All(new[] { answer, staffNote, samQuestion, elsewhere }, Accepted);
+
+        var patPulled = await _pat.PullAllAsync();
+        Assert.Contains(patPulled, c => c.Uid == answer.Uid && c.Op == SyncOp.Upsert);
+        Assert.DoesNotContain(patPulled, c => c.Uid == staffNote.Uid || c.Uid == samQuestion.Uid || c.Uid == elsewhere.Uid);
+        // Sam asked only after the answer: it gets neither the answer nor Pat's question.
+        var samPulled = await _sam.PullAllAsync();
+        Assert.DoesNotContain(samPulled, c => c.Uid == answer.Uid);
+        Assert.DoesNotContain(samPulled, c => c.Table == RecordCommentWriteCheck.Table && c.Uid != samQuestion.Uid);
+
+        // Read-only: the trainee never changes or deletes the answer; an edit and a delete of it reach the trainee.
+        Forbidden(await _pat.PushOneAsync(Comment(answer.Uid, _node, _physUid, body: "edited", baseSeq: answer.Seq, at: Clock.At(1))));
+        Forbidden(await _pat.PushOneAsync(Del(RecordCommentWriteCheck.Table, answer.Uid, answer.Seq, at: Clock.At(1))));
+        var cursor = (await _pat.PullAsync()).LastSeq;
+        var edited = await _phys.PushOneAsync(Comment(answer.Uid, _node, _physUid, body: "Soft photons are absorbed first.", baseSeq: answer.Seq, at: Clock.At(2)));
+        Accepted(edited);
+        Accepted(await _phys.PushOneAsync(Del(RecordCommentWriteCheck.Table, answer.Uid, edited.Seq, at: Clock.At(3))));
+        Assert.Contains(await _pat.PullAllAsync(cursor), c => c.Uid == answer.Uid && c.Op == SyncOp.Delete);
+    }
+
+    [Fact]
+    public async Task Staff_comments_before_the_question_never_reach_the_trainee_and_withdrawn_answers_leave_it()
+    {
+        await SetUpAsync();
+        var other = await _admin.PushOneAsync(Up("CbtNodes", NewUid(), Row(("Library", "Physics"), ("Kind", "Text"), ("Title", "Grids"), ("Body", "w"),
+            ("SortOrder", 2), ("CreatedBy", "admin"), ("CreatedDate", "2026-12-01T10:00:00Z"), ("ModifiedDate", "2026-12-01T10:00:00Z"))));
+        var before = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "staff talk before any question"));
+        var question = await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid));
+        var privated = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "a wrong answer"));
+        var moved = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "meant for grids"));
+        var kept = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "a right answer"));
+        Assert.All(new[] { other, before, question, privated, moved, kept }, Accepted);
+
+        var pulled = await _pat.PullAllAsync();
+        Assert.DoesNotContain(pulled, c => c.Uid == before.Uid);
+        Assert.All(new[] { privated, moved, kept }, a => Assert.Contains(pulled, c => c.Uid == a.Uid && c.Op == SyncOp.Upsert));
+
+        // Made private or moved to another item: a delete that names nobody.
+        var cursor = (await _pat.PullAsync()).LastSeq;
+        Accepted(await _phys.PushOneAsync(Comment(privated.Uid, _node, _physUid, kind: "Private", body: "a wrong answer", baseSeq: privated.Seq, at: Clock.At(1))));
+        Accepted(await _phys.PushOneAsync(Comment(moved.Uid, other.Uid, _physUid, body: "meant for grids", baseSeq: moved.Seq, at: Clock.At(1))));
+        var later = await _pat.PullAllAsync(cursor);
+        foreach (var uid in new[] { privated.Uid, moved.Uid })
+        {
+            var gone = Assert.Single(later, c => c.Uid == uid);
+            Assert.Equal((SyncOp.Delete, null), (gone.Op, gone.ChangedBy));
+        }
+
+        // The trainee deletes its question and the answer's author becomes a trainee: the answer's delete still reaches it.
+        Accepted(await _pat.PushOneAsync(Del(RecordCommentWriteCheck.Table, question.Uid, question.Seq, at: Clock.At(2))));
+        Accepted(await _admin.PushOneAsync(User(_physUid, "phys", AccessLevel.Trainee) with { BaseSeq = Store.Find(_physUid)!.Seq, ChangedAt = Clock.At(2) }));
+        cursor = (await _pat.PullAsync(cursor)).LastSeq;
+        Accepted(await _admin.PushOneAsync(Del(RecordCommentWriteCheck.Table, kept.Uid, kept.Seq, at: Clock.At(3))));
+        Assert.Contains(await _pat.PullAllAsync(cursor), c => c.Uid == kept.Uid && c.Op == SyncOp.Delete);
+    }
+
+    [Fact]
+    public async Task A_promoted_trainees_old_questions_never_reach_other_trainees_but_its_later_answers_do()
+    {
+        await SetUpAsync();
+        var samQuestion = await _sam.PushOneAsync(Comment(NewUid(), _node, _samUid, body: "sam asks"));
+        var patQuestion = await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid));
+        Assert.All(new[] { samQuestion, patQuestion }, Accepted);
+        Accepted(await _admin.PushOneAsync(User(_samUid, "sam", AccessLevel.Physicist) with { BaseSeq = Store.Find(_samUid)!.Seq, ChangedAt = Clock.At(1) }));
+        var samAsPhysicist = new SyncDriver(_s, await _s.SignInAsync("sam", device: "sam laptop"));
+        // Its old question stays a question, an edit as a physicist included; what it writes now is an answer.
+        Accepted(await samAsPhysicist.PushOneAsync(Comment(samQuestion.Uid, _node, _samUid, body: "sam asks again", baseSeq: samQuestion.Seq, at: Clock.At(2))));
+        var answer = await samAsPhysicist.PushOneAsync(Comment(NewUid(), _node, _samUid, body: "sam answers"));
+        Accepted(answer);
+
+        var pulled = await _pat.PullAllAsync();
+        Assert.DoesNotContain(pulled, c => c.Uid == samQuestion.Uid);
+        Assert.Contains(pulled, c => c.Uid == answer.Uid && c.Op == SyncOp.Upsert);
+    }
+
+    [Fact]
+    public async Task A_note_made_a_question_gets_only_the_answers_written_after_it()
+    {
+        await SetUpAsync();
+        var note = await _pat.PushOneAsync(Comment(NewUid(), _node, _patUid, kind: "Private", body: "a quiet note"));
+        var earlier = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "staff talk"));
+        Assert.All(new[] { note, earlier }, Accepted);
+        Accepted(await _pat.PushOneAsync(Comment(note.Uid, _node, _patUid, body: "a quiet note", baseSeq: note.Seq, at: Clock.At(1))));
+        var answer = await _phys.PushOneAsync(Comment(NewUid(), _node, _physUid, body: "an answer"));
+        Accepted(answer);
+
+        var pulled = await _pat.PullAllAsync();
+        Assert.DoesNotContain(pulled, c => c.Uid == earlier.Uid);
+        Assert.Contains(pulled, c => c.Uid == answer.Uid && c.Op == SyncOp.Upsert);
     }
 }

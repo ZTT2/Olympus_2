@@ -381,6 +381,12 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         /// <summary>Accounts, scope resets and visibility that follow from a written record. False refuses the change.</summary>
         private bool AfterWrite(TableDef table, StoredRow written, JsonObject payload, StoredRow? before)
         {
+            // A comment's role (D-NEW-CBTSYNC), fixed by the account that writes it now.
+            if (RecordCommentWriteCheck.Covers(table.Name))
+            {
+                var comment = SyncPayload.Row(payload);
+                w.MarkComment(written.Uid, written.Seq, RecordCommentWriteCheck.ItemOf(comment), RecordCommentWriteCheck.RoleOnWrite(auth.Account, comment));
+            }
             if (table.Name == "Users")
             {
                 var row = SyncPayload.Row(payload);

@@ -545,7 +545,7 @@ public static class SyncSchema
             Root("CbtNodes", B,
                 "ID# Library ParentID>?CbtNodes Kind Title Body FilePath@Cbt/{file} Url SortOrder CreatedBy CreatedDate ModifiedDate Icon Color Format Chapters",
                 note: "The CBT library (the CBT-library decision): each section and content block is its own record; ParentID is null at the top of " +
-                      "a library. Staff pull it; client accounts never see CBT."),
+                      "a library. Staff pull it; a trainee pulls it read-only (D-NEW-CBTSYNC); client accounts never see CBT."),
             Root("CbtProgress", B, "ID# UserID>Users NodeID>CbtNodes DoneAt",
                 note: "CBT-09: one row per account and CBT item it marked Done (or watched to 90 %), so a trainee's progress follows them. " +
                       "Written by the account itself; staff only, like CbtNodes. Un-marking removes every row of the pair."),
@@ -557,7 +557,7 @@ public static class SyncSchema
                 note: "CBT.10: the earlier versions of a CBT text (kept on each save that changes its words or format; Restore saves one again). " +
                       "Staff only. Added only, never changed, and deleted only with its text (CbtWriteCheck)."),
             Root("CbtRelatedLinks", B, "ID# NodeID>CbtNodes RelatedID>CbtNodes Kind", natural: new[] { "NodeID", "RelatedID" },
-                note: "CBT.14: a related item pinned (Kind Pin) or hidden (Kind Hide) under a CBT item by staff. Staff only."),
+                note: "CBT.14: a related item pinned (Kind Pin) or hidden (Kind Hide) under a CBT item by staff. Staff write; a trainee pulls it read-only (D-NEW-CBTSYNC)."),
             Root("CbtTestLinks", B, "ID# NodeID>CbtNodes TestKey TestName CreatedAt", natural: new[] { "NodeID", "TestKey" },
                 note: "CBT.12: a CBT item to read before a test (TestKey: the test's id in the test suites; TestName matches the same test in another suite). Staff only."),
             Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }, clientRows: "1 = 1"),
