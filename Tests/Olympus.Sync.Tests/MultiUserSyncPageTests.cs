@@ -155,6 +155,24 @@ public sealed class MultiUserSyncPageTests
     }
 
     [Fact]
+    public async Task Setting_up_with_a_short_password_says_how_long_it_must_be_and_sends_nothing()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A", signIn: false);
+        using var page = new Page(a);
+        page.Model.ServerAddress = "http://localhost";
+        page.Model.Password = "short";
+        page.Model.SetupSecret = SyncHarness.SetupSecret;
+
+        await page.Model.SetUpServerCommand.ExecuteAsync(null);
+        // Nothing reached the service (it is already set up, so a sent request would say so instead).
+        Assert.Equal("The password on the sync service needs at least 8 characters.", page.Model.FormProblem);
+        Assert.True(page.Model.IsNotConnected);
+        Assert.Equal("short", page.Model.Password);              // kept, so only the password needs fixing
+        Assert.Equal(SyncHarness.SetupSecret, page.Model.SetupSecret);
+    }
+
+    [Fact]
     public async Task A_joined_installation_lists_its_devices_syncs_now_and_disconnects()
     {
         using var h = new SyncHarness();
