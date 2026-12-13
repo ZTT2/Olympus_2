@@ -33,7 +33,7 @@ $Version = ([xml](Get-Content $Project)).Project.PropertyGroup.Version | Where-O
 if (-not $Version) { throw "No <Version> in Olympus_2.csproj" }
 Write-Host "==> Olympus $Version for $Rid (channel $Channel)"
 
-if (Get-Process | Where-Object { $_.ProcessName -like 'Olympus_2*' -and $_.Path -like "$Root*" }) {
+if (Get-Process | Where-Object { $_.ProcessName -eq 'Olympus_2' -and $_.Path -like "$Root\*" }) {
     throw "Olympus from this checkout is running; close it first (it locks the build output)."
 }
 
