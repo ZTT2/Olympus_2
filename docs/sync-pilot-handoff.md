@@ -17,8 +17,8 @@
 ## Waiting on the owner (nothing in the repository can do these)
 
 1. Done: the server is built and running (D339).
-2. Read the setup secret (`deploy/aws.md`), run Set Up Server and the founding upload, then empty the secret.
-3. `deploy/pilot.md`: the pilot copy, three computers, one week.
+2. Done 13 Dec: Set Up Server, founding upload (historic equipment data, no dose reports), secret emptied, 4 accounts on the service.
+3. `deploy/pilot.md` *Setting up* step 3 onward: laptops and the client computer install from https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-win-Setup.exe (they auto-update), then Connect and Join.
 
 ## Open, after the pilot
 
