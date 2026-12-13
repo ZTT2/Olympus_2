@@ -49,12 +49,19 @@
                                         <TextBlock Classes="Caption" Text="{Binding Card.HeadlineCaption, FallbackValue=''}" VerticalAlignment="Bottom" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <TextBlock Classes="Caption" Text="{Binding Card.EmptyText, FallbackValue=''}" IsVisible="{Binding Card.IsEmpty, FallbackValue=False}" />
-                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                    <!-- Label column as wide as the longest label of the card (shared size, capped and trimmed), the bar
+                                         right after it, the value after the bar -->
+                                    <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:AnalyticsBarRow">
-                                                <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                                                      ToolTip.Tip="{Binding Tip}">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <Grid ColumnSpacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding Tip}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="AnalyticsBarLabel" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="AnalyticsBarValue" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Classes="Secondary" Text="{Binding Label}" TextTrimming="CharacterEllipsis"
+                                                               MaxWidth="{DynamicResource AnalyticsBarLabelMaxWidth}" VerticalAlignment="Center" />
                                                     <controls:MiniBar Grid.Column="1" Parts="{Binding Parts}" Maximum="{Binding Maximum}"
                                                                       Height="{DynamicResource DashboardBarHeight}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding ValueText}" VerticalAlignment="Center" />
