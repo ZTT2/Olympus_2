@@ -1226,6 +1226,7 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 | `SiteEditorViewModel` | Add Site and Edit Site (one dialog: a null site adds, otherwise that site is edited); site details and photo (required fields through `RequiredFields`). |
 | `UnitEditorViewModel` | Add or edit a unit with modality → make → model dropdowns (`MakeOptions`, `ModelOptions`, `ReferenceHint`), photo, `Save` (sets `ReferenceModelID`; reports duplicate serials). Required fields through `RequiredFields`. |
 | `UnitReportEditorViewModel` | Attach a report file to a unit. |
+| `RecoverRecordViewModel` | Recover a Record… (Administration › Backups and recovery, ADM.19): one site, unit or test from a backup, the backup copy beside the current record before Restore Backup Version / Keep Current Version; reads and writes through `Services/RecordRecovery*.cs` (backup opened read-only, restore audited and synced like an edit; D-NEW-ADM19). |
 | `SiteDocumentEditorViewModel` | Add Document / Edit Document for a site document (Site Workspace, Documents tab); a new one copies its file in, editing never changes the file. Expires on (`ExpiryDate`) is optional. |
 | `TestSessionEditorViewModel` | Testing dialog (§8.7). |
 | `SiteSummaryViewModel` | Site/modality comparison (§8.7). |

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="760"
+             x:Class="Olympus_2.Views.RecoverRecordView"
+             x:DataType="vm:RecoverRecordViewModel"
+             controls:DialogKeys.SaveCommand="{Binding RestoreCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Recover a Record… (ADM.19): a backup and a kind at the top, the backup's records on the left, the backup's copy beside
+         the current one on the right (changed fields marked), Keep Current Version / Restore Backup Version to choose. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
+                          shadUi:ControlAssist.Label="Backup" AutomationProperties.Name="Backup" IsEnabled="{Binding HasBackups}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="services:BackupInfo">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="{Binding CreatedDisplay}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Kind}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Label}" IsVisible="{Binding HasLabel}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox Grid.Column="1" MinWidth="{DynamicResource SideColumnMinWidth}" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}"
+                          shadUi:ControlAssist.Label="Record kind" AutomationProperties.Name="Record kind">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecoveryKindChoice">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+
+            <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+
+            <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <!-- The backup's records -->
+                <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                    <TextBox Grid.Row="0" Text="{Binding SearchText}" PlaceholderText="Search the backup" AutomationProperties.Name="Search the backup"
+                             Classes="Search">
+                        <TextBox.InnerLeftContent>
+                            <LucideIcon Kind="Search" Classes="SearchIcon" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <CheckBox Grid.Row="1" Content="Only deleted or changed" IsChecked="{Binding OnlyDifferent}" />
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}" AutomationProperties.Name="Records in the backup" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="services:RecoverableRecord">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                    <Panel HorizontalAlignment="Left">
+                                        <controls:StatusPill Tone="Bad" Text="{Binding StateText}" IsVisible="{Binding IsDeleted}" />
+                                        <controls:StatusPill Tone="Warn" Text="{Binding StateText}" IsVisible="{Binding IsChanged}" />
+                                        <controls:StatusPill Tone="Neutral" Text="{Binding StateText}" IsVisible="{Binding IsSame}" />
+                                    </Panel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="3" Classes="Caption" TextWrapping="Wrap" Text="{Binding ListSummary}" />
+                </Grid>
+
+                <!-- The backup's copy beside the current record -->
+                <Panel Grid.Column="1">
+                    <controls:EmptyState IsVisible="{Binding !HasComparison}" Icon="GitCompare" Title="Choose a record"
+                                         Hint="The backup's copy is shown beside the current record, with the changed fields marked." />
+                    <Grid IsVisible="{Binding HasComparison}" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Row="0" Classes="PanelTitle" Text="{Binding SelectedRecord.Label, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="1" Classes="Body" TextWrapping="Wrap" Text="{Binding StateText}" />
+                        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BringsText}"
+                                       IsVisible="{Binding BringsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Refusal}" IsVisible="{Binding HasRefusal}" />
+                        </StackPanel>
+                        <Panel Grid.Row="3">
+                            <views:CompareTableView DataContext="{Binding Table}" IsVisible="{Binding $parent[UserControl].((vm:RecoverRecordViewModel)DataContext).ShowsCompare}" />
+                            <!-- A deleted record has no current copy: its backup values as a plain list -->
+                            <ScrollViewer IsVisible="{Binding IsDeletedRecord}" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Comparison.Fields, FallbackValue={x:Null}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:RecoveryField">
+                                            <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                                                <Grid ColumnDefinitions="2*,7*">
+                                                    <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding Label}" VerticalAlignment="Center" Margin="{DynamicResource CellPadding}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding BackupText}" TextWrapping="Wrap" Margin="{DynamicResource CellPadding}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Panel>
+                        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsConflict}">
+                            <Button Classes="Secondary" Command="{Binding KeepCurrentCommand}"
+                                    ToolTip.Tip="Leave the current record as it is; nothing is written">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Check" />
+                                    <TextBlock Text="Keep Current Version" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Panel>
+            </Grid>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CancelCommand}" Message="{Binding Message}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="RotateCcw" PrimaryCommand="{Binding RestoreCommand}"
+                                   IsPrimaryEnabled="{Binding CanRestore}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
