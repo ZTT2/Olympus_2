@@ -15,11 +15,11 @@ before it stops. Decision row: D340 in `architecture.md` (number taken at merge;
 | 3. App code (Velopack start-up hook, `AppUpdates`, "Update ready" toast, Settings › About › Updates, exit apply, sync tie-in) | done | `Services/AppUpdates.cs`, `ViewModels/SettingsViewModel.AppUpdates.cs`; 16 tests (`AppUpdaterTests`, `AppUpdateUiTests`) |
 | 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | done (Windows dry run passed; the Mac script is untested) | `release.ps1 -DryRun` packs 2.88.3: Setup.exe 219 MB, full package 212 MB |
 | 5. Tests, final check, merge to master | done at merge | version 2.89.0 |
-| 6. First release on the feed + one-time install on each computer | half done | 2.89.0 is on the feed (2026-12-13, full package 212 MB). Next: Zack installs `Olympus-win-Setup.exe` on each PC; the first update after that (2.89.1+) is the end-to-end test |
+| 6. First release on the feed + one-time install on each computer | done | 2.89.0 then 2.89.1 on the Windows feed (2.89.1 delta: 0.56 MB); 2.89.1 on the macOS feed (Zack ran `release.sh` on the Mac after `aws login --profile olympus`). Zack installed on his PC; the Mac installs `Olympus-osx-Setup.pkg` |
 | 7. Code signing | later | ask Zack before buying anything |
 
 Last agent note (2026-12-13): app side merged (2.89.0) and 2.89.0 is on the feed. Every later merge to master that
-changes the app: run `.\Packaging\release.ps1` after the push (it refuses a version the feed already has). Not tested
+changes the app: run `.\Packaging\release.ps1` after the push (it refuses a version the feed already has). When the C: checkout is on another agent's branch, release from a temporary worktree: `git worktree add --detach C:\Dev\Olympus_2-release origin/master`, run the script there, then `git worktree remove`. Not tested
 end to end yet: the first real install plus the next version is the test; check `%LocalAppData%\Olympus` and the
 Olympus log ("App updates: …" lines). If the hosting changes, change `AppUpdates.FeedUrl` and `$Feed` / `FEED` in both
 release scripts together. Bucket policy: `DenyInsecureTransport` + `PublicReadUpdateFeed` (GetObject only);
