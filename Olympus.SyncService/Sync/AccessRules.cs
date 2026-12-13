@@ -20,7 +20,8 @@ namespace Olympus.SyncService.Sync;
 /// drill results and flashcard boxes (D318) are written under <see cref="TrainingWrites"/> (<see cref="TrainingWriteCheck"/>): a
 /// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only. Comments
 /// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
-/// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321). Staff write visit answers and requested
+/// (<see cref="CbtWriteCheck"/>) are written under their own rules (D321): a trainee writes and deletes only its own CBT questions, private
+/// notes and saved items (D-NEW-CBTSYNC). Staff write visit answers and requested
 /// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
 /// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review. An account's preferences are its own
 /// (<see cref="AccountPreferencesWriteCheck"/>), and a suite publish needs a second administrator's approval when the practice asks (<see cref="SuiteApprovalCheck"/>, SUI.13).
@@ -49,9 +50,10 @@ public static class AccessRules
             return StaffSiteAnswerCheck.Allows(account, table, uid, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
-        // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits.
-        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
-        // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
+        // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits; a
+        // trainee its own questions and private notes on CBT items (D-NEW-CBTSYNC).
+        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload, rows);
+        // The CBT library's saved items and text versions (D321): own saved items only, a trainee's too (D-NEW-CBTSYNC); a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
         // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
         if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);

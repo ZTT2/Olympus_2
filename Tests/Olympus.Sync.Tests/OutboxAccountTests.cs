@@ -125,44 +125,59 @@ public sealed class OutboxAccountTests
     }
 
     [Fact]
-    public async Task A_trainees_comments_and_saved_items_stay_on_its_computer_unsent()
+    public async Task A_trainees_cbt_questions_notes_and_saved_items_go_to_the_service_and_reach_its_other_computer()
     {
         var h = new SyncHarness();
         using var _h = h;
         var a = await h.AddAsync("A");
-        h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "Lee", AccessLevel = AccessLevels.Trainee },
+        var b = await h.AddAsync("B");
+        var patId = h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "Lee", AccessLevel = AccessLevels.Trainee },
             "local-password-1", Array.Empty<int>(), null, false));
         var node = h.As(a, () => Olympus_2.Models.Cbt.CbtLibrary.Add(new Olympus_2.Models.Cbt.CbtNode(0, Olympus_2.Models.Cbt.CbtLibraries.Physics, null,
             Olympus_2.Models.Cbt.CbtKinds.Text, "Beam hardening", Body: "x")));
-        await h.SyncAllAsync();
-        var user = Scalar(a, $"SELECT ID FROM Users WHERE Username = '{SyncHarness.AdminUsername}'");
+        await h.SyncAllAsync();   // B has the CBT item and Pat's account; the service made Pat's account
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        var account = accounts.FindByUserUid(Scalar(a, $"SELECT Uid FROM Users WHERE ID = {patId}")!)!;
+        accounts.SetPassword(account.AccountUid, Olympus.Sync.Contracts.PasswordHasher.Hash(SyncHarness.ServicePassword, 1000));
 
-        void Write(string? account)
+        // Pat signs in on both computers (D190: the signed-in account syncs).
+        foreach (var at in new[] { a, b })
         {
-            SignedIn(a, account);
-            using var connection = a.Open();
-            Db.Execute(connection, "INSERT INTO RecordComments (Entity, EntityID, Kind, UserID, CreatedAt, Body) VALUES ('CbtNode', $n, 'Private', $u, '2026-12-11 10:00:00', 'note')",
-                ("$n", node.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("$u", user));
-            Db.Execute(connection, "INSERT INTO CbtSaved (UserID, NodeID, SavedAt) VALUES ($u, $n, '2026-12-11T10:00:00Z')", ("$u", user), ("$n", node));
+            at.Context = at.Context with { Account = "pat", LocalAccessLevel = AccessLevels.Trainee };
+            await h.SignInAsync(at, "pat");
+            SignedIn(at, "pat");
         }
 
-        string[] Packed(string account)
+        User Pat(Installation at) => h.As(at, () => UserManager.GetUser(int.Parse(Scalar(at, "SELECT ID FROM Users WHERE Username = 'pat'")!,
+            System.Globalization.CultureInfo.InvariantCulture))!);
+        var patOnA = Pat(a);
+        var nodeOnB = int.Parse(Scalar(b, "SELECT ID FROM CbtNodes WHERE Title = 'Beam hardening'")!, System.Globalization.CultureInfo.InvariantCulture);
+        h.As(a, () =>
         {
-            using var connection = a.Open();
-            using var transaction = Db.BeginWrite(connection);
-            var tables = SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, a.Context.AssetsRoot, account: account)?.Request.Changes?
-                .Select(c => c.Table ?? "").Where(t => t is "RecordComments" or "CbtSaved").ToArray() ?? [];
-            transaction.Commit();
-            return tables;
-        }
+            Olympus_2.Models.Cbt.CbtSaved.SetSaved(patOnA.UserId!.Value, node, true);
+            Olympus_2.Models.Records.RecordComments.SetPrivateNote(Olympus_2.Models.Cbt.CbtLibrary.Entity, node, "remember the filter", patOnA);
+            Olympus_2.Models.Records.RecordComments.Add(Olympus_2.Models.Cbt.CbtLibrary.Entity, node, Olympus_2.Models.Records.CommentKind.Comment,
+                "Why does the HVL rise?", patOnA);
+        }, patOnA);
 
-        Write("pat");
-        Assert.Empty(Packed("pat"));
+        // Queued like any change, and taken by the service (no Blocked entry, no conflict).
+        Assert.Equal("3", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved') AND Account = 'pat'"));
+        await h.SyncAsync(a);
         Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved')"));
-        Assert.Equal("1", Scalar(a, "SELECT COUNT(*) FROM RecordComments"));   // the note itself stays
+        Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Conflicts"));
 
-        Write(SyncHarness.AdminUsername);   // staff rows still go
-        Assert.Equal(2, Packed(SyncHarness.AdminUsername).Length);
+        // Pat's other computer pulls them, linked to its own copy of Pat and the item.
+        await h.SyncAsync(b);
+        var patOnB = Pat(b);
+        Assert.Equal($"{nodeOnB}", Scalar(b, $"SELECT NodeID FROM CbtSaved WHERE UserID = {patOnB.UserId}"));
+        Assert.Equal("remember the filter", Scalar(b, $"SELECT Body FROM RecordComments WHERE Kind = 'Private' AND UserID = {patOnB.UserId} AND EntityID = {nodeOnB}"));
+        Assert.Equal("Why does the HVL rise?", Scalar(b, $"SELECT Body FROM RecordComments WHERE Kind = 'Comment' AND UserID = {patOnB.UserId}"));
+
+        // Taken off My Saved on B: gone on A after both sync.
+        h.As(b, () => Olympus_2.Models.Cbt.CbtSaved.SetSaved(patOnB.UserId!.Value, nodeOnB, false), patOnB);
+        await h.SyncAsync(b);
+        await h.SyncAsync(a);
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM CbtSaved"));
     }
 
     /// <summary>The tables of the next batch <paramref name="account"/>'s run would push, in order; <paramref name="keep"/> commits what packing changed.</summary>
