@@ -148,6 +148,8 @@ public sealed class OperationsTests : IDisposable
         public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope) => [];
         public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) => [];
         public IReadOnlyList<StoredRow> LiveRows(string table) => [];
+
+        public CommentMark? FindCommentMark(string uid) => null;
         public bool IsFileInScope(string sha256, RowScope scope) => false;
     }
 

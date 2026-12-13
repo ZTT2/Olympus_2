@@ -40,9 +40,7 @@ internal static class SyncPacker
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
         int catalogueVersion = SyncSchema.Version, string? account = null)
     {
-        // A trainee's comments, private notes and saved items stay on its computer: the service takes them from staff only (D321),
-        // so they are not sent to be refused (no Blocked entry, no conflict).
-        if (AccessLevelOf(transaction, account) == AccessLevels.Trainee) KeepTraineeRowsHere(transaction, account!);
+        // A trainee's CBT questions, private notes and saved items go like any change: the service takes its own (D338).
         // A client account's audit entries stay on its computer: the service takes the audit trail from staff only, so they are not
         // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
         if (AccessLevelOf(transaction, account) == AccessLevels.Client) KeepClientAuditHere(transaction, account!);
@@ -132,9 +130,6 @@ internal static class SyncPacker
     private static int? AccessLevelOf(SqliteTransaction transaction, string? account) =>
         account is null ? null : Db.Query(transaction, "SELECT AccessLevel FROM Users WHERE Username = $a", r => r.Int(0), ("$a", account)).FirstOrDefault();
 
-    /// <summary>The tables a trainee writes on its own computer (CBT notes, questions and My Saved) that the service takes from staff only.</summary>
-    internal static readonly string[] StaffOnlyTraineeTables = ["RecordComments", "CbtSaved"];
-
     /// <summary>Removes a client account's own unsent audit entries from the outbox: they stay local.</summary>
     private static void KeepClientAuditHere(SqliteTransaction transaction, string account) =>
         Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE State = 'Pending' AND TableName = 'AuditLog' AND Account = $a", ("$a", account));
@@ -158,16 +153,6 @@ internal static class SyncPacker
             if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u AND State = 'Pending'", ("$u", first)) > 0) return true;
         }
         return false;
-    }
-
-    /// <summary>Removes a trainee's own unsent changes and deletes of <see cref="StaffOnlyTraineeTables"/> from the outbox: they stay local.</summary>
-    private static void KeepTraineeRowsHere(SqliteTransaction transaction, string account)
-    {
-        foreach (var table in StaffOnlyTraineeTables)
-        {
-            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE State = 'Pending' AND TableName = $t AND Account = $a", ("$t", table), ("$a", account));
-            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE PushedSeq IS NULL AND TableName = $t AND Account = $a", ("$t", table), ("$a", account));
-        }
     }
 
     /// <summary>

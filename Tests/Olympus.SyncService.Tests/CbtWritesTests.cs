@@ -103,12 +103,13 @@ public sealed class CbtWritesTests : IDisposable
         Forbidden(await _phys.PushOneAsync(Comment(mine.Uid, node, _otherUid, baseSeq: mine.Seq, at: Clock.At(1))));
         Accepted(await _phys.PushOneAsync(Comment(mine.Uid, node, _physUid, body: "edited", baseSeq: mine.Seq, at: Clock.At(1))));
 
-        // A trainee's notes stay on its computer: the service refuses them.
+        // A trainee's own notes on CBT items sync too (D338; CbtTraineeSyncTests), never in another account's name.
         _s.AddAccount("trainee", AccessLevel.Trainee);
         var traineeUid = NewUid();
         Accepted(await _admin.PushOneAsync(User(traineeUid, "trainee", AccessLevel.Trainee)));
         var trainee = new SyncDriver(_s, await _s.SignInAsync("trainee", device: "trainee PC"));
-        Forbidden(await trainee.PushOneAsync(Comment(NewUid(), node, traineeUid, kind: "Private")));
+        Accepted(await trainee.PushOneAsync(Comment(NewUid(), node, traineeUid, kind: "Private")));
+        Forbidden(await trainee.PushOneAsync(Comment(NewUid(), node, _physUid, kind: "Private")));
     }
 
     [Fact]
