@@ -15,8 +15,22 @@ public partial class UnitTestingViewModel
     /// Selects a test of a unit and, with <paramref name="open"/>, opens it (the Site Workspace's Open Test). Works while the
     /// unit is not on screen yet or its tests are still loading: the test is selected, and opened, when the list arrives.
     /// </summary>
-    public void RevealSession(int unitId, int sessionId, bool open)
+    public void RevealSession(int unitId, int sessionId, bool open) => Reveal(unitId, sessionId, open, sign: false);
+
+    /// <summary>
+    /// Signs a completed test of a unit from elsewhere in the app (the Site Workspace's Sign…, the Dashboard's Sign the report):
+    /// selects it as <see cref="RevealSession"/> does, then runs Sign (the check before signing, then Sign Test), or Request
+    /// Review… when the practice's peer review comes first. When neither is allowed, a notification says why.
+    /// </summary>
+    public void SignSession(int unitId, int sessionId) => Reveal(unitId, sessionId, open: true, sign: true);
+
+    /// <summary>The revealed test is signed, not opened (<see cref="SignSession"/>).</summary>
+    private bool _revealSigns;
+
+    private void Reveal(int unitId, int sessionId, bool open, bool sign)
     {
+        _revealSigns = open && sign;
+        _signAfterReview = false;
         _pendingNewTestUnitId = null;   // the newest request wins
         _newTestWhenLoaded = false;
         if (_unit?.id != unitId || _sessionsUnitId != unitId)
@@ -42,8 +56,47 @@ public partial class UnitTestingViewModel
     {
         if (_openSessionId is not { } id) return;
         _openSessionId = null;
-        if (SelectedSession?.Id == id) OpenTest();
+        var signs = _revealSigns;
+        _revealSigns = false;
+        if (SelectedSession?.Id != id) return;
+        if (signs) SignSelected();
+        else OpenTest();
     }
+
+    /// <summary>
+    /// Sign on the selected test for a caller outside the Test Results tab: Sign when it is allowed, Request Review… when the
+    /// peer review comes first, otherwise the reason in a notification (never a silent no).
+    /// </summary>
+    private void SignSelected()
+    {
+        if (SelectedSession is not { } session) return;
+        if (CanSign)
+        {
+            SignThen(session, null);
+            return;
+        }
+
+        if (CanRequestReview)
+        {
+            _signAfterReview = true;
+            RequestReviewCommand.Execute(null);
+            return;
+        }
+
+        _notify("Sign Test", SignRefusal(session), false);
+    }
+
+    /// <summary>Why <paramref name="session"/> can't be signed now, in words for a notification.</summary>
+    internal string SignRefusal(Models.Testing.TestSession session) => session switch
+    {
+        { IsSigned: true } => $"This test is already signed by {session.SignedBy}.",
+        { IsComplete: false } => "Complete the test first. Only a completed test is signed.",
+        { HasNewerRules: true } => Models.Testing.Suites.Formulas.FormulaRuleSets.NewerRulesText,
+        _ when !Models.Permissions.Allows(Models.Permission.SignTests) => Models.Permissions.SignRefusal,
+        _ when IsUnitRetired => "This unit is retired, so its tests can't be signed.",
+        _ when !CanManage => "Your account can't sign tests.",
+        _ => SignTip
+    };
 
     /// <summary>A <see cref="StartNewTest"/> for a unit that is not on screen yet: the unit's id, applied when its tests load.</summary>
     private int? _pendingNewTestUnitId;

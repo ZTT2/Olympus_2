@@ -90,7 +90,7 @@ public static class NextActions
     public static NextAction ReportToSign(WaitingReport report, int targetDays) =>
         new(NextActionKind.ReportToSign, "Sign the report: " + report.UnitLabel,
             $"{report.SiteName}, {report.DaysWaiting} d since the visit (target {targetDays} d)", 60 + Math.Min(report.DaysWaiting - targetDays, 20),
-            "Open Test", report.SessionId, report.SiteId, report.UnitId);
+            "Sign…", report.SessionId, report.SiteId, report.UnitId);
 
     public static NextAction StaleDraft(int sessionId, string unit, string? site, int daysSinceEdit, int? siteId, int unitId) =>
         new(NextActionKind.StaleDraft, "Finish the draft: " + unit, $"{site}, last edited {Days(daysSinceEdit)} ago", 55 + Math.Min(daysSinceEdit / 2, 20),

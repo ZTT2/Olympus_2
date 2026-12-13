@@ -56,7 +56,7 @@ public class FocusModeStepsTests
         Assert.Equal(options, FocusModeOptions.Parse(options.ToText()));
         Assert.Equal(new FocusModeOptions(), FocusModeOptions.Parse("layout=sideways;map=yes;unknown=1"));
         Assert.Equal(FocusModeLayout.OneReading, FocusModeOptions.Parse("layout=oneReading").Layout);
-        Assert.False(new FocusModeOptions().IsStepped);
+        Assert.True(new FocusModeOptions().IsStepped);   // Table pages by default: Focus mode goes one table at a time (item 25)
     }
 
     [Fact]
@@ -265,6 +265,7 @@ public class FocusModeStepsTests
         GlobalConfig.currentUser = null;
         var editor = Open(site, unit);
 
+        editor.FocusModePanel.IsWholePage = true;
         editor.IsFocusMode = true;
         Assert.Null(editor.FocusSteps);   // Whole page: the dialog as before
         editor.FocusModePanel.IsTablePages = true;

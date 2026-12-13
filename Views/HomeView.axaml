@@ -735,5 +735,11 @@
 
         <!-- Import DICOM (files dropped anywhere on the shell) and the Save to unit dialogs that follow it. -->
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Dialog}" />
+
+        <!-- Focus mode of a screen a page shows in place (the Site Workspace's testing screen): it covers the whole shell -->
+        <Border Name="AppFocusLayer" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource WindowBackdropBrush}"
+                DataContext="{x:Static viewmodel:FocusLayer.Shared}" x:DataType="viewmodel:FocusLayer" IsVisible="{Binding IsShown}">
+            <ContentControl Content="{Binding Content}" />
+        </Border>
     </Grid>
 </UserControl>
