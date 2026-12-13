@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,6 +13,9 @@ public sealed record SiteCard(string Name, string Counts, string Units, bool Has
 
 /// <summary>One line of the units list.</summary>
 public sealed record UnitLine(string Uid, string Text);
+
+/// <summary>One line of the conversations list.</summary>
+public sealed record ConversationLine(string Uid, string Text);
 
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -51,6 +54,92 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public ObservableCollection<ConversationLine> Conversations { get; } = [];
+
+    [ObservableProperty]
+    public partial ConversationLine? SelectedConversation { get; set; }
+
+    [ObservableProperty]
+    public partial string ConversationText { get; set; } = "Pick a conversation to read it.";
+
+    [ObservableProperty]
+    public partial string Reply { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string MessagesStatus { get; set; } = "";
+
+    async partial void OnSelectedConversationChanged(ConversationLine? value)
+    {
+        if (value is null || _client is null || _reloading) return;
+        await ShowConversationAsync(value.Uid, markRead: true);
+    }
+
+    /// <summary>Shows the conversation; opening it marks its messages read (POST …/read), as the desktop app does.</summary>
+    private async Task ShowConversationAsync(string uid, bool markRead)
+    {
+        try
+        {
+            ConversationText = "Loading…";
+            var detail = await _client!.ConversationAsync(uid);
+            ConversationText = string.Join(Environment.NewLine, new[] { $"{detail.Conversation.Subject} · {detail.Conversation.SiteName}", "" }
+                .Concat(detail.Messages.Select(m =>
+                    $"{(m.Mine ? "You" : m.SentByName ?? m.Side)} · {m.SentDate}{(m.ReadByMe ? "" : " · new")}{(m.ReadBy.Count > 0 ? $" · read by {string.Join(", ", m.ReadBy)}" : "")}{Environment.NewLine}{m.Body}{Environment.NewLine}")));
+            if (markRead && detail.Conversation.Unread > 0)
+            {
+                var marked = await _client.MarkReadAsync(uid);
+                MessagesStatus = $"Marked {marked.Marked} message(s) read.";
+                await LoadConversationsAsync(uid);
+            }
+        }
+        catch (Exception e)
+        {
+            ConversationText = e.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SendAsync()
+    {
+        if (_client is null || SelectedConversation is not { } conversation || string.IsNullOrWhiteSpace(Reply)) return;
+        try
+        {
+            MessagesStatus = "Sending…";
+            await _client.SendAsync(conversation.Uid, Reply);
+            Reply = "";
+            MessagesStatus = "Sent (POST /client/conversations/{uid}/messages, through the push checks).";
+            await LoadConversationsAsync(conversation.Uid);
+            await ShowConversationAsync(conversation.Uid, markRead: false);
+        }
+        catch (Exception e)
+        {
+            MessagesStatus = e.Message;
+        }
+    }
+
+    private async Task LoadConversationsAsync(string? keep)
+    {
+        var list = await _client!.ConversationsAsync();
+        _reloading = true;
+        try
+        {
+            Conversations.Clear();
+            foreach (var c in list.Conversations)
+                Conversations.Add(new ConversationLine(c.ConversationUid,
+                    $"{c.SiteName} · {c.Subject}{(c.Unread > 0 ? $" ({c.Unread} new)" : "")}{Environment.NewLine}{c.LastPreview}"));
+            SelectedConversation = Conversations.FirstOrDefault(c => c.Uid == keep);
+        }
+        finally
+        {
+            _reloading = false;
+        }
+        MessagesTitle = $"Messages ({list.Unread} unread)";
+    }
+
+    private bool _reloading;
+
+    [ObservableProperty]
+    public partial string MessagesTitle { get; set; } = "Messages";
+
     [ObservableProperty]
     public partial string ServiceUrl { get; set; } = "http://127.0.0.1:5090";
 
@@ -80,6 +169,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var unit in units.Units)
                 Units.Add(new UnitLine(unit.UnitUid, $"{unit.SiteName} · {unit.Label} ({unit.Modality}) — {StateText(unit.State, unit.NextDue)}"));
             _client = client;
+            await LoadConversationsAsync(null);
             Status = $"{dashboard.Sites.Count} site(s), {units.Units.Count} unit(s); due states for {dashboard.Today:d MMM yyyy} (browser date {DashboardClient.Today}).";
         }
         catch (Exception e)

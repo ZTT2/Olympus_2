@@ -40,5 +40,14 @@ The page signs in to a local sync service and shows the client's sites (`GET /cl
 2. Seed it: `dotnet run --file spikes/SeedDemo/SeedDemo.cs -- http://127.0.0.1:5090 spike-setup-secret-0123456789-abcdef`.
 3. Serve the publish folder on `http://127.0.0.1:5080`, sign in as `client` / `democlientpass`.
 
-A browser has no local database to encrypt. Since the browser sign-in decision, `Sync:RequireEncryptedInstallations` is off
+A browser has no local database to encrypt. Since D334, `Sync:RequireEncryptedInstallations` is off
 by default, so the browser can sign in with no extra setting.
+
+## Messages (2026-12-13)
+
+The Messages tab lists the client's conversations with unread counts (`GET /client/conversations`). Opening one shows its
+messages (`GET /client/conversations/{uid}`) and marks them read (`POST …/read`). Send posts a reply
+(`POST …/messages`) with the browser's local time as the sent time. Each write is one push batch through the same checks as a
+desktop push (the client-writes allow-list, site scope, daily limits), so a client can only write in its own sites'
+conversations. Another site's conversation answers 404 to every call. The seed adds one conversation per site; the client sees
+two of the three. Checked live: unread 2 → 1 on opening, and the reply showed under "You".

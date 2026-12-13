@@ -20,6 +20,11 @@ public sealed record LoginAnswer(string AccessToken, string RefreshToken, string
 [JsonSerializable(typeof(ClientDashboardResponse))]
 [JsonSerializable(typeof(ClientUnitsResponse))]
 [JsonSerializable(typeof(ClientUnitDetail))]
+[JsonSerializable(typeof(ClientConversationsResponse))]
+[JsonSerializable(typeof(ClientConversationDetail))]
+[JsonSerializable(typeof(ClientSendMessage))]
+[JsonSerializable(typeof(ClientMarkRead))]
+[JsonSerializable(typeof(ClientWriteAnswer))]
 internal sealed partial class SpikeJson : JsonSerializerContext;
 
 /// <summary>Signs in to the sync service and reads the client endpoints (the browser's fetch under HttpClient).</summary>
@@ -54,4 +59,30 @@ public sealed class DashboardClient(Uri service)
     public async Task<ClientUnitDetail> UnitAsync(string uid) =>
         await _http.GetFromJsonAsync(WithToday($"/client/units/{Uri.EscapeDataString(uid)}"), SpikeJson.Default.ClientUnitDetail)
         ?? throw new InvalidOperationException("The unit was empty.");
+
+    /// <summary>The browser's local clock, written as the message's sent time (the desktop app writes local time too).</summary>
+    public static string Now => DateTime.Now.ToString(ClientTime.Format, System.Globalization.CultureInfo.InvariantCulture);
+
+    public async Task<ClientConversationsResponse> ConversationsAsync() =>
+        await _http.GetFromJsonAsync("/client/conversations", SpikeJson.Default.ClientConversationsResponse)
+        ?? throw new InvalidOperationException("The conversations list was empty.");
+
+    public async Task<ClientConversationDetail> ConversationAsync(string uid) =>
+        await _http.GetFromJsonAsync($"/client/conversations/{Uri.EscapeDataString(uid)}", SpikeJson.Default.ClientConversationDetail)
+        ?? throw new InvalidOperationException("The conversation was empty.");
+
+    public async Task<ClientWriteAnswer> SendAsync(string conversationUid, string body) =>
+        await AnswerAsync(await _http.PostAsJsonAsync($"/client/conversations/{Uri.EscapeDataString(conversationUid)}/messages",
+            new ClientSendMessage(body, Now), SpikeJson.Default.ClientSendMessage));
+
+    public async Task<ClientWriteAnswer> MarkReadAsync(string conversationUid) =>
+        await AnswerAsync(await _http.PostAsJsonAsync($"/client/conversations/{Uri.EscapeDataString(conversationUid)}/read",
+            new ClientMarkRead(Now), SpikeJson.Default.ClientMarkRead));
+
+    private static async Task<ClientWriteAnswer> AnswerAsync(HttpResponseMessage response)
+    {
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"The service refused it: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+        return await response.Content.ReadFromJsonAsync(SpikeJson.Default.ClientWriteAnswer) ?? new ClientWriteAnswer(null);
+    }
 }

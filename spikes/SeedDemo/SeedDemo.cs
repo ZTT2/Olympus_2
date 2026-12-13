@@ -25,9 +25,10 @@ http.DefaultRequestHeaders.Authorization = new("Bearer", token);
 var today = DateTime.UtcNow.Date;
 string Day(int daysAgo) => today.AddDays(-daysAgo).ToString("yyyy-MM-dd");
 var (north, south, east) = (SyncUid.New(), SyncUid.New(), SyncUid.New());
+var adminUser = SyncUid.New();
 var changes = new List<PushChange>
 {
-    User(SyncUid.New(), "admin", "Administrator"),
+    User(adminUser, "admin", "Administrator"),
     Up("Sites", north, Row(("SiteName", "Northside Imaging"), ("State", "AK"))),
     Up("Sites", south, Row(("SiteName", "Southgate Hospital"), ("State", "AK"))),
     Up("Sites", east, Row(("SiteName", "Eastfield Clinic (other client)"), ("State", "AK")))
@@ -49,13 +50,38 @@ foreach (var (site, modality, make, model, room, days) in units)
         changes.Add(Up("TestSessions", SyncUid.New(), Row(("UnitID", Link(unit)), ("Status", "Complete"), ("TestDate", Day(d)), ("Version", 1L)),
             new JsonObject { ["TestResults"] = new JsonArray(), ["TestSessionInstruments"] = new JsonArray() }));
 }
+// Messages: one practice conversation per site (Eastfield's is another client's and must stay hidden).
+string Stamp(int daysAgo, int hour) => today.AddDays(-daysAgo).AddHours(hour).ToString("yyyy-MM-dd HH:mm:ss");
+foreach (var (site, subject, body) in new[]
+         {
+             (north, "CT 1 annual test visit", "We plan the CT 1 annual test next week. Does Tuesday morning suit you?"),
+             (south, "Fluoro report", "The fluoroscopy report is ready. One item needs a service call."),
+             (east, "Eastfield only", "This conversation belongs to another client.")
+         })
+{
+    var conversation = SyncUid.New();
+    changes.Add(Up("Conversations", conversation, Row(("SiteID", Link(site)), ("Subject", subject), ("Kind", "Message"), ("RequestID", null),
+        ("TestIssueID", null), ("StartedByUserID", Link(adminUser)), ("StartedByName", "Admin"), ("StartedDate", Stamp(2, 9)), ("AssignedUserID", null))));
+    changes.Add(Up("Messages", SyncUid.New(), Row(("ConversationID", Link(conversation)), ("Side", "Practice"), ("Body", body),
+        ("SentByUserID", Link(adminUser)), ("SentByName", "Admin"), ("SentDate", Stamp(2, 9)), ("UnitID", null), ("TestSessionID", null),
+        ("ReportDeliveryID", null), ("TestIssueID", null))));
+}
+
 var clientUser = SyncUid.New();
 changes.Add(User(clientUser, "client", "Client", north, south));
 
-var push = await http.PostAsJsonAsync("/sync/push", new PushRequest($"{device}:1", SyncSchema.Version, changes), json);
-Check(push, "push");
-var results = (await push.Content.ReadFromJsonAsync<PushResponse>(json))!.Results;
-if (results.FirstOrDefault(r => r.Status != ChangeStatus.Accepted) is { } refused) throw new InvalidOperationException($"Refused: {refused.Uid} {refused.Status} {refused.Reason}");
+// The admin's own Users record goes first, alone: staff messages must name the pushing account's user, which it links to.
+await PushAsync(1, changes.Take(1).ToList());
+await PushAsync(2, changes.Skip(1).ToList());
+
+async Task PushAsync(int batch, List<PushChange> batchChanges)
+{
+    var push = await http.PostAsJsonAsync("/sync/push", new PushRequest($"{device}:{batch}", SyncSchema.Version, batchChanges), json);
+    Check(push, "push");
+    var results = (await push.Content.ReadFromJsonAsync<PushResponse>(json))!.Results;
+    if (results.FirstOrDefault(r => r.Status != ChangeStatus.Accepted) is { } refused)
+        throw new InvalidOperationException($"Refused: {refused.Uid} {refused.Status} {refused.Reason}");
+}
 
 Check(await http.PostAsJsonAsync($"/admin/accounts/{clientUser}/password", new { newPassword = "temporary-pass" }), "temporary password");
 http.DefaultRequestHeaders.Authorization = null;

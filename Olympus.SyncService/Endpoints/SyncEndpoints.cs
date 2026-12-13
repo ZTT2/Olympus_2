@@ -188,6 +188,29 @@ public static partial class SyncEndpoints
             : client.Unit(context.Auth()!.Account, uid, day) is { } unit ? Results.Ok(unit)
             : Error(404, "not_found"))
             .AddEndpointFilter(SignedIn);
+        // Messages for the browser client: reads through the account's pull, writes as one push batch through the same checks.
+        // A conversation the account may not see looks the same as a missing one.
+        app.MapGet("/client/conversations", (HttpContext context, ClientMessagesService messages) =>
+            Results.Ok(messages.Conversations(context.Auth()!.Account)))
+            .AddEndpointFilter(SignedIn);
+
+        app.MapGet("/client/conversations/{uid}", (string uid, HttpContext context, ClientMessagesService messages) =>
+            messages.Conversation(context.Auth()!.Account, uid) is { } conversation ? Results.Ok(conversation) : Error(404, "not_found"))
+            .AddEndpointFilter(SignedIn);
+
+        app.MapPost("/client/conversations", (ClientStartConversation? body, HttpContext context, ClientMessagesService messages, ILogger<PushService> log) =>
+            body is null ? Error(400, "invalid_request") : ClientWrite(context, messages.Start(context.Auth()!, body), log))
+            .AddEndpointFilter(SignedIn);
+
+        app.MapPost("/client/conversations/{uid}/messages", (string uid, ClientSendMessage? body, HttpContext context, ClientMessagesService messages,
+                ILogger<PushService> log) =>
+            body is null ? Error(400, "invalid_request") : ClientWrite(context, messages.Send(context.Auth()!, uid, body), log))
+            .AddEndpointFilter(SignedIn);
+
+        app.MapPost("/client/conversations/{uid}/read", (string uid, ClientMarkRead? body, HttpContext context, ClientMessagesService messages,
+                ILogger<PushService> log) =>
+            ClientWrite(context, messages.MarkRead(context.Auth()!, uid, body ?? new ClientMarkRead()), log))
+            .AddEndpointFilter(SignedIn);
         app.MapMailEndpoints();
         MapCalendar(app);
     }
@@ -330,6 +353,23 @@ public static partial class SyncEndpoints
     {
         context.Response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Error(429, "too_many_attempts");
+    }
+
+    /// <summary>
+    /// The answer to a client Messages write. A change refused as forbidden is logged and counted the same way as in a push (D211).
+    /// </summary>
+    private static IResult ClientWrite(HttpContext context, ClientMessagesService.WriteOutcome outcome, ILogger<PushService> log)
+    {
+        if (outcome.Request?.Changes is { } changes) context.SetLogDetail(changes.Select(c => c.Table ?? "?"), changes.Count);
+        if (outcome.Response is { } response
+            && response.Results.Count(r => r.Status == ChangeStatus.Rejected && r.Reason == ChangeReason.Forbidden) is var refused and > 0)
+        {
+            var auth = context.Auth()!;
+            context.SetLogRefused(refused);
+            log.LogWarning("Account {Account} (device {Device}) had {Count} change(s) refused as forbidden in a client Messages write.",
+                auth.Account.AccountUid, auth.DeviceUid, refused);
+        }
+        return outcome.Answer is { } answer ? Results.Ok(answer) : Error(outcome.Status, outcome.Error ?? "invalid_request");
     }
 
     internal static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
