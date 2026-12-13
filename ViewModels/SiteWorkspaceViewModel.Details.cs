@@ -109,15 +109,16 @@ public sealed partial class SiteWorkspaceViewModel
 
     /// <summary>
     /// Sign… (a completed test not signed yet), Open Test (the testing screen in the hub's record area, SWS-03) and View Report
-    /// (the client-copy PDF in the document viewer), on a Tests row and in its details pane. Sign… comes first and is the details
-    /// pane's primary while the test waits for a signature.
+    /// (the client-copy PDF in the document viewer). The details pane (<paramref name="primary"/>) has all three, Sign… first and
+    /// primary while the test waits for a signature. A Tests row keeps two buttons, so the list still fits beside the details
+    /// pane: there Sign… takes Open Test's place while the test waits for a signature (Open Test stays in the details pane).
     /// </summary>
     private WorkspaceAction[] SessionActions(WorkspaceRecordData r, WorkspaceSession s, bool primary = false)
     {
         var signs = OffersSign(s);
         var actions = new List<WorkspaceAction>(3);
         if (signs) actions.Add(WorkspaceAction.Of("Sign…", () => SignTest(s), primary));
-        actions.Add(WorkspaceAction.Of("Open Test", () => OpenTest(s), primary && !signs));
+        if (primary || !signs) actions.Add(WorkspaceAction.Of("Open Test", () => OpenTest(s), primary && !signs));
         actions.Add(WorkspaceAction.Of("View Report", () => _ = ViewReport(r.Site, s)));
         return actions.ToArray();
     }
