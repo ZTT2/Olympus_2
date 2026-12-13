@@ -102,16 +102,16 @@
 
                     <!-- Limit and Previous as two small labelled values (the reference source is on the criteria line) -->
                     <StackPanel Grid.Column="2" Name="RowLimits" Classes="StackXxs" VerticalAlignment="Center"
-                                MaxWidth="{DynamicResource FormFieldWidth}">
+                                MaxWidth="{DynamicResource ComboMinWidth}">
                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasLimits}"
                                    ToolTip.Tip="{Binding LimitText}" Text="{Binding LimitText, StringFormat='Limit {0}'}" />
                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasPrevious}"
                                    Text="{Binding PreviousShortText, StringFormat='Previous {0}'}" />
                     </StackPanel>
 
-                    <!-- The live result and its status chip. The whole result shows: a long one (value, unit and "per" text) wraps, never an ellipsis. -->
+                    <!-- The live result and its status chip. The whole result shows: a long one (value, unit and "per" text) wraps onto a second line, never an ellipsis; the column keeps its width so the name keeps room. -->
                     <Grid Grid.Column="3" Name="RowResult" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                          VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="{DynamicResource DialogWidthSm}">
+                          VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="{DynamicResource FormFieldWidth}">
                         <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
                                    ToolTip.Tip="{Binding ResultText}" Text="{Binding ResultText}" />
                         <Panel Grid.Column="1" VerticalAlignment="Center">
