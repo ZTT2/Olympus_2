@@ -234,7 +234,7 @@
                     </Border>
                     <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="Caption" TextWrapping="Wrap"
-                                   Text="A restore replaces the current database or asset files. Olympus says what will be lost and saves a copy of the current database in the Backups folder first; everyone is signed out afterwards." />
+                                   Text="A restore replaces the current database or asset files. Olympus says what will be lost and saves a copy of the current database in the Backups folder first; everyone is signed out afterwards. Recover a Record… changes only the one record you choose, after showing it beside the current one." />
                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                             <Button Classes="Destructive" IsEnabled="{Binding HasSelectedBackup}"
                                     Command="{Binding RestoreSelectedBackupCommand}"
@@ -242,6 +242,13 @@
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="ArchiveArrowUp" />
                                     <TextBlock Text="Restore Selected" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Destructive" Command="{Binding RecoverRecordCommand}" IsEnabled="{Binding HasBackups}"
+                                    ToolTip.Tip="Bring back one site, unit or test from a backup, after comparing it with the current record">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="RotateCcw" />
+                                    <TextBlock Text="Recover a Record…" />
                                 </StackPanel>
                             </Button>
                             <Button Classes="Destructive" Command="{Binding RestoreFromFileCommand}"
