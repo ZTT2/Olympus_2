@@ -11675,7 +11675,7 @@ Source guards over 18 page AXAML files (list in `Pages`, located by walking up t
 |---|---|---|
 | `Pages` (TheoryData), `Markup(page)`, `Tags(markup)` helpers | Page names (EquipmentManager, ClientReportViewer, Shielding, Dosimetry, TestEquipment, QualityControl, Resource, FollowUps, the shared `Shared/OpenSiteBand`, and nine Simulation views); read XAML; regex tag list | Fixtures |
 | `An_empty_or_nothing_selected_area_is_an_EmptyState_not_a_bare_centred_hint` (Theory over pages) | Tags | No `<TextBlock>` with Classes "Hint" and Center/Center alignment |
-| `Filter_boxes_use_the_shared_search_icon` (Theory) | Markup | No `<PathIcon` or `Icons.Search`; any `LucideIcon` Search icon with "FilterIcon" has no Margin |
+| `Filter_boxes_use_the_shared_search_icon` (Theory) | Markup | No `<PathIcon` or `Icons.Search`; any `LucideIcon` Search icon with "SearchIcon" has no Margin |
 | `A_double_click_on_a_list_goes_through_ListShortcuts` (Theory) | Markup | No `DoubleTapped=` attribute |
 | `Notes_boxes_are_Callouts_not_padded_photo_frames` (Theory) | Tags | No tag with Classes "PhotoFrame" and a Padding |
 

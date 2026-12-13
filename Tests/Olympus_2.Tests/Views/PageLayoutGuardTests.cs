@@ -47,9 +47,9 @@ public class PageLayoutGuardTests
         var markup = Markup(page);
         Assert.DoesNotContain("<PathIcon", markup);
         Assert.DoesNotContain("Icons.Search", markup);
-        // A search icon inside a text box is the FilterIcon, without a margin of its own.
+        // A search icon inside a text box is the SearchIcon (Styles/Controls.axaml gives it its inset), without a margin of its own.
         var searchIcons = Tags(markup).Where(tag => tag.StartsWith("<LucideIcon", StringComparison.Ordinal) && tag.Contains("Kind=\"Search\"")
-                                                    && tag.Contains("FilterIcon"));
+                                                    && tag.Contains("SearchIcon"));
         Assert.All(searchIcons, tag => Assert.DoesNotContain("Margin=", tag));
     }
 

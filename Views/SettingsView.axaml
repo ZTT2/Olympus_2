@@ -65,8 +65,12 @@
             <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource FormFieldWidth}" VerticalAlignment="Stretch">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="SectionList" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="SettingsFilter" Text="{Binding SectionFilter}" PlaceholderText="Filter settings (Ctrl+F)"
-                                 AutomationProperties.Name="Filter settings" />
+                        <TextBox x:Name="SettingsFilter" Text="{Binding SectionFilter}" Classes="Search" PlaceholderText="Filter settings (Ctrl+F)"
+                                 AutomationProperties.Name="Filter settings">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
                         <TextBlock Classes="SectionLabel" Text="Your account" IsVisible="{Binding HasAccountSections}" />
                         <ItemsControl ItemsSource="{Binding AccountSections}">
                             <ItemsControl.ItemTemplate>

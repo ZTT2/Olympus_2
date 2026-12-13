@@ -870,14 +870,6 @@
         <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
 
-    <!-- Search / filter icon inside a filter box -->
-    <Style Selector="LucideIcon.FilterIcon">
-        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
-    </Style>
-
     <!-- HelpTip: an info icon beside a panel title whose tooltip holds the longer explanation of the panel -->
     <Style Selector="Border.HelpTip">
         <Setter Property="Background" Value="Transparent" />
@@ -2532,7 +2524,27 @@
     <Style Selector="TextBox.FilterSearch">
         <Setter Property="MinWidth" Value="{DynamicResource FilterBoxMinWidth}" />
         <Setter Property="Width" Value="{DynamicResource FilterBoxWidthWide}" />
+    </Style>
+    <!-- One look for every search box: the header's Ctrl+K box and the page search boxes (TextBox.Search, and the filter
+         bar's TextBox.FilterSearch), each with a LucideIcon.SearchIcon in InnerLeftContent. ShadUI's TextBox template puts
+         InnerLeftContent against the border with no padding and applies Padding to the text only, so the icon carries the
+         left inset and the gap before the text (SearchBoxIconMargin), and the box has no side padding (SearchBoxPadding; its
+         right-hand slot keeps a gap to the border). The placeholder sits in a scroll area that measures it at any width, so it
+         is held to that area's width to end in "…" instead of being cut mid-letter. -->
+    <Style Selector="TextBox.Search, TextBox.FilterSearch">
+        <Setter Property="Padding" Value="{DynamicResource SearchBoxPadding}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.Search /template/ TextBlock#Watermark, TextBox.FilterSearch /template/ TextBlock#Watermark">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="MaxWidth" Value="{Binding $parent[ScrollViewer].Bounds.Width}" />
+    </Style>
+    <Style Selector="LucideIcon.SearchIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource SearchBoxIconMargin}" />
     </Style>
     <Style Selector="WrapPanel.FilterChips">
         <Setter Property="ItemSpacing" Value="{DynamicResource SpaceXs}" />

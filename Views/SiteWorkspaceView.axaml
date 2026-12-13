@@ -317,12 +317,12 @@
                     </Border>
                     <!-- Filters: text, then unit type and status side by side, then retired units -->
                     <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="TreeFilter" VerticalContentAlignment="Center"
+                        <TextBox x:Name="TreeFilter" Classes="Search"
                                  PlaceholderText="Filter sites and units" ToolTip.Tip="Filter by site, unit, modality, room, local ID, location or serial number"
                                  Text="{Binding FilterText, Mode=TwoWay}">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Kind="Search" Classes="FilterIcon" />
-                            </TextBox.InnerRightContent>
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
                         </TextBox>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ModalityOptions}"

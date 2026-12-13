@@ -24,10 +24,10 @@
                 <!-- The list -->
                 <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <TextBox Grid.Column="0" PlaceholderText="Filter by title, text, modality or test" Text="{Binding Filter}">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Classes="FilterIcon" Kind="Search" />
-                            </TextBox.InnerRightContent>
+                        <TextBox Grid.Column="0" Classes="Search" PlaceholderText="Filter by title, text, modality or test" Text="{Binding Filter}">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
                         </TextBox>
                         <Button Grid.Column="1" Classes="Primary" Command="{Binding AddCommand}" ToolTip.Tip="Start a new standard finding">
                             <StackPanel Classes="ButtonContent">

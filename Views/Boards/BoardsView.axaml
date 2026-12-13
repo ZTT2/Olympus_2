@@ -424,9 +424,13 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Archive" />
                             <TextBlock x:Name="ArchiveCapNote" Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding ArchiveCapNote}" IsVisible="{Binding ArchiveCapped}" />
-                            <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" VerticalContentAlignment="Center"
+                            <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" Classes="Search"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
-                                     PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}" />
+                                     PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}">
+                                <TextBox.InnerLeftContent>
+                                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
                         </Grid>
                     </Border>
                     <Grid Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding !HasNoArchivedTasks}"

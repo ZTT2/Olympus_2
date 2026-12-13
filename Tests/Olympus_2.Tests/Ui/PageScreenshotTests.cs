@@ -209,6 +209,8 @@ public sealed class PageScreenshotTests
             Olympus.Sync.Contracts.ClientWrites.MessageConversation, null, null, "The door interlock sticks after the service. Can you check it on your next visit?",
             new Olympus_2.Models.Messages.MessageCard(Olympus_2.Models.Messages.MessageCardKind.Unit, unitId), null, DateTime.Now);
         scenarios.Add(("Messages-open", h => h.OpenMessages(Olympus_2.Models.Messages.ConversationList.MessageKey(conversation))));
+        // The header search box (Ctrl+K) with text typed and its results list open (the list draws in the window's overlay, so it is in the same shot).
+        scenarios.Add(("Search-typed", h => h.SearchText = "CT"));
         foreach (var (page, command) in Pages)
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
                 scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));
