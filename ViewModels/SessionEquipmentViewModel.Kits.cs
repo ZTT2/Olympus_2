@@ -40,15 +40,17 @@ public sealed partial class SessionEquipmentViewModel
     {
         _testDate = testDate.Date;
         var kits = new List<InstrumentKit>();
+        string? favourite = null;
         // A failed read only hides Use Kit (logged); the instruments can still be ticked one by one.
         Attempt(() =>
         {
             kits = InstrumentKits.ForModality(InstrumentKits.GetAll(), modality);
             _bookings = InstrumentBookings.GetActive(DateTime.Today);
+            favourite = AccountPreferences.Work().FavouriteKit;   // Settings › Work defaults (SET.09)
         }, "Could not load the equipment kits.");
         Kits.Clear();
         foreach (var kit in kits) Kits.Add(kit);
-        SelectedKit = Kits.FirstOrDefault();
+        SelectedKit = Kits.FirstOrDefault(k => string.Equals(k.Name, favourite, StringComparison.Ordinal)) ?? Kits.FirstOrDefault();
         OnPropertyChanged(nameof(HasKits));
         OnPropertyChanged(nameof(ShowKits));
     }

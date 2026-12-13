@@ -58,6 +58,28 @@ public sealed partial class CaseSessionViewModel : ObservableObject
         Questions = new ObservableCollection<CaseQuestionRow>(physicsCase.Questions.Select(q => new CaseQuestionRow(q, _ => QuestionAsked())));
         Terms = physicsCase.Terms.Select(t => new CaseTermLink(t, _openTerm)).ToList();
         CatalogueText = CatalogueLine(physicsCase.Part);
+        (PartPictureImage, PartPictureLabel) = PictureOf(physicsCase.Part);
+    }
+
+    /// <summary>The part's picture from a Resources component model (SPH.16); null: the drawn imaging chain shows alone.</summary>
+    public Avalonia.Media.Imaging.Bitmap? PartPictureImage { get; }
+
+    /// <summary>"Picture: GE FlashPad (flashpad.jpg), from Resources".</summary>
+    public string? PartPictureLabel { get; }
+
+    public bool HasPartPicture => PartPictureImage is not null;
+
+    private static (Avalonia.Media.Imaging.Bitmap?, string?) PictureOf(MachinePart part)
+    {
+        try
+        {
+            if (PartPictures.For(part) is not { } picture || ImageService.TryDecode(picture.Data) is not { } bitmap) return (null, null);
+            return (bitmap, $"Picture: {picture.Label}, from Resources");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return (null, null);
+        }
     }
 
     public PhysicsCase Case { get; }

@@ -26,6 +26,8 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Summary}" />
+                <CheckBox x:Name="ListBesideTestingBox" VerticalAlignment="Center" Content="Show beside trainee testing" IsChecked="{Binding ShowsListBesideTesting}"
+                          ToolTip.Tip="Show a supervised trainee's competency list in the testing dialog, when the trainee tests or you open the trainee's test" />
             </StackPanel>
             <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap"
                        Text="Passed drills count toward each task. A physicist or administrator signs a task once enough drills are passed; nobody signs their own list." />

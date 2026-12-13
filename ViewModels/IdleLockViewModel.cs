@@ -24,14 +24,19 @@ public sealed partial class IdleLockViewModel : ObservableObject
     private readonly Func<User?> _user;
     private readonly Func<User, string, bool?> _checkPassword;
     private readonly Action _signOut;
+    private readonly UnlockPinStore _pins;
     private int _failures;
+    private int _pinFailures;
 
     /// <param name="idleLock">The clock that locks.</param>
     /// <param name="user">The signed-in account.</param>
     /// <param name="signOut">The normal sign-out path (<see cref="MainViewModel"/>'s Logout, which asks about unsaved work).</param>
     /// <param name="checkPassword">True when the password is the account's own, null when it could not be checked; the app's checks it as sign-in does.</param>
-    public IdleLockViewModel(IdleLock idleLock, Func<User?> user, Action signOut, Func<User, string, bool?>? checkPassword = null)
+    /// <param name="pins">The unlock PINs on this computer (SET.06); the data folder's by default.</param>
+    public IdleLockViewModel(IdleLock idleLock, Func<User?> user, Action signOut, Func<User, string, bool?>? checkPassword = null,
+        UnlockPinStore? pins = null)
     {
+        _pins = pins ?? UnlockPinStore.Default;
         Lock = idleLock;
         _user = user;
         _signOut = signOut;
@@ -110,6 +115,13 @@ public sealed partial class IdleLockViewModel : ObservableObject
         Password = string.Empty;
         Message = null;
         _failures = 0;
+        _pinFailures = 0;
+        UsePasswordInstead = false;
+        OnPropertyChanged(nameof(HasPin));
+        OnPropertyChanged(nameof(UsesPin));
+        OnPropertyChanged(nameof(EntryLabel));
+        OnPropertyChanged(nameof(SwitchEntryText));
+        OnPropertyChanged(nameof(CanSwitchEntry));
         OnPropertyChanged(nameof(IsLocked));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(AccountText));
@@ -135,7 +147,13 @@ public sealed partial class IdleLockViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(Password))
         {
-            Message = "Enter your password.";
+            Message = UsesPin ? "Enter your PIN." : "Enter your password.";
+            return;
+        }
+
+        if (UsesPin)
+        {
+            await UnlockWithPin(account);
             return;
         }
 
@@ -176,6 +194,86 @@ public sealed partial class IdleLockViewModel : ObservableObject
 
         var left = MaxAttempts - _failures;
         Message = $"{WrongPasswordMessage} {left} {(left == 1 ? "attempt" : "attempts")} left before Olympus signs you out.";
+    }
+
+    /// <summary>Wrong PINs in a row before the lock asks for the password instead (SET.06): a short PIN gets only a few tries.</summary>
+    public const int MaxPinAttempts = 3;
+
+    /// <summary>The account has an unlock PIN on this computer (Settings › Password › Unlock PIN, SET.06).</summary>
+    public bool HasPin => _user() is { UserId: { } id } u && _pins.HasPin(id, u.Username);
+
+    /// <summary>The user chose Use Password Instead, or the PIN's tries ran out: the box takes the password.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(UsesPin), nameof(EntryLabel))]
+    private bool _usePasswordInstead;
+
+    /// <summary>The box takes the PIN: the account has one, the user did not switch to the password and the PIN has tries left.</summary>
+    public bool UsesPin => !UsePasswordInstead && _pinFailures < MaxPinAttempts && HasPin;
+
+    /// <summary>"PIN" or "Password": the box's label and placeholder.</summary>
+    public string EntryLabel => UsesPin ? "PIN" : "Password";
+
+    /// <summary>"Use Password Instead" or "Use PIN": the link under the box.</summary>
+    public string SwitchEntryText => UsePasswordInstead ? "Use PIN" : "Use Password Instead";
+
+    /// <summary>The switch shows only for an account with a PIN that still has tries left.</summary>
+    public bool CanSwitchEntry => HasPin && _pinFailures < MaxPinAttempts;
+
+    /// <summary>Use Password Instead (or Use PIN): switches what the box takes.</summary>
+    [RelayCommand]
+    private void SwitchEntry()
+    {
+        UsePasswordInstead = !UsePasswordInstead;
+        OnPropertyChanged(nameof(SwitchEntryText));
+        Password = string.Empty;
+        Message = null;
+        Shown?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task UnlockWithPin(User account)
+    {
+        var pin = Password;
+        IsCheckingPassword = true;
+        bool right;
+        try
+        {
+            right = account.UserId is { } id && await Loader.Heavy(() => _pins.Check(id, account.Username, pin));
+        }
+        finally
+        {
+            IsCheckingPassword = false;
+        }
+
+        if (!IsLocked) return;   // signed out meanwhile
+        if (right)
+        {
+            LogService.Info($"Idle lock: unlocked with the PIN by {account.Username}");
+            Lock.Unlock();
+            return;
+        }
+
+        Password = string.Empty;
+        _failures++;
+        _pinFailures++;
+        if (_failures >= MaxAttempts)
+        {
+            LogService.Warn($"Idle lock: {MaxAttempts} wrong entries for {account.Username}; signing out");
+            Message = $"{MaxAttempts} incorrect entries. Signing out.";
+            SignOutInstead();
+            return;
+        }
+
+        OnPropertyChanged(nameof(UsesPin));
+        OnPropertyChanged(nameof(EntryLabel));
+        OnPropertyChanged(nameof(CanSwitchEntry));
+        if (_pinFailures >= MaxPinAttempts)
+        {
+            LogService.Warn($"Idle lock: {MaxPinAttempts} wrong PINs for {account.Username}; password needed");
+            Message = $"{MaxPinAttempts} incorrect PINs. Enter your password.";
+            return;
+        }
+
+        var left = MaxPinAttempts - _pinFailures;
+        Message = $"Incorrect PIN. {left} {(left == 1 ? "attempt" : "attempts")} left before Olympus asks for your password.";
     }
 
     /// <summary>

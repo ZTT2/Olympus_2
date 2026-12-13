@@ -390,6 +390,14 @@
                                         <TextBlock Text="Key image" />
                                     </StackPanel>
                                 </Border>
+                                <!-- DCM.17: arrows, circles and captions on the key image, printed in the report -->
+                                <Button Classes="Secondary RibbonTile" Command="{Binding MarkUpKeyImageCommand}" IsVisible="{Binding CanEdit}"
+                                        ToolTip.Tip="Draw arrows, circles and captions on this slice; they print on its key image in the test report">
+                                    <StackPanel Classes="RibbonTileContent">
+                                        <LucideIcon Kind="PenLine" />
+                                        <TextBlock Text="Mark up" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="Secondary RibbonTile" Command="{Binding MarkAsBaselineCommand}" IsVisible="{Binding CanEdit}"
                                         ToolTip.Tip="{controls:KeyTip 'Make this series the baseline for its unit and scan setting (the previous one stays in the history)', ViewerSetBaseline}">
                                     <StackPanel Classes="RibbonTileContent">

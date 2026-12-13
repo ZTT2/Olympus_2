@@ -171,8 +171,8 @@ public static partial class ReferenceDataManager
         transaction.Commit();
     }
 
-    private const string ModelEntity = "ReferenceModel";
-    private const string UnitEntity = "Unit";
+    internal const string ModelEntity = "ReferenceModel";
+    internal const string UnitEntity = "Unit";
 
     /// <summary>The audit field of a unit whose make and model a reference model rename rewrote.</summary>
     public const string UnitMakeModelField = "Make/Model";

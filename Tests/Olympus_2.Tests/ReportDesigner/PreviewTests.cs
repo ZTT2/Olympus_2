@@ -111,7 +111,7 @@ public sealed class PreviewTests : IDisposable
         var vm = new BlockPaletteViewModel(HostWith());
 
         var catalogue = BlockCatalogue.All;
-        Assert.Equal(28, catalogue.Count);
+        Assert.Equal(29, catalogue.Count);
         Assert.Equal(catalogue.Select(d => d.Type), vm.Entries.Take(catalogue.Count).Select(e => e.Id));
         Assert.All(vm.Entries.Take(catalogue.Count), e => Assert.False(e.IsPreset));
         Assert.Equal(catalogue.Select(d => d.Label), vm.Entries.Take(catalogue.Count).Select(e => e.Label));

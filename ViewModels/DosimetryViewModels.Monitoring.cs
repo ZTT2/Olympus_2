@@ -12,6 +12,7 @@ using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 
@@ -92,6 +93,7 @@ public partial class DosimetryViewModel
             _monitoringStudies = studies;
             _monitoringLoaded = true;
             ApplyMonitoring();
+            LoadDisplayErrors(studies);   // DOS.17
         });
     }
 
@@ -102,6 +104,8 @@ public partial class DosimetryViewModel
         _monitoringLoaded = false;
         MonitoringRows.Clear();
         MonitoringSummary = string.Empty;
+        MonitoringCorrection = string.Empty;
+        _displayErrors = new Dictionary<int, MeasuredUnitValue>();
         ImportResult = null;
         OnPropertyChanged(nameof(HasNoMonitoringStudies));
         OnPropertyChanged(nameof(HasMonitoringRows));
@@ -118,6 +122,7 @@ public partial class DosimetryViewModel
         TrendProtocol = MonitoringRows.FirstOrDefault(r => keepTrend is not null && r.Protocol == keepTrend);
         var above = MonitoringRows.Count(r => r.State == DrlState.Above);
         var extras = ApplyMonitoringExtras(unitStudies);
+        UpdateMonitoringCorrection();
         MonitoringSummary = !_monitoringLoaded ? string.Empty
             : !IsCtMonitoring ? extras
             : studies.Count == 0 ? (unitId is null ? (IsAllSites ? "No CT studies imported yet" : "No CT studies imported for this site") : "No CT studies imported for this unit")

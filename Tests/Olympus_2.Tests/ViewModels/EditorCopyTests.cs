@@ -38,6 +38,7 @@ public class EditorCopyTests
                 type == typeof(TimeSpan) ? TimeSpan.FromHours(3) :
                 type.IsEnum ? Enum.GetValues(type).Cast<object>().Last() :
                 type == typeof(List<int>) ? new List<int> { 11, 12 } :
+                type == typeof(VisitAnswer) ? new VisitAnswer(11, 12, "Confirmed", null, null, null, 13, "v", new DateTime(2026, 5, 6)) :
                 throw new InvalidOperationException($"Teach Fill about {type} ({p.Name}).");
             p.SetValue(target, value);
         }

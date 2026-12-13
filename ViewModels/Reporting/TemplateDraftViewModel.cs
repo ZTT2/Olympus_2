@@ -127,7 +127,7 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     /// <summary>The published suite of a modality scope, resolved for no make and model; null for scope Any or when there is none.</summary>
     public static ResolvedSuite? ResolveSuite(string? scope)
     {
-        if (string.IsNullOrWhiteSpace(scope) || string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase)) return null;
+        if (string.IsNullOrWhiteSpace(scope) || string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase) || ReportKinds.IsKind(scope)) return null;
         try
         {
             var suite = SuiteManager.GetSuiteByModality(scope);

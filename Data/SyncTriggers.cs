@@ -238,7 +238,9 @@ public static class SyncTriggers
 
     /// <summary>
     /// Upserts the outbox row of <paramref name="table"/>'s record whose Uid is <paramref name="uid"/> in <paramref name="from"/>.
-    /// An edit of a record held back as a duplicate sends it again (the user renamed it, OLY-19 §8.5, 3b); other holds stay.
+    /// An edit of a record held back as a duplicate sends it again (the user renamed it, OLY-19 §8.5, 3b), and so does an edit
+    /// of one held back as "upgrade required" (an older app wrote it; the edit is made by the app that runs now, D335). Other
+    /// holds stay.
     /// </summary>
     private static string Queue(string table, string from, string uid, string condition) => $"""
         INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, State, Account)
@@ -246,8 +248,8 @@ public static class SyncTriggers
         FROM {from} WHERE {uid} IS NOT NULL AND {condition}
         ON CONFLICT (TableName, RowUid) DO UPDATE SET ChangedAt = excluded.ChangedAt, LocalVersion = SyncOutbox.LocalVersion + 1,
             Account = COALESCE(excluded.Account, SyncOutbox.Account),
-            State = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN 'Pending' ELSE SyncOutbox.State END,
-            BlockReason = CASE WHEN SyncOutbox.BlockReason = '{ChangeReason.Duplicate}' THEN NULL ELSE SyncOutbox.BlockReason END;
+            State = CASE WHEN SyncOutbox.BlockReason IN ('{ChangeReason.Duplicate}', '{ChangeReason.UpgradeRequired}') THEN 'Pending' ELSE SyncOutbox.State END,
+            BlockReason = CASE WHEN SyncOutbox.BlockReason IN ('{ChangeReason.Duplicate}', '{ChangeReason.UpgradeRequired}') THEN NULL ELSE SyncOutbox.BlockReason END;
         """;
 
     /// <summary>Registers a file path in <c>SyncAttachments</c> (hashed later by <c>SyncAttachmentHasher</c>; §9).</summary>

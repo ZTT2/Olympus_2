@@ -50,7 +50,7 @@ public sealed class SyncRefusedException(string code, string message) : Exceptio
 /// The engine's calls to the sync service (§6, §10.3): sign-in, token refresh, <c>hello</c>, push and pull. Holds the access
 /// token for one run; the refresh token lives in <see cref="SyncContext.Tokens"/>. A 401 refreshes once and repeats the call.
 /// </summary>
-public sealed class SyncClient(SyncContext context)
+public sealed partial class SyncClient(SyncContext context)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -124,6 +124,28 @@ public sealed class SyncClient(SyncContext context)
             context.Tokens.Save(null);
         }
     }
+
+    // ------------------------------------------------------------------ calendar feed (BRD.19)
+
+    /// <summary>True when this account has a calendar feed address on the service.</summary>
+    public async Task<bool> CalendarFeedActiveAsync(CancellationToken cancel) =>
+        (await SendAsync<CalendarFeedState>(() => new HttpRequestMessage(HttpMethod.Get, "/calendar/feed"), cancel).ConfigureAwait(false)).Active;
+
+    /// <summary>Makes a new calendar feed address (the old one stops working) and returns it in full. The address is a secret.</summary>
+    public async Task<Uri> ResetCalendarFeedAsync(CancellationToken cancel)
+    {
+        var answer = await SendAsync<CalendarFeedToken>(() => new HttpRequestMessage(HttpMethod.Post, "/calendar/feed"), cancel).ConfigureAwait(false);
+        var root = context.Http.BaseAddress ?? throw new SyncRefusedException("invalid_response", "The sync service address is not set.");
+        return new Uri(root, "calendar/feed/" + Uri.EscapeDataString(answer.Token ?? "") + ".ics");
+    }
+
+    /// <summary>Turns this account's calendar feed off: its address stops working.</summary>
+    public Task EndCalendarFeedAsync(CancellationToken cancel) =>
+        SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, "/calendar/feed"), cancel);
+
+    private sealed record CalendarFeedState(bool Active);
+
+    private sealed record CalendarFeedToken(string? Token);
 
     public Task<SyncHello> HelloAsync(CancellationToken cancel) =>
         SendAsync<SyncHello>(() => new HttpRequestMessage(HttpMethod.Get, "/sync/hello"), cancel);
@@ -329,7 +351,8 @@ public sealed class SyncClient(SyncContext context)
     {
         "installation_not_encrypted", "invalid_credentials", "password_change_required", "invalid_token", "too_many_attempts",
         "invalid_request", "forbidden", "not_found", "upgrade_required",
-        "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash"
+        "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash",
+        "mail_not_set", "no_email", "rate_limited", "mail_failed", "email_not_confirmed", "confirm_needed", "invalid_code"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -344,6 +367,13 @@ public sealed class SyncClient(SyncContext context)
         "invalid_setup_secret" => "The setup secret is wrong.",
         "already_bootstrapped" => "The sync service is already set up; connect with an account instead.",
         "not_signed_in" => "This installation is not signed in to the sync service.",
+        "mail_not_set" => "No mail server is set on the sync service.",
+        "no_email" => "Your account has no email address. Add one in your profile.",
+        "rate_limited" => "The hourly email limit is reached; try again later.",
+        "mail_failed" => "The mail server did not accept the email. Check the mail server settings.",
+        "email_not_confirmed" => "Confirm your email address in Settings › Notifications first.",
+        "confirm_needed" => "Confirm where the email goes before it is posted.",
+        "invalid_code" => "The code is wrong or has expired. Send a new code.",
         _ => $"The sync service refused the request ({code})."   // a known code or http_NNN, never the service's own text
     };
 

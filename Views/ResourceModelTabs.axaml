@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              x:DataType="vm:ModalityResourcesViewModel"
              x:Class="Olympus_2.Views.ResourceModelTabs">
 
@@ -13,6 +14,9 @@
     <TabControl Classes="Tabs" SelectedIndex="{Binding DetailsTabIndex}">
         <TabItem Header="{x:Static vm:ResourceArticleViewModel.SpecificationsTabName}" Tag="{x:Static vm:ResourceArticleViewModel.SpecificationsTabName}">
             <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceXl}">
+                <!-- RES.05: each value's source pill (Spec sheet p. 4, From DICOM, Typed, Unconfirmed); off hides them -->
+                <CheckBox Content="Show sources" IsChecked="{Binding ShowFieldSources}"
+                          ToolTip.Tip="Show where each value came from and mark the values nobody confirmed" />
                 <ItemsControl ItemsSource="{Binding Article.Sections, FallbackValue={x:Null}}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -89,6 +93,53 @@
                 </ItemsControl>
                 <TextBlock Classes="Caption" Text="{Binding Article.NoLinkedUnitsText, FallbackValue=''}"
                            IsVisible="{Binding !Article.HasLinkedUnits, FallbackValue=False}" />
+            </StackPanel>
+        </TabItem>
+        <!-- RES.13: known software and firmware versions with release day and notes, and which versions the model's units run -->
+        <TabItem Header="{x:Static vm:ResourceArticleViewModel.SoftwareTabName}" Tag="{x:Static vm:ResourceArticleViewModel.SoftwareTabName}"
+                 ToolTip.Tip="Known software versions of this model and the versions its units run">
+            <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceLg}" DataContext="{Binding SelectedModelSoftware}"
+                        x:DataType="vm:ModelSoftwareViewModel">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding EmptyText}" IsVisible="{Binding !HasLines}" />
+                <ItemsControl ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SoftwareMatrixLine">
+                            <Grid Classes="DetailRow" ColumnDefinitions="2*,Auto,3*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                    <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Version}" />
+                                    <controls:StatusPill Tone="Warn" Text="Not in list" IsVisible="{Binding !IsKnown}"
+                                                         ToolTip.Tip="A unit runs this version, but the model's list doesn't have it" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding ReleaseText}" />
+                                <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Notes}" />
+                                <TextBlock Grid.Column="3" Classes="Caption" VerticalAlignment="Center" Text="{Binding UnitsText}" />
+                                <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                    <Button Classes="Ghost IconButton" Command="{Binding Delete}" IsVisible="{Binding CanDelete}" ToolTip.Tip="Delete from the list">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" Command="{Binding AddToList}" IsVisible="{Binding CanAddToList}" ToolTip.Tip="Add to the list">
+                                        <LucideIcon Kind="Plus" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanChange}">
+                    <TextBlock Classes="GroupLabel" Text="ADD A VERSION" />
+                    <Grid ColumnDefinitions="*,Auto,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox VerticalAlignment="Top" shadUi:ControlAssist.Label="Version" PlaceholderText="e.g. VB20A" Text="{Binding NewVersion}" />
+                        <controls:DateField Grid.Column="1" Label="Release date" SelectedDate="{Binding NewReleaseDate}" />
+                        <TextBox Grid.Column="2" VerticalAlignment="Top" shadUi:ControlAssist.Label="Release notes" PlaceholderText="What changed" Text="{Binding NewNotes}" />
+                        <Button Grid.Column="3" Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding AddCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+                </StackPanel>
             </StackPanel>
         </TabItem>
     </TabControl>

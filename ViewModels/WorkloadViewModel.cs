@@ -35,7 +35,7 @@ public partial class WorkloadViewModel : ViewModelBase
     /// <summary>The names Reassign offers, "No primary physicist" first (it clears the field).</summary>
     public IReadOnlyList<string> PhysicistNames { get; }
 
-    public bool CanReassign => _viewer.IsAdministrator;
+    public bool CanReassign => Permissions.Has(_viewer, Permission.ReassignUnits);
     public bool HasRows => Rows.Count > 0;
 
     /// <summary>The site Reassign… was clicked on; its panel shows under the list until Reassign or Cancel.</summary>

@@ -100,6 +100,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<ServiceCallEditorView, ServiceCallEditorViewModel>();
         Dialog.Register<UnitComponentEditorView, UnitComponentEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<InteractiveReportView, InteractiveReportViewModel>();
         Dialog.Register<TestSessionEditorView, TestSessionEditorViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Dialog.Register<SignTestView, SignTestViewModel>();

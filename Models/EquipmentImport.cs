@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Olympus_2.Data;
+using Olympus_2.Models.Import;
 using Olympus_2.Services;
 
 namespace Olympus_2.Models;
@@ -35,8 +36,12 @@ public enum ImportField
 }
 
 /// <summary>A field a column can be mapped to: its label in the Columns step and the header names that map to it on their own.</summary>
-public sealed record ImportFieldInfo(ImportField Field, string Label, params string[] Headers)
+public sealed record ImportFieldInfo(ImportField Field, string Label, params string[] Headers) : ICsvField
 {
+    IReadOnlyList<string> ICsvField.Headers => Headers;
+
+    public bool IsIgnore => Field == ImportField.Ignore;
+
     public override string ToString() => Label;
 }
 
@@ -179,33 +184,16 @@ public static class EquipmentImport
     public static ImportFieldInfo Info(ImportField field) => Fields.First(f => f.Field == field);
 
     /// <summary>The field each column maps to by its header name; each field goes to the first column that names it.</summary>
-    public static List<ImportField> GuessMapping(IReadOnlyList<string> headers)
-    {
-        var used = new HashSet<ImportField>();
-        var mapping = new List<ImportField>();
-        foreach (var header in headers)
-        {
-            var key = Key(header);
-            var match = Fields.FirstOrDefault(f => f.Field != ImportField.Ignore && !used.Contains(f.Field) && f.Headers.Contains(key));
-            var field = match?.Field ?? ImportField.Ignore;
-            if (field != ImportField.Ignore) used.Add(field);
-            mapping.Add(field);
-        }
-        return mapping;
-    }
+    public static List<ImportField> GuessMapping(IReadOnlyList<string> headers) =>
+        CsvMapping.Guess(headers, Fields, Info(ImportField.Ignore)).Select(f => f.Field).ToList();
 
     /// <summary>Why a mapping can't be previewed (no site column, a field chosen twice), or null.</summary>
     public static string? MappingProblem(IReadOnlyList<ImportField> mapping)
     {
         if (!mapping.Contains(ImportField.SiteName) && !mapping.Contains(ImportField.SiteId))
             return "Choose the column with the site name (or the Site ID).";
-        var twice = mapping.Where(f => f != ImportField.Ignore).GroupBy(f => f).FirstOrDefault(g => g.Count() > 1);
-        return twice is null ? null : $"{Info(twice.Key).Label} is chosen for more than one column.";
+        return CsvMapping.ChosenTwiceProblem(mapping.Select(Info));
     }
-
-    /// <summary>Header text as compared with <see cref="ImportFieldInfo.Headers"/>: lower case letters and digits only.</summary>
-    internal static string Key(string header) =>
-        new string(header.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     /// <summary>Checks every row of <paramref name="table"/> against <paramref name="existing"/>: what it will create or update, or why it is skipped.</summary>
     public static ImportPlan Plan(CsvTable table, IReadOnlyList<ImportField> mapping, ImportExisting existing)
@@ -223,13 +211,7 @@ public static class EquipmentImport
         for (var index = 0; index < table.Rows.Count; index++)
         {
             var cells = table.Rows[index];
-            string? Get(ImportField field)
-            {
-                var column = -1;
-                for (var i = 0; i < mapping.Count; i++)
-                    if (mapping[i] == field) { column = i; break; }
-                return column < 0 ? null : CsvTable.Cell(cells, column).NullIfBlank();
-            }
+            string? Get(ImportField field) => CsvMapping.Cell(cells, mapping, field);
 
             var rowNumber = index + 2;
             var problems = new List<string>();
@@ -349,7 +331,7 @@ public static class EquipmentImport
         || (v.TestIntervalMonths is { } months && unit.TestIntervalMonths != months)
         || (v.LastTested is not null && unit.LastTested is null);
 
-    private static bool Differs(string? stored, string? imported) => imported is not null && stored.Norm() != imported.Norm();
+    private static bool Differs(string? stored, string? imported) => ChangeList.Differs(stored, imported);
 
     /// <summary>
     /// What an update changes on the stored unit, field by field (EQM.10): "Room: Room 4 to Room 6", "Make: (none) to GE". The same
@@ -357,24 +339,16 @@ public static class EquipmentImport
     /// </summary>
     public static IReadOnlyList<string> UnitChangeList(Units unit, ImportUnitValues v)
     {
-        var list = new List<string>();
-        static string Show(string? s) => string.IsNullOrWhiteSpace(s) ? "(none)" : s.Trim();
+        var list = new ChangeList();
         static string Day(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "(none)";
-        void Text(string label, string? stored, string? imported)
-        {
-            if (Differs(stored, imported)) list.Add($"{label}: {Show(stored)} to {Show(imported)}");
-        }
 
-        if (v.Modality is not null && !Modalities.Is(unit.Modality, v.Modality)) list.Add($"Modality: {Show(unit.Modality)} to {v.Modality}");
-        Text("Make", unit.Make, v.Make);
-        Text("Model", unit.Model, v.Model);
-        Text("Room", unit.Room, v.Room);
-        Text("Local ID", unit.LocalID, v.LocalId);
-        if (v.InstallDate is { } install && unit.InstallDate?.Date != install.Date) list.Add($"Installed: {Day(unit.InstallDate)} to {Day(install)}");
+        if (v.Modality is not null && !Modalities.Is(unit.Modality, v.Modality)) list.Add("Modality", ChangeList.Show(unit.Modality), v.Modality);
+        list.Text("Make", unit.Make, v.Make).Text("Model", unit.Model, v.Model).Text("Room", unit.Room, v.Room).Text("Local ID", unit.LocalID, v.LocalId);
+        if (v.InstallDate is { } install && unit.InstallDate?.Date != install.Date) list.Add("Installed", Day(unit.InstallDate), Day(install));
         if (v.TestIntervalMonths is { } months && unit.TestIntervalMonths != months)
-            list.Add($"Test interval: {(unit.TestIntervalMonths is { } m ? m.Plural("month") : "standard")} to {months.Plural("month")}");
-        if (v.LastTested is not null && unit.LastTested is null) list.Add($"Last tested: (none) to {Day(v.LastTested)}");
-        return list;
+            list.Add("Test interval", unit.TestIntervalMonths is { } m ? m.Plural("month") : "standard", months.Plural("month"));
+        if (v.LastTested is not null && unit.LastTested is null) list.Add("Last tested", "(none)", Day(v.LastTested));
+        return list.Items;
     }
 
     private static string UnitText(ImportUnitValues unit, Units? existing)

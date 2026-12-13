@@ -57,7 +57,7 @@ public partial class ShieldingDesignEditorViewModel
         nameof(SelectedElement), nameof(IsElementSelected), nameof(IsSymbolSelected), nameof(IsTextSelected),
         nameof(IsImageSelected), nameof(SelectedElementTitle), nameof(DeleteItemText),
         nameof(SelectedWallVerdict), nameof(HasSelectedWallVerdict), nameof(IsSelectedWallSufficient), nameof(IsSelectedWallNotEnough),
-        nameof(SelectedZoneOccupancySuggestion), nameof(ShowZoneOccupancySuggestion))]
+        nameof(SelectedZoneOccupancySuggestion), nameof(ShowZoneOccupancySuggestion), nameof(SelectedWallAssemblyText))]
     private object? _selectedFloorplanItem;
 
     [ObservableProperty] private bool _snapToGrid = true;

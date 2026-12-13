@@ -81,7 +81,7 @@
                                         </Border>
                                         <Border Grid.Column="4" Classes="StatusBadge Fail" VerticalAlignment="Center" IsVisible="{Binding HasProblems}">
                                             <StackPanel Orientation="Horizontal" Classes="StackXs">
-                                                <LucideIcon Kind="CircleAlert" />
+                                                <LucideIcon Kind="CircleExclamationPoint" />
                                                 <TextBlock Text="{Binding ProblemCountText}" />
                                             </StackPanel>
                                         </Border>
@@ -339,7 +339,7 @@
                                         </Border>
                                         <Border Grid.Column="4" Classes="StatusBadge Fail" VerticalAlignment="Center" IsVisible="{Binding HasProblems}">
                                             <StackPanel Orientation="Horizontal" Classes="StackXs">
-                                                <LucideIcon Kind="CircleAlert" />
+                                                <LucideIcon Kind="CircleExclamationPoint" />
                                                 <TextBlock Text="{Binding ProblemCountText}" />
                                             </StackPanel>
                                         </Border>

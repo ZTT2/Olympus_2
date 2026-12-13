@@ -73,6 +73,7 @@ public sealed partial class SimMedViewModel
             return null;
         }
 
+        NoteRunForRecording();   // SMD.17: the run's events map onto a session recording through the engine's clock
         var run = _recorder.Finish(Physiology, _runScenarioId);
         run.TeamLabel = RunTeamLabel;
         run.Notes = RunNotes;

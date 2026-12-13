@@ -20,16 +20,29 @@ namespace Olympus_2.ViewModels;
 public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictionary<string, int> UnitsOnStandardInterval,
     IReadOnlyDictionary<string, IReadOnlyList<double>> Levels, PeerReviewRule PeerReview)
 {
+    /// <summary>The reviewer rule "Who reviews" (D326): Self-approval, Peer review or Senior reviewers.</summary>
+    public ReviewerRule Reviewers { get; init; }
+
     /// <summary>The sites' own notification levels (DOS.11), by site ID then exam type.</summary>
     public IReadOnlyDictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>> SiteLevels { get; init; } =
         new Dictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>>();
 
     /// <summary>The sites the site levels can be set for, by name.</summary>
     public IReadOnlyList<Sites> LevelSites { get; init; } = Array.Empty<Sites>();
+
+    /// <summary>Publishing a suite needs a second administrator (SUI.13).</summary>
+    public bool SuiteApproval { get; init; }
 }
 
 /// <summary>What Administration › Maintenance reads when it opens (ADM-09).</summary>
-public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount> Counts);
+public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount> Counts)
+{
+    /// <summary>The health check's facts (ADM.13); null when they were not read.</summary>
+    public HealthFacts? Health { get; init; }
+
+    /// <summary>The recent errors from the log (ADM.14).</summary>
+    public List<LogError> Errors { get; init; } = new();
+}
 
 /// <summary>
 /// Administration's tabs grouped by job (ADM-01): Accounts, Practice, Backups and recovery, Security, Multi-user Sync and
@@ -38,7 +51,7 @@ public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount
 /// </summary>
 public partial class AdminViewModel
 {
-    public const int AccountsTab = 0, PracticeTab = 1, BackupsTab = 2, SecurityTab = 3, SyncTab = 4, MaintenanceTab = 5;
+    public const int AccountsTab = 0, PracticeTab = 1, BackupsTab = 2, SecurityTab = 3, SyncTab = 4, MaintenanceTab = 5, PermissionsTab = 6;
 
     /// <summary>The page header's lead.</summary>
     public const string Lead = "Accounts, backups and the practice's settings. Only administrators see this page.";
@@ -55,6 +68,18 @@ public partial class AdminViewModel
     /// <summary>Administration › Security › Audit trail (ADM-05).</summary>
     public AdminAuditTrailViewModel AuditTrail { get; private set; } = null!;
 
+    /// <summary>Administration › Security › Sign-in History (ADM.09).</summary>
+    public AdminSignInHistoryViewModel SignInHistory { get; private set; } = null!;
+
+    /// <summary>ADM.09: an account's ⋯ › Sign-in History opens the Security tab with that account's attempts.</summary>
+    [RelayCommand]
+    private async Task ShowSignInHistory(User? user)
+    {
+        if ((user ?? SelectedUser)?.Username is not { } username) return;
+        await OpenTabAsync(SecurityTab);
+        await SignInHistory.ShowAccountAsync(username);
+    }
+
     private void CreateTabs()
     {
         PracticeContent = new LazyTab<AdminPracticeData>(Loading, "the practice settings", ReadPractice, ApplyPractice);
@@ -63,6 +88,8 @@ public partial class AdminViewModel
         {
             ApplyIdleLock(minutes);
             _ = AuditTrail.LoadAsync();
+            SignInHistory.SetAccounts(Users.Select(u => u.Username));
+            _ = SignInHistory.LoadAsync();
         });
         SyncContent = new LazyTab<bool>(Loading, "the sync settings", () => true, _ =>
         {
@@ -73,9 +100,11 @@ public partial class AdminViewModel
         {
             DatabaseSize = data.Size;
             Counts = data.Counts;
+            if (data.Health is { } health) ApplyHealth(health, data.Errors);
         });
         Tabs = new LazyTabs(null, PracticeContent, BackupsContent, SecurityContent, SyncContent, MaintenanceContent);
-        AuditTrail = new AdminAuditTrailViewModel(Loading);
+        AuditTrail = new AdminAuditTrailViewModel(Loading, (title, message, success) => NotifyUser(title, message, success));
+        SignInHistory = new AdminSignInHistoryViewModel(Loading);
     }
 
     /// <summary>The open tab (bound to the tab control): opening a tab reads it if it is due.</summary>
@@ -116,6 +145,8 @@ public partial class AdminViewModel
             .GroupBy(u => u.Modality!).ToDictionary(g => g.Key, g => g.Count());
         return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule())
         {
+            Reviewers = TestReviews.ReadReviewerRule(),
+            SuiteApproval = Olympus_2.Models.Testing.Suites.SuiteApprovals.IsRequired(),
             SiteLevels = DoseNotificationLevels.GetSiteLevels(),
             LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
         };
@@ -125,10 +156,11 @@ public partial class AdminViewModel
     {
         Intervals.ReplaceAll(data.Intervals.OrderBy(i => Array.IndexOf(Modalities.All, i.Key))
             .Select(i => new ModalityIntervalRow(i.Key, i.Value, data.UnitsOnStandardInterval.GetValueOrDefault(i.Key), OnIntervalChanged)));
+        RefreshIntervalPreset();
         NotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);
-        ApplyPeerReview(data.PeerReview);
+        ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
         PracticeBrand.Load();
     }
 
@@ -144,7 +176,8 @@ public partial class AdminViewModel
                      ("User accounts", "Users")
                  })
             counts.Add(new SystemCount(label, CountRows(table)));
-        return new AdminMaintenanceData(size, counts);
+        var (facts, errors) = ReadHealth(checkIntegrityNow: false, _checkedThisVisit, _checkedIntegrity);
+        return new AdminMaintenanceData(size, counts) { Health = facts, Errors = errors };
     }
 
     // "—" when the table isn't there yet or can't be counted right now (busy or damaged), so one table never hides the rest.

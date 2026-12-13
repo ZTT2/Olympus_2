@@ -32,6 +32,19 @@
                         <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <!-- SET.10: the settings that follow you, to a file and back on another computer -->
+                <MenuItem x:Name="ExportSettingsItem" Header="Export My Settings…" Command="{Binding ExportSettingsCommand}"
+                          CommandParameter="{Binding $parent[UserControl]}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="HardDriveDownload" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="ImportSettingsItem" Header="Import My Settings…" Command="{Binding ImportSettingsCommand}"
+                          CommandParameter="{Binding $parent[UserControl]}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <!-- The first-run tour again: callouts next to the main controls (not for trainees) -->
                 <MenuItem x:Name="TakeTourAgainButton" Header="Take the Tour Again" IsVisible="{Binding CanTakeTour}"
                           Command="{Binding TakeTourAgainCommand}">
@@ -52,8 +65,12 @@
             <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource FormFieldWidth}" VerticalAlignment="Stretch">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="SectionList" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="SettingsFilter" Text="{Binding SectionFilter}" PlaceholderText="Filter settings (Ctrl+F)"
-                                 AutomationProperties.Name="Filter settings" />
+                        <TextBox x:Name="SettingsFilter" Text="{Binding SectionFilter}" Classes="Search" PlaceholderText="Filter settings (Ctrl+F)"
+                                 AutomationProperties.Name="Filter settings">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
                         <TextBlock Classes="SectionLabel" Text="Your account" IsVisible="{Binding HasAccountSections}" />
                         <ItemsControl ItemsSource="{Binding AccountSections}">
                             <ItemsControl.ItemTemplate>
@@ -92,10 +109,16 @@
             <Border Grid.Column="1" Classes="Panel">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                            <TextBlock x:Name="SectionTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding CurrentTitle}" />
-                            <controls:StatusPill x:Name="ScopeChip" VerticalAlignment="Center" Tone="Neutral" Text="{Binding CurrentChip}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock x:Name="SectionTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding CurrentTitle}" />
+                                <controls:StatusPill x:Name="ScopeChip" VerticalAlignment="Center" Tone="Neutral" Text="{Binding CurrentChip}" />
+                            </StackPanel>
+                            <!-- Reset Section (SET.11): only this section back to its defaults, with Undo -->
+                            <Button x:Name="ResetSectionButton" Grid.Column="1" Classes="Ghost" Content="Reset Section"
+                                    IsVisible="{Binding CanResetSection}" Command="{Binding ResetSectionCommand}"
+                                    ToolTip.Tip="Put this section back to its defaults (you can undo it)" />
+                        </Grid>
                     </Border>
 
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
@@ -157,6 +180,29 @@
                                                Text="{Binding ConfirmMismatchText}" />
                                 </StackPanel>
                                 <CheckBox x:Name="ShowPasswordsBox" IsChecked="{Binding ShowPasswords}" Content="Show passwords" />
+
+                                <!-- Unlock PIN (SET.06): lifts the idle lock on this computer; setting it asks for the password -->
+                                <Separator />
+                                <StackPanel x:Name="UnlockPinPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="UNLOCK PIN · THIS COMPUTER" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding UnlockPinStatus}" />
+                                    <TextBox x:Name="NewUnlockPinBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="PIN"
+                                             MaxLength="8" Text="{Binding NewUnlockPin}" />
+                                    <TextBlock Classes="Hint" Text="{Binding UnlockPinRule}" />
+                                    <TextBox x:Name="ConfirmUnlockPinBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="Confirm PIN"
+                                             MaxLength="8" Text="{Binding ConfirmUnlockPin}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding UnlockPinMismatchText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                               Text="{Binding UnlockPinMismatchText}" />
+                                    <TextBox x:Name="UnlockPinPasswordBox" PasswordChar="{Binding PasswordMask}" shadUi:ControlAssist.Label="Your password"
+                                             Text="{Binding UnlockPinPassword}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasUnlockPinMessage}" Text="{Binding UnlockPinMessage}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SetUnlockPinButton" Classes="Secondary" Command="{Binding SetUnlockPinCommand}"
+                                                IsEnabled="{Binding CanSetUnlockPin}" Content="{Binding SetUnlockPinText}" />
+                                        <Button x:Name="RemoveUnlockPinButton" Classes="Ghost" Command="{Binding RemoveUnlockPinCommand}"
+                                                IsVisible="{Binding HasUnlockPin}" Content="Remove PIN" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- ===== Start page (your account, this computer): SET-08 ===== -->
@@ -172,6 +218,13 @@
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Olympus opens this page each time you sign in on this computer. Changes apply at once." />
+                                <!-- SHL.15: offer the last session's pages at sign-in; SHL.07: counts beside sidebar entries -->
+                                <CheckBox x:Name="OfferResumeBox" Content="Offer to resume where I left off" IsChecked="{Binding OfferResume}" />
+                                <CheckBox x:Name="SidebarCountsBox" Content="Show counts in the sidebar" IsChecked="{Binding ShowSidebarCounts}" />
+                                <!-- SHL.16: the offline readiness indicator beside the sync pill -->
+                                <CheckBox x:Name="OfflineReadinessBox" Content="Show offline readiness beside the sync status" IsChecked="{Binding ShowOfflineReadiness}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Resume offers the pages, site and filters you had open when you last signed out or were locked out. Counts show unread messages, escalated follow-ups and tasks beside Messages, Follow-ups and Boards. Offline readiness shows whether the sites of your tasks on the next working day have their offline pack, with Prepare Offline Packs." />
 
                                 <!-- The sidebar site switcher's pins (SHL-01), in pin order: move up or down, unpin; each with Undo -->
                                 <TextBlock Classes="FieldLabel" Text="Pinned in the sidebar" />
@@ -209,21 +262,215 @@
                                 <CheckBox x:Name="DailySummaryBox" Content="Daily summary" IsChecked="{Binding DailySummary}" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Once a day, from 07:00, a notice counts what needs attention; its Open shows the bell. Changes apply at once." />
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <!-- Quiet hours (SET.02): new notices wait silently, then one notice counts them -->
+                                <CheckBox x:Name="QuietHoursBox" Content="Quiet hours" IsChecked="{Binding QuietHoursOn}" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsEnabled="{Binding QuietHoursOn}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="From" />
+                                    <ComboBox x:Name="QuietFromBox" ItemsSource="{Binding QuietTimes}" SelectedItem="{Binding QuietFrom}"
+                                              AutomationProperties.Name="Quiet hours from" />
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="to" />
+                                    <ComboBox x:Name="QuietUntilBox" ItemsSource="{Binding QuietTimes}" SelectedItem="{Binding QuietUntil}"
+                                              AutomationProperties.Name="Quiet hours until" />
+                                    <CheckBox Content="All weekend" IsChecked="{Binding QuietWeekends}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="During quiet hours the bell shows no count and nothing pops up; when they end, one notice says how many new notices came in." />
+                                <!-- Star columns, not fixed ones: at a narrow window five fixed toggle columns left the kind column no width -->
+                                <Grid ColumnDefinitions="2*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Kind of notice" />
-                                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Show in bell" Width="{DynamicResource LabelColumnWidth}" />
-                                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="In daily summary" Width="{DynamicResource LabelColumnWidth}" />
+                                    <TextBlock Grid.Column="1" Classes="FieldLabel" TextWrapping="Wrap" Text="Show in bell" />
+                                    <TextBlock Grid.Column="2" Classes="FieldLabel" TextWrapping="Wrap" Text="In daily summary" />
+                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Toast"
+                                               ToolTip.Tip="A new notice of this kind pops up in a toast with Open" />
+                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Taskbar"
+                                               ToolTip.Tip="A new notice of this kind flashes Olympus's taskbar button while it is in the background" />
+                                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Email"
+                                               ToolTip.Tip="The sync service emails each new notice of this kind to the address in your profile" />
                                 </Grid>
                                 <ItemsControl x:Name="NotificationKinds" ItemsSource="{Binding NotificationKindChoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:NotificationKindChoice">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
-                                                <ToggleSwitch Grid.Column="1" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InBell}"
+                                            <Grid ColumnDefinitions="2*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding InBell}"
                                                               AutomationProperties.Name="Show in bell" OnContent="" OffContent="" />
-                                                <ToggleSwitch Grid.Column="2" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InSummary}"
+                                                <ToggleSwitch Grid.Column="2" IsChecked="{Binding InSummary}"
                                                               AutomationProperties.Name="In daily summary" OnContent="" OffContent=""
                                                               IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DailySummary}" />
+                                                <ToggleSwitch Grid.Column="3" IsChecked="{Binding AsToast}"
+                                                              AutomationProperties.Name="Toast" OnContent="" OffContent="" />
+                                                <ToggleSwitch Grid.Column="4" IsChecked="{Binding OnTaskbar}"
+                                                              AutomationProperties.Name="Taskbar" OnContent="" OffContent="" />
+                                                <ToggleSwitch Grid.Column="5" IsChecked="{Binding ByEmail}"
+                                                              AutomationProperties.Name="Email" OnContent="" OffContent=""
+                                                              IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanEmailNotices}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="EmailNoticesNote" Classes="Caption" TextWrapping="Wrap" Text="{Binding EmailNoticesNote}" />
+                                <StackPanel x:Name="NoticeAddressConfirm" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding NeedsAddressConfirm}">
+                                    <Button Classes="Secondary" Content="Send Code" Command="{Binding SendAddressCodeCommand}"
+                                            ToolTip.Tip="Email a six-digit code to the address in your profile" />
+                                    <TextBox Width="{DynamicResource LabelColumnWidth}" Text="{Binding AddressCode}" MaxLength="6" PlaceholderText="Code"
+                                             AutomationProperties.Name="Confirmation code" />
+                                    <Button Classes="Secondary" Content="Confirm" Command="{Binding ConfirmAddressCommand}" />
+                                </StackPanel>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AddressStatus}"
+                                           IsVisible="{Binding AddressStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <!-- ===== Accessibility (this computer): SET.07 ===== -->
+                            <StackPanel x:Name="AccessibilityPanel" IsVisible="{Binding IsAccessibilityShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Applied and saved as you choose; each change can be undone from its notice. Text size is under Text size and window." />
+                                <ToggleSwitch x:Name="ReduceMotionSwitch" IsChecked="{Binding ReduceMotion}" Content="Reduce motion"
+                                              AutomationProperties.Name="Reduce motion" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No fades or slides, and the Dashboard's chart carousel starts paused." />
+                                <ToggleSwitch IsChecked="{Binding ThickFocusRing}" Content="Thick focus ring" AutomationProperties.Name="Thick focus ring" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A wider ring round the control that has the keyboard focus." />
+                                <ToggleSwitch IsChecked="{Binding StatusIcons}" Content="Icons on status pills" AutomationProperties.Name="Icons on status pills" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A tick, cross or warning sign beside the status word, so status does not rest on colour alone." />
+                                <ToggleSwitch IsChecked="{Binding LargeTargets}" Content="Larger click targets" AutomationProperties.Name="Larger click targets" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Taller buttons, fields, check boxes and rows, for a touch screen or a less steady hand." />
+                            </StackPanel>
+
+                            <!-- ===== Region (this computer): SET.01 ===== -->
+                            <StackPanel x:Name="RegionPanel" IsVisible="{Binding IsRegionShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="System follows the region settings of this computer. Pages opened after a change use it; restart Olympus to apply it everywhere. Stored data does not change." />
+                                <ComboBox x:Name="DateFormatBox" shadUi:ControlAssist.Label="Date format" ItemsSource="{Binding DateFormatChoices}"
+                                          SelectedItem="{Binding DateFormat}" HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="Clock" ItemsSource="{Binding ClockChoices}" SelectedItem="{Binding Clock}"
+                                          HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="First day of the week" ItemsSource="{Binding WeekStartChoices}"
+                                          SelectedItem="{Binding WeekStart}" HorizontalAlignment="Stretch" />
+                                <ComboBox shadUi:ControlAssist.Label="Decimal separator" ItemsSource="{Binding DecimalChoices}"
+                                          SelectedItem="{Binding DecimalSeparator}" HorizontalAlignment="Stretch" />
+                                <StackPanel>
+                                    <TextBlock Classes="FieldLabel" Text="Looks like" />
+                                    <TextBlock x:Name="RegionSampleText" Classes="Body" TextWrapping="Wrap" Text="{Binding RegionSample}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- ===== Sidebar pages (your account, this computer): SET.15 ===== -->
+                            <StackPanel x:Name="SidebarPagesPanel" IsVisible="{Binding IsSidebarShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Hide the pages you never use and put the others in your order within each sidebar section. Hidden pages still open from search and links. The sidebar changes at once." />
+                                <ToggleSwitch x:Name="SidebarCollapsedSwitch" IsChecked="{Binding SidebarStartsCollapsed}"
+                                              Content="Start with the sidebar folded" AutomationProperties.Name="Start with the sidebar folded" />
+                                <ItemsControl x:Name="SidebarPageList" ItemsSource="{Binding SidebarPageRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SidebarPageRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsShown}" VerticalAlignment="Center"
+                                                          AutomationProperties.Name="{Binding Title, StringFormat='Show {0}'}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                    <TextBlock Classes="Caption" Text="{Binding Section}" />
+                                                </StackPanel>
+                                                <controls:StatusPill Grid.Column="2" Tone="Neutral" Text="Hidden" VerticalAlignment="Center"
+                                                                     IsVisible="{Binding !IsShown}" />
+                                                <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"
+                                                        AutomationProperties.Name="Move up">
+                                                    <LucideIcon Kind="ArrowUp" />
+                                                </Button>
+                                                <Button Grid.Column="4" Classes="Ghost IconButton" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down"
+                                                        AutomationProperties.Name="Move down">
+                                                    <LucideIcon Kind="ArrowDown" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- ===== Keyboard shortcuts (your account, this computer): SET.14 ===== -->
+                            <StackPanel x:Name="ShortcutsSectionPanel" IsVisible="{Binding IsShortcutsShown}" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Click a box and press the new keys (Ctrl or Alt with a key, or a function key). A key another shortcut uses is named, and not taken. Ctrl+/ lists every shortcut." />
+                                <ItemsControl x:Name="ShortcutRowsList" ItemsSource="{Binding ShortcutRows}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ShortcutBindingRow">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Action}" />
+                                                    <TextBox Grid.Column="1" Width="{DynamicResource DetailLabelWidth}" controls:KeyCapture.IsEnabled="True"
+                                                             AutomationProperties.Name="{Binding Action}" Text="{Binding Draft}" />
+                                                    <Button Grid.Column="2" Classes="Secondary" Content="Use Key" Command="{Binding UseCommand}"
+                                                            IsEnabled="{Binding CanUse}" />
+                                                    <Button Grid.Column="3" Classes="Ghost" Command="{Binding ResetToDefaultCommand}" IsVisible="{Binding IsChanged}"
+                                                            ToolTip.Tip="{Binding DefaultKey, StringFormat='Back to {0}'}" Content="Reset to Default" />
+                                                </Grid>
+                                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- ===== Work defaults (your account, synced): SET.09 ===== -->
+                            <StackPanel x:Name="WorkDefaultsSectionPanel" IsVisible="{Binding IsWorkDefaultsShown}" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="What your new work starts with, on every computer you sign in on. Leave a field empty for the usual default." />
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                                    <!-- Hints as wrapping captions: ControlAssist.Hint is one line and was cut at the narrow size -->
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox x:Name="UsualStartTimeBox" shadUi:ControlAssist.Label="Usual start time"
+                                                 PlaceholderText="09:00" Text="{Binding UsualStartTime}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="New tasks and visits start at this time." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox x:Name="MileageRateBox" shadUi:ControlAssist.Label="Mileage rate (per mile)"
+                                                 PlaceholderText="0.67" Text="{Binding MileageRate}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The Mileage Export adds an Amount column: miles times this rate." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <ComboBox x:Name="FavouriteKitBox" shadUi:ControlAssist.Label="Favourite equipment kit"
+                                                  HorizontalAlignment="Stretch" ItemsSource="{Binding KitChoices}" SelectedItem="{Binding FavouriteKit}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Use Kit in the testing dialog picks it first when it fits the unit." />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding WorkDefaultsProblem}"
+                                           IsVisible="{Binding WorkDefaultsProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <Button Classes="Primary" HorizontalAlignment="Left" Content="Save Work Defaults" Command="{Binding SaveWorkDefaultsCommand}"
+                                        IsEnabled="{Binding HasWorkDefaultsChanges}" />
+                            </StackPanel>
+
+                            <!-- ===== Change history (your account, this computer): SET.20 ===== -->
+                            <StackPanel x:Name="HistorySectionPanel" IsVisible="{Binding IsHistoryShown}" Spacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Text="Your recent changes on this page, newest first. Undo puts a setting back to what it was before that change." />
+                                    <Button Grid.Column="1" Classes="Secondary" Content="Clear History" Command="{Binding ClearHistoryCommand}"
+                                            IsEnabled="{Binding HasChanges}" />
+                                </Grid>
+                                <controls:EmptyState Icon="RotateCcwClock" Title="No changes yet"
+                                                     Hint="Choices you make in Settings are listed here."
+                                                     IsVisible="{Binding !HasChanges}" />
+                                <ItemsControl x:Name="ChangeHistory" ItemsSource="{Binding ChangeRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SettingsChangeRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ListRowMargin}">
+                                                <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="{Binding WhenText}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap">
+                                                        <Run Text="{Binding SectionTitle}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding ChangeText}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="Secondary" Content="Undo" IsVisible="{Binding CanUndo}"
+                                                        Command="{Binding UndoCommand}" AutomationProperties.Name="Undo this change" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -240,6 +487,12 @@
                                   ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                                     <TextBlock Classes="Caption" Text="Applied and saved as you choose; each change can be undone from its notice." TextWrapping="Wrap" />
+                                    <!-- Follow my account (SET.17): appearance and text size roam with a staff account through sync -->
+                                    <StackPanel x:Name="FollowMyAccountPanel" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanFollowAccount}">
+                                        <ToggleSwitch IsChecked="{Binding FollowMyAccount}" Content="Follow my account"
+                                                      AutomationProperties.Name="Follow my account" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FollowMyAccountHint}" />
+                                    </StackPanel>
                                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                                         <TextBlock Classes="FieldLabel" Text="Mode" />
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -452,6 +705,21 @@
                             <!-- ===== Text size and window (this computer): waits for Apply in the footer ===== -->
                             <StackPanel x:Name="DisplaySection" IsVisible="{Binding IsDisplayShown}" Spacing="{DynamicResource SpaceLg}"
                                         MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <!-- Field mode (SET.18): one switch for a laptop on site -->
+                                <StackPanel x:Name="FieldModePanel" Spacing="{DynamicResource SpaceSm}">
+                                    <ToggleSwitch x:Name="FieldModeSwitch" IsChecked="{Binding FieldModeOn}" Content="Field mode"
+                                                  ToolTip.Tip="For a laptop on site: larger targets, the Flat style and tomorrow's sites ready offline" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Turn it on in the plant room and off back in the office. Your chosen style and sizes come back when it is off." />
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
+                                        <CheckBox IsChecked="{Binding FieldModeLargeTargets}" Content="Larger click targets" />
+                                        <CheckBox IsChecked="{Binding FieldModeFlatStyle}" Content="Flat style (easier on the battery)" />
+                                        <CheckBox IsChecked="{Binding FieldModePrefetch}" Content="Prepare tomorrow's sites for offline use" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FieldModePrefetchText}"
+                                               IsVisible="{Binding FieldModePrefetchText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </StackPanel>
+                                <Separator />
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="FieldLabel" Text="Text size" />
@@ -618,6 +886,103 @@
                                            Text="The computer's firewall may ask you to allow this port the first time the listener starts." />
                             </StackPanel>
 
+                            <!-- ===== Calendar (administrators and physicists, your account on this computer; BRD.19) ===== -->
+                            <StackPanel x:Name="CalendarSection" IsVisible="{Binding IsCalendarShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Left">
+                                <!-- The feed: no app registration needed; served by the sync server -->
+                                <StackPanel x:Name="CalendarFeedPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="CALENDAR FEED" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="A private address your calendar app subscribes to: your planned visits and tasks, read-only, with no patient details. Anyone with the address can read it." />
+                                    <controls:StatusPill x:Name="CalendarFeedStatePill" HorizontalAlignment="Left" Tone="Neutral" Text="{Binding CalendarFeedState}" />
+                                    <TextBox x:Name="CalendarFeedAddressBox" IsReadOnly="True" IsVisible="{Binding HasCalendarFeedAddress}"
+                                             shadUi:ControlAssist.Label="Feed address" AutomationProperties.Name="Feed address" Text="{Binding CalendarFeedAddress}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="CopyCalendarFeedButton" Classes="Secondary" Content="Copy Address" IsVisible="{Binding HasCalendarFeedAddress}"
+                                                Command="{Binding CopyCalendarFeedCommand}" />
+                                        <Button x:Name="ResetCalendarFeedButton" Classes="Secondary" Content="Reset Address" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding ResetCalendarFeedCommand}" ToolTip.Tip="Make a new address; the old one stops working" />
+                                        <Button x:Name="EndCalendarFeedButton" Classes="Ghost" Content="Turn Off Feed" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding EndCalendarFeedCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Separator />
+                                <!-- Two-way sync: Outlook / Microsoft 365 and Google Calendar, off until an administrator adds the app registration -->
+                                <StackPanel x:Name="CalendarServicesPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="TWO-WAY CALENDAR SYNC" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Puts your planned visits and tasks on your calendar. A move or cancellation there comes back as a change to review below; a task never changes on its own." />
+                                    <ItemsControl x:Name="CalendarServiceList" ItemsSource="{Binding CalendarServices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CalendarServiceRow">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding State}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Secondary" Content="Connect" IsVisible="{Binding CanConnect}" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ConnectCalendarCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Disconnect" IsVisible="{Binding CanDisconnect}" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DisconnectCalendarCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SyncCalendarsButton" Classes="Secondary" Content="Sync Now" IsEnabled="{Binding !IsCalendarBusy}"
+                                                Command="{Binding SyncCalendarsNowCommand}" />
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding CalendarSyncStatus}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <!-- Calendar changes waiting: accept or dismiss each -->
+                                <StackPanel x:Name="CalendarChangesPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasCalendarProposals}">
+                                    <TextBlock Classes="SectionLabel" Text="CHANGES TO REVIEW" />
+                                    <ItemsControl x:Name="CalendarChangeList" ItemsSource="{Binding CalendarProposals}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CalendarProposalRow">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="Caption" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Secondary" Content="Accept" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).AcceptCalendarChangeCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Dismiss" VerticalAlignment="Center"
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DismissCalendarChangeCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <!-- The app registration (administrators): kept for every computer of the practice; docs/calendar-registration.md -->
+                                <StackPanel x:Name="CalendarRegistrationPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEditCalendarRegistration}">
+                                    <Separator />
+                                    <TextBlock Classes="SectionLabel" Text="APP REGISTRATION · ADMINISTRATORS" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Copy these from Microsoft Entra and Google Cloud. Leave a client ID empty to keep that service off." />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <TextBox x:Name="CalendarMicrosoftClientIdBox" shadUi:ControlAssist.Label="Microsoft client ID"
+                                                 AutomationProperties.Name="Microsoft client ID" Text="{Binding CalendarMicrosoftClientId}" />
+                                        <TextBox x:Name="CalendarMicrosoftTenantBox" Grid.Column="1" shadUi:ControlAssist.Label="Microsoft tenant"
+                                                 AutomationProperties.Name="Microsoft tenant" PlaceholderText="common" Text="{Binding CalendarMicrosoftTenant}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <TextBox x:Name="CalendarGoogleClientIdBox" shadUi:ControlAssist.Label="Google client ID"
+                                                 AutomationProperties.Name="Google client ID" Text="{Binding CalendarGoogleClientId}" />
+                                        <TextBox x:Name="CalendarGoogleClientSecretBox" Grid.Column="1" shadUi:ControlAssist.Label="Google client secret"
+                                                 AutomationProperties.Name="Google client secret" Text="{Binding CalendarGoogleClientSecret}" />
+                                    </Grid>
+                                    <TextBox x:Name="CalendarRedirectBox" shadUi:ControlAssist.Label="Redirect" AutomationProperties.Name="Redirect"
+                                             PlaceholderText="http://127.0.0.1" Text="{Binding CalendarRedirectUri}" />
+                                    <Button x:Name="SaveCalendarRegistrationButton" Classes="Secondary" HorizontalAlignment="Left" Content="Save Registration"
+                                            Command="{Binding SaveCalendarRegistrationCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+
                             <!-- ===== About Olympus (this computer) ===== -->
                             <StackPanel x:Name="AboutSection" IsVisible="{Binding IsAboutShown}" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
@@ -645,6 +1010,42 @@
                                             <TextBlock Text="Take the Tour Again" />
                                         </StackPanel>
                                     </Button>
+                                </StackPanel>
+                                <!-- Computer health (SET.16): read only, each line with a fix hint -->
+                                <StackPanel x:Name="ComputerHealthPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="SectionLabel" Text="COMPUTER HEALTH" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding HealthSummary}" />
+                                        </StackPanel>
+                                        <Button x:Name="CheckHealthButton" Grid.Column="1" Classes="Secondary" VerticalAlignment="Top"
+                                                Command="{Binding CheckHealthCommand}"
+                                                ToolTip.Tip="Check the data folder, disk space, GPU, last backup and sync again">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="RefreshCw" />
+                                                <TextBlock Text="Check Again" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <ItemsControl x:Name="HealthItemsList" ItemsSource="{Binding HealthItems}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="services:HealthCheckItem">
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Title}" VerticalAlignment="Top" Width="{DynamicResource DetailLabelWidth}" />
+                                                    <controls:StatusBadge Grid.Column="1" Kind="{Binding Tone}" Text="{Binding Word}" VerticalAlignment="Top" />
+                                                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasFix}" Text="{Binding Fix}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding CanUseSimulation}"
                                            Text="Radionuclide data is under Simulation on this computer › Reference data." />

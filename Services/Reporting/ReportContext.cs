@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Olympus_2.Models;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
@@ -44,6 +45,22 @@ public sealed record ReportPageValue(string Label, string Value);
 
 /// <summary>An input page as printed under a test: its name, its tables and its page cells (label and value).</summary>
 public sealed record ReportPageTable(string PageId, string PageName, IReadOnlyList<ReportPageGrid> Tables, IReadOnlyList<ReportPageValue> Cells);
+
+/// <summary>
+/// RPT.18: one table of a dose report or annual summary for a Document Table block: column headers, rows of cell texts, relative column
+/// widths (null: equal), the cells printed in the fail colour (row, column) and the text printed when there are no rows.
+/// </summary>
+public sealed record ReportDocumentTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows)
+{
+    public IReadOnlyList<double>? Widths { get; init; }
+    public IReadOnlyCollection<(int Row, int Column)> Warn { get; init; } = Array.Empty<(int, int)>();
+    public string? EmptyText { get; init; }
+
+    /// <summary>A one-column table of lines; blank lines are left out.</summary>
+    public static ReportDocumentTable Lines(string header, IEnumerable<string?> lines, string? emptyText = null) =>
+        new(new[] { header }, lines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => (IReadOnlyList<string>)new[] { l!.Trim() }).ToList())
+        { EmptyText = emptyText };
+}
 
 /// <summary>
 /// Everything a test report needs, as plain data: no database access. Built by the report context builder,
@@ -163,6 +180,18 @@ public sealed record ReportContext
 
     /// <summary>The site's primary contact (RPT.16); null when none or not needed.</summary>
     public ReportSiteContact? SiteContact { get; init; }
+
+    /// <summary>
+    /// RPT.18: the values of a dose report or annual summary by token name (<c>dose.*</c>, <c>annual.*</c>); empty for a test report.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> DocumentValues { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>RPT.18: the tables of a dose report or annual summary by name, for the Document Table blocks; empty for a test report.</summary>
+    public IReadOnlyDictionary<string, ReportDocumentTable> DocumentTables { get; init; } =
+        new Dictionary<string, ReportDocumentTable>(StringComparer.Ordinal);
+
+    /// <summary>RPT.18: the PDF title of a dose report or annual summary; null for a test report (its title comes from the session).</summary>
+    public string? DocumentTitle { get; init; }
 
     /// <summary>The layout being drawn; set only by the renderer.</summary>
     public ReportLayout Layout { get; init; } = new();

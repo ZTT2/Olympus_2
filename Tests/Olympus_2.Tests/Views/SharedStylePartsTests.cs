@@ -303,7 +303,7 @@ public class SharedStylePartsTests
             var icon = pill.GetVisualDescendants().OfType<LucideIcon>().Single();
             Assert.Equal(Token(pill, "WarningBackgroundColor"), Colour(root.Background));
             Assert.True(icon.IsVisible);
-            Assert.Equal(LucideIconKind.TriangleAlert, icon.Kind);
+            Assert.Equal(LucideIconKind.TriangleExclamationPoint, icon.Kind);
 
             pill.Tone = StatusBadgeCell.Info;
             Dispatcher.UIThread.RunJobs();

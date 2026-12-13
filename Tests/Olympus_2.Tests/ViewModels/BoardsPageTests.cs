@@ -48,7 +48,7 @@ public class BoardsPageTests
 
         var page = new BoardsViewModel();
 
-        Assert.Equal(new[] { "Practice", "My tasks", "Unit pipeline", "Archive" }, page.Tabs.Select(t => t.Title));
+        Assert.Equal(new[] { "Practice", "My tasks", "Unit pipeline", "Archive", "Timeline", "Visit Deliverables" }, page.Tabs.Select(t => t.Title));
         Assert.True(page.IsTaskBoard);
         Assert.Equal(new[] { "To do", "In progress", "Done" }, page.Board.Columns.Select(c => c.Name));
         Assert.Equal(new[] { "Annual survey", "Order phantom insert" }, Column(page, "To do").Cards.Select(c => c.Title));
@@ -163,7 +163,7 @@ public class BoardsPageTests
         GlobalConfig.currentUser = physicist;
         var page = new BoardsViewModel();
 
-        Assert.Equal(new[] { "Practice", "Project", "My tasks", "Unit pipeline", "Archive" }, page.Tabs.Select(t => t.Title));
+        Assert.Equal(new[] { "Practice", "Project", "My tasks", "Unit pipeline", "Archive", "Timeline", "Visit Deliverables" }, page.Tabs.Select(t => t.Title));
         Select(page, BoardTabKind.MyTasks);
 
         Assert.True(page.IsMyTasks);

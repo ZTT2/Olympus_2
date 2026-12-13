@@ -160,6 +160,7 @@ public static partial class EquipmentManager
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Dosimetry.DoseNotificationLevels.DeleteForSite(transaction, id);   // its own dose notification levels (DOS.11)
         Documents.DocumentLibraryTables.DeleteForSite(transaction, id);   // the documents shared with it (RES.14)
+        TimeEntries.DeleteFor(transaction, "Sites", "ID = $id", ("$id", id));   // the header timer's time on it (SHL.13)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
@@ -334,6 +335,9 @@ public static partial class EquipmentManager
             r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));
         var label = AuditTrail.UnitLabel(transaction, id);
         EnsureUnitDeletable(transaction, id, label);
+        // ADM.16: a unit's delete takes its tests along, so it needs Delete Tests when it has any.
+        if (!Permissions.Allows(Permission.DeleteTests) && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id", ("$id", id)) > 0)
+            throw new UnauthorizedAccessException(Permissions.DeleteRefusal);
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
         ClinicalProtocols.DeleteForUnit(transaction, id);

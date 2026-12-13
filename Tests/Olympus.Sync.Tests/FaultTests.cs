@@ -139,6 +139,17 @@ public sealed class FaultTests
         Assert.Equal("upgrade required", Scalar(b, "SELECT BlockReason FROM SyncOutbox WHERE RowUid = $u AND State = 'Blocked'", ("$u", series)));
         Assert.Equal("from A", Scalar(a, "SELECT Notes FROM ImageSeries WHERE Uid = $u", ("$u", series)));
         Assert.Equal("still syncs", Scalar(a, "SELECT Room FROM Units WHERE SerialNumber = 'SN-1'"));
+
+        // After the update, the held record stays held until it is edited again (a plain re-send could carry what the older app
+        // dropped); that edit sends it.
+        b.Context = b.Context with { CatalogueVersion = SyncSchema.Version };
+        await h.SyncAsync(b);
+        Assert.Equal("Blocked", Scalar(b, "SELECT State FROM SyncOutbox WHERE RowUid = $u", ("$u", series)));
+        using (var c = b.Open())
+            Db.Execute(c, "UPDATE ImageSeries SET Notes = 'saved again after the update' WHERE Uid = $u", ("$u", series));
+        await h.SyncAsync(b);
+        await h.SyncAsync(a);
+        Assert.Equal("saved again after the update", Scalar(a, "SELECT Notes FROM ImageSeries WHERE Uid = $u", ("$u", series)));
     }
 
     [Fact]

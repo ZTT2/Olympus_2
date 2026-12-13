@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models.Documents"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.DocumentCollectionsView"
+             x:DataType="vm:DocumentCollectionsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Collections (RES.03): the collections on the left, the chosen one's name and documents in reading order on the right -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}"
+                                   ShowRequiredLegend="False" />
+        </shadUi:Card.Header>
+
+        <Grid Classes="DialogBody" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <!-- The collections and New Collection -->
+            <Grid Grid.Column="0" Width="{DynamicResource SideColumnMinWidth}" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="COLLECTIONS" />
+                <ListBox Grid.Row="1" ItemsSource="{Binding Collections}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Collections"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:DocumentCollection">
+                            <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Display}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceSm}">
+                    <TextBox Text="{Binding NewName}" PlaceholderText="New collection name" AutomationProperties.Name="New collection name">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding CreateCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Classes="Secondary" Command="{Binding CreateCommand}" ToolTip.Tip="Add a collection with this name (and the open document)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="New Collection" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- The chosen collection -->
+            <Panel Grid.Column="1">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasSelection}"
+                           Text="No collections yet. Type a name and choose New Collection." />
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelection}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox Text="{Binding RenameText}" AutomationProperties.Name="Collection name" />
+                        <Button Grid.Column="1" Classes="Secondary" Content="Rename" Command="{Binding RenameCommand}" />
+                        <Button Grid.Column="2" Classes="Destructive" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}"
+                                ToolTip.Tip="Delete the collection; its documents stay in Resources" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="DOCUMENTS IN READING ORDER" />
+                        <Button Classes="Outline Small" IsVisible="{Binding CanAddCurrent}" Command="{Binding AddCurrentCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="{Binding AddCurrentText}" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasDocuments}"
+                                       Text="No documents yet. Open a document in the Library and use Add to Collection." />
+                            <ItemsControl ItemsSource="{Binding DocumentRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CollectionDocumentRow">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Classes="FieldValue" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding MoveUp}" IsEnabled="{Binding CanMoveUp}"
+                                                    ToolTip.Tip="Move up" AutomationProperties.Name="Move up">
+                                                <LucideIcon Kind="ArrowUp" />
+                                            </Button>
+                                            <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding MoveDown}" IsEnabled="{Binding CanMoveDown}"
+                                                    ToolTip.Tip="Move down" AutomationProperties.Name="Move down">
+                                                <LucideIcon Kind="ArrowDown" />
+                                            </Button>
+                                            <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding Remove}"
+                                                    ToolTip.Tip="Take it out of the collection (it stays in Resources)" AutomationProperties.Name="Remove from the collection">
+                                                <LucideIcon Kind="X" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Panel>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Open Collection" PrimaryIcon="BookOpen" PrimaryCommand="{Binding OpenCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

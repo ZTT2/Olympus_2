@@ -25,8 +25,7 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
-        // The signed-in account's Settings › Appearance › Colour coding (per account on this computer).
-        Services.ColourCodingService.ApplyFor(Data.GlobalConfig.currentUser?.UserId);
+        ApplyAccountPreferences();
         Jobs =new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
@@ -532,7 +531,7 @@ public partial class HomeViewModel : PageViewModel
 
     [ObservableProperty] private bool _isSearchOpen;
 
-    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0 && !IsSearchingDocuments;
+    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0 && !IsSearchingDocuments && !IsAsking;
 
     /// <summary>Raised by <see cref="ResetSearch"/>: an index load started before it is for another account and is dropped.</summary>
     private int _searchGeneration;
@@ -576,7 +575,7 @@ public partial class HomeViewModel : PageViewModel
             // A scanned QR label (a barcode scanner types the record link and Enter): only the record it names.
             SearchHit? scanned = null;
             if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
-                SearchResults.Add(scanned);
+                foreach (var hit in Models.Qc.QcLabelScan.Results(scanned, GlobalConfig.currentUser)) SearchResults.Add(hit);   // QC.18: and Record today's QC
         }
         else if (!string.IsNullOrWhiteSpace(value))
         {
@@ -586,14 +585,15 @@ public partial class HomeViewModel : PageViewModel
                 // Built at once (inline loading): its apply step has already searched this text, so the hits are not added twice (A18-02).
                 if (_searchIndex is not null) return;
             }
+            AddAskRow(value);   // a question gets the Ask Olympus row first (SHL.20)
             // A failed index load leaves no index: the search finds nothing until the next focus or Retry
             // (typing does not re-run the failed build).
             if (_searchIndex is not null)
                 foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
             // The Documents group: text inside attached PDFs (the local document index).
-            foreach (var hit in DocumentIndex.Hits(value, GlobalConfig.currentUser)) SearchResults.Add(hit);
+            foreach (var hit in GlobalSearch.ScopedDocuments(_searchIndex, value, text => DocumentIndex.Hits(text, GlobalConfig.currentUser))) SearchResults.Add(hit);
             // The Actions group below: pages and general actions even without an index, a site's or unit's once it is read.
-            foreach (var action in SearchActions.Find(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
+            foreach (var action in GlobalSearch.ScopedActions(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
         }
 
         SelectedHit = SearchResults.FirstOrDefault();
@@ -618,6 +618,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
+        if (OpenAskRow(hit)) return;   // Ask Olympus (SHL.20)
         RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {
@@ -707,16 +708,13 @@ public partial class HomeViewModel : PageViewModel
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
                 break;
+            case SearchActionKind.RecordQc when action is { SiteId: { } qcSite, UnitId: { } qcUnit }: OpenUnitQc(qcSite, qcUnit); break;   // QC.18
             case SearchActionKind.OpenInstrument when action.InstrumentId is { } instrumentId:
                 if (!CanOpenPhysicistApplications) return;
                 Open<TestEquipmentViewModel>(ApplicationPageNames.TestEquipment, "Test Equipment", page => page.Reveal(instrumentId));
                 break;
         }
     }
-
-    /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
-    private static void WhenShown(Action step) =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
 
     /// <summary>Opens a page through its sidebar command (each checks access).</summary>
     internal void GoToPage(ApplicationPageNames page)
@@ -766,7 +764,7 @@ public partial class HomeViewModel : PageViewModel
     /// The Admin page is only for access level 0. The account menu hides Administration for everyone else,
     /// and this check stops it opening any other way.
     /// </summary>
-    public static bool CanOpenAdmin => GlobalConfig.currentUser?.IsAdministrator == true;
+    public static bool CanOpenAdmin => Permissions.Has(GlobalConfig.currentUser, Permission.ManageAccounts);
 
     [RelayCommand]
     private void GoToAdmin()
@@ -794,6 +792,6 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToSettings()
     {
-        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", settings => settings.StartTour = StartTour);
+        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", WireSettings);
     }
 }

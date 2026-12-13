@@ -27,7 +27,7 @@ public partial class SiteVisitViewModel
     /// <summary>The tests completed on the visit day that nobody has signed yet and this build can sign.</summary>
     private List<VisitSessionRow> ToSign => DoneToday.Where(r => r.CanSign).ToList();
 
-    public bool CanSignAll => CanEdit && DoneToday.Any(r => r.CanSign);
+    public bool CanSignAll => CanEdit && Permissions.Allows(Permission.SignTests) && DoneToday.Any(r => r.CanSign);
 
     public string SignAllTip => CanSignAll
         ? $"Sign the {ToSign.Count.Plural("test")} completed here today that are not signed yet, with one name and credentials"

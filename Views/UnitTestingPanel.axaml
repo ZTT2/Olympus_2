@@ -70,6 +70,15 @@
                             <TextBlock Text="Request Review…" />
                         </StackPanel>
                     </Button>
+                    <!-- A test waiting for a peer review (D306): the reviewer opens it to decide; anyone else sees why they can't -->
+                    <Button Classes="Outline" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                            ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True"
+                            Command="{Binding ReviewTestCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="UserCheck" />
+                            <TextBlock Text="Review…" />
+                        </StackPanel>
+                    </Button>
                     <!-- A client account acknowledges its site's sent report (D305) -->
                     <Button Classes="Outline" IsVisible="{Binding CanClientAcknowledge}"
                             ToolTip.Tip="Record today as the date your site received the selected test's report"
@@ -118,6 +127,13 @@
                                           Command="{Binding ViewReportCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Interactive report" IsEnabled="{Binding CanViewInteractiveReport}"
+                                          ToolTip.Tip="View the selected test's report on screen: parts that open and close, charts with their points, failed tests only" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding ViewInteractiveReportCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="LayoutList" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}"
@@ -196,6 +212,18 @@
                             <LucideIcon Kind="UserCheck" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Approve…" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                              ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ReviewTestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Return with Comments…" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                              ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ReviewTestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Undo2" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="Retest failed tests" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanRetest}" Command="{Binding RetestCommand}">
                         <MenuItem.Icon>
@@ -215,6 +243,11 @@
                     <MenuItem Header="View report" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ViewReportCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Interactive report" IsEnabled="{Binding CanViewInteractiveReport}" Command="{Binding ViewInteractiveReportCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="LayoutList" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ExportReportCommand}" CommandParameter="{Binding #TestMoreButton}">

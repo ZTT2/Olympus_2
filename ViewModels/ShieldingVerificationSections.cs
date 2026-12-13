@@ -43,6 +43,9 @@ public sealed class VerificationSectionContext
     public bool IsReadOnly => _isReadOnly();
     public void Changed() => _changed();
 
+    /// <summary>The floorplan wall of a barrier key as the editor draws it (scan lane positions, SHD.12); null outside an editor.</summary>
+    public Func<string, Olympus_2.Models.FloorplanWall?>? FindWall { get; set; }
+
     /// <summary>Stored paths of photos imported since the last save.</summary>
     public List<string> Imported { get; } = new();
 
@@ -518,6 +521,7 @@ public partial class BarrierVoidTestViewModel : ObservableObject
         _context = context;
         foreach (var gap in context.Verification.VoidsFor(barrier.Barrier)) Voids.Add(new VoidViewModel(gap, barrier, context));
         Renumber();
+        ScanLane = new ScanLaneViewModel(this, context);
         _loading = true;
         var b = barrier.Barrier;
         ResultChoice = b.VoidTestResult ?? VoidTestResults.NotTested;
@@ -531,6 +535,9 @@ public partial class BarrierVoidTestViewModel : ObservableObject
     public VerificationBarrierViewModel Row { get; }
     public ShieldingVerificationBarrier Barrier => Row.Barrier;
     public ObservableCollection<VoidViewModel> Voids { get; } = new();
+
+    /// <summary>The scan lane of positions along the barrier (SHD.12).</summary>
+    public ScanLaneViewModel ScanLane { get; }
     public BulkObservableCollection<SuggestedVoidViewModel> Suggestions { get; } = new();
 
     public static IReadOnlyList<string> ResultOptions => VoidTestResults.All;
@@ -641,6 +648,7 @@ public partial class BarrierVoidTestViewModel : ObservableObject
         BaselinePlaceholder = e.BaselineFromPoints && e.Baseline is { } b ? $"from points: {VerificationText.Show(b, readingUnit)}" : "from the points";
         ThresholdText = VerificationText.Show(e.Threshold, readingUnit);
         ThresholdBasis = e.ThresholdBasis;
+        ScanLane.Show(e.Threshold, readingUnit);
 
         var suggestions = new List<SuggestedVoidViewModel>();
         foreach (var p in e.SuggestedPoints)
@@ -663,5 +671,6 @@ public partial class BarrierVoidTestViewModel : ObservableObject
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(CanRemoveVoid));
         foreach (var v in Voids) v.RefreshAccess();
+        ScanLane.RefreshAccess();
     }
 }

@@ -59,6 +59,8 @@ public static class StaffMessageCheck
         if (string.Equals(table.Name, "Messages", StringComparison.OrdinalIgnoreCase)
             && (row["Side"] is not JsonValue side || !side.TryGetValue<string>(out var s) || s != ClientWrites.PracticeSide))
             return false;
+        // Only the email bridge sets Via (MSG.20): a pushed message marked "by email" would skip the email to the site's contacts.
+        if (string.Equals(table.Name, "Messages", StringComparison.OrdinalIgnoreCase) && row["Via"] is JsonValue) return false;
         if (rows.Find(me) is not { Deleted: false } user) return false;
         row[nameColumn!] = ClientWrites.DisplayName(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject()));
         return true;

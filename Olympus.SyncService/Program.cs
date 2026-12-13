@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Olympus.SyncService;
@@ -7,6 +8,7 @@ using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 using Olympus.SyncService.Endpoints;
 using Olympus.SyncService.Files;
+using Olympus.SyncService.Mail;
 using Olympus.SyncService.Sync;
 
 // "evidence <folder>": the pilot's evidence from the row store (D236), then exit; the service itself does not start.
@@ -16,6 +18,9 @@ if (args.Length > 0 && args[0] == EvidenceExport.CommandName)
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<SyncOptions>(builder.Configuration.GetSection(SyncOptions.Section));
+// The host's own request lines name the full path, and a calendar feed's path is its secret (BRD.19): they stay out of the log.
+// The service's access log records every request without it.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new DataPaths(sp.GetRequiredService<IOptions<SyncOptions>>().Value.DataFolder));
 builder.Services.AddSingleton(sp =>
@@ -44,6 +49,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed,
     sp.GetRequiredService<RevocationJournal>()));
 builder.Services.AddSingleton<AccountStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Calendar.CalendarFeedStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<TimeProvider>()));
@@ -79,6 +85,26 @@ builder.Services.AddSingleton<BlobCleanupJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<BlobCleanupJob>());
 builder.Services.AddSingleton<AccessLogArchiveJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AccessLogArchiveJob>());
+
+// The email bridge (MSG.20, D330): the mail passwords are encrypted with keys kept in the data folder's keys/ folder
+// (owner-only; not in the backups, so the passwords are typed again after a restore on a new server).
+var mailKeys = Path.Combine(Path.GetFullPath(builder.Configuration[$"{SyncOptions.Section}:DataFolder"] ?? "data"), "keys");
+if (OperatingSystem.IsWindows()) Directory.CreateDirectory(mailKeys);
+else
+{
+    // Set on every start too: a keys/ folder made before this rule keeps its old mode otherwise.
+    Directory.CreateDirectory(mailKeys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    File.SetUnixFileMode(mailKeys, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+}
+builder.Services.AddDataProtection()
+    .SetApplicationName("Olympus.SyncService")
+    .PersistKeysToFileSystem(new DirectoryInfo(mailKeys));
+builder.Services.AddSingleton<MailSettingsStore>();
+builder.Services.AddSingleton<MailStore>();
+builder.Services.AddSingleton<IMailTransport, MailKitTransport>();
+builder.Services.AddSingleton<MailBridgeService>();
+builder.Services.AddSingleton<MailJob>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MailJob>());
 
 var app = builder.Build();
 

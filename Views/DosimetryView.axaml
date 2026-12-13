@@ -163,7 +163,16 @@
                         <TextBlock Classes="Caption" TextWrapping="Wrap" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
                                    Text="Import a folder of the units' dose reports (RDSR) to compare each protocol with the DRLs" />
                     </StackPanel>
-                    <TextBlock Grid.Row="3" Classes="Caption" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap" Text="{Binding MonitoringSourceText}" />
+                    <StackPanel Grid.Row="3" Classes="StackXs" Margin="{DynamicResource PanelPadding}">
+                        <!-- DOS.17: the CT consoles' CTDIvol display error from their last signed test -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasAnyDisplayError}">
+                            <TextBlock Grid.Column="0" Name="MonitoringCorrectionText" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       IsVisible="{Binding HasMonitoringCorrection}" Text="{Binding MonitoringCorrection}" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMonitoringCorrections}" OnContent="Test corrections" OffContent="Test corrections"
+                                          ToolTip.Tip="Show how far each CT console's displayed CTDIvol was from the measured value at its last signed test" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding MonitoringSourceText}" />
+                    </StackPanel>
                 </Grid>
             </Border>
 

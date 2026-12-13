@@ -36,7 +36,18 @@ public static partial class SuiteJson
             if (library.CopyHash is { } copyHash) node["copyHash"] = copyHash;
             o["library"] = node;
         }
+        if (t.Requirements is { Count: > 0 } requirements)
+            o["requirements"] = new JsonArray(requirements.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                .Select(r => (JsonNode?)JsonValue.Create(r)).ToArray());
     }
+
+    /// <summary>The most requirement ids one test may cover (SUI.04).</summary>
+    public const int MaxTestRequirements = 50;
+
+    /// <summary>True for a requirement id: lower-case letters, digits, '.', '-' and '/', starting with a letter or digit, at most 100 characters.</summary>
+    public static bool IsRequirementId(string? id) =>
+        id is { Length: > 0 and <= 100 } && (char.IsAsciiLetterLower(id[0]) || char.IsAsciiDigit(id[0]))
+        && id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '-' or '/');
 
     private sealed partial class Reader
     {
@@ -80,6 +91,21 @@ public static partial class SuiteJson
                 var hash = Str(library, path + ".library", "hash", true);
                 var copyHash = Str(library, path + ".library", "copyHash", false);
                 if (entry is { } id && hash is not null) test.Library = new LibraryOrigin { EntryId = id, Hash = hash, CopyHash = copyHash };
+            }
+
+            if (Arr(t, path, "requirements", false) is { } requirements)
+            {
+                if (requirements.Count > MaxTestRequirements)
+                    Error(path + ".requirements", $"At most {MaxTestRequirements.ToString(CultureInfo.InvariantCulture)} requirements.");
+                var list = new List<string>();
+                for (var i = 0; i < requirements.Count; i++)
+                {
+                    var p = $"{path}.requirements[{i.ToString(CultureInfo.InvariantCulture)}]";
+                    if (requirements[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String && IsRequirementId(v.GetValue<string>()))
+                        list.Add(v.GetValue<string>());
+                    else Error(p, "Must be a requirement id: lower-case letters, digits, '.', '-' and '/'.");
+                }
+                test.Requirements = list.Count == 0 ? null : list.Distinct(StringComparer.Ordinal).ToList();
             }
         }
     }

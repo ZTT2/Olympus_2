@@ -145,7 +145,7 @@ public static class GroundTruthLines
     public static StudyStateChip Chip(CriteriaOutcome outcome) => outcome switch
     {
         CriteriaOutcome.Pass => new("Pass", LucideIconKind.CircleCheck, StudyStates.Pass),
-        CriteriaOutcome.PassOutsideShould => new("Pass (must only)", LucideIconKind.TriangleAlert, StudyStates.Warning),
+        CriteriaOutcome.PassOutsideShould => new("Pass (must only)", LucideIconKind.TriangleExclamationPoint, StudyStates.Warning),
         CriteriaOutcome.Fail => new("Fail", LucideIconKind.CircleX, StudyStates.Fail),
         _ => new("No limit", LucideIconKind.Minus, StudyStates.Neutral),
     };

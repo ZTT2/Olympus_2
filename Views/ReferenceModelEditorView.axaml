@@ -98,6 +98,37 @@
                                 </StackPanel>
                             </Expander>
 
+                            <!-- Suggest from Our Results (RES.12): the median of the signed tests of this model's units for an empty field a test measures -->
+                            <Expander Header="Suggest from Our Results" IsExpanded="False" HorizontalAlignment="Stretch">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   Text="Proposes values for empty fields from the signed tests of units of this make and model." />
+                                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding FindSuggestionsCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ChartColumn" />
+                                                <TextBlock Text="Find Suggestions" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SuggestMessage}"
+                                               IsVisible="{Binding SuggestMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <ItemsControl ItemsSource="{Binding Suggestions}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ResultSuggestionRow">
+                                                <Grid ColumnDefinitions="2*,2*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
+                                                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Value}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                    <Button Grid.Column="3" Classes="Secondary" Content="Accept" Command="{Binding Accept}" />
+                                                    <Button Grid.Column="4" Classes="Ghost" Content="Skip" Command="{Binding Skip}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Expander>
+
                             <!-- The modality's fields, by section: Core and Recommended, then Optional under More details -->
                             <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource FieldSectionTemplate}">
                                 <ItemsControl.ItemsPanel>

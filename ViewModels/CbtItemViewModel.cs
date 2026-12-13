@@ -341,14 +341,14 @@ public sealed partial class CbtItemViewModel : ObservableObject
 
     /// <summary>An item's icon: a section's own icon when it has one (glossary: CBT section icon), else its kind's.</summary>
     public static LucideIconKind IconOf(CbtNode node) =>
-        node.IsSection && CbtIcons.IsKnown(node.Icon) && Enum.TryParse<LucideIconKind>(node.Icon, out var icon) ? icon : IconOf(node.Kind);
+        node.IsSection && CbtIcons.IsKnown(node.Icon) && Enum.TryParse<LucideIconKind>(CbtIcons.Current(node.Icon), out var icon) ? icon : IconOf(node.Kind);
 
     public static LucideIconKind IconOf(string kind) => kind switch
     {
         CbtKinds.Section => LucideIconKind.FolderOpen,
         CbtKinds.Text => LucideIconKind.FileText,
         CbtKinds.Video => LucideIconKind.CirclePlay,
-        CbtKinds.Audio => LucideIconKind.Music,
+        CbtKinds.Audio => LucideIconKind.EighthNotes,
         CbtKinds.Picture => LucideIconKind.Image,
         CbtKinds.File => LucideIconKind.Paperclip,
         CbtKinds.Exercise => LucideIconKind.Target,

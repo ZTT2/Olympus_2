@@ -187,8 +187,8 @@ public partial class TemplateListViewModel : VersionListViewModel
     /// <summary>The selected template's template versions, newest first (the same rows as <see cref="VersionListViewModel.Rows"/>).</summary>
     public BulkObservableCollection<TemplateVersionRow> Versions { get; } = new();
 
-    /// <summary>The scopes a new template can have: "Any", then the modalities.</summary>
-    public IReadOnlyList<string> Scopes { get; } = new[] { "Any" }.Concat(Modalities.All).ToList();
+    /// <summary>The scopes a new template can have: "Any", the modalities, then the template kinds (RPT.18).</summary>
+    public IReadOnlyList<string> Scopes { get; } = ReportKinds.Scopes;
 
     /// <summary>The selected test report template.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTemplate))] private ReportTemplate? _selectedTemplate;

@@ -24,7 +24,7 @@ public sealed class PageScreenshotTests
 {
     private static readonly (string Name, double Width, double Height)[] Sizes = [("narrow", 1700, 1060), ("laptop", 2133, 1200), ("wide", 3440, 1440)];
 
-    private static readonly (ApplicationPageNames Page, string Command)[] Pages =
+    internal static readonly (ApplicationPageNames Page, string Command)[] Pages =
     [
         (ApplicationPageNames.Dashboard, "GoToDashboardCommand"),
         (ApplicationPageNames.SiteWorkspace, "GoToSiteWorkspaceCommand"),
@@ -58,7 +58,7 @@ public sealed class PageScreenshotTests
         return folder;
     }
 
-    private static PageViewModel Create(ApplicationPageNames page) => page switch
+    internal static PageViewModel Create(ApplicationPageNames page) => page switch
     {
         ApplicationPageNames.Dashboard => new DashboardViewModel(),
         ApplicationPageNames.EquipmentManager => new EquipmentManagerViewModel(),
@@ -85,6 +85,25 @@ public sealed class PageScreenshotTests
         _ => new PageViewModel { PageName = page },
     };
 
+    /// <summary>
+    ///     The Style the screenshots are taken in: OLYMPUS_UI_SHOTS_STYLE, else the default style (Crystal). Applied for the
+    ///     run and set back to Modern (the style tests run in) afterwards.
+    /// </summary>
+    internal static void ApplyShotStyle()
+    {
+        // OLYMPUS_UI_SHOTS_SOLID=1: with Reduce transparency on (the translucent styles draw their panels solid).
+        UiScaleService.Settings.ReduceTransparency = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SOLID") == "1";
+        UiStyleService.Apply(Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") is { Length: > 0 } style ? style : UiStyleService.DefaultName);
+        UiStyleService.Refresh();
+    }
+
+    internal static void RestoreStyle()
+    {
+        UiScaleService.Settings.ReduceTransparency = false;
+        UiStyleService.Apply(UiStyleService.ModernName);
+        UiStyleService.Refresh();
+    }
+
     private static void Settle()
     {
         for (var i = 0; i < 12; i++)
@@ -110,6 +129,9 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            // OLYMPUS_UI_SHOTS_STYLE: the style to shoot in, each file named with it. Unset: the default style (Crystal), names without it.
+            ApplyShotStyle();
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
             // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
             // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
             var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -135,7 +157,7 @@ public sealed class PageScreenshotTests
                             go.Execute(null);
                             Settle();
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}{(shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
                             window.Close();
                             (home.CurrentView as IDisposable)?.Dispose();
                         }
@@ -149,6 +171,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
@@ -186,6 +209,8 @@ public sealed class PageScreenshotTests
             Olympus.Sync.Contracts.ClientWrites.MessageConversation, null, null, "The door interlock sticks after the service. Can you check it on your next visit?",
             new Olympus_2.Models.Messages.MessageCard(Olympus_2.Models.Messages.MessageCardKind.Unit, unitId), null, DateTime.Now);
         scenarios.Add(("Messages-open", h => h.OpenMessages(Olympus_2.Models.Messages.ConversationList.MessageKey(conversation))));
+        // The header search box (Ctrl+K) with text typed and its results list open (the list draws in the window's overlay, so it is in the same shot).
+        scenarios.Add(("Search-typed", h => h.SearchText = "CT"));
         foreach (var (page, command) in Pages)
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
                 scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));
@@ -195,15 +220,25 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            // The same OLYMPUS_UI_SHOTS_STYLE, _CODING (one level) and _SIZES (each size in both themes) as above.
+            ApplyShotStyle();
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
+            var level = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var shots = sizes.Length == 0
+                ? new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) }
+                : Sizes.Where(s => sizes.Contains(s.Name)).SelectMany(s => new[] { ("Dark", s.Name, s.Width, s.Height), ("Light", s.Name, s.Width, s.Height) }).ToArray();
+            var suffix = (level.Length > 0 ? "-" + level.ToLowerInvariant() : "") + (shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "");
             foreach (var (name, go) in scenarios)
             {
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal))) continue;
-                foreach (var (theme, size, width, height) in new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) })
+                foreach (var (theme, size, width, height) in shots)
                 {
                     try
                     {
                         ThemeService.Apply(theme);
                         var home = new HomeViewModel(new PageFactory(Create));
+                        if (level.Length > 0) ColourCodingService.Apply(ColourCodingService.Parse(level));
                         var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
                         window.Show();
                         Settle();
@@ -224,7 +259,7 @@ public sealed class PageScreenshotTests
                             }
 
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}{suffix}.png"), new PngBitmapEncoderOptions());
                         }
 
                         window.Close();
@@ -239,6 +274,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }

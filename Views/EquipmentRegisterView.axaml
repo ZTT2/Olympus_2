@@ -203,12 +203,11 @@
                     <Button Classes="Ghost AttentionTile" Command="{Binding Apply}" ToolTip.Tip="{Binding Tip}"
                             AutomationProperties.Name="{Binding Name}">
                         <Border Classes="TileFace" Width="{Binding $parent[Button].Bounds.Width}" controls:ColourCoding.Tone="{Binding Tone}">
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-                                    <TextBlock Classes="TileValue" Text="{Binding NowText}" />
-                                </StackPanel>
-                                <controls:Sparkline Grid.Column="1" Height="{DynamicResource DashboardSparklineHeight}" VerticalAlignment="Bottom"
+                            <!-- The name across the whole tile (a narrow tile cut it in half), the count and trend under it -->
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock Grid.ColumnSpan="2" Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Classes="TileValue" Text="{Binding NowText}" />
+                                <controls:Sparkline Grid.Row="1" Grid.Column="1" Height="{DynamicResource DashboardSparklineHeight}" VerticalAlignment="Bottom"
                                                     Points="{Binding Trend}" Tone="{Binding TrendBrush}" IsVisible="{Binding HasTrend}" />
                             </Grid>
                         </Border>
@@ -389,7 +388,7 @@
                                         </MultiBinding>
                                     </MenuItem.IsVisible>
                                     <MenuItem.Icon>
-                                        <LucideIcon Kind="ArchiveRestore" Size="{DynamicResource IconSizeSm}" />
+                                        <LucideIcon Kind="ArchiveArrowUp" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator IsVisible="{Binding CanEdit}" />

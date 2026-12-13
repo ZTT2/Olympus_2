@@ -56,14 +56,37 @@ public partial class MessagesView : UserControl
         if (_page is not null)
         {
             _page.PickFilesRequested -= PickFiles;
+            _page.PickDocumentFileRequested -= PickDocumentFile;
             _page.OpenFileRequested -= OpenFile;
+            _page.OpenMailDraftRequested -= OpenMailDraft;
         }
         _page = page;
         if (_page is not null)
         {
             _page.PickFilesRequested += PickFiles;
+            _page.PickDocumentFileRequested += PickDocumentFile;
             _page.OpenFileRequested += OpenFile;
+            _page.OpenMailDraftRequested += OpenMailDraft;
         }
+    }
+
+    /// <summary>Send File of a requested document (MSG.04): one file, refused by name when over the limit.</summary>
+    private async void PickDocumentFile(RequestedDocumentRow row)
+    {
+        if (_page is not { } page || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        var picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = $"Send File: {row.Label}",
+            AllowMultiple = false,
+        });
+        if (picked.Count == 0 || picked[0].TryGetLocalPath() is not { } path) return;
+        var info = new FileInfo(path);
+        if (info.Length > SyncPayload.MaxBlobColumnBytes)
+        {
+            page.RefuseTooLarge(info.Name);
+            return;
+        }
+        page.ProvideDocument(row, new AttachmentFile(info.Name, await File.ReadAllBytesAsync(path)));
     }
 
     private async void PickFiles()
@@ -87,4 +110,7 @@ public partial class MessagesView : UserControl
     }
 
     private async void OpenFile(string path) => await LauncherService.OpenFileAsync(this, path);
+
+    /// <summary>Email Draft (MSG.20): the mail app opens a draft to the site's contacts.</summary>
+    private async void OpenMailDraft(Uri link) => await LauncherService.OpenMailtoAsync(this, link);
 }

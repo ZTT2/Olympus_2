@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="600"
+             x:DataType="boards:BoardsViewModel"
+             x:Class="Olympus_2.Views.Boards.BoardTimelineView">
+    <!-- Timeline (BRD.14): a header of days, then a lane per person; shaded days are away; a bar per task. Dragging is in the code-behind. -->
+    <UserControl.Styles>
+        <Style Selector="Border.TimelineTask">
+            <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+            <Setter Property="Margin" Value="{DynamicResource InsetXs}" />
+            <Setter Property="Cursor" Value="SizeAll" />
+        </Style>
+        <Style Selector="Border.TimelineTask.Locked">
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="Background" Value="{DynamicResource GhostHoverColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.TimelineTask.Done">
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
+        <Style Selector="Border.TimelineTask:pointerover">
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.TimelineDay.Weekend">
+            <Setter Property="Background" Value="{DynamicResource GhostHoverColor}" />
+        </Style>
+        <Style Selector="Border.TimelineGrip">
+            <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="SizeWestEast" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding TimelineRangeText}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Ghost" Command="{Binding TimelineEarlierCommand}" ToolTip.Tip="One week earlier" AutomationProperties.Name="One week earlier">
+                            <LucideIcon Kind="ChevronLeft" />
+                        </Button>
+                        <Button Classes="Ghost" Command="{Binding TimelineTodayCommand}" Content="This Week" />
+                        <Button Classes="Ghost" Command="{Binding TimelineLaterCommand}" ToolTip.Tip="One week later" AutomationProperties.Name="One week later">
+                            <LucideIcon Kind="ChevronRight" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" IsVisible="{Binding !HasNoTimelineBars}">
+                <StackPanel Margin="{DynamicResource CardPadding}">
+                    <!-- Day header, after a spacer as wide as the name column -->
+                    <StackPanel Orientation="Horizontal">
+                    <Border Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}" />
+                    <ItemsControl ItemsSource="{Binding TimelineDays}" Width="{Binding TimelineWidth}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:TimelineDayCell">
+                                <Border Width="{Binding Width}" BorderThickness="1,0,0,1" BorderBrush="{DynamicResource BorderColor}"
+                                        Classes="TimelineDay" Classes.Weekend="{Binding IsWeekend}">
+                                    <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Text}"
+                                               Classes.Today="{Binding IsToday}">
+                                        <TextBlock.Styles>
+                                            <Style Selector="TextBlock.Today"><Setter Property="Foreground" Value="{DynamicResource AccentColor}" /></Style>
+                                        </TextBlock.Styles>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Lanes: name column and the bars -->
+                    <ItemsControl ItemsSource="{Binding TimelineLanes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:TimelineLaneRow">
+                                <Grid ColumnDefinitions="Auto,Auto">
+                                    <Border Grid.Column="0" Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetRowPadding}">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Classes="Body" FontWeight="Medium" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                            <TextBlock Classes="Caption" Text="{Binding AwayText}" IsVisible="{Binding AwayText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
+                                        <Panel Width="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).TimelineWidth}" Height="{Binding Height}">
+                                            <ItemsControl ItemsSource="{Binding Shades}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="boards:TimelineShade">
+                                                        <Rectangle Width="{Binding Width}" Height="{Binding Height}" Fill="{DynamicResource WarningColor20}" ToolTip.Tip="Away" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="ItemsControl > ContentPresenter" x:DataType="boards:TimelineShade">
+                                                        <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                            </ItemsControl>
+                                            <ItemsControl x:Name="BarsHost" ItemsSource="{Binding Bars}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="ItemsControl > ContentPresenter" x:DataType="boards:TimelineBarRow">
+                                                        <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                                        <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="boards:TimelineBarRow">
+                                                        <Border Classes="TimelineTask" Classes.Locked="{Binding !CanChange}" Classes.Done="{Binding IsDone}"
+                                                                Width="{Binding Width}" Height="{Binding Height}" Focusable="True"
+                                                                ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Name}">
+                                                            <Border.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Header="Open Task" Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).OpenTimelineBarCommand}" CommandParameter="{Binding}" />
+                                                                    <MenuItem Header="One Day Earlier" IsEnabled="{Binding CanChange}" Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).TimelineBarEarlierCommand}" CommandParameter="{Binding}" />
+                                                                    <MenuItem Header="One Day Later" IsEnabled="{Binding CanChange}" Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).TimelineBarLaterCommand}" CommandParameter="{Binding}" />
+                                                                    <MenuItem Header="One Day Longer" IsEnabled="{Binding CanChange}" Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).TimelineBarLongerCommand}" CommandParameter="{Binding}" />
+                                                                    <MenuItem Header="One Day Shorter" IsEnabled="{Binding CanChange}" Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).TimelineBarShorterCommand}" CommandParameter="{Binding}" />
+                                                                </ContextMenu>
+                                                            </Border.ContextMenu>
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                                <Border Grid.Column="1" Classes="TimelineGrip" IsVisible="{Binding CanChange}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Panel>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoTimelineBars}" Icon="CalendarRange" Title="No scheduled tasks in these weeks"
+                                 Hint="Scheduled tasks show here as bars, a lane per person. Use the arrows to see other weeks." />
+        </Grid>
+    </Border>
+</UserControl>

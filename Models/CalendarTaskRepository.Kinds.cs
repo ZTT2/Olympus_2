@@ -25,10 +25,13 @@ public static partial class CalendarTaskRepository
     /// <summary>
     /// Reads the units of every visit among <paramref name="tasks"/> into <see cref="CalendarTask.VisitUnitIds"/>, and how many of
     /// them have a test (not a draft) dated on or after the visit's day (an undated visit: since it was created) into
-    /// <see cref="CalendarTask.VisitUnitsTested"/>. Other kinds are left alone. One query for all of them.
+    /// <see cref="CalendarTask.VisitUnitsTested"/>. Other kinds are left alone. One query for all of them. Every planned task also
+    /// gets the site's newest visit answer (<see cref="CalendarTask.SiteAnswer"/>, BRD.17).
     /// </summary>
     public static void FillVisitUnits(IReadOnlyList<CalendarTask> tasks)
     {
+        var answers = VisitAnswers.Latest(tasks.Where(t => t.Id != 0 && t.IsScheduled).Select(t => t.Id));
+        foreach (var task in tasks) task.SiteAnswer = answers.GetValueOrDefault(task.Id);
         var visits = tasks.Where(t => t.Kind == TaskKind.Visit && t.Id != 0).ToList();
         if (visits.Count == 0) return;
         var ids = string.Join(",", visits.Select(t => t.Id.ToString(CultureInfo.InvariantCulture)));

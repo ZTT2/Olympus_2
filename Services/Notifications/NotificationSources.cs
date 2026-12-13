@@ -49,6 +49,9 @@ public sealed record NotificationSources(
         return digests;
     }
 
+    /// <summary>Finished tasks waiting for an administrator's approval (the sidebar's Boards count, SHL.07); 0 for other accounts.</summary>
+    public int TasksAwaitingApproval { get; init; }
+
     /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
     public const int QcDays = 7;
 
@@ -92,13 +95,16 @@ public sealed record NotificationSources(
             CalendarTaskRepository.GetTasksAssignedTo(userId, now),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
-            Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays)) : null)
+            Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays))
+                // TST.15: a comment pinned to a test shows the test's name, not its stored marker
+                .Select(Models.Testing.TestComments.ForNotice).ToList() : null)
         {
             CbtAnswers = UserManager.GetUser(userId) is { } asker
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
             QcStreaks = QcMissedStreaks.Read(today),
-            QcDigests = LastWeekDigests(now)
+            QcDigests = LastWeekDigests(now),
+            TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0
         };
     }
 

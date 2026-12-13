@@ -36,8 +36,8 @@ public sealed partial class NewTemplateEditorViewModel : ViewModelBase
     /// <summary>The sheet that shows this editor; Create and Cancel close it.</summary>
     public SideSheetState<NewTemplateEditorViewModel>? Sheet { get; set; }
 
-    /// <summary>The scopes a template can have: "Any", then the modalities.</summary>
-    public IReadOnlyList<string> Scopes { get; } = new[] { "Any" }.Concat(Modalities.All).ToList();
+    /// <summary>The scopes a template can have: "Any", the modalities, then the template kinds (RPT.18).</summary>
+    public IReadOnlyList<string> Scopes { get; } = ReportKinds.Scopes;
 
     /// <summary>The published and retired versions a template can start from.</summary>
     public IReadOnlyList<NewTemplateSource> Sources { get; }
@@ -127,6 +127,8 @@ public sealed partial class NewTemplateEditorViewModel : ViewModelBase
     private async Task<ReportLayout?> StartingLayoutAsync()
     {
         if (FromFile) return await FileLayoutAsync();
+        // RPT.18: a template kind starts from its own built-in layout, a copy of the built-in PDF.
+        if (!FromVersion && ReportKinds.IsKind(Scope)) return Services.Reporting.ReportDocumentLayouts.For(Scope);
         var version = FromVersion
             ? (Source is { } source ? ReportTemplateManager.GetVersion(source.VersionId) : null)
             : ReportTemplateManager.GetStandardVersion1();

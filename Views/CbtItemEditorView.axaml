@@ -60,13 +60,13 @@
                         <Grid x:Name="SourcePane" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSourceOpen}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Bold (Ctrl+B)" Command="{Binding BoldCommand}">
-                                    <LucideIcon Kind="Bold" />
+                                    <LucideIcon Kind="LetterB" />
                                 </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Italic (Ctrl+I)" Command="{Binding ItalicCommand}">
                                     <LucideIcon Kind="Italic" />
                                 </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Heading" Command="{Binding HeadingCommand}">
-                                    <LucideIcon Kind="Heading" />
+                                    <LucideIcon Kind="LetterH" />
                                 </Button>
                                 <Border Classes="VDivider Toolbar" />
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Bulleted list" Command="{Binding BulletListCommand}">
@@ -101,7 +101,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="services:TypstError">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                            <LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Top" />
+                                            <LucideIcon Kind="CircleExclamationPoint" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Top" />
                                             <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Text}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -211,8 +211,12 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                        <TextBox Text="{Binding IconSearch}" PlaceholderText="Search icons: heart, dose, safety, quiz …"
-                                 AutomationProperties.Name="Search icons" />
+                        <TextBox Classes="Search" Text="{Binding IconSearch}" PlaceholderText="Search icons: heart, dose, safety, quiz …"
+                                 AutomationProperties.Name="Search icons">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
                         <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding IconChoices}">
                                 <ItemsControl.ItemsPanel>

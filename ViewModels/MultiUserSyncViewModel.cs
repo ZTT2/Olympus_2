@@ -136,6 +136,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         UpdateStatus(AppSync.Scheduler.LastResult);
         if (IsConnected) Conflicts.Load();
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
+        LoadMailIfShown();   // the mail server card (MSG.20), administrators
         CheckServiceAfterLoad();
         AppSync.NotifyStatusChanged();
     }
@@ -227,7 +228,18 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
     /// the service was started with), then connects as it. The founding upload comes next.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanSetUpServer))]
-    private Task SetUpServer() => RunFormAsync(async cancel =>
+    private Task SetUpServer()
+    {
+        // The service refuses a shorter password with a bare invalid_request; say why here and keep what was typed.
+        if (Password.Length < Olympus.Sync.Contracts.PasswordHasher.MinSyncPasswordLength)
+        {
+            FormProblem = $"The password on the sync service needs at least {Olympus.Sync.Contracts.PasswordHasher.MinSyncPasswordLength} characters.";
+            return Task.CompletedTask;
+        }
+        return SetUpServerOnServiceAsync();
+    }
+
+    private Task SetUpServerOnServiceAsync() => RunFormAsync(async cancel =>
     {
         var (user, address) = CheckForm();
         if (!user.IsAdministrator) throw new SyncRefusedException("forbidden", "Only an administrator account can set up a sync service.");

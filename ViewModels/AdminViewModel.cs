@@ -40,6 +40,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>Admin › Multi-user Sync (child view model, 3b).</summary>
     public MultiUserSyncViewModel MultiUserSync { get; }
 
+    /// <summary>Admin › Permissions (ADM.16): the presets matrix and one physicist account's permissions.</summary>
+    public PermissionMatrixViewModel PermissionMatrix { get; }
+
     public void Dispose()
     {
         PracticeBrand.Dispose();
@@ -54,12 +57,16 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         Dialog = new DialogManager();
         Dialog.Register<UserEditorView, UserEditorViewModel>();
         Dialog.Register<SetPasswordView, SetPasswordViewModel>();
+        Dialog.Register<ImportAccountsView, ImportAccountsViewModel>();
+        Dialog.Register<InviteClientView, InviteClientViewModel>();
         Dialog.Register<RecoveryKeyView, RecoveryKeyViewModel>();
         Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
+        Dialog.Register<RecoverRecordView, RecoverRecordViewModel>();
         Toast = new ToastManager();
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
+        PermissionMatrix = new PermissionMatrixViewModel((title, message, success) => NotifyUser(title, message, success));
         MultiUserSync.UseConfirm((title, message, action, yes) => Dialog.CreateDialog(title, message)
             .WithPrimaryButton(action, () =>
                 {
@@ -83,7 +90,15 @@ public partial class AdminViewModel : PageViewModel, IDisposable
             .WithTrimmedText("Title / role", u => TitleAndRole(u), TrimmedGridColumns.Share())
             .WithTemplateColumn<User>("Access", new FuncDataTemplate<User>((u, _) => AccessCell(u)))
             .WithTrimmedText("Sites", u => SitesText(u), TrimmedGridColumns.Share())
-            .WithTextColumn("Last sign-in", u => u.LastLoginDisplay, o => { o.CanUserResize = false; o.IsReadOnly = true; o.CanUserSortColumn = true; })
+            // ADM.06: sorted by the sign-in time itself ("Never" first going up), not by its text.
+            .WithTextColumn("Last sign-in", u => u.LastLoginDisplay, o =>
+            {
+                o.CanUserResize = false;
+                o.IsReadOnly = true;
+                o.CanUserSortColumn = true;
+                o.CompareAscending = (a, b) => CompareLastSignIn(a as User, b as User);
+                o.CompareDescending = (a, b) => CompareLastSignIn(b as User, a as User);
+            })
             .WithTemplateColumn<User>("State", new FuncDataTemplate<User>((u, _) => StateCell(u)))
             .WithTemplateColumn<User>(string.Empty, new FuncDataTemplate<User>((u, _) => RowActionsCell(u)));
         UserSource.RowSelection!.SelectionChanged += (_, _) => SelectedUser = UserSource.RowSelection?.SelectedItem;
@@ -99,6 +114,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
             or nameof(AssetBackupViewModel.AssetBackupFolder))
             UpdateProtectionTiles();
     }
+
+    /// <summary>ADM.06: earlier sign-ins first; an account that never signed in comes before all of them.</summary>
+    internal static int CompareLastSignIn(User? a, User? b) => Nullable.Compare(a?.LastLogin, b?.LastLogin);
 
     private static string TitleAndRole(User u) =>
         string.Join(" · ", new[] { u.Title, u.Role }.Where(s => !string.IsNullOrWhiteSpace(s)));

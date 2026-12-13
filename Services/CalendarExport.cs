@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus.Sync.Contracts.Calendar;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 

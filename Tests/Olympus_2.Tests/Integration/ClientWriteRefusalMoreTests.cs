@@ -106,6 +106,7 @@ public class ClientWriteRefusalMoreTests
         ["DemoDataService.Remove"] = () => DemoDataService.Remove(),
         ["BackupService.Restore"] = () => BackupService.Restore(NotThere, DateTime.Now),
         ["BackupService.RestoreAssets"] = () => BackupService.RestoreAssets(NotThere),
+        ["RecordRecovery.Restore"] = () => RecordRecovery.Restore(NotThere, NoRecord),
         ["CalendarTaskRepository.Approve"] = () => CalendarTaskRepository.Approve(1,
             new User { UserId = 99, Username = "client.more", FirstName = "Clara", AccessLevel = AccessLevels.Client })
     };
@@ -143,11 +144,14 @@ public class ClientWriteRefusalMoreTests
 
     private static string NotThere => Path.Combine(TestEnvironment.Root, "no-such-backup.db");
 
+    private static RecoveryComparison NoRecord => new(new RecoverableRecord(RecoveryKind.Unit, "uid", "Unit", "", RecoveryState.Deleted), [], [], null, "");
+
     /// <summary>The service-level writes and <see cref="UserManager.SaveAccount"/>, which need an administrator: a physicist is refused as well as a client.</summary>
     private static Dictionary<string, Action> AdministratorWrites() => new()
     {
         ["BackupService.Restore"] = () => BackupService.Restore(NotThere, DateTime.Now),
         ["BackupService.RestoreAssets"] = () => BackupService.RestoreAssets(NotThere),
+        ["RecordRecovery.Restore"] = () => RecordRecovery.Restore(NotThere, NoRecord),
         ["DemoDataService.Add"] = () => DemoDataService.Add(new DateTime(2026, 11, 6), includeImages: false),
         ["DemoDataService.Remove"] = () => DemoDataService.Remove(),
         ["UserManager.SaveAccount"] = () => UserManager.SaveAccount(

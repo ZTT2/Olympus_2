@@ -114,6 +114,12 @@ public sealed partial class DailyQcRow : ObservableObject
     partial void OnLatestChanged(QcRecord? value) => OnPropertyChanged(nameof(CanQuickFill));
 
     public QcCheck Check { get; }
+
+    private QcProcedureCard? _procedure;
+
+    /// <summary>The check's procedure card (QC.13): its steps and reference photo, folded under the row.</summary>
+    public QcProcedureCard Procedure => _procedure ??= new QcProcedureCard(Check);
+
     public QcDueState State { get; }
     public string UnitLabel { get; }
     public string Name => Check.Name;

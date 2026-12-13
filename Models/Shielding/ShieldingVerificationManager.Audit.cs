@@ -174,6 +174,7 @@ public static partial class ShieldingVerificationManager
         yield return ("VoidBaseline", AuditText(b.VoidBaseline), AuditText(a.VoidBaseline));
         yield return ("VoidThresholdFactor", AuditText(b.VoidThresholdFactor), AuditText(a.VoidThresholdFactor));
         yield return ("VoidThreshold", AuditText(b.VoidThreshold), AuditText(a.VoidThreshold));
+        yield return ("ScanLane", b.ScanLane, a.ScanLane);
     }
 
     /// <summary>The date format of the "Date" row in <see cref="Save"/>.</summary>

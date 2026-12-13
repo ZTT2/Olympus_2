@@ -23,7 +23,11 @@
     <!-- The side panel's Header tab: the header summary of the slice shown, or the tag list. The page's data context flows in. -->
     <Grid RowDefinitions="Auto,*,Auto">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
-            <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
+            <TextBox Classes="Search" Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
             <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center"
                        Text="{Binding HeaderCountText}" IsVisible="{Binding IsTagListShown}" />
         </Grid>

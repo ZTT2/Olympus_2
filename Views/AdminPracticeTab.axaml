@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:mt="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
              x:DataType="vm:AdminViewModel"
@@ -131,6 +132,40 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <!-- ADM.08: a regulator's or accreditor's intervals in one step, with Undo -->
+                        <TextBlock Classes="SectionLabel" Margin="0,8,0,0" Text="INTERVAL PRESET" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Fill the intervals with a regulator's or accreditor's survey rules. Only the modalities the preset names change; check your state's own rules as well." />
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Preset"
+                                      PlaceholderText="Choose a preset" AutomationProperties.Name="Interval preset"
+                                      ItemsSource="{Binding IntervalPresetChoices}" SelectedItem="{Binding SelectedIntervalPreset}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="mt:IntervalPreset">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding ApplyIntervalPresetCommand}"
+                                    ToolTip.Tip="Set the intervals the preset lists, in one step, with Undo">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ListChecks" />
+                                    <TextBlock Text="Apply Preset" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasIntervalPreset}">
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding IntervalPresetSource}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding IntervalPresetSummary}" />
+                            <ItemsControl ItemsSource="{Binding IntervalPresetChanges}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="mt:IntervalPresetChange">
+                                        <TextBlock Classes="Caption" Text="{Binding Text, StringFormat='• {0}'}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -218,6 +253,32 @@
                             <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
                                       AutomationProperties.Name="Peer review before signing"
                                       ItemsSource="{Binding PeerReviewChoices}" SelectedItem="{Binding SelectedPeerReviewChoice}" />
+                        </Grid>
+                        <!-- Who reviews (D326): self-approval, peer review or senior reviewers only -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Who reviews" />
+                            <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
+                                      AutomationProperties.Name="Who reviews"
+                                      ItemsSource="{Binding ReviewerRuleChoices}" SelectedItem="{Binding SelectedReviewerRuleChoice}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewerRuleHint}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Second-admin approval (SUI.13): practice-wide, synced -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Test Suite Approval" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="When on, a test suite draft is published only after another administrator approved it in the Publish sheet. A change to the draft after the approval needs a new one, and the approver does not publish. This setting applies to every computer of the practice." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Second administrator approves" />
+                            <ToggleSwitch x:Name="SuiteApprovalToggle" Grid.Column="1" AutomationProperties.Name="Second administrator approves"
+                                          IsChecked="{Binding SuitePublishApproval}" />
                         </Grid>
                     </StackPanel>
                 </Grid>

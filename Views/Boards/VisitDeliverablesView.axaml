@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="600"
+             x:DataType="boards:BoardsViewModel"
+             x:Class="Olympus_2.Views.Boards.VisitDeliverablesView">
+    <!-- Visit Deliverables (BRD.18): one lane per visit, five stages left to right; the stage to chase is highlighted. Read-only. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Visit Deliverables" />
+                    <CheckBox Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ShowFinishedVisits}" Content="Show finished visits"
+                              ToolTip.Tip="Also show the visits whose reports are all sent" />
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !HasNoDeliverables}">
+                <ItemsControl ItemsSource="{Binding DeliverableRows}" Margin="{DynamicResource CardPadding}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="boards:VisitDeliverableRow">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                        <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Ghost" Content="Open Visit" ToolTip.Tip="Open the visit task"
+                                            Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).OpenDeliverableVisitCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Stages}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="boards:DeliverableStageCell">
+                                            <Border Classes="BoardCard" Classes.Checked="{Binding IsCurrent}">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                    <TextBlock Classes="FieldLabel" Text="{Binding Name}" />
+                                                    <controls:StatusPill HorizontalAlignment="Left" Tone="{Binding Tone}" Text="{Binding Status}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoDeliverables}" Icon="ClipboardCheck" Title="No visits to follow"
+                                 Hint="Visit tasks of the last 60 days and the next 14 show here with their reports' progress. Tick Show finished visits to see the ones that are done." />
+        </Grid>
+    </Border>
+</UserControl>

@@ -32,6 +32,7 @@ public sealed partial class CbtViewModel
     /// <summary>Done, New and the progress counts of the blocks, sections and library cards on screen, from the last read.</summary>
     private void ApplyProgress()
     {
+        ApplyKeep();   // CBT.18
         var me = GlobalConfig.currentUser;
         foreach (var item in Items.Concat(Items.SelectMany(i => i.Addenda)))
         {

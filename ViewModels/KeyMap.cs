@@ -58,6 +58,15 @@ public static class KeyMap
     public static readonly KeyboardShortcut OpenSettings = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open Settings", "Ctrl+,");
     public static readonly KeyboardShortcut Exit = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Exit Olympus (asks first)", "Alt+F4");
 
+    /// <summary>Back and Forward through the pages and records of this sign-in (SHL.05): the header's arrows.</summary>
+    public static readonly KeyboardShortcut GoBack =
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Back to the page or record you had open before", "Alt+Left");
+    public static readonly KeyboardShortcut GoForward = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Forward again after Back", "Alt+Right");
+
+    /// <summary>Quick capture (SHL.01): a task, pinned note or message for the site or unit on screen.</summary>
+    public static readonly KeyboardShortcut QuickCapture =
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Quick capture: a task, pinned note or message for the site or unit on screen", "Ctrl+Shift+Space");
+
     /// <summary>Open Site Workspace (the Dashboard's primary, DSH-01): the shell binds it on every page.</summary>
     public static readonly KeyboardShortcut OpenSiteWorkspace =
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open the Site Workspace (the Dashboard's main button)", "Ctrl+Shift+W");

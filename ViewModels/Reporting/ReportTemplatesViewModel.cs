@@ -161,9 +161,13 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
             created.CanvasZoom = _canvasZoom;
             created.Preview.Zoom = _previewZoom;
             created.Preview.LastUsedSessionId = _lastPreviewSession;
+            created.PickUnderlayFile = PickUnderlayFile;
         }
         Designer = created;
     }
+
+    /// <summary>Asks for the reference PDF of the open designer (RPT.11); set by the view, handed to each designer it opens.</summary>
+    public Func<Task<string?>>? PickUnderlayFile { get; set; }
 
     /// <summary>True when the template version still exists and is a draft (a database error counts as still open, so the save is attempted and reports it).</summary>
     private bool IsOpenDraft(int versionId)

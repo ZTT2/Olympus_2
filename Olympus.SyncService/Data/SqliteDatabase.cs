@@ -61,6 +61,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
         EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D229)
         EnsureColumn(connection, "Devices", "ResumeKey", "TEXT NULL");          // the device's public resume key, for resuming after a restore (D299)
+        EnsureColumn(connection, "Accounts", "ActiveUntil", "TEXT NULL");      // the last day the account may sign in (ADM.10), from its Users record
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {
@@ -134,6 +135,11 @@ public sealed class SqliteDatabase
         );
         CREATE INDEX IF NOT EXISTS IX_Devices_RefreshHash ON Devices (RefreshHash);
         CREATE INDEX IF NOT EXISTS IX_Devices_AccountUid ON Devices (AccountUid);
+        CREATE TABLE IF NOT EXISTS CalendarFeeds (
+            AccountUid TEXT PRIMARY KEY REFERENCES Accounts (AccountUid),
+            TokenHash TEXT NOT NULL UNIQUE,
+            CreatedAt TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS AccessTokens (
             TokenHash TEXT PRIMARY KEY,
             DeviceUid TEXT NOT NULL REFERENCES Devices (DeviceUid),
@@ -189,6 +195,15 @@ public sealed class SqliteDatabase
             At TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS IX_ClientWriteLog ON ClientWriteLog (ChangedBy, TableName, At);
+        -- D338: per comment, the Seq and CBT item it was first written at and its role (CommentRole), fixed by the account
+        -- that wrote it: which staff answers a trainee who asked on the item pulls.
+        CREATE TABLE IF NOT EXISTS CommentMarks (
+            Uid TEXT NOT NULL PRIMARY KEY,
+            FirstSeq INTEGER NOT NULL,
+            ItemUid TEXT NULL,
+            Role INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS IX_CommentMarks_Item ON CommentMarks (ItemUid, Role, FirstSeq);
         CREATE TABLE IF NOT EXISTS RowFiles (
             Uid TEXT NOT NULL,
             Sha256 TEXT NOT NULL,

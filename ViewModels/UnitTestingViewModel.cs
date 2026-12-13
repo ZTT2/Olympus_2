@@ -127,7 +127,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
         nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged),
         nameof(CanEmailReport), nameof(CanClientAcknowledge), nameof(CanCompareVersions), nameof(CanRequestReview), nameof(ShowSign),
-        nameof(SignTip), nameof(ReviewText), nameof(HasReviewText))]
+        nameof(SignTip), nameof(ReviewText), nameof(HasReviewText), nameof(IsSelectedInReview), nameof(CanDecideSelectedReview),
+        nameof(DecideReviewTip), nameof(CanViewInteractiveReport))]
     private TestSession? _selectedSession;
 
     /// <summary>A signed test whose report has not been marked as sent.</summary>
@@ -159,7 +160,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// A completed test that nobody has signed yet (and that a newer Olympus did not evaluate with newer formula rules), whose peer
     /// review (D306) lets it be signed. Never for a trainee.
     /// </summary>
-    public bool CanSign => CanManage && !IsUnitRetired && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false } s
+    public bool CanSign => CanManage && !IsUnitRetired && Permissions.Allows(Permission.SignTests) && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false } s
                            && ReviewAllowsSigning(s);
 
     /// <summary>A completed test with failed items can be retested (only those items).</summary>
@@ -170,7 +171,7 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     public bool HasSelectedSession => SelectedSession is not null;
     /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
-    public bool CanDeleteSession => HasSelectedSession && CanManage && !IsUnitRetired && SelectedSession?.IsSigned != true;
+    public bool CanDeleteSession => HasSelectedSession && CanManage && !IsUnitRetired && SelectedSession?.IsSigned != true && Permissions.Allows(Permission.DeleteTests);
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
     public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false } ? "Continue"
         : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
@@ -218,17 +219,19 @@ public partial class UnitTestingViewModel : ViewModelBase
                 // Reviews are staff work (D306): a client's read-only list never reads them.
                 var reviews = CanEdit ? TestReviews.StandingsForUnit(id) : new Dictionary<int, ReviewStanding>();
                 var rule = CanEdit ? TestReviews.ReadRule() : PeerReviewRule.Off;
+                var reviewers = CanEdit ? TestReviews.ReadReviewerRule() : ReviewerRule.PeerReview;
                 var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
                 foreach (var s in list)
                 {
                     s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? ClientHeldWrites.Apply(d, sid, DateTime.Today) : null;
                     s.Review = s.Id is { } rid && reviews.TryGetValue(rid, out var r) ? r : ReviewStanding.None;
                 }
-                return (List: list, Rule: rule, Pending: PendingSync.Load());
+                return (List: list, Rule: rule, Reviewers: reviewers, Pending: PendingSync.Load());
             },
             loaded =>
             {
                 _reviewRule = loaded.Rule;
+                _reviewerRule = loaded.Reviewers;
                 PendingSync.Use(loaded.Pending);
                 Sessions.ReplaceAll(PendingDeletes.Current.Visible(loaded.List, "TestSessions", s => s.Id));   // hidden while Undo is offered
                 SessionCount = Sessions.Count;

@@ -94,7 +94,7 @@ public sealed partial class SiteWorkspaceViewModel
         TimelineStep.Signed => LucideIconKind.Signature,
         TimelineStep.ReportSent or TimelineStep.SiteTold => LucideIconKind.Send,
         TimelineStep.ReportAcknowledged => LucideIconKind.MailCheck,
-        TimelineStep.FollowUpOpened => LucideIconKind.TriangleAlert,
+        TimelineStep.FollowUpOpened => LucideIconKind.TriangleExclamationPoint,
         TimelineStep.FollowUpResolved => LucideIconKind.CircleCheck,
         TimelineStep.ServiceOpened or TimelineStep.ServiceClosed => LucideIconKind.Hammer,
         TimelineStep.Retired => LucideIconKind.Archive,

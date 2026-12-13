@@ -41,7 +41,7 @@ public static partial class BlockCatalogue
             SkipFirstPage(),
         ]));
 
-        entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
+        entries.Add(new BlockDescription("heading", "Heading", "letter-h", Everywhere,
         [
             Prop("text", "Text", PropertyKind.TokenText, Str("")),
             Prop("level", "Level", PropertyKind.Integer, Int(2), min: 1, max: 3),
@@ -287,6 +287,15 @@ public static partial class BlockCatalogue
             Prop("caption", "Caption", PropertyKind.TokenText, Str("Verification code {report.verificationCode}")),
             Prop("align", "Align", PropertyKind.Choice, Str("right"), choices: ["left", "center", "right"]),
             SkipFirstPage(),
+        ]));
+
+        // RPT.18: a table of a dose report or annual summary (templates of a template kind only).
+        entries.Add(new BlockDescription("documentTable", "Document Table", "sheet", BodyColumn,
+        [
+            Prop("table", "Table", PropertyKind.Choice, Str("dose.results"), choices: ReportKinds.TableNames.ToArray()),
+            Prop("title", "Title", PropertyKind.Text, Str("")),
+            Prop("style", "Style", PropertyKind.Choice, Str("table"), choices: ["table", "facts", "list", "emphasis", "tiles", "note"]),
+            Prop("hideWhenEmpty", "Hide when empty", PropertyKind.Boolean, Bool(false)),
         ]));
 
         entries.Add(new BlockDescription("snippet", "Shared Text", "text-quote", Everywhere,

@@ -79,6 +79,7 @@ public partial class QcCheckRow : ObservableObject
     internal void Update(QcDueItem item, bool outOfLimit)
     {
         Item = item;
+        _procedure = null;
         IsOutOfLimit = outOfLimit;
         OnPropertyChanged(string.Empty);
     }
@@ -125,6 +126,11 @@ public partial class QcCheckRow : ObservableObject
 
     /// <summary>The day the check was last performed, shown as a labelled value in the detail pane.</summary>
     public string LastRecordedText => Item.LastPerformed is { } d ? d.ToIsoDay() : "Never recorded";
+
+    private QcProcedureCard? _procedure;
+
+    /// <summary>The check's procedure card (QC.13): its steps and reference photo, folded beside the value box.</summary>
+    public QcProcedureCard Procedure => _procedure ??= new QcProcedureCard(Check);
 
     /// <summary>The value to record (blank records the check as performed without a number).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(LiveResult), nameof(LiveTone), nameof(HasLiveResult))]

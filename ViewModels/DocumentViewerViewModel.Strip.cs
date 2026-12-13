@@ -58,7 +58,11 @@ public partial class DocumentViewerViewModel
         }
     }
 
-    partial void OnPageNumberChanged(int value) => OnPropertyChanged(nameof(StripIndex));
+    partial void OnPageNumberChanged(int value)
+    {
+        OnPropertyChanged(nameof(StripIndex));
+        RebuildNoteRows();
+    }
 
     /// <summary>Makes the strip's entries for a new page count (no pictures yet).</summary>
     private void FillThumbnails(int count)

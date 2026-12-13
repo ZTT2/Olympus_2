@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:qc="clr-namespace:Olympus_2.Models.Qc"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.QcChecklistLibraryView"
+             x:DataType="vm:QcChecklistLibraryViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Checklist library… (QC.06): the practice's named QC checklists | the selected one's checks, versions, Apply and the units on an older version -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Checklist Library" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <!-- The library -->
+            <StackPanel Grid.Column="0" Width="{DynamicResource SideColumnMinWidth}" Spacing="{DynamicResource SpaceSm}">
+                <Button x:Name="NewChecklistButton" Classes="Secondary" HorizontalAlignment="Stretch" Command="{Binding NewChecklistCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="New Checklist" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoChecklists}">
+                    <LucideIcon Kind="ClipboardList" />
+                    <TextBlock Text="No checklists yet" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Start one from the ACR starter or from the open unit's checks." />
+                </StackPanel>
+                <ListBox x:Name="ChecklistList" BorderThickness="0" MaxHeight="{DynamicResource DialogBodyMaxHeight}"
+                         ItemsSource="{Binding Checklists}" SelectedItem="{Binding SelectedChecklist}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="qc:QcChecklist">
+                            <StackPanel>
+                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+
+            <!-- Nothing chosen -->
+            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !IsEditing}">
+                <LucideIcon Kind="ListChecks" />
+                <TextBlock Text="Select a checklist" />
+                <TextBlock Classes="Hint" Text="Or choose New Checklist to start one." />
+            </StackPanel>
+
+            <!-- The chosen checklist -->
+            <ScrollViewer Grid.Column="1" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding IsEditing}">
+                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="PanelTitle" Text="{Binding EditorTitle}" />
+                    <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBox Grid.Column="0" x:Name="ChecklistName" shadUi:ControlAssist.Label="Name *" PlaceholderText="e.g. CT daily QC" Text="{Binding Name}" />
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                                  ItemsSource="{Binding ModalityChoices}" SelectedItem="{Binding Modality}" />
+                    </Grid>
+
+                    <TextBlock Classes="GroupLabel" Text="CHECKS" />
+                    <ItemsControl x:Name="ItemRows" ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QcChecklistItemRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <Grid ColumnDefinitions="Auto,3*,*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <ComboBox Grid.Column="0" ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}"
+                                                      AutomationProperties.Name="Frequency" />
+                                            <TextBox Grid.Column="1" PlaceholderText="Check" Text="{Binding Name}" AutomationProperties.Name="Check" />
+                                            <TextBox Grid.Column="2" PlaceholderText="Lower limit" Text="{Binding LowText}" AutomationProperties.Name="Lower limit" />
+                                            <TextBox Grid.Column="3" PlaceholderText="Upper limit" Text="{Binding HighText}" AutomationProperties.Name="Upper limit" />
+                                            <TextBox Grid.Column="4" PlaceholderText="Units" Text="{Binding Units}" AutomationProperties.Name="Units" />
+                                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Remove this check from the checklist"
+                                                    Command="{Binding $parent[UserControl].((vm:QcChecklistLibraryViewModel)DataContext).RemoveItemCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="Trash" />
+                                            </Button>
+                                        </Grid>
+                                        <TextBox AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="How to do this check (optional): one step per line"
+                                                 AutomationProperties.Name="How to do this check" Text="{Binding Procedure}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Command="{Binding AddItemCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Check" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Ghost" Command="{Binding AddStarterCommand}" ToolTip.Tip="Add the ACR starting checks for the chosen modality">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="BookOpen" />
+                                <TextBlock Text="Add ACR Starter" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Ghost" IsVisible="{Binding HasUnit}" Command="{Binding AddFromUnitCommand}"
+                                ToolTip.Tip="Add the checks and limits of the unit open on the QC page">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Copy" />
+                                <TextBlock Text="Add From Open Unit" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBox shadUi:ControlAssist.Label="What changed (for the version history)" IsVisible="{Binding HasSelection}"
+                             PlaceholderText="e.g. Noise limit tightened" Text="{Binding ChangeNote}" />
+
+                    <!-- Apply and the units on an older version (a saved checklist only) -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelection}">
+                        <TextBlock Classes="GroupLabel" Text="UNITS" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ApplyPreview}" />
+                            <Button Grid.Column="1" x:Name="ApplyButton" Classes="Secondary" IsVisible="{Binding HasUnit}" Command="{Binding ApplyCommand}"
+                                    ToolTip.Tip="Put the current version on the open unit: new checks are added, checks of the same name updated (their history stays), dropped ones retired">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ListChecks" />
+                                    <TextBlock Text="{Binding ApplyText}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="Caption" Text="No unit runs an older version." IsVisible="{Binding HasNoOldUses}" />
+                        <ItemsControl ItemsSource="{Binding OldUses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="qc:QcChecklistUse">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                        <controls:StatusPill Grid.Column="0" Tone="Warn" Text="Older version" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        <Button Grid.Column="2" Classes="Secondary" Content="Update"
+                                                ToolTip.Tip="Apply the current version to this unit"
+                                                Command="{Binding $parent[UserControl].((vm:QcChecklistLibraryViewModel)DataContext).UpdateUseCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="GroupLabel" Text="VERSIONS" />
+                        <ItemsControl ItemsSource="{Binding Versions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="qc:QcChecklistVersion">
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding RemoveChecklistCommand}"
+                                ToolTip.Tip="Take this checklist out of the library. Units keep their checks.">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Trash" />
+                                <TextBlock Text="Remove From Library" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}"
+                                   IsPrimaryEnabled="{Binding IsEditing}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -49,14 +49,14 @@ public class AuditCoverageTests
             {
                 ["Username"] = "Username", ["AccessLevel"] = "AccessLevel", ["FirstName"] = "FirstName", ["LastName"] = "LastName",
                 ["Title"] = "Title", ["Role"] = "Role", ["OfficeNumber"] = "OfficeNumber", ["Email"] = "Email", ["Phone"] = "Phone",
-                ["CanEnterDailyQc"] = "CanEnterDailyQc", ["SupervisorID"] = "SupervisorID"
+                ["CanEnterDailyQc"] = "CanEnterDailyQc", ["SupervisorID"] = "SupervisorID", ["ActiveUntil"] = "ActiveUntil", ["SeniorReviewer"] = "SeniorReviewer"
             },
             new Dictionary<string, string>()),
         new("QcCheck", "Models/Qc/QualityControl.cs", "UpdateCheck", "QcChecks",
             new Dictionary<string, string>
             {
                 ["Frequency"] = "Frequency", ["Name"] = "Name", ["LowLimit"] = "LowLimit", ["HighLimit"] = "HighLimit", ["Units"] = "Units",
-                ["WorkingDays"] = "WorkingDays"
+                ["WorkingDays"] = "WorkingDays", ["Procedure"] = "Procedure", ["ChecklistVersionID"] = "ChecklistVersionID"
             },
             new Dictionary<string, string>()),
         new("ServiceCall", "Models/ServiceCalls.cs", "Update", "ServiceCalls",

@@ -37,7 +37,17 @@
                 </StackPanel>
             </Grid>
             <CheckBox IsVisible="{Binding IsNew}" IsChecked="{Binding RequirePasswordChange}"
-                      Content="Make them choose a new password when they next sign in" />
+                      AutomationProperties.Name="Make them choose a new password when they next sign in">
+                <TextBlock TextWrapping="Wrap" Text="Make them choose a new password when they next sign in" />
+            </CheckBox>
+            <!-- ADM.10: trainees, locums and contractors lose access on their own -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <controls:DateField Grid.Column="0" Label="Active until" SelectedDate="{Binding ActiveUntil}"
+                                    PlaceholderText="No end date"
+                                    ToolTip.Tip="The last day this account may sign in. Leave empty for no end date." />
+                <TextBlock Grid.Column="1" Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Bottom"
+                           Text="After this day the account can't sign in. Needs attention warns a week before." />
+            </Grid>
         </StackPanel>
 
         <!-- Trainee accounts: the supervisor who reviews and signs their tests (D306) -->
@@ -48,6 +58,15 @@
                       ItemsSource="{Binding SupervisorChoices}" SelectedItem="{Binding SelectedSupervisor}" />
             <TextBlock Classes="Caption" TextWrapping="Wrap"
                        Text="With a supervisor, the trainee tests units on the Equipment Manager: it saves and completes tests but never signs them. Each completed test goes to the supervisor for review, and only a physicist signs it." />
+        </StackPanel>
+
+        <!-- Physicist and administrator accounts: a senior reviewer (D326) -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanSignTests}">
+            <TextBlock Classes="SectionLabel" Text="PEER REVIEW" />
+            <CheckBox IsChecked="{Binding SeniorReviewer}" Content="Senior reviewer"
+                      ToolTip.Tip="When Who reviews is Senior reviewers (Admin › Practice › Peer Review), only senior reviewers review tests" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap"
+                       Text="Under the reviewer rule Senior reviewers, tests go only to senior reviewers for review. A trainee's test still goes to its supervisor." />
         </StackPanel>
 
         <!-- Client accounts: which sites they can view (searchable, with a count), and whether they enter Daily QC (D305) -->
@@ -61,8 +80,18 @@
                 <Button Grid.Column="3" Classes="Link" IsVisible="{Binding HasSiteChoices}"
                         Command="{Binding SelectNoSitesCommand}" Content="Clear" />
             </Grid>
-            <TextBox PlaceholderText="Search sites" Text="{Binding SiteSearch}" IsVisible="{Binding HasSiteChoices}"
-                     AutomationProperties.Name="Search sites" />
+            <!-- ADM.02: staff at one hospital group usually see the same sites -->
+            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Same sites as another client…"
+                      AutomationProperties.Name="Same sites as another client"
+                      ToolTip.Tip="Tick exactly the sites another client account can view"
+                      IsVisible="{Binding HasSiteSourceChoices}"
+                      ItemsSource="{Binding SiteSourceChoices}" SelectedItem="{Binding SelectedSiteSource}" />
+            <TextBox Classes="Search" PlaceholderText="Search sites" Text="{Binding SiteSearch}" IsVisible="{Binding HasSiteChoices}"
+                     AutomationProperties.Name="Search sites">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
             <ItemsControl ItemsSource="{Binding VisibleSiteChoices}" IsVisible="{Binding HasSiteChoices}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SiteChoice">

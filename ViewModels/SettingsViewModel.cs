@@ -45,6 +45,10 @@ public partial class SettingsViewModel : PageViewModel
         _passwordChangeRequired = GlobalConfig.currentUser?.PasswordResetRequired == true;
         CanUseMultiUserSync = GlobalConfig.currentUser is { IsAdministrator: false };
         // Each section is read when it is first shown (SET-06); a forced password change opens on Password.
+        RegisterHistorySetters();
+        RegisterResets();
+        RegisterComputerOptionSetters();
+        RegisterSidebarSetters();
         BuildSections();
         ShowSection(PasswordChangeRequired ? PasswordSection : AppearanceSection);
     }
@@ -68,11 +72,15 @@ public partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void SetMode(string? mode) => ChooseWithUndo("Mode", Mode, ThemeService.NormalizeMode(mode), v => Mode = v);
 
-    /// <summary>An appearance choice applies at once and offers Undo ("Style: Glass · Undo", SET-03).</summary>
-    private static void ChooseWithUndo(string what, string before, string after, Action<string> set)
+    /// <summary>
+    /// An appearance choice applies at once and offers Undo ("Style: Glass · Undo", SET-03); it is recorded in the change history
+    /// under its name (SET.20).
+    /// </summary>
+    private void ChooseWithUndo(string what, string before, string after, Action<string> set, string section = AppearanceSection)
     {
         if (before == after) return;
         set(after);
+        RecordChange(section, what, before, after, what, before);
         OfferUndo($"{what}: {after}", () => set(before));
     }
 
@@ -134,6 +142,7 @@ public partial class SettingsViewModel : PageViewModel
         UiScaleService.Save();
         UiStyleService.Refresh();
         RebuildStyleChoices();
+        PushRoamingAppearance();
     }
 
     /// <summary>One card per style, each with a small picture of the style in the colours in use.</summary>
@@ -153,6 +162,7 @@ public partial class SettingsViewModel : PageViewModel
         UiStyleService.Apply(style);
         UiScaleService.Settings.Style = style;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     private void RebuildStyleChoices()
@@ -191,7 +201,8 @@ public partial class SettingsViewModel : PageViewModel
         var level = ColourCodingService.Parse(value);
         ColourCodingService.Apply(level);
         if (GlobalConfig.currentUser?.UserId is { } id)
-            ColourCodingStore.Default.Save(id, new ColourCodingState { Level = level.ToString() });
+            ColourCodingStore.Default.Save(id, ColourCodingState.Chosen(level));
+        PushRoamingAppearance();
     }
 
     /// <summary>The sidebar sections with their hue, for the Colour coding key.</summary>
@@ -222,8 +233,10 @@ public partial class SettingsViewModel : PageViewModel
     {
         var density = UiDensityService.Normalize(value);
         UiDensityService.Apply(density);
+        AccessibilityService.Refresh();   // larger targets stay on top of the density's sizes (SET.07)
         UiScaleService.Settings.Density = density;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     public string StyleHint =>
@@ -238,6 +251,7 @@ public partial class SettingsViewModel : PageViewModel
         UiScaleService.Settings.Theme = mode;
         UiScaleService.Settings.Colours = colours;
         UiScaleService.Save();
+        PushRoamingAppearance();
     }
 
     public string ThemeHint =>
@@ -322,6 +336,7 @@ public partial class SettingsViewModel : PageViewModel
         s.UserScaleMultiplier = Math.Clamp(SizeAdjustment, 70, 150) / 100;
         s.StartFullScreen = StartFullScreen;
         var saved = UiScaleService.Save();
+        PushRoamingAppearance();
         OnPropertyChanged(nameof(HasDisplayChanges));
         OnPropertyChanged(nameof(CurrentScaleText));
         Notify(saved ? "Display settings applied" : "Applied, but the settings file could not be saved", saved);
@@ -381,8 +396,11 @@ public partial class SettingsViewModel : PageViewModel
             Phone = user?.PhoneNumber;
             Office = user?.OfficeNumber;
             PasswordChangeRequired = user?.PasswordResetRequired == true;
-            Signature = user?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
+            Signature = user?.UserId is { } id
+                ? new SignatureEditorViewModel(id, stampName: string.IsNullOrWhiteSpace(user.Title) ? user.DisplayName : $"{user.DisplayName}, {user.Title}")
+                : null;
             RememberSavedProfile();
+            RefreshUnlockPin();
         });
     }
 

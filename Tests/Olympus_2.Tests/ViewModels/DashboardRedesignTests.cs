@@ -102,8 +102,10 @@ public class DashboardRedesignTests
             // S1 header with the one primary (DSH-01); the headline and four tiles (DSH-03, DSH-04), each with a status word.
             Assert.Single(window.GetVisualDescendants().OfType<Olympus_2.Controls.PageHeader>(), h => h.Title == "Dashboard");
             var tiles = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("AttentionTile")).ToList();
-            Assert.Equal(5, tiles.Count);
-            Assert.Equal(["Overdue", "Due soon", "Open", "Expired"], dashboard.TileRow.Select(t => t.Word));
+            // The headline and seven tiles: the four, then Report turnaround (DSH.05), Waiting on sites (DSH.16), Unbilled visits (DSH.13).
+            Assert.Equal(8, tiles.Count);
+            Assert.Equal(["Overdue", "Due soon", "Open", "Expired"], dashboard.TileRow.Take(4).Select(t => t.Word));
+            Assert.Equal(["Turnaround", "WaitingOnSites", "Unbilled"], dashboard.TileRow.Skip(4).Select(t => t.Key));
 
             // No in-page filter mode (DSH-05), no worklist buttons (DSH-07), no LiveCharts control on the page (DSH-27).
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("WorkAction"));

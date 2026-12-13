@@ -100,6 +100,28 @@ public static class RecordTags
         return changed;
     }
 
+    /// <summary>
+    /// Replaces a record's tags in a write transaction of its own and records the change in the audit trail (field "Tags", old and
+    /// new tags joined with ", "). The caller checks access first. Returns true when the set changed.
+    /// </summary>
+    public static bool SetAudited(string entity, int id, IEnumerable<string> tags)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var before = Get(transaction, entity, id);
+        if (!Set(transaction, entity, id, tags)) return false;
+        var after = Get(transaction, entity, id);
+        Audit.AuditTrail.Record(transaction, entity, Key(id), Audit.AuditTrail.Changed, "Tags", FormatInput(before), FormatInput(after));
+        transaction.Commit();
+        return true;
+    }
+
+    /// <summary>Tags typed in one box, split at commas ("CT, dosimetry").</summary>
+    public static List<string> ParseInput(string? text) => Clean((text ?? string.Empty).Split(','));
+
+    /// <summary>Tags as one box shows them ("CT, dosimetry").</summary>
+    public static string FormatInput(IEnumerable<string> tags) => string.Join(", ", tags);
+
     /// <summary>Removes every tag of a record (when the record is deleted).</summary>
     public static void DeleteAll(SqliteTransaction transaction, string entity, int id) =>
         Db.Execute(transaction, "DELETE FROM RecordTags WHERE Entity = $e AND EntityID = $id", ("$e", entity), ("$id", Key(id)));

@@ -40,6 +40,7 @@ public partial class DashboardViewModel
             ShowSiteRows();
             OnPropertyChanged(nameof(ClientRequestRows));
             OnPropertyChanged(nameof(HasClientRequests));
+            ShowNextActions();
         });
 
     /// <summary>The open client requests card (oldest first); a row opens its site's Visits in the Site Workspace.</summary>

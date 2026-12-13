@@ -157,6 +157,8 @@ public partial class TestInputViewModel : ObservableObject
         OnPropertyChanged(nameof(IsInvalid));
         OnPropertyChanged(nameof(NeedsReading));
         _entry.Evaluate();
+        // TST.07: a kVp reading changes k_Q of the test's other readings.
+        foreach (var input in _entry.Inputs) input.RefreshCorrection();
     }
 
     /// <summary>An "n" input shows exactly one empty box after its last reading, up to the maximum.</summary>

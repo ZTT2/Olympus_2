@@ -231,10 +231,10 @@ public class TestingDialogTests
                 Assert.Equal(new[]
                 {
                     "Copy previous readings", "Import meter file…", "Fill readings from phantom analysis…", "Export input pages…",
-                    "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
+                    "Show QC beside matching tests", "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
                     "Add image series from the unit library…",
                 }, items.Select(m => m.Header as string));
-                Assert.All(items, m => Assert.NotNull(m.Icon));
+                Assert.All(items.Where(m => m.ToggleType == MenuItemToggleType.None), m => Assert.NotNull(m.Icon)); // a toggle shows its check mark instead
                 Assert.Same(dataButton, items.Single(m => ReferenceEquals(m.Command, editor.ImportMeterFileCommand)).CommandParameter);
 
                 // (command, parameter) pairs bound anywhere in the dialog: buttons, menu items and key bindings.

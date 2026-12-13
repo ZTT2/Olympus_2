@@ -53,6 +53,7 @@ public partial class DocumentViewerViewModel
     {
         OnPropertyChanged(nameof(PageCountText));
         FillThumbnails(value);
+        RebuildNoteRows();
     }
 
     /// <summary>Jumps to the page typed in the box; a number out of range or no number puts the shown page back.</summary>

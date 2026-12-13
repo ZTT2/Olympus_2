@@ -34,6 +34,7 @@ public partial class DashboardViewModel
                 ReviewsForMe.ReplaceAll(reviews);
                 OnPropertyChanged(nameof(HasReviewsForMe));
                 OnPropertyChanged(nameof(ReviewsForMeText));
+                ShowNextActions();
             });
     }
 

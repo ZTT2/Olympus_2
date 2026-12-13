@@ -20,5 +20,7 @@ public partial class DialogAnatomyTests
         [typeof(ShipmentListView)] = _ => new ShipmentListViewModel(new DialogManager(),
             [new TestInstrument { Id = 1, Name = "Piranha", SerialNumber = "P1", CalibrationDue = DateTime.Today }], DateTime.Today),
         [typeof(SourceInventoryView)] = _ => new SourceInventoryViewModel(new DialogManager(), [], canEdit: true, DateTime.Today),
+        [typeof(PackingListView)] = _ => new PackingListViewModel(new DialogManager(), new PackingListData([], [], [], []), 1,
+            DateTime.Today, new Olympus_2.Services.PackingLoadStore(() => Path.Combine(Path.GetTempPath(), "olympus-packing-anatomy.json"))),
     };
 }

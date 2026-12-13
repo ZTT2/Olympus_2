@@ -31,9 +31,15 @@ public class MiniBar : Control
     public static readonly StyledProperty<Orientation> OrientationProperty =
         AvaloniaProperty.Register<MiniBar, Orientation>(nameof(Orientation), Orientation.Horizontal);
 
+    /// <summary>
+    /// A mark across the bar at this value (a target or a capacity, DSH.08, DSH.04), drawn as a line in the foreground colour;
+    /// NaN (the default) draws none.
+    /// </summary>
+    public static readonly StyledProperty<double> MarkerProperty = AvaloniaProperty.Register<MiniBar, double>(nameof(Marker), double.NaN);
+
     static MiniBar()
     {
-        AffectsRender<MiniBar>(PartsProperty, MaximumProperty, OrientationProperty);
+        AffectsRender<MiniBar>(PartsProperty, MaximumProperty, OrientationProperty, MarkerProperty);
         Avalonia.Automation.AutomationProperties.AccessibilityViewProperty.OverrideDefaultValue<MiniBar>(
             Avalonia.Automation.AccessibilityView.Raw);
     }
@@ -54,6 +60,12 @@ public class MiniBar : Control
     {
         get => GetValue(OrientationProperty);
         set => SetValue(OrientationProperty, value);
+    }
+
+    public double Marker
+    {
+        get => GetValue(MarkerProperty);
+        set => SetValue(MarkerProperty, value);
     }
 
     /// <summary>The theme key a tone draws with.</summary>
@@ -79,9 +91,9 @@ public class MiniBar : Control
         var radius = Math.Min(bounds.Width, bounds.Height) / 2 > 3 ? 3 : 0;
         if (Find("SurfaceInsetColor") is { } track) context.DrawRectangle(track, null, bounds, radius, radius);
 
-        var parts = Parts?.Where(p => p.Value > 0).ToList();
-        if (parts is not { Count: > 0 }) return;
-        var full = Math.Max(Maximum, parts.Sum(p => p.Value));
+        var parts = Parts?.Where(p => p.Value > 0).ToList() ?? [];
+        var full = Math.Max(Math.Max(Maximum, parts.Sum(p => p.Value)), double.IsNaN(Marker) ? 0 : Marker);
+        if (full <= 0) return;
         var length = horizontal ? bounds.Width : bounds.Height;
         var at = 0.0;
         foreach (var part in parts)
@@ -92,6 +104,14 @@ public class MiniBar : Control
                 : new Rect(0, bounds.Height - at - size, bounds.Width, size);
             if (Find(BrushKey(part.Tone)) is { } brush) context.DrawRectangle(brush, null, rect);
             at += size;
+        }
+
+        if (!double.IsNaN(Marker) && Marker >= 0 && Find("ForegroundColor") is { } ink)
+        {
+            var pos = length * Marker / full;
+            var pen = new Pen(ink, 2);
+            if (horizontal) context.DrawLine(pen, new Point(Math.Clamp(pos, 1, bounds.Width - 1), 0), new Point(Math.Clamp(pos, 1, bounds.Width - 1), bounds.Height));
+            else context.DrawLine(pen, new Point(0, Math.Clamp(bounds.Height - pos, 1, bounds.Height - 1)), new Point(bounds.Width, Math.Clamp(bounds.Height - pos, 1, bounds.Height - 1)));
         }
     }
 

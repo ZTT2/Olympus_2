@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,6 +19,9 @@ namespace Olympus_2.ViewModels;
 public sealed record DashboardTile(string Key, string Label, int? Count, string Word, string Tone, string Hint,
     IReadOnlyList<double>? Trend = null, string Delta = "", string? Error = null)
 {
+    /// <summary>Said after the count: " d" for a tile of days (Report turnaround, DSH.05).</summary>
+    public string Suffix { get; init; } = string.Empty;
+
     public bool IsKnown => Count is not null;
 
     /// <summary>A skeleton until the count is known, unless its read failed (DSH-30: then "Couldn't load" with Retry).</summary>
@@ -32,9 +35,12 @@ public sealed record DashboardTile(string Key, string Label, int? Count, string 
     /// <summary>The sparkline's colour: the pill's tone, the first chart colour for Info.</summary>
     public string TrendTone => Tone == "Info" ? "ChartSeries1" : Tone;
 
-    public string CountText => Count?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+    /// <summary>Known but nothing to count yet (a turnaround with no signed report): the count shows as a dash.</summary>
+    public bool IsBlank { get; init; }
 
-    public string AccessibleName => Count is { } n ? $"{Label}: {n}, {Word}. Opens the list."
+    public string CountText => IsBlank ? "—" : Count is { } c ? c.ToString(CultureInfo.CurrentCulture) + Suffix : string.Empty;
+
+    public string AccessibleName => Count is { } n ? $"{Label}: {n}{Suffix}, {Word}. Opens the list."
         : Error is not null ? $"{Label}: {Error}" : $"{Label}: loading";
 }
 
@@ -66,6 +72,14 @@ public sealed record ChartMark(string Chart, string Name, string ValueText, IRea
 
     /// <summary>A week column's month ("Dec") on the first week and where the month changes; empty on the others.</summary>
     public string MonthLabel { get; init; } = string.Empty;
+
+    /// <summary>A mark across the bar (the team's capacity on a horizon week, DSH.04); NaN draws none.</summary>
+    public double Marker { get; init; } = double.NaN;
+
+    /// <summary>A week over capacity (DSH.04): its column caption says "+6".</summary>
+    public string OverText { get; init; } = string.Empty;
+
+    public bool IsOver => OverText.Length > 0;
 }
 
 /// <summary>One small-multiple chart card of the grid (DSH-08): a title, one sentence of takeaway and its marks.</summary>
@@ -91,14 +105,20 @@ public sealed record ChartCard(string Title, string Takeaway, IReadOnlyList<Char
     private static string Label(double value) => value.ToString("0.##", CultureInfo.CurrentCulture);
 }
 
-/// <summary>One open draft as a progress bar with its age (DSH-17).</summary>
+/// <summary>
+/// One open draft as a progress bar with its age (DSH-17): days since it was last edited (DSH.12: its last save, else its test
+/// date); a draft untouched for more than <see cref="StaleDays"/> days is stale and says so in a pill.
+/// </summary>
 public sealed record DraftRow(OpenDraft Draft, DateTime Today)
 {
-    public const int StaleDays = 7;
+    public const int StaleDays = 14;
 
-    public int AgeDays => Math.Max(0, (Today.Date - Draft.TestDate.Date).Days);
+    public int AgeDays => Math.Max(0, (Today.Date - Draft.LastTouched).Days);
     public bool IsStale => AgeDays > StaleDays;
-    public string AgeText => AgeDays switch { 0 => "started today", 1 => "started yesterday", var d => $"started {d} days ago" };
+    public string AgeText => AgeDays switch { 0 => "edited today", 1 => "edited yesterday", var d => $"edited {d} days ago" };
+
+    /// <summary>The pill of a stale draft: "Stale · edited 20 days ago".</summary>
+    public string StaleText => "Stale · " + AgeText;
     public IReadOnlyList<BarPart> Parts => [new(Draft.Done, IsStale ? "Warn" : "ChartSeries1")];
     public double Maximum => Math.Max(1, Draft.Total);
 }
@@ -128,7 +148,8 @@ public partial class DashboardViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(IsReading), nameof(SnapshotNote), nameof(ComplianceText), nameof(ComplianceDetail),
         nameof(ComplianceParts), nameof(HasCompliance), nameof(IsFirstRun), nameof(ShowsChartGrid), nameof(ShowsCarousel), nameof(ShowsCardGrid), nameof(IsAllClear), nameof(AllClearText), nameof(SitesTitleCount),
-        nameof(ShowsSitesSkeleton), nameof(ShowsChartsSkeleton))]
+        nameof(ShowsSitesSkeleton), nameof(ShowsChartsSkeleton), nameof(ShowsHeadline), nameof(HasTarget), nameof(TargetMarker), nameof(TargetText),
+        nameof(TargetTone))]
     private DashboardOverview? _overview;
 
     /// <summary>The scope chip's choices (DSH-02): All sites, My units, then each Primary physicist.</summary>
@@ -249,6 +270,7 @@ public partial class DashboardViewModel
             SelectedScope = chosen;   // builds and loads the charts
         }
         LoadClientRequests(inputs.Data);
+        LoadMoreCards(inputs);
     }
 
     /// <summary>Counts the overview for the chosen scope from the last read (no database read).</summary>
@@ -257,6 +279,7 @@ public partial class DashboardViewModel
         if (_inputs is not { } inputs) return;
         Overview = DashboardOverview.Build(inputs.Schedule, inputs.Data.Sites, inputs.Issues.Where(i => i.IsOpen).Select(i => i.UnitId),
             inputs.Documents.Select(d => d.Document.SiteId), SelectedScope, inputs.Today);
+        ShowSiteWaiting();
         ShowTiles();
         ShowSiteRows();
         var o = Overview;
@@ -278,6 +301,8 @@ public partial class DashboardViewModel
         }).ToList();
         OnPropertyChanged(nameof(HasMoreSites));
         OnPropertyChanged(nameof(ViewAllSitesText));
+        LoadCapacity();
+        ShowNextActions();
     }
 
     /// <summary>
@@ -300,7 +325,7 @@ public partial class DashboardViewModel
                 ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today), error)
                 : new(key, label, count, word, tone, hint, Error: error);
         }
-        TileRow =
+        TileRow = WithoutHidden(
         [
             Tile("Overdue", "Overdue units", o?.Overdue ?? s?.Overdue, "Overdue", "Bad", "Past due or never tested"),
             Tile("DueSoon", $"Due in {TestSchedule.DueSoonDays} days", o?.DueSoon ?? s?.DueSoon, "Due soon", "Warn", "Units falling due"),
@@ -308,8 +333,9 @@ public partial class DashboardViewModel
                 o is null ? "Failed tests waiting to be resolved"
                 : UnreportedFollowUpCount > 0 ? $"{UnreportedFollowUpCount} not yet reported to the site" : "All reported to the sites"),
             Tile("Calibration", "Calibration expired", calibration, "Expired", "Bad",
-                _calibrationsKnown ? $"{CalibrationDueCount} more due within {TestInstrument.DueSoonDays} days" : "Test equipment")
-        ];
+                _calibrationsKnown ? $"{CalibrationDueCount} more due within {TestInstrument.DueSoonDays} days" : "Test equipment"),
+            .. MoreTiles()
+        ]);
     }
 
     private bool _calibrationsKnown;
@@ -360,6 +386,15 @@ public partial class DashboardViewModel
                 break;
             case "Calibration":
                 OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.TestEquipment));
+                break;
+            case "Turnaround":
+                OpenTurnaroundChart();
+                break;
+            case "WaitingOnSites":
+                OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps));
+                break;
+            case "Unbilled":
+                ExportBillingCommand.Execute(null);
                 break;
         }
     }

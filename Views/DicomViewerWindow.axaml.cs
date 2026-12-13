@@ -156,4 +156,13 @@ public partial class DicomViewerWindow : ShadUI.Window
         Show(owner, vm);
         await vm.OpenSimulatedAsync(paths);
     }
+
+    /// <summary>Opens two simulated studies side by side with their difference image in a new read-only viewer window (SRD.18).</summary>
+    public static async Task CompareSimulatedAsync(IReadOnlyList<string> current, IReadOnlyList<string> reference, string currentName, string referenceName)
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner }) return;
+        var vm = new DicomViewerViewModel(SimulatedOptions);
+        Show(owner, vm);
+        await vm.CompareSimulatedAsync(current, reference, currentName, referenceName);
+    }
 }

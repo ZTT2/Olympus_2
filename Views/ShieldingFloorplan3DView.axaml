@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.ShieldingFloorplan3DView"
+             x:DataType="vm:ShieldingFloorplan3DViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- 3D Preview (SHD.19): the floor plan's barriers extruded, read-only. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="3D Preview" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="Segmented" AutomationProperties.Name="Colour barriers by">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Name="ColourByResultButton" Classes="Segment" GroupName="Preview3DColouring" Content="Result"
+                                     IsChecked="{Binding ColourByResult}"
+                                     ToolTip.Tip="Green: no added shielding needed. Red: needs more shielding. Grey: not calculated." />
+                        <RadioButton Name="ColourByLeadButton" Classes="Segment" GroupName="Preview3DColouring" Content="Required Lead"
+                                     IsChecked="{Binding ColourByLead}"
+                                     ToolTip.Tip="Stronger colour: more lead equivalence required. Grey: not calculated." />
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ToolbarDividerMargin}"
+                            VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ColourByResult}">
+                        <controls:StatusPill Tone="Ok" Text="Pass" />
+                        <controls:StatusPill Tone="Bad" Text="Needs more" />
+                        <controls:StatusPill Tone="Neutral" Text="Not calculated" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding LeadScaleText}" IsVisible="{Binding ColourByLead}" />
+                </StackPanel>
+                <Button Name="ResetViewButton" Grid.Column="2" Classes="Outline" Click="OnResetView" ToolTip.Tip="Fit the whole plan in the view (Home)">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Scan" /><TextBlock Text="Reset View" /></StackPanel>
+                </Button>
+            </Grid>
+
+            <Border Classes="PhotoFrame" Height="{DynamicResource CardBodyMaxHeight}">
+                <Panel>
+                    <controls:BarrierSceneCanvas Name="SceneCanvas" Scene="{Binding Scene}" Colouring="{Binding Colouring}"
+                                                 AutomationProperties.Name="3D preview of the floor plan's barriers" />
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding !HasBarriers}">
+                        <LucideIcon Kind="Box" />
+                        <TextBlock Text="Nothing to show yet" />
+                        <TextBlock Classes="Hint" Text="{Binding Summary}" />
+                    </StackPanel>
+                </Panel>
+            </Border>
+
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" IsVisible="{Binding HasBarriers}" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{x:Static vm:ShieldingFloorplan3DViewModel.HeightsNote}" />
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

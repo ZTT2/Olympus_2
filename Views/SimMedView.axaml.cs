@@ -51,6 +51,18 @@ public partial class SimMedView : UserControl
 
     private SimMedViewModel? Vm => DataContext as SimMedViewModel;
 
+    /// <summary>
+    /// Below this page width (logical px) the header's secondary buttons show their icons only (the Compact class), so the title,
+    /// the lead and the Primary stay on the page. A laptop at 150 % (page about 1,700 wide) keeps the labels.
+    /// </summary>
+    internal const double CompactBelowWidth = 1500;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        HeaderActions.Classes.Set("Compact", e.NewSize.Width > 0 && e.NewSize.Width < CompactBelowWidth);
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
@@ -64,6 +76,7 @@ public partial class SimMedView : UserControl
             CloseAllPanels(remember: true);
         }
         _watchedVm = Vm;
+        if (_watchedVm is not null) _watchedVm.MonitorRegion = MonitorScreenRegion;   // SMD.17: what a session recording shows
         if (_watchedVm is not null)
         {
             _watchedVm.MonitorWindowRequested += OnMonitorWindowRequested;
@@ -112,6 +125,16 @@ public partial class SimMedView : UserControl
     {
         if (MonitorWindow is { } open) open.Activate();
         else OpenMonitorWindow(activate: true);
+    }
+
+    /// <summary>SMD.17: the monitor window's client area on the screen, in screen pixels; null while it is closed.</summary>
+    private Services.Recording.ScreenRegion? MonitorScreenRegion()
+    {
+        if (MonitorWindow is not { } window) return null;
+        var topLeft = window.PointToScreen(new Point(0, 0));
+        var scaling = window.RenderScaling;
+        return new Services.Recording.ScreenRegion(topLeft.X, topLeft.Y,
+            (int)Math.Round(window.ClientSize.Width * scaling), (int)Math.Round(window.ClientSize.Height * scaling));
     }
 
     private void OnMonitorWindowCloseRequested(object? sender, EventArgs e) => MonitorWindow?.Close();

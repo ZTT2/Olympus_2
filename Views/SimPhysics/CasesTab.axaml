@@ -164,6 +164,13 @@
                                             </Panel>
                                             <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsChecked}">
                                                 <TextBlock Classes="SectionLabel" Text="Where the part sits" />
+                                                <!-- The part's picture from a Resources component model when one has a picture; the drawing always -->
+                                                <StackPanel x:Name="PartPicture" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasPartPicture}">
+                                                    <Image Source="{Binding PartPictureImage}" Stretch="Uniform" MaxWidth="{DynamicResource DialogWidthSm}"
+                                                           MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalAlignment="Left"
+                                                           AutomationProperties.Name="{Binding PartPictureLabel}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding PartPictureLabel}" />
+                                                </StackPanel>
                                                 <controls:MachinePartDiagram Part="{Binding Case.Part}" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" />
                                                 <TextBlock Classes="ItemTitle" Text="{Binding PartLabel}" />
                                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding PartWhere}" />

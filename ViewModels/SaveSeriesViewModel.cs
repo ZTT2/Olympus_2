@@ -85,7 +85,7 @@ public sealed record IssueOption(int? Id, string Text);
 /// </summary>
 public sealed partial class SaveSeriesViewModel : ViewModelBase
 {
-    public const string WaterScanSetting = "Daily water";
+    public const string WaterScanSetting = SaveSeriesSuggestion.WaterScanSetting;
 
     private static readonly SessionOption NoSession = new(null, "None", false, null);
     private static readonly IssueOption NoIssue = new(null, "None");
@@ -334,6 +334,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
         SelectedSession = NoSession;
         SelectedIssue = NoIssue;
         foreach (var row in Rows) UpdateBaselineText(row);
+        UpdateSuggestion();
     }
 
     partial void OnSelectedSessionChanged(SessionOption? value)

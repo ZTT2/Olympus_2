@@ -307,6 +307,7 @@ public static class TestManager
         }
         if (stored is not null && stored.IsLocked)
         {
+            Permissions.Ensure(Permission.SignTests, Permissions.SignRefusal);   // ADM.16: an amendment signs the test again
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
                 throw new InvalidOperationException("This test is signed and locked. Enter a reason to save an amendment.");
             session.Version = stored.Version + 1;
@@ -526,6 +527,7 @@ public static class TestManager
     public static void Sign(int sessionId, string signedBy, string credentials, DateTime? at = null)
     {
         ClientAccess.EnsureCanEdit();
+        Permissions.Ensure(Permission.SignTests, Permissions.SignRefusal);
         if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("Enter the name of the physicist signing the test.", nameof(signedBy));
         if (string.IsNullOrWhiteSpace(credentials)) throw new ArgumentException("Enter the physicist's credentials.", nameof(credentials));
 
@@ -571,6 +573,7 @@ public static class TestManager
     public static void DeleteSession(int sessionId)
     {
         ClientAccess.EnsureCanEdit();
+        Permissions.Ensure(Permission.DeleteTests, Permissions.DeleteRefusal);
         using var connection = Db.Open();
         var existing = GetSession(connection, sessionId);
         if (existing is not null && existing.IsLocked)
@@ -627,6 +630,9 @@ public static class TestManager
         // The test photos (TST.02) and the test timer's entries (TST.03) go with the session.
         RecordAttachments.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         TimeEntries.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
+        // The reviewers' comments pinned to its tests (TST.15).
+        if (Db.TableExists(transaction.Connection!, Records.RecordComments.Table))
+            Records.RecordComments.DeleteAll(transaction, TestComments.Entity, sessionId);
         Db.Execute(transaction, "DELETE FROM TestSessions WHERE ID = $id", ("$id", sessionId));
     }
 

@@ -21,6 +21,8 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly int _draftId;
+    private readonly ReportLayout? _layout;
+    private readonly string _scope;
 
     /// <summary>Opens the dialog for a draft; the problems are checked the same way publishing checks them (plus warnings for the scope's suite).</summary>
     /// <param name="dialog">The dialog manager the dialog closes through.</param>
@@ -36,6 +38,8 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
 
         var read = LayoutJson.Read(draft.Layout);
         var layout = read.Layout ?? new ReportLayout();
+        _layout = read.Layout;
+        _scope = scope;
         var errors = new List<string>();
         var warnings = new List<string>();
         if (read.Layout is null)

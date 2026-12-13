@@ -41,21 +41,21 @@ public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
         Dialog.Register<InstrumentLogEntryView, InstrumentLogEntryViewModel>();
         Dialog.Register<ShipmentListView, ShipmentListViewModel>();
         Dialog.Register<SourceInventoryView, SourceInventoryViewModel>();
+        Dialog.Register<PackingListView, PackingListViewModel>();
         Toast = new ToastManager();
 
         // Grouped by instrument category; the instrument's name is each row's own text. Make / model, source / range
         // and the calibration date are in the detail pane beside the list. The serial number is sized to its content so
         // it is never cut off; Type takes the width left over and trims first.
-        Source = GridColumns.Grouped(Groups, "Instrument")
+        Source = EquipmentManagerViewModel.StretchedGrouped(Groups, "Instrument", TrimmedGridColumns.Share(2), TrimmedGridColumns.TextMinWidth)
             .WithItemTrimmedText<TestInstrument>("Type", i => TypeText(i), TrimmedGridColumns.Share())
             .WithItemText<TestInstrument, string>("Serial number", i => i.SerialNumber ?? string.Empty)
             .WithItemText<TestInstrument, string>("Calibration due", i => i.CalibrationDueDisplay)
             // Who has it now and its next booking (InstrumentBookings; TestEquipmentViewModel.Bookings.cs).
             .WithItemText<TestInstrument, string>("With", i => WithText(i))
             .WithItemText<TestInstrument, string>("Booked", i => BookedText(i))
-            // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
-            .WithItemTemplate<TestInstrument>("Status", StatusCell, i => i.StatusText,
-                TrimmedGridColumns.StatusChipWidth)
+            // The chip column is sized to its widest chip, and the name and type columns give way (trim) first, so no chip is cut off.
+            .WithItemTemplate<TestInstrument>("Status", StatusCell, i => i.StatusText, GridLength.Auto)
             // Row-end actions (S3): shown on the hovered and the selected row.
             .WithItemTemplate<TestInstrument>(string.Empty, RowActionsCell);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;

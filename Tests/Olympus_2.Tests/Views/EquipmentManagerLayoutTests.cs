@@ -207,7 +207,7 @@ public class EquipmentManagerLayoutTests
                 // Verb-first, sentence case, an icon on every item, the destructive one last after a separator.
                 Assert.Equal(new[]
                 {
-                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Export PDF…", "Email Report…", "Compare with signed version", "View suite", "Delete test…"
+                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Compare with signed version", "View suite", "Delete test…"
                 }, items.Select(m => m.Header as string));
                 Assert.All(items, m => Assert.NotNull(m.Icon));
                 Assert.IsType<Separator>(menu.Items[^2]);
@@ -215,7 +215,8 @@ public class EquipmentManagerLayoutTests
                 Assert.Equal(vm.CanMarkSent, items[1].IsEnabled);
                 Assert.Equal(vm.CanMarkAllSent, items[2].IsEnabled);
                 Assert.Equal(vm.CanMarkAcknowledged, items[3].IsEnabled);
-                Assert.Equal(vm.CanDeleteSession, items[9].IsEnabled);
+                Assert.Equal(vm.CanDeleteSession, items[^1].IsEnabled);
+                Assert.Equal(vm.CanViewInteractiveReport, items[5].IsEnabled);
 
                 var commands = buttons.Select(b => b.Command).Concat(items.Select(m => m.Command)).ToList();
                 menu.Hide();

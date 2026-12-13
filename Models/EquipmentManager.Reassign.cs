@@ -18,7 +18,7 @@ public static partial class EquipmentManager
     public static int ReassignSite(int siteId, string? physicist, User actor)
     {
         ClientAccess.EnsureCanEdit();
-        if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ReassignRefusal);
+        if (!Permissions.Has(actor, Permission.ReassignUnits)) throw new UnauthorizedAccessException(ReassignRefusal);
         var owner = physicist.NullIfBlank();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);

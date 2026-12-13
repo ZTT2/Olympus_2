@@ -330,7 +330,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         CtShieldingCalculator.Calculate(new CtBarrierInputs(
             MethodInputs.HeadProcedures, MethodInputs.BodyProcedures, MethodInputs.HeadDlp,
             MethodInputs.BodyDlp, MethodInputs.CtContrastPercent, MethodInputs.CtKvp, row.Material, row.Distance,
-            row.Occupancy, row.DesignGoal, row.IsPrimary, Floorplan.CtSharesFor(wall)));
+            row.Occupancy, GoalFor(row), row.IsPrimary, Floorplan.CtSharesFor(wall)));
 
     /// <summary>One barrier of a nuclear medicine design (TG-108 method): drawn walls use each source's distance;
     /// hand-entered rows put every source at the row's distance.</summary>
@@ -339,7 +339,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
         var sources = Floorplan.NmSourcesFor(wall)
                       ?? (row.Distance is double d and > 0 ? Floorplan.NmSourcesAt(d) : new List<NmSourceInput>());
         return NmShieldingCalculator.Calculate(new NmBarrierInputs(sources, row.Material, row.Occupancy,
-            row.DesignGoal, MethodInputs.NmHourlyCheck));
+            GoalFor(row), MethodInputs.NmHourlyCheck));
     }
 
     internal static double? ParseNumber(string? text)

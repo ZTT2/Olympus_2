@@ -89,6 +89,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
+        Dialog.Register<KeyImageMarkupView, KeyImageMarkupViewModel>();
         SaveSheet.PropertyChanged += OnSaveSheetPropertyChanged;
         Skipped.CollectionChanged += (_, _) =>
         {
@@ -221,6 +222,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             var preload = SeriesPreloader.PreloadAsync(series, budget, _preloadCts.Token);
             PreloadTask = Task.WhenAll(PreloadTask, preload);
             ThumbnailsTask = RenderThumbnailsAsync(added);
+            AnalyseImported(added);   // DCM.09
             // The slice positions (linked scrolling) are worked out on the thread pool, so opening a series never walks its frames here.
             await SlicePositionIndex.WarmAsync(series);
             if (!IsDisposed && !cts.IsCancellationRequested && ActivePane.Series is null && added.Count > 0 && Series.Contains(added[0])) OpenInPane(added[0]);

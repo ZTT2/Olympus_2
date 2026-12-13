@@ -125,43 +125,143 @@ public sealed class OutboxAccountTests
     }
 
     [Fact]
-    public async Task A_trainees_comments_and_saved_items_stay_on_its_computer_unsent()
+    public async Task A_trainees_cbt_questions_notes_and_saved_items_go_to_the_service_and_reach_its_other_computer()
     {
         var h = new SyncHarness();
         using var _h = h;
         var a = await h.AddAsync("A");
-        h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "Lee", AccessLevel = AccessLevels.Trainee },
+        var patId = h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "Lee", AccessLevel = AccessLevels.Trainee },
+            "local-password-1", Array.Empty<int>(), null, false));
+        var danaId = h.As(a, () => UserManager.SaveAccount(new User { Username = "dana", FirstName = "Dana", LastName = "Ray", AccessLevel = AccessLevels.Physicist },
             "local-password-1", Array.Empty<int>(), null, false));
         var node = h.As(a, () => Olympus_2.Models.Cbt.CbtLibrary.Add(new Olympus_2.Models.Cbt.CbtNode(0, Olympus_2.Models.Cbt.CbtLibraries.Physics, null,
             Olympus_2.Models.Cbt.CbtKinds.Text, "Beam hardening", Body: "x")));
-        await h.SyncAllAsync();
-        var user = Scalar(a, $"SELECT ID FROM Users WHERE Username = '{SyncHarness.AdminUsername}'");
+        await h.SyncAllAsync();   // the service made Pat's and Dana's accounts
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        foreach (var id in new[] { patId, danaId })
+            accounts.SetPassword(accounts.FindByUserUid(Scalar(a, $"SELECT Uid FROM Users WHERE ID = {id}")!)!.AccountUid,
+                Olympus.Sync.Contracts.PasswordHasher.Hash(SyncHarness.ServicePassword, 1000));
 
-        void Write(string? account)
+        // A is a shared computer: Pat signs in there first (D190: the signed-in account syncs).
+        async Task SignInOnA(string username, int level)
+        {
+            a.Context = a.Context with { Account = username, LocalAccessLevel = level };
+            await h.SignInAsync(a, username);
+            SignedIn(a, username);
+        }
+        await SignInOnA("pat", AccessLevels.Trainee);
+
+        User Pat(Installation at) => h.As(at, () => UserManager.GetUser(int.Parse(Scalar(at, "SELECT ID FROM Users WHERE Username = 'pat'")!,
+            System.Globalization.CultureInfo.InvariantCulture))!);
+        var patOnA = Pat(a);
+
+        h.As(a, () =>
+        {
+            Olympus_2.Models.Cbt.CbtSaved.SetSaved(patOnA.UserId!.Value, node, true);
+            Olympus_2.Models.Records.RecordComments.SetPrivateNote(Olympus_2.Models.Cbt.CbtLibrary.Entity, node, "remember the filter", patOnA);
+            Olympus_2.Models.Records.RecordComments.Add(Olympus_2.Models.Cbt.CbtLibrary.Entity, node, Olympus_2.Models.Records.CommentKind.Comment,
+                "Why does the HVL rise?", patOnA);
+        }, patOnA);
+
+        // Queued like any change, and taken by the service (no Blocked entry, no conflict).
+        Assert.Equal("3", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved') AND Account = 'pat'"));
+        await h.SyncAsync(a);
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved')"));
+        Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Conflicts"));
+
+        // Dana, a physicist, answers on A.
+        await SignInOnA("dana", AccessLevels.Physicist);
+        var dana = h.As(a, () => UserManager.GetUser(danaId)!);
+        h.As(a, () => Olympus_2.Models.Records.RecordComments.Add(Olympus_2.Models.Cbt.CbtLibrary.Entity, node, Olympus_2.Models.Records.CommentKind.Comment,
+            "The soft photons go first.", dana), dana);
+        await h.SyncAsync(a);
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'RecordComments'"));
+
+        // Pat's own computer, where only Pat syncs, pulls the CBT library, its own rows and the answer.
+        var b = await h.AddAsync("B", username: "pat", accessLevel: AccessLevels.Trainee);
+        SignedIn(b, "pat");
+        await h.SyncAsync(b);
+        var nodeOnB = int.Parse(Scalar(b, "SELECT ID FROM CbtNodes WHERE Title = 'Beam hardening'")!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal("The soft photons go first.", Scalar(b, $"SELECT Body FROM RecordComments WHERE Kind = 'Comment' AND EntityID = {nodeOnB} AND (UserID IS NULL OR UserID <> (SELECT ID FROM Users WHERE Username = 'pat'))"));
+        var patOnB = Pat(b);
+        Assert.Equal($"{nodeOnB}", Scalar(b, $"SELECT NodeID FROM CbtSaved WHERE UserID = {patOnB.UserId}"));
+        Assert.Equal("remember the filter", Scalar(b, $"SELECT Body FROM RecordComments WHERE Kind = 'Private' AND UserID = {patOnB.UserId} AND EntityID = {nodeOnB}"));
+        Assert.Equal("Why does the HVL rise?", Scalar(b, $"SELECT Body FROM RecordComments WHERE Kind = 'Comment' AND UserID = {patOnB.UserId}"));
+
+        // Taken off My Saved on B: gone on A after both sync.
+        h.As(b, () => Olympus_2.Models.Cbt.CbtSaved.SetSaved(patOnB.UserId!.Value, nodeOnB, false), patOnB);
+        await h.SyncAsync(b);
+        await h.SyncAsync(a);
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM CbtSaved"));
+    }
+
+    /// <summary>The tables of the next batch <paramref name="account"/>'s run would push, in order; <paramref name="keep"/> commits what packing changed.</summary>
+    private static string[] PackedTables(Installation at, string? account, bool keep = true)
+    {
+        using var connection = at.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var tables = SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, at.Context.AssetsRoot, account: account)?.Request.Changes?
+            .Select(c => c.Table ?? "").ToArray() ?? [];
+        if (keep) transaction.Commit();
+        return tables;
+    }
+
+    [Fact]
+    public async Task A_client_accounts_audit_entries_stay_on_its_computer_unsent()
+    {
+        var h = new SyncHarness();
+        using var _h = h;
+        var a = await h.AddAsync("A");
+        h.As(a, () => UserManager.SaveAccount(new User { Username = "cli", FirstName = "Cli", LastName = "Ent", AccessLevel = AccessLevels.Client },
+            "local-password-1", Array.Empty<int>(), null, false));
+        await h.SyncAllAsync();
+
+        void Audit(string account)
         {
             SignedIn(a, account);
             using var connection = a.Open();
-            Db.Execute(connection, "INSERT INTO RecordComments (Entity, EntityID, Kind, UserID, CreatedAt, Body) VALUES ('CbtNode', $n, 'Private', $u, '2026-12-11 10:00:00', 'note')",
-                ("$n", node.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("$u", user));
-            Db.Execute(connection, "INSERT INTO CbtSaved (UserID, NodeID, SavedAt) VALUES ($u, $n, '2026-12-11T10:00:00Z')", ("$u", user), ("$n", node));
+            Db.Execute(connection, "INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field) VALUES ('2026-12-12 10:00:00', $a, 'Site', '1', 'Changed', 'Name')",
+                ("$a", account));
         }
 
-        string[] Packed(string account)
+        // The service takes the audit trail from staff only: a client's entries would only be refused, so they stay here.
+        Audit("cli");
+        Assert.DoesNotContain("AuditLog", PackedTables(a, "cli"));
+        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'AuditLog' AND Account = 'cli'"));
+        Assert.Equal("1", Scalar(a, "SELECT COUNT(*) FROM AuditLog WHERE UserName = 'cli'"));   // the entry itself stays
+
+        Audit(SyncHarness.AdminUsername);   // staff entries still go
+        Assert.Contains("AuditLog", PackedTables(a, SyncHarness.AdminUsername));
+    }
+
+    [Fact]
+    public async Task A_requested_documents_file_goes_first_and_the_item_waits_while_its_file_does()
+    {
+        Assert.True(SyncPacker.RankOf("MessageAttachments") < SyncPacker.RankOf("RequestedDocuments"));
+        var h = new SyncHarness();
+        using var _h = h;
+        var a = await h.AddAsync("A");
+        var site = AddSite(h, a, "North Clinic");
+        await h.SyncAllAsync();
+        var admin = h.As(a, () => UserManager.GetUsers().Single(u => u.Username == SyncHarness.AdminUsername));
+        h.As(a, () =>
         {
-            using var connection = a.Open();
-            using var transaction = Db.BeginWrite(connection);
-            var tables = SyncPacker.Pack(transaction, "device:x", TimeSpan.Zero, a.Context.AssetsRoot, account: account)?.Request.Changes?
-                .Select(c => c.Table ?? "").Where(t => t is "RecordComments" or "CbtSaved").ToArray() ?? [];
-            transaction.Commit();
-            return tables;
-        }
+            var now = DateTime.Now;
+            var conversation = Olympus_2.Models.Messages.Conversations.Start(site, "Before the visit", Olympus.Sync.Contracts.ClientWrites.MessageConversation,
+                null, null, now);
+            Olympus_2.Models.Messages.RequestedDocuments.Request(conversation, ["Floor plan"], null, now);
+            var item = Olympus_2.Models.Messages.RequestedDocuments.ForConversations([conversation]).Single();
+            Olympus_2.Models.Messages.RequestedDocuments.Provide(item.Id, new Olympus_2.Models.Messages.AttachmentFile("plan.pdf", [1, 2, 3]), now);
+        }, admin);
 
-        Write("pat");
-        Assert.Empty(Packed("pat"));
-        Assert.Equal("0", Scalar(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('RecordComments', 'CbtSaved')"));
-        Assert.Equal("1", Scalar(a, "SELECT COUNT(*) FROM RecordComments"));   // the note itself stays
+        // In one batch the file goes before the item that names it.
+        var tables = PackedTables(a, null, keep: false).ToList();
+        Assert.Contains("RequestedDocuments", tables);
+        Assert.True(tables.LastIndexOf("MessageAttachments") < tables.IndexOf("RequestedDocuments"));
 
-        Write(SyncHarness.AdminUsername);   // staff rows still go
-        Assert.Equal(2, Packed(SyncHarness.AdminUsername).Length);
+        // While the file is not sent (here: another account's change), the item waits for it.
+        using (var connection = a.Open())
+            Db.Execute(connection, "UPDATE SyncOutbox SET Account = 'someone' WHERE TableName = 'MessageAttachments'");
+        Assert.DoesNotContain("RequestedDocuments", PackedTables(a, SyncHarness.AdminUsername, keep: false));
     }
 }

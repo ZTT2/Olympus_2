@@ -18,16 +18,16 @@
           controls:ListShortcuts.FilterBox="{Binding #FilterBox}">
 
         <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-            <TextBox Grid.Column="0" x:Name="FilterBox"
+            <TextBox Grid.Column="0" x:Name="FilterBox" Classes="Search"
                      MinWidth="{DynamicResource FilterBoxMinWidth}"
                      Width="{DynamicResource SearchBoxWidth}"
                      VerticalContentAlignment="Center"
                      Text="{Binding $parent[views:SitePicker].FilterText, Mode=TwoWay}"
                      PlaceholderText="Filter sites by name, shortcode or state"
                      AutomationProperties.Name="Filter sites">
-                <TextBox.InnerRightContent>
-                    <LucideIcon Kind="Search" Classes="FilterIcon" />
-                </TextBox.InnerRightContent>
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                </TextBox.InnerLeftContent>
             </TextBox>
             <ComboBox Grid.Column="1" x:Name="StateBox"
                       MinWidth="{DynamicResource ComboMinWidth}"
@@ -140,7 +140,7 @@
                                         </Border>
                                         <Border Classes="StatusBadge Fail" IsVisible="{Binding IsError}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <LucideIcon Kind="TriangleAlert" />
+                                                <LucideIcon Kind="TriangleExclamationPoint" />
                                                 <TextBlock Text="{Binding ChipText}" />
                                             </StackPanel>
                                         </Border>

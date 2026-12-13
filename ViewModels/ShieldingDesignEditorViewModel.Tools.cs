@@ -271,6 +271,7 @@ public partial class ShieldingDesignEditorViewModel
             OnPropertyChanged(nameof(SelectedWallRequiredDisplay));
             OnPropertyChanged(nameof(SelectedWallAdditionalDisplay));
             NotifyResultCard();
+            RefreshDoseHeat();
         }
         finally
         {
@@ -286,7 +287,7 @@ public partial class ShieldingDesignEditorViewModel
             Distance: row.Distance,
             Occupancy: row.Occupancy,
             UseFactor: row.UseFactor,
-            DesignGoal: row.DesignGoal,
+            DesignGoal: GoalFor(row),
             Preshielding: row.Preshielding,
             CustomPreshielding: row.PreshieldingCustom,
             Kvp: Workload.BeamKvp,
@@ -301,6 +302,7 @@ public partial class ShieldingDesignEditorViewModel
         if (e.PropertyName == nameof(BarrierRowViewModel.HasLeadSpecificationHint))
             OnPropertyChanged(nameof(LeadSpecificationHintText));
 
+        if (e.PropertyName == nameof(BarrierRowViewModel.Thickness) && ShowDoseHeat) RefreshDoseHeat();
         if (BarrierRowViewModel.IsInputProperty(e.PropertyName))
             Recalculate();
     }

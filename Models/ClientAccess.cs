@@ -101,7 +101,7 @@ public static class ClientAccess
     }
 
     /// <summary>True when the signed-in account may add or change sites, units, designs and reports.</summary>
-    public static bool CanEdit(User? user) => user?.CanUsePhysicistApplications == true;
+    public static bool CanEdit(User? user) => Permissions.Has(user, Permission.EditRecords);
 
     /// <summary>
     /// Stops a client account from changing data. Nobody being signed in means start-up or the test
@@ -128,7 +128,7 @@ public static class ClientAccess
     /// True when the account may create and change Draft and Complete test sessions (D306): administrators and physicists, and a
     /// trainee with a supervisor. Only <see cref="CanEdit"/> accounts sign, email, mark sent or delete.
     /// </summary>
-    public static bool CanTest(User? user) => CanEdit(user) || user?.IsSupervisedTrainee == true;
+    public static bool CanTest(User? user) => Permissions.Has(user, Permission.TestUnits);
 
     /// <summary>
     /// The guard of test session saves (D306): <see cref="EnsureCanEdit()"/>, except that a supervised trainee may also save. What a
@@ -154,11 +154,7 @@ public static class ClientAccess
     /// Stops anyone but an administrator from managing accounts. Nobody being signed in means start-up,
     /// the test suite or a forced password change before sign-in completes, which may write.
     /// </summary>
-    public static void EnsureAdministrator(string message)
-    {
-        if (GlobalConfig.currentUser is { IsAdministrator: false })
-            throw new UnauthorizedAccessException(message);
-    }
+    public static void EnsureAdministrator(string message) => Permissions.Ensure(Permission.ManageAccounts, message);
 
     // ------------------------------------------------------------------ client writes (D305)
 

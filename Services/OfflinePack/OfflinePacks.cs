@@ -67,7 +67,12 @@ public static class OfflinePacks
     private static readonly object Gate = new();
     private static readonly Dictionary<string, IOfflinePackProvider> Registered = new(StringComparer.Ordinal);
 
-    static OfflinePacks() => SiteOfflinePackProviders.RegisterDefaults();
+    static OfflinePacks()
+    {
+        SiteOfflinePackProviders.RegisterDefaults();
+        Register(new FieldPackOfflinePackProvider());   // RES.17
+        Register(new CbtOfflinePackProvider());         // CBT.18
+    }
 
     /// <summary>Adds a provider (or replaces the one with the same key).</summary>
     public static void Register(IOfflinePackProvider provider)

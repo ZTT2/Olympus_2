@@ -43,6 +43,42 @@ public class User
     /// </summary>
     public int? SupervisorId { get; set; }
 
+    /// <summary>
+    /// ADM.03: when an administrator suspended the account (UTC), or null. A suspended account can't sign in; its name stays on
+    /// audit entries and tests. Set by administrators only.
+    /// </summary>
+    public DateTime? SuspendedDate { get; set; }
+
+    /// <summary>
+    /// ADM.10: the last day the account may sign in (a trainee's, locum's or contractor's access end date), or null for no end.
+    /// Set by administrators only.
+    /// </summary>
+    public DateTime? ActiveUntil { get; set; }
+
+    /// <summary>
+    /// D326: an administrator marked the account as a senior reviewer. Under the reviewer rule Senior reviewers only these
+    /// accounts review tests (a trainee's test still goes to its supervisor). Set by administrators only; meaningful for accounts
+    /// that may sign tests.
+    /// </summary>
+    public bool SeniorReviewer { get; set; }
+
+    /// <summary>
+    /// ADM.16: the account's permissions changed from its access level, as stored (<c>+Key</c> allowed, <c>-Key</c> not allowed;
+    /// see <see cref="Permissions"/>). Set by administrators only, in Administration › Permissions; counts only on a physicist account.
+    /// </summary>
+    public string? PermissionOverrides { get; set; }
+
+    /// <summary>A physicist or administrator marked as a senior reviewer (<see cref="SeniorReviewer"/>).</summary>
+    public bool IsSeniorReviewer => SeniorReviewer && CanUsePhysicistApplications;
+
+    public bool IsSuspended => SuspendedDate is not null;
+
+    /// <summary>ADM.10: the access end date has passed on <paramref name="today"/>.</summary>
+    public bool AccessEnded(DateTime today) => ActiveUntil is { } last && today.Date > last.Date;
+
+    /// <summary>ADM.03, ADM.10: neither suspended nor past its access end date.</summary>
+    public bool CanSignIn(DateTime today) => !IsSuspended && !AccessEnded(today);
+
     /// <summary>A trainee account with a supervisor (D306): it may test units (Draft and Complete), never sign.</summary>
     public bool IsSupervisedTrainee => IsTrainee && SupervisorId is not null;
 
@@ -52,13 +88,13 @@ public class User
     public bool IsAdministrator => AccessLevel == AccessLevels.Administrator;
 
     /// <summary>Administrators and physicists; clients only see the client applications.</summary>
-    public bool CanUsePhysicistApplications => AccessLevels.CanUsePhysicistApplications(AccessLevel);
+    public bool CanUsePhysicistApplications => Permissions.Has(this, Permission.PhysicistPages);
 
     /// <summary>A trainee account: education and training pages only (D163).</summary>
     public bool IsTrainee => AccessLevel == AccessLevels.Trainee;
 
     /// <summary>Administrators, physicists and trainees: Sim Rad, CBT, Resources and the DICOM Viewer (D163).</summary>
-    public bool CanUseEducationApplications => AccessLevels.CanUseEducationApplications(AccessLevel);
+    public bool CanUseEducationApplications => Permissions.Has(this, Permission.EducationPages);
 
     /// <summary>"First Last", falling back to the username (the sync service names a client account the same way, D305).</summary>
     public string DisplayName => Olympus.Sync.Contracts.ClientWrites.DisplayName(FirstName, LastName, Username);

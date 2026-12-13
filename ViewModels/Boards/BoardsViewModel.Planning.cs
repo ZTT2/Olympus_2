@@ -94,6 +94,8 @@ public partial class BoardsViewModel
         new BoardViewTab(BoardTabKind.MyTasks, "My tasks"),
         new BoardViewTab(BoardTabKind.UnitPipeline, "Unit pipeline"),
         new BoardViewTab(BoardTabKind.Archive, "Archive"),
+        new BoardViewTab(BoardTabKind.Timeline, "Timeline"),
+        new BoardViewTab(BoardTabKind.Deliverables, "Visit Deliverables"),
     };
 
     /// <summary>

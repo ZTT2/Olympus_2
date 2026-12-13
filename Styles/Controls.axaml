@@ -15,7 +15,10 @@
                 <ControlTemplate>
                     <Border x:Name="PART_Root" Classes="StatusBadge">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon x:Name="PART_Icon" />
+                            <!-- Settings › Accessibility › Icons on status pills (SET.07) hides the icons through this resource -->
+                            <Panel IsVisible="{DynamicResource StatusPillIconsVisible}">
+                                <LucideIcon x:Name="PART_Icon" />
+                            </Panel>
                             <TextBlock Text="{TemplateBinding Text}" />
                         </StackPanel>
                     </Border>
@@ -39,7 +42,7 @@
                     <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
                     <!-- The warning itself, trimmed to the row; the row's tooltip (Tip) carries the full text -->
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <LucideIcon Kind="TriangleExclamationPoint" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
                         <TextBlock Grid.Column="1" Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding WarningText}" TextTrimming="CharacterEllipsis" />
                     </Grid>
                 </StackPanel>
@@ -173,10 +176,10 @@
     <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem, Slider, MenuItem, TreeDataGridRow, NumericUpDown, CalendarDatePicker, AutoCompleteBox, ToggleSwitch">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2"
+                <Border BorderThickness="{DynamicResource FocusRingThickness}"
                         BorderBrush="{DynamicResource FocusRingColor}"
                         CornerRadius="{DynamicResource MdCornerRadius}"
-                        Margin="-4" />
+                        Margin="{DynamicResource FocusRingMargin}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>
@@ -336,6 +339,12 @@
     </Style>
     <Style Selector="Border.Panel.Padded">
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+    </Style>
+    <!-- A panel that floats over the page with no scrim (tour cards, offers, overlays): the solid card colour in every
+         style, so the page under it never shows through its text -->
+    <Style Selector="Border.Panel.Floating">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource DialogShadow}" />
     </Style>
     <!-- Header strip at the top of a Panel (title + toolbar) -->
     <!-- Border.PanelHeader: moved to Styles/HeaderBars.axaml (FND-01 header bars) -->
@@ -859,14 +868,6 @@
     </Style>
     <Style Selector="MenuItem.Destructive:pointerover /template/ Border#HoverBackground, MenuItem.Destructive:open /template/ Border#HoverBackground">
         <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
-    </Style>
-
-    <!-- Search / filter icon inside a filter box -->
-    <Style Selector="LucideIcon.FilterIcon">
-        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="{DynamicResource FilterIconMargin}" />
     </Style>
 
     <!-- HelpTip: an info icon beside a panel title whose tooltip holds the longer explanation of the panel -->
@@ -2509,6 +2510,11 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
 
+    <!-- A Secondary toggle button takes the side inset of the Secondary buttons, so its text does not touch its edge -->
+    <Style Selector="ToggleButton.Secondary">
+        <Setter Property="Padding" Value="{DynamicResource ToggleButtonPadding}" />
+    </Style>
+
     <!-- ===== FND-04 Filter bar (Controls/FilterBar.cs + FilterBar.axaml, standards S2, S3) =====
          The row under a list page's header: Grid.FilterBar holds the search box (TextBox.FilterSearch), the chips
          (WrapPanel.FilterChips of ToggleButton.FilterChip for on/off chips and Button.FilterChip.FilterChoice for choice
@@ -2523,7 +2529,27 @@
     <Style Selector="TextBox.FilterSearch">
         <Setter Property="MinWidth" Value="{DynamicResource FilterBoxMinWidth}" />
         <Setter Property="Width" Value="{DynamicResource FilterBoxWidthWide}" />
+    </Style>
+    <!-- One look for every search box: the header's Ctrl+K box and the page search boxes (TextBox.Search, and the filter
+         bar's TextBox.FilterSearch), each with a LucideIcon.SearchIcon in InnerLeftContent. ShadUI's TextBox template puts
+         InnerLeftContent against the border with no padding and applies Padding to the text only, so the icon carries the
+         left inset and the gap before the text (SearchBoxIconMargin), and the box has no side padding (SearchBoxPadding; its
+         right-hand slot keeps a gap to the border). The placeholder sits in a scroll area that measures it at any width, so it
+         is held to that area's width to end in "…" instead of being cut mid-letter. -->
+    <Style Selector="TextBox.Search, TextBox.FilterSearch">
+        <Setter Property="Padding" Value="{DynamicResource SearchBoxPadding}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.Search /template/ TextBlock#Watermark, TextBox.FilterSearch /template/ TextBlock#Watermark">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="MaxWidth" Value="{Binding $parent[ScrollViewer].Bounds.Width}" />
+    </Style>
+    <Style Selector="LucideIcon.SearchIcon">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource SearchBoxIconMargin}" />
     </Style>
     <Style Selector="WrapPanel.FilterChips">
         <Setter Property="ItemSpacing" Value="{DynamicResource SpaceXs}" />

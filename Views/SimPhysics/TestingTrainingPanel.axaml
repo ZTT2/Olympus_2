@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Olympus_2.ViewModels"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:training="using:Olympus_2.Models.Training"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="300"
+             x:DataType="vm:TestSessionEditorViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.TestingTrainingPanel">
+
+    <!-- In the testing dialog, under the suite notices: the practice test banner (SPH.02, a trial run on a simulated unit, scored
+         against the simulation's truth) and a supervised trainee's competency list (SPH.10, read-only, hidden per account). -->
+    <StackPanel Classes="StackXs">
+        <Border x:Name="PracticeBanner" Classes="Callout" IsVisible="{Binding IsPractice}">
+            <StackPanel Classes="StackXs">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <controls:StatusPill Grid.Column="0" Tone="Info" Text="SIMULATED" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PracticeTitle}" />
+                    <Button x:Name="ScorePracticeButton" Grid.Column="2" Classes="Secondary" Command="{Binding ScorePracticeCommand}"
+                            IsEnabled="{Binding CanScorePractice}"
+                            ToolTip.Tip="Compare your results and pass or fail calls with the simulation's known truth">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Target" />
+                            <TextBlock Text="Score Me" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="A practice test: nothing is saved, and it never reaches a unit's records or reports. Enter what you measured on the QC Bench, then Score Me." />
+                <ItemsControl ItemsSource="{Binding PracticeNotes}" IsVisible="{Binding HasPracticeNotes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="Caption" Text="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Classes="StackXs" IsVisible="{Binding IsPracticeScored}">
+                    <ItemsControl x:Name="PracticeScores" ItemsSource="{Binding PracticeScores}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="training:PracticeScore">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <controls:StatusPill Tone="{Binding Tone}" Text="Scored" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding PracticeResultText}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Expander x:Name="TraineeCompetencies" IsVisible="{Binding ShowsTraineeList}" IsExpanded="False" HorizontalAlignment="Stretch">
+            <Expander.Header>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="GraduationCap" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                    <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Competencies" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding TraineeListSummary}" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel Classes="StackXs">
+                <ItemsControl ItemsSource="{Binding TraineeListRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sp:CompetencyRow">
+                            <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Name}" />
+                                <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" HorizontalAlignment="Left" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="HideCompetenciesButton" Classes="Link" HorizontalAlignment="Left" Content="Hide competencies"
+                        Command="{Binding HideTraineeListCommand}"
+                        ToolTip.Tip="Stop showing the competency list beside testing. Turn it on again on Sim Physics › Competencies." />
+            </StackPanel>
+        </Expander>
+    </StackPanel>
+</UserControl>

@@ -3,24 +3,63 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="400"
              x:Class="Olympus_2.Views.SignatureEditorView"
              x:DataType="vm:SignatureEditorViewModel">
     <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <!-- Full signature or initials (SET.04): two pictures kept per account -->
+        <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="Signature or initials">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="SignatureFullChoice" Classes="Segment" IsChecked="{Binding IsFull}" Content="Full"
+                             ToolTip.Tip="The full signature, printed on test reports this person has signed" />
+                <RadioButton x:Name="SignatureInitialsChoice" Classes="Segment" IsChecked="{Binding IsInitials}" Content="Initials"
+                             ToolTip.Tip="Initials, for checklists and short sign-offs" />
+            </StackPanel>
+        </Border>
         <!-- On paper white in both themes, with a visible edge so it reads as a framed preview: the signature is dark ink on transparent, shown as it prints. -->
-        <Border Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetRowPadding}" Height="80">
+        <Border Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetRowPadding}" Height="80"
+                IsVisible="{Binding !IsDrawing}">
             <Grid>
                 <Image Source="{Binding Preview}" Stretch="Uniform" HorizontalAlignment="Left"
                        IsVisible="{Binding HasSignature}" />
-                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="No signature uploaded"
+                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding EmptyText}"
                            IsVisible="{Binding !HasSignature}" />
             </Grid>
         </Border>
-        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+        <!-- The draw pad (SET.04): draw with the mouse, a pen or a finger -->
+        <Border x:Name="SignaturePadFrame" Classes="PhotoFrame" Background="{DynamicResource DocumentPageColor}" BorderBrush="{DynamicResource BorderColor}"
+                Height="140" IsVisible="{Binding IsDrawing}">
+            <controls:SignaturePad x:Name="SignaturePad" Ink="{Binding Ink}" Stroke="{DynamicResource DocumentInkColor}"
+                                   Cursor="Cross" AutomationProperties.Name="Signature pad" />
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsDrawing}">
+            <Button x:Name="UseDrawingButton" Classes="Primary" Command="{Binding SaveDrawingCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Check" />
+                    <TextBlock Text="Use Drawing" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" Command="{Binding ClearInkCommand}" Content="Clear" />
+            <Button Classes="Ghost" Command="{Binding CancelDrawingCommand}" Content="Cancel" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="CanEdit" />
+                    <Binding Path="!IsDrawing" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
+            <Button x:Name="DrawSignatureButton" Classes="Outline" Command="{Binding DrawCommand}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="PenLine" />
+                    <TextBlock Text="Draw…" />
+                </StackPanel>
+            </Button>
             <Button Classes="Outline" Command="{Binding UploadCommand}" CommandParameter="{Binding $self}">
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="Upload" />
-                    <TextBlock Text="Upload Signature…" />
+                    <TextBlock Text="{Binding UploadText}" />
                 </StackPanel>
             </Button>
             <Button Classes="Ghost" Command="{Binding RemoveCommand}">
@@ -29,6 +68,18 @@
                     <TextBlock Text="Remove" />
                 </StackPanel>
             </Button>
+        </StackPanel>
+        <!-- How the signature stamps on a report (SET.04): the picture over a rule, the name and credentials under it -->
+        <StackPanel x:Name="SignatureStampPreview" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsStamp}">
+            <TextBlock Classes="Caption" Text="Preview on report" />
+            <Border Background="{DynamicResource DocumentPageColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                    CornerRadius="{DynamicResource MdCornerRadius}" Padding="{DynamicResource InsetRowPadding}" HorizontalAlignment="Left">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="240">
+                    <Image Source="{Binding Preview}" Height="48" Stretch="Uniform" HorizontalAlignment="Left" />
+                    <Border Height="1" Background="{DynamicResource DocumentInkMutedColor}" />
+                    <TextBlock Classes="Body" Foreground="{DynamicResource DocumentInkColor}" Text="{Binding StampName}" />
+                </StackPanel>
+            </Border>
         </StackPanel>
         <TextBlock Classes="Hint" TextWrapping="Wrap"
                    Text="Printed on test reports this person has signed, never on unsigned drafts." />

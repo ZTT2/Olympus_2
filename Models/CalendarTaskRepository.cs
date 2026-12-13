@@ -77,6 +77,9 @@ public static partial class CalendarTaskRepository
                                    PRIMARY KEY (TaskID, UnitID));
                                """);
 
+        // A site's Confirm or Ask to Move on a planned visit (BRD.17): synced, a client write.
+        VisitAnswers.CreateTables(connection);
+
         // The board tables, the default board, and a column for every task that has none yet.
         TaskBoardManager.CreateTables();
         Records.RecordTags.CreateTables();
@@ -327,6 +330,7 @@ public static partial class CalendarTaskRepository
                  {
                      "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
                      "DELETE FROM CalendarTaskUnits WHERE TaskID = $id",
+                     "DELETE FROM VisitAnswers WHERE TaskID = $id",
                      "UPDATE CalendarTasks SET WaitingOnTaskID = NULL WHERE WaitingOnTaskID = $id",
                      "DELETE FROM CalendarTasks WHERE ID = $id",
                  })
@@ -427,7 +431,7 @@ public static partial class CalendarTaskRepository
         nextTaskId = null;
         if (actor is null) throw new UnauthorizedAccessException(ApproveRefusal);
         if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
-        if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ApproveRefusal);
+        if (!Permissions.Has(actor, Permission.ApproveTasks)) throw new UnauthorizedAccessException(ApproveRefusal);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var approved = Db.Execute(transaction, """

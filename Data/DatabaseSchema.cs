@@ -139,6 +139,12 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
             // A trainee's supervisor, the physicist who reviews and signs its tests (D306; administrators set it).
             Db.EnsureColumns(connection, "Users", ("SupervisorID", "INTEGER"));
+            // ADM.03, ADM.10: a suspended account and the last day an account may sign in (administrators set both).
+            Db.EnsureColumns(connection, "Users", ("SuspendedDate", "TEXT"), ("ActiveUntil", "TEXT"));
+            // D326: a senior reviewer, who alone reviews tests under the reviewer rule Senior reviewers (administrators set it).
+            Db.EnsureColumns(connection, "Users", ("SeniorReviewer", "INTEGER NOT NULL DEFAULT 0"));
+            // ADM.16: a physicist account's permissions changed from its access level (administrators set it; see Permissions).
+            Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
 
             SeedDefaultAdministrator(connection);
         }
@@ -147,12 +153,14 @@ public static class DatabaseSchema
         UserManager.UpgradeStoredPasswords();
 
         AuditTrail.CreateTables();
+        using (var historyConnection = Db.Open()) SignInHistory.CreateTables(historyConnection);   // ADM.09, local only
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         SiteDocumentManager.CreateTables();
         Models.FloorMaps.FloorMapManager.CreateTables();
         QualityControl.CreateTables();
         Olympus_2.Models.Qc.QcUnitStatus.CreateTables();
+        Olympus_2.Models.Qc.QcChecklistLibrary.CreateTables();
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
@@ -187,6 +195,7 @@ public static class DatabaseSchema
         Models.SimMed.SimMedSchema.CreateTables();
         Models.Simulation.ScanScoreHistory.CreateTables();
         Models.Training.TrainingSchema.CreateTables();
+        AccountPreferences.CreateTables();   // roaming appearance and work defaults (SET.17, SET.09)
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
         CalendarTaskRepository.EnsureTables();

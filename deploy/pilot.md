@@ -20,14 +20,14 @@ what evidence to keep.
 
 These need you, your accounts or your money; nothing in the repository can do them.
 
-1. **The server:** a VM, a DNS name and a backup bucket, as `README.md` *Before you start* says. For the pilot a BAA is
+1. **The server:** a VM, a DNS name and a backup bucket, as `README.md` *Before you start* says; the practice's AWS server is in `aws.md` (Azure alternative: `azure.md`). For the pilot a BAA is
    still needed if anything real could reach it; with the pilot copy below (no dose reports, no artifact series) the
    data is equipment and QA records.
 2. **The HIPAA checklist** (`hipaa-review-checklist.md`): rows that the pilot itself does not test can wait for the
    rollout, but rows 1–6 (BAA, region, encryption, TLS, ports, no internet for the service) must be ticked first.
 3. **The bucket rules:** versioning on; the 6-year lifecycle rule on `olympus-sync/access-log/` (`README.md` *Backups*).
 4. **Three computers:** two laptops for the physicists and one computer (or a second Windows account) for the client
-   installation. Each runs the same Olympus version, 2.24.9 or later.
+   installation. Each runs the same Olympus version, at least the service's minimum (`SYNC_MINIMUM_APP_VERSION`, 2.76.0).
 5. **Accounts:** one administrator (you), two physicist accounts and one client account with one or two assigned sites.
    Make them in Administration › Accounts on the founding computer *before* the founding upload, so they travel with it.
 

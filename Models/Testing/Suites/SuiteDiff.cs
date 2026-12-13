@@ -42,7 +42,7 @@ public sealed record SuiteDiffResult(
 
     /// <summary>
     /// The summary category of a changed field path: <c>formula</c>; <c>limits.*</c> is <c>limits</c>; <c>inputs...</c>
-    /// is <c>inputs</c>; <c>reference</c> and <c>dependsOn</c> are <c>references</c>; <c>walkthrough.steps...</c> is <c>walkthrough</c>;
+    /// is <c>inputs</c>; <c>reference</c>, <c>dependsOn</c> and <c>requirements</c> are <c>references</c>; <c>walkthrough.steps...</c> is <c>walkthrough</c>;
     /// everything else is <c>other</c>.
     /// </summary>
     public static string CategoryOf(string path)
@@ -50,7 +50,7 @@ public sealed record SuiteDiffResult(
         if (path == "formula") return "formula";
         if (path.StartsWith("limits", StringComparison.Ordinal)) return "limits";
         if (path.StartsWith("inputs", StringComparison.Ordinal)) return "inputs";
-        if (path == "reference" || path == "dependsOn") return "references";
+        if (path == "reference" || path == "dependsOn" || path == "requirements") return "references";
         if (path.StartsWith("walkthrough.steps", StringComparison.Ordinal)) return "walkthrough";
         return "other";
     }
@@ -279,6 +279,10 @@ public static class SuiteDiff
         : string.Join("; ", s.Select(x => x.Name + " → " + x.Expect + " {" +
             string.Join(", ", x.Values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => v.Key + "=" + (v.Value ?? "∅"))) + "}"));
 
+    /// <summary>The accreditation requirements a test covers (SUI.04) as one sorted text; null when none.</summary>
+    private static string? RequirementText(SuiteTest t) =>
+        t.Requirements is not { Count: > 0 } r ? null : string.Join(", ", r.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+
     private static void CompareTest(SuiteTest a, SuiteTest b, string prefix, List<FieldChange> into, ref int formatting)
     {
         Plain(prefix + "name", a.Name, b.Name, into);
@@ -293,6 +297,7 @@ public static class SuiteDiff
             b.ChangeFlagPercent is { } fb ? Num(fb) : null, into);
         Plain(prefix + "minutes", a.Minutes is { } ma ? Num(ma) : null, b.Minutes is { } mb ? Num(mb) : null, into);
         Plain(prefix + "testCases", TestCaseText(a), TestCaseText(b), into);
+        Plain(prefix + "requirements", RequirementText(a), RequirementText(b), into);
         Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
         Formula(prefix + "when", a.When, b.When, into, ref formatting);
         Formula(prefix + "applies", a.Applies, b.Applies, into, ref formatting);

@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:qc="clr-namespace:Olympus_2.Models.Qc"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ImportQcHistoryView"
+             x:DataType="vm:ImportQcHistoryViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Import QC history… (QC.10): Columns (shared block #17), then Preview of the records it adds -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import QC History" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <!-- Step 1: Columns -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
+                    <CheckBox x:Name="AddMissingChecksBox" IsChecked="{Binding AddMissingChecks}" Content="Add missing checks"
+                              ToolTip.Tip="A check the unit does not have becomes a daily check with no limits. Off: its rows are skipped." />
+                    <views:CsvColumnsStep DataContext="{Binding Columns}" />
+                </StackPanel>
+
+                <!-- Step 2: Preview -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back to Columns" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="GroupLabel" Text="ROWS" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="qc:QcHistoryRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <Grid ColumnDefinitions="Auto,3*,2*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center" Text="{Binding RowNumber, StringFormat='Row {0}'}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding RecordText}" ToolTip.Tip="{Binding RecordText}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding DetailText}" ToolTip.Tip="{Binding DetailText}" />
+                                        <Border Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" Classes="StatusBadge Neutral">
+                                            <TextBlock Text="{Binding ActionText}" />
+                                        </Border>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="ErrorText" TextWrapping="Wrap"
+                                                   IsVisible="{Binding IsSkipped}" Text="{Binding ProblemsText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" Text="{Binding MoreText}"
+                               IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

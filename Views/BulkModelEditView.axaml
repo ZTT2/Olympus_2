@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.BulkModelEditView"
+             x:DataType="vm:BulkModelEditViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ApplyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Set Field (RES.07): one field set or cleared on every selected reference model, with Undo -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Field"
+                      ItemsSource="{Binding Fields}" SelectedItem="{Binding Field}" />
+            <TextBox shadUi:ControlAssist.Label="Value" PlaceholderText="{Binding Hint}" Text="{Binding Value}"
+                     IsVisible="{Binding IsTextEntry}" IsEnabled="{Binding !Clear}" />
+            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Value" PlaceholderText="Pick one"
+                      ItemsSource="{Binding Options}" SelectedItem="{Binding Value}"
+                      IsVisible="{Binding HasOptions}" IsEnabled="{Binding !Clear}" />
+            <CheckBox Content="Clear the field" IsChecked="{Binding Clear}" />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Apply" PrimaryIcon="Check" PrimaryCommand="{Binding ApplyCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

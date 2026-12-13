@@ -6,6 +6,7 @@
              xmlns:simMed="clr-namespace:Olympus_2.Views.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1536" d:DesignHeight="864"
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMedView">
@@ -26,6 +27,11 @@
          the ABCDE rail, the workspace with the Resus bay sheet over it, and the score strip. The bars collapse to a line.
          The view opens the patient monitor window when the page opens. -->
     <UserControl.Styles>
+        <!-- A narrow page (Compact on HeaderActions, set in code below CompactBelowWidth): the header's secondary buttons show their icons only, so the
+             title, the lead and the Primary keep their room; each button keeps its accessible name and tooltip -->
+        <Style Selector="StackPanel#HeaderActions.Compact > Button StackPanel.ButtonContent > TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <!-- Console mode (SMD-06): while a run is live the page is drawn in the dark theme, on the dark window surface -->
         <Style Selector="Grid.ConsoleDark">
             <Setter Property="Background" Value="{DynamicResource WindowBackgroundColor}" />
@@ -38,7 +44,7 @@
                              PrimaryText="{Binding RunPrimaryText}" PrimaryIcon="{Binding RunPrimaryIcon}" PrimaryTip="{Binding RunPrimaryTip}"
                              PrimaryCommand="{Binding RunPrimaryCommand}">
             <controls:PageHeader.Secondary>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel x:Name="HeaderActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                     <!-- SMD.01: the alarm going off and Silence -->
                     <controls:StatusPill VerticalAlignment="Center" Text="{Binding AlarmNowText}" Tone="{Binding AlarmNowTone}" IsVisible="{Binding HasAlarm}" />
                     <Button AutomationProperties.Name="Silence alarms" Classes="Secondary" Classes.Active="{Binding IsSilenced}" Command="{Binding SilenceAlarmsCommand}"
@@ -51,6 +57,12 @@
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pause" /><TextBlock Text="{Binding TimeOutButtonText}" /></StackPanel>
                     </Button>
                     <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
+                    <!-- SMD.17: record the session (opt-in); the red pill shows while it records -->
+                    <controls:StatusPill x:Name="RecordingPill" VerticalAlignment="Center" Text="{Binding RecordingText}" Tone="Bad" IsVisible="{Binding IsRecording}" />
+                    <Button x:Name="RecordButton" AutomationProperties.Name="Record session" Classes="Secondary" Classes.Active="{Binding IsRecording}"
+                            Command="{Binding ToggleRecordingCommand}" ToolTip.Tip="{Binding RecordButtonTip}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Video" /><TextBlock Text="{Binding RecordButtonText}" /></StackPanel>
+                    </Button>
                     <Button AutomationProperties.Name="Show monitor" Classes="Secondary" Command="{Binding ShowMonitorCommand}" ToolTip.Tip="{Binding MonitorStatus}">
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
                     </Button>
@@ -189,6 +201,8 @@
         </Grid>
 
         <simMed:SimMedScoreStrip Grid.Row="3" IsVisible="{Binding ShowScoreHere}" />
+        <!-- SMD.17: the video player for a session recording -->
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />
     </Grid>
     </ThemeVariantScope>
 </UserControl>

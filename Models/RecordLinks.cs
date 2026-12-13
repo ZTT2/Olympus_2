@@ -13,7 +13,10 @@ public enum RecordLinkKind
     Instrument,
 
     /// <summary>A signed test report's QR code (RPT.04): the test session and its verification code.</summary>
-    Report
+    Report,
+
+    /// <summary>A site (SHL.06, Copy Link in the header): opens it in Site Workspace.</summary>
+    Site
 }
 
 /// <summary>A record link read from a QR label: <c>olympus://unit/&lt;uid&gt;</c> or <c>olympus://instrument/&lt;uid&gt;</c>.</summary>
@@ -37,7 +40,7 @@ public static class RecordLinks
     private const string Prefix = Scheme + "://";
 
     public static string Format(RecordLinkKind kind, string uid) =>
-        $"{Prefix}{kind switch { RecordLinkKind.Unit => "unit", RecordLinkKind.Report => "report", _ => "instrument" }}/{uid}";
+        $"{Prefix}{kind switch { RecordLinkKind.Unit => "unit", RecordLinkKind.Report => "report", RecordLinkKind.Site => "site", _ => "instrument" }}/{uid}";
 
     /// <summary>The QR code text of a signed test report (RPT.04): <c>olympus://report/&lt;session uid&gt;/&lt;verification code&gt;</c>.</summary>
     public static string ReportLink(string sessionUid, string code) => $"{Prefix}report/{sessionUid}/{code}";
@@ -56,6 +59,7 @@ public static class RecordLinks
         if (parts is not [var kind, var uid] || uid.Length == 0 || !uid.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) return null;
         if (kind.Equals("unit", StringComparison.OrdinalIgnoreCase)) return new RecordLink(RecordLinkKind.Unit, uid.ToLowerInvariant());
         if (kind.Equals("instrument", StringComparison.OrdinalIgnoreCase)) return new RecordLink(RecordLinkKind.Instrument, uid.ToLowerInvariant());
+        if (kind.Equals("site", StringComparison.OrdinalIgnoreCase)) return new RecordLink(RecordLinkKind.Site, uid.ToLowerInvariant());
         return null;
     }
 
@@ -116,6 +120,7 @@ public static class RecordLinks
         }
 
         if (link.Kind == RecordLinkKind.Report) return ResolveReport(link, user);
+        if (link.Kind == RecordLinkKind.Site) return ResolveSite(link, user);
 
         if (user?.CanUsePhysicistApplications != true) return null;
         var ids = Db.Query("SELECT ID FROM TestInstruments WHERE lower(Uid) = $u", r => r.GetInt32(0), ("$u", link.Uid));
@@ -149,6 +154,28 @@ public static class RecordLinks
         return new SearchHit(SearchHit.Unit, $"{session.TestType} {session.TestDate.ToIsoDay()} · {Units.MakeModelLabel(unit)}",
             string.Join(" · ", new[] { verdict, site, Prefixed("S/N ", unit.SerialNumber) }.Where(x => !string.IsNullOrWhiteSpace(x))),
             unit.id ?? 0, unit.SiteID, unit.id);
+    }
+
+    /// <summary>A site link (SHL.06): the site, opened like any site result, when the account sees it.</summary>
+    private static SearchHit? ResolveSite(RecordLink link, User? user)
+    {
+        var found = Db.Query("SELECT ID FROM Sites WHERE lower(Uid) = $u", r => r.GetInt32(0), ("$u", link.Uid));
+        if (found is not [var siteId]) return null;
+        var visible = ClientAccess.VisibleSiteIds(user);
+        if (visible is not null && !visible.Contains(siteId)) return null;
+        if (EquipmentManager.GetSite(siteId) is not { } site) return null;
+        return new SearchHit(SearchHit.Site, site.Name ?? "Site",
+            string.Join(" · ", new[] { site.FacilityName, site.City }.Where(x => !string.IsNullOrWhiteSpace(x))), siteId, siteId);
+    }
+
+    /// <summary>
+    /// The link of the site or unit on screen (SHL.06, Copy Link in the header), or null when the record has no Uid yet: a unit's
+    /// link when <paramref name="unitId"/> is set, else the site's.
+    /// </summary>
+    public static string? LinkFor(int siteId, int? unitId)
+    {
+        var (table, id, kind) = unitId is { } u ? ("Units", u, RecordLinkKind.Unit) : ("Sites", siteId, RecordLinkKind.Site);
+        return Uids(table, [id]).TryGetValue(id, out var uid) ? Format(kind, uid) : null;
     }
 
     private static string? Prefixed(string prefix, string? s) => string.IsNullOrWhiteSpace(s) ? null : prefix + s.Trim();

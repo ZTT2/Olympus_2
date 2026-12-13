@@ -227,7 +227,7 @@ internal sealed class FollowUpsBlock : IBlockRenderer
     /// <summary>True when the filter leaves no follow-up to list.</summary>
     public bool IsEmpty(ReportBlock block, ReportContext context) => Items(block, context).Count == 0;
 
-    private static IReadOnlyList<ReportFollowUp> Items(ReportBlock block, ReportContext context)
+    internal static IReadOnlyList<ReportFollowUp> Items(ReportBlock block, ReportContext context)
     {
         if (string.Equals(block.Str("filter"), "all", StringComparison.Ordinal)) return context.FollowUps;
         return context.FollowUps.Where(f => f.IsOpen).ToList();

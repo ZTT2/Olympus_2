@@ -8,6 +8,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
+             xmlns:boardViews="clr-namespace:Olympus_2.Views.Boards"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="boards:BoardsViewModel"
@@ -236,15 +237,24 @@
                  Clear all, the result count and Group by (BRD-06) -->
             <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}">
-                        <!-- The Archive tab shows its own empty state: no second "No archived tasks" here -->
-                        <TextBlock.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                <Binding Path="!IsArchive" />
-                                <Binding Path="!HasNoArchivedTasks" />
+                    <!-- Timeline and Visit Deliverables have their own panel titles: no Summary line (it keeps the last task tab's) -->
+                    <Panel>
+                        <Panel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsTimeline" />
+                                <Binding Path="!IsDeliverables" />
                             </MultiBinding>
-                        </TextBlock.IsVisible>
-                    </TextBlock>
+                        </Panel.IsVisible>
+                        <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}">
+                            <!-- The Archive tab shows its own empty state: no second "No archived tasks" here -->
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding Path="!IsArchive" />
+                                    <Binding Path="!HasNoArchivedTasks" />
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                    </Panel>
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
                 </StackPanel>
                 <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
@@ -402,6 +412,10 @@
                 </controls:Skeleton>
             </Panel>
 
+            <!-- Timeline (BRD.14) and Visit Deliverables (BRD.18) -->
+            <boardViews:BoardTimelineView Grid.Row="3" IsVisible="{Binding IsTimeline}" />
+            <boardViews:VisitDeliverablesView Grid.Row="3" IsVisible="{Binding IsDeliverables}" />
+
             <!-- The archive as a table (BRD-07, standards S3): Task, Kind, Board, Site · unit, Completed, Assignee; Open and Re-open on hover -->
             <Border Grid.Row="3" Classes="Panel" IsVisible="{Binding IsArchive}">
                 <Grid RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
@@ -410,9 +424,13 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Archive" />
                             <TextBlock x:Name="ArchiveCapNote" Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding ArchiveCapNote}" IsVisible="{Binding ArchiveCapped}" />
-                            <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" VerticalContentAlignment="Center"
+                            <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" Classes="Search"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
-                                     PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}" />
+                                     PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}">
+                                <TextBox.InnerLeftContent>
+                                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
                         </Grid>
                     </Border>
                     <Grid Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding !HasNoArchivedTasks}"

@@ -22,7 +22,8 @@
                     </Canvas>
                     <!-- Row 0: the page icon chip, title and lead (left), actions (right). Row 1: the optional row under the lead,
                          the full width after the icon, so a wide row (workspace switch, insight pills) never runs under the actions. -->
-                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- Row 2: the optional row when the actions take row 1 (PageHeader.IsStacked: too narrow for title and actions) -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <Border Name="PART_HueIcon" Grid.Column="0" Classes="PageHueIcon" VerticalAlignment="Center" IsVisible="False">
                             <LucideIcon Kind="{DynamicResource PageHueIcon}" />
                         </Border>

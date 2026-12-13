@@ -63,7 +63,16 @@
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <Button x:Name="ScoreButton" Classes="Primary" Content="Score me" Command="{Binding ScoreCommand}" IsEnabled="{Binding CanScore}" />
                         <Button Classes="Secondary" Content="New simulated unit" Command="{Binding NewUnitCommand}" />
+                        <Button x:Name="PracticeInDialogButton" Classes="Secondary" Command="{Binding PracticeInTestingDialogCommand}" IsEnabled="{Binding CanScore}"
+                                ToolTip.Tip="Test this simulated unit in the real testing dialog on the CT suite. Nothing is saved; Score Me there scores your results against the truth.">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ClipboardCheck" />
+                                <TextBlock Text="Practice in Testing Dialog" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PracticeProblem}"
+                               IsVisible="{Binding PracticeProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <Border Classes="Callout" IsVisible="{Binding IsScored}">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBlock Classes="ItemTitle" Text="{Binding ResultText}" />

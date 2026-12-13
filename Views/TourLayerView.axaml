@@ -10,7 +10,7 @@
                 BorderBrush="{DynamicResource PrimaryColor}" BorderThickness="2" CornerRadius="{DynamicResource MdCornerRadius}" />
 
         <!-- One step: title, "3 of 9", text, then Skip at the left and Back / Next at the right -->
-        <Border x:Name="Callout" Classes="Panel" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsActive}">
+        <Border x:Name="Callout" Classes="Panel Floating" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsActive}">
             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                     <TextBlock Grid.Column="0" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Title}" />
@@ -26,7 +26,7 @@
         </Border>
 
         <!-- The offer at an account's first sign-in -->
-        <Border x:Name="Offer" Classes="Panel" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsOffered}">
+        <Border x:Name="Offer" Classes="Panel Floating" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsOffered}">
             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                 <TextBlock Classes="PanelTitle" Text="Take a quick tour?" />
                 <TextBlock Classes="Body" TextWrapping="Wrap"

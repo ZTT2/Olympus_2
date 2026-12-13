@@ -38,6 +38,22 @@ public static class ImageService
         }
     }
 
+    /// <summary>A picture from its stored bytes (a file on a record), or null when they are not a picture this computer reads. Never throws.</summary>
+    public static Bitmap? TryDecode(byte[]? data)
+    {
+        if (data is not { Length: > 0 }) return null;
+        try
+        {
+            using var stream = new MemoryStream(data);
+            return new Bitmap(stream);
+        }
+        catch (Exception e)
+        {
+            LogService.Warn("Could not read a stored picture.", e);
+            return null;
+        }
+    }
+
     /// <summary>
     /// Shows the native file picker (Win32, macOS NSOpenPanel, GTK/xdg-portal on Linux) and
     /// returns the chosen image. Reads through the storage item stream instead of

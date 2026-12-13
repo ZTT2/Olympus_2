@@ -8,6 +8,7 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:simPhysics="clr-namespace:Olympus_2.Views.SimPhysics"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TestSessionEditorView"
              x:DataType="vm:TestSessionEditorViewModel"
@@ -113,16 +114,31 @@
             </Grid>
             <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                     <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
                                Text="{Binding ProtocolProblem}" />
                 </Grid>
             </Border>
             <!-- Peer review (D306): where the review stands for the author (returned comments as a warning) -->
             <Border Classes="Callout" Classes.Warning="{Binding IsReviewReturned}" IsVisible="{Binding HasReviewNote}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                     <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="MessageSquare" Size="{DynamicResource IconSizeSm}" />
-                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReviewNote}" />
+                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding ReviewNote}" />
+                    <!-- A review that waits for someone else: the decision shows turned off, with the rule as its tooltip -->
+                    <Button Grid.Column="2" Name="ReturnReviewBlockedButton" Classes="Outline" IsVisible="{Binding ShowReviewBlocked}" IsEnabled="False"
+                            ToolTip.Tip="{Binding ReviewBlockedReason}" ToolTip.ShowOnDisabled="True">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Undo2" />
+                            <TextBlock Text="Return with Comments" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Name="ApproveReviewBlockedButton" Classes="Primary" IsVisible="{Binding ShowReviewBlocked}" IsEnabled="False"
+                            ToolTip.Tip="{Binding ReviewBlockedReason}" ToolTip.ShowOnDisabled="True">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Check" />
+                            <TextBlock Text="Approve" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
             <!-- The reviewer of a waiting review: the test is read-only; Approve (optional comment) or Return with Comments -->
@@ -154,7 +170,7 @@
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="2" Classes="Primary" Command="{Binding ApproveReviewCommand}"
-                                ToolTip.Tip="Approve this version of the test: its author can then sign it. A later change needs a new review.">
+                                ToolTip.Tip="{Binding ApproveReviewTip}" ToolTip.ShowOnDisabled="True">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Check" />
                                 <TextBlock Text="Approve" />
@@ -197,6 +213,8 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <!-- A practice test's banner and Score Me (SPH.02); a supervised trainee's competency list (SPH.10) -->
+                    <simPhysics:TestingTrainingPanel />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsRetest}" Text="{Binding RetestText}" />
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCarriedResults}">
                         <TextBlock Classes="FieldLabel" Text="Results used from the original test (read-only)" />
@@ -298,6 +316,15 @@
                                     <TextBlock VerticalAlignment="Center" Text="{Binding TimerText}" />
                                 </StackPanel>
                             </ToggleButton>
+                            <!-- TST.17: trainee guidance on each test card (on by default for a trainee account) -->
+                            <ToggleButton Name="GuidanceToggle" Classes="ChoiceChip" VerticalAlignment="Top" IsVisible="{Binding HasAnyGuidance}"
+                                          IsChecked="{Binding ShowTraineeGuidance}"
+                                          ToolTip.Tip="Show a Guidance hint on each test: the set-up, what to watch out for and the step image, from the walkthrough">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Lightbulb" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" Text="Guidance" />
+                                </StackPanel>
+                            </ToggleButton>
                             <!-- TST.04: the next failed or unanswered test, across the sections (F8) -->
                             <Button Name="NextProblemButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding NextProblemCommand}"
                                     ToolTip.Tip="{Binding NextProblemTip}" AutomationProperties.Name="Next problem">
@@ -396,6 +423,10 @@
                                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <!-- QC.15: the unit's QC trend beside tests with a QC twin; remembered per account -->
+                                    <MenuItem Name="ShowQcTwinsItem" Header="Show QC beside matching tests" ToggleType="CheckBox"
+                                              IsChecked="{Binding ShowQcTwins}"
+                                              ToolTip.Tip="Beside a test that routine QC also measures (water CT number, noise, uniformity …), show the unit's QC values over the year before the test" />
                                     <!-- The three Add image series items are added after this separator in code-behind (ImageSeriesMenu):
                                          one definition, shared with the Images tab's Add image series button. -->
                                     <Separator Name="ImageSeriesSeparator" IsVisible="{Binding CanLinkImages}" />
@@ -440,7 +471,7 @@
                         <!-- On a section tab, why Complete is unavailable: a page conflict, shown on the Data Entry tab -->
                         <Border Name="PageConflictHint" Classes="Callout Warning" Margin="{DynamicResource ScrollGutterMargin}" IsVisible="{Binding ShowPageConflictHint}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                                 <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
                                            Text="{x:Static vm:TestSessionEditorViewModel.PageConflictHint}" />
                                 <Button Grid.Column="2" Classes="Outline" Content="Go to Data Entry" Command="{Binding SelectDataEntryCommand}" />
@@ -619,7 +650,7 @@
                                                     <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
                                                     <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
+                                                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
                                                                     IsVisible="{Binding IsSharpChange}" ToolTip.Tip="{Binding ChangeText}" />
                                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
                                                     </StackPanel>
@@ -711,6 +742,14 @@
                             <Border Classes="Callout Warning" IsVisible="{Binding SessionEquipment.HasPairingWarning}">
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SessionEquipment.PairingWarning}" />
                             </Border>
+                            <!-- TST.07: the ticked instrument's calibration factors, shown applied beside the dose readings -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CorrectionInstrument, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Grid.Column="0" Name="CorrectionSummaryText" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Text="{Binding CorrectionSummary}" />
+                                <ToggleSwitch Grid.Column="1" Name="CorrectedReadingsSwitch" IsChecked="{Binding ShowCorrectedReadings}"
+                                              OnContent="Show corrected readings" OffContent="Show corrected readings"
+                                              ToolTip.Tip="Show each dose reading with this instrument's correction factors applied, beside the reading. The readings and results are not changed." />
+                            </Grid>
                             <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
                             <ItemsControl ItemsSource="{Binding SessionEquipment.Instruments}">
@@ -733,7 +772,7 @@
                                                     </Border>
                                                     <Border Classes="StatusBadge Warning" IsVisible="{Binding IsDueSoon}">
                                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                            <LucideIcon Kind="TriangleAlert" />
+                                                            <LucideIcon Kind="TriangleExclamationPoint" />
                                                             <TextBlock Text="{Binding StatusText}" />
                                                         </StackPanel>
                                                     </Border>
@@ -810,7 +849,7 @@
                                                             Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).UnlinkCommand}"
                                                             CommandParameter="{Binding}">
                                                         <StackPanel Classes="ButtonContent">
-                                                            <LucideIcon Kind="Unlink" />
+                                                            <LucideIcon Kind="LinkBroken" />
                                                             <TextBlock Text="Unlink" />
                                                         </StackPanel>
                                                     </Button>

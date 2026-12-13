@@ -53,6 +53,22 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public string AssetsPath => BackupService.ResolveAssetsPath(Path);
 
     public bool HasAssets => File.Exists(AssetsPath);
+
+    /// <summary>The administrator's notes about this backup (ADM.04, ADM.07): keep forever, label, last Verify.</summary>
+    public BackupNote Note { get; init; } = new();
+
+    public bool IsPinned => Note.Pinned;
+    public string? Label => Note.Label;
+    public bool HasLabel => Note.Label is not null;
+    public bool IsVerified => Note.VerifiedAt is not null && Note.VerifiedOk;
+    public bool VerifyFailed => Note.VerifiedAt is not null && !Note.VerifiedOk;
+    public bool IsUnchecked => Note.VerifiedAt is null;
+
+    /// <summary>"Verified today" / "Verify failed 1 Dec 2026" / "Not checked".</summary>
+    public string VerifiedText => BackupNotes.VerifiedText(Note, DateTime.Today);
+
+    /// <summary>The counts (or the problem) the last Verify found, for the row's tooltip.</summary>
+    public string VerifiedTip => Note.VerifiedMessage ?? "Verify opens the backup read-only, runs the integrity check and counts the main tables.";
 }
 
 /// <summary>The result of checking a backup file before restoring it.</summary>
@@ -340,12 +356,16 @@ public static partial class BackupService
     {
         if (!Directory.Exists(Folder)) return new List<BackupInfo>();
         var backups = new List<BackupInfo>();
+        var notes = BackupNotes.Read(Folder);
         foreach (var file in Directory.GetFiles(Folder, "*.db"))
         {
             try
             {
                 var info = new FileInfo(file);
-                backups.Add(new BackupInfo(info.FullName, info.LastWriteTime, info.Length));
+                backups.Add(new BackupInfo(info.FullName, info.LastWriteTime, info.Length)
+                {
+                    Note = notes.TryGetValue(info.Name, out var note) ? note : new BackupNote()
+                });
             }
             catch (IOException)
             {
@@ -439,7 +459,8 @@ public static partial class BackupService
     private static int PruneLocked()
     {
         DeleteStalePartials();
-        var backups = GetBackups();
+        // ADM.04: a backup kept forever is never removed and does not count towards the number kept.
+        var backups = GetBackups().Where(b => !b.IsPinned).ToList();
         var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
             .Concat(backups.Where(b => b.IsBeforeRestore).Skip(BeforeRestoreKeepCount))
             .ToList();

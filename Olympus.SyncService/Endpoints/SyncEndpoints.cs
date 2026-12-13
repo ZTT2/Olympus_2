@@ -24,9 +24,9 @@ public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewP
 public sealed record ForcedPasswordRequest(string? Username, string? CurrentPassword, string? NewPassword);
 public sealed record FileCheckRequest(string[]? Hashes);
 
-public static class SyncEndpoints
+public static partial class SyncEndpoints
 {
-    public const int MinPasswordLength = 8;
+    public const int MinPasswordLength = PasswordHasher.MinSyncPasswordLength;
     private const int MaxHashesPerCheck = 10_000;
     public const string SetupSecretHeader = "X-Setup-Secret";
 
@@ -79,7 +79,8 @@ public static class SyncEndpoints
 
         // Needs no token: an account flagged "password change required" cannot sign in, so this is its only way in (§10.3).
         // It guesses passwords like /auth/login does, so it shares that endpoint's back-off.
-        app.MapPost("/auth/password", (ForcedPasswordRequest request, HttpContext context, AccountStore accounts, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options) =>
+        app.MapPost("/auth/password", (ForcedPasswordRequest request, HttpContext context, AccountStore accounts, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options,
+            TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.CurrentPassword is null) return Error(400, "invalid_request");
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
@@ -87,7 +88,7 @@ public static class SyncEndpoints
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
             var account = accounts.FindByUsername(request.Username);
             var ok = PasswordHasher.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
-            if (account is null || account.Disabled || !ok) return Error(401, "invalid_credentials");
+            if (account is null || !account.CanSignIn(time.GetUtcNow()) || !ok) return Error(401, "invalid_credentials");
             throttle.Succeeded(admission.Ticket);
             accounts.SetPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(account.AccountUid, "");
@@ -187,6 +188,8 @@ public static class SyncEndpoints
             : client.Unit(context.Auth()!.Account, uid, day) is { } unit ? Results.Ok(unit)
             : Error(404, "not_found"))
             .AddEndpointFilter(SignedIn);
+        app.MapMailEndpoints();
+        MapCalendar(app);
     }
 
     private static DateOnly? ClientToday(string? sent, TimeProvider time) =>
@@ -223,7 +226,7 @@ public static class SyncEndpoints
         }).AddEndpointFilter(SignedIn);
 
         // The body is optional to the binder so a signed-out request is answered 401 by the filter, never 400 by the binder.
-        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push, ILogger<PushService> log) =>
+        app.MapPost("/sync/push", (PushRequest? request, HttpContext context, PushService push, Mail.MailBridgeService mail, ILogger<PushService> log) =>
         {
             if (request is null) return Error(400, "invalid_request");
             var auth = context.Auth()!;
@@ -239,6 +242,19 @@ public static class SyncEndpoints
                 var tables = request.Changes!.Where(c => refused.Any(r => r.Uid == c.Uid)).Select(c => c.Table).Distinct().Order();
                 log.LogWarning("Account {Account} (device {Device}) had {Count} change(s) refused as forbidden in {Tables}.",
                     auth.Account.AccountUid, auth.DeviceUid, refused.Count, string.Join(",", tables));
+            }
+
+            // The email bridge (MSG.20): accepted practice messages are queued to email to their sites' contacts.
+            // The rows are committed: a queue failure is logged and never turns the accepted push into an error.
+            var accepted = response.Results.Where(r => r.Status == ChangeStatus.Accepted).Select(r => r.Uid).ToHashSet(StringComparer.Ordinal);
+            try
+            {
+                mail.QueueSent(request.Changes!.Where(c => string.Equals(c.Table, "Messages", StringComparison.OrdinalIgnoreCase) && c.Uid is not null
+                                                           && accepted.Contains(c.Uid)).Select(c => c.Uid!));
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogError("Accepted messages could not be queued for email: {Error}.", e.GetType().Name);
             }
 
             return Results.Ok(response);
@@ -294,13 +310,13 @@ public static class SyncEndpoints
         }).AddEndpointFilter(SignedIn);
     }
 
-    private static ValueTask<object?> SignedIn(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> SignedIn(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         context.HttpContext.Auth() is null ? ValueTask.FromResult<object?>(Error(401, "invalid_token")) : next(context);
 
-    private static ValueTask<object?> Administrator(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> Administrator(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         context.HttpContext.Auth()?.Account.AccessLevel == AccessLevel.Administrator ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
 
-    private static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+    internal static ValueTask<object?> Staff(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
         AccessLevel.IsStaff(context.HttpContext.Auth()?.Account.AccessLevel) ? next(context) : ValueTask.FromResult<object?>(Error(403, "forbidden"));
 
     /// <summary>Constant-time comparison: both sides are hashed first so the lengths match and nothing leaks about either.</summary>
@@ -316,7 +332,7 @@ public static class SyncEndpoints
         return Error(429, "too_many_attempts");
     }
 
-    private static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
+    internal static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
 
     private static object ToJson(TokenPair pair) => new
     {

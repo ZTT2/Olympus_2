@@ -24,11 +24,11 @@ public static class ChartStyle
     /// <summary>
     /// A theme colour as "#AARRGGBB" text, read from the running app's resources for the current theme variant
     /// (so Nord, Aurora and Synthwave get their own colours). <paramref name="fallback"/> is used when there is
-    /// no app (unit tests without a window) or the key holds no solid colour.
+    /// no app (unit tests without a window), off the UI thread (report pictures) or the key holds no solid colour.
     /// </summary>
     public static string Token(string key, string fallback)
     {
-        if (Avalonia.Application.Current is { } app &&
+        if (Avalonia.Application.Current is { } app && Avalonia.Threading.Dispatcher.UIThread.CheckAccess() &&
             app.TryGetResource(key, app.ActualThemeVariant, out var value))
         {
             if (value is Avalonia.Media.ISolidColorBrush brush) return Hex(brush.Color);
@@ -101,6 +101,21 @@ public static class ChartStyle
             LineSmoothness = 0
         };
     }
+
+    /// <summary>
+    /// A ghost line for comparison (the same months a year earlier, DSH.20): dashed, thin, in the muted colour, no points, drawn
+    /// behind the chart's own series.
+    /// </summary>
+    public static LineSeries<double?> Ghost(string name, IEnumerable<double?> values) => new()
+    {
+        Name = name,
+        Values = values.ToArray(),
+        Fill = null,
+        Stroke = new SolidColorPaint(SKColor.Parse(Secondary)) { StrokeThickness = 2, PathEffect = new DashEffect(new float[] { 6, 5 }) },
+        GeometrySize = 0,
+        LineSmoothness = 0,
+        ZIndex = -1
+    };
 
     /// <summary>A dashed horizontal tolerance line across <paramref name="count"/> points, in the limit colour unless <paramref name="color"/> is given.</summary>
     public static LineSeries<double?> LimitLine(string name, double value, int count, string? color = null, float thickness = 2) => new()

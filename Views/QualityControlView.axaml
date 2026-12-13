@@ -218,14 +218,14 @@
                         </Border>
                         <Border Classes="QcStat Warn" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Kind="CircleAlert" />
+                                <LucideIcon Kind="CircleExclamationPoint" />
                                 <TextBlock x:Name="MissedTotal" Classes="QcCount" Text="{Binding SiteMissed}" />
                                 <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Missed" />
                             </StackPanel>
                         </Border>
                         <Border Classes="QcStat Bad" ToolTip.Tip="Checks out of limit today, or this week for a weekly check">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Kind="TriangleAlert" />
+                                <LucideIcon Kind="TriangleExclamationPoint" />
                                 <TextBlock x:Name="FailedTotal" Classes="QcCount" Text="{Binding SiteFailed}" />
                                 <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding Words.OutOfLimit}" />
                             </StackPanel>
@@ -448,7 +448,7 @@
                                                 <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsDone}" />
                                                 <LucideIcon Kind="Clock" Classes="Info" IsVisible="{Binding IsDue}" />
                                                 <LucideIcon Kind="CircleX" Classes="Warn" IsVisible="{Binding IsMissed}" />
-                                                <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOutOfLimit}" />
+                                                <LucideIcon Kind="TriangleExclamationPoint" Classes="Bad" IsVisible="{Binding IsOutOfLimit}" />
                                                 <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsQuiet}" />
                                             </Panel>
                                             <TextBlock VerticalAlignment="Center" Text="{Binding StatusText}" />

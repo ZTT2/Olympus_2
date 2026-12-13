@@ -17,7 +17,11 @@ public enum PinTone
 
 /// <summary>A site on the Site Map (glossary: Site Map): where it is, its worst unit state and what its tooltip says.</summary>
 public sealed record SiteMapPin(int SiteId, string Name, double Latitude, double Longitude, PinTone Tone, string Tooltip,
-    IReadOnlyList<string> Physicists, bool NeedsVisitSoon);
+    IReadOnlyList<string> Physicists, bool NeedsVisitSoon)
+{
+    /// <summary>Units in use overdue or due within 30 days (SWS.17: shown with the site when planning a route).</summary>
+    public int DueCount { get; init; }
+}
 
 /// <summary>A site without coordinates, listed under the map with "Add location".</summary>
 public sealed record SiteWithoutLocation(Sites Site, string Name, string AddressText, IReadOnlyList<string> Physicists, bool NeedsVisitSoon);
@@ -69,7 +73,8 @@ public static class SiteMap
             if (site is { Latitude: { } lat, Longitude: { } lon })
             {
                 var states = items.Select(d => d.Unit.id is { } id && work.TryGetValue(id, out var s) ? s : UnitWork.Of(d.State, default, false)).ToList();
-                pins.Add(new SiteMapPin(site.SiteID.Value, name, lat, lon, ToneOf(states), Tooltip(site, states, physicists), physicists, soon));
+                pins.Add(new SiteMapPin(site.SiteID.Value, name, lat, lon, ToneOf(states), Tooltip(site, states, physicists), physicists, soon)
+                    { DueCount = items.Count(d => d.NeedsAttention) });
             }
             else
             {

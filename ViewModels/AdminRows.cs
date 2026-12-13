@@ -56,6 +56,9 @@ public partial class ModalityIntervalRow : ObservableObject
 
     public string Modality { get; }
 
+    /// <summary>The saved interval in months (0 = not scheduled).</summary>
+    public int Months => _months;
+
     /// <summary>In-service units of the modality that follow this interval (no interval of their own).</summary>
     public int UnitCount { get; }
 

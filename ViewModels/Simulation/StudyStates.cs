@@ -59,8 +59,8 @@ public static class StudyStates
         SimulatedStudyState.Draft => new("Draft", LucideIconKind.Pencil, Neutral),
         SimulatedStudyState.Running => new("Running", LucideIconKind.Loader, Info),
         SimulatedStudyState.Complete => new("Complete", LucideIconKind.CircleCheck, Pass),
-        SimulatedStudyState.Failed => new("Failed", LucideIconKind.TriangleAlert, Fail),
-        _ => new("Interrupted", LucideIconKind.TriangleAlert, Warning),
+        SimulatedStudyState.Failed => new("Failed", LucideIconKind.TriangleExclamationPoint, Fail),
+        _ => new("Interrupted", LucideIconKind.TriangleExclamationPoint, Warning),
     };
 
     /// <summary>A Complete study whose default reconstruction's folder is gone (plan §3.4: warning · file-x).</summary>

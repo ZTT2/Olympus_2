@@ -98,40 +98,80 @@ public sealed class SqliteRowStore : IRowStore
         return Read(command);
     }
 
+    public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid)
+    {
+        using var connection = _db.Open();
+        return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND SiteUid = $b AND Deleted = 0 ORDER BY Seq", table, siteUid);
+    }
+
+    public IReadOnlyList<StoredRow> LiveRows(string table)
+    {
+        using var connection = _db.Open();
+        return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND Deleted = 0 ORDER BY Seq", table);
+    }
+
     public bool IsFileInScope(string sha256, RowScope scope)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT COUNT(*) FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
-            $"(r.OwnerUid = $owner OR r.ClientVisible = 1) AND {ScopeCondition(command, scope, "r.")}";
+            $"(r.OwnerUid = $owner OR r.ClientVisible = 1 OR r.TableName IN ({ReadTablesList(command, scope)})) AND {ScopeCondition(command, scope, "r.", files: true)}";
         command.Parameters.AddWithValue("$sha", sha256);
         command.Parameters.AddWithValue("$owner", (object?)scope.OwnerUid ?? DBNull.Value);
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }
 
-    /// <summary>
-    /// The client scope as SQL (§10.2): its sites' records of the site tables, every record of the global tables, its own rows.
-    /// Table names come from the catalogue, never from a request, but are passed as parameters all the same.
-    /// </summary>
-    private static string ScopeCondition(SqliteCommand command, RowScope scope, string alias)
+    public CommentMark? FindCommentMark(string uid)
     {
-        string List(string prefix, IEnumerable<string> values)
-        {
-            var names = new List<string>();
-            foreach (var value in values)
-            {
-                var name = $"${prefix}{names.Count}";
-                command.Parameters.AddWithValue(name, value);
-                names.Add(name);
-            }
-            return names.Count == 0 ? "NULL" : string.Join(", ", names);
-        }
+        using var connection = _db.Open();
+        return ReadMark(connection, null, uid);
+    }
 
+    private static CommentMark? ReadMark(SqliteConnection connection, SqliteTransaction? transaction, string uid)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT FirstSeq, ItemUid, Role FROM CommentMarks WHERE Uid = $a";
+        command.Parameters.AddWithValue("$a", uid);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new CommentMark(reader.GetInt64(0), reader.IsDBNull(1) ? null : reader.GetString(1), (CommentRole)reader.GetInt32(2)) : null;
+    }
+
+    /// <summary>
+    /// The client scope as SQL (§10.2): its sites' records of the site tables, every record of the global tables, its own rows; for a
+    /// trainee (D338) also every record of its read tables and the staff answers on the CBT items it asked about, by their
+    /// marks (<see cref="CommentMark"/>; <paramref name="files"/> leaves them out). Table names come from the catalogue, never from a
+    /// request, but are passed as parameters all the same.
+    /// </summary>
+    private static string ScopeCondition(SqliteCommand command, RowScope scope, string alias, bool files = false)
+    {
         command.Parameters.AddWithValue("$scopeOwner", (object?)scope.OwnerUid ?? DBNull.Value);
-        return $"(({alias}SiteUid IN ({List("site", scope.SiteUids)}) AND {alias}TableName IN ({List("st", scope.SiteTables)}))" +
-               $" OR ({alias}SiteUid IS NULL AND {alias}TableName IN ({List("gt", scope.GlobalTables)}))" +
-               $" OR {alias}OwnerUid = $scopeOwner)";
+        var condition = $"(({alias}SiteUid IN ({List(command, "site", scope.SiteUids)}) AND {alias}TableName IN ({List(command, "st", scope.SiteTables)}))" +
+                        $" OR ({alias}SiteUid IS NULL AND {alias}TableName IN ({List(command, "gt", scope.GlobalTables)}))" +
+                        $" OR {alias}OwnerUid = $scopeOwner";
+        if (scope.ReadTables is { Count: > 0 }) condition += $" OR {alias}TableName IN ({List(command, "rt", scope.ReadTables)})";
+        // The staff answers (and withdrawn answers, for their deletes) written on a CBT item after a question of the account there.
+        if (!files && scope.StaffAnswers)
+            condition += $" OR ({alias}TableName = 'RecordComments' AND {alias}Uid IN (SELECT a.Uid FROM CommentMarks a" +
+                         " JOIN CommentMarks q ON q.ItemUid = a.ItemUid AND q.Role = 3 AND q.FirstSeq < a.FirstSeq" +
+                         " JOIN Rows qr ON qr.Uid = q.Uid AND qr.OwnerUid = $scopeOwner WHERE a.Role IN (1, 2)))";
+        return condition + ")";
+    }
+
+    /// <summary>The scope's read tables as a parameter list, or NULL.</summary>
+    private static string ReadTablesList(SqliteCommand command, RowScope scope) => List(command, "rf", scope.ReadTables ?? []);
+
+    private static string List(SqliteCommand command, string prefix, IEnumerable<string> values)
+    {
+        var names = new List<string>();
+        foreach (var value in values)
+        {
+            var name = $"${prefix}{names.Count}";
+            command.Parameters.AddWithValue(name, value);
+            names.Add(name);
+        }
+        return names.Count == 0 ? "NULL" : string.Join(", ", names);
     }
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
@@ -258,6 +298,20 @@ public sealed class SqliteRowStore : IRowStore
             Execute("INSERT INTO ClientWriteLog (ChangedBy, TableName, Bytes, At) VALUES ($a, $b, $c, $d)", changedBy, table, bytes, SqliteDatabase.ToText(at));
         }
 
+        public void MarkComment(string uid, long seq, string? itemUid, CommentRole? role)
+        {
+            var before = ReadMark(_connection, _transaction, uid);
+            var next = CommentMarks.Next(before, itemUid, role);
+            if (before is null)
+                Execute("INSERT INTO CommentMarks (Uid, FirstSeq, ItemUid, Role) VALUES ($a, $b, $c, $d)", uid, seq, itemUid, (int)next);
+            else if (next == CommentRole.Question && before.Role != CommentRole.Question)   // a note made a question dates from now
+                Execute("UPDATE CommentMarks SET Role = $b, FirstSeq = $c WHERE Uid = $a", uid, (int)next, seq);
+            else if (next != before.Role)
+                Execute("UPDATE CommentMarks SET Role = $b WHERE Uid = $a", uid, (int)next);
+        }
+
+        public CommentMark? FindCommentMark(string uid) => ReadMark(_connection, _transaction, uid);
+
         public IReadOnlyList<StoredRow> VisibleVia(string uid) =>
             Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE VisibleVia = $a ORDER BY Seq", uid);
 
@@ -282,8 +336,9 @@ public sealed class SqliteRowStore : IRowStore
 
         public void Release(string name) => _transaction.Release(name);
 
-        public bool SyncAccount(string userUid, string username, string accessLevel, bool deleted, DateTimeOffset now)
+        public bool SyncAccount(string userUid, string username, string accessLevel, bool disabled, DateOnly? activeUntil, DateTimeOffset now)
         {
+            var until = Account.DayText(activeUntil);
             if (!AccessLevel.IsValid(accessLevel)) return false;
             var key = AccountStore.Key(username);
             var accountUid = Scalar("SELECT AccountUid FROM Accounts WHERE UserUid = $a", userUid) as string
@@ -298,19 +353,22 @@ public sealed class SqliteRowStore : IRowStore
             {
                 Execute("""
                         INSERT INTO Accounts (AccountUid, UsernameKey, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled,
-                                              CreatedAt, UserUid, ScopeResetRequired)
-                        VALUES ($a, $b, $c, $d, $e, 1, $f, $g, $h, 0)
-                        """, Guid.NewGuid().ToString("D"), key, username, PasswordHasher.Unusable, accessLevel, deleted ? 1 : 0,
-                    SqliteDatabase.ToText(now), userUid);
+                                              CreatedAt, UserUid, ScopeResetRequired, ActiveUntil)
+                        VALUES ($a, $b, $c, $d, $e, 1, $f, $g, $h, 0, $i)
+                        """, Guid.NewGuid().ToString("D"), key, username, PasswordHasher.Unusable, accessLevel, disabled ? 1 : 0,
+                    SqliteDatabase.ToText(now), userUid, until);
                 return true;
             }
 
-            Execute("UPDATE Accounts SET UserUid = $a, UsernameKey = $b, Username = $c, AccessLevel = $d, Disabled = $e WHERE AccountUid = $f",
-                userUid, key, username, accessLevel, deleted ? 1 : 0, accountUid);
-            if (deleted)
+            Execute("UPDATE Accounts SET UserUid = $a, UsernameKey = $b, Username = $c, AccessLevel = $d, Disabled = $e, ActiveUntil = $f WHERE AccountUid = $g",
+                userUid, key, username, accessLevel, disabled ? 1 : 0, until, accountUid);
+            // Deleted or suspended (ADM.03): every device is signed out. Lifting a suspension enables the account again, but its
+            // old devices stay revoked: it signs in afresh.
+            if (disabled)
             {
                 Execute("UPDATE Devices SET RevokedAt = $a WHERE AccountUid = $b AND RevokedAt IS NULL", SqliteDatabase.ToText(now), accountUid);
                 Execute("DELETE FROM AccessTokens WHERE DeviceUid IN (SELECT DeviceUid FROM Devices WHERE AccountUid = $a)", accountUid);
+                Execute("DELETE FROM CalendarFeeds WHERE AccountUid = $a", accountUid);   // its calendar feed address ends too (BRD.19)
                 _revocations?.Account(accountUid, now);   // a restore must not let its devices resume (D299)
             }
             return true;

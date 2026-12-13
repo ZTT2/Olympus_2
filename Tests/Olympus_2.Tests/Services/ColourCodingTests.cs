@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Data;
 using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Services;
@@ -102,10 +103,11 @@ public class ColourCodingTests
         var em = ColourCodingService.FindPage("EquipmentManager")!;
         var qc = ColourCodingService.FindPage("QualityControl")!;
         Assert.True(Math.Abs(em.Offset - qc.Offset) >= 12, "Equipment Manager and QC need clearly different shades");
-        foreach (var page in new[] { "Dashboard", "Boards", "SiteWorkspace", "EquipmentManager", "QualityControl", "FollowUps", "TestEquipment",
-                     "Shielding", "Dosimetry", "DicomViewer", "Resource", "TestSuites", "ReportTemplates", "Simulation", "SimPhysics", "SimMed", "Cbt",
-                     "ClientDashboard", "ClientReportViewer", "DailyQc", "Settings", "Admin" })
-            Assert.NotNull(ColourCodingService.FindPage(page));
+        // Every page route but the sign-in screens and the shell: a page left out gets no header colours, icon chip or
+        // sidebar highlight (Messages had dark text on the dark header bar).
+        foreach (var page in Enum.GetValues<ApplicationPageNames>()
+                     .Where(p => p is not ApplicationPageNames.Login and not ApplicationPageNames.Home and not ApplicationPageNames.UnlockDatabase))
+            Assert.True(ColourCodingService.FindPage(page.ToString()) is not null, $"{page} has no page hue in ColourCodingService.Pages");
     }
 
     [Theory]
@@ -135,7 +137,7 @@ public class ColourCodingTests
         Assert.Contains("ccRich", ColourCodingService.ClassesFor(ColourCodingLevel.Balanced));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Every_motif_parses()
     {
         foreach (var name in ColourCodingService.Motifs.Keys)
@@ -198,7 +200,6 @@ public class ColourCodingTests
     [InlineData("Warn", "ResultWarningColor", "ResultWarningForegroundColor")]
     [InlineData("Bad", "ResultFailColor", "ResultFailForegroundColor")]
     [InlineData("Info", "InfoForegroundColor", "CardBackgroundColor")]
-    [InlineData("Neutral", "ResultPendingColor", "ResultPendingForegroundColor")]
     public void Balanced_draws_status_pills_solid_and_Off_keeps_them_soft(string tone, string fill, string text)
     {
         var label = new TextBlock { Text = "Word" };
@@ -233,6 +234,27 @@ public class ColourCodingTests
         }
     }
 
+    [AvaloniaFact]
+    public void A_neutral_pill_stays_soft_at_balanced()
+    {
+        var label = new TextBlock { Text = "Word" };
+        var pill = new Border { Classes = { "Pill", "Neutral" }, Child = label };
+        var window = new Window { Content = pill };
+        window.Show();
+        try
+        {
+            using (At(ColourCodingLevel.Balanced))
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(pill.TryFindResource("SurfaceRaisedColor", pill.ActualThemeVariant, out var soft));
+                Assert.Equal(((ISolidColorBrush)soft!).Color, ((ISolidColorBrush)pill.Background!).Color);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
     [AvaloniaFact]
     public void Modality_tag_shows_the_code_in_its_hue_and_hides_for_an_unknown_modality()
     {

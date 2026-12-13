@@ -29,13 +29,15 @@
                                             <TextBlock Text="{TemplateBinding BackText}" />
                                         </StackPanel>
                                     </Button>
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center"
+                                    <!-- A left-aligned grid, not a horizontal StackPanel: a long title trims before the actions
+                                         instead of running under them (narrow window), and the pill stays beside it -->
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
+                                        <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    Text="{TemplateBinding Title}" ToolTip.Tip="{TemplateBinding Title}" />
-                                        <controls:StatusPill Name="PART_StatePill" VerticalAlignment="Center"
+                                        <controls:StatusPill Name="PART_StatePill" Grid.Column="1" VerticalAlignment="Center"
                                                              Text="{TemplateBinding StateText}" Tone="{TemplateBinding StateTone}"
                                                              IsVisible="{TemplateBinding StateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </StackPanel>
+                                    </Grid>
                                     <Panel>
                                         <TextBlock Name="PART_SaveState" Classes="Caption" TextWrapping="Wrap"
                                                    Text="{TemplateBinding SaveStateText}"

@@ -331,6 +331,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(PinText));
         OnPropertyChanged(nameof(IsDocumentArticle));
         RebuildUsedBy();
+        RebuildArticleCollections();
         var current = Tab?.Article?.Item;
         // The tree starts folded; an open entry's tab node opens to show it.
         if (Tab is { } withEntry && current is not null && Categories.FirstOrDefault(c => c.Tab == withEntry) is { IsExpanded: false } closed)
@@ -445,6 +446,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     private void RebuildOverview()
     {
         OnPropertyChanged(nameof(OverviewTitle));
+        RebuildTagsAndCollections();   // RES.03: the tag chips filter the documents below
         if (Tab is not { } tab)
         {
             Overview = Array.Empty<LibraryOverviewGroup>();
@@ -482,7 +484,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                 }).ToList()));
         if (InScope(ResourceEntryKind.Resource) && tab.Resources.Count > 0)
             groups.Add(Group("Documents", tab.Resources.Count, tab.Resources
-                .Where(r => PassesOverviewFilter(r) && PassesHealth(r))
+                .Where(r => PassesOverviewFilter(r) && PassesHealth(r) && PassesTag(r))
                 .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => Entry(r, string.Join(" · ", new[] { r.SubType, r.Year, r.FileType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "—")), 0, 0))
                 .ToList()));

@@ -409,7 +409,7 @@ public class ClientAccessTests
         window.Show();
 
         SidebarItem? Item(string name) => window.GetVisualDescendants().OfType<SidebarItem>()
-            .FirstOrDefault(i => i.Content as string == name);
+            .FirstOrDefault(i => SidebarLabels.Of(i) == name);
         bool Shown(string name) => Item(name) is { } item && item.IsEffectivelyVisible;
         // Section labels (WORK…) are plain text over the pages; they open and close nothing.
         bool LabelShown(string text) => window.GetVisualDescendants().OfType<TextBlock>()

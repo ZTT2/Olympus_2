@@ -181,14 +181,19 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
         else if (chart is { HasData: true, Kind: DashboardChartKind.Columns or DashboardChartKind.Line })
         {
             var values = chart.Values.Select(v => (double?)v.Count);
-            Series = new ISeries[]
+            var series = new List<ISeries>
             {
                 chart.Kind == DashboardChartKind.Line
                     ? ChartStyle.Line(chart.Title, values, SliceColor(0))
                     : ChartStyle.Columns(chart.Title, values, SliceColor(0))
             };
+            // The same months a year earlier as a dashed ghost line (DSH.20), when the chart carries them.
+            if (chart is { HasLastYear: true, LastYear: { } lastYear })
+                series.Add(ChartStyle.Ghost("Same months last year", lastYear.Select(v => (double?)v)));
+            Series = series.ToArray();
             XAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
-            YAxes = new[] { CountAxis(chart.Values.Select(v => (double)v.Count).DefaultIfEmpty(0).Max()) };
+            YAxes = new[] { CountAxis(chart.Values.Select(v => (double)v.Count).Concat(chart.HasLastYear ? chart.LastYear!.Select(v => (double)v) : [])
+                .DefaultIfEmpty(0).Max()) };
         }
         else if (chart is { HasData: true, Kind: DashboardChartKind.Rows })
         {

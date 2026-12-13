@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 
 namespace Olympus_2.ViewModels;
 
@@ -89,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -103,6 +104,12 @@ public partial class SettingsViewModel
     public bool IsSimulationShown => CurrentSection?.Key == SimulationSection;
     public bool IsDicomListenerShown => CurrentSection?.Key == DicomListenerSection;
     public bool IsAboutShown => CurrentSection?.Key == AboutSection;
+    public bool IsHistoryShown => CurrentSection?.Key == HistorySection;
+    public bool IsAccessibilityShown => CurrentSection?.Key == AccessibilitySection;
+    public bool IsRegionShown => CurrentSection?.Key == RegionSection;
+    public bool IsSidebarShown => CurrentSection?.Key == SidebarSection;
+    public bool IsShortcutsShown => CurrentSection?.Key == ShortcutsSection;
+    public bool IsWorkDefaultsShown => CurrentSection?.Key == WorkDefaultsSection;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
 
@@ -131,13 +138,25 @@ public partial class SettingsViewModel
         Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in", CanChooseStartPage,
             OnThisComputer);
         Add(NotificationsSection, "Notifications", account, "bell daily summary notices", CanUseNotifications, OnThisComputer);
+        Add(SidebarSection, "Sidebar pages", account, "sidebar pages hide order reorder collapsed folded navigation menu", CanChooseSidebarPages,
+            OnThisComputer);
+        Add(ShortcutsSection, "Keyboard shortcuts", account, "keyboard shortcuts keys rebind hotkey key binding conflicts",
+            GlobalConfig.currentUser?.UserId is not null, OnThisComputer);
+        Add(WorkDefaultsSection, "Work defaults", account, "work defaults start time day mileage rate miles kit favourite equipment visit travel", CanUseWorkDefaults);
         Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
+        Add(CalendarSection, "Calendar", account, "calendar outlook google microsoft 365 feed ics subscribe events visits two-way connect", CanUseCalendar,
+            OnThisComputer);
         Add(AppearanceSection, "Appearance", computer, "mode dark light colours colors theme style density glass transparency");
         Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
+        Add(AccessibilitySection, "Accessibility", computer,
+            "accessibility reduce motion animation focus ring keyboard icons status pills large click targets touch");
+        Add(RegionSection, "Region", computer, "region date format time clock 12 24 hour week start monday sunday decimal separator comma");
         Add(SimulationSection, "Simulation on this computer", computer,
             "sim rad workspace compute gpu cpu cache quota reference data radionuclide", CanUseSimulation);
         Add(DicomListenerSection, "DICOM Listener", computer,
             "dicom listener receive images scanner pacs c-store store scp ae title port inbox import folder", CanUseDicomListener);
+        Add(HistorySection, "Change history", account, "history recent changes undo log", GlobalConfig.currentUser?.UserId is not null,
+            OnThisComputer);
         Add(AboutSection, "About Olympus", computer, "version data folder database tour radionuclide");
         ApplySectionFilter();
     }
@@ -175,12 +194,25 @@ public partial class SettingsViewModel
             case StartSection: LoadStartPage(); break;
             case NotificationsSection: LoadNotificationSettings(); break;
             case SyncSection: LoadMultiUserSync(); break;
+            case CalendarSection: LoadCalendar(); break;
             case AppearanceSection:
                 RebuildSwatches();
                 RebuildStyleChoices();
+                LoadFollowMyAccount();
                 break;
             case SimulationSection: LoadSimulationSettings(); break;
             case DicomListenerSection: LoadDicomListener(); break;
+            case HistorySection: LoadHistory(); break;
+            case AccessibilitySection: LoadAccessibility(); break;
+            case RegionSection: LoadRegion(); break;
+            case SidebarSection: LoadSidebarPages(); break;
+            case ShortcutsSection: LoadShortcuts(); break;
+            case AboutSection: _ = CheckHealth(); break;
+            case DisplaySection:
+                LoadFieldMode();
+                LoadFollowMyAccount();
+                break;
+            case WorkDefaultsSection: LoadWorkDefaults(); break;
         }
     }
 

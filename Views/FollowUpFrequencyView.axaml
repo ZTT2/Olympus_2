@@ -7,44 +7,34 @@
              x:Class="Olympus_2.Views.FollowUpFrequencyView">
     <!-- FUP.14: how often each test fails, by make and model (TestIssues.FailureFrequencies); most failures first.
          Its own view so it can become a panel of the analytics workspace later. -->
+    <!-- The header and each row use the same star columns, so every value sits under its heading. No SharedSizeGroup: shared
+         Auto columns over a virtualised list with wrapping text never settled ("Infinite layout loop detected" on opening). -->
+    <UserControl.Styles>
+        <!-- Each row takes the list's full width, so its columns line up under the header's -->
+        <Style Selector="ListBox#FrequencyList > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    </UserControl.Styles>
     <Border Classes="Panel">
-        <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+        <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Classes="PanelBar">
-                <Grid Margin="{DynamicResource ListRowMargin}" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="FqMod" />
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition SharedSizeGroup="FqN" />
-                        <ColumnDefinition SharedSizeGroup="FqOpen" />
-                        <ColumnDefinition SharedSizeGroup="FqUnits" />
-                        <ColumnDefinition SharedSizeGroup="FqSites" />
-                    </Grid.ColumnDefinitions>
+                <Grid ColumnDefinitions="1.6*,3*,3*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Modality" />
                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Make and model" />
                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Failed test" />
-                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Failures" />
-                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Open now" />
-                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Units" />
-                    <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Sites" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" HorizontalAlignment="Right" Text="Failures" />
+                    <TextBlock Grid.Column="4" Classes="FieldLabel" HorizontalAlignment="Right" Text="Open now" />
+                    <TextBlock Grid.Column="5" Classes="FieldLabel" HorizontalAlignment="Right" Text="Units" />
+                    <TextBlock Grid.Column="6" Classes="FieldLabel" HorizontalAlignment="Right" Text="Sites" />
                 </Grid>
             </Border>
             <ListBox x:Name="FrequencyList" Grid.Row="1" ItemsSource="{Binding Frequencies}" AutomationProperties.Name="Failure frequency"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="testing:FailureFrequency">
-                        <Grid Margin="{DynamicResource ListRowMargin}" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition SharedSizeGroup="FqMod" />
-                                <ColumnDefinition Width="3*" />
-                                <ColumnDefinition Width="3*" />
-                                <ColumnDefinition SharedSizeGroup="FqN" />
-                                <ColumnDefinition SharedSizeGroup="FqOpen" />
-                                <ColumnDefinition SharedSizeGroup="FqUnits" />
-                                <ColumnDefinition SharedSizeGroup="FqSites" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Modality}" />
-                            <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding MakeModel}" />
+                        <Grid ColumnDefinitions="1.6*,3*,3*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Modality}"
+                                       ToolTip.Tip="{Binding Modality}" />
+                            <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding MakeModel}"
+                                       ToolTip.Tip="{Binding MakeModel}" />
                             <TextBlock Grid.Column="2" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding TestName}" />
                             <TextBlock Grid.Column="3" Classes="Body" TextAlignment="Right" Text="{Binding Failures}" />
                             <TextBlock Grid.Column="4" Classes="Body" TextAlignment="Right" Text="{Binding OpenNow}" />

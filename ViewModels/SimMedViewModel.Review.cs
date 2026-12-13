@@ -59,6 +59,7 @@ public sealed partial class SimMedViewModel
         ReviewExpectations.ReplaceAll(SimRunReview.Expectations(run).Select(ExpectationRow.Of));
         ReviewTeamEvents.ReplaceAll(SimRunReview.TeamEvents(run).Select(EventRow.Of));
         LoadReviewReadings(run.Id);
+        LoadReviewRecordings(run);   // SMD.17
         PlanView = SimMedPlanView.Review;
     }
 
@@ -69,6 +70,7 @@ public sealed partial class SimMedViewModel
         _seenEvents = -1;
         ReviewExpectations.ReplaceAll([]);
         LoadReviewReadings(null);
+        LoadReviewRecordings(null);
         Tick();
         RefreshLiveReview();
     }

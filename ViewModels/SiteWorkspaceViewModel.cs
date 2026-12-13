@@ -42,6 +42,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<RetireUnitView, RetireUnitViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<InteractiveReportView, InteractiveReportViewModel>();
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
         Dialog.Register<SpecSheetView, SpecSheetViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();

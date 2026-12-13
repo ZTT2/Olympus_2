@@ -1,16 +1,15 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Olympus_2.Services;
+namespace Olympus.Sync.Contracts.Calendar;
 
 /// <summary>
 /// One entry of a calendar file: an all-day entry (<see cref="Start"/> and <see cref="End"/> are days, <see cref="End"/> the day
-/// after the last one) or a timed entry (local times, written in UTC).
+/// after the last one) or a timed entry (local times, written in UTC). <see cref="Floating"/>: a timed entry written as clock time
+/// with no zone (RFC 5545 "floating"), for a writer that does not know the practice's time zone (the calendar feed on the sync service).
 /// </summary>
 public sealed record IcsEvent(string Uid, DateTime Start, DateTime End, bool AllDay, string Summary,
-    string? Location = null, string? Description = null);
+    string? Location = null, string? Description = null, bool Floating = false);
 
 /// <summary>
 /// Writes an iCalendar file (RFC 5545) that Outlook, Google Calendar and Apple Calendar import. Each entry keeps its UID, so
@@ -53,8 +52,8 @@ public static class IcsWriter
             else
             {
                 var end = e.End > e.Start ? e.End : e.Start;
-                Line(builder, "DTSTART:" + Utc(ToUtc(e.Start)));
-                Line(builder, "DTEND:" + Utc(ToUtc(end)));
+                Line(builder, "DTSTART:" + (e.Floating ? Clock(e.Start) : Utc(ToUtc(e.Start))));
+                Line(builder, "DTEND:" + (e.Floating ? Clock(end) : Utc(ToUtc(end))));
             }
 
             Line(builder, "SUMMARY:" + Escape(e.Summary));
@@ -124,7 +123,9 @@ public static class IcsWriter
 
     private static string Day(DateTime day) => day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
-    private static string Utc(DateTime utc) => utc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+    private static string Clock(DateTime time) => time.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);
+
+    private static string Utc(DateTime utc) =>utc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
 
     /// <summary>Stored task times are local clock times (Kind Unspecified): read them as this computer's local time.</summary>
     private static DateTime ToUtc(DateTime local) =>

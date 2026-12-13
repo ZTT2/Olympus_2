@@ -33,10 +33,13 @@ public sealed partial class ChartCardCarousel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Current), nameof(Position), nameof(Dots))]
     private int _index;
 
-    /// <summary>The user stopped the carousel (picked a chart or pressed Pause); only Play starts it again.</summary>
+    /// <summary>
+    /// The user stopped the carousel (picked a chart or pressed Pause); only Play starts it again. With Settings › Accessibility ›
+    /// Reduce motion it starts paused (SET.07).
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPlaying), nameof(PlayPauseTip))]
-    private bool _isPaused;
+    private bool _isPaused = Services.AccessibilityService.Current.ReduceMotion;
 
     /// <summary>The pointer or the keyboard focus is on the carousel: it waits (WCAG 2.2.2).</summary>
     [ObservableProperty]

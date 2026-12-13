@@ -68,10 +68,10 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 4 | Sim Physics + SRD.18 | SPH, SRD | claude/ideas-sim-physics | SPH.01, 03-09, 11, 13, 15-17, 19 built; SPH.02, 10, 16 partial; SRD.18 to wave 6 (block 25 now on master) | 2.82.0, D318, SyncSchema 46 |
 | 4 | Sim Med | SMD | claude/ideas-sim-med | SMD.01-14, 18, 19 built; SMD.15 partial; SMD.16 blocked; SMD.17 wave 6 | 2.82.6, no schema change |
 | 4 | CBT | CBT | claude/ideas-cbt | CBT.05-08, 10-15, 17 built; CBT.18 deferred (block 24 now on master) | 2.82.4, D321, SyncSchema 50 |
-| 5 | Settings | SET | | waiting | |
-| 5 | Shell, sidebar and sign-in | SHL | | waiting | |
-| 5 | Administration | ADM | | waiting | |
-| 5 | Dashboard | DSH | | waiting (last: shows data from the other pages) | |
+| 5 | Settings | SET | claude/ideas-settings | SET.01-04, 06, 07, 10, 11, 14-16, 18, 20 built; SET.09 not built; SET.05 blocked (synced sign-in table and server sign-out); SET.17 + SET.03 email wave 6 | 2.83.1, no schema change |
+| 5 | Shell, sidebar and sign-in | SHL | claude/ideas-shell | SHL.01, 05-09, 12, 13, 15, 16 built; SHL.02 blocked (live presence needs a new sync channel); SHL.01 follow-up kind needs a schema change; SHL.20 wave 6 | 2.83.0, no schema change |
+| 5 | Administration | ADM | claude/ideas-administration | ADM.01-10, 12-15 built (ADM.08: MQSA + ACR only, state values need Zack); ADM.11, 19 not done; ADM.16 wave 6; sync review fixed (service enforces suspension and ActiveUntil, per-account import passwords, local-only push refused) | 2.83.3, D322, SyncSchema 53 |
+| 5 | Dashboard | DSH | claude/ideas-dashboard | DSH.01-06, 08, 12-16, 20 built, plus Zack's calendar add path and right-click menu; SWS.17 route planning not done; MQSA interval 14 months needs Zack's check | 2.84.0, no schema change |
 | 6 | Items that waited on answers | see §3 | | waiting | |
 
 ## 5. Per-area notes (blocked, skipped, follow-ups)
@@ -87,7 +87,7 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **Sync review of TEQ:** fixed in 2.80.0: SourceLicenceLimits natural key Nuclide + update in place; InstrumentLogEntry in AuditEntities; licence-limit audit names the nuclide in the field; pairing audit records the partner label, not a local ID. Open (LOW): pairing symmetry after concurrent pulls; InstrumentLogEntries updates should be refused on the service (insert/delete only); add sync tests that clients cannot pull/push InstrumentLogEntries or SourceLicenceLimits.
 - **SHD:** not done (time): SHD.03 wall assembly library, SHD.05 assumptions vs actual use, SHD.12 scan lane (use RecordAttachments), SHD.15 state filing pack, SHD.17 rooms from Floor maps, SHD.18 dose heat map, SHD.19 3D preview. **Debt:** SHD.02 revision compare was built as its own ShieldingRevisionCompare instead of CompareTable (#5): fold it into CompareTable. No schema change; Floorplan.ScaleSet in FloorplanData JSON only when true.
 - **SMD:** SMD.15 observer view is a read-only panel in the patient monitor window; the phone version needs a network listener. SMD.16 blocked: scenarios have no link to CBT readings or Sim Rad studies (schema change; its import would write CBT rows). New run data lives in the run event-log JSON, new scenario fields in the scenario JSON (nullable). Audio playback moved to Services/WavPlayer.cs. Rotation time entries for staff only.
-- **SUI:** Not done: SUI.04 coverage matrix (needs a requirements dataset and tables), SUI.13 second-admin approval (new synced approval table), SUI.19 starter packs (needs vetted AAPM/ACR content: ask Zack). New optional suite-test JSON keys minutes, testCases, library (written only when set; an older app's strict import may refuse an exported file with them). SUI.03 cites at test level only (not per limit).
+- **SUI:** SUI.04 coverage matrix and SUI.19 starter packs built on claude/sui-coverage-packs (D-NEW-SUICOV, SyncSchema 63): requirement dataset 2026.12-1 is a draft until a physicist verifies it (TG-151 lines, TG-198 DOI and field-strength choices to check). Whichever of this branch and the SyncSchema 62 branch merges second takes the next number above master's. SUI.13 done (D331). New optional suite-test JSON keys minutes, testCases, library (written only when set; an older app's strict import may refuse an exported file with them). SUI.03 cites at test level only (not per limit).
 - **CBT:** CBT.18 offline: register a provider with OfflinePacks (block 24). Trainee saved items, notes and questions stay local (the service accepts trainee pushes only for trainee tables, as CbtProgress): needs an access-rule decision (ask Zack in wave 6). RecordComments: trainees may comment and keep private notes on CbtNode only.
 - **SWS:** Block 24 offline pack: Services/OfflinePack/OfflinePacks.cs (IOfflinePackProvider, OfflinePacks.Register/PrepareAsync/Last), default providers in SiteOfflinePackProviders.cs; result per computer in AppSettings key OfflinePack.Site.<id> (local). RES.17, CBT.18, SET.18, SHL.16 now unblocked: each registers a provider. Change feed for DSH: Models/Audit/ChangeFeed.cs (Read(records|null, from, until, limit)); MSG.01 feed part can use it. SWS.17 site map with route planning not done (DSH area; RouteOrder ready). Later LOW: SiteAccess/SiteTestRules saves delete+insert (new Uids; duplicates after two offline saves): update in place or natural key.
 - **MSG:** MSG.01 change-feed part waits for block 26 (DSH). New generic parts: Services/Dictation.cs (testing dialog voice could move onto it), Services/ImageMarkup.cs + Controls/MarkupCanvas.cs, Models/Messages/MessageTriage.cs, ConversationLinks.cs. Local-only marks (drafts, flags, unread, mute) in messages.json. Later: Boards task sheet has no Open conversation button (ConversationLinks.KeyForTask ready); no test for the MSG.16 receipt flow. Sync review: no HIGH. Open LOW: no service tests for Notice/TaskID/TeamChannels boundaries; TeamChannels creator not forced by StaffMessageCheck; SendArrivalNotice TaskID link not audited; Confirm Receipt and CreateTask not one transaction; DeleteTask leaves Conversations.TaskID and ClientRequests.TaskID set.
@@ -102,6 +102,7 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **Version trap:** after a version sed, check it with grep -o "<Version>[^<]*" Olympus_2.csproj. From 2.81.1 to 2.82.3 the bumps did not land (strings stayed 2.81.0) until c5c0cf0c set 2.82.4.
 - **SWS review:** fixed in 2.82.7 (SyncSchema 51): natural keys SiteTestRules (SiteID, Modality) and SiteAccess (SiteID), in-place saves, RowDerivation.NaturalKey now compares link columns by Uid. Later: a server Duplicate on these tables shows a "rename" conflict with nothing to rename; the client needs a take-over-server-row path.
 - **CBT review:** fixed in 2.82.8 (SyncSchema 52): private RecordComments pulled only by the author (PrivateRows), RecordCommentWriteCheck, CbtWriteCheck (text versions insert-only, CbtSaved own rows), natural keys, trainee rows kept local, audit names. Later: back-fill OwnerUid/ParentUid/NaturalKey for rows stored before v51; forged SavedBy possible in CbtTextVersions; trainee CbtProgress refused and trainee CBT questions never reach staff (needs Zack's access-rule choice).
+- **Later (test):** FollowUpEscalationTests "Open 41 days" mixes DateTime.UtcNow with DateTime.Today and fails near local midnight.
 - **Drive D: failure (2026-12-12):** work moved to C:\Olympus\Olympus_2. Check every branch for NUL bytes before merging. Lost: SET.06 PIN unlock, ADM.08 interval presets (redo both).
 - **Lead trap:** the RPT worker was started without its own worktree and wrote into the lead worktree; the lead now merges in .claude/worktrees/lead-merge (branch claude/lead-merge, pushed to master with HEAD:master).
 - **DOS:** DOS.12, DOS.17 deferred (use InstrumentCorrections). Partial: DOS.11 per exam type only (no body-region override); DOS.15 compares CTDIvol/DLP with EU RP 185 paediatric DRLs, shows SSDE, no abdomen band; DOS.03 is a labelled estimate. **Debt:** DOS.04 has its own monthly medians: switch to TrendStatistics (#6); DOS.10 PDF only, not an analytics panel. DoseMonitoringStudies.PatientAgeYears/PatientWeightKg are local only (birth-date privacy). Later (sync LOW): natural keys for DoseSiteNotificationLevels (SiteID, ExamType) and DoseExamPresets (Name).
@@ -112,3 +113,32 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - Parallel worktree test runs can flake (shared temp files, sync timing): rerun the failing test alone.
 - `.claude/hooks/build-data-guard.sh` blocks builds while any `Olympus*` process runs.
 - Master was 2.78.1 (9589b3b2) when this started; SyncSchema.Version was 36; last decision D310.
+
+## 7. Wave 6 progress (2026-12-12)
+
+| Item | State | Merge |
+|---|---|---|
+| Bug: Approve/Return for tests and shielding designs | merged | 2.84.1 |
+| Bug: Follow-ups Frequency layout loop; PageTabsSmokeTests (every page and tab) | merged | 2.84.2 |
+| SHL.20 Ask Olympus, RES.06 on the shared Claude client (block 34) | merged | 2.85.0, D323 |
+| QC.18 unit label scan (scanner only; phone camera not built), SMD.17 session recording (block 35); DCM.19 was already built (2.81.3) | merged | 2.85.1, D324 |
+| BRD.17 visit answers, MSG.04 requested documents (client writes, sync review fixed); RES.14 already built in D316 | merged | 2.85.2, D325, SyncSchema 54 |
+| Review modes "Who reviews": Self-approval / Peer review / Senior reviewers (Zack 2026-12-12, approved access-rule change) | merged with two sync passes | 2.85.3-2.85.4, D326, SyncSchema 55 |
+| MSG.20 + SET.03 email (SMTP/IMAP on the service, verified replies only, mailto fallback) | merged | 2.85.8, D330, SyncSchema 58 |
+| BRD.19 calendars (ICS feed + Graph/Google behind config; docs/calendar-registration.md) | merged | 2.85.6, D328, SyncSchema 56 |
+| RPT.19 interactive report | merged | 2.85.5, D327 |
+| ADM.16 permissions (per physicist account; levels are presets) | merged | 2.85.7, D329, SyncSchema 57 |
+| Leftovers 1: SET.17, SET.09, ADM.11, SUI.13 (sync review fixed); skipped SUI.04, SUI.19 (need Zack's ACR/AAPM requirement content), ADM.19 (needs restore conflict rules) | merged | 2.85.9, D331, SyncSchema 59 |
+| Leftovers 3: RES.03, 05, 07, 08, 11, 12, 13, 17; DCM.07, 08, 09, 17; SRD.18; RPT.09, 11, 15, 18; SPH.02, 10, 16; MSG.01 feed; CBT.18 (partial: RES.11 highlight text only, RES.03 tag filter overview only) | merged | 2.86.0, D332 |
+| Leftovers 2: TST.07, TST.15, DOS.12, DOS.17, QC.06, QC.10, QC.13, QC.15, TEQ.07, FUP.10, BRD.14, BRD.18, SWS.17 (straight line x 1.3), SHD.03, 05, 12, 15 (one generic PDF), 17, 18; not done: TST.12 (needs live channel), TST.17 sign-off (needs Zack), SHD.15 state forms (need Zack), SHD.19 3D preview | merged | 2.86.1, SyncSchema 60 |
+| CBT trainee pushes | asked Zack 2026-12-12 (recommended: own rows only) | |
+
+Trap: ViewModels/HomeViewModel.cs sits at 797 of 800 lines (DebtRatchet No_long_files). Put new Home code in a partial.
+
+### Open after wave 6 (2026-12-12)
+
+- Zack decisions: CBT trainee pushes (asked; recommended own rows only); TST.17 supervisor sign-off rule; SUI.04 / SUI.19 requirement content; SHD.15 state forms; ADM.19 restore conflict rules.
+- Not built: SHD.19 3D preview; TST.12; QC.18 phone camera; SMD.15 phone, SMD.16, SHL.02, SET.05 (blocked).
+- Screenshot / UI review: none done for wave 6 screens (Permissions tab, Who reviews, Mail server card, held email, Calendar settings, Interactive report, Timeline, Visit Deliverables, packing list, scan lane, invite wizard).
+- Sync LOW leftovers: FloorplanWall.Assembly dropped by older apps on draft push; imported QC records have no marker; no service tests for QcChecklists; Users admin-column last-write-wins vs owner edit (MEDIUM, pre-existing); raise MinimumAppVersion when the pilot starts (D331).
+- Flakes seen: BackupAndLogTests exit backup (twice), SimMedRigTests, MrNoiseAndSwiTests, LoadTests, FollowUpEscalation midnight.

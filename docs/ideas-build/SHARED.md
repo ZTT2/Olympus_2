@@ -31,7 +31,7 @@ Rules for every worker:
 | 14 | Visit packing list from units (instruments, phantoms, kits) | BRD.04 = TEQ.07, DSH.01, SWS.01, SWS.16, RES.17 | BRD (1); TEQ.07 reuses | `InstrumentKits`, `InstrumentBookings` | Models/Planning/VisitPackingList.cs (VisitPackingList, PackingLine) (BRD) |
 | 15 | Route order and distance between sites | BRD.06, SWS.17, DSH.01 | BRD (1) | `Models/SiteMap`, `SiteLocation`, `VisitTravel`, `Services/Maps` | Models/Planning/RouteOrder.cs (RouteOrder, RoutePlan; great-circle × 1.3) (BRD) |
 | 16 | Versions with history, compare and restore | QC.06, CBT.10, SHD.02, SUI.15, SET.20, RPT.18 | existing | `Data/VersionedStore`, `ShieldingManager.Revisions` | |
-| 17 | CSV / spreadsheet import with column mapping and preview | EQM.10, QC.10, SHD.13, ADM.12, TEQ | EQM (1) | `EquipmentImport`, `TableImportTypes`, `CsvReader`, `MeterImport` | not generic yet: EquipmentImport + UnitChangeList (EQM); next user generalises |
+| 17 | CSV / spreadsheet import with column mapping and preview | EQM.10, QC.10, SHD.13, ADM.12, TEQ | EQM (1) | `EquipmentImport`, `TableImportTypes`, `CsvReader`, `MeterImport` | Models/Import/CsvMapping.cs (ICsvField, CsvMapping.Guess/ChosenTwiceProblem/Cell/Sample, ChangeList), ViewModels/CsvColumnRow.cs + Views/Shared/CsvColumnsStep.axaml (ADM.12 generalised; EquipmentImport and AccountImport use it) |
 | 18 | Analytics workspace with pluggable panels | EQM.18, FUP.14, QC.17, SUI.05, SUI.06, RES.12, BRD.16, DOS.10 | EQM (1) | `DashboardCharts`, `DataChartView` | Models/Analytics/AnalyticsPanels.cs (IAnalyticsPanel, AnalyticsPanel, AnalyticsCard), AnalyticsWorkspaceViewModel, Views/Shared/AnalyticsWorkspaceView (EQM) |
 | 19 | Map / floor view of sites and units | EQM.17, SWS.17, SHD.17, SHD.18, SPH.19 | existing | `SiteMap`, `FloorMaps`, `FloorMapCanvas`, `RoomFloorPlan` | |
 | 20 | Time entries (timer per test / section / visit) | TST.03, SHL.13, SUI.16, DSH.13, SMD.13 | TST (2) | `VisitTravel` | Models/TimeEntries.cs (TimeEntries, TimeTracker; synced TimeEntries; owner calls DeleteFor) |
@@ -43,11 +43,13 @@ Rules for every worker:
 | 26 | Change feed since a time (what changed since X) | DSH.03, RPT.13, SWS.06, MSG.01 | DSH (5) builds the feed; RPT.13 uses report data only | `AuditLog` | Models/Audit/ChangeFeed.cs (Read(records, from, until, limit)) by SWS; DSH builds the UI on it |
 | 27 | QR labels and record links | QC.18, RPT.04, TEQ.17 | existing | `RecordLinks`, `QrCodes`, `LabelSheetService` (USB scanner types into Ctrl+K search) | |
 | 28 | Peer review / approval steps | TST.15, SUI.13, BRD.18 | existing | `TestReviews` (D306) | |
-| 29 | Global search providers | MSG.09, SHL.08, SHL.09, CBT.13, SHL.20 | existing | `Models/GlobalSearch`, `SearchActions` | |
+| 29 | Global search providers | MSG.09, SHL.08, SHL.09, CBT.13, SHL.20 | existing | `Models/GlobalSearch`, `SearchActions` | SHL.20: Models/AskOlympus.cs (AskOlympus, AskFilter, AskUnit; SearchIndex.Units, SearchHit.Ask) |
 | 30 | Dictation | MSG.17, TST.11 | existing voice entry of the testing dialog | | |
 | 31 | Calendar export / feed | BRD.19 one-way feed | existing | `IcsWriter`, `CalendarExport` | |
 | 32 | PDF output (packs, sheets, books) | FUP.09, SWS.01, SWS.18, RES.16, SUI.17, CBT.17, SMD.19, DCM.18, SHD.14, SHD.15 | existing | QuestPDF services, `AnnualSiteSummaryService`, `RegulatoryPack` | |
 | 33 | Client-visible items and client writes (D305 allow-list; Zack approved) | QC.14, BRD.17, MSG.04, RES.14 | per area | `ClientAccess`, `SyncSchema` client filters | |
+| 34 | Claude assistant (Claude API client, key per computer, privacy scrub, rule fallback) | RES.06, SHL.20 (any later AI idea) | W6 AI (6) | `ClaudeSpecReader` (RES.06 first release), `IDeviceSecrets` | Services/Assistant/ClaudeClient.cs (ClaudeClient.AskAsync/Save/HasKey, ClaudeApiException; Store and Handler for tests), Services/Assistant/AssistantPrivacy.cs (Scrub), Services/Assistant/AskOlympusReader.cs (W6 AI) |
+| 35 | Screen recording to a local video (LibVLC) | SMD.17 | W6 devices | `VideoEngine` | Services/Recording/ScreenRecording.cs (IScreenRecorder, ScreenRecordingPlan, ScreenRegion), LibVlcScreenRecorder.cs |
 
 ## Order changes made for reuse
 

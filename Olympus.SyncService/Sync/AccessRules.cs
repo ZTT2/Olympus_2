@@ -14,17 +14,27 @@ namespace Olympus.SyncService.Sync;
 /// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>). A trainee
 /// account with a supervisor may also write test sessions and its own review requests (<see cref="TraineeWrites"/>, D306), never a
 /// signature and never a delete (<see cref="TraineeWriteCheck"/>). Peer review rows (<c>TestReviews</c>) are only added, under
-/// <see cref="ReviewWrites"/> (<see cref="ReviewWriteCheck"/>), and deleted only with their test session; an administrator writes
-/// any, except a decision on its own request. The Messages tables (D309) are written by staff only in their own name
+/// <see cref="ReviewWrites"/> (<see cref="ReviewWriteCheck"/>), an administrator's too, and deleted only with their test session.
+/// A test session a trainee started or asked about is deleted by an administrator only. The Messages tables (D309) are written by staff only in their own name
 /// (<see cref="StaffMessageCheck"/>) and deleted by a physicist only with the record they belong to. The training bench's sign-offs,
 /// drill results and flashcard boxes (D318) are written under <see cref="TrainingWrites"/> (<see cref="TrainingWriteCheck"/>): a
 /// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only. Comments
 /// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
-/// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321).
+/// (<see cref="CbtWriteCheck"/>) are written under their own rules (D321): a trainee writes and deletes only its own CBT questions, private
+/// notes and saved items (D338). Staff write visit answers and requested
+/// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
+/// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review. An account's preferences are its own
+/// (<see cref="AccountPreferencesWriteCheck"/>), and a suite publish needs a second administrator's approval when the practice asks (<see cref="SuiteApprovalCheck"/>, SUI.13).
 /// </summary>
 public static class AccessRules
 {
     private static readonly string[] AdministratorChildren = ["ClientSites", "UserReleasePins"];
+
+    /// <summary>
+    /// The administrator-only <c>Users</c> columns added after the first synced release: a stored record from before one lacks
+    /// its key, and its owner's re-push may send the column's default. Never the username or the access level.
+    /// </summary>
+    private static readonly string[] LaterUserColumns = ["SeniorReviewer", "CanEnterDailyQc", "SuspendedDate", "ActiveUntil", "SupervisorID", PermissionOverrides.Column];
 
     /// <param name="rows">The push's writer, for a client write's sites and links (D305); without it a client write is refused.</param>
     /// <param name="now">The push's time, for a client write's dates (D305); the current time when not given.</param>
@@ -35,13 +45,25 @@ public static class AccessRules
         // Messages (D309): staff, administrators too, write only in their own name.
         if (AccessLevel.IsStaff(account.AccessLevel) && StaffMessageCheck.Covers(table.Name))
             return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);
+        // A site's visit answers and the documents asked of it (D325): staff, administrators too, never in a site's name.
+        if (AccessLevel.IsStaff(account.AccessLevel) && StaffSiteAnswerCheck.Covers(table.Name))
+            return StaffSiteAnswerCheck.Allows(account, table, uid, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
-        // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits.
-        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
-        // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
+        // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits; a
+        // trainee its own questions and private notes on CBT items (D338).
+        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload, rows);
+        // The CBT library's saved items and text versions (D321): own saved items only, a trainee's too (D338); a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
-        if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
+        // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
+        if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
+        // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
+        if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
+        // An administrator's review rows are checked like anyone's (D326): a request only in its own name, a
+        // self-approval only under the reviewer rule Self-approval, a decision only on a request asked of it and, under Senior
+        // reviewers, only as a senior reviewer.
+        if (account.AccessLevel == AccessLevel.Administrator)
+            return !isReview || (rows is not null && ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow));
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
         // installation's copy of a built-in seed), which changes nothing.
@@ -51,6 +73,16 @@ public static class AccessRules
         // Peer review rows (D306): added only, by the rules of ReviewWrites; a trainee's also by its own rules below.
         if (isReview && (account.AccessLevel is not (AccessLevel.Physicist or AccessLevel.Trainee) || rows is null
                          || !ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow)))
+            return false;
+        // The account that started a test session is set once (D306): nobody but an administrator changes it, so a trainee's
+        // session can't be taken over to self-approve it (D326).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && storedPayload is not null
+            && SyncPayload.Canonical(SyncPayload.Row(merged)[TraineeWrites.CreatorColumn]) != SyncPayload.Canonical(SyncPayload.Row(storedPayload)[TraineeWrites.CreatorColumn]))
+            return false;
+        // ADM.16: a physicist whose synced permission overrides take Sign Tests away neither signs a test session nor changes a
+        // signed one (an amendment).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && account.AccessLevel == AccessLevel.Physicist
+            && PermissionCheck.Signs(merged, storedPayload) && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.SignTests)))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
@@ -74,6 +106,8 @@ public static class AccessRules
             return RecordCommentWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (CbtWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return CbtWriteCheck.MayDelete(account, table, stored, rows, deletedWith);
+        if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;
@@ -90,6 +124,16 @@ public static class AccessRules
             return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } parent && deletedWith?.Contains(parent) == true;
         // A competency sign-off is deleted by an administrator only (its account's delete takes it along, D318).
         if (string.Equals(table.Name, TrainingWrites.SignOffs, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }) return false;
+        // A test session a trainee started or asked about is deleted by an administrator only (D326): a physicist can't
+        // remove a trainee's work, or its review trail, from the record.
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }
+            && (rows is null || ReviewWriteCheck.TraineeTouched(rows, stored)))
+            return false;
+        // ADM.16: a physicist whose synced permission overrides take Delete Tests away deletes no test session (a unit's delete
+        // that takes its sessions along included).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }
+            && account.AccessLevel == AccessLevel.Physicist && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.DeleteTests)))
+            return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
         if (TraineeWrites.Covers(table.Name)) return false;  // nor a trainee what it may write (D306)
@@ -114,10 +158,25 @@ public static class AccessRules
         var now = SyncPayload.Row(merged);
         var before = SyncPayload.Row(storedPayload);
         foreach (var column in table.Columns.Where(c => c.Push == PushLevel.AdministratorOnly))
-            if (SyncPayload.Canonical(now[column.Name]) != SyncPayload.Canonical(before[column.Name])) return false;
+            if (SyncPayload.Canonical(now[column.Name]) != SyncPayload.Canonical(before[column.Name])
+                && !(LaterUserColumns.Contains(column.Name) && !before.ContainsKey(column.Name) && IsColumnDefault(now[column.Name]))) return false;
         var kidsNow = SyncPayload.Children(merged);
         var kidsBefore = SyncPayload.Children(storedPayload);
         return AdministratorChildren.All(child =>
             SyncPayload.Canonical(kidsNow?[child]) == SyncPayload.Canonical(kidsBefore?[child]));
     }
+
+    /// <summary>
+    /// A value an administrator-only column has before anyone set it (null, empty, 0 or false): a stored Users record from before
+    /// the column existed (D326's <c>SeniorReviewer</c>) lacks the key, and its owner's re-push sends the default.
+    /// </summary>
+    private static bool IsColumnDefault(JsonNode? value) => value switch
+    {
+        null => true,
+        JsonValue v when v.TryGetValue<bool>(out var b) => !b,
+        JsonValue v when v.TryGetValue<string>(out var s) => string.IsNullOrEmpty(s),
+        JsonValue v when v.TryGetValue<long>(out var l) => l == 0,
+        JsonValue v when v.TryGetValue<double>(out var d) => d == 0,
+        _ => false
+    };
 }

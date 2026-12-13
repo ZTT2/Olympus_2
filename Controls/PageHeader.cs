@@ -68,6 +68,9 @@ public class PageHeader : ContentControl
     private readonly Separator _refreshSeparator = new();
     private bool _hasOverflow;
     private string? _primaryToolTip;
+    private Border? _bar;
+    private Control? _hueIcon, _title, _actions, _content;
+    private bool _stacked;
 
     public PageHeader()
     {
@@ -175,6 +178,48 @@ public class PageHeader : ContentControl
         base.OnApplyTemplate(e);
         if (e.NameScope.Find<Button>("PART_OverflowButton") is { } overflow)
             overflow.Flyout = new MenuFlyout { ItemsSource = OverflowItems, Placement = PlacementMode.BottomEdgeAlignedRight };
+        _bar = e.NameScope.Find<Border>("PART_Bar");
+        _hueIcon = e.NameScope.Find<Control>("PART_HueIcon");
+        _title = e.NameScope.Find<Control>("PART_Title");
+        _actions = e.NameScope.Find<Control>("PART_Actions");
+        _content = e.NameScope.Find<Control>("PART_ContentPresenter");
+        _stacked = false;
+    }
+
+    /// <summary>Whether the actions sit on their own row under the title (the header is too narrow for both on one row).</summary>
+    public bool IsStacked => _stacked;
+
+    /// <summary>
+    /// A page with many actions on a narrow window: the actions move to a row under the title, so the title is never cut to
+    /// nothing. The test is the title's and the actions' full widths against the header's width.
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (_title is not null && _actions is not null && _content is not null && !double.IsInfinity(availableSize.Width))
+        {
+            _title.Measure(Size.Infinity);
+            _actions.Measure(Size.Infinity);
+            var icon = 0.0;
+            if (_hueIcon is { IsVisible: true })
+            {
+                _hueIcon.Measure(Size.Infinity);
+                icon = _hueIcon.DesiredSize.Width;
+            }
+            var padding = _bar is null ? 0 : _bar.Padding.Left + _bar.Padding.Right + _bar.BorderThickness.Left + _bar.BorderThickness.Right;
+            var spacing = _actions.Parent is Grid grid ? grid.ColumnSpacing * 2 : 0;
+            var stacked = icon + _title.DesiredSize.Width + _actions.DesiredSize.Width + spacing + padding > availableSize.Width;
+            if (stacked != _stacked)
+            {
+                _stacked = stacked;
+                Grid.SetRow(_actions, stacked ? 1 : 0);
+                Grid.SetColumn(_actions, stacked ? 0 : 2);
+                Grid.SetColumnSpan(_actions, stacked ? 3 : 1);
+                _actions.HorizontalAlignment = stacked ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Stretch;
+                _actions.Margin = stacked ? _content.Margin : default;
+                Grid.SetRow(_content, stacked ? 2 : 1);
+            }
+        }
+        return base.MeasureOverride(availableSize);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

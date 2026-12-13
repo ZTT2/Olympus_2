@@ -12,5 +12,6 @@ public partial class DialogAnatomyTests
     private static readonly Dictionary<Type, Func<TestDatabase, object>> BatchShieldingDialogs = new()
     {
         [typeof(ShieldingLeadEquivalentReviewView)] = _ => new ShieldingLeadEquivalentReviewViewModel(new DialogManager()),
+        [typeof(ShieldingWallAssembliesView)] = _ => new ShieldingWallAssembliesViewModel(new DialogManager(), [], null, _ => { }, _ => { }),
     };
 }

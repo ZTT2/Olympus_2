@@ -96,6 +96,7 @@ public static class ColourCodingService
     [
         new(nameof(ApplicationPageNames.Dashboard), "Work", 0, LucideIconKind.House),
         new(nameof(ApplicationPageNames.Boards), "Work", -10, LucideIconKind.SquareKanban),
+        new(nameof(ApplicationPageNames.Messages), "Work", 24, LucideIconKind.MessagesSquare),
         new(nameof(ApplicationPageNames.SiteWorkspace), "Work", 13, LucideIconKind.Hospital),
         // Equipment Manager and QC sit 14° apart (they were 7°): the two most used cross-site lists.
         new(nameof(ApplicationPageNames.EquipmentManager), "AcrossAllSites", -22, LucideIconKind.Factory),
@@ -210,8 +211,19 @@ public static class ColourCodingService
     }
 
     /// <summary>The account's saved level (Balanced when it has none), applied.</summary>
-    public static void ApplyFor(int? userId) =>
-        Apply(userId is { } id ? Parse(ColourCodingStore.Default.Load(id).Level) : ColourCodingLevel.Balanced);
+    public static void ApplyFor(int? userId)
+    {
+        if (userId is not { } id)
+        {
+            Apply(ColourCodingLevel.Balanced);
+            return;
+        }
+
+        // Saved before the current design system: Balanced once (D333); the account's later choices stand.
+        var state = ColourCodingStore.Default.Load(id);
+        if (DesignSystem.Migrate(state)) ColourCodingStore.Default.Save(id, state);
+        Apply(Parse(state.Level));
+    }
 
     /// <summary>The classes a window carries at a level: Off none; the styles in Styles/ColourCoding.axaml match them.</summary>
     public static IReadOnlyList<string> ClassesFor(ColourCodingLevel level) => level switch
@@ -517,6 +529,12 @@ public sealed class ColourCodingState
 {
     /// <summary>Off, Quiet, Balanced (default) or Bold.</summary>
     public string Level { get; set; } = ColourCodingService.Balanced;
+
+    /// <summary>The design system version this level was saved under (<see cref="Services.DesignSystem" />); 0 before it.</summary>
+    public int DesignSystem { get; set; }
+
+    /// <summary>A level chosen now, under the current design system.</summary>
+    public static ColourCodingState Chosen(ColourCodingLevel level) => new() { Level = level.ToString(), DesignSystem = Services.DesignSystem.Version };
 }
 
 /// <summary>

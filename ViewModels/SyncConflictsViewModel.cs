@@ -160,7 +160,7 @@ public sealed partial class SyncConflictRow : ObservableObject
             ChangeReason.StaleDelete => "Not deleted: another computer added to it since.",
             ChangeReason.AppendOnly => "A published version can't be changed.",
             ChangeReason.Forbidden => "This account may not change it.",
-            ChangeReason.UpgradeRequired => "It needs a newer Olympus on this computer to sync.",
+            ChangeReason.UpgradeRequired => "It needs a newer Olympus on this computer to sync. After the update, open it and save it again to send it.",
             ChangeReason.SeedConflict => "Every computer makes this built-in record for itself; this change was not taken.",
             { Length: > 0 } reason => "The sync service refused it: " + reason + ".",
             _ => "The sync service refused it."

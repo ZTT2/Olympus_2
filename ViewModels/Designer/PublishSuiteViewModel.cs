@@ -124,6 +124,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
         _draftDefinition = definition;
         _previousDefinition = previousDefinition;
         _suiteModality = modality;
+        LoadApproval();   // SUI.13
     }
 
     private readonly SuiteDefinition _draftDefinition;
@@ -197,6 +198,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             var open = Warnings.Count(w => !w.IsAcknowledged);
             if (open > 0) parts.Add(open == 1 ? "acknowledge the warning" : $"acknowledge the {open} warnings");
             if (string.IsNullOrWhiteSpace(ChangeNote)) parts.Add("write a change note");
+            if (!ApprovalAllowsPublish) parts.Add("get another administrator's approval");
             if (parts.Count == 0) return string.Empty;
             var text = parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
             return text + " to publish.";
@@ -230,7 +232,8 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     [ObservableProperty] private string? _errorMessage;
 
     /// <summary>True when there are no errors, every warning is acknowledged, a change note is typed and the draft is not published yet.</summary>
-    public bool CanPublish => !HasPublished && !HasErrors && Warnings.All(w => w.IsAcknowledged) && !string.IsNullOrWhiteSpace(ChangeNote);
+    public bool CanPublish => !HasPublished && !HasErrors && Warnings.All(w => w.IsAcknowledged) && !string.IsNullOrWhiteSpace(ChangeNote)
+                              && ApprovalAllowsPublish;
 
     /// <summary>The version number the publish produced, or null while it hasn't happened.</summary>
     public int? PublishedVersionNumber { get; private set; }
@@ -248,6 +251,8 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     private void Refresh()
     {
         OnPropertyChanged(nameof(CanPublish));
+        OnPropertyChanged(nameof(CanRequestApproval));
+        OnPropertyChanged(nameof(CanApprove));
         OnPropertyChanged(nameof(BlockedHint));
         OnPropertyChanged(nameof(HasBlockedHint));
         PublishCommand.NotifyCanExecuteChanged();

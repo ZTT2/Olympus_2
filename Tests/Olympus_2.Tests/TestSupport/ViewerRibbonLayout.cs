@@ -61,7 +61,8 @@ public static class ViewerRibbonLayout
 
         var thisImage = new List<string>
         {
-            nameof(DicomViewerViewModel.MarkAsKeyImageCommand), nameof(DicomViewerViewModel.MarkAsBaselineCommand),
+            nameof(DicomViewerViewModel.MarkAsKeyImageCommand), nameof(DicomViewerViewModel.MarkUpKeyImageCommand),
+            nameof(DicomViewerViewModel.MarkAsBaselineCommand),
             nameof(DicomViewerViewModel.CompareWithBaselineCommand),
         };
         if (!isHosted) thisImage.Add(nameof(DicomViewerViewModel.SaveToUnitCommand));

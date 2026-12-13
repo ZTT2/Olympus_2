@@ -114,7 +114,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ForecastCell">
-                                    <ToggleButton Classes="Ghost" Padding="{DynamicResource SpaceXs}" HorizontalAlignment="Stretch"
+                                    <ToggleButton Classes="Ghost" Padding="{DynamicResource InsetXs}" HorizontalAlignment="Stretch"
                                                   IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding Choose}"
                                                   ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
@@ -317,12 +317,12 @@
                     </Border>
                     <!-- Filters: text, then unit type and status side by side, then retired units -->
                     <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="TreeFilter" VerticalContentAlignment="Center"
+                        <TextBox x:Name="TreeFilter" Classes="Search"
                                  PlaceholderText="Filter sites and units" ToolTip.Tip="Filter by site, unit, modality, room, local ID, location or serial number"
                                  Text="{Binding FilterText, Mode=TwoWay}">
-                            <TextBox.InnerRightContent>
-                                <LucideIcon Kind="Search" Classes="FilterIcon" />
-                            </TextBox.InnerRightContent>
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
                         </TextBox>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
                             <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ModalityOptions}"
@@ -742,7 +742,7 @@
                                                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSerial}" Text="{Binding Serial}" />
                                                         <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                             <Panel>
-                                                                <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOverdue}" />
+                                                                <LucideIcon Kind="TriangleExclamationPoint" Classes="Bad" IsVisible="{Binding IsOverdue}" />
                                                                 <LucideIcon Kind="Clock" Classes="Warn" IsVisible="{Binding IsDueSoon}" />
                                                                 <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsUpToDate}" />
                                                                 <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsNotScheduled}" />
@@ -751,7 +751,7 @@
                                                         </StackPanel>
                                                         <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
                                                                     IsVisible="{Binding HasOpenFollowUps}">
-                                                            <LucideIcon Kind="CircleAlert" Classes="Warn" />
+                                                            <LucideIcon Kind="CircleExclamationPoint" Classes="Warn" />
                                                             <TextBlock Classes="Warn" VerticalAlignment="Center" Text="{Binding FollowUpsText}" />
                                                         </StackPanel>
                                                     </StackPanel>

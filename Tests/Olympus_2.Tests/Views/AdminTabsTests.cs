@@ -38,7 +38,7 @@ public class AdminTabsTests
         tab.Header as string ?? (tab.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;
 
     [AvaloniaFact]
-    public void Administration_has_the_six_tabs_grouped_by_job()
+    public void Administration_has_the_seven_tabs_grouped_by_job()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -48,7 +48,7 @@ public class AdminTabsTests
             var (window, tabs) = Show(new AdminViewModel());
             try
             {
-                Assert.Equal(new[] { "Accounts", "Practice", "Backups and recovery", "Security", "Multi-user Sync", "Maintenance" },
+                Assert.Equal(new[] { "Accounts", "Practice", "Backups and recovery", "Security", "Multi-user Sync", "Maintenance", "Permissions" },
                     TabItems(tabs).Select(HeaderText));
                 Assert.True(tabs.IsEffectivelyVisible);
                 Assert.Contains("Tabs", tabs.Classes);
@@ -161,7 +161,7 @@ public class AdminTabsTests
                 tabs.SelectedIndex = AdminViewModel.BackupsTab;
                 Dispatcher.UIThread.RunJobs();
                 var labels = Labels(window).ToList();
-                foreach (var label in new[] { "Back Up Now", "Export Database Copy…", "Restore From File…", "Restore Selected", "Restore Assets…",
+                foreach (var label in new[] { "Back Up Now", "Export Database Copy…", "Restore From File…", "Restore Selected", "Recover a Record…", "Restore Assets…",
                              "Automatic backups", "Export a copy", "Backups in the Backups folder", "Asset Backup", "Danger Zone",
                              "Database backup", "Asset backup", "Recovery key", "Sync" })
                     Assert.Contains(label, labels);
@@ -169,9 +169,10 @@ public class AdminTabsTests
 
                 // Every restore is Destructive; nothing else on the tab is.
                 var destructive = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Destructive")).Select(b => b.Command).ToList();
-                Assert.Equal(3, destructive.Count);
+                Assert.Equal(4, destructive.Count);
                 Assert.Contains(admin.RestoreSelectedBackupCommand, destructive);
                 Assert.Contains(admin.RestoreFromFileCommand, destructive);
+                Assert.Contains(admin.RecoverRecordCommand, destructive);
                 Assert.Contains(admin.AssetBackup.RestoreAssetsCommand, destructive);
             }
             finally { window.Close(); }

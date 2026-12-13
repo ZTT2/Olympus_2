@@ -172,6 +172,20 @@ public sealed partial class CompetenciesViewModel : ObservableObject
 
     partial void OnSelectedAccountChanged(User? value) => Refresh();
 
+    /// <summary>
+    /// The signed-in account sees a supervised trainee's competency list beside testing, in the testing dialog (SPH.10; on unless
+    /// hidden there with Hide competencies).
+    /// </summary>
+    public bool ShowsListBesideTesting
+    {
+        get => Services.TestingLayoutStore.LoadFlag(TestSessionEditorViewModel.CompetencyListSetting, true);
+        set
+        {
+            Services.TestingLayoutStore.SaveFlag(TestSessionEditorViewModel.CompetencyListSetting, value);
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Reads the selected account's results and sign-offs again (after a drill, or a sync).</summary>
     public void Refresh()
     {

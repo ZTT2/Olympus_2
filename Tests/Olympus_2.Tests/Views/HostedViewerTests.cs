@@ -146,6 +146,26 @@ public class HostedViewerTests
     }
 
     [AvaloniaFact]
+    public async Task Two_simulated_studies_compare_side_by_side_with_linked_panes_and_a_difference_image_SRD_18()
+    {
+        using var t = new TempFolder();
+        var a = Path.Combine(t.Path, "a");
+        var b = Path.Combine(t.Path, "b");
+        await DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(a), null, TestContext.Current.CancellationToken);
+        await DicomSimulationWriter.WriteAsync(SimulationDicomFixture.Request(b), null, TestContext.Current.CancellationToken);
+
+        using var hosted = new DicomViewerViewModel(DicomViewerWindow.SimulatedOptions);
+        await hosted.CompareSimulatedAsync([a], [b], "FBP", "S3");
+        Assert.Equal(2, hosted.Layout);
+        Assert.True(hosted.Panes[0].HasSeries);
+        Assert.True(hosted.Panes[1].HasSeries);
+        Assert.True(hosted.SyncSlices && hosted.SyncWindow && hosted.SyncZoom);
+        Assert.Equal(Olympus_2.Models.Imaging.ImageCompareMode.Difference, hosted.Compare.Mode);
+        Assert.Contains(hosted.Compare.DifferencePane, hosted.DisplayPanes);
+        Assert.Equal(DicomViewerViewModel.StudyCompareTitle("FBP", "S3"), hosted.HostTitle);
+    }
+
+    [AvaloniaFact]
     public void Digits_and_arrows_with_a_modifier_pass_through_the_viewer_to_the_page()
     {
         using var vm = new DicomViewerViewModel(StudyScreenViewModel.HostedViewerOptions);

@@ -44,7 +44,8 @@ public sealed record ConversationMessage(
     int? TestSessionId = null,
     int? ReportDeliveryId = null,
     int? TestIssueId = null,
-    string? Notice = null)
+    string? Notice = null,
+    string? Via = null)
 {
     /// <summary><see cref="Notice"/> of a visit arrival notice (MSG.05): the site answers it with Confirm or Ask to Move.</summary>
     public const string ArrivalNotice = "Arrival";
@@ -52,6 +53,9 @@ public sealed record ConversationMessage(
     public bool FromPractice => Side == ClientWrites.PracticeSide;
 
     public bool IsArrivalNotice => Notice == ArrivalNotice && FromPractice;
+
+    /// <summary>A site contact's reply that came in by email (MSG.20): the sync service posted it; it has no sending account.</summary>
+    public bool CameByEmail => Via == Olympus.Sync.Contracts.MailBridge.ViaEmail && !FromPractice;
 
     /// <summary>The record card the message carries, or null.</summary>
     public MessageCard? Card => (UnitId, TestSessionId, ReportDeliveryId, TestIssueId) switch

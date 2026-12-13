@@ -263,6 +263,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         _input = null;
         _result = null;
         _baseline = null;
+        _history = null;
         _pins.Clear();
         _confirmed.Clear();
         Groups.Clear();
@@ -395,6 +396,8 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                             StatusText = string.Empty;
                             BaselineStatusText = "The baseline series could not be analysed: " + why;
                         }
+                        if (!token.IsCancellationRequested)
+                            await AttemptAsync(() => LoadHistoryAsync(series, analyzer, token), "the details are in the log.");
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
                     {
@@ -484,8 +487,9 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         var tolerances = new BaselineTolerances((double)NoiseTolerancePercent, (double)ResolutionToleranceLpPerCm);
         foreach (var group in PhantomAnalysisLines.Build(_result.Metrics, _baseline, _confirmed, HasCriteria ? SelectedTable : null, SelectedFamily.Family, tolerances))
         {
-            Groups.Add(group);
-            foreach (var line in group.Lines) Lines.Add(line);
+            var shown = group with { Lines = group.Lines.Select(WithHistory).ToList() };
+            Groups.Add(shown);
+            foreach (var line in shown.Lines) Lines.Add(line);
         }
         SelectedLine = selected is null ? null : Lines.FirstOrDefault(l => l.Test == selected);
     }

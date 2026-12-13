@@ -13,6 +13,7 @@ public partial class ShieldingViewModel
     private void RefreshStaleDesignNotice()
     {
         var unit = SelectedUnit;
+        RefreshActualUseNotice(SelectedDesign is { Status: "Approved" } ? LoadSelectedDesign() : null);   // SHD.05
         if (unit?.ReplacedByUnitID is not { } newId || SelectedDesign is null)
         {
             StaleDesignNotice = null;
