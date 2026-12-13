@@ -26,7 +26,7 @@ public sealed record FileCheckRequest(string[]? Hashes);
 
 public static partial class SyncEndpoints
 {
-    public const int MinPasswordLength = 8;
+    public const int MinPasswordLength = PasswordHasher.MinSyncPasswordLength;
     private const int MaxHashesPerCheck = 10_000;
     public const string SetupSecretHeader = "X-Setup-Secret";
 

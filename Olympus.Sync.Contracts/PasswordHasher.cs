@@ -17,6 +17,9 @@ public static class PasswordHasher
 {
     public const string Prefix = "pbkdf2-sha256$";
 
+    /// <summary>The sync service's shortest password (set-up and password change); the app checks it before it sends one.</summary>
+    public const int MinSyncPasswordLength = 8;
+
     /// <summary>OWASP's recommended work factor for PBKDF2-HMAC-SHA256.</summary>
     public const int DefaultIterations = 600_000;
 
