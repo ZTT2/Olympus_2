@@ -281,14 +281,36 @@ public sealed partial class SiteWorkspaceViewModel
         ListAction = listAction;
         ListTitle = title;
         ListSummary = summary;
+        var list = rows.ToList();
+        columns = FitColumns(columns, list);
         Columns = columns;
         _detailFor = detailFor;
-        Rows.ReplaceAll(rows.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
+        Rows.ReplaceAll(list.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
         var buttons = Rows.Count == 0 ? 0 : Rows.Max(r => r.RowActions.Count);
-        RowActionsWidth = buttons switch { 0 => 0, 1 => RowActionColumnWidth, _ => RowActionsColumnWidth };
+        var fitted = Rows.Count == 0 ? 0 : Rows.Max(r => Services.ListColumnFit.Buttons(r.RowActions.Select(a => a.Label)));
+        RowActionsWidth = Math.Max(fitted, buttons switch { 0 => 0, 1 => RowActionColumnWidth, _ => RowActionsColumnWidth });
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;
+    }
+
+    /// <summary>
+    ///     A fixed column grows to its widest cell (a pill whole, a name up to ListTextColumnMaxWidth, then trimmed with its
+    ///     tooltip) and its heading; it never shrinks below its design width.
+    /// </summary>
+    private static IReadOnlyList<WorkspaceColumn> FitColumns(IReadOnlyList<WorkspaceColumn> columns, IReadOnlyList<WorkspaceRow> rows)
+    {
+        var cap = Services.ListColumnFit.Number("ListTextColumnMaxWidth", 320);
+        return columns.Select((column, i) =>
+        {
+            if (i == 0 || column.Width is not { } width) return column;
+            var cells = rows.Where(r => r.IsRecord && r.Cells.Count >= i).Select(r => r.Cells[i - 1]).ToList();
+            var pill = cells.Where(c => c.IsBadge).Select(c => Services.ListColumnFit.Badge(c.Text)).DefaultIfEmpty(0).Max();
+            var text = Math.Min(cap, cells.Where(c => c.IsText).Select(c => Services.ListColumnFit.Text(c.Text)).DefaultIfEmpty(0).Max());
+            var heading = Services.ListColumnFit.Text(column.Header, "FontSizeSmall");
+            var fitted = Math.Max(width, Math.Max(pill, Math.Max(text, heading)));
+            return fitted > width ? column with { Width = fitted } : column;
+        }).ToList();
     }
 
     private void BuildList(WorkspaceRecordData r, WorkspaceTabKind kind)

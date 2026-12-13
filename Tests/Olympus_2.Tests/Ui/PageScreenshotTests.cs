@@ -22,7 +22,9 @@ namespace Olympus_2.Tests.Ui;
 /// </summary>
 public sealed class PageScreenshotTests
 {
-    private static readonly (string Name, double Width, double Height)[] Sizes = [("narrow", 1700, 1060), ("laptop", 2133, 1200), ("wide", 3440, 1440)];
+    // desktop: a 2560 × 1440 monitor at 100 % with the window maximized (the size Zack reviews at).
+    private static readonly (string Name, double Width, double Height)[] Sizes =
+        [("narrow", 1700, 1060), ("laptop", 2133, 1200), ("desktop", 2530, 1420), ("wide", 3440, 1440)];
 
     internal static readonly (ApplicationPageNames Page, string Command)[] Pages =
     [
@@ -209,6 +211,13 @@ public sealed class PageScreenshotTests
             Olympus.Sync.Contracts.ClientWrites.MessageConversation, null, null, "The door interlock sticks after the service. Can you check it on your next visit?",
             new Olympus_2.Models.Messages.MessageCard(Olympus_2.Models.Messages.MessageCardKind.Unit, unitId), null, DateTime.Now);
         scenarios.Add(("Messages-open", h => h.OpenMessages(Olympus_2.Models.Messages.ConversationList.MessageKey(conversation))));
+        // The Equipment Manager's Insights view (EQM.18): the analytics cards and their labelled bars.
+        scenarios.Add(("EquipmentManager-insights", h =>
+        {
+            h.GoToEquipmentManagerCommand.Execute(null);
+            if ((h.CurrentView as EquipmentManagerViewModel)?.Register is { } register)
+                register.Filters.ViewMode = EquipmentRegisterViewModel.InsightsMode;
+        }));
         // The header search box (Ctrl+K) with text typed and its results list open (the list draws in the window's overlay, so it is in the same shot).
         scenarios.Add(("Search-typed", h => h.SearchText = "CT"));
         foreach (var (page, command) in Pages)
