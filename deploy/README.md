@@ -21,8 +21,8 @@ writes only in `access-log/copied/` (Docker Engine 26 or later, for the volume's
 
 ## Before you start (yours to do)
 
-**On Azure (the practice's choice):** `azure.md` gives every step below as exact Cloud Shell commands. Do those, then
-come back to *First deployment*.
+**The practice's server is on AWS:** `aws.md` lists what was built (us-east-2, no SSH, an IAM role instead of keys) and
+how to reach it. On Azure instead: `azure.md` gives every step below as Cloud Shell commands.
 
 1. **A Linux VM under a BAA**, US region: Azure or AWS, 2 vCPU, 4 GB memory, Ubuntu 24.04 LTS. Disk: at least twice the
    practice's current `Assets` folder, plus 20 GB. Turn on the provider's disk encryption.
