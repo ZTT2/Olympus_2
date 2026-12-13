@@ -13,7 +13,7 @@ before it stops. Decision row: D340 in `architecture.md` (number taken at merge;
 | 1. Plan (this file) | done | |
 | 2. Update feed on AWS | done | public `s3:GetObject` only (Zack: "do whatever you think", 2026-12-13); listing refused, TLS only. CloudFront refused ("account must be verified") |
 | 3. App code (Velopack start-up hook, `AppUpdates`, "Update ready" toast, Settings › About › Updates, exit apply, sync tie-in) | done | `Services/AppUpdates.cs`, `ViewModels/SettingsViewModel.AppUpdates.cs`; 16 tests (`AppUpdaterTests`, `AppUpdateUiTests`) |
-| 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | done (Windows dry run passed; the Mac script is untested) | `release.ps1 -DryRun` packs 2.88.3: Setup.exe 219 MB, full package 212 MB |
+| 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | done (both used for real releases; `release.sh` published 2.89.1 and 2.89.6 on the Mac, 2.89.6 with a 6 MB delta) | `release.ps1 -DryRun` packs 2.88.3: Setup.exe 219 MB, full package 212 MB |
 | 5. Tests, final check, merge to master | done at merge | version 2.89.0 |
 | 6. First release on the feed + one-time install on each computer | done | 2.89.0 then 2.89.1 on the Windows feed (2.89.1 delta: 0.56 MB); 2.89.1 on the macOS feed (Zack ran `release.sh` on the Mac after `aws login --profile olympus`). Zack installed on his PC; the Mac installs `Olympus-osx-Setup.pkg` |
 | 7. Code signing | later | ask Zack before buying anything |
@@ -87,7 +87,32 @@ profile `olympus`.
 `Packaging/release.sh` does the same on the Mac for `osx-arm64` (channel `osx`, `--mainExe Olympus_2`, the
 `.icns` icon, `Info.plist`). It must run on a Mac: `vpk` needs `codesign` and `pkgbuild` there.
 
-`publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
+`publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
+
+### After every Windows release: the Mac feed (Zack's yes, 2026-12-13)
+
+The Mac feed must not fall behind. GitHub Actions is not used (it costs money), so after every `release.ps1` run a
+thread runs `release.sh` on Zack's MacBook through a Remote Control session in the main checkout
+(`/Users/zack/Developer/SoftwareDev/Olympus_2`). No approval needed each time; ask Zack only for the blockers below.
+
+1. **Already running?** `pgrep -fl "release.sh|vpk pack"`. If a run is going, wait for it and go to step 5;
+   never start a second one (they share `artifacts/release-osx`).
+2. **Up to date:** the main checkout must be on `master` and at `origin/master` (`git fetch origin master`,
+   `git status -sb`). On another branch or with local changes: release from a temporary worktree instead,
+   `git worktree add --detach .claude/worktrees/release origin/master`, run the script there, then
+   `git worktree remove .claude/worktrees/release`.
+3. **Tools:** `dotnet --version` (10.x), `aws sts get-caller-identity --profile olympus`. The script installs
+   `vpk` itself. AWS refuses (expired sign-in): ask Zack to run `aws login --profile olympus` on the Mac, then go on.
+   `dotnet` missing: ask Zack.
+4. **Run:** `./Packaging/release.sh` from the checkout root (about 3 minutes; no Olympus needs to be closed, it
+   builds into `artifacts/`). "The update feed already has X" means the Mac feed is current: nothing to do.
+5. **Check:** `curl -s <FeedUrl>/releases.osx.json` lists the new version with a `Full` package (and a `Delta`
+   when the previous version was on the feed); `curl -sI` on the new `.nupkg` returns 200. The installed copy
+   (`/Applications/Olympus.app`, `Contents/MacOS/sq.version` channel `osx`) picks it up at its next check (start
+   + 30 s, then every 4 hours); its checks are in `~/Library/Logs/velopack_Olympus.log` ("No updates, remote
+   version …" until it sees the new one). Olympus's own log says "App updates: downloading …" only when it finds one.
+6. Report the version and the delta size in one line. Leave `artifacts/` as it is (ignored by git).
+
 
 ## Rollout (one time per computer)
 
@@ -96,7 +121,7 @@ profile `olympus`.
    `%LocalAppData%\Olympus` and adds a Start menu shortcut. Delete the old unzipped Olympus folder and its shortcut.
    The data folder stays, so the database, sign-ins and sync set-up carry over.
 3. On the Mac: `<FeedUrl>/Olympus-osx-Setup.pkg` (after the first `release.sh`).
-4. From then on: merge to master, run `release.ps1` (and `release.sh` on the Mac). Every computer gets it within
+4. From then on: merge to master, run `release.ps1`, then `release.sh` on the Mac (see "After every Windows release"). Every computer gets it within
    4 hours, or at the next start.
 
 ## Code signing (planned, not bought)
