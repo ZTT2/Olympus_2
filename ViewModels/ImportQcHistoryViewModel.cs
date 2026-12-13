@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Qc;
 using Olympus_2.Services;
@@ -45,7 +46,7 @@ public sealed partial class ImportQcHistoryViewModel : ViewModelBase
 
     /// <summary>The dialog over the database of this installation.</summary>
     public static ImportQcHistoryViewModel Create(DialogManager dialog, string fileName, CsvTable table, int unitId, string unitLabel) =>
-        new(dialog, fileName, table, unitId, unitLabel, QcHistoryImport.ReadUnit, (plan, source) => QcHistoryImport.Import(plan, source, DateTime.Now));
+        new(dialog, fileName, table, unitId, unitLabel, QcHistoryImport.ReadUnit, (plan, source) => QcHistoryImport.Import(plan, source, DateTime.Now, GlobalConfig.currentUser?.DisplayName));
 
     public string FileName { get; }
     public string UnitLabel { get; }

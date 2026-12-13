@@ -173,6 +173,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog.Register<ShieldingDuplicateDesignView, ShieldingDuplicateDesignViewModel>();
         Dialog.Register<ShieldingRevisionHistoryView, ShieldingRevisionHistoryViewModel>();
         Dialog.Register<ShieldingWallAssembliesView, ShieldingWallAssembliesViewModel>();
+        Dialog.Register<ShieldingFloorplan3DView, ShieldingFloorplan3DViewModel>();
         Dialog.Register<DesignReturnToDraftView, DesignReturnToDraftViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();

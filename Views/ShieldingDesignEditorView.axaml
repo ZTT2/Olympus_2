@@ -342,6 +342,12 @@
                                               ToolTip.Tip="Colour each drawn barrier by the estimated dose behind its existing thickness, as a share of its design goal P: green at or below P, amber up to 2 × P, red above" />
                                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseHeatSummary}"
                                                IsVisible="{Binding DoseHeatSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <!-- 3D Preview (SHD.19): read-only, opens over the editor -->
+                                    <Button Name="Preview3DButton" Classes="Outline" VerticalAlignment="Center" Command="{Binding OpenPreview3DCommand}"
+                                            IsEnabled="{Binding HasFloorplanContent}" ToolTip.ShowOnDisabled="True"
+                                            ToolTip.Tip="See the barriers in 3D, coloured by their result or the lead they need (read-only)">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Box" /><TextBlock Text="3D Preview" /></StackPanel>
+                                    </Button>
                                     <!-- Start from Floor Map (SHD.17) -->
                                     <Button Name="StartFromFloorMapButton" Classes="Outline" VerticalAlignment="Center" Content="Start from Floor Map"
                                             Command="{Binding StartFromFloorMapCommand}" IsVisible="{Binding ShowStartFromFloorMap}"

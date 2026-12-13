@@ -133,6 +133,16 @@ public partial class BarrierRowViewModel : ObservableObject
 
     private BarrierResult? _result;
 
+    /// <summary>
+    /// This row's result as the 3D Preview shows it (SHD.19): Pass when no added shielding is needed, Needs more when some is, else Not
+    /// calculated; with the required lead equivalence (a lead barrier's required thickness is its own).
+    /// </summary>
+    internal Olympus_2.Models.Shielding.BarrierPreviewResult PreviewResult => new(
+        _result is { Ok: true, RequiredThickness: not null } && AdditionalDisplay != "—"
+            ? NeedsAdditional ? Olympus_2.Models.Shielding.BarrierResultTone.NeedsMore : Olympus_2.Models.Shielding.BarrierResultTone.Pass
+            : Olympus_2.Models.Shielding.BarrierResultTone.NotCalculated,
+        _result is { Ok: true } r ? r.RequiredLeadEquivalent ?? (ShieldingMaterials.IsLead(Material) ? r.RequiredThickness : null) : null);
+
     /// <summary>Floorplan wall this row is generated from; such rows are edited on the Floorplan tab.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLinked))]
     private string? _wallId;

@@ -203,9 +203,10 @@ public static class QcHistoryImport
 
     /// <summary>
     /// Adds the plan's new checks (daily, no limits, added today) and its ready rows as QC records in one transaction (all or
-    /// nothing), each audited. <paramref name="source"/> names the file in a row without Performed by. Returns the records added.
+    /// nothing), each audited and marked as imported (ImportedDate <paramref name="now"/>, ImportedBy <paramref name="by"/>, the account that imports).
+    /// <paramref name="source"/> names the file in a row without Performed by and in the audit. Returns the records added.
     /// </summary>
-    public static int Import(QcHistoryPlan plan, string source, DateTime now)
+    public static int Import(QcHistoryPlan plan, string source, DateTime now, string? by = null)
     {
         ClientAccess.EnsureCanEdit();
         var ready = plan.Ready;
@@ -224,18 +225,20 @@ public static class QcHistoryImport
             ids[name.Norm()] = id;
         }
 
-        var by = $"Imported from {source}";
+        var fromFile = $"Imported from {source}";
         foreach (var row in ready)
         {
             var checkId = row.Check?.Id ?? ids[row.CheckName.Norm()];
             var id = (int)Db.Insert(transaction, """
-                                                 INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes)
-                                                 VALUES ($c, $u, $d, $by, $v, $s, $n)
+                                                 INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes,
+                                                                        ImportedDate, ImportedBy)
+                                                 VALUES ($c, $u, $d, $by, $v, $s, $n, $imported, $importedBy)
                                                  """,
                 ("$c", checkId), ("$u", plan.UnitId), ("$d", row.Date!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                ("$by", row.PerformedBy.NullIfBlank() ?? by), ("$v", row.Value), ("$s", row.Status), ("$n", row.Notes.NullIfBlank()));
+                ("$by", row.PerformedBy.NullIfBlank() ?? fromFile), ("$v", row.Value), ("$s", row.Status), ("$n", row.Notes.NullIfBlank()),
+                ("$imported", now), ("$importedBy", by.NullIfBlank()));
             AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
-                "Value", null, (row.Value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)") + " (imported)");
+                "Value", null, (row.Value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)") + $" (imported from {source})");
         }
 
         transaction.Commit();

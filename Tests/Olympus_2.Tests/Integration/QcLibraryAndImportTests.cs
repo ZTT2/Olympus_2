@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models.Qc;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
@@ -137,8 +138,13 @@ public class QcLibraryAndImportTests
 
         var withNew = QcHistoryImport.Plan(u, table, mapping, checks, stored, addMissingChecks: true, Today);
         Assert.Equal("Uniformity", Assert.Single(withNew.NewChecks));
-        Assert.Equal(3, QcHistoryImport.Import(withNew, "log.csv", Today));
+        Assert.Equal(3, QcHistoryImport.Import(withNew, "log.csv", Today, "Dr Who"));
         Assert.Equal(2, QualityControl.History(waterId).Count);
+
+        // Every imported record carries the import marker; a record entered in Olympus has none.
+        var markers = Db.Query("SELECT ImportedDate, ImportedBy FROM QcRecords WHERE UnitID = $u", r => (r.Date(0), r.Str(1)), ("$u", u));
+        Assert.Equal(3, markers.Count);
+        Assert.All(markers, m => Assert.Equal((Today, "Dr Who"), (m.Item1.GetValueOrDefault().Date, m.Item2)));
         Assert.Equal("JL", QualityControl.History(waterId)[0].PerformedBy);
         Assert.Equal(2, QualityControl.ChecksFor(u).Count);
 

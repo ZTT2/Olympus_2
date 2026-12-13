@@ -164,6 +164,8 @@ public static class QualityControl
                                """);
         // Site technologists' records (D305): Awaiting review, and who entered them; a physicist's review is its own row.
         Db.EnsureColumns(connection, "QcRecords", ("ReviewState", "TEXT"), ("EnteredByUserID", "INTEGER"));
+        // QC.10 import marker: when and by whom Import QC history… added the record (both NULL for a record entered in Olympus).
+        Db.EnsureColumns(connection, "QcRecords", ("ImportedDate", "TEXT"), ("ImportedBy", "TEXT"));
         Db.Execute(connection, """
                                CREATE TABLE IF NOT EXISTS QcRecordReviews (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,

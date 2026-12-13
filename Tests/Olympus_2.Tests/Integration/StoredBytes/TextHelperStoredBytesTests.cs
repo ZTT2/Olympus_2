@@ -252,6 +252,8 @@ public class TextHelperStoredBytesTests
         Notes=text:'looked fine'
         ReviewState=null:NULL
         EnteredByUserID=null:NULL
+        ImportedDate=null:NULL
+        ImportedBy=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- QcRecords
         ID=integer:2
@@ -264,6 +266,8 @@ public class TextHelperStoredBytesTests
         Notes=null:NULL
         ReviewState=null:NULL
         EnteredByUserID=null:NULL
+        ImportedDate=null:NULL
+        ImportedBy=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         """;
 
