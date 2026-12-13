@@ -3055,12 +3055,12 @@ One row of the lead-equivalent review dialog's "Thickness text re-read" section 
 
 `ViewModels/TrimmedGridColumns.cs` · 95 lines
 
-Static extension helpers that add text/template columns to TreeDataGrid sources so a column can take a star width, trim long text with an ellipsis and show the full text in a tooltip, or hold a fixed width. Used by list pages in this folder.
+Static extension helpers that add text/template columns to TreeDataGrid sources so a column can take a star width, trim long text with an ellipsis and show the full text in a tooltip. Used by list pages in this folder.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `TrimmedGridColumns` (static class) | - | - | Column helpers; constant `StatusChipWidth` (320 px) |
-| `StatusChipWidth` | - | `GridLength` | Fixed width wide enough for the longest status chip |
+| `TrimmedGridColumns` (static class) | - | - | Column helpers; constant `TextMinWidth` (120 px) |
+| `TextMinWidth` | - | `double` | Narrowest a trimmed text column gets (and a grouped list's first column where passed), so star columns never collapse at a narrow window |
 | `Share` | `weight` (double, default 1) | `GridLength` | A star width |
 | `WithItemTrimmedText<T>` | `source` (HierarchicalTreeDataGridSource<GroupRow<T>>), `header`, `value` (Func<T,string?>), `width` | the same source | Adds a resizable, sortable template column showing the item's text trimmed with a tooltip; sorts case-insensitively in the current culture; group rows show nothing |
 | `WithItemTemplate<T>` | `source`, `header`, `cell` (Func<T,Control>), `sortText` (Func<T,string?>), `width` | the same source | Adds a template column whose cell is built by `cell` for item rows (an empty TextBlock for group rows), sorted by `sortText` |

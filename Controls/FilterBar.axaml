@@ -13,6 +13,7 @@
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:FilterBar">
                 <Panel x:DataType="vm:FilterBarState" DataContext="{TemplateBinding State}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsBulkMode}">
                     <Grid Name="PART_FilterRow" Classes="FilterBar" ColumnDefinitions="Auto,*,Auto,Auto,Auto"
                           IsVisible="{Binding !IsBulkMode}">
                         <TextBox Name="PART_SearchBox" Grid.Column="0" Classes="FilterSearch" VerticalAlignment="Center"
@@ -92,6 +93,9 @@
                                   ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort, Mode=TwoWay}"
                                   IsVisible="{Binding HasSortOptions}" ToolTip.Tip="Sort the list" />
                     </Grid>
+                    <!-- The chips' own line under the row, used on a narrow window when they would stack beside the search box (FilterBar.cs) -->
+                    <Panel Name="PART_ChipLine" IsVisible="False" />
+                    </StackPanel>
 
                     <Border Name="PART_BulkBar" Classes="BulkBar" IsVisible="{Binding IsBulkMode}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

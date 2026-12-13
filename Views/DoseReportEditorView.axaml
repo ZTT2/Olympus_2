@@ -95,8 +95,12 @@
                                 <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
                                     <Border x:Name="UnitsSurface" Classes="DropdownSurface" Width="{DynamicResource SidePanelWidth}">
                                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                                            <TextBox x:Name="UnitsSearch" Grid.Row="0" Text="{Binding Search}" IsVisible="{Binding ShowSearch}"
-                                                     PlaceholderText="Search make, model, serial number or room" />
+                                            <TextBox x:Name="UnitsSearch" Grid.Row="0" Classes="Search" Text="{Binding Search}" IsVisible="{Binding ShowSearch}"
+                                                     PlaceholderText="Search make, model, serial number or room">
+                                                <TextBox.InnerLeftContent>
+                                                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                                                </TextBox.InnerLeftContent>
+                                            </TextBox>
                                             <ScrollViewer Grid.Row="1" MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
                                                 <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
                                                     <TextBlock Classes="Hint" IsVisible="{Binding HasNoMatches}" Text="No units match the search." />

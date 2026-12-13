@@ -254,6 +254,14 @@
                                  ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Multiple"
                                  AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True"
                                  SelectionChanged="OnListSelectionChanged">
+                            <!-- Every row is laid out (no virtualizing): the rows share their column widths (SharedSizeGroup) and wrap, so with a
+                                 virtualizing panel a taller list realized more rows, which changed the shared widths and the row heights, and the
+                                 layout went round in a loop (a narrow window with the filter chips on their own line) -->
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
                             <ListBox.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsVisible="{Binding CanOpenInSiteWorkspace}"

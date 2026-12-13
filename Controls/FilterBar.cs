@@ -34,6 +34,12 @@ public class FilterBar : TemplatedControl
         AvaloniaProperty.Register<FilterBar, object?>(nameof(BulkActions));
 
     private TextBox? _searchBox;
+    private Grid? _filterRow;
+    private Control? _chipRow;
+    private Panel? _chipLine;
+    private bool _chipsBelow;
+    // The width the chips moved below at: they only come back at a wider width, so one width never flips them back and forth.
+    private double _belowAtWidth;
 
     /// <summary>The page's filter state (search, chips, view modes, sort, selection count).</summary>
     public FilterBarState? State
@@ -79,6 +85,63 @@ public class FilterBar : TemplatedControl
         _searchBox = e.NameScope.Find<TextBox>("PART_SearchBox");
         // Tunnel: seen before the text box's own key handling.
         _searchBox?.AddHandler(KeyDownEvent, OnSearchKeyDown, RoutingStrategies.Tunnel);
+        _filterRow = e.NameScope.Find<Grid>("PART_FilterRow");
+        _chipRow = e.NameScope.Find<Control>("PART_ChipRow");
+        _chipLine = e.NameScope.Find<Panel>("PART_ChipLine");
+        _chipsBelow = false;
+    }
+
+    /// <summary>
+    /// The chips sit between the search box and the count while they fit there in one or two lines. When the space left is so
+    /// narrow that they would take more (a narrow window with a view switch and sort), they move to a line of their own under the
+    /// row, across its full width; they come back once they fit in one line beside the search box again, and only at a wider
+    /// width than the one they moved at, so the row cannot flip back and forth. Decided in the measure pass, so the page is laid
+    /// out once with the chips in place.
+    /// </summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var size = base.MeasureOverride(availableSize);
+        if (_filterRow is null || _chipRow is null || _chipLine is null || _searchBox is null || double.IsInfinity(availableSize.Width))
+            return size;
+        var width = availableSize.Width;
+        var line = _searchBox.DesiredSize.Height;
+        if (line <= 0) return size;
+        // A bar in a narrow pane (not twice its search box wide) keeps the chips beside the box: there is no room for a line of them.
+        if (!_chipsBelow && width >= _searchBox.DesiredSize.Width * 2 && _chipRow.DesiredSize.Height > line * 1.6)
+        {
+            PlaceChips(below: true);
+            _belowAtWidth = width;
+            size = base.MeasureOverride(availableSize);
+        }
+        else if (_chipsBelow && width > _belowAtWidth && _chipRow.DesiredSize.Height < line * 1.5)
+        {
+            var others = _filterRow.Children.Where(c => c.IsVisible).ToList();
+            var inline = width - others.Sum(c => c.DesiredSize.Width) - _filterRow.ColumnSpacing * others.Count;
+            if (inline >= _chipRow.DesiredSize.Width)
+            {
+                PlaceChips(below: false);
+                size = base.MeasureOverride(availableSize);
+            }
+        }
+        return size;
+    }
+
+    // The chips move between the row's chip column and their own line under the row (not a span across the row's columns: a wrap
+    // panel spanning star and auto columns sends the grid's layout round in a loop).
+    private void PlaceChips(bool below)
+    {
+        _chipsBelow = below;
+        if (below)
+        {
+            _filterRow!.Children.Remove(_chipRow!);
+            _chipLine!.Children.Add(_chipRow!);
+        }
+        else
+        {
+            _chipLine!.Children.Remove(_chipRow!);
+            _filterRow!.Children.Add(_chipRow!);
+        }
+        _chipLine.IsVisible = below;
     }
 
     public FilterBar()

@@ -59,4 +59,18 @@ public static class TestComments
         RecordComments.CreateTables();
         return Shown(RecordComments.Add(Entity, sessionId, CommentKind.Comment, Pin(testId, text), author));
     }
+
+    /// <summary>
+    /// A comment as a notice shows it (the bell's mention notices): a comment pinned to a test starts with the test's name from
+    /// the session ("CTDI: Recheck the chamber position") in place of the stored marker; any other comment is unchanged.
+    /// </summary>
+    public static RecordComment ForNotice(RecordComment comment)
+    {
+        if (!string.Equals(comment.Entity, Entity, StringComparison.Ordinal)) return comment;
+        var (testId, text) = Split(comment.Body);
+        if (testId is null) return comment;
+        var name = TestManager.GetSession(comment.EntityId)?.Results
+            .FirstOrDefault(r => string.Equals(r.TestId, testId, StringComparison.OrdinalIgnoreCase))?.TestName;
+        return comment with { Body = $"{(string.IsNullOrWhiteSpace(name) ? testId : name)}: {text}" };
+    }
 }

@@ -10,7 +10,11 @@
             <Border Grid.Row="0" Classes="SectionHeader">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                     <TextBlock Grid.Column="0" Classes="PanelTitle" Text="All tests" />
-                    <TextBox Grid.Column="1" x:Name="FilterBox" PlaceholderText="Filter by test name, id or group" Text="{Binding FindFilter}" />
+                    <TextBox Grid.Column="1" x:Name="FilterBox" Classes="Search" PlaceholderText="Filter by test name, id or group" Text="{Binding FindFilter}">
+                        <TextBox.InnerLeftContent>
+                            <LucideIcon Kind="Search" Classes="SearchIcon" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
                     <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding FindCountText}" />
                 </Grid>
             </Border>

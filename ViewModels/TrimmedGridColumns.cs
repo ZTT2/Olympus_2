@@ -9,14 +9,15 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Column helpers for the list pages that need a column to share the width left over (a star width), to trim a
-/// long value with an ellipsis and show it in full in a tooltip, or to hold a fixed width (a status chip).
+/// long value with an ellipsis and show it in full in a tooltip.
 /// The plain <see cref="GridColumns"/> helpers size every column to its content, which pushes the last column off
 /// the right edge when the text columns are long.
 /// </summary>
 public static class TrimmedGridColumns
 {
-    /// <summary>Width of a status chip column: wide enough for the longest chip ("Calibration expires soon").</summary>
-    public static readonly GridLength StatusChipWidth = new(320, GridUnitType.Pixel);
+    /// <summary>Narrowest a trimmed text column (or a grouped list's first column) gets, so a star column never collapses to nothing
+    /// when the content-sized columns take the whole width at a narrow window; the grid scrolls sideways instead.</summary>
+    public const double TextMinWidth = 120;
 
     /// <summary>A share of the width the fixed and content-sized columns leave over.</summary>
     public static GridLength Share(double weight = 1) => new(weight, GridUnitType.Star);
@@ -45,7 +46,7 @@ public static class TrimmedGridColumns
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
-                MinWidth = new GridLength(Math.Max(minWidth, 30)),
+                MinWidth = new GridLength(Math.Max(minWidth, wrap ? 30 : TextMinWidth)),
                 CompareAscending = Compare,
                 CompareDescending = (left, right) => Compare(right, left)
             }));
@@ -86,6 +87,7 @@ public static class TrimmedGridColumns
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
+                MinWidth = new GridLength(TextMinWidth),
                 CompareAscending = Compare,
                 CompareDescending = (left, right) => Compare(right, left)
             }));

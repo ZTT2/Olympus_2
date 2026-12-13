@@ -30,10 +30,10 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Permission" />
-                            <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Administrator" />
-                            <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
-                            <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Trainee" />
-                            <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Client" />
+                            <TextBlock Grid.Column="1" Classes="FieldLabel" HorizontalAlignment="Center" Text="Administrator" />
+                            <TextBlock Grid.Column="2" Classes="FieldLabel" HorizontalAlignment="Center" Text="Physicist" />
+                            <TextBlock Grid.Column="3" Classes="FieldLabel" HorizontalAlignment="Center" Text="Trainee" />
+                            <TextBlock Grid.Column="4" Classes="FieldLabel" HorizontalAlignment="Center" Text="Client" />
                             <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Change" />
                         </Grid>
                         <Rectangle Classes="HDivider" />
@@ -54,13 +54,13 @@
                                             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Description}" />
                                         </StackPanel>
                                         <CheckBox Grid.Column="1" IsChecked="{Binding Administrator, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
-                                                  VerticalAlignment="Center" AutomationProperties.Name="Administrator" />
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Administrator" />
                                         <CheckBox Grid.Column="2" IsChecked="{Binding Physicist, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
-                                                  VerticalAlignment="Center" AutomationProperties.Name="Physicist" />
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Physicist" />
                                         <CheckBox Grid.Column="3" IsChecked="{Binding Trainee, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
-                                                  VerticalAlignment="Center" AutomationProperties.Name="Trainee" />
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Trainee" />
                                         <CheckBox Grid.Column="4" IsChecked="{Binding Client, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
-                                                  VerticalAlignment="Center" AutomationProperties.Name="Client" />
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Client" />
                                         <TextBlock Grid.Column="5" Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Change}" />
                                     </Grid>
                                 </DataTemplate>

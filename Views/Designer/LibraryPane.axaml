@@ -29,7 +29,11 @@
 
             <!-- Filter boxes. -->
             <StackPanel Grid.Row="1" Classes="StackSm" Margin="{DynamicResource PanelPadding}">
-                <TextBox x:Name="FilterBox" Text="{Binding FilterText}" PlaceholderText="Filter by name or id" />
+                <TextBox x:Name="FilterBox" Classes="Search" Text="{Binding FilterText}" PlaceholderText="Filter by name or id">
+                    <TextBox.InnerLeftContent>
+                        <LucideIcon Kind="Search" Classes="SearchIcon" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
                 <ComboBox x:Name="ModalityBox" HorizontalAlignment="Stretch" ItemsSource="{Binding ModalityOptions}"
                           SelectedItem="{Binding ModalityFilter}" />
             </StackPanel>

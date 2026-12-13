@@ -224,6 +224,32 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
+    <!-- Controls in the header's own content (Sim Med's Resus bay and order bar; the content is the header's logical child, so these do not
+         go through the template): the same outline buttons as the secondary row, and a text box (also Daily QC's scan box) as a light chip with the header's text colour, so its text and placeholder read on the page's deep shade in Light -->
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary.Active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary TextBlock, :is(TopLevel).ccRich controls|PageHeader Button.Secondary LucideIcon, :is(TopLevel).ccRich controls|PageHeader Button.Ghost LucideIcon">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader TextBox">
+        <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader TextBox /template/ TextBlock#Watermark">
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
 
     <!-- ===== Bold: panel header bars in the page's tint ===== -->
     <Style Selector=":is(TopLevel).ccBold Border.PanelBar">
