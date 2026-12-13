@@ -87,8 +87,8 @@ profile `olympus`.
 `Packaging/release.sh` does the same on the Mac for `osx-arm64` (channel `osx`, `--mainExe Olympus_2`, the
 `.icns` icon, `Info.plist`). It must run on a Mac: `vpk` needs `codesign` and `pkgbuild` there.
 
-`publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
-
+`publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
+
 ### After every Windows release: the Mac feed (Zack's yes, 2026-12-13)
 
 The Mac feed must not fall behind. GitHub Actions is not used (it costs money), so after every `release.ps1` run a
