@@ -1,7 +1,7 @@
 # Olympus sync service on Azure: the steps you do by hand
 
 The hosting choice for the pilot and the rollout: **one small Azure Linux VM in a US region, under Microsoft's HIPAA
-BAA**, with the backups in an Azure Storage account in the same region. About $25–40 a month (B2s VM ~$30, its disk
+BAA**, with the backups in an Azure Storage account in the same region. About $25–40 a month (B2s_v2 VM ~$30-35, its disk
 ~$5, storage a few dollars). This page turns `README.md` *Before you start* into exact Azure steps. After the last step,
 go on with `README.md` *First deployment* and then `pilot.md`.
 
@@ -29,7 +29,7 @@ later commands use these variables.
 
 ```bash
 RG=olympus-sync                       # resource group
-LOC=westus2                           # US region (West US 2 is the nearest to Alaska)
+LOC=westus3                           # US region (West US 3, Arizona; West US 2 had no x64 B-series machines free in Dec 2026)
 VM=olympus-sync-vm
 SA=olympussync$RANDOM                 # storage account: 3-24 lower-case letters and digits, unique in Azure
 CONTAINER=olympus-sync-backups
@@ -58,7 +58,7 @@ az group create --name $RG --location $LOC
 ```bash
 az vm create \
   --resource-group $RG --name $VM --location $LOC \
-  --image Ubuntu2404 --size Standard_B2s \
+  --image Ubuntu2404 --size Standard_B2s_v2 \
   --admin-username $ADMIN --generate-ssh-keys \
   --os-disk-size-gb 64 --storage-sku StandardSSD_LRS \
   --encryption-at-host true \
@@ -188,7 +188,7 @@ Check: `ssh` in again and `docker version --format '{{.Server.Version}}'` prints
 
 | Item | About, per month |
 |---|---|
-| VM Standard_B2s, West US 2 | $30 |
+| VM Standard_B2s_v2, West US 3 | $30-35 |
 | OS disk, 64 GB Standard SSD | $5 |
 | Storage account (a few GB, versions, transactions) | $1–3 |
 | Static public address | $3–4 |
