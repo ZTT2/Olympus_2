@@ -86,7 +86,7 @@ public sealed class TestSuitesAssemblyTests
         // Each tab names itself and carries its count (TST-07, S6).
         var headers = f.PageTabs.Items.OfType<TabItem>()
             .Select(t => ((Panel)t.Header!).Children.OfType<TextBlock>().First().Text).ToList();
-        Assert.Equal(new[] { "Suites", "Releases", "Test Library" }, headers);
+        Assert.Equal(new[] { "Suites", "Releases", "Test Library", "Coverage" }, headers);
         Assert.All(f.PageTabs.Items.OfType<TabItem>(), t => Assert.Single(((Panel)t.Header!).Children.OfType<Border>(), b => b.Classes.Contains("TabCount")));
 
         f.PageTabs.SelectedIndex = 2;
@@ -94,6 +94,13 @@ public sealed class TestSuitesAssemblyTests
         var pane = f.View.GetVisualDescendants().OfType<LibraryPane>().Single();
         Assert.Same(f.Page.Library, pane.DataContext);
         Assert.True(pane.Bounds.Width > 0 && pane.Bounds.Height > 0, $"library pane bounds {pane.Bounds}");
+
+        // The Coverage tab (SUI.04) draws its matrix for the first requirement set.
+        f.PageTabs.SelectedIndex = TestSuitesViewModel.CoverageTab;
+        Dispatcher.UIThread.RunJobs();
+        var coverage = f.View.GetVisualDescendants().OfType<CoveragePane>().Single();
+        Assert.Same(f.Page.Coverage, coverage.DataContext);
+        Assert.NotEmpty(f.Page.Coverage.Rows);
     }
 
     [AvaloniaFact]
