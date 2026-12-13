@@ -531,7 +531,7 @@
                     <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                     <!-- Offline readiness (SHL.16): whether the sites of the next working day have their offline pack; its flyout
                          lists them with Prepare Offline Packs. Only while that day has sites (Settings › Start page turns it off). -->
-                    <Button x:Name="OfflineReadinessButton" Classes="Ghost" VerticalAlignment="Center"
+                    <Button x:Name="OfflineReadinessButton" Classes="Ghost PillButton" VerticalAlignment="Center"
                             IsVisible="{Binding OfflineReadiness.IsVisible}"
                             AutomationProperties.Name="{Binding OfflineReadiness.PillText}"
                             ToolTip.Tip="{Binding OfflineReadiness.Heading}">
