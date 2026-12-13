@@ -81,6 +81,9 @@ az vm update -g $RG -n $VM --set osProfile.linuxConfiguration.patchSettings.patc
 az vm show -d -g $RG -n $VM --query publicIps -o tsv
 ```
 
+- **Quota first (new accounts):** a new subscription allows 0 vCPUs of the B-series v2 family, and `az vm create` then
+  fails (sometimes with a crash of the CLI itself). Before step 4: portal › Quotas › Compute › Region West US 3 ›
+  *Standard Bsv2 Family vCPUs* › request 2. Check with `az vm list-usage -l westus3 -o table`.
 - **Disk size:** 64 GB is enough when the practice's `Assets` folder is under 20 GB. The rule: twice `Assets` plus
   20 GB. A larger disk: change `--os-disk-size-gb` before you create the VM.
 - **The SSH key** is in Cloud Shell's `~/.ssh/id_rsa`. Copy `~/.ssh/id_rsa` to the computer you use for SSH (Cloud Shell
