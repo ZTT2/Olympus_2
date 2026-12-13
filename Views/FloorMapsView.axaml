@@ -64,7 +64,7 @@
                     </Grid>
                 </Border>
                 <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceXs}">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoFloors}" Text="No floors yet." />
                         <Button x:Name="PrintButton" Classes="Outline" IsVisible="{Binding !HasNoFloors}" HorizontalAlignment="Stretch" Command="{Binding PrintFloorMapsCommand}"
                                 CommandParameter="{Binding #PrintButton}" ToolTip.Tip="Save every floor as a PDF page with numbered units and room notes, for the visit pack">
@@ -154,7 +154,7 @@
                 </Border>
 
                 <!-- Filter chips: units that don't match are dimmed -->
-                <WrapPanel Grid.Row="1" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                <WrapPanel Grid.Row="1" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
                     <ToggleButton Classes="ChoiceChip" IsChecked="{Binding IsVisitMode}" ToolTip.Tip="Visit mode: ring the units with work due, fade the rest and show the room notes">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                             <LucideIcon Kind="Footprints" Size="14" />
@@ -231,7 +231,7 @@
                 </Panel>
 
                 <!-- Legend -->
-                <WrapPanel Grid.Row="3" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
+                <WrapPanel Grid.Row="3" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                         <Ellipse Classes="ToneDot Bad" />
                         <TextBlock Classes="Hint" Text="Overdue or waiting" />
@@ -260,7 +260,7 @@
         <!-- Side panel: find, the selected unit, the units not placed; or the floor form -->
         <Border Grid.Column="2" Classes="Panel">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="{DynamicResource StackGap}" Spacing="{DynamicResource SpaceMd}">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
                     <!-- The floor form -->
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsFloorFormOpen}">
                         <TextBlock Classes="PanelTitle" Text="{Binding FormTitle}" />

@@ -219,7 +219,9 @@ public partial class DashboardViewModel
                 break;
             case NextActionKind.Review or NextActionKind.ReportToSign or NextActionKind.StaleDraft when action is { Id: { } session, UnitId: { } unit }:
                 if (action.SiteId is { } s && workspace)
-                    SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Test(s, unit, session) with { ReturnLabel = ReturnLabel });
+                    SiteWorkspaceNavigator.Open((action.Kind == NextActionKind.ReportToSign
+                        ? SiteWorkspaceRequest.SignTest(s, unit, session)
+                        : SiteWorkspaceRequest.Test(s, unit, session)) with { ReturnLabel = ReturnLabel });
                 else OpenRequested?.Invoke(DashboardDestination.ExistingTest(action.SiteId, unit, session));
                 break;
             case NextActionKind.ApproveTasks or NextActionKind.OverloadedWeek when BoardsNavigator.IsAvailable:

@@ -32,6 +32,7 @@ public sealed partial class SiteWorkspaceViewModel
         else Show(request.SiteId, request.UnitId);
         ShowBoardTask(request.BoardTaskId);
         _pendingStart = request.StartWork ? ((request.SiteId, request.UnitId), SiteWorkspaceRequest.SessionIdOf(request.Row)) : null;
+        _pendingSign = request.StartWork && request.SignsTest;
         RunPendingStart();
     }
 
@@ -40,6 +41,9 @@ public sealed partial class SiteWorkspaceViewModel
     /// screen (the record is read in the background), not on whatever record was shown before.
     /// </summary>
     private ((int Site, int? Unit) Key, int? SessionId)? _pendingStart;
+
+    /// <summary>The pending work is Sign… on its test (SiteWorkspaceRequest.SignTest), not Open Test.</summary>
+    private bool _pendingSign;
 
     /// <summary>
     /// Starts the pending work when its record is on screen (called after each hand-off and each record shown). A record shown
@@ -56,6 +60,7 @@ public sealed partial class SiteWorkspaceViewModel
 
         _pendingStart = null;
         if (start.Key.Unit is not { } unitId) StartVisit();
+        else if (start.SessionId is { } toSign && _pendingSign) SignPendingTest(unitId, toSign);
         else if (start.SessionId is { } sessionId) OpenTestSession(unitId, sessionId);
         else StartTest();
     }

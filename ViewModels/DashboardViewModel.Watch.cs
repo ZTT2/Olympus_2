@@ -167,13 +167,13 @@ public partial class DashboardViewModel
         else if (_state.HiddenCards.Contains(DashboardCharts.TurnaroundPerMonth)) ShowCard(DashboardCharts.TurnaroundPerMonth);
     }
 
-    /// <summary>A report waiting to be signed: the test on its unit's Tests tab in the Site Workspace.</summary>
+    /// <summary>A report waiting to be signed: Sign… on the test, on its unit's Tests tab in the Site Workspace.</summary>
     [RelayCommand]
     private void OpenWaitingReport(WaitingReport? report)
     {
         if (report is null) return;
         if (report.SiteId is { } siteId && SiteWorkspaceNavigator.IsAvailable)
-            SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Test(siteId, report.UnitId, report.SessionId) with { ReturnLabel = ReturnLabel });
+            SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.SignTest(siteId, report.UnitId, report.SessionId) with { ReturnLabel = ReturnLabel });
         else OpenRequested?.Invoke(DashboardDestination.ExistingTest(report.SiteId, report.UnitId, report.SessionId));
     }
 

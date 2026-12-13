@@ -4,6 +4,7 @@
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:vm="clr-namespace:Olympus_2.ViewModels"
                xmlns:views="clr-namespace:Olympus_2.Views"
+               xmlns:controls="clr-namespace:Olympus_2.Controls"
                xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
                mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
                x:Class="Olympus_2.Views.PageWindow"
@@ -25,7 +26,8 @@
                     <views:SavedViewsMenu Grid.Column="1" DataContext="{Binding ListViews}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
-            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="{DynamicResource PagePadding}" Content="{Binding Page}" />
+            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="{DynamicResource PagePadding}" Content="{Binding Page}"
+                            controls:ColourCoding.Page="{Binding Route}" />
         </Grid>
     </LayoutTransformControl>
 </shadUi:Window>

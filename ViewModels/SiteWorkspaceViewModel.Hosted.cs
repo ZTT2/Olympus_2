@@ -64,6 +64,43 @@ public sealed partial class SiteWorkspaceViewModel
         else EndHosting();
     }
 
+    // ------------------------------------------------------------------ Focus mode of the hosted testing screen
+
+    /// <summary>The hosted testing screen is on the shell's Focus mode layer (Focus mode on): the record area shows nothing meanwhile.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InlineHostedEditor))]
+    private bool _hostedOnFocusLayer;
+
+    /// <summary>What the record area shows: the hosted screen, unless Focus mode moved it onto the shell's layer.</summary>
+    public object? InlineHostedEditor => HostedOnFocusLayer ? null : HostedEditor;
+
+    partial void OnHostedEditorChanged(object? oldValue, object? newValue)
+    {
+        if (oldValue is TestSessionEditorViewModel old)
+        {
+            old.PropertyChanged -= OnHostedEditorPropertyChanged;
+            FocusLayer.Shared.Clear(old);
+        }
+
+        if (newValue is TestSessionEditorViewModel editor) editor.PropertyChanged += OnHostedEditorPropertyChanged;
+        SyncHostedFocus();
+        OnPropertyChanged(nameof(InlineHostedEditor));
+    }
+
+    private void OnHostedEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TestSessionEditorViewModel.IsFocusMode) or nameof(TestSessionEditorViewModel.CanUseFocusMode)) SyncHostedFocus();
+    }
+
+    /// <summary>Focus mode on in the hosted testing screen: the screen moves onto the shell's layer; off: it comes back here.</summary>
+    private void SyncHostedFocus()
+    {
+        var focused = HostedEditor is TestSessionEditorViewModel { IsFocusMode: true, CanUseFocusMode: true };
+        if (focused) FocusLayer.Shared.Show(HostedEditor!);
+        else FocusLayer.Shared.Clear(HostedEditor);
+        HostedOnFocusLayer = focused;
+    }
+
     /// <summary>The testing screen of the hub's tests (UnitTestingViewModel.EditorHost): shown in the record area, under the record.</summary>
     private void HostTestEditor(TestSessionEditorViewModel? editor)
     {
@@ -99,6 +136,7 @@ public sealed partial class SiteWorkspaceViewModel
     {
         if (IsHostingEditor || unit.IsRetired || unit.SiteID is not { } siteId || unit.id is not { } unitId) return;
         _pendingStart = ((siteId, unitId), null);
+        _pendingSign = false;
         Show(siteId, unitId);
         RunPendingStart();
     }
@@ -118,6 +156,34 @@ public sealed partial class SiteWorkspaceViewModel
         UnitTabs.Testing.RevealSession(unitId, sessionId, open: true);
         UnitTabs.UseTestingUnit(unit, r.Site);
     }
+
+    /// <summary>
+    /// Sign… (a Tests row, its details pane, a hand-off from the Dashboard's "Sign the report"): the unit's tests run the check
+    /// before signing and Sign Test over the hub, or Request Review… when the practice's peer review comes first.
+    /// </summary>
+    private void SignTest(WorkspaceSession s)
+    {
+        if (IsHostingEditor || _record is not { } r || s.Session.Id is not { } sessionId || s.Unit.id is not { } unitId) return;
+        SignTestSession(s.Unit, r.Site, unitId, sessionId);
+    }
+
+    /// <summary>A hand-off's Sign… (SiteWorkspaceRequest.SignTest): the unit's test session signed over the hub.</summary>
+    private void SignPendingTest(int unitId, int sessionId)
+    {
+        if (IsHostingEditor || _record is not { Unit: { } unit } r || unit.id != unitId) return;
+        SignTestSession(unit, r.Site, unitId, sessionId);
+    }
+
+    private void SignTestSession(Units unit, Sites site, int unitId, int sessionId)
+    {
+        UnitTabs.Testing.SignSession(unitId, sessionId);
+        UnitTabs.UseTestingUnit(unit, site);
+    }
+
+    /// <summary>A completed test that is not signed yet and an account that may sign: Sign… shows on its row and details pane.</summary>
+    private static bool OffersSign(WorkspaceSession s) =>
+        s.Session is { IsComplete: true, IsSigned: false, HasNewerRules: false } && !s.Unit.IsRetired
+        && ClientAccess.CanEdit(GlobalConfig.currentUser) && Permissions.Allows(Permission.SignTests);
 
     /// <summary>The unit's newest draft (the Overview's "Draft in progress" strip); null when it has none.</summary>
     public WorkspaceDraft? Draft => _record is { Unit: not null } r ? r.Drafts.FirstOrDefault() : null;

@@ -52,12 +52,12 @@ public sealed partial class SiteWorkspaceViewModel
     {
         if (_ideaDialogsRegistered) return;
         _ideaDialogsRegistered = true;
-        Dialog.Register<SiteAccessEditorView, SiteAccessEditorViewModel>();
-        Dialog.Register<SiteTestRulesEditorView, SiteTestRulesEditorViewModel>();
-        Dialog.Register<DecisionNoteView, DecisionNoteViewModel>();
-        Dialog.Register<ReportEmailView, ReportEmailViewModel>();
-        Dialog.Register<VisitCompareView, VisitCompareViewModel>();
-        Dialog.Register<VisitPlannerView, VisitPlannerViewModel>();
+        UnitTabDialogs.Ensure<SiteAccessEditorView, SiteAccessEditorViewModel>(Dialog);
+        UnitTabDialogs.Ensure<SiteTestRulesEditorView, SiteTestRulesEditorViewModel>(Dialog);
+        UnitTabDialogs.Ensure<DecisionNoteView, DecisionNoteViewModel>(Dialog);
+        UnitTabDialogs.Ensure<ReportEmailView, ReportEmailViewModel>(Dialog);
+        UnitTabDialogs.Ensure<VisitCompareView, VisitCompareViewModel>(Dialog);
+        UnitTabDialogs.Ensure<VisitPlannerView, VisitPlannerViewModel>(Dialog);
     }
 
     // ---- Units tab columns (SWS.10) ----

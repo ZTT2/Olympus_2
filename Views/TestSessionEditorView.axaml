@@ -299,9 +299,14 @@
                             <ToggleButton Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Report preview"
                                           IsChecked="{Binding IsReportPreviewShown}" IsVisible="{Binding CanShowReportPreview}"
                                           ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
-                            <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Focus mode"
-                                          IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}"
-                                          ToolTip.Tip="Full screen for the dialog (F11); Esc or F11 puts the window back. Options: Whole page or a step layout" />
+                            <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top"
+                                          IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}" AutomationProperties.Name="Focus mode"
+                                          ToolTip.Tip="Full screen, nothing else on screen, one table at a time (F11); Esc or F11 goes back. Options: the layout and features">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="Maximize2" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" Text="Focus mode" />
+                                </StackPanel>
+                            </ToggleButton>
                             <Button Name="FocusModeOptionsButton" Classes="Ghost IconButton" VerticalAlignment="Top" IsVisible="{Binding CanUseFocusMode}"
                                     ToolTip.Tip="Focus mode options: layout and features" AutomationProperties.Name="Focus mode options">
                                 <LucideIcon Kind="SlidersHorizontal" />
