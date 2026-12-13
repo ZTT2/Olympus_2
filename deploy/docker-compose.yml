@@ -58,6 +58,7 @@ services:
       Sync__UnreferencedFileDays: ${SYNC_UNREFERENCED_FILE_DAYS:-90}
       Sync__AccessLogArchive: ${SYNC_ACCESS_LOG_ARCHIVE:-true}          # access-log retention (D228)
       Sync__AccessLogServerDays: ${SYNC_ACCESS_LOG_SERVER_DAYS:-90}
+      Sync__RequireEncryptedInstallations: ${SYNC_REQUIRE_ENCRYPTED_INSTALLATIONS:-false}   # off: browser sign-ins (12 Dec 2026)
       Logging__LogLevel__Default: Information
     volumes:
       - sync-data:/data

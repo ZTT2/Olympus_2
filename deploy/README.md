@@ -21,6 +21,9 @@ writes only in `access-log/copied/` (Docker Engine 26 or later, for the volume's
 
 ## Before you start (yours to do)
 
+**On Azure (the practice's choice):** `azure.md` gives every step below as exact Cloud Shell commands. Do those, then
+come back to *First deployment*.
+
 1. **A Linux VM under a BAA**, US region: Azure or AWS, 2 vCPU, 4 GB memory, Ubuntu 24.04 LTS. Disk: at least twice the
    practice's current `Assets` folder, plus 20 GB. Turn on the provider's disk encryption.
 2. **A DNS name** (for example `sync.yourpractice.com`) with an A record pointing at the VM's public address.
