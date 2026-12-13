@@ -144,10 +144,20 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string ServiceUrl { get; set; } = DefaultServiceUrl();
 
     [ObservableProperty]
-    public partial string Username { get; set; } = "client";
+    public partial string Username { get; set; } = "";
 
     [ObservableProperty]
     public partial string Password { get; set; } = "";
+
+    /// <summary>The account still has its temporary password: the page shows the two new-password boxes.</summary>
+    [ObservableProperty]
+    public partial bool NeedsNewPassword { get; set; }
+
+    [ObservableProperty]
+    public partial string NewPassword { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string RepeatNewPassword { get; set; } = "";
 
     [ObservableProperty]
     public partial string Status { get; set; } = "Sign in to load your sites from the sync service.";
@@ -157,9 +167,37 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
+            if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(Password))
+            {
+                Status = ClientSignIn.Message(400, null);
+                return;
+            }
+            if (!Uri.TryCreate(ServiceUrl, UriKind.Absolute, out var service))
+            {
+                Status = "The sync server address is not a web address.";
+                return;
+            }
             Status = "Signing in…";
-            var client = new DashboardClient(new Uri(ServiceUrl));
-            await client.SignInAsync(Username, Password);
+            var client = new DashboardClient(service);
+            if (NeedsNewPassword)
+            {
+                if (ClientSignIn.NewPasswordProblem(NewPassword, RepeatNewPassword, Password) is { } problem)
+                {
+                    Status = problem;
+                    return;
+                }
+                await client.ChangePasswordAsync(Username, Password, NewPassword);
+                Password = NewPassword;
+                NewPassword = RepeatNewPassword = "";
+                NeedsNewPassword = false;
+            }
+            if (await client.SignInAsync(Username, Password) == ClientSignInOutcome.NewPasswordNeeded)
+            {
+                NeedsNewPassword = true;
+                Status = ClientSignIn.Message(403, ClientSignIn.PasswordChangeRequired) + " Type it twice, then press Sign in again.";
+                return;
+            }
+            Password = "";
             Status = "Loading dashboard…";
             var dashboard = await client.DashboardAsync();
             Sites.Clear();

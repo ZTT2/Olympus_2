@@ -13,10 +13,19 @@ public sealed record LoginBody(string Username, string Password, string DeviceNa
 
 public sealed record LoginAnswer(string AccessToken, string RefreshToken, string DeviceUid);
 
+public sealed record NewPasswordBody(string Username, string CurrentPassword, string NewPassword);
+
+public sealed record ErrorAnswer(string? Error);
+
+/// <summary>A sign-in the service refused, or could not get to it; <see cref="Exception.Message"/> is for the person.</summary>
+public sealed class SignInRefusedException(string message) : Exception(message);
+
 /// <summary>Source-generated JSON: a trimmed browser build has no reflection-based serializer.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(LoginBody))]
 [JsonSerializable(typeof(LoginAnswer))]
+[JsonSerializable(typeof(NewPasswordBody))]
+[JsonSerializable(typeof(ErrorAnswer))]
 [JsonSerializable(typeof(ClientDashboardResponse))]
 [JsonSerializable(typeof(ClientUnitsResponse))]
 [JsonSerializable(typeof(ClientUnitDetail))]
@@ -37,16 +46,68 @@ public sealed class DashboardClient(Uri service)
 
     private static string WithToday(string path) => $"{path}?{ClientDate.QueryName}={Today}";
 
-    public async Task SignInAsync(string username, string password)
+    /// <summary>
+    /// Signs in. <see cref="ClientSignInOutcome.NewPasswordNeeded"/>: the account still has its temporary password
+    /// (<see cref="ChangePasswordAsync"/>). A refusal or an unreachable server throws <see cref="SignInRefusedException"/> with a
+    /// sentence for the person (<see cref="ClientSignIn"/>).
+    /// </summary>
+    public async Task<ClientSignInOutcome> SignInAsync(string username, string password)
     {
-        // A browser has no local database to encrypt: the service must be told so, or allow it (a policy question for later).
-        var response = await _http.PostAsJsonAsync("/auth/login", new LoginBody(username, password, "Browser spike", false), SpikeJson.Default.LoginBody);
-        if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"Sign-in failed: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
-        var answer = await response.Content.ReadFromJsonAsync(SpikeJson.Default.LoginAnswer)
-                     ?? throw new InvalidOperationException("Sign-in gave no token.");
-        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer.AccessToken);
+        // A browser has no local database to encrypt; the service allows that since D334.
+        var response = await SendAsync(() => _http.PostAsJsonAsync("/auth/login", new LoginBody(username.Trim(), password, "Browser", false),
+            SpikeJson.Default.LoginBody));
+        var status = (int)response.StatusCode;
+        var error = await ErrorOf(response);
+        switch (ClientSignIn.OutcomeOf(status, error))
+        {
+            case ClientSignInOutcome.Ok:
+                var answer = await response.Content.ReadFromJsonAsync(SpikeJson.Default.LoginAnswer)
+                             ?? throw new SignInRefusedException(ClientSignIn.Message(500, null));
+                _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer.AccessToken);
+                return ClientSignInOutcome.Ok;
+            case ClientSignInOutcome.NewPasswordNeeded:
+                return ClientSignInOutcome.NewPasswordNeeded;
+            default:
+                throw new SignInRefusedException(ClientSignIn.Message(status, error, RetryAfter(response)));
+        }
     }
+
+    /// <summary>Replaces the temporary password (<c>POST /auth/password</c>); the caller then signs in with the new one.</summary>
+    public async Task ChangePasswordAsync(string username, string currentPassword, string newPassword)
+    {
+        var response = await SendAsync(() => _http.PostAsJsonAsync("/auth/password",
+            new NewPasswordBody(username.Trim(), currentPassword, newPassword), SpikeJson.Default.NewPasswordBody));
+        if (response.IsSuccessStatusCode) return;
+        throw new SignInRefusedException(ClientSignIn.NewPasswordMessage((int)response.StatusCode, await ErrorOf(response), RetryAfter(response)));
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send)
+    {
+        try
+        {
+            return await send();
+        }
+        catch (HttpRequestException)
+        {
+            throw new SignInRefusedException(ClientSignIn.Unreachable(_http.BaseAddress!.ToString().TrimEnd('/')));
+        }
+    }
+
+    private static async Task<string?> ErrorOf(HttpResponseMessage response)
+    {
+        if (response.IsSuccessStatusCode) return null;
+        try
+        {
+            return (await response.Content.ReadFromJsonAsync(SpikeJson.Default.ErrorAnswer))?.Error;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static int? RetryAfter(HttpResponseMessage response) =>
+        response.Headers.RetryAfter?.Delta is { } wait ? (int)Math.Ceiling(wait.TotalSeconds) : null;
 
     public async Task<ClientDashboardResponse> DashboardAsync() =>
         await _http.GetFromJsonAsync(WithToday("/client/dashboard"), SpikeJson.Default.ClientDashboardResponse)

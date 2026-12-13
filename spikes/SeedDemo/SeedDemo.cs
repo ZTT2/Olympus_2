@@ -69,6 +69,8 @@ foreach (var (site, subject, body) in new[]
 
 var clientUser = SyncUid.New();
 changes.Add(User(clientUser, "client", "Client", north, south));
+var newClientUser = SyncUid.New();   // keeps its temporary password: the page asks for a new one
+changes.Add(User(newClientUser, "newclient", "Client", north));
 
 // The admin's own Users record goes first, alone: staff messages must name the pushing account's user, which it links to.
 await PushAsync(1, changes.Take(1).ToList());
@@ -84,9 +86,10 @@ async Task PushAsync(int batch, List<PushChange> batchChanges)
 }
 
 Check(await http.PostAsJsonAsync($"/admin/accounts/{clientUser}/password", new { newPassword = "temporary-pass" }), "temporary password");
+Check(await http.PostAsJsonAsync($"/admin/accounts/{newClientUser}/password", new { newPassword = "temporarypass" }), "newclient temporary password");
 http.DefaultRequestHeaders.Authorization = null;
 Check(await http.PostAsJsonAsync("/auth/password", new { username = "client", currentPassword = "temporary-pass", newPassword = ClientPassword }), "client password");
-Console.WriteLine($"Seeded {changes.Count} records. Sign in as client / {ClientPassword} (sees two of the three sites).");
+Console.WriteLine($"Seeded {changes.Count} records. Sign in as client / {ClientPassword} (sees two of the three sites); newclient / temporarypass must choose a new password first.");
 return 0;
 
 async Task<(string Token, string Device)> SignInAsync(string username, string password)
