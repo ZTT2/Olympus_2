@@ -207,7 +207,10 @@ public partial class SettingsViewModel
             case RegionSection: LoadRegion(); break;
             case SidebarSection: LoadSidebarPages(); break;
             case ShortcutsSection: LoadShortcuts(); break;
-            case AboutSection: _ = CheckHealth(); break;
+            case AboutSection:
+                LoadAppUpdates();
+                _ = CheckHealth();
+                break;
             case DisplaySection:
                 LoadFieldMode();
                 LoadFollowMyAccount();

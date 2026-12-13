@@ -11,6 +11,9 @@ sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // In-app updates (D340): first of all, so the installer's and updater's hooks run and exit before any start-up
+        // work. On a normal start it returns at once; on a dev build it does nothing.
+        Velopack.VelopackApp.Build().Run();
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
