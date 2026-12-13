@@ -196,9 +196,10 @@
                                controls:ColourCoding.Section="PhysicsTools" Text="PHYSICS TOOLS" />
                     <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing. The
                          route is set only while the item shows (as the client Messages item): a hidden item with the same route
-                         took the highlight from the one under Across all sites. -->
+                         took the highlight from the one under Across all sites. If the binding
+                         cannot reach the window the item stays hidden (FallbackValue=False), never a second Equipment Manager. -->
                     <shadUi:SidebarItem Content="Equipment Manager" Command="{Binding GoToEquipmentManagerCommand}"
-                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee, FallbackValue=False}"
                                         Classes.TraineeRoute="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
                                         ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Styles>
@@ -313,7 +314,7 @@
                          set only while the item shows: the sidebar highlights the last item with the current route, so a
                          hidden item with "Messages" took the highlight from the staff item under Work. -->
                     <shadUi:SidebarItem x:Name="SidebarClientMessages" Command="{Binding GoToMessagesCommand}"
-                                        IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
+                                        IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications, FallbackValue=False}"
                                         Classes.ClientRoute="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
                                         ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Styles>
@@ -337,7 +338,7 @@
                     </shadUi:SidebarItem>
                     <!-- A site technologist's client account enters Daily QC for its own sites (D305) -->
                     <shadUi:SidebarItem Content="Daily QC" Route="DailyQc" Command="{Binding GoToDailyQcCommand}"
-                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsDailyQcTechnologist}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsDailyQcTechnologist, FallbackValue=False}"
                                         ToolTip.Tip="Daily QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -531,7 +532,7 @@
                     <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                     <!-- Offline readiness (SHL.16): whether the sites of the next working day have their offline pack; its flyout
                          lists them with Prepare Offline Packs. Only while that day has sites (Settings › Start page turns it off). -->
-                    <Button x:Name="OfflineReadinessButton" Classes="Ghost" VerticalAlignment="Center"
+                    <Button x:Name="OfflineReadinessButton" Classes="Ghost PillButton" VerticalAlignment="Center"
                             IsVisible="{Binding OfflineReadiness.IsVisible}"
                             AutomationProperties.Name="{Binding OfflineReadiness.PillText}"
                             ToolTip.Tip="{Binding OfflineReadiness.Heading}">
@@ -569,12 +570,12 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
-                    <Button Name="SyncStatusButton" Classes="Ghost" VerticalAlignment="Center"
+                    <Button Name="SyncStatusButton" Classes="Ghost PillButton" VerticalAlignment="Center"
                             IsVisible="{Binding SyncStatus.IsVisible}"
                             Command="{Binding SyncStatus.ShowDetailsCommand}"
                             AutomationProperties.Name="{Binding SyncStatus.Label}"
                             ToolTip.Tip="{Binding SyncStatus.Label}">
-                        <Border Classes="Pill"
+                        <Border x:Name="SyncStatusPill" Classes="Pill"
                                 Classes.Ok="{Binding SyncStatus.IsPassTone}"
                                 Classes.Warn="{Binding SyncStatus.IsWarningTone}"
                                 Classes.Info="{Binding SyncStatus.IsInfoTone}"
@@ -735,5 +736,11 @@
 
         <!-- Import DICOM (files dropped anywhere on the shell) and the Save to unit dialogs that follow it. -->
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Dialog}" />
+
+        <!-- Focus mode of a screen a page shows in place (the Site Workspace's testing screen): it covers the whole shell -->
+        <Border Name="AppFocusLayer" Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource WindowBackdropBrush}"
+                DataContext="{x:Static viewmodel:FocusLayer.Shared}" x:DataType="viewmodel:FocusLayer" IsVisible="{Binding IsShown}">
+            <ContentControl Content="{Binding Content}" />
+        </Border>
     </Grid>
 </UserControl>

@@ -832,7 +832,7 @@
                             <TextBlock Text="{Binding HostedBackText}" />
                         </StackPanel>
                     </Button>
-                    <ContentControl Grid.Row="1" Margin="{DynamicResource StackGapSm}" Content="{Binding HostedEditor}" />
+                    <ContentControl Grid.Row="1" Margin="{DynamicResource StackGapSm}" Content="{Binding InlineHostedEditor}" />
                 </Grid>
 
                 <!-- A unit's Equipment Manager tabs, hosted (SWS-02): Performance, Images, Service Log, Components, Tasks, Protocols -->

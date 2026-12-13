@@ -50,7 +50,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Shows or hides the steps: Focus mode on, a step layout, an editable test with something to fill.</summary>
     private void SyncFocusSteps(bool rebuild = false)
     {
-        var want = IsFocusMode && FocusModeOptions.IsStepped && CanEdit && !IsClosed && !IsEmbedded;
+        var want = IsFocusMode && FocusModeOptions.IsStepped && CanEdit && !IsClosed && !InSurvey;
         if (want && FocusSteps is not null && !rebuild) return;
         var last = FocusSteps?.CurrentField?.Source;
         CloseFocusSteps();

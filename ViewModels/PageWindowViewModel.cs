@@ -26,6 +26,9 @@ public sealed class PageWindowViewModel
 
     public ApplicationPageNames PageName { get; }
 
+    /// <summary>The page's route ("Dashboard"): the window gives the page its hue (colour coding), as the main window does.</summary>
+    public string Route => PageName.ToString();
+
     /// <summary>The page's name, as the main window's header shows it.</summary>
     public string Title { get; }
 

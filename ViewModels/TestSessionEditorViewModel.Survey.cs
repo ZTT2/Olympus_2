@@ -47,7 +47,7 @@ public partial class TestSessionEditorViewModel
     {
         _pageClosed = closed;
         OnPropertyChanged(nameof(IsEmbedded));
-        LeaveFocusModeForSurvey();
+        OnPropertyChanged(nameof(CanUseFocusMode));   // the page moves the screen onto the shell's Focus mode layer while it is on
     }
 
     /// <summary>Export PDF: never in a trial run; not in the survey either, whose finish step makes the visit report (and whose footer is narrower).</summary>

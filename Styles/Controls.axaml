@@ -1498,9 +1498,9 @@
         <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
     </Style>
-    <!-- One width for every column of a card's Readings used table, so a value sits under its title (long titles wrap) -->
+    <!-- A Readings used cell: at least ReadingsCellWidth wide (the columns share the rest of the width evenly), centred under its title (long titles wrap) -->
     <Style Selector="TextBlock.ReadingsCell">
-        <Setter Property="Width" Value="{DynamicResource ReadingsCellWidth}" />
+        <Setter Property="MinWidth" Value="{DynamicResource ReadingsCellWidth}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
@@ -2341,6 +2341,14 @@
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- A header button whose face is a Border.Pill (the Synced pill): its height follows the pill, so the pill's words are
+         never cut top or bottom by ShadUI's fixed button height at any text size or scale. -->
+    <Style Selector="Button.PillButton">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="{DynamicResource IconButtonSize}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.CountBadge">
         <Setter Property="Padding" Value="{DynamicResource CountBadgePadding}" />

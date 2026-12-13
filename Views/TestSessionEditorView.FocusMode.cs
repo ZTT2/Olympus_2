@@ -22,7 +22,9 @@ public partial class TestSessionEditorView
     /// </summary>
     private void ApplyFocusMode()
     {
-        var on = _viewModel is { IsFocusMode: true, IsEmbedded: false } && _window is not null;
+        // In a page (the Site Workspace) only the copy on the shell's Focus mode layer takes the window; the page's own copy is
+        // detached meanwhile, so the window state is entered and kept once.
+        var on = _viewModel is { IsFocusMode: true, InSurvey: false } vm && _window is not null && (!vm.IsEmbedded || OnFocusLayer());
         if (on) _focus.Enter(_window);
         else _focus.Exit();
         double? margin = on ? 0 : null;
@@ -50,6 +52,9 @@ public partial class TestSessionEditorView
             e.Handled = true;
         }
     }
+
+    /// <summary>True when this view is on the shell's Focus mode layer (HomeView's AppFocusLayer).</summary>
+    private bool OnFocusLayer() => this.GetVisualAncestors().OfType<Avalonia.Controls.Control>().Any(c => c.Name == "AppFocusLayer");
 
     /// <summary>True when the key comes from a dialog shown inside this one (its own dialog host).</summary>
     private bool InInnerDialog(object? source) =>

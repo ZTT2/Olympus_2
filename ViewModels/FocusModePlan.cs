@@ -34,7 +34,7 @@ public enum FocusFieldKind
 /// </summary>
 public sealed record FocusModeOptions
 {
-    public FocusModeLayout Layout { get; init; } = FocusModeLayout.WholePage;
+    public FocusModeLayout Layout { get; init; } = FocusModeLayout.TablePages;
 
     /// <summary>The map at the left: input pages and their tables (and the test cards), each with its state and count.</summary>
     public bool ProgressMap { get; init; } = true;

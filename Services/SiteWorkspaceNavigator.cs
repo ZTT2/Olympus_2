@@ -57,6 +57,12 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     /// <summary>Start Test on a unit at once: the testing screen opens in the hub on a new test (SWS-03).</summary>
     public static SiteWorkspaceRequest StartTest(int siteId, int unitId) => Unit(siteId, unitId, WorkspaceTabKind.Tests) with { StartWork = true };
 
+    /// <summary>The hand-off signs its test (<see cref="SignTest"/>): the check before signing and Sign Test, or Request Review… first.</summary>
+    public bool SignsTest { get; init; }
+
+    /// <summary>A completed test signed at once (the Dashboard's "Sign the report"): its row on the unit's Tests tab, then Sign….</summary>
+    public static SiteWorkspaceRequest SignTest(int siteId, int unitId, int sessionId) => Test(siteId, unitId, sessionId) with { StartWork = true, SignsTest = true };
+
     /// <summary>A test session (a draft to resume, a completed test) open in the hub's testing screen.</summary>
     public static SiteWorkspaceRequest OpenTest(int siteId, int unitId, int sessionId) => Test(siteId, unitId, sessionId) with { StartWork = true };
 

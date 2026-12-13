@@ -116,6 +116,9 @@ public partial class UnitTestingViewModel
 
     private bool _reviewDialogRegistered;
 
+    /// <summary>Request Review… was opened by a Sign… from another page: approving it myself goes on to Sign Test.</summary>
+    private bool _signAfterReview;
+
     /// <summary>Test seam: the Request Review dialog while it is open.</summary>
     internal RequestReviewViewModel? ReviewRequester { get; private set; }
 
@@ -155,10 +158,22 @@ public partial class UnitTestingViewModel
             .WithSuccessCallback(_ =>
             {
                 ReviewRequester = null;
+                // Approve it myself from a Sign… (the Site Workspace, the Dashboard): Sign Test follows once the test is read again.
+                if (requester.ApproveMyself && _signAfterReview)
+                {
+                    _openSessionId = id;
+                    _revealSigns = true;
+                }
+
+                _signAfterReview = false;
                 Refresh();
                 _notify("Testing", requester.ApproveMyself ? "Test self-approved: you can sign it" : $"Review requested from {requester.SelectedReviewer?.DisplayName}", true);
             })
-            .WithCancelCallback(() => ReviewRequester = null)
+            .WithCancelCallback(() =>
+            {
+                ReviewRequester = null;
+                _signAfterReview = false;
+            })
             .Dismissible()
             .Show();
     }
