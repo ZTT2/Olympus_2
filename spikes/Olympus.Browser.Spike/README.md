@@ -51,3 +51,7 @@ messages (`GET /client/conversations/{uid}`) and marks them read (`POST …/read
 desktop push (the client-writes allow-list, site scope, daily limits), so a client can only write in its own sites'
 conversations. Another site's conversation answers 404 to every call. The seed adds one conversation per site; the client sees
 two of the three. Checked live: unread 2 → 1 on opening, and the reply showed under "You".
+
+## Served by the sync service at /app/ (2026-12-13)
+
+The service serves this page at `/app/` from its `browser` folder (`Sync:BrowserAppFolder`), with `.wasm` as `application/wasm` and the `.br` / `.gz` copies when the browser takes them. The image (`deploy/Dockerfile`) publishes it in its own stage. The page calls the API on its own origin, so no CORS setting is needed. When the page is served on its own (step 3 above), open it as `http://127.0.0.1:5080/?api=http://127.0.0.1:5090`.

@@ -4,6 +4,8 @@
 !Directory.Packages.props
 !Olympus.Sync.Contracts/
 !Olympus.SyncService/
+!spikes/Directory.Packages.props
+!spikes/Olympus.Browser.Spike/
 !deploy/healthcheck.sh
 **/bin/
 **/obj/

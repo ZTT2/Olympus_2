@@ -141,7 +141,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string MessagesTitle { get; set; } = "Messages";
 
     [ObservableProperty]
-    public partial string ServiceUrl { get; set; } = "http://127.0.0.1:5090";
+    public partial string ServiceUrl { get; set; } = DefaultServiceUrl();
 
     [ObservableProperty]
     public partial string Username { get; set; } = "client";
@@ -178,6 +178,26 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// The page's own origin: the sync service serves this page at /app/, so the API is on the same origin and needs no CORS.
+    /// <c>?api=</c> on the page's address names another service (a local service while the page is served on its own).
+    /// </summary>
+    private static string DefaultServiceUrl()
+    {
+        try
+        {
+            using var location = System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis.GetPropertyAsJSObject("location");
+            var search = location?.GetPropertyAsString("search") ?? "";
+            foreach (var part in search.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+                if (part.StartsWith("api=", StringComparison.Ordinal) && Uri.TryCreate(Uri.UnescapeDataString(part[4..]), UriKind.Absolute, out var api))
+                    return api.ToString().TrimEnd('/');
+            return location?.GetPropertyAsString("origin") ?? "http://127.0.0.1:5090";
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return "http://127.0.0.1:5090";
+        }
+    }
     private static SiteCard Card(ClientDashboardSite site) => new(site.SiteName,
         $"{site.UnitCount} units · {site.Overdue} overdue · {site.DueSoon} due in 30 days",
         string.Join(Environment.NewLine, site.Units.Select(u => $"{u.Label} ({u.Modality}) — {StateText(u.State, u.NextDue)}")),

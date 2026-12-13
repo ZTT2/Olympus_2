@@ -72,6 +72,13 @@ public sealed class SyncOptions
     /// </summary>
     public int MailPollSeconds { get; set; } = 120;
 
+    /// <summary>
+    /// The browser client's files (its WebAssembly publish output), served at <c>/app/</c> on the API's own origin. Unset: the
+    /// <c>browser</c> folder beside the service's files, where the image puts them. No <c>index.html</c> there: <c>/app</c> is not
+    /// served. Key: <c>Sync:BrowserAppFolder</c>.
+    /// </summary>
+    public string? BrowserAppFolder { get; set; }
+
     public const int MinSetupSecretLength = 32;
 
     /// <summary>

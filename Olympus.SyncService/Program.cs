@@ -149,6 +149,9 @@ if (syncOptions.BrowserOrigins.Length > 0)
     app.Logger.LogInformation("Browser clients allowed from {Origins}.", string.Join(", ", syncOptions.BrowserOrigins));
 }
 
+// The browser client's static files, before the access log: a page load is some 60 files and no API call.
+app.UseBrowserApp();
+
 app.UseMiddleware<AccessLogMiddleware>();
 app.UseMiddleware<PushSizeLimitMiddleware>();
 app.MapSyncEndpoints();
