@@ -22,6 +22,13 @@ public partial class DailyQcView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>On a narrow page the header's Large keypad and View last 4 weeks show their icons only (as on Sim Med).</summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        HeaderActions.Classes.Set("Compact", e.NewSize.Width > 0 && e.NewSize.Width < SimMedView.CompactBelowWidth);
+    }
+
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);

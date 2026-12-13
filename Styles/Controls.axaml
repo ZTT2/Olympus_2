@@ -2510,6 +2510,11 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
 
+    <!-- A Secondary toggle button takes the side inset of the Secondary buttons, so its text does not touch its edge -->
+    <Style Selector="ToggleButton.Secondary">
+        <Setter Property="Padding" Value="{DynamicResource ToggleButtonPadding}" />
+    </Style>
+
     <!-- ===== FND-04 Filter bar (Controls/FilterBar.cs + FilterBar.axaml, standards S2, S3) =====
          The row under a list page's header: Grid.FilterBar holds the search box (TextBox.FilterSearch), the chips
          (WrapPanel.FilterChips of ToggleButton.FilterChip for on/off chips and Button.FilterChip.FilterChoice for choice

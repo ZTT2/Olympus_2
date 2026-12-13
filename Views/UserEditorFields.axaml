@@ -86,8 +86,12 @@
                       ToolTip.Tip="Tick exactly the sites another client account can view"
                       IsVisible="{Binding HasSiteSourceChoices}"
                       ItemsSource="{Binding SiteSourceChoices}" SelectedItem="{Binding SelectedSiteSource}" />
-            <TextBox PlaceholderText="Search sites" Text="{Binding SiteSearch}" IsVisible="{Binding HasSiteChoices}"
-                     AutomationProperties.Name="Search sites" />
+            <TextBox Classes="Search" PlaceholderText="Search sites" Text="{Binding SiteSearch}" IsVisible="{Binding HasSiteChoices}"
+                     AutomationProperties.Name="Search sites">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
             <ItemsControl ItemsSource="{Binding VisibleSiteChoices}" IsVisible="{Binding HasSiteChoices}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SiteChoice">

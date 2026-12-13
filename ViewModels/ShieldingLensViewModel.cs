@@ -54,7 +54,7 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
             _ = ApplyFilters();
         };
 
-        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Room and unit", TrimmedGridColumns.Share(2))
+        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Room and unit", TrimmedGridColumns.Share(2), TrimmedGridColumns.TextMinWidth)
             .WithItemTrimmedText<ShieldingLensRow>("Design", r => r.DesignName, TrimmedGridColumns.Share(2))
             .WithItemText<ShieldingLensRow, string>("Method", r => r.MethodText)
             .WithItemText<ShieldingLensRow, string>("Rev", r => r.RevisionText)
@@ -63,7 +63,7 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
             .WithItemText<ShieldingLensRow, string>("Modified", r => r.ModifiedText);
         Source.RowSelection!.SelectionChanged += (_, _) => SelectedRow = Source.RowSelection?.SelectedItem?.Item;
 
-        VerificationSource = EquipmentManagerViewModel.StretchedGrouped(VerificationRows, "Date", TrimmedGridColumns.Share())
+        VerificationSource = EquipmentManagerViewModel.StretchedGrouped(VerificationRows, "Date", TrimmedGridColumns.Share(), TrimmedGridColumns.TextMinWidth)
             .WithItemTrimmedText<ShieldingVerificationLensRow>("Room and unit", r => r.RoomUnitText, TrimmedGridColumns.Share(2))
             .WithItemTrimmedText<ShieldingVerificationLensRow>("Design", r => r.DesignName, TrimmedGridColumns.Share(2))
             .WithItemText<ShieldingVerificationLensRow, string>("Method", r => r.MethodText)

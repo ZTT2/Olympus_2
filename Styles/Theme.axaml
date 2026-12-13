@@ -421,6 +421,8 @@
     <Thickness x:Key="HeaderPadding">16,12</Thickness>
     <Thickness x:Key="SidebarLogoMargin">4</Thickness>
     <Thickness x:Key="IconButtonPadding">8</Thickness>
+    <!-- A Secondary toggle button (Daily QC's Large keypad): the side inset of the Secondary buttons beside it; ShadUI's toggle has none -->
+    <Thickness x:Key="ToggleButtonPadding">12,0</Thickness>
     <Thickness x:Key="SearchIconMargin">12,0,0,0</Thickness>
     <!-- A search box (TextBox.Search, TextBox.FilterSearch): its icon 12 in from the edge with 8 before the text, and no side
          padding of its own (the icon and ShadUI's right-hand slot give the side gaps, so the placeholder can end in an ellipsis) -->

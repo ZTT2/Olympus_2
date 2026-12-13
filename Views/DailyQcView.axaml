@@ -11,6 +11,14 @@
              x:Class="Olympus_2.Views.DailyQcView"
              x:DataType="vm:DailyQcViewModel">
 
+    <UserControl.Styles>
+        <!-- A narrow page (Compact on HeaderActions, set in code below SimMedView.CompactBelowWidth): Large keypad and View last 4 weeks
+             show their icons only, so the lead keeps its room; each keeps its tooltip -->
+        <Style Selector="StackPanel#HeaderActions.Compact > :is(Button) StackPanel.ButtonContent > TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
     <!-- Daily QC (wave 7, DQC-01..10): a site technologist's page. The client header (site as scope, Start today's checks),
          a rejected value at the top, the totals, then Today (every check of the site grouped by unit: Enter records and moves
          to the next check) and My records (each record's review). View last 4 weeks opens the physicist's QC page. -->
@@ -37,7 +45,7 @@
                 </Panel>
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel x:Name="HeaderActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <!-- QC.18: a USB scanner types the unit's QR label and Enter here; only that unit's checks then show -->
                 <TextBox x:Name="ScanBox" MinWidth="{DynamicResource FilterBoxMinWidth}" Text="{Binding ScanText}"
                          PlaceholderText="Scan a unit label" AutomationProperties.Name="Scan a unit label" KeyDown="OnScanKeyDown"
@@ -104,7 +112,7 @@
                 </TabItem.Header>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <!-- QC.18: the large keypad (an option) types into the value box in use -->
-                <Border Grid.Column="1" x:Name="KeypadPanel" Classes="Panel" IsVisible="{Binding LargeKeypad}" Width="{DynamicResource InspectorWidth}" VerticalAlignment="Top">
+                <Border Grid.Column="1" x:Name="KeypadPanel" Classes="Panel" Padding="{DynamicResource CardPadding}" IsVisible="{Binding LargeKeypad}" Width="{DynamicResource InspectorWidth}" VerticalAlignment="Top">
                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding KeypadTitle}" />
                         <TextBlock FontSize="{DynamicResource FontSizeHeadline}" FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding KeypadValue}" />

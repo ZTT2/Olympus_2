@@ -211,8 +211,12 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                        <TextBox Text="{Binding IconSearch}" PlaceholderText="Search icons: heart, dose, safety, quiz …"
-                                 AutomationProperties.Name="Search icons" />
+                        <TextBox Classes="Search" Text="{Binding IconSearch}" PlaceholderText="Search icons: heart, dose, safety, quiz …"
+                                 AutomationProperties.Name="Search icons">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="SearchIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
                         <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding IconChoices}">
                                 <ItemsControl.ItemsPanel>

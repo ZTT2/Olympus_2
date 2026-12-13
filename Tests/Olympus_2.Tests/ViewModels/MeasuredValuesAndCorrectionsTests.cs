@@ -213,6 +213,26 @@ public class MeasuredValuesAndCorrectionsTests
         }
     }
 
+    [AvaloniaFact]
+    public void A_mention_notice_names_the_test_instead_of_the_marker()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var session = TestSessionFactory.NewFromSuite(unit.id!.Value, "XR", "Annual survey", new DateTime(2026, 3, 1), "Physicist", DoseAssignment());
+            TestManager.SaveSession(session);
+            var me = GlobalConfig.currentUser!;
+            var test = TestManager.GetSession(session.Id!.Value)!.Results.First(r => !string.IsNullOrWhiteSpace(r.TestName));
+
+            TestComments.Add(session.Id.Value, test.TestId, "Recheck @Dana Lee", me);
+            var stored = Assert.Single(Olympus_2.Models.Records.RecordComments.Get(TestComments.Entity, session.Id.Value, me.UserId));
+
+            Assert.Equal($"{test.TestName}: Recheck @Dana Lee", TestComments.ForNotice(stored).Body);
+            var other = stored with { Entity = "Conversation", Body = "[test:x] kept" };
+            Assert.Equal("[test:x] kept", TestComments.ForNotice(other).Body);
+        }
+    }
+
     // ------------------------------------------------------------------ TST.17 guidance
 
     [AvaloniaFact]

@@ -95,7 +95,9 @@ public sealed record NotificationSources(
             CalendarTaskRepository.GetTasksAssignedTo(userId, now),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
-            Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays)) : null)
+            Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays))
+                // TST.15: a comment pinned to a test shows the test's name, not its stored marker
+                .Select(Models.Testing.TestComments.ForNotice).ToList() : null)
         {
             CbtAnswers = UserManager.GetUser(userId) is { } asker
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
