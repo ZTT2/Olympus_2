@@ -60,7 +60,8 @@ public class SiteWorkspaceReadTests
         {
             var page = new SiteWorkspaceViewModel();
             page.Show(site, null, WorkspaceTabKind.Tests);
-            Assert.Equal(SiteWorkspaceViewModel.RowActionsColumnWidth, page.RowActionsWidth);
+            // At least the design width; wider when Open Test and View Report need more at the app's font (ListColumnFit)
+            Assert.InRange(page.RowActionsWidth, SiteWorkspaceViewModel.RowActionsColumnWidth, 2 * SiteWorkspaceViewModel.RowActionsColumnWidth);
 
             page.GoTo(WorkspaceTabKind.FollowUps);   // no row buttons (the Units list has Start Test now)
             Assert.Equal(0, page.RowActionsWidth);

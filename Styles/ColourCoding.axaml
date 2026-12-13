@@ -194,13 +194,15 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_OverflowButton LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
+    <!-- The outline buttons take the header's right-hand shade (PageHueDeep2Color) as a solid face, so the motif's lines behind
+         them never run through their text -->
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button)">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) TextBlock">
@@ -209,12 +211,12 @@
     <!-- A toggle among the secondary buttons (Daily QC's Large keypad): an outline like them; when on, the turned-over face of the
          Primary. Without these the checked toggle took a light face under the header's light text (unreadable). -->
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked /template/ ContentPresenter">
@@ -227,12 +229,12 @@
     <!-- Controls in the header's own content (Sim Med's Resus bay and order bar; the content is the header's logical child, so these do not
          go through the template): the same outline buttons as the secondary row, and a text box (also Daily QC's scan box) as a light chip with the header's text colour, so its text and placeholder read on the page's deep shade in Light -->
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary.Active /template/ ContentPresenter">

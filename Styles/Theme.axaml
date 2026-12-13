@@ -668,6 +668,8 @@
     <x:Double x:Key="DashboardAgendaTimeMaxWidth">220</x:Double>
     <x:Double x:Key="DashboardModalityNameWidth">220</x:Double>
     <x:Double x:Key="DashboardBarHeight">10</x:Double>
+    <!-- Widest a bar label of an analytics card gets (make and model, physician, site) before it is trimmed -->
+    <x:Double x:Key="AnalyticsBarLabelMaxWidth">360</x:Double>
     <x:Double x:Key="DashboardThumbnailWidth">104</x:Double>
     <x:Double x:Key="DashboardThumbnailHeight">76</x:Double>
     <Thickness x:Key="DashboardThumbnailMargin">0,0,8,8</Thickness>
@@ -816,6 +818,8 @@
     <Thickness x:Key="UnitTabScrollInset">4,12,12,4</Thickness>
     <!-- Inset that lines the column headings up with the list rows -->
     <Thickness x:Key="ListColumnsInset">12,0</Thickness>
+    <!-- Widest a fixed text column of a Site Workspace list grows to fit its longest cell (a physicist's name) before it trims -->
+    <x:Double x:Key="ListTextColumnMaxWidth">320</x:Double>
     <!-- Room above and below a group heading inside a list row; space between history entries -->
     <Thickness x:Key="ListGroupLabelMargin">0,8,0,4</Thickness>
     <Thickness x:Key="HistoryEntryGap">0,0,0,8</Thickness>
