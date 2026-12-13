@@ -1,0 +1,122 @@
+# In-app updates (Velopack): plan and living handoff
+
+Zack's request (2026-12-13): stop republishing and reinstalling Olympus by hand to get fixes. Olympus checks for a
+new version itself, downloads it in the background and asks for a restart.
+
+**This file is the handoff.** Any agent that continues this work reads it first and updates the "Status" section
+before it stops. Decision row: D340 in `architecture.md` (number taken at merge; check it is still free).
+
+## Status (update this first)
+
+| Step | State | Notes |
+|---|---|---|
+| 1. Plan (this file) | done | |
+| 2. Update feed on AWS (S3 + CloudFront) | in progress | see "Hosting" |
+| 3. App code (Velopack start-up hook, `AppUpdates`, banner, exit apply, sync tie-in) | not started | branch `claude/auto-update` |
+| 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | not started | |
+| 5. Tests, final check, merge to master | not started | |
+| 6. First release on the feed + one-time install on each computer | not started | Zack runs `release.ps1`; see "Rollout" |
+| 7. Code signing | later | ask Zack before buying anything |
+
+Last agent note: _(write one line here when you stop: what is half done, what to do next)_
+
+## How it works
+
+- **Framework:** [Velopack](https://velopack.io) (`Velopack` NuGet package and the `vpk` .NET tool, both pinned to
+  **1.2.161**, the newest stable on 2026-12-13). Windows and macOS, delta updates, restart-to-apply. MIT licence.
+- **Start-up hook:** `VelopackApp.Build().Run()` is the first line of `Program.Main`. It handles the install,
+  update and uninstall hooks and returns at once on a normal start.
+- **Install location:** Windows `%LocalAppData%\Olympus\current\` (per user, no admin rights); macOS
+  `/Applications/Olympus.app`. The data folder does not move (`%AppData%\Olympus\Olympus2`,
+  `~/Library/Application Support/Olympus/Olympus2`): an update never touches the database or the assets.
+- **Only installed copies update.** A dev build (Rider, `dotnet run`) or an old unzipped copy is not a Velopack
+  install (`UpdateManager.IsInstalled` is false): the updater does nothing there, and says so in the log.
+- **Check:** 30 seconds after start, then every 4 hours while Olympus runs, and at once when the sync service
+  refuses this computer because the app version is too old (`upgrade_required`, `SyncOptions.MinimumAppVersion`).
+  Settings › About Olympus has **Check for Updates** for a check by hand.
+- **Download:** in the background, deltas when the previous version is on the feed (full package otherwise).
+  A failed check or download is logged and tried again at the next check; the user sees nothing.
+- **Ask:** when a download is ready, a banner on the main window: "Olympus 2.89.0 is ready. Restart Olympus to
+  use it." with **Restart Now**. The banner stays until the restart; it does not block work.
+- **Apply:** Restart Now calls `WaitExitThenApplyUpdates(restart: true)` and then closes Olympus through the
+  normal exit path (sync flush, exit backup, draft save). A plain exit with an update ready applies it silently
+  (`restart: false`), so the next start is the new version. The idle lock and an open draft do not stop either.
+- **Sync tie-in:** the sync server already refuses an app below `MinimumAppVersion` with "Update Olympus to X or
+  later to sync". That refusal now also starts an update check, so the banner usually follows a few seconds later.
+- **Names (glossary):** "app update" (a newer Olympus version from the update feed), "update feed" (the hosted
+  files), `Services/AppUpdates`. Never "release" (that word means a suite release) or "version" alone.
+
+## Hosting
+
+The repository is private, so GitHub Releases is not used. The feed is on AWS, project Region us-east-2, CLI
+profile `olympus`.
+
+- **S3 bucket** `olympus-updates-369523796343` (us-east-2): private (Block Public Access on), versioned, SSE-S3,
+  HTTPS-only bucket policy. Only CloudFront reads it (origin access control); only Zack's `olympus` profile writes.
+- **CloudFront distribution** with the default `*.cloudfront.net` name (a custom name such as
+  `updates.olympusmedicalphysics.com` needs an ACM certificate in us-east-1; later, optional). The app's feed URL
+  is the constant `AppUpdates.FeedUrl`.
+- **Layout:** the bucket root holds what `vpk pack` writes: `releases.win.json`, `releases.osx.json`,
+  `Olympus-<version>-full.nupkg`, `Olympus-<version>-delta.nupkg`, `Olympus-win-Setup.exe`,
+  `Olympus-osx-Setup.pkg`, `Olympus-win-Portable.zip`, `assets.*.json`, `RELEASES`.
+- **Cost:** pennies a month (a 300 MB full package, deltas of a few MB, a handful of computers). CloudFront's
+  free tier covers 1 TB out a month.
+- **Not used:** the sync server (Caddy). It could serve the files, but every release would need a change on the
+  EC2 instance. Nothing changes on the sync server.
+
+## Publishing a new version (Zack, or an agent on Zack's PC)
+
+`Packaging/release.ps1` (Windows, `win-x64`, channel `win`):
+
+1. Reads `<Version>` from `Olympus_2.csproj`; stops if the feed already has it.
+2. `dotnet publish -c Release -r win-x64 --self-contained`.
+3. `vpk download http --url <FeedUrl> --channel win` (the previous full package, for the delta).
+4. `vpk pack --packId Olympus --packVersion <v> --packDir <publish> --mainExe Olympus_2.exe --packTitle Olympus
+   --icon "Assets/Icons/Olympus Icon.ico" --channel win`.
+5. `aws s3 cp` the new packages and installers first, then `releases.win.json`, `assets.win.json` and
+   `RELEASES` last (a client never sees an index that names a missing file), then a CloudFront invalidation for
+   the index files.
+
+`Packaging/release.sh` does the same on the Mac for `osx-arm64` (channel `osx`, `--mainExe Olympus_2`, the
+`.icns` icon, `Info.plist`). It must run on a Mac: `vpk` needs `codesign` and `pkgbuild` there.
+
+`publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
+
+## Rollout (one time per computer)
+
+1. Run `release.ps1` once to put the first version on the feed.
+2. On each Windows computer: download `<FeedUrl>/Olympus-win-Setup.exe`, run it. It installs to
+   `%LocalAppData%\Olympus` and adds a Start menu shortcut. Delete the old unzipped Olympus folder and its shortcut.
+   The data folder stays, so the database, sign-ins and sync set-up carry over.
+3. On the Mac: `<FeedUrl>/Olympus-osx-Setup.pkg` (after the first `release.sh`).
+4. From then on: merge to master, run `release.ps1` (and `release.sh` on the Mac). Every computer gets it within
+   4 hours, or at the next start.
+
+## Code signing (planned, not bought)
+
+Unsigned for now:
+
+- **Windows:** SmartScreen shows "Windows protected your PC" for `Olympus-win-Setup.exe` once per computer
+  (More info › Run anyway). Updates applied by Velopack do not show it again.
+- **macOS:** Gatekeeper blocks the unsigned `.pkg` (right-click › Open, or System Settings › Privacy & Security ›
+  Open Anyway). `vpk` signs ad hoc; updates downloaded by Velopack carry no quarantine flag.
+
+Options when Zack wants the warnings gone (ask first; each costs money):
+
+- Windows: Azure Trusted Signing (about $10 a month) → `vpk pack --azureTrustedSignFile`. An EV certificate is the
+  costlier alternative.
+- macOS: Apple Developer Program ($99 a year) → `--signAppIdentity`, `--signInstallIdentity`,
+  `--notaryProfile`.
+
+## Risks and checks
+
+- **Feed integrity:** HTTPS plus the SHA-256 in `releases.*.json`. Anyone who can write the bucket can ship a
+  version, so only the `olympus` profile writes it. Signing (above) adds authenticity later.
+- **The feed is readable by anyone with the URL.** The app holds no secrets (the sync server URL is public).
+- **Rollback:** S3 versioning keeps every old index. To pull a bad version, put the previous `releases.win.json`
+  back and invalidate; computers that already took it need a new, higher version (Velopack never downgrades).
+- **Exit path:** the apply waits for Olympus to close. A hung exit (a stuck sync flush has a 30 s limit) only
+  delays the update.
+- **Two copies:** a computer with both the old unzipped copy and the installed one could run the old one by
+  habit. Rollout step 2 deletes it.
+- **Dev builds** never update themselves, so tests and Rider runs are not affected.
