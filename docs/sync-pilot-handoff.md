@@ -31,5 +31,5 @@
 
 - Work in a fresh clone on C: (`C:\Dev\Olympus_2`); the D: drive is flaky. Never touch
   `%APPDATA%\Olympus\Olympus2`.
-- Fetch master before the merge; take the next free version (only `Olympus_2.csproj`) and D number then. Another
+- Fetch master before the merge; take the next free version (`Olympus_2.csproj` and both strings in `Packaging/macOS/Info.plist`; a test checks they match) and D number then. Another
   thread merges often.
