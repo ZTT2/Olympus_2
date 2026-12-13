@@ -183,6 +183,10 @@ public sealed class ClientWritesTests : IDisposable
         Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA2, _unitA, techUid)));          // a check of another unit
         Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA, _unitA, techUid, review: null)));   // must wait for review
         Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA, _unitA, clientUid)));         // in another account's name
+        var marked = QcRecord(NewUid(), _checkA, _unitA, techUid);
+        marked.Row!["ImportedDate"] = "2026-11-08 09:00:00";
+        marked.Row["ImportedBy"] = "Dr Who";
+        Forbidden(await tech.PushOneAsync(marked));                                                  // the import marker is staff's (QC.10)
 
         var record = NewUid();
         var added = await tech.PushOneAsync(QcRecord(record, _checkA, _unitA, techUid));
