@@ -15,10 +15,23 @@
 
         <!-- New suite (the page header's primary): modality and name, then Create suite -->
         <Border Grid.Row="1" x:Name="NewSuiteForm" Classes="Callout" IsVisible="{Binding IsNewSuiteOpen}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                <!-- Every modality is listed; one that already has its suite (one suite per modality) shows "(has a suite)" and cannot be picked -->
                 <StackPanel Grid.Column="0" Classes="StackXs">
                     <TextBlock Classes="FieldLabel" Text="Modality" />
-                    <ComboBox MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding NewSuiteModalities}" SelectedItem="{Binding NewSuiteModality}" />
+                    <ComboBox x:Name="NewSuiteModalityBox" HorizontalAlignment="Stretch" MinWidth="{DynamicResource FieldMinWidth}"
+                              ItemsSource="{Binding NewSuiteChoices}" SelectedItem="{Binding NewSuiteChoice}" PlaceholderText="{Binding NewSuiteModalityPrompt}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NewSuiteModalityChoice">
+                                <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                        <ComboBox.Styles>
+                            <Style Selector="ComboBoxItem" x:DataType="vm:NewSuiteModalityChoice">
+                                <Setter Property="IsEnabled" Value="{Binding IsFree}" />
+                            </Style>
+                        </ComboBox.Styles>
+                    </ComboBox>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Classes="StackXs">
                     <TextBlock Classes="FieldLabel" Text="Name" />
@@ -45,7 +58,7 @@
         <Border Grid.Row="2" Classes="ListHeader">
             <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteActions" /></Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="Suite" />
-                <TextBlock Grid.Column="1" Text="Modality" MinWidth="{DynamicResource FieldMinWidth}" />
+                <TextBlock Grid.Column="1" x:Name="ModalityHeader" Text="Modality" MinWidth="{DynamicResource FieldMinWidth}" />
                 <TextBlock Grid.Column="2" Text="Version" />
                 <TextBlock Grid.Column="3" Text="State" />
             </Grid>
@@ -58,8 +71,8 @@
                     <DataTemplate x:DataType="vm:SuiteListRow">
                         <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteActions" /></Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Modality}" TextTrimming="CharacterEllipsis"
-                                       MaxWidth="{DynamicResource FieldMinWidth}" ToolTip.Tip="{Binding Modality}" />
+                            <!-- No width cap: the shared column takes the widest modality, so none is cut ("Fluoroscopy (C-arm)") -->
+                            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Modality}" />
                             <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" Text="{Binding VersionLabel}" />
                             <controls:StatusPill Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center"
                                                  Text="{Binding StatePillText}" Tone="{Binding StatePillTone}" />

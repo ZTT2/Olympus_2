@@ -220,6 +220,12 @@ public sealed class PageScreenshotTests
         }));
         // The header search box (Ctrl+K) with text typed and its results list open (the list draws in the window's overlay, so it is in the same shot).
         scenarios.Add(("Search-typed", h => h.SearchText = "CT"));
+        // Test Suites › Suites with the New suite form open.
+        scenarios.Add(("TestSuites-newsuite", h =>
+        {
+            h.GoToTestSuitesCommand.Execute(null);
+            if (h.CurrentView is TestSuitesViewModel suites) suites.List.IsNewSuiteOpen = true;
+        }));
         foreach (var (page, command) in Pages)
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
                 scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));

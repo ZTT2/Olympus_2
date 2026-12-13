@@ -80,7 +80,7 @@
                     </TextBox>
                     <Button Grid.Column="1" Classes="Outline" Content="Add" Command="{Binding AddItemCommand}" />
                 </Grid>
-                <ComboBox IsVisible="{Binding IsLinkMany}" HorizontalAlignment="Stretch" PlaceholderText="Add…"
+                <ComboBox IsVisible="{Binding CanAddLink}" HorizontalAlignment="Stretch" PlaceholderText="Add…"
                           ItemsSource="{Binding LinkOptions}" SelectedItem="{Binding LinkToAdd}" />
             </StackPanel>
             <TextBlock Classes="Hint" Text="{Binding NoLinkOptionsText}" IsVisible="{Binding HasNoLinkOptions}" TextWrapping="Wrap" />

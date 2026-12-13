@@ -3106,7 +3106,7 @@ The suite list (left panel of the Suites tab), bound to `SuiteListViewModel`. A 
 | modality chips | `ModalityFilters` (`Label`, `IsActive`, `Group`), `SelectGroupCommand` | filter by modality group |
 | filter box | `FilterText` | text filter |
 | Import Suite... | `ImportCommand` | import a suite file |
-| `NewSuiteButton` flyout | `CanCreateSuite`, `NewSuiteModalities`, `NewSuiteModality`, `NewSuiteName`, `CreateSuiteCommand`; `Click` = `OnCreateSuiteClick` | create an empty suite |
+| `NewSuiteButton` flyout | `CanCreateSuite`, `NewSuiteChoices` / `NewSuiteChoice` (every modality; one with a suite shows "(has a suite)" and is disabled), `NewSuiteModalityPrompt`, `NewSuiteName`, `CreateSuiteCommand`; `Click` = `OnCreateSuiteClick` | create an empty suite |
 | `SuiteRows` | `FilteredSuites`, `SelectedSuiteRow`; `DoubleTapped` = `OnRowsDoubleTapped` | the suites |
 | empty states | `IsNoSuitesVisible`, `IsNoMatchVisible`, `ClearFilterCommand` | no suites / no match |
 | footer | `SummaryText`, `Message` | counts and last action message |
