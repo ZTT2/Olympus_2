@@ -11,22 +11,19 @@ before it stops. Decision row: D340 in `architecture.md` (number taken at merge;
 | Step | State | Notes |
 |---|---|---|
 | 1. Plan (this file) | done | |
-| 2. Update feed on AWS | half done | bucket made (private). CloudFront refused: "account must be verified". Waiting on Zack: public-read bucket (recommended) or serve from the sync server. See "Hosting" |
+| 2. Update feed on AWS | done | public `s3:GetObject` only (Zack: "do whatever you think", 2026-12-13); listing refused, TLS only. CloudFront refused ("account must be verified") |
 | 3. App code (Velopack start-up hook, `AppUpdates`, "Update ready" toast, Settings › About › Updates, exit apply, sync tie-in) | done | `Services/AppUpdates.cs`, `ViewModels/SettingsViewModel.AppUpdates.cs`; 16 tests (`AppUpdaterTests`, `AppUpdateUiTests`) |
 | 4. `Packaging/release.ps1` (Windows) and `Packaging/release.sh` (macOS) | done (Windows dry run passed; the Mac script is untested) | `release.ps1 -DryRun` packs 2.88.3: Setup.exe 219 MB, full package 212 MB |
 | 5. Tests, final check, merge to master | done at merge | version 2.89.0 |
-| 6. First release on the feed + one-time install on each computer | not started | Zack runs `release.ps1`; see "Rollout" |
+| 6. First release on the feed + one-time install on each computer | half done | 2.89.0 is on the feed (2026-12-13, full package 212 MB). Next: Zack installs `Olympus-win-Setup.exe` on each PC; the first update after that (2.89.1+) is the end-to-end test |
 | 7. Code signing | later | ask Zack before buying anything |
 
-Last agent note (2026-12-13): the app side is merged. Nothing is on the feed yet, so no computer updates until (a) the
-bucket is readable by the app (step 2) and (b) Zack runs `release.ps1` and installs `Olympus-win-Setup.exe` once.
-Not tested end to end yet: the first real install plus a second version (2.89.1) is the test. If the hosting choice
-changes, change `AppUpdates.FeedUrl` and `$Feed` in both release scripts together.
-
-**Public-read bucket, if chosen** (us-east-2, bucket `olympus-updates-369523796343`): set the bucket's
-Block Public Access `BlockPublicPolicy` and `RestrictPublicBuckets` to false (keep the ACL settings true), then add a
-statement `Allow` `Principal: *` `s3:GetObject` on `arn:aws:s3:::olympus-updates-369523796343/*` next to the existing
-`DenyInsecureTransport` statement (read the policy first; put-bucket-policy replaces it). No `ListBucket`.
+Last agent note (2026-12-13): app side merged (2.89.0) and 2.89.0 is on the feed. Every later merge to master that
+changes the app: run `.\Packaging\release.ps1` after the push (it refuses a version the feed already has). Not tested
+end to end yet: the first real install plus the next version is the test; check `%LocalAppData%\Olympus` and the
+Olympus log ("App updates: …" lines). If the hosting changes, change `AppUpdates.FeedUrl` and `$Feed` / `FEED` in both
+release scripts together. Bucket policy: `DenyInsecureTransport` + `PublicReadUpdateFeed` (GetObject only);
+Block Public Access keeps the two ACL settings on.
 
 ## How it works
 
