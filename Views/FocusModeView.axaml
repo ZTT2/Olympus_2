@@ -15,6 +15,12 @@
         <Style Selector="TextBox.FocusCell, ComboBox.FocusCell">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
         </Style>
+        <!-- A page cell has a fixed height and line height for body-size numbers (Styles/Controls.axaml, TextBox.PageCell).
+             Focus mode's text is larger, so its boxes take the height their text needs (PageCellHeight stays the least). -->
+        <Style Selector="TextBox.FocusCell">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="LineHeight" Value="NaN" />
+        </Style>
         <Style Selector="TextBlock.FocusCalculated">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
         </Style>

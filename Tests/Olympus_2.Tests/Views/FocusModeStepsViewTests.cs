@@ -92,6 +92,57 @@ public sealed class FocusModeStepsViewTests
         }
     }
 
+    /// <summary>
+    /// Focus mode's boxes use larger text than a page cell (Row by row: FontSizeTitle; One reading at a time: FontSizeDisplay).
+    /// The page cell's fixed height (PageCellHeight) once stayed on them, so a 60 px reading showed in a 34 px box, cut in half.
+    /// Every box that shows must be tall enough for one line of its own text.
+    /// </summary>
+    [AvaloniaFact]
+    public void Every_focus_mode_box_is_tall_enough_for_its_text()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        GlobalConfig.currentUser = null;
+        var (window, editor) = Open(site, unit, width: 1280, height: 800);
+        try
+        {
+            var panel = editor.FocusModePanel;
+            panel.IsTablePages = true;
+            editor.IsFocusMode = true;
+            Pump();
+            AssertBoxesFit(window, "Table pages");
+            panel.IsRowByRow = true;
+            Pump();
+            AssertBoxesFit(window, "Row by row");
+            panel.IsOneReading = true;
+            Pump();
+            var view = window.GetVisualDescendants().OfType<FocusModeView>().Single();
+            var big = Assert.IsType<TextBox>(view.BoxOf(editor.FocusSteps!.CurrentField!));
+            big.Text = "60";
+            Pump();
+            Assert.True(big.FontSize >= 40, $"One reading at a time: the box should use display-size text, not {big.FontSize}");
+            AssertBoxesFit(window, "One reading at a time");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void AssertBoxesFit(Window window, string layout)
+    {
+        var view = window.GetVisualDescendants().OfType<FocusModeView>().Single();
+        var boxes = view.GetVisualDescendants().OfType<TextBox>().Where(b => b.IsEffectivelyVisible && b.Bounds.Height > 0).ToList();
+        Assert.NotEmpty(boxes);
+        foreach (var box in boxes)
+        {
+            // One line of text (about 1.2 x the font size) plus the padding and border must fit in the box.
+            var needed = box.FontSize * 1.2 + box.Padding.Top + box.Padding.Bottom + box.BorderThickness.Top + box.BorderThickness.Bottom;
+            Assert.True(box.Bounds.Height + 0.5 >= needed,
+                $"{layout}: a box with {box.FontSize} px text is {box.Bounds.Height:0.#} px high; it needs {needed:0.#} px");
+        }
+    }
+
     [AvaloniaFact]
     public void Screenshots_of_every_focus_mode_layout()
     {
