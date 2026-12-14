@@ -63,6 +63,20 @@
                                    Text="{Binding SignInError}" IsVisible="{Binding HasSignInError}" />
                         <TextBlock x:Name="CapsLockNote" Classes="Caption" Text="Caps Lock is on" IsVisible="{Binding IsCapsLockOn}" />
                     </StackPanel>
+                    <!-- A new computer: sign in with a sync server and join its records (no local administrator needed) -->
+                    <StackPanel x:Name="ServerSignIn" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsServerSignInOffered}">
+                        <CheckBox x:Name="UseSyncServerBox"
+                                  Content="Sign in with a sync server"
+                                  IsChecked="{Binding UseSyncServer}" />
+                        <TextBox x:Name="ServerAddressBox"
+                                 PlaceholderText="https://sync.example.com"
+                                 shadUi:ControlAssist.Label="Server address"
+                                 IsVisible="{Binding UseSyncServer}"
+                                 Text="{Binding ServerAddressText}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   IsVisible="{Binding UseSyncServer}"
+                                   Text="Use your sync account's username and password: this computer then gets your organisation's shared records. This computer's own administrator account still signs in here." />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Step 2: the account must choose a new password before the app opens -->

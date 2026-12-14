@@ -46,7 +46,9 @@ public partial class LoginViewModel : PageViewModel
 
     public string Description => PendingAccount is { } account
         ? $"{account.DisplayName}, your password was set by an administrator or is the default. Choose a new password to continue."
-        : "Sign in with your Olympus credentials.";
+        : SignsInWithServer
+            ? "Sign in with your Olympus sync account. This computer then gets your organisation's shared records."
+            : "Sign in with your Olympus credentials.";
 
     public string PasswordRules => "At least 5 characters, without spaces at the start or end, and different from your current password.";
 

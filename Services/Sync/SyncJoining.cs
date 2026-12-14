@@ -34,13 +34,13 @@ public static class SyncJoining
     /// UI thread (the database swap and the restore raise the app's restore events there). Returns null when it worked (everyone is
     /// signed out), else the sentence to show; on a failure after the swap the old database is back.
     /// </summary>
-    public static async Task<string?> JoinAsync(User user, string password, CancellationToken cancel)
+    public static async Task<string?> JoinAsync(User user, string password, CancellationToken cancel, Uri? serverAddress = null)
     {
         if (user.Username is not { Length: > 0 } username) return "Sign in to Olympus first.";
         if (SimulationJobs.Jobs.Count > 0) return "A simulation is running. Wait for it to finish or cancel it, then join.";
         var cs = GlobalConfig.ConnectionString;
         var assets = GlobalConfig.assetsRoot;
-        if (SyncSettings.ServerAddress(cs) is not { } address) return "Connect to the sync service first.";
+        if ((serverAddress ?? SyncSettings.ServerAddress(cs)) is not { } address) return "Connect to the sync service first.";
         var deviceName = SyncSettings.DeviceName(cs);
         var tokens = AppSyncSetup.TokensFor(username);
         if (tokens is null) return "This computer's key store is not ready.";

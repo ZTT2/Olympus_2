@@ -446,12 +446,22 @@ public partial class MainViewModel : PageViewModel
         SignInResult result;
         User? account;
         string? onlineProblem = null;
+        string? joinProblem = null;
         try
         {
             (result, account) = await CheckAsync();
+            // A new computer signing in with a sync server (not with this computer's own administrator) joins it: the database
+            // becomes the service's records, the sign-in page a fresh one, and the person's server password works here.
+            if (result == SignInResult.Failed && loginPage is { SignsInWithServer: true } joining)
+            {
+                joining.BusyText = LoginViewModel.JoiningServerText;
+                joinProblem = await Services.Sync.SyncServerSignIn.JoinAsync(joining.ServerAddressText, username, password,
+                    System.Threading.CancellationToken.None);
+                if (joinProblem is null) (result, account) = await CheckAsync();
+            }
             // A joined installation: an account pulled from the sync service has no usable password here until its first sign-in,
             // and one changed on another computer still has the old one. The service checks it and it is stored here (3b, 2A).
-            if (result == SignInResult.Failed)
+            else if (result == SignInResult.Failed)
             {
                 // SHL-07: the button says so, and Cancel shows when the service is slow to answer.
                 var stop = loginPage?.BeginSyncCheck() ?? System.Threading.CancellationToken.None;
@@ -494,7 +504,9 @@ public partial class MainViewModel : PageViewModel
                 break;
             default:
                 // The sync service's reason when it was asked (unreachable, a new password needed there), else the usual one.
-                LoginFailed(onlineProblem ?? "Incorrect username or password", onlineProblem is null ? 2 : 4);
+                // The sync server's reason when this computer tried to join it.
+                var problem = joinProblem ?? onlineProblem;
+                LoginFailed(problem ?? "Incorrect username or password", problem is null ? 2 : 4);
                 break;
         }
     }

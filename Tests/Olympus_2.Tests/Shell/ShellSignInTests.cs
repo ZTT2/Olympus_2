@@ -201,4 +201,75 @@ public class ShellSignInTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    private static MainViewModel NewShell()
+    {
+        HomeViewModel? home = null;
+        PageFactory? factory = null;
+        factory = new PageFactory(name => name switch
+        {
+            ApplicationPageNames.Login => new LoginViewModel(),
+            ApplicationPageNames.Home => home ??= new HomeViewModel(factory!),
+            _ => new PageViewModel { PageName = name }
+        });
+        return new MainViewModel(factory);
+    }
+
+    /// <summary>As a new install: the default administrator only, never signed in with.</summary>
+    private static void MakeNewInstall()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, "DELETE FROM Users WHERE Username <> 'Admin'");
+        Db.Execute(connection, "UPDATE Users SET PasswordResetFlag = 1");
+    }
+
+    [AvaloniaFact]
+    public void A_new_computer_offers_the_live_sync_server_on_the_sign_in_screen()
+    {
+        using var own = new OwnLastSignIn();
+        using var db = TestDatabase.Create();
+        MakeNewInstall();
+
+        var login = Assert.IsType<LoginViewModel>(NewShell().CurrentPage);
+
+        Assert.True(login.IsServerSignInOffered);
+        Assert.True(login.SignsInWithServer);
+        Assert.Equal("https://sync.olympusmedicalphysics.com", login.ServerAddressText);
+        Assert.Contains("sync account", login.Description);
+
+        login.UseSyncServer = false;   // untick: the usual local sign-in
+        Assert.False(login.SignsInWithServer);
+        Assert.Equal("Sign in with your Olympus credentials.", login.Description);
+    }
+
+    [AvaloniaFact]
+    public void A_computer_in_use_does_not_offer_a_sync_server_at_sign_in()
+    {
+        using var own = new OwnLastSignIn();
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();   // its administrator has signed in
+
+        var login = Assert.IsType<LoginViewModel>(NewShell().CurrentPage);
+
+        Assert.False(login.IsServerSignInOffered);
+        Assert.False(login.SignsInWithServer);
+    }
+
+    [AvaloniaFact]
+    public async Task A_plain_http_server_is_refused_at_sign_in_and_nothing_changes()
+    {
+        using var own = new OwnLastSignIn();
+        using var db = TestDatabase.Create();
+        MakeNewInstall();
+        var main = NewShell();
+        var login = Assert.IsType<LoginViewModel>(main.CurrentPage);
+        login.ServerAddressText = "http://sync.example.com";
+
+        await main.LoginCommand.ExecuteAsync(new[] { "pat", "pat-password" });
+
+        Assert.Same(login, main.CurrentPage);
+        Assert.Contains("https://", login.SignInError);
+        Assert.False(login.IsCheckingPassword);
+        Assert.Null(Olympus_2.Services.Sync.SyncSettings.ServerAddress(GlobalConfig.ConnectionString));
+    }
 }
