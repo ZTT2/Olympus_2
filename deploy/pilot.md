@@ -56,11 +56,11 @@ The pilot runs on a copy of the practice database in **its own data folder**, ne
 2. **Founding upload** on the pilot computer (`docs/user-guide/multi-user-sync.md` *Set up a new sync service*): Set
    Up Server with the setup secret, then **Upload This Computer's Records**. Then empty `SYNC_SETUP_SECRET` in `.env`
    and run `docker compose up -d sync`.
-3. **Laptop 1 and laptop 2:** start Olympus on each with an empty data folder, sign in as the default administrator,
-   choose a new password, then Administration › Multi-user Sync › **Connect** and **Join**
-   (*Connect another computer*). Each physicist then signs in with their own sync password and connects their own
-   account in Settings.
-4. **Client installation:** as step 3, then the client signs in and connects in Settings.
+3. **Laptop 1 and laptop 2:** install Olympus on each (a new data folder). On the sign-in screen leave **Sign in with a
+   sync server** ticked (the address is filled in: `https://sync.olympusmedicalphysics.com`) and sign in with your own
+   sync account: the computer joins the shared records and opens (D346). No local administrator is needed. The older
+   way still works: the default administrator, then Administration › Multi-user Sync › **Connect** and **Join**.
+4. **Client installation:** as step 3, with the client's own sync account.
 5. **Idle lock:** on every pilot computer, check Administration › Data › Idle Lock says *After 15 minutes*.
 6. **Note the start:** the date, each computer's name and Olympus version, and the server's `docker compose ps`.
 

@@ -25,7 +25,9 @@ Do this once, on the computer that holds the real records, as an administrator. 
 
 ## Connect another computer
 
-An administrator joins the new computer first.
+**On a new computer, anyone with a sync account can do it from the sign-in screen.** A new installation shows **Sign in with a sync server**, ticked, with the server address filled in (`https://sync.olympusmedicalphysics.com`; type another one if yours differs). Sign in with your own sync username and password: the computer joins the shared records and opens. Only `https://` addresses are accepted. The default administrator account of the new computer still signs in locally. A computer that already has its own records does not offer this: an administrator joins it as below.
+
+An administrator can also join a computer from Administration:
 
 1. On the new computer, sign in as an administrator and open **Administration**, then **Multi-user Sync**.
 2. Enter the **Server address**, check **This computer's name**, enter **Your password on the sync service** and click **Connect**.
