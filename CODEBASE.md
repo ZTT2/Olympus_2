@@ -748,6 +748,11 @@ Golden fixtures: `Tests/Olympus_2.Tests/Fixtures/reports/` holds one text file p
 
 ### 8.13 Testing dialog time-savers and keyboard entry
 
+* Unit features (Q11, `Models/Testing/UnitFeatures.cs`, `TestSessionEditorViewModel.Features.cs`): a test that needs something the unit lacks is N/A with the reason, hidden until Show them, with no note. The reason comes from a suite condition on the feature's field, or else from the test's name; the snapshot keeps it. Legacy protocol sessions (without a suite) do not have it.
+* Physics calculators (Q12, `Services/PhysicsCalculator.cs`, `CalculatorsViewModel`, `.Calculators.cs`): a drawer beside the tests; Put in focused reading writes into the last focused reading in its unit.
+* Measurement uncertainty (Q40, `Models/Testing/Suites/Formulas/MeasurementUncertainty.cs`, `.Uncertainty.cs`): only the tests a change reaches are worked out again (120 chained tests: about 0.1 s for all, 5 ms for one chain). A completed test shows the stored ±.
+* Sort Photos (Q19, `SortPhotosViewModel`, `Models/Testing/VisitPhotos.cs`, `.OpenTest.cs`): open times are kept from this version on; older visits are placed by hand.
+* Part changes (Q13, `Models/Imaging/PartChanges.cs`, `PartChangeCard`): shown on the unit's Overview and on the Images tab; only series saved from this version on carry the values.
 * Previous values: the newest other completed test (`TestManager.GetPreviousCompleted`) is shown beside each test and in the Summary; a change over 10 % (`TestSessionFactory.IsSharpChange`) is flagged.
 * Copy Previous Readings fills only empty fields and ticks the instruments used last time that are still in calibration. Readings are deliberately not pre-filled on open, so a test can't be completed with last year's numbers by accident.
 * Import Meter File reads a Name/Value/Unit CSV (`Services/MeterImport.cs`) and fills fields by label, or by test name for single-reading tests.

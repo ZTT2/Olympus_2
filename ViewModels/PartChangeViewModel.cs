@@ -122,6 +122,4 @@ public sealed partial class PartChangeViewModel : ViewModelBase
         Written = Array.Empty<PartChange>();
         Message = null;
     }
-
-    public const string NotAChange = "Not a Change";
 }

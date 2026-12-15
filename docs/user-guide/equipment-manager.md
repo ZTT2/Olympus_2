@@ -38,6 +38,8 @@ A site opens in the [Site Workspace](site-workspace.md): right-click a unit and 
 5. Add **Notes** and a photo if you like (**UNIT PHOTO**).
 6. Click **Add Unit** (or **Save Changes**). Olympus shows "Unit added" or "Unit saved".
 
+Under **WHAT IT HAS**, tick what the unit has (AEC, tomosynthesis, dual focal spot, DAP meter and so on). A test that needs something the unit lacks is marked N/A with the reason in its next test. A tick you leave alone follows the reference model. **Detector Serial** and **X-ray Tube Serial** are optional.
+
 To delete a unit, right-click it, choose **Delete Unit** (Delete) and confirm. The warning is "Delete the selected unit? WARNING: This action cannot be undone", followed by "Unit deleted successfully".
 
 ## Test a unit
@@ -62,6 +64,18 @@ A unit's details show the make, model, modality, **Serial no.**, **Model no.**, 
 On a laptop, switch on **Focus mode** (beside **Report preview**, or press F11): Olympus goes full screen and the testing
 dialog takes the whole screen. Esc or F11 puts the window back as it was (Esc then closes the dialog as usual); closing the
 dialog puts it back too. Olympus remembers focus mode for your account. Press F1 in the testing dialog to open this section.
+
+### Tests that don't apply to the unit
+When the unit lacks something a test needs, a line above the tabs says so, for example "1 test doesn't apply to this unit: no dual focal spot. No note is needed." Those tests are hidden and print as N/A with the reason. **Show them** lists them. **Unit Features…** changes the ticks. On a hidden test, **This Unit Has It** corrects the unit, and **Test It Anyway** opens that test for this session only.
+
+### Physics calculators
+The calculator button above the tests opens the **Calculators** drawer: inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification and SNR. Click a reading first, fill in the calculator, then click **Put in focused reading**. The line under the answer names the reading it goes into.
+
+### Measurement uncertainty
+When an instrument you ticked has a **Calibration Uncertainty** (see [Test Equipment](test-equipment.md)), each result it measured shows its uncertainty, for example "± 1.3 kVp (k=2)". It joins the calibration uncertainty and the spread of your repeats. A fail that is outside the limit by less than this is also marked **Marginal**. The result stays Fail.
+
+### A change seen in the images
+When a saved image series shows another software version, detector or X-ray tube than the unit's record, a card on the **Images** tab and on the unit's **Overview** says so. **Update Unit** writes the new values on the unit. **Plan Post-service Test** puts a test on the calendar on the date beside it. **Not a Change** closes the card for these images. An X-ray tube is compared only after an administrator sets the make's field, see [Admin](admin.md).
 
 ### Attach images to a test
 1. In the testing dialog, open the **Images** tab.
