@@ -62,7 +62,9 @@ pages, or type the tag in the search box (Ctrl+K). Client accounts never see tag
 
 ## Merge a duplicate
 
-Use this when one real site or unit is in Olympus twice. Physicists and administrators only.
+Use this when one real site or unit is in Olympus twice. Physicists and administrators only. When a client account is
+assigned to one of the two sites, only an administrator can merge them or undo it. Two units are merged only when they
+are at the same site: move one of them first, or merge the two sites.
 
 1. Open the record to keep. In the **...** menu, choose **Merge Duplicate Site…** or **Merge Duplicate Unit…**.
 2. Choose the other record. The dialog shows what each one holds. Click **Swap** to keep the other one.
@@ -72,6 +74,10 @@ Use this when one real site or unit is in Olympus twice. Physicists and administ
 The tests and records of both now stand under the kept record. Signed tests do not change. Work that another computer
 still saves under the old record shows under the kept one too. To undo, open the same dialog on the kept record and
 click **Undo Merge**.
+
+The report of a test prints the earlier values of the unit it was made for, not those of the other record. If another
+computer changed one of the records first, the sync service can refuse a merge. Both records then come back as they were,
+and **Sync conflicts** says why.
 
 ## Archive a site
 
