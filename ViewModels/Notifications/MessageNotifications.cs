@@ -33,7 +33,8 @@ public static class MessageNotifications
             var silenced = marks.Silences(entry);
             var routed = sources.IsForMe(entry);
             var site = sources.SiteName(entry.SiteId);
-            var detail = Detail(sources, entry, site);
+            var cover = sources.IsClient ? null : sources.CoverMarkOf(entry);   // Q16
+            var detail = NotificationCover.Mark(Detail(sources, entry, site), cover);
             var destination = DashboardDestination.Conversation(entry.Key, entry.SiteId);
 
             if (entry.Request is { } request)
@@ -51,7 +52,7 @@ public static class MessageNotifications
             {
                 var from = last.SentByName ?? (last.FromPractice ? "The practice" : site);
                 yield return new NotificationItem(NotificationKind.Message, $"message:{entry.Key}:{last.Id}", entry.Title,
-                    $"{from}: {Short(last.Body)}", entry.UnreadCount == 1 ? "1 new" : $"{entry.UnreadCount} new", false, last.SentDate, destination,
+                    NotificationCover.Mark($"{from}: {Short(last.Body)}", cover), entry.UnreadCount == 1 ? "1 new" : $"{entry.UnreadCount} new", false, last.SentDate, destination,
                     entry.UnreadCount);
             }
 

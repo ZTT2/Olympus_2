@@ -16,7 +16,7 @@ public static class AdministratorTables
     /// <summary>Whole record tables (their aggregate children go with them).</summary>
     public static FrozenSet<string> Tables { get; } = new[]
     {
-        "PracticeBrand", "DoseNotificationLevels", "DoseSiteNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
+        "PublicHolidays", "PracticeBrand", "DoseNotificationLevels", "DoseSiteNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
         "ReportTemplateVersions", "ReportSnippets", "TestLibrary", "TaskBoards", "TaskBoardColumns", "TaskBoardRules", "PracticeNotices"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
@@ -27,6 +27,7 @@ public static class AdministratorTables
     public static FrozenSet<string> SettingKeys { get; } =
         new[]
         {
+            "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",   // Q14, Q67
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.ToFrozenSet(StringComparer.Ordinal);

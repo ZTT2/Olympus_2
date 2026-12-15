@@ -11,15 +11,17 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels.Boards;
 
 /// <summary>A day column of the timeline header: "Mon 14", weekends and today marked.</summary>
-public sealed record TimelineDayCell(DateTime Day, double Left, double Width)
+public sealed record TimelineDayCell(DateTime Day, double Left, double Width, string? Holiday = null)
 {
+    public bool IsHoliday => Holiday is not null;
+    public string? Tip => Holiday is null ? null : $"Public holiday: {Holiday}";
     public string Text => Day.ToString("ddd d", CultureInfo.CurrentCulture);
     public bool IsWeekend => Day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
     public bool IsToday => Day.Date == DateTime.Today;
 }
 
-/// <summary>A shaded block of a lane (a day the person is away).</summary>
-public sealed record TimelineShade(double Left, double Width, double Height);
+/// <summary>A shaded block of a lane (a day the person is away, or a public holiday).</summary>
+public sealed record TimelineShade(double Left, double Width, double Height, string Tip);
 
 /// <summary>A task bar on the timeline, placed in pixels; the view moves it live while it is dragged.</summary>
 public sealed partial class TimelineBarRow : ObservableObject
@@ -101,22 +103,26 @@ public partial class BoardsViewModel
         var first = TimelineStart;
         var days = TeamTimeline.DefaultWeeks * 7;
         var user = CurrentUser;
-        _ = Loading.Run("the timeline", () => CalendarTaskRepository.GetTasksInRange(first, first.AddDays(days - 1), user), tasks =>
+        _ = Loading.Run("the timeline", () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, first.AddDays(days - 1), user),
+            Days: Models.Planning.PlanningDays.Read(first, first.AddDays(days - 1))), read =>
         {
             if (!IsTimeline || first != TimelineStart) return;
-            TimelineDays.ReplaceAll(Enumerable.Range(0, days).Select(i => new TimelineDayCell(first.AddDays(i), i * TimelineDayWidth, TimelineDayWidth)).ToList());
-            TimelineLanes.ReplaceAll(TeamTimeline.Build(tasks, first, days).Select(LaneRow).ToList());
+            var holidays = Enumerable.Range(0, days).Where(i => read.Days.HolidayOn(first.AddDays(i)) is not null).ToList();
+            TimelineDays.ReplaceAll(Enumerable.Range(0, days).Select(i =>
+                new TimelineDayCell(first.AddDays(i), i * TimelineDayWidth, TimelineDayWidth, read.Days.HolidayOn(first.AddDays(i)))).ToList());
+            TimelineLanes.ReplaceAll(TeamTimeline.Build(read.Tasks, first, days, read.Days.TimeOff).Select(l => LaneRow(l, holidays)).ToList());
             OnPropertyChanged(nameof(HasNoTimelineBars));
         });
     }
 
-    private TimelineLaneRow LaneRow(TimelineLane lane)
+    private TimelineLaneRow LaneRow(TimelineLane lane, IReadOnlyList<int> holidays)
     {
         var height = lane.Rows * TimelineRowHeight;
         var user = CurrentUser;
         var bars = lane.Bars.Select(b => new TimelineBarRow(b, b.FirstDay * TimelineDayWidth, b.Days * TimelineDayWidth,
             b.Row * TimelineRowHeight, TimelineRowHeight, BoardRules.CanChange(user, b.Task.AssignedUserId) && !b.Task.IsCompleted)).ToList();
-        var shades = lane.AwayDays.Select(d => new TimelineShade(d * TimelineDayWidth, TimelineDayWidth, height)).ToList();
+        var shades = lane.AwayDays.Select(d => new TimelineShade(d * TimelineDayWidth, TimelineDayWidth, height, "Away"))
+            .Concat(holidays.Except(lane.AwayDays).Select(d => new TimelineShade(d * TimelineDayWidth, TimelineDayWidth, height, "Public holiday"))).ToList();
         var away = lane.AwayDays.Count == 0 ? string.Empty : $"Away {lane.AwayDays.Count} {(lane.AwayDays.Count == 1 ? "day" : "days")}";
         return new TimelineLaneRow(lane.Name, height, bars, shades, away);
     }
@@ -131,6 +137,11 @@ public partial class BoardsViewModel
         var task = bar.Task;
         var (oldStart, oldEnd) = (task.StartAt, task.EndAt);
         var (start, end) = TeamTimeline.Shift(task, moveDays, stretchDays);
+        return BookTask(task, start, end, () => SaveTimelineShift(task, oldStart, oldEnd, start, end, stretchDays != 0 && moveDays == 0), LoadTimeline);
+    }
+
+    private bool SaveTimelineShift(CalendarTask task, DateTime oldStart, DateTime oldEnd, DateTime start, DateTime end, bool onlyEnd)
+    {
         if (!Try("Boards", () => CalendarTaskRepository.SetSchedule(task.Id, start, end, CurrentUser), failure: "Could not change the task's dates."))
         {
             LoadTimeline();
@@ -138,7 +149,7 @@ public partial class BoardsViewModel
         }
 
         LoadTimeline();
-        var done = stretchDays != 0 && moveDays == 0
+        var done = onlyEnd
             ? $"{task.Name}: last day {TeamTimeline.LastDay(new CalendarTask { StartAt = start, EndAt = end }).ToString("ddd d MMM", CultureInfo.CurrentCulture)}"
             : $"{task.Name}: moved to {start.ToString("ddd d MMM", CultureInfo.CurrentCulture)}";
         UndoOffers.Offer(new ReversibleAction(done, () =>

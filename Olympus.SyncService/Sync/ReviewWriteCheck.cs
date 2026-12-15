@@ -39,7 +39,8 @@ public static class ReviewWriteCheck
             IsTrainee = uid => uid is not null && UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee,
             SupervisorOf = uid => UserRow(rows, uid) is { } user ? SyncPayload.LinkUid(user, TraineeWrites.SupervisorColumn) : null,
             MayReview = uid => !PermissionCheck.Denies(rows, uid, PermissionOverrides.ReviewTests),
-            Session = SessionOf(rows, session)
+            Session = SessionOf(rows, session),
+            NameOf = uid => UserRow(rows, uid) is { } user ? ClientWrites.DisplayName(user) : null
         };
         return ReviewWrites.Problem(row, me, sessionRows, now, facts) is null;
     }
@@ -71,7 +72,11 @@ public static class ReviewWriteCheck
         var session = PayloadRow(stored);
         var creator = SyncPayload.LinkUid(session, TraineeWrites.CreatorColumn);
         var byTrainee = creator is not null && UserRow(rows, creator) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;
-        return new ReviewSession(creator, Text(session, "Status"), !string.IsNullOrWhiteSpace(Text(session, "SignedDate")), byTrainee);
+        return new ReviewSession(creator, Text(session, "Status"), !string.IsNullOrWhiteSpace(Text(session, "SignedDate")), byTrainee)
+        {
+            Physicist = Text(session, TraineeWrites.PhysicistColumn),
+            Holders = DraftHolders.Of(session)
+        };
     }
 
     /// <summary>True when a trainee account started the stored test session or asked for one of its live reviews.</summary>
@@ -82,6 +87,14 @@ public static class ReviewWriteCheck
             .Where(r => string.Equals(r.Table, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase))
             .Any(r => SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject()), "RequestedByUserID") is { } asker && IsTrainee(rows, asker));
     }
+
+    /// <summary>
+    /// Q69: true when the write puts the account's name on a colleague's test session, or takes it off, without naming the account
+    /// among the holders: it would review its own work later.
+    /// </summary>
+    public static bool TakesOverUnnamed(Account account, JsonObject merged, JsonObject storedPayload, IRowWriter rows) =>
+        account.UserUid is { } me && UserRow(rows, me) is { } user
+        && DraftHolders.TakesOverUnnamed(SyncPayload.Row(merged), SyncPayload.Row(storedPayload), me, ClientWrites.DisplayName(user));
 
     private static bool IsTrainee(IRowWriter rows, string uid) =>
         UserRow(rows, uid) is { } user && AccessLevel.FromPayload(user["AccessLevel"]) == AccessLevel.Trainee;

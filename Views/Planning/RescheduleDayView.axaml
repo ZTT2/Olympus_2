@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Planning"
+             xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
+             x:Class="Olympus_2.Views.Planning.RescheduleDayView"
+             x:DataType="vm:RescheduleDayViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Reschedule Day (Q15): who and which day, where it goes, what moves and what clashes; then a draft message for each site -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel Margin="{DynamicResource ScrollGutterMargin}">
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsChoosing}">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                        <ComboBox x:Name="PersonBox" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                  shadUi:ControlAssist.Label="Whose day" IsEnabled="{Binding CanChoosePerson}"
+                                  ItemsSource="{Binding People}" SelectedItem="{Binding Person, Mode=TwoWay}"
+                                  DisplayMemberBinding="{Binding DisplayName}" />
+                        <controls:DateField Grid.Row="0" Grid.Column="1" Label="Day" SelectedDate="{Binding Day}" />
+                        <ComboBox x:Name="ToPersonBox" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                  shadUi:ControlAssist.Label="Goes to"
+                                  ItemsSource="{Binding Colleagues}" SelectedItem="{Binding ToPerson, Mode=TwoWay}"
+                                  DisplayMemberBinding="{Binding DisplayName}" />
+                        <controls:DateField Grid.Row="1" Grid.Column="1" Label="New date" SelectedDate="{Binding NewDay}" />
+                    </Grid>
+                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Summary}" AutomationProperties.LiveSetting="Polite" />
+                    <ItemsControl ItemsSource="{Binding Moves}" IsVisible="{Binding HasMoves}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="planning:DayMove">
+                                <StackPanel Margin="{DynamicResource ListRowMargin}" Spacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Spacing="0">
+                                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                        <controls:StatusPill Grid.Column="1" Tone="Warn" Text="Clash" VerticalAlignment="Center" IsVisible="{Binding HasClashes}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Ok" Text="Free" VerticalAlignment="Center" IsVisible="{Binding !HasClashes}" />
+                                    </Grid>
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding ClashText}"
+                                               IsVisible="{Binding HasClashes}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StayingText}" IsVisible="{Binding HasStaying}" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Drafts}" IsVisible="{Binding IsMoved}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SiteDraftRow">
+                            <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="Secondary" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding To}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Neutral" Text="Draft" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBox Text="{Binding Subject}" shadUi:ControlAssist.Label="Subject" />
+                                    <TextBox Text="{Binding Body}" AcceptsReturn="True" TextWrapping="Wrap" MinLines="6" shadUi:ControlAssist.Label="Message" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Secondary" Content="Copy" Command="{Binding CopyCommand}" CommandParameter="{Binding $self}" />
+                                        <Button Classes="Secondary" Content="Open in Mail App" Command="{Binding OpenInMailCommand}" CommandParameter="{Binding $self}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding State}"
+                                               IsVisible="{Binding State, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <Panel>
+                <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CloseCommand}" IsVisible="{Binding IsChoosing}"
+                                       PrimaryText="{Binding MoveText}" PrimaryIcon="CalendarSync" PrimaryCommand="{Binding MoveCommand}" />
+                <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CloseCommand}" CancelText="Done" IsVisible="{Binding IsMoved}" />
+            </Panel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

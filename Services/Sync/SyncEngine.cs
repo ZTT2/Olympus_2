@@ -95,6 +95,9 @@ public static class SyncEngine
             SetState(context, ClockOffsetKey, ((long)offset.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
             CheckRestoreMarker(context, hello, offset);
 
+            // Before anything else of this run: the notes of leave the account now signed in may not read leave this computer.
+            PrivateRowReader.Begin(context, applier, hello);
+
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
@@ -105,6 +108,7 @@ public static class SyncEngine
                 await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
+            await PrivateRowReader.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
             applier.ReconsiderKept();
             // The files pulled records name (§9 item 3; image series wait until opened), then those deletes left behind (item 7).
             await SyncFiles.DownloadAsync(context, client, cancel).ConfigureAwait(false);
@@ -318,6 +322,8 @@ public static class SyncEngine
         var deletes = (batch.Deletes ?? []).ToDictionary(d => d.Uid, StringComparer.Ordinal);
         var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
         var changedAt = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
+        // Edits of a record the service has: such a row is never dropped as a duplicate (a holiday given another one's name).
+        var sentBefore = batch.Request.Changes!.Where(c => c.BaseSeq is not null).Select(c => c.Uid!).ToHashSet(StringComparer.Ordinal);
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
@@ -488,7 +494,15 @@ public static class SyncEngine
 
                         break;
 
-                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && DuplicatesDropped.Contains(tableName):
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && tableName == PrivateRowReader.NotesTable && result.OtherUid is { } noteUid:
+                        // Two computers wrote the note of one time off (Q14): the copy here becomes the service's row and is sent
+                        // again in this run, so the later text wins as for any record.
+                        PrivateRowReader.Adopt(transaction, translator, table, result.Uid, noteUid);
+                        context.Log.Info($"{tableName} {result.Uid} is {noteUid} on the sync service: sent again as that row");
+                        break;
+
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && DuplicatesDropped.Contains(tableName)
+                                                    && !sentBefore.Contains(result.Uid):
                         // The service already holds the same pair (a CBT item saved, pinned or linked on two computers, D321): the copy
                         // made here goes; the service's row comes with the next pull. Nothing to resolve.
                         Drop(transaction, tableName, result.Uid);
@@ -517,10 +531,11 @@ public static class SyncEngine
 
     /// <summary>
     /// Tables whose rows are only a pair of things (an account's saved CBT item, a pinned or hidden related item, a CBT item to read
-    /// before a test): a copy the service refuses as a duplicate of its natural key is removed here, not listed as a conflict (D321).
+    /// before a test) or a fact both computers loaded (a public holiday, Q14): a new copy the service refuses as a duplicate of its
+    /// natural key is removed here, not listed as a conflict (D321).
     /// </summary>
     internal static readonly IReadOnlySet<string> DuplicatesDropped =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CbtSaved", "CbtRelatedLinks", "CbtTestLinks" };
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CbtSaved", "CbtRelatedLinks", "CbtTestLinks", "PublicHolidays" };
 
     private static void Drop(SqliteTransaction transaction, string table, string uid) =>
         Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
@@ -741,7 +756,7 @@ public static class SyncEngine
         return SyncStore.GetState(connection, key);
     }
 
-    private static void SetState(SyncContext context, string key, string? value)
+    internal static void SetState(SyncContext context, string key, string? value)
     {
         using var connection = Db.Open(context.ConnectionString);
         using var transaction = Db.BeginWrite(connection);

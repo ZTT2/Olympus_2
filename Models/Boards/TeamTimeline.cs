@@ -30,7 +30,8 @@ public static class TeamTimeline
         task.EndAt > task.StartAt && task.EndAt.TimeOfDay == TimeSpan.Zero ? task.EndAt.Date.AddDays(-1) : task.EndAt.Date;
 
     /// <summary>The lanes for <paramref name="days"/> days from <paramref name="first"/>: scheduled tasks that overlap it, by person name.</summary>
-    public static List<TimelineLane> Build(IEnumerable<CalendarTask> tasks, DateTime first, int days)
+    /// <remarks><paramref name="timeOff"/> (Q14) shades days like an Away task, and gives a person without tasks a lane of their own.</remarks>
+    public static List<TimelineLane> Build(IEnumerable<CalendarTask> tasks, DateTime first, int days, IReadOnlyList<Planning.TimeOffEntry>? timeOff = null)
     {
         var start = first.Date;
         var end = start.AddDays(days - 1);
@@ -43,6 +44,7 @@ public static class TeamTimeline
             foreach (var t in person.Where(t => t.Kind == TaskKind.Away))
                 for (var d = Max(t.StartAt.Date, start); d <= Min(LastDay(t), end); d = d.AddDays(1))
                     away.Add((d - start).Days);
+            AddTimeOff(away, person.Key);
 
             var bars = new List<TimelineBar>();
             var rowEnds = new List<int>();   // per row, the last day taken
@@ -66,7 +68,21 @@ public static class TeamTimeline
             lanes.Add(new TimelineLane(person.Key, name, bars, away.ToList()));
         }
 
-        return lanes;
+        foreach (var person in (timeOff ?? Array.Empty<Planning.TimeOffEntry>()).Where(t => lanes.All(l => l.PersonId != t.UserId)).GroupBy(t => t.UserId).ToList())
+        {
+            var away = new SortedSet<int>();
+            AddTimeOff(away, person.Key);
+            if (away.Count > 0) lanes.Add(new TimelineLane(person.Key, person.First().Person, Array.Empty<TimelineBar>(), away.ToList()));
+        }
+
+        return lanes.OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        void AddTimeOff(SortedSet<int> away, int personId)
+        {
+            foreach (var entry in (timeOff ?? Array.Empty<Planning.TimeOffEntry>()).Where(t => t.UserId == personId))
+                for (var d = Max(entry.From.Date, start); d <= Min(entry.To.Date, end); d = d.AddDays(1))
+                    away.Add((d - start).Days);
+        }
     }
 
     /// <summary>

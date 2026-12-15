@@ -43,8 +43,9 @@ public static class HorizonCapacity
     /// <param name="weeks">The horizon's weeks (their units due by modality).</param>
     /// <param name="physicists">The ids of the physicists whose time counts.</param>
     /// <param name="away">Load items; only the Away ones of the physicists are read.</param>
+    /// <param name="holidays">Public holidays (Q14): days without testing hours.</param>
     public static IReadOnlyList<WeekCapacity> Build(IReadOnlyList<DueWeek> weeks, IReadOnlyCollection<int> physicists, IEnumerable<LoadItem> away,
-        double hoursPerDay)
+        double hoursPerDay, IReadOnlySet<DateTime>? holidays = null)
     {
         var awayItems = away.Where(a => a.IsAway && physicists.Contains(a.PersonId)).ToList();
         return weeks.Select(week =>
@@ -54,7 +55,7 @@ public static class HorizonCapacity
             for (var d = 0; d < 7; d++)
             {
                 var day = week.WeekStart.Date.AddDays(d);
-                if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+                if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || holidays?.Contains(day) == true) continue;
                 capacity += physicists.Count(p => !awayItems.Any(a => a.PersonId == p && WorkLoad.Covers(a, day))) * hoursPerDay;
             }
             var over = hoursDue > capacity + 0.001 && week.Total > 0

@@ -177,12 +177,22 @@ public static class ClientRequests
     /// when that has passed or none was given), assigned to <paramref name="actor"/> and linked to the unit or site, and marks the
     /// request Scheduled with the task. Returns the task's ID.
     /// </summary>
-    public static int Schedule(int requestId, User actor, DateTime today)
+    public static int Schedule(int requestId, User actor, DateTime today) => ScheduleOn(requestId, actor, today);
+
+    /// <summary>The day Schedule books: the first preferred day, or today when that has passed.</summary>
+    public static DateTime VisitDay(ClientRequest request, DateTime today) =>
+        request.PreferredFrom is { } from && from.Date >= today.Date ? from.Date : today.Date;
+
+    /// <summary>The booking Schedule makes, for the warnings shown first (Q14, Q35).</summary>
+    public static Planning.Booking BookingOf(ClientRequest request, User actor, DateTime today) =>
+        Planning.Booking.Visit(actor, request.SiteId, request.UnitId is { } unit ? new[] { unit } : Array.Empty<int>(), VisitDay(request, today));
+
+    private static int ScheduleOn(int requestId, User actor, DateTime today)
     {
         ClientAccess.EnsureCanEdit(actor);
         var request = Get(requestId) ?? throw new InvalidOperationException("That request no longer exists.");
         if (!request.IsOpen) throw new InvalidOperationException("Only an open request can be scheduled.");
-        var day = request.PreferredFrom is { } from && from.Date >= today.Date ? from.Date : today.Date;
+        var day = VisitDay(request, today);
         var unit = request.UnitId is { } unitId ? EquipmentManager.GetUnit(unitId) : null;
         var site = EquipmentManager.GetSites().FirstOrDefault(s => s.SiteID == request.SiteId);
         var task = new CalendarTask

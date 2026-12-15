@@ -132,7 +132,9 @@ public class BackupAndLogTests
         {
             var path = GlobalConfig.currentDBPath;
             AddSite("Written Before The Backup");
-            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now);
+            // A minute ahead: the write above can be less than 0.1 ms before "now", too close to compare with a file's time.
+            // That a read moves neither file's time is checked exactly below.
+            BackupService.CreateBackup(BackupService.AutomaticPrefix, DateTime.Now.AddMinutes(1));
             var (dbTime, walTime) = (File.GetLastWriteTime(path), File.GetLastWriteTime(path + "-wal"));
 
             Thread.Sleep(50);   // a write now would show as a later time (NTFS keeps 100 ns)
@@ -148,7 +150,7 @@ public class BackupAndLogTests
 
             Assert.Equal(dbTime, File.GetLastWriteTime(path));
             Assert.Equal(walTime, File.GetLastWriteTime(path + "-wal"));
-            Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(1)));
+            Assert.Null(BackupService.RunExitBackup(DateTime.Now.AddMinutes(2)));
         }
         finally
         {

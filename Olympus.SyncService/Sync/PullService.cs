@@ -20,9 +20,11 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
-    public PullResponse Pull(Account account, long after, int? limit)
+    /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null)
     {
-        var response = ReadPage(account, after, limit, out var scope);
+        var response = ReadPage(account, after, limit, out var scope, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
+        if (table is not null) return response;
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
@@ -50,15 +52,15 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         }
     }
 
-    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope)
+    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, string? table = null)
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
-        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
+        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope, table);
         var page = rows.Take(take).ToList();
         // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
         var pageScope = scope;
-        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table))
+        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
             .Select(row => Change(row, account, pageScope)).ToList();
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }
@@ -122,6 +124,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     {
         if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
         if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
+        if (account.AccessLevel == AccessLevel.Administrator && SyncSchema.Find(row.Table)!.AdministratorsReadPrivate) return false;
         return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
     }
 }

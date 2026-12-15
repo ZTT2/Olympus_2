@@ -145,10 +145,21 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         var today = DateTime.Today;
         _sites = sites;
         _intervals = intervals;
+        var cover = Models.Planning.CoverSet.None;
+        try
+        {
+            cover = Models.Planning.WorkCoverStore.For(GlobalConfig.currentUser, today);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Services.LogService.Warn("Could not read who the account covers for", e);   // the register shows without the marks
+        }
+
         _all = units.Where(u => u.id is not null && u.SiteID is { } id && siteNames.ContainsKey(id))
             .Select(u => new EquipmentRegisterRow(u, u.SiteID!.Value, siteNames[u.SiteID!.Value],
                 intervals is null ? null : TestSchedule.Evaluate(u, intervals, today),
-                followUps is null ? null : followUps.GetValueOrDefault(u.id!.Value)))
+                followUps is null ? null : followUps.GetValueOrDefault(u.id!.Value))
+                { CoveredBy = cover.Covers(u.Owner) ? GlobalConfig.currentUser?.DisplayName : null })
             .ToList();
         _siteIds = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var (id, name) in siteNames.OrderBy(p => p.Key))
@@ -169,7 +180,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         var sites = _all.Select(r => r.SiteName).Where(n => n.Length > 0).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         var modalities = _all.Select(r => r.Modality).Where(m => m.Length > 0).Distinct()
             .OrderBy(m => Array.IndexOf(Modalities.All, m) is var i && i < 0 ? int.MaxValue : i).ThenBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var physicists = _all.Select(r => r.PrimaryPhysicist).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var physicists = _all.Select(r => r.PrimaryPhysicist).Concat(_all.Select(r => r.CoveredBy).OfType<string>()).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         var software = _all.Select(r => r.SoftwareVersion?.Trim()).Where(v => !string.IsNullOrEmpty(v)).Select(v => v!)
             .Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         var years = _all.Select(r => r.InstalledYear).OfType<int>().Distinct().OrderDescending()
@@ -221,7 +232,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (status is not null && r.StatusWord != status) return false;
         if (q.ValueOf(SiteKey) is { } site && !string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase)) return false;
         if (q.ValueOf(ModalityKey) is { } modality && r.Modality != modality) return false;
-        if (q.ValueOf(PhysicistKey) is { } physicist && r.PrimaryPhysicist != physicist) return false;
+        if (q.ValueOf(PhysicistKey) is { } physicist && r.PrimaryPhysicist != physicist && r.CoveredBy != physicist) return false;
         if (q.ValueOf(SoftwareKey) is { } software && !string.Equals(r.SoftwareVersion?.Trim(), software, StringComparison.CurrentCultureIgnoreCase)) return false;
         if (q.ValueOf(InstalledKey) is { } year && r.InstalledYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) != year) return false;
         if (q.ValueOf(AgeKey) is { } age && !RegisterFleetFilters.AgeMatches(r.AgeOn(today), age)) return false;

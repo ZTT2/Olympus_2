@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing.Suites.Formulas;
@@ -69,6 +70,8 @@ public static partial class TestManager
         Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
         // TST.06: the room's temperature, pressure and humidity when the test was done (JSON, RoomConditions). Synced.
         Db.EnsureColumns(connection, "TestSessions", (RoomConditionsColumn, "TEXT"));
+        // Q69: the Uids of the accounts that held the draft; none of them reviews the test (D306). Synced; only ever added to.
+        Db.EnsureColumns(connection, "TestSessions", (DraftHolders.Column, "TEXT"));
         EnsureImportColumns(connection);   // Q37: past results from before Olympus
 
         Db.Execute(connection, """
@@ -408,6 +411,9 @@ public static partial class TestManager
                 stampAssignments + " WHERE ID = $id",
                 parameters);
             Db.Execute(transaction, "DELETE FROM TestResults WHERE SessionID = $id", ("$id", session.Id));
+            // Another name on the test is a change of hands too (Q69): both names' accounts are kept among the holders.
+            if (stored is not null && !string.Equals(stored.Physicist?.Trim(), session.Physicist?.Trim(), StringComparison.OrdinalIgnoreCase))
+                DraftHandover.AddHolders(transaction, session.Id!.Value, DraftHandover.AccountsNamed(transaction, stored.Physicist, session.Physicist));
         }
 
         var order = 0;

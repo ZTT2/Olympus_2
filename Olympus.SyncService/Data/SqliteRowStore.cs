@@ -87,12 +87,13 @@ public sealed class SqliteRowStore : IRowStore
         return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
     }
 
-    public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope)
+    public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) +
-                              " ORDER BY Seq LIMIT $limit";
+        command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (table is null ? "" : " AND TableName = $table") +
+                              (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) + " ORDER BY Seq LIMIT $limit";
+        if (table is not null) command.Parameters.AddWithValue("$table", table);
         command.Parameters.AddWithValue("$after", after);
         command.Parameters.AddWithValue("$limit", limit);
         return Read(command);
@@ -178,7 +179,11 @@ public sealed class SqliteRowStore : IRowStore
             condition += $" OR ({alias}TableName = 'RecordComments' AND {alias}Uid IN (SELECT a.Uid FROM CommentMarks a" +
                          " JOIN CommentMarks q ON q.ItemUid = a.ItemUid AND q.Role = 3 AND q.FirstSeq < a.FirstSeq" +
                          " JOIN Rows qr ON qr.Uid = q.Uid AND qr.OwnerUid = $scopeOwner WHERE a.Role IN (1, 2)))";
-        return condition + ")";
+        condition += ")";
+        // Only the settings on the client list; the others stay with staff.
+        condition += $" AND ({alias}TableName <> '{AppSettingScope.Table}' OR {alias}Uid IN ({List(command, "cs", AppSettingScope.ClientUids)}))";
+        if (scope.StaffOnlyTables.Count > 0) condition += $" AND {alias}TableName NOT IN ({List(command, "so", scope.StaffOnlyTables)})";
+        return condition;
     }
 
     /// <summary>The scope's read tables as a parameter list, or NULL.</summary>
@@ -249,6 +254,16 @@ public sealed class SqliteRowStore : IRowStore
         }
 
         public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
+
+        public RowHead? FindHead(string uid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT TableName, OwnerUid, Deleted FROM Rows WHERE Uid = $a";
+            command.Parameters.AddWithValue("$a", uid);
+            using var reader = command.ExecuteReader();
+            return reader.Read() ? new RowHead(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt64(2) != 0) : null;
+        }
 
         public void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes)
         {

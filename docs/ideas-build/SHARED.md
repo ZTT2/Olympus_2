@@ -69,9 +69,14 @@ Rules for every worker:
 | 46 | Text shortcuts in multi-line boxes (;word) | QoL Q61 | QoL A3 | `ReportSnippets` | Services/TextShortcuts.cs, Controls/TextShortcutsBehavior.cs (global style on TextBox[AcceptsReturn=True]) |
 | 47 | Physics term hints on read-only text | QoL Q60 | QoL A3 | `CbtNavigator` | Glossary/PhysicsTerms.json, Services/PhysicsTerms.cs, Controls/TermHints.cs (IsEnabled) |
 | 48 | Spell check with a physics dictionary | QoL Q25 | QoL A3 | none | Services/SpellChecking.cs (SpellCheck, ISpellEngine), Controls/SpellCheckBehavior.cs, Glossary/SpellWords.txt |
-| 55 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
-| 56 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
-| 57 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
+| 55 | Booking warnings: holidays, time off, site hours and closed days before a visit is booked; shaded days | QoL Q14, Q35 (every dialog that books a visit) | QoL B2 | `SiteAccess`, `QcClosedDays` | Models/Planning/BookingWarnings.cs (Booking, BookingWarnings, PlanningDays), SiteHours.cs; ViewModels/Planning/BookingGuard.cs (Run, BookingCheck) |
+| 56 | Cover for a colleague, resolved when a list is read | QoL Q16 (every "my" list) | QoL B2 | none | Models/Planning/WorkCover.cs (WorkCoverStore.For, CoverSet.MarkFor); CalendarTaskRepository.CoveredTasks |
+| 57 | Reschedule a person's day with preview, one undo and site drafts | QoL Q15, Q67 | QoL B2 | `UndoOffers` | Models/Planning/DayReschedule.cs; ViewModels/Planning/RescheduleDayViewModel.cs (Show) |
+| 58 | Directions to a site in a map app or on the phone | QoL Q66 | QoL B2 | phone link | Models/Planning/DirectionLinks.cs; ViewModels/Planning/DirectionsViewModel.cs (Show) |
+| 59 | Weather on a day at a place (rounded, quiet offline) | QoL Q67 | QoL B2 | — | Services/Planning/ForecastService.cs (ForApp, ForDayAsync; US National Weather Service), WeatherGov.cs, Models/Planning/DayForecast.cs |
+| 60 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
+| 61 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
+| 62 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
 
 ## Order changes made for reuse
 

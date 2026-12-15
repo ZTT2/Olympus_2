@@ -54,7 +54,8 @@ public static class TaskCards
             WorkCommand = workText is null ? null : work,
             Progress = task.VisitProgressText,
             Pills = Pills(task, plan),
-            MenuItems = plan is null || !BoardRules.CanChange(user, task.AssignedUserId) ? Array.Empty<CardMenuItem>() : MenuItems(task, plan),
+            MenuItems = plan is null ? Array.Empty<CardMenuItem>()
+                : DirectionsItem(task, plan).Concat(BoardRules.CanChange(user, task.AssignedUserId) ? MenuItems(task, plan) : Array.Empty<CardMenuItem>()).ToList(),
         };
     }
 
@@ -65,6 +66,7 @@ public static class TaskCards
     public static IReadOnlyList<CardPill> Pills(CalendarTask task, TaskCardPlan? plan)
     {
         var pills = new List<CardPill>();
+        if (task.CoverMark is { } cover) pills.Add(new CardPill(cover, "Info", $"{cover}: {task.AssignedUserName} is away. The task stays assigned to them."));
         if (task.BlockedText is { } blocked) pills.Add(new CardPill(BlockedReasons.Text(task.BlockedReason!, null), "Bad", blocked));
         var labels = plan?.LabelsOf(task.BoardId) ?? TaskLabels.StarterLabels;
         pills.AddRange(task.LabelNames.Select(name => new CardPill(name, TagPalette.ToneOf(labels, name), "Label")));
@@ -84,6 +86,12 @@ public static class TaskCards
         }
 
         return pills;
+    }
+
+    /// <summary>Directions… on a task with a site (Q66), for every account that sees the card.</summary>
+    private static IEnumerable<CardMenuItem> DirectionsItem(CalendarTask task, TaskCardPlan plan)
+    {
+        if (task.WorkSiteId is not null && plan.Directions is { } directions) yield return new CardMenuItem("Directions…", directions, LucideIconKind.Navigation);
     }
 
     private static IReadOnlyList<CardMenuItem> MenuItems(CalendarTask task, TaskCardPlan plan)
@@ -138,4 +146,4 @@ public static class TaskCards
 /// the view options (card age, hours) and the commands of the card's own menu items (each run with the card).
 /// </summary>
 public sealed record TaskCardPlan(Func<int?, IReadOnlyList<TagDefinition>> LabelsOf, DateTime Now, bool ShowAge, bool ShowHours,
-    ICommand Duplicate, ICommand CopyToNextWeek, ICommand MarkBlocked, ICommand ClearBlocked);
+    ICommand Duplicate, ICommand CopyToNextWeek, ICommand MarkBlocked, ICommand ClearBlocked, ICommand? Directions = null);

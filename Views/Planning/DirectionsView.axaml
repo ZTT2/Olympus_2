@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:planning="clr-namespace:Olympus_2.ViewModels.Planning"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="500"
+             x:Class="Olympus_2.Views.Planning.DirectionsView"
+             x:DataType="planning:DirectionsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Directions… (Q66): open the way to a site in a map app, or scan it with a phone -->
+    <shadUi:Card Width="{DynamicResource DialogWidthSm}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Place}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Classes="DialogBody" Spacing="{DynamicResource SpaceMd}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLinks}">
+                <TextBlock Classes="SectionLabel" Text="On this computer" />
+                <ItemsControl ItemsSource="{Binding Links}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="planning:DirectionChoice">
+                            <Button Classes="Outline" Command="{Binding OpenCommand}" ToolTip.Tip="Opens in your browser">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Navigation" />
+                                    <TextBlock Text="{Binding App}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLinks}">
+                <TextBlock Classes="SectionLabel" Text="On your phone" />
+                <ComboBox x:Name="PhoneAppBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Links}" SelectedItem="{Binding PhoneApp}"
+                          DisplayMemberBinding="{Binding App}" shadUi:ControlAssist.Label="Map app" />
+                <Image Source="{Binding Code}" Width="{DynamicResource PhotoSize}" Height="{DynamicResource PhotoSize}" HorizontalAlignment="Center" AutomationProperties.Name="Code that opens the directions on a phone" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Scan the code with the phone's camera. A phone paired with the testing dialog also shows these directions on its page." />
+            </StackPanel>
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CloseCommand}" CancelText="Close" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

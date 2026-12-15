@@ -78,6 +78,12 @@ public sealed record ReviewStanding(TestReview? Latest, bool Supervised)
 
     /// <summary>The session's content hash now (<see cref="ReviewContent"/>): an approval counts only while it is the same.</summary>
     public string? CurrentHash { get; init; }
+
+    /// <summary>The account asked for the newest review has worked on the test since (it took the draft over, Q69), so it can't decide it.</summary>
+    public bool ReviewerWorkedOn { get; init; }
+
+    /// <summary>A review waits for an account that may still decide it; without one, another physicist can be asked.</summary>
+    public bool IsWaiting => Latest is { IsRequested: true } && !ReviewerWorkedOn;
 }
 
 /// <summary>A review waiting for the signed-in account (the Dashboard's Reviews for me): the test session, its unit and who asked.</summary>
@@ -109,6 +115,9 @@ public static class TestReviews
     public const string RuleKey = "PeerReviewRequired";
 
     public const string SelfReviewMessage = "You can't review your own test. Ask another physicist.";
+
+    /// <summary>Q69: the account started the test, held its draft at some time, or is named on it now.</summary>
+    public const string HolderReviewMessage = "This physicist worked on the test, so they can't review it. Ask another physicist.";
     public const string NotReviewerMessage = "This review was asked of another physicist.";
     public const string NothingWaitingMessage = "No review is waiting for this test.";
     public const string ReturnNeedsCommentMessage = "Say what the author should look at.";
@@ -266,7 +275,7 @@ public static class TestReviews
             ("$today", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))) > 0;
 
     /// <summary>True when the account is a trainee (read in the transaction).</summary>
-    private static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
+    internal static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
         userId is not null && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE ID = $id AND AccessLevel = $trainee",
             ("$id", userId), ("$trainee", AccessLevels.Trainee)) > 0;
 
@@ -286,6 +295,15 @@ public static class TestReviews
                                 ? u.UserId == author.SupervisorId
                                 : (rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer) && Permissions.Has(u, Permission.ReviewTests)))
             .ToList();
+
+    /// <summary>The reviewers for a stored test: never an account that started it, held its draft or is named on it (Q69).</summary>
+    public static List<User> Reviewers(int sessionId, ReviewerRule rule, User author, IEnumerable<User> accounts)
+    {
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        var workedOn = DraftHandover.WorkedOn(transaction, sessionId);
+        return Reviewers(rule, author, accounts).Where(u => !workedOn.Contains(u.UserId!.Value)).ToList();
+    }
 
     /// <summary>
     /// True when the signed-in <paramref name="author"/> may approve the stored session itself now (Request Review…'s Approve it
@@ -367,7 +385,7 @@ public static class TestReviews
     /// <summary>A read-only transaction: the review rows and the session they are checked against are read as one.</summary>
     private static SqliteTransaction Reading(SqliteConnection connection) => connection.BeginTransaction(deferred: true);
 
-    private static ReviewStanding StandingIn(SqliteTransaction transaction, int sessionId) => WithHash(transaction, StandingOf(ForSession(transaction, sessionId)));
+    private static ReviewStanding StandingIn(SqliteTransaction transaction, int sessionId) => WithFacts(transaction, StandingOf(ForSession(transaction, sessionId)));
 
     /// <summary>The standing of each session of a unit that has a review row (the Test Results tab).</summary>
     public static Dictionary<int, ReviewStanding> StandingsForUnit(int unitId)
@@ -377,12 +395,19 @@ public static class TestReviews
         return Db.Query(transaction, $"{Select} JOIN TestSessions s ON s.ID = r.SessionID WHERE s.UnitID = $u AND {NotAhead} {Newest}", Read,
                 ("$u", unitId), Ahead())
             .GroupBy(r => r.SessionId)
-            .ToDictionary(g => g.Key, g => WithHash(transaction, StandingOf(g.ToList())));
+            .ToDictionary(g => g.Key, g => WithFacts(transaction, StandingOf(g.ToList())));
     }
 
-    /// <summary>The standing with the session's content hash now, read only when its newest row is an approval (the sign check needs it).</summary>
-    private static ReviewStanding WithHash(SqliteTransaction transaction, ReviewStanding standing) =>
-        standing.Latest is { IsApproved: true } approved ? standing with { CurrentHash = ContentHash(transaction, approved.SessionId) } : standing;
+    /// <summary>
+    /// The standing with what its newest row needs: the session's content hash now for an approval (the sign check), and for a request
+    /// whether the account asked has worked on the test since.
+    /// </summary>
+    private static ReviewStanding WithFacts(SqliteTransaction transaction, ReviewStanding standing) => standing.Latest switch
+    {
+        { IsApproved: true } approved => standing with { CurrentHash = ContentHash(transaction, approved.SessionId) },
+        { IsRequested: true, RequestedToId: { } to } waiting => standing with { ReviewerWorkedOn = DraftHandover.WorkedOn(transaction, waiting.SessionId).Contains(to) },
+        _ => standing
+    };
 
     /// <summary>
     /// The session's content hash (<see cref="ReviewContent.Hash"/>) from its sync payload as this installation would send it, so it
@@ -397,10 +422,17 @@ public static class TestReviews
 
     /// <summary>
     /// The reviews waiting for <paramref name="userId"/>: sessions whose newest row is a request to that account, still Complete
-    /// and unsigned. Oldest request first.
+    /// and unsigned, that the account has not worked on since. Oldest request first.
     /// </summary>
-    public static List<ReviewRequest> ForReviewer(int userId) =>
-        Db.Query($"""
+    public static List<ReviewRequest> ForReviewer(int userId)
+    {
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        return RequestsTo(transaction, userId).Where(r => !DraftHandover.WorkedOn(transaction, r.SessionId).Contains(userId)).ToList();
+    }
+
+    private static List<ReviewRequest> RequestsTo(SqliteTransaction transaction, int userId) =>
+        Db.Query(transaction, $"""
                   {Select.Replace("FROM TestReviews r", ", s.UnitID, u.SiteID, u.Make, u.Model, u.Modality, si.SiteName, s.TestDate FROM TestReviews r", StringComparison.Ordinal)}
                   JOIN TestSessions s ON s.ID = r.SessionID
                   JOIN Units u ON u.ID = s.UnitID
@@ -435,12 +467,17 @@ public static class TestReviews
             null when !standing.Supervised && reviewers == ReviewerRule.SeniorReviewers =>
                 "This test needs a review by a senior reviewer before it is signed. Use Request Review… to ask one.",
             null => "This test needs a peer review before it is signed. Use Request Review… to ask another physicist.",
+            { IsRequested: true } waiting when standing.ReviewerWorkedOn => $"{ReviewerWorkedOnText(waiting)} Use Request Review… to ask another physicist.",
             { IsRequested: true } waiting => $"This test is waiting for review by {waiting.RequestedToName}.",
             { IsReturned: true } returned => $"{returned.RequestedToName} returned this test with comments. Change it and request the review again.",
             { IsApproved: true } approved when approved.ContentHash is not null && approved.ContentHash == standing.CurrentHash => null,
             _ => "This test changed after it was approved. Request the review again."
         };
     }
+
+    /// <summary>Why a waiting review is asked again: the physicist asked took the test over since (Q69).</summary>
+    public static string ReviewerWorkedOnText(TestReview waiting) =>
+        $"{waiting.RequestedToName} was asked to review this test and has worked on this test since, so they can't review it.";
 
     /// <summary>The sign check for a stored session (Sign All, the Test Results tab).</summary>
     public static string? SignBlocker(TestSession session) =>
@@ -452,13 +489,13 @@ public static class TestReviews
 
     /// <summary>True when a Request Review… would be offered: the session needs a review, and none is waiting or approved for it.</summary>
     public static bool NeedsRequest(PeerReviewRule rule, TestSession session, ReviewStanding standing) =>
-        session is { IsComplete: true, IsSigned: false } && SignBlocker(rule, session, standing) is not null && standing.Latest is not { IsRequested: true };
+        session is { IsComplete: true, IsSigned: false } && SignBlocker(rule, session, standing) is not null && !standing.IsWaiting;
 
     // ------------------------------------------------------------------ requests and decisions
 
     /// <summary>
     /// Asks <paramref name="reviewerId"/> to review a completed, unsigned test (Request Review…). Refused for yourself, for an
-    /// account that may not sign, while a review is already waiting, and for a trainee asking anyone but its supervisor.
+    /// account that may not sign, while a review waits for somebody who may still decide it (<see cref="ReviewStanding.IsWaiting"/>), and for a trainee asking anyone but its supervisor.
     /// </summary>
     public static void Request(int sessionId, int reviewerId, DateTime now)
     {
@@ -466,7 +503,7 @@ public static class TestReviews
         if (GlobalConfig.currentUser is not { UserId: not null } requester) throw new UnauthorizedAccessException("Sign in to ask for a review.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        if (StandingOf(ForSession(transaction, sessionId)).Latest is { IsRequested: true } waiting)
+        if (StandingIn(transaction, sessionId) is { IsWaiting: true, Latest: { } waiting })
             throw new InvalidOperationException($"This test is already waiting for review by {waiting.RequestedToName}.");
         RequestIn(transaction, sessionId, requester, reviewerId, now);
         transaction.Commit();
@@ -501,6 +538,7 @@ public static class TestReviews
         if (!requester.IsTrainee && ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsSeniorReviewer(transaction, reviewerId))
             throw new InvalidOperationException(NotSeniorReviewerMessage + " Choose a senior reviewer.");
         SessionIn(transaction, sessionId);
+        if (DraftHandover.WorkedOn(transaction, sessionId).Contains(reviewerId)) throw new InvalidOperationException(HolderReviewMessage);
         // Never older than the session's newest review row (clocks of two installations differ): the newest row is this request.
         if (StandingOf(ForSession(transaction, sessionId)).Latest?.When is { } last && last > now) now = last;
         Db.Insert(transaction, """
@@ -531,8 +569,9 @@ public static class TestReviews
         if (StandingOf(ForSession(transaction, sessionId)).Latest is not { IsRequested: true } request)
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
-        // The account that started the test never decides its review (D326), whoever asked for it.
+        // The account that started the test never decides its review (D326), whoever asked for it; nor one that held its draft (Q69).
         if (TestManager.CreatorOf(transaction, sessionId) == me) throw new InvalidOperationException(SelfReviewMessage);
+        if (DraftHandover.WorkedOn(transaction, sessionId).Contains(me)) throw new InvalidOperationException(HolderReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
         if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
             throw new UnauthorizedAccessException(NotSeniorReviewerMessage);

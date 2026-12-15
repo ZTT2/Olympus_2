@@ -15,7 +15,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | merged 2.90.1 (33b1bad9), D349 |
 | A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | merged 2.90.2 (84ff65a2), D350 and D351 |
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | merged 2.91.0 (59ef8520), D352 and D353 |
-| B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | building |
+| B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | merged 2.92.0 (36a645c3), D354 to D356 |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | building |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
@@ -41,9 +41,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | todo |
 | Q12 | M | Physics calculators drawer | Inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification, SNR; the answer drops into the focused reading | No general calculator. Button: "Put in focused reading" | todo |
 | Q13 | S-M | Spot a software or part change from the images | When a linked series shows a new software version, detector or tube serial, say so on the unit, update the field, ask if a post-service test is due | Software version is a typed field. Buttons: Update unit, Plan post-service test | todo |
-| Q14 | M | Time off and public holidays in planning | Physicists mark leave; public holidays load for the region; Boards, the 12-week horizon and Plan Visit shade those days and warn before you book | Closed days exist for a unit's QC only | todo |
-| Q15 | S-M | Reschedule a whole day | Pick the day, a new date or a colleague; every visit and task moves together; one drafted message per affected site | Cards move one at a time | todo |
-| Q16 | M | Cover for a colleague | While Sam is away, Pat gets Sam's sites, due units, follow-ups and notices for those dates; work is credited correctly; hands back on the return date | Tasks can be reassigned one by one | todo |
+| Q14 | M | Time off and public holidays in planning | Physicists mark leave; public holidays load for the region; Boards, the 12-week horizon and Plan Visit shade those days and warn before you book | Closed days exist for a unit's QC only | merged (2.92.0, 36a645c3) |
+| Q15 | S-M | Reschedule a whole day | Pick the day, a new date or a colleague; every visit and task moves together; one drafted message per affected site | Cards move one at a time | merged (2.92.0, 36a645c3) |
+| Q16 | M | Cover for a colleague | While Sam is away, Pat gets Sam's sites, due units, follow-ups and notices for those dates; work is credited correctly; hands back on the return date | Tasks can be reassigned one by one | merged (2.92.0, 36a645c3) |
 | Q17 | S | Export file names and folders by rule | One pattern such as `{Site}_{Unit}_{Test}_{Date}.pdf` and a folder per site; every PDF and export lands named and filed, with no Save As dialog | Exports ask each time. Settings › Exports with an example line; off until a folder is set | merged (2.90.2, 84ff65a2) |
 | Q18 | S | Drag files out of Olympus | Drag a report, attachment or photo onto an Outlook message, Teams chat or the desktop | Files can be dropped in, not dragged out | merged (2.90.2, 84ff65a2) |
 | Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | todo |
@@ -61,7 +61,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
 | Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
 | Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | merged (2.91.0, 59ef8520) |
-| Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | todo |
+| Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | merged (2.92.0, 36a645c3) |
 | Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
 | Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
 | Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | todo |
@@ -83,11 +83,11 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | merged (2.90.0, c6f13a43) |
 | Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | merged (2.90.2, 84ff65a2) |
 | Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | merged (2.90.2, 84ff65a2) |
-| Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | todo |
+| Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | merged (2.92.0, 36a645c3) |
 | Q65 | S | Visit reminder with a prep list | Two days before a visit the site gets a reminder with what to have ready; confirm in one click | Arrival notice and VisitAnswers (D325) exist: extend | merged (2.91.0, 59ef8520) |
-| Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | todo |
-| Q67 | S | Weather warning on visit days | Visits in the next three days show the site's forecast; warning for snow, ice or storms with a link to Reschedule | Open-Meteo, behind a setting, quiet offline | todo |
-| Q69 | S | Hand a draft test to a colleague | Hand a draft over with a note; it moves to their open drafts | A draft stays with whoever started it | todo |
+| Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | merged (2.92.0, 36a645c3) |
+| Q67 | S | Weather warning on visit days | Visits in the next three days show the site's forecast; warning for snow, ice or storms with a link to Reschedule | Open-Meteo, behind a setting, quiet offline | merged (2.92.0, 36a645c3) |
+| Q69 | S | Hand a draft test to a colleague | Hand a draft over with a note; it moves to their open drafts | A draft stays with whoever started it | merged (2.92.0, 36a645c3) |
 | Q70 | S | Tags on units and sites | Free coloured tags, searchable in Ctrl+K, usable as a filter chip anywhere | RecordTags (block 3) exists: reuse | todo |
 | Q72 | M | Merge duplicate sites or units | Pick two records; show what each holds; keep both histories under one; fix every link | Reference models can be merged (RES.08) | todo |
 | Q73 | S | Replace a contact everywhere | Name the replacement once; every site, notice rule, report recipient and open thread moves | Contacts are edited site by site | todo |
@@ -141,6 +141,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q84: opening the wall display locks the main window; leaving it needs a sign-in.
 - Later (security review, low): a refused push of an email with a file keeps a copy in the service table Batches; a queued send that is named in the same delete as its account stays Queued in the deleted row.
 - Open: the sync container has no route to the internet (docker-compose.yml), so the service cannot send any email until Zack allows that.
+- Q15: a physicist can give their own day to a colleague; the colleague gets a notice. Olympus writes the site messages as drafts and sends nothing.
+- Q67: weather from the US National Weather Service, not Open-Meteo (its free service is for non-commercial use). US sites only; off until an administrator turns it on; the location goes out rounded to about 1 km.
+- Q14: public holidays from Nager.Date, off until an administrator turns it on.
+- Q69: everybody who held a draft is refused as its reviewer. A draft that a trainee started cannot be handed over.
+- Clients and trainees pull only the settings on a short list (D356).
+- Rollback caution: a server build older than 2.92.0 does not know that leave notes are private. Before a rollback, stop pulls until the TimeOffNotes rows are handled.
 
 ## Sync server redeploy
 
@@ -152,6 +158,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | Date | Version | SyncSchema | Result |
 |---|---|---|---|
 | 2026-12-15 14:50 UTC | 2.91.0 (ca919a43, before: 62ad10f6) | 65 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-20261215`. Not checked: a sync from a real computer (needs a sign-in). |
+| 2026-12-15 17:13 UTC | 2.92.0 (441019cc, before: ca919a43) | 66 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.91.0` (read the rollback caution in the choices first). Not checked: a sync from a real computer. |
 
 ## Leftovers
 

@@ -197,6 +197,9 @@ public static class DatabaseSchema
         Models.Simulation.ScanScoreHistory.CreateTables();
         Models.Training.TrainingSchema.CreateTables();
         AccountPreferences.CreateTables();   // roaming appearance and work defaults (SET.17, SET.09)
+        Models.Planning.TimeOffStore.CreateTables();   // time off and its notes (Q14)
+        Models.Planning.PublicHolidays.CreateTables();   // (Q14)
+        Models.Planning.WorkCoverStore.CreateTables();   // cover for a colleague (Q16)
         Reminders.CreateTables();   // Remind me (Q8)
         PracticeNotices.CreateTables();   // the practice notice bar (Q83)
         ScheduledSends.CreateTables();   // Send later (Q34)

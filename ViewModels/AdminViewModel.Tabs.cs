@@ -162,6 +162,7 @@ public partial class AdminViewModel
         ApplySiteLevels(data);
         ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
         PracticeBrand.Load();
+        PlanningSettings.Load();
     }
 
     private AdminMaintenanceData ReadMaintenance()
