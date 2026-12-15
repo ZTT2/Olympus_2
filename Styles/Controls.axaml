@@ -1393,6 +1393,11 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <!-- Q1 / Q7: the reading entry (sums, typed units, the wrong-unit question) on every reading box -->
+    <Style Selector="TextBox.Reading, TextBox.PageCell, TextBox.QcValue">
+        <Setter Property="controls:ReadingEntryBox.Enabled" Value="True" />
+    </Style>
+
     <!-- Result box in a measurement list: right-aligned value, at least FieldMinWidth wide -->
     <Style Selector="TextBox.Reading">
         <Setter Property="MinWidth" Value="{DynamicResource FieldMinWidth}" />

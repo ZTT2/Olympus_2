@@ -6,7 +6,7 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.ViewModels;
 
-public partial class PageCellViewModel : ViewModelBase
+public partial class PageCellViewModel : ViewModelBase, Olympus_2.Services.IReadingEntrySource
 {
     private readonly Func<string?> _read;
     private readonly Action<string?> _write;
@@ -21,6 +21,8 @@ public partial class PageCellViewModel : ViewModelBase
     public string Label { get; }
     public string Kind { get; }
     public string Unit { get; }
+    string? Olympus_2.Services.IReadingEntrySource.EntryUnit => Unit.Length == 0 ? null : Unit;
+    double? Olympus_2.Services.IReadingEntrySource.EntryPrevious => null;
     public IReadOnlyList<string> Items { get; }
     public bool IsReading => Kind == PageColumn.Reading;
     public bool IsChoice => Kind == PageColumn.Choice;

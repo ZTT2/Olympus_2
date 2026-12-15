@@ -72,7 +72,7 @@ public sealed class DailyQcUnitGroup(QcTodayUnit unit, IReadOnlyList<DailyQcRow>
 /// One check of the Today list (DQC-02): its range, a value box while it still needs a value, and its pills. Recording updates
 /// the row in place (<see cref="Show"/>, DQC-03). A value outside the range shows the next step (DQC-07).
 /// </summary>
-public sealed partial class DailyQcRow : ObservableObject
+public sealed partial class DailyQcRow : ObservableObject, Olympus_2.Services.IReadingEntrySource
 {
     public DailyQcRow(QcTodayCheck item, string unitLabel)
     {
@@ -82,6 +82,10 @@ public sealed partial class DailyQcRow : ObservableObject
         Previous = item.Previous;
         Show(item.Latest);
     }
+
+    string? Olympus_2.Services.IReadingEntrySource.EntryUnit => Check.HasLimits ? Check.Units.NullIfBlank() : null;
+
+    double? Olympus_2.Services.IReadingEntrySource.EntryPrevious => Previous?.Value;
 
     /// <summary>QC.16: the last record before this period (yesterday's value for a daily check), or null.</summary>
     public QcRecord? Previous { get; }

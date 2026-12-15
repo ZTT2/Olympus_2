@@ -24,7 +24,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>One reading box of an input: the text typed, which is checked and stored with the input's other readings.</summary>
-public sealed partial class ReadingViewModel : ObservableObject
+public sealed partial class ReadingViewModel : ObservableObject, IReadingEntrySource
 {
     internal ReadingViewModel(TestInputViewModel input, int index, string? value)
     {
@@ -38,6 +38,10 @@ public sealed partial class ReadingViewModel : ObservableObject
 
     /// <summary>The 1-based position of the reading in its input (the n of the key <c>id#n</c>).</summary>
     public int Index { get; }
+
+    string? IReadingEntrySource.EntryUnit => Input.Unit;
+
+    double? IReadingEntrySource.EntryPrevious => Input.EarlierValue(Index);
 
     public bool CanEdit => Input.CanEdit;
     public bool IsReadOnly => Input.IsReadOnly;

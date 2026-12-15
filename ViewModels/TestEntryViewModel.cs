@@ -39,6 +39,7 @@ public partial class TestEntryViewModel : ObservableObject
         _notes = stored?.Notes;
         _notPerformed = notPerformed ?? (stored?.Status == TestStatus.NotPerformed);
         PreviousValue = previous?.ResultValue;
+        PreviousResult = previous;
         PreviousStatus = previous?.Status;
         LoadStoredExtras(stored);
 
@@ -58,6 +59,9 @@ public partial class TestEntryViewModel : ObservableObject
 
     /// <summary>This test's result at the previous completed test (null when there was none or it had no value).</summary>
     public double? PreviousValue { get; }
+
+    /// <summary>The previous completed result of this test itself (its readings), or null.</summary>
+    internal TestResult? PreviousResult { get; }
 
     public string? PreviousStatus { get; }
 

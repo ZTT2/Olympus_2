@@ -28,7 +28,7 @@ namespace Olympus_2.ViewModels;
 /// one <see cref="ReadingViewModel"/>; a fixed-count input has that many; an "n" input has one box more than it has
 /// filled, up to <see cref="ReadingKeys.MaxOpenReadings"/>.
 /// </summary>
-public partial class TestInputViewModel : ObservableObject
+public partial class TestInputViewModel : ObservableObject, IReadingEntrySource
 {
     private readonly TestEntryViewModel _entry;
 
@@ -139,6 +139,14 @@ public partial class TestInputViewModel : ObservableObject
                 Readings.Add(new ReadingViewModel(this, Readings.Count + 1, null));
         return index <= Readings.Count ? Readings[index - 1] : null;
     }
+
+    string? IReadingEntrySource.EntryUnit => Unit;
+
+    double? IReadingEntrySource.EntryPrevious => EarlierValue(1);
+
+    /// <summary>Reading <paramref name="index"/> of the previous test as a number (Q7: what a typed value is compared with), or null.</summary>
+    internal double? EarlierValue(int index) =>
+        _entry.PreviousResult is { } earlier ? ReadingKeys.ParseNumber(EarlierReading(earlier, index)) : null;
 
     /// <summary>The stored text of reading <paramref name="index"/> in an earlier result (a single reading is the plain id, others <c>id#n</c>), or null.</summary>
     internal string? EarlierReading(TestResult earlier, int index)
