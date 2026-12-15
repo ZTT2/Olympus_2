@@ -54,6 +54,14 @@ Rules for every worker:
 | 37 | Dates in plain words in every date field | QoL Q2 | QoL A1 | `Controls/DateField` | Services/DateWords.cs; DateField.ParseAny/Understood |
 | 38 | App-wide wait timers with a shell chip, notice and chime | QoL Q56 (SMD, TST may start timers) | QoL A1 | `UserNotices`, `SimMedAlarmSound`, `WavPlayer` | Services/WaitTimers.cs (WaitTimers.Current, WaitDuration, WaitTimerChime) |
 | 39 | Read text aloud with the room voice (never downloads it) | QoL Q49 | QoL A1 | `KokoroScannerVoice`, `ScannerVoiceModel` | Services/ReadAloud.cs (ReadAloud.Current) |
+| 40 | Export filing: folder and file name patterns, no Save dialog, Saved toast | QoL Q17 (every export) | QoL A3 | `ExportService`, `PageViewHelpers.SaveFileAsync` | Services/ExportNaming.cs (ExportContext, Build), ExportFiling.cs (ExportOptions, Plan), UserNotices.FileSaved |
+| 41 | Drag a file out of Olympus | QoL Q18 (attachment lists) | QoL A3 | none | Controls/FileDragOut.cs (Source), Services/DragOutFiles.cs (IDragFileSource) |
+| 42 | Password-protect a PDF (AES-256) | QoL Q89 (email; save later) | QoL A3 | QuestPDF `DocumentOperation` | Services/PdfPassword.cs (Protect, IsLocked) |
+| 43 | Paste a screenshot as an attachment | QoL Q5 | QoL A3 | none | Controls/PasteImage.cs (Command), Services/PastedImages.cs |
+| 44 | Mark up a photo attachment into a new attachment | QoL Q20 | QoL A3 | `KeyImageMarkupViewModel` | ViewModels/AttachmentMarkup.cs (Open, CanMark) |
+| 45 | Text shortcuts in multi-line boxes (;word) | QoL Q61 | QoL A3 | `ReportSnippets` | Services/TextShortcuts.cs, Controls/TextShortcutsBehavior.cs (global style on TextBox[AcceptsReturn=True]) |
+| 46 | Physics term hints on read-only text | QoL Q60 | QoL A3 | `CbtNavigator` | Glossary/PhysicsTerms.json, Services/PhysicsTerms.cs, Controls/TermHints.cs (IsEnabled) |
+| 47 | Spell check with a physics dictionary | QoL Q25 | QoL A3 | none | Services/SpellChecking.cs (SpellCheck, ISpellEngine), Controls/SpellCheckBehavior.cs, Glossary/SpellWords.txt |
 
 ## Order changes made for reuse
 
