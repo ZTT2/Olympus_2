@@ -179,6 +179,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | 2026-12-15 17:13 UTC | 2.92.0 (441019cc, before: ca919a43) | 66 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.91.0` (read the rollback caution in the choices first). Not checked: a sync from a real computer. |
 | 2026-12-15 19:30 UTC | 2.93.0 (1077dd3e, before: 441019cc) | 67 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.92.0`. Not checked: a sync from a real computer. |
 | 2026-12-15 20:05 UTC | 2.94.0 (527f787a, before: 1077dd3e) | 68 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.93.0` (read the rollback caution in the choices first). Not checked: a sync from a real computer. |
+| 2026-12-15 22:40 UTC | 2.95.0 (556c0d1b, before: 527f787a) | 69 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-2.94.0`. A real computer synced with 2.94.0 on 2026-12-15 without errors. |
 
 ## Leftovers
 
