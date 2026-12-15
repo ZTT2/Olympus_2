@@ -84,7 +84,14 @@ public sealed class PlanningScreenshotTests
             ("Boards-weeks", async (h, _) => { Run(h, "GoToBoardsCommand"); await Settle(); ((BoardsViewModel)h.CurrentView!).IsMonthView = false; }),
             ("Boards-month", async (h, _) => { Run(h, "GoToBoardsCommand"); await Settle(); ((BoardsViewModel)h.CurrentView!).IsMonthView = true; }),
             ("Boards-timeline", async (h, _) => await View(h, BoardTabKind.Timeline)),
-            ("Boards-mytasks", async (h, _) => { await View(h, BoardTabKind.MyTasks); ((BoardsViewModel)h.CurrentView!).IsWeekStripOpen = false; }),
+            ("Boards-mytasks", async (h, w) =>
+            {
+                await View(h, BoardTabKind.MyTasks);
+                ((BoardsViewModel)h.CurrentView!).IsWeekStripOpen = false;
+                await Settle();
+                var card = w.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text == "Annual survey");
+                card.FindAncestorOfType<ScrollViewer>()!.ScrollToEnd();   // the covered card is the last one, and the list is virtualised
+            }),
             ("Boards-planweek", async (h, _) => { Run(h, "GoToBoardsCommand"); await Settle(); Run(h.CurrentView!, "PlanWeekCommand"); }),
             ("Boards-warning", async (h, w) =>
             {
@@ -105,8 +112,11 @@ public sealed class PlanningScreenshotTests
                 var vm = Reschedule(d, me);
                 RescheduleDayViewModel.Show(d, vm, () => { }, _ => { });
                 await Settle();
+                DayReschedulePlan? moved = null;
+                vm.OnMoved += plan => moved = plan;
                 vm.MoveCommand.Execute(null);
                 await Settle();
+                if (moved is not null) DayReschedule.Undo(moved, me);   // the dark pictures start from the same day
             }),
             ("Dialog-timeoff", async d =>
             {

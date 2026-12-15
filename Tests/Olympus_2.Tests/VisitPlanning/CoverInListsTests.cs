@@ -38,6 +38,27 @@ public class CoverInListsTests
         return (dana, lee, unit, cover);
     }
 
+    [AvaloniaFact]
+    public void A_weather_warning_on_a_covered_visit_reschedules_the_colleagues_day()
+    {
+        using var db = TestDatabase.Create();
+        var (dana, _, _, _) = Covered(db);
+        var admin = Admin;
+        GlobalConfig.currentUser = admin;
+        WorkCoverStore.Add(dana.UserId!.Value, admin.UserId!.Value, DateTime.Today, DateTime.Today.AddDays(2), admin);
+        var page = new DashboardViewModel();
+        page.SelectedScope = page.Scopes.Single(s => s.Label == DashboardScope.MyUnitsLabel);
+        var visit = page.NextVisit!.Visit;
+        Assert.Equal("Cover for Dana Reyes", visit.CoverMark);
+        var row = new VisitForecastRow(visit, new DayForecast(DateTime.Today, 73, 0, -5, 0, 8, 20), "Tomorrow", "Snow", true);
+
+        var dialog = page.RescheduleFor(row);
+
+        Assert.Equal("Cover for Dana Reyes · Snow", row.DetailText);
+        Assert.Equal(dana.UserId, dialog.Person!.UserId);
+        Assert.Equal("Survey Cedar Ridge", Assert.Single(dialog.Moves).Name);
+    }
+
     private static void EndCover(int id)
     {
         var me = GlobalConfig.currentUser;

@@ -16,6 +16,9 @@ public sealed record UpcomingVisit(int TaskId, string TaskName, int SiteId, stri
     /// <summary>"Cover for Dana Reyes" for a covered colleague's visit (Q16), else null.</summary>
     public string? CoverMark { get; init; }
 
+    /// <summary>The account the visit's task is assigned to.</summary>
+    public int AssignedUserId { get; init; }
+
     /// <summary>The site's name, with the cover mark.</summary>
     public string SiteText => CoverMark is null ? SiteName : $"{SiteName} · {CoverMark}";
 

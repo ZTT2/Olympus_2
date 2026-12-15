@@ -55,9 +55,9 @@
                                 <controls:StatusPill Tone="{Binding Tone}" Text="{Binding PillText}" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
                                     <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis">
-                                        <Run Text="{Binding WhenText}" /><Run Text=" · " /><Run Text="{Binding Visit.SiteText}" />
+                                        <Run Text="{Binding WhenText}" /><Run Text=" · " /><Run Text="{Binding Visit.SiteName}" />
                                     </TextBlock>
-                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding DetailText}" />
                                 </StackPanel>
                                 <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="Reschedule Day…" IsVisible="{Binding OffersReschedule}"
                                         AutomationProperties.Name="{Binding RescheduleName}"

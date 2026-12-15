@@ -21,6 +21,7 @@ public sealed record VisitForecastRow(UpcomingVisit Visit, DayForecast Forecast,
     public string Tone => Forecast.IsWarning ? "Warn" : "Info";
     public string PillText => Forecast.Hazard ?? "No warning";
     public bool OffersReschedule => Forecast.IsWarning && CanReschedule;
+    public string DetailText => Visit.CoverMark is { } cover ? $"{cover} · {Text}" : Text;
     public string RescheduleName => $"Reschedule {WhenText}, {Visit.SiteName}";
 }
 
@@ -85,13 +86,20 @@ public partial class DashboardViewModel
         Forecasts = rows;
     }
 
+    /// <summary>The Reschedule Day dialog of a row: the visit's day of the person it is assigned to, who is the colleague for a covered visit.</summary>
+    internal RescheduleDayViewModel RescheduleFor(VisitForecastRow row)
+    {
+        var staff = CalendarTaskRepository.GetUsers();
+        return new RescheduleDayViewModel(Dialog, CurrentUser, staff, row.Visit.StartAt.Date, staff.FirstOrDefault(u => u.UserId == row.Visit.AssignedUserId));
+    }
+
     /// <summary>A weather warning's Reschedule Day… (Q15) on the visit's day.</summary>
     [RelayCommand]
     private void RescheduleVisitDay(VisitForecastRow? row)
     {
         if (row is null) return;
         RescheduleDayViewModel? dialog = null;
-        if (!Try("Reschedule Day", () => dialog = new RescheduleDayViewModel(Dialog, CurrentUser, CalendarTaskRepository.GetUsers(), row.Visit.StartAt.Date),
+        if (!Try("Reschedule Day", () => dialog = RescheduleFor(row),
                 failure: "Could not read the staff list.") || dialog is null) return;
         RescheduleDayViewModel.Show(Dialog, dialog, Refresh, problem => NotifyUser("Reschedule Day", problem, false));
     }

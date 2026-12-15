@@ -71,7 +71,7 @@ public static class DashboardVisits
                 .OrderBy(d => d.NextDue ?? DateTime.MinValue).Select(d => d.Unit);
         var list = chosen.Where(u => u.id is not null)
             .Select(u => new VisitUnit(u.id!.Value, Units.MakeModelLabel(u), Modalities.Normalize(u.Modality) ?? u.Modality, u.Room)).ToList();
-        return new UpcomingVisit(task.Id, task.Name, siteId, siteName, task.StartAt, task.EndAt, list) { CoverMark = task.CoverMark };
+        return new UpcomingVisit(task.Id, task.Name, siteId, siteName, task.StartAt, task.EndAt, list) { CoverMark = task.CoverMark, AssignedUserId = task.AssignedUserId };
     }
 
     /// <summary>Reads the planned visits, a readiness check for each and the next visit's card (any thread).</summary>
