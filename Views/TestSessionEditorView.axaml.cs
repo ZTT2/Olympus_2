@@ -106,6 +106,7 @@ public partial class TestSessionEditorView : UserControl
         {
             _viewModel.ScrollRequested -= OnScrollRequested;
             _viewModel.ReadingFocusRequested -= Focus;
+            _viewModel.FindFocusRequested -= OnFindFocusRequested;
             _viewModel.DataEntryScrollRequested -= OnDataEntryScrollRequested;
             _viewModel.Closing -= OnClosing;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
@@ -121,6 +122,7 @@ public partial class TestSessionEditorView : UserControl
         {
             _viewModel.ScrollRequested += OnScrollRequested;
             _viewModel.ReadingFocusRequested += Focus;
+            _viewModel.FindFocusRequested += OnFindFocusRequested;
             _viewModel.DataEntryScrollRequested += OnDataEntryScrollRequested;
             _viewModel.Closing += OnClosing;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
