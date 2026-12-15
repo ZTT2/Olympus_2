@@ -144,7 +144,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).
-                if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false })
+                if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }
+                    || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid))
                     return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);
                 return (Rejected(uid, ChangeReason.Forbidden), false);
             }
@@ -278,12 +279,17 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             var inGroup = members.Select(m => m.Uid).ToHashSet(StringComparer.Ordinal);
             var outside = new List<DeleteMember>();
+            // An account's private rows (reminders, watches, queued sends, QoL B1) go with its Users row. No other account ever pulled them, so
+            // the deleting administrator's group can not name them: the service deletes them in the same group and does not count them as outside.
+            var withAccount = new List<StoredRow>();
             var queue = new Queue<string>(members.Where(m => m.Stored is { Deleted: false }).Select(m => m.Uid));
             var visited = new HashSet<string>(queue, StringComparer.Ordinal);
             while (queue.TryDequeue(out var at))
                 foreach (var child in w.Children(at).Where(c => !c.Deleted && visited.Add(c.Uid)))
                 {
-                    if (!inGroup.Contains(child.Uid)) outside.Add(new DeleteMember(SyncSchema.Find(child.Table)!, child.Uid, null, Record(child)));
+                    if (OwnRowsWriteCheck.Covers(child.Table) && members.Any(m => m.Uid == at && m.Table.Name == "Users"))
+                        withAccount.Add(child);
+                    else if (!inGroup.Contains(child.Uid)) outside.Add(new DeleteMember(SyncSchema.Find(child.Table)!, child.Uid, null, Record(child)));
                     queue.Enqueue(child.Uid);
                 }
 
@@ -325,6 +331,14 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     AfterRestoreOrDelete(gone);
                     results.Add((index, new ChangeResult(member.Uid, ChangeStatus.Accepted, gone.Seq)));
                 }
+                if (!resolution.Unchanged)
+                    foreach (var child in withAccount.Where(c => w.Find(c.Uid) is { Deleted: false }))
+                    {
+                        w.AddHistory(child, "deleted", now);
+                        w.Put(child with { Seq = w.AllocateSeq(), Deleted = true, DeleteGroup = deleteGroup, ClientVisible = false, ChangedAt = now, DeviceChangedAt = now,
+                            ChangedBy = auth.Account.Username, DeviceUid = auth.DeviceUid }, null);
+                    }
+
                 return results;
             }
 

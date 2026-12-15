@@ -23,14 +23,38 @@ public static class OwnRowsWriteCheck
 
     private static bool MayWrite(Account account) => AccessLevel.IsStaff(account.AccessLevel);
 
-    public static bool Allows(Account account, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
+    public static bool Allows(Account account, string table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, IRowWriter? rows = null)
     {
         if (!MayWrite(account) || account.UserUid is not { } me) return false;
         if (stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload))
             return stored.OwnerUid == me;
         if (SyncPayload.LinkUid(SyncPayload.Row(merged), UserColumn) != me) return false;
-        return stored is null || stored.OwnerUid == me;
+        if (stored is not null && stored.OwnerUid != me) return false;
+        return !string.Equals(table, ScheduledSends, StringComparison.OrdinalIgnoreCase) || SendAllowed(me, uid, merged, stored, storedPayload, rows);
     }
+
+    /// <summary>
+    /// The extra rules of a queued send. A push may only queue a send (State Queued, no SentAt, no Problem) or cancel a queued one: only the
+    /// service sets Sending, Sent and Failed, and a row in any of those states (or Cancelled) never changes again, so a stale push can
+    /// not send an item twice. The text is capped, and an account keeps at most <see cref="MailBridge.MaxQueuedEmailsPerAccount"/> emails queued.
+    /// </summary>
+    private static bool SendAllowed(string me, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, IRowWriter? rows)
+    {
+        var row = SyncPayload.Row(merged);
+        var state = Text(row, "State");
+        if (stored is { Deleted: false } && storedPayload is not null && Text(SyncPayload.Row(storedPayload), "State") != "Queued") return false;
+        if (Text(row, "Body") is { Length: > ClientWrites.MaxBodyLength }) return false;
+        if (state == "Cancelled") return stored is { Deleted: false };
+        if (state != "Queued" || Text(row, "SentAt") is not null || Text(row, "Problem") is not null) return false;
+        if (Text(row, "Kind") != "Email" || rows is null) return true;
+        var queued = rows.Children(me).Count(r => !r.Deleted && r.Uid != uid && string.Equals(r.Table, ScheduledSends, StringComparison.OrdinalIgnoreCase)
+            && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "Kind") == "Email"
+            && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "State") == "Queued");
+        return queued < MailBridge.MaxQueuedEmailsPerAccount;
+    }
+
+    private static string? Text(JsonObject row, string column) =>
+        row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     /// <summary>True when <paramref name="account"/> may delete the stored row: its own, or with its account.</summary>
     public static bool MayDelete(Account account, StoredRow stored, IRowWriter? rows, IReadOnlySet<string>? deletedWith)

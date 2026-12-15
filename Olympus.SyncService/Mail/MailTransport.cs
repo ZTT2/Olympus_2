@@ -22,7 +22,8 @@ public sealed record MailConfig(
     string? ImapPassword,
     string? ReplyAddress,
     int MaxPerHour,
-    string? VerifyingServer = null)
+    string? VerifyingServer = null,
+    string? AllowedRecipients = null)
 {
     public static MailConfig Empty { get; } = new(null, 587, MailSecurity.StartTls, null, null, null, null, null, 993, MailSecurity.Tls, null, null, null,
         MailBridge.DefaultMaxPerHour);
@@ -35,7 +36,7 @@ public sealed record MailConfig(
 
     /// <summary>The settings an administrator sees: no password, only whether one is stored.</summary>
     public MailServerSettings ToSettings() => new(SmtpHost, SmtpPort, SmtpSecurity, SmtpUsername, !string.IsNullOrEmpty(SmtpPassword), FromAddress, FromName,
-        ImapHost, ImapPort, ImapSecurity, ImapUsername, !string.IsNullOrEmpty(ImapPassword), ReplyAddress, MaxPerHour, VerifyingServer);
+        ImapHost, ImapPort, ImapSecurity, ImapUsername, !string.IsNullOrEmpty(ImapPassword), ReplyAddress, MaxPerHour, VerifyingServer, AllowedRecipients);
 
     /// <summary>Never the values: a record's default text would print the passwords into a log.</summary>
     public override string ToString() => $"MailConfig (sends: {Sends}, receives: {Receives})";
@@ -62,7 +63,7 @@ public sealed record MailConfig(
             return (null, "A password is sent only over STARTTLS or TLS. Choose one, or remove the password.");
         return (new MailConfig(Clean(update.SmtpHost), update.SmtpPort, smtpSecurity, Clean(update.SmtpUsername), smtpPassword, Clean(update.FromAddress),
             Clean(update.FromName), Clean(update.ImapHost), update.ImapPort, imapSecurity, Clean(update.ImapUsername), imapPassword,
-            Clean(update.ReplyAddress), update.MaxPerHour, Clean(update.VerifyingServer)), null);
+            Clean(update.ReplyAddress), update.MaxPerHour, Clean(update.VerifyingServer), update.AllowedRecipients is null ? stored.AllowedRecipients : Clean(update.AllowedRecipients)), null);
     }
 }
 

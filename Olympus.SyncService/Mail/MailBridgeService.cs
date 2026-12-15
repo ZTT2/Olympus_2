@@ -335,8 +335,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
     /// Emails a scheduled email to its typed addresses, each once (the row's Uid is the reference, so a pass that stops halfway never
     /// repeats an address). Waiting when no mail server is set or the hourly limit is reached.
     /// </summary>
-    public async Task<ScheduledMailOutcome> SendScheduledAsync(string senderName, string reference, IReadOnlyList<string> addresses, string subject, string body,
-        CancellationToken cancel)
+    public async Task<ScheduledMailOutcome> SendScheduledAsync(string account, string senderName, string reference, IReadOnlyList<string> addresses, string subject,
+        string body, CancellationToken cancel)
     {
         var config = settings.Load();
         if (!config.Sends) return ScheduledMailOutcome.Waiting;
@@ -345,7 +345,9 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
         foreach (var address in addresses)
         {
             if (store.WasSent(MailStore.KindScheduled, reference, address)) continue;
-            var result = await SendOneAsync(config, new OutgoingMail(address, null, subject, text, null), MailStore.KindScheduled, null, senderName, reference, null, cancel).ConfigureAwait(false);
+            var result = await SendOneAsync(config, new OutgoingMail(address, null, subject, text, null), MailStore.KindScheduled, null, account, reference,
+                () => store.SentByAccountSince(MailStore.KindScheduled, account, Now.AddHours(-1)) < MailBridge.ScheduledPerAccountPerHour
+                      && store.ScheduledSince(Now.AddHours(-1)) < Math.Max(5, config.MaxPerHour / 4), cancel).ConfigureAwait(false);
             if (result == SendResult.Limited) return ScheduledMailOutcome.Waiting;
             if (result != SendResult.Sent) failed = true;
         }
@@ -354,6 +356,9 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>The administrator's approved recipients (addresses and domains); empty by default.</summary>
+    public string? ApprovedRecipients => settings.Load().AllowedRecipients;
 
     private sealed record Contact(string Address, string? Name, bool ReceivesMessages);
 

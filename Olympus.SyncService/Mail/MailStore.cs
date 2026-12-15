@@ -90,6 +90,10 @@ public sealed class MailStore
         Count("SELECT COUNT(*) FROM MailLog WHERE Outcome = $a AND At >= $b AND Kind IN ($c, $d, $e, $f)", Sent, SqliteDatabase.ToText(since),
             KindMessage, KindNotice, KindTest, KindAddressCode);
 
+    /// <summary>Scheduled emails sent since <paramref name="since"/>: they count against their own share of the hourly limit, not the room of messages and address codes.</summary>
+    public int ScheduledSince(DateTimeOffset since) =>
+        Count("SELECT COUNT(*) FROM MailLog WHERE Kind = $a AND Outcome = $b AND At >= $c", KindScheduled, Sent, SqliteDatabase.ToText(since));
+
     /// <summary>Emails of <paramref name="kind"/> <paramref name="account"/> sent itself since <paramref name="since"/>.</summary>
     public int SentByAccountSince(string kind, string account, DateTimeOffset since) =>
         Count("SELECT COUNT(*) FROM MailLog WHERE Kind = $a AND Outcome = $b AND ByAccount = $c AND At >= $d", kind, Sent, account,
