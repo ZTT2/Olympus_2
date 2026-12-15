@@ -86,6 +86,7 @@ Rules for every worker:
 | 71 | Label stock: sheets and rolls with their real sizes | QoL Q26 (any later printed label) | QoL D1 | `LabelSheetService` | Services/LabelStock.cs, Services/LabelStockStore.cs |
 | 72 | Records in use: one SQL condition that leaves out archived sites and merged records | QoL Q72, Q75 (every list of sites, units or their records) | QoL D1 | `SyncSchema` | Data/MergedLinks.cs, LiveRecords |
 | 73 | What's New entries | QoL Q24 (each release) | QoL D1 | `SearchActions.Pages` | WhatsNew/whats-new.json, Models/Help/WhatsNew.cs |
+| 74 | Site group filter: a group stands for every site in it and below it | Q31 (every list with sites) | QoL site groups | `FilterBarState` | ViewModels/SiteGroupFilter.cs (chip), ViewModels/SiteGroupChoice.cs with Views/Shared/SiteGroupBox (no filter bar), Models/HealthSystemTree.cs |
 
 ## Order changes made for reuse
 
