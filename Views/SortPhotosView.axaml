@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SortPhotosView"
+             x:DataType="vm:SortPhotosViewModel"
+             controls:DialogKeys.SaveCommand="{Binding FileCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Q19: the visit's photos by when they were taken, under the test open then; check, move, then file -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Sort Photos" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <StackPanel Classes="StackMd">
+            <controls:Banner Tone="Warn" Text="{Binding Notice}" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Bottom" IsEnabled="{Binding CanAddPhotos}"
+                        Command="{Binding AddPhotosCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ImagePlus" />
+                        <TextBlock Text="Add Photos…" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                    <TextBlock Classes="Hint" Text="{Binding BusyText}" IsVisible="{Binding IsBusy}" />
+                    <TextBlock Classes="Hint" Text="{Binding CountText}" IsVisible="{Binding HasPhotos}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Classes="StackXs" IsVisible="{Binding HasPhotos}"
+                            ToolTip.Tip="When the camera's clock was wrong: the minutes to add to each photo's time (a minus sign takes them off)">
+                    <TextBox Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Correct camera clock (min)" PlaceholderText="0"
+                             Text="{Binding ClockMinutes}" />
+                    <TextBlock Classes="Hint" Text="{Binding ClockError}"
+                               IsVisible="{Binding ClockError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Grid>
+            <Panel>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding !HasPhotos}">
+                    <LucideIcon Kind="Images" />
+                    <TextBlock Text="Drop the day's photos here" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" TextAlignment="Center"
+                               Text="Photos or a folder of photos. Olympus reads when each was taken, then stores it without the camera's own notes (place, device)." />
+                </StackPanel>
+                <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasPhotos}">
+                    <ItemsControl ItemsSource="{Binding Groups}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:VisitPhotoGroup">
+                                <StackPanel Classes="StackSm">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="Hint" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}" VerticalAlignment="Center" IsVisible="{Binding NeedsPlace}"
+                                                  PlaceholderText="Place all in…" AutomationProperties.Name="Place all in" ItemsSource="{Binding Places}"
+                                                  SelectedItem="{Binding PlaceAll, Mode=OneWayToSource}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PhotoPlace"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Photos}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:VisitPhoto">
+                                                <Border Classes="FormCard" Width="{DynamicResource FormFieldWidth}">
+                                                    <StackPanel Classes="StackXs">
+                                                        <Image Source="{Binding Thumbnail}" Height="{DynamicResource ViewerThumbnailHeight}" Stretch="Uniform"
+                                                               AutomationProperties.Name="{Binding FileName}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Caption}" />
+                                                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="File under" ItemsSource="{Binding Places}"
+                                                                  SelectedItem="{Binding Place}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:PhotoPlace"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Classes="Caption" Text="{Binding Why}" TextWrapping="Wrap"
+                                                                   IsVisible="{Binding Why, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding FileText}" PrimaryIcon="FolderInput" PrimaryCommand="{Binding FileCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

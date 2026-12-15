@@ -63,10 +63,10 @@ public static class SuiteMinutes
         if (canonical is null) return result;
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "TimeEntries") || !Db.TableExists(connection, "TestSessions")) return result;
-        var rows = Db.Query(connection, """
+        var rows = Db.Query(connection, $"""
                                         SELECT s.UnitType, e.Part, SUM(e.Seconds) FROM TestSessions s
                                         JOIN TimeEntries e ON e.EntityTable = 'TestSessions' AND e.EntityUid = s.Uid
-                                        WHERE e.Part IS NOT NULL GROUP BY s.ID, e.Part
+                                        WHERE e.Part IS NOT NULL AND {TimeEntries.Worked("e.")} GROUP BY s.ID, e.Part
                                         """, r => (Type: r.Str(0), Part: r.Str(1) ?? string.Empty, Seconds: r.Int(2) ?? 0));
         foreach (var part in rows.Where(r => Modalities.Normalize(r.Type) == canonical && r.Seconds > 0).GroupBy(r => r.Part, StringComparer.Ordinal))
             if (TimeEntries.Median(part.Select(p => p.Seconds).ToList()) is { } seconds)

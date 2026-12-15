@@ -45,6 +45,17 @@ public static class TimeEntries
     /// <summary>The longest span one entry may hold (a forgotten timer must not count a week).</summary>
     public const int MaxSeconds = 12 * 3600;
 
+    /// <summary>
+    /// Starts the part of an entry that says when a test was open in the testing dialog (Q19, <c>VisitTests</c>) and not how long was worked:
+    /// the test timer may have run over the same minutes, so every total leaves these out.
+    /// </summary>
+    public const string OpenTestPrefix = "open:";
+
+    /// <summary>SQL: an entry that counts as time worked. <paramref name="alias"/> is the table's alias with its dot, or empty.</summary>
+    internal static string Worked(string alias = "") => $"({alias}Part IS NULL OR {alias}Part NOT LIKE '{OpenTestPrefix}%')";
+
+    private static bool IsWorked(TimeEntry entry) => entry.Part?.StartsWith(OpenTestPrefix, StringComparison.Ordinal) != true;
+
     /// <summary>The synced table's name as the schema writes it; refused when it is not a synced record table.</summary>
     private static string TableOf(string table) =>
         SyncSchema.Find(table) is { IsRecord: true } synced ? synced.Name : throw new ArgumentException($"'{table}' is not a record table.", nameof(table));
@@ -92,7 +103,7 @@ public static class TimeEntries
 
     /// <summary>Seconds per part (null part as ""), in the order each part first appears.</summary>
     public static IReadOnlyList<(string Part, int Seconds)> ByPart(IEnumerable<TimeEntry> entries) =>
-        entries.GroupBy(e => e.Part ?? string.Empty).Select(g => (g.Key, g.Sum(e => e.Seconds))).ToList();
+        entries.Where(IsWorked).GroupBy(e => e.Part ?? string.Empty).Select(g => (g.Key, g.Sum(e => e.Seconds))).ToList();
 
     /// <summary>
     /// The typical (median) total time of the records of <paramref name="table"/> named by <paramref name="ids"/> that have entries, in
@@ -108,7 +119,7 @@ public static class TimeEntries
         var idList = string.Join(",", list.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         var totals = Db.Query(connection, $"""
                                            SELECT SUM(e.Seconds) FROM "{name}" r JOIN TimeEntries e ON e.EntityTable = $t AND e.EntityUid = r.Uid
-                                           WHERE r.ID IN ({idList}) GROUP BY r.ID
+                                           WHERE r.ID IN ({idList}) AND {Worked("e.")} GROUP BY r.ID
                                            """, r => r.Int(0) ?? 0, ("$t", name));
         return Median(totals) is { } seconds ? (int)Math.Round(seconds / 60.0) : null;
     }

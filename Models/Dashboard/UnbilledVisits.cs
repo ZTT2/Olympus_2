@@ -79,7 +79,7 @@ public static class UnbilledVisits
             r => (Uid: r.Str(0), Day: r.Date(1), Site: r.Int(2), Name: r.Str(3)),
             ("$c", TestSession.Complete), ("$from", from.ToIsoDay())).Where(s => s.Day is not null && s.Site is not null).ToList();
         var seconds = Db.TableExists(connection, "TimeEntries")
-            ? Db.Query(connection, "SELECT EntityUid, SUM(Seconds) FROM TimeEntries WHERE EntityTable = 'TestSessions' GROUP BY EntityUid",
+            ? Db.Query(connection, $"SELECT EntityUid, SUM(Seconds) FROM TimeEntries WHERE EntityTable = 'TestSessions' AND {TimeEntries.Worked()} GROUP BY EntityUid",
                 r => (Uid: r.Str(0) ?? string.Empty, Seconds: r.Int(1) ?? 0)).ToDictionary(x => x.Uid, x => x.Seconds)
             : new Dictionary<string, int>();
         var travel = Db.TableExists(connection, "VisitTravel")

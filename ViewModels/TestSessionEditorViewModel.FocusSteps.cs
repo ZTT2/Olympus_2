@@ -60,6 +60,7 @@ public partial class TestSessionEditorViewModel
             if (steps.Groups.Any(g => g.Total > 0))
             {
                 steps.IsListening = IsListening;
+                steps.PropertyChanged += FocusStepMoved;
                 FocusSteps = steps;
                 PropertyChanged += RelayVoiceToFocusSteps;
             }
