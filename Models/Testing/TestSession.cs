@@ -8,7 +8,7 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing;
 
 /// <summary>One visit's testing of one unit: who tested it, when, against which protocol, and the results.</summary>
-public sealed class TestSession
+public sealed partial class TestSession
 {
     public const string Draft = "Draft";
     public const string Complete = "Complete";
@@ -87,7 +87,7 @@ public sealed class TestSession
     /// The rules to show, resolve, report and export this test session with: a Complete or signed test session keeps its stored
     /// <see cref="FormulaRules"/>, so it shows exactly what was signed; a draft is evaluated with the newest rules.
     /// </summary>
-    public FormulaRuleSet Rules => IsComplete || IsSigned ? FormulaRuleSets.Of(FormulaRules) : FormulaRuleSets.Newest;
+    public FormulaRuleSet Rules => IsComplete || IsSigned || IsImported ? FormulaRuleSets.Of(FormulaRules) : FormulaRuleSets.Newest;
 
     /// <summary>
     /// The follow-ups the physicist reviewed before Complete (TST.10), by test id: their wording, severity and responsible person. Used
@@ -147,8 +147,8 @@ public sealed class TestSession
 
     public bool IsSigned => SignedDate is not null;
 
-    /// <summary>A signed test is read-only except through a recorded amendment.</summary>
-    public bool IsLocked => IsSigned;
+    /// <summary>A signed test is read-only except through a recorded amendment; an imported test (<see cref="IsImported"/>) is never changed.</summary>
+    public bool IsLocked => IsSigned || IsImported;
 
     public List<TestResult> Results { get; set; } = new();
 
@@ -340,7 +340,16 @@ public sealed record ResultPoint(
     int Decimals,
     string Status,
     double? LimitMin,
-    double? LimitMax);
+    double? LimitMax)
+{
+    /// <summary>When the test session was imported (a past result, not a test done in Olympus); null for a test done in Olympus.</summary>
+    public DateTime? ImportedDate { get; init; }
+
+    /// <summary>"Imported by Dr Test on 2026-12-15" (<see cref="TestSession.ImportedText"/>); null for a test done in Olympus.</summary>
+    public string? ImportedText { get; init; }
+
+    public bool IsImported => ImportedText is not null;
+}
 
 /// <summary>
 /// The follow-up a failed test will open when its test session is completed (TST.10, glossary "Follow-up preview"): the wording (the

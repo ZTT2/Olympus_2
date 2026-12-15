@@ -38,7 +38,7 @@ public static partial class CalendarTaskRepository
         var rows = Db.Query($"""
                              SELECT tu.TaskID, tu.UnitID,
                                     EXISTS (SELECT 1 FROM TestSessions s
-                                            WHERE s.UnitID = tu.UnitID AND COALESCE(s.Status, '') <> 'Draft'
+                                            WHERE s.UnitID = tu.UnitID AND COALESCE(s.Status, '') NOT IN ('Draft', 'Imported')
                                               AND substr(s.TestDate, 1, 10) >= substr(CASE WHEN t.IsScheduled = 1 THEN t.StartAt ELSE t.CreatedAt END, 1, 10))
                              FROM CalendarTaskUnits tu
                              JOIN CalendarTasks t ON t.ID = tu.TaskID

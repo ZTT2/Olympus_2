@@ -352,7 +352,7 @@ public static class SuiteSeeder
     /// </summary>
     private static void BackFill(SqliteTransaction t, Dictionary<string, int> versionIds, DateTime now)
     {
-        var rows = Db.Query(t, "SELECT ID, UnitType FROM TestSessions WHERE SuiteVersionID IS NULL ORDER BY ID",
+        var rows = Db.Query(t, "SELECT ID, UnitType FROM TestSessions WHERE SuiteVersionID IS NULL AND Status <> 'Imported' ORDER BY ID",
             reader => (Id: reader.GetInt64(0), UnitType: reader.IsDBNull(1) ? string.Empty : reader.GetString(1)));
 
         var unlinked = new List<long>();

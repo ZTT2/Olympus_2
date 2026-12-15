@@ -25,6 +25,7 @@ namespace Olympus.SyncService.Sync;
 /// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
 /// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review. An account's preferences are its own
 /// (<see cref="AccountPreferencesWriteCheck"/>), and a suite publish needs a second administrator's approval when the practice asks (<see cref="SuiteApprovalCheck"/>, SUI.13).
+/// Imported past results (Q37) are added in the account's own name and never changed (<see cref="PastResultWriteCheck"/>; a delete is judged in <c>PushService</c>).
 /// </summary>
 public static class AccessRules
 {
@@ -42,6 +43,9 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // Imported past results (Q37): an import, its tests and its file, administrators too.
+        if (PastResultWriteCheck.Concerns(table, merged, storedPayload))
+            return PastResultWriteCheck.Allows(account, table, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         // Messages (D309): staff, administrators too, write only in their own name.
         if (AccessLevel.IsStaff(account.AccessLevel) && StaffMessageCheck.Covers(table.Name))
             return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);

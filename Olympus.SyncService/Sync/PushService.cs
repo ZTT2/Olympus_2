@@ -145,7 +145,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).
                 if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }
-                    || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid))
+                    || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid)
+                    // An imported test or import that an older app edited or signed (Q37): the version here puts that copy right.
+                    || (PastResultWriteCheck.Concerns(table, merged, storedPayload) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }))
                     return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);
                 return (Rejected(uid, ChangeReason.Forbidden), false);
             }
@@ -308,6 +310,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var resolution = ConflictResolver.ResolveDeleteGroup(members, outside);
             if (resolution is { Status: ChangeStatus.Accepted, Unchanged: false } && stillLinked)
                 resolution = Resolution.Reject(ChangeReason.StillLinked);
+            // Imported past results (Q37): refused here, so the answer brings the group back on the computer that deleted it.
+            if (resolution is { Status: ChangeStatus.Accepted, Unchanged: false }
+                && members.Any(m => w.Find(m.Uid) is { } live && PastResultWriteCheck.RefusesDelete(auth.Account, live, inGroup, w)))
+                resolution = Resolution.Reject(ChangeReason.Forbidden);
             var byUid = markers.ToDictionary(m => m.Change.Uid!, StringComparer.Ordinal);
             var results = new List<(int, ChangeResult)>();
             if (resolution.Status == ChangeStatus.Accepted)

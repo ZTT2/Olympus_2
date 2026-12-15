@@ -78,7 +78,7 @@ public static class ReportContextBuilder
         var layoutText = LayoutJson.Write(layout);
         if (NeedsPrevious(blocks, layoutText))
             previous = Optional("the previous test session", () => unit.id is { } unitId
-                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate)?.Counted() : null);
+                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate, session.SignedDate)?.Counted() : null);
 
         IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
         if (NeedsKeyImages(blocks) && session.Id is { } sessionId)

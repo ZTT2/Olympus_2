@@ -27,7 +27,7 @@ public partial class TestSessionEditorViewModel
         {
             // Only tests before this one (by date, then id): never one saved after it on the same day, such as its own retest.
             latest = LatestResults.For(unitId, suite, existing?.Id, day);
-            return TestManager.GetPreviousCompleted(unitId, existing?.Id, day)?.Counted();
+            return TestManager.GetPreviousCompleted(unitId, existing?.Id, day, existing?.SignedDate)?.Counted();
         }
         catch (Exception e)
         {
@@ -38,7 +38,7 @@ public partial class TestSessionEditorViewModel
     }
 
     public bool HasPrevious => _previous is not null;
-    public string PreviousText => _previous is { } p ? $"Previous test: {p.TestType}, {p.TestDateDisplay}" : string.Empty;
+    public string PreviousText => _previous is { } p ? $"Previous test: {p.TestType}, {p.TestDateDisplay}{(p.IsImported ? $" ({p.ImportedText})" : string.Empty)}" : string.Empty;
 
     /// <summary>Copying is offered while nothing is locked; readings already typed are never overwritten.</summary>
     public bool CanFillFromPrevious => CanEdit && !IsSigned && HasPrevious;

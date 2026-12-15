@@ -16,7 +16,7 @@ namespace Olympus_2.Models.Testing;
 /// A completed test can be signed off by a physicist. A signed test is locked: changing it needs a
 /// reason, which is recorded with a new version number. Every change is written to the audit trail.
 /// </summary>
-public static class TestManager
+public static partial class TestManager
 {
     /// <summary>
     /// Test suite only: runs inside a save's or sign's write transaction straight after the stored row is read and
@@ -69,6 +69,7 @@ public static class TestManager
         Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
         // TST.06: the room's temperature, pressure and humidity when the test was done (JSON, RoomConditions). Synced.
         Db.EnsureColumns(connection, "TestSessions", (RoomConditionsColumn, "TEXT"));
+        EnsureImportColumns(connection);   // Q37: past results from before Olympus
 
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
@@ -119,7 +120,8 @@ public static class TestManager
         (!HasStampColumns(connection) ? BaseSessionColumns
         : HasTemplateVersionColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}, {TemplateVersionColumn}"
         : HasUnitAttributesColumn(connection) ? $"{BaseSessionColumns}, {StampColumns}, {UnitAttributesColumn}"
-        : $"{BaseSessionColumns}, {StampColumns}") + (HasFormulaRulesColumn(connection) ? ", " + FormulaRulesColumn : string.Empty);
+        : $"{BaseSessionColumns}, {StampColumns}") + (HasImportColumns(connection) ? ", " + ImportColumns : string.Empty)
+        + (HasFormulaRulesColumn(connection) ? ", " + FormulaRulesColumn : string.Empty);
 
     private static TestSession ReadSession(SqliteDataReader r)
     {
@@ -131,7 +133,7 @@ public static class TestManager
             CreatedDate = r.Date(11), ModifiedDate = r.Date(12), Version = r.Int(13) ?? 1, SignedBy = r.Str(14),
             SignedCredentials = r.Str(15), SignedDate = r.Date(16), RetestOfSessionId = r.Int(17)
         };
-        if (r.FieldCount > BaseSessionColumnCount)
+        if (r.FieldCount > BaseSessionColumnCount && r.GetName(BaseSessionColumnCount) == "SuiteVersionID")
         {
             session.SuiteVersionId = r.Int(18);
             session.ReleaseId = r.Int(19);
@@ -142,8 +144,9 @@ public static class TestManager
         }
 
         var rules = r.GetName(r.FieldCount - 1) == FormulaRulesColumn ? r.FieldCount - 1 : -1;
-        if (r.FieldCount > UnitAttributesIndex && UnitAttributesIndex != rules) session.UnitAttributes = r.Str(UnitAttributesIndex);
-        if (r.FieldCount > TemplateVersionIndex && TemplateVersionIndex != rules) session.TemplateVersionID = r.Int(TemplateVersionIndex);
+        if (r.FieldCount > UnitAttributesIndex && r.GetName(UnitAttributesIndex) == UnitAttributesColumn) session.UnitAttributes = r.Str(UnitAttributesIndex);
+        if (r.FieldCount > TemplateVersionIndex && r.GetName(TemplateVersionIndex) == TemplateVersionColumn) session.TemplateVersionID = r.Int(TemplateVersionIndex);
+        ReadImport(r, session, rules >= 0 ? rules : r.FieldCount);
         session.FormulaRules = rules >= 0 ? r.Int(rules) : null;
 
         return session;
@@ -198,16 +201,18 @@ public static class TestManager
 
     /// <summary>
     /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
-    /// This is what a new or edited test is compared with ("Previous").
+    /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff, except one imported after
+    /// <paramref name="signedOn"/>: a signed test keeps the previous values it was signed with.
     /// </summary>
-    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore)
+    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore, DateTime? signedOn = null)
     {
-        var id = Db.Query("""
+        var id = Db.Query($"""
                           SELECT ID FROM TestSessions
-                          WHERE UnitID = $u AND Status = 'Complete' AND ID IS NOT $x AND TestDate <= $d
+                          WHERE UnitID = $u AND {StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
+                            AND (Status = 'Complete' OR $signed IS NULL OR ImportedDate <= $signed)
                           ORDER BY TestDate DESC, ID DESC LIMIT 1
                           """,
-            r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1))).FirstOrDefault();
+            r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1)), ("$signed", signedOn)).FirstOrDefault();
         return id is { } sessionId ? GetSession(sessionId) : null;
     }
 
@@ -269,6 +274,7 @@ public static class TestManager
     public static void SaveSession(TestSession session)
     {
         ClientAccess.EnsureCanTest();
+        if (session.IsImported) throw new InvalidOperationException(ImportedRefusal);   // only an import adds one (PastResultImports)
         var trainee = GlobalConfig.currentUser is { IsTrainee: true } t ? t : null;
         if (trainee is not null && !string.IsNullOrWhiteSpace(session.AmendmentReason))
             throw new UnauthorizedAccessException(ClientAccess.TraineeSignedMessage);
@@ -296,6 +302,7 @@ public static class TestManager
         // WP-69: a newer Olympus saved it with rules this build does not have; saving here would evaluate and stamp it with older ones.
         if (stored is not null && stored.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         AfterStoredRead.Value?.Invoke(transaction);
+        if (stored is { IsImported: true }) throw new InvalidOperationException(ImportedRefusal);
         if (trainee is not null && stored is { IsLocked: true }) throw new UnauthorizedAccessException(ClientAccess.TraineeSignedMessage);
         if (trainee is not null)
         {
@@ -535,6 +542,7 @@ public static class TestManager
         var columns = SessionColumns(connection);
         using var transaction = Db.BeginWrite(connection);
         var session = GetSession(transaction, columns, sessionId) ?? throw new InvalidOperationException("That test no longer exists.");
+        if (session.IsImported) throw new InvalidOperationException(ImportedRefusal);
         if (!session.IsComplete) throw new InvalidOperationException("Only a completed test can be signed. Complete it first.");
         if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
         // WP-69: a newer Olympus evaluated it with rules this build does not have; a signature here would sign what this build cannot show.
@@ -576,6 +584,7 @@ public static class TestManager
         Permissions.Ensure(Permission.DeleteTests, Permissions.DeleteRefusal);
         using var connection = Db.Open();
         var existing = GetSession(connection, sessionId);
+        if (existing is { IsImported: true }) throw new InvalidOperationException(ImportedDeleteRefusal);
         if (existing is not null && existing.IsLocked)
             throw new InvalidOperationException("A signed test can't be deleted. Keep it as the record of what was measured.");
         if (existing is not null && existing.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
@@ -593,8 +602,9 @@ public static class TestManager
     /// retest it was and each session that was its retest. Refuses a signed session. Used by <see cref="DeleteSession(int)"/>
     /// and by the unit's deletion; the caller clears dangling task links and keeps the unit's status up to date.
     /// </summary>
-    internal static void DeleteSession(SqliteTransaction transaction, int sessionId)
+    internal static void DeleteSession(SqliteTransaction transaction, int sessionId, bool undoImport = false)
     {
+        if (!undoImport && IsImported(transaction, sessionId)) throw new InvalidOperationException(ImportedDeleteRefusal);
         var existing = Db.Query(transaction,
             "SELECT UnitID, TestType, TestDate, SignedDate, TestType || ', ' || substr(TestDate, 1, 10) FROM TestSessions WHERE ID = $id",
             r => (UnitId: r.Int(0) ?? 0, Type: r.Str(1), Date: r.Date(2), Signed: r.Str(3), Link: r.Str(4)), ("$id", sessionId));
@@ -648,14 +658,15 @@ public static class TestManager
 
     /// <summary>
     /// Keeps the unit's "Last tested" date and status (shown in the Equipment Manager) in step with its
-    /// latest completed session.
+    /// latest completed session. The date of an imported test counts as a test date (the next test is due from it); its result never
+    /// becomes the unit's status, which only a test done in Olympus sets.
     /// </summary>
     /// <remarks>Internal (not private) for the sync engine, which recomputes a unit's status after a pull (OLY-19 §5.3, §11.1).</remarks>
     internal static void UpdateUnitStatus(SqliteTransaction transaction, int unitId)
     {
         Db.Execute(transaction, """
                                 UPDATE Units SET
-                                    LastTested = (SELECT MAX(TestDate) FROM TestSessions WHERE UnitID = $id AND Status = 'Complete'),
+                                    LastTested = (SELECT MAX(TestDate) FROM TestSessions WHERE UnitID = $id AND Status IN ('Complete', 'Imported')),
                                     CurrentStatus = (SELECT OverallResult FROM TestSessions WHERE UnitID = $id AND Status = 'Complete'
                                                      ORDER BY TestDate DESC, ID DESC LIMIT 1)
                                 WHERE ID = $id
@@ -673,13 +684,16 @@ public static class TestManager
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
         return Db.Query($"""
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
-                                r.Decimals, r.Status, r.LimitMin, r.LimitMax
+                                r.Decimals, r.Status, r.LimitMin, r.LimitMax, {ImportMarkColumns}
                          FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                         WHERE s.Status = 'Complete'{filter} AND {NotLeftOutByRules}
+                         WHERE {StoredStatus("s")}{filter} AND {NotLeftOutByRules}
                          ORDER BY s.TestDate, s.ID, r.SortOrder
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
-            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12)));
+            r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12))
+        {
+            ImportedDate = r.Date(13), ImportedText = r.Date(13) is { } at ? TestSession.ImportedTextOf(r.Str(14), at) : null
+        });
     }
 
     /// <summary>
@@ -701,7 +715,7 @@ public static class TestManager
         var rows = Db.Query($"""
                              SELECT s.UnitID, s.ID, s.TestDate, r.Status, r.ResultValue, s.UnitType
                              FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
+                             WHERE {StoredStatus("s")} AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
                              ORDER BY s.TestDate, s.ID
                              """, r => (Row: new TestHistoryRow(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Real(4)), Type: r.Str(5)),
             parameters.ToArray());
@@ -716,7 +730,7 @@ public static class TestManager
         var rows = Db.Query($"""
                              SELECT s.UnitID, s.UnitType
                              FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
+                             WHERE {StoredStatus("s")} AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
                              """, r => (Unit: r.Int(0) ?? 0, Type: r.Str(1)), parameters.ToArray());
         if (!string.IsNullOrWhiteSpace(modality)) rows = rows.Where(row => Modalities.Is(row.Type, modality)).ToList();
         return (rows.Count, rows.Select(row => row.Unit).Distinct().Count());

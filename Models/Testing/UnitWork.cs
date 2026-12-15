@@ -122,7 +122,7 @@ public static class UnitWork
     public static Dictionary<int, SessionProgress> SessionProgressByUnit()
     {
         var rows = Db.Query(
-            "SELECT ID, UnitID, Status, SignedDate, OverallResult, RetestOfSessionID FROM TestSessions ORDER BY UnitID, TestDate DESC, ID DESC",
+            "SELECT ID, UnitID, Status, SignedDate, OverallResult, RetestOfSessionID FROM TestSessions WHERE Status <> 'Imported' ORDER BY UnitID, TestDate DESC, ID DESC",
             r => (Id: r.Int(0) ?? 0, Unit: r.Int(1) ?? 0, Status: r.Str(2), Signed: r.Str(3), Result: r.Str(4), RetestOf: r.Int(5)));
         var retested = rows.Where(r => r.RetestOf is not null).Select(r => r.RetestOf!.Value).ToHashSet();
         var deliveries = ReportDeliveries.All();
