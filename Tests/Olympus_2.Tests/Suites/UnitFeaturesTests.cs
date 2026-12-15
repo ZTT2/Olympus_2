@@ -1,0 +1,157 @@
+using Avalonia.Headless.XUnit;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
+using Olympus_2.ViewModels;
+using ShadUI;
+using static Olympus_2.Tests.TestSupport.TestUsers;
+
+namespace Olympus_2.Tests.Suites;
+
+/// <summary>Unit features (Q11): what a unit lacks makes its tests Not applicable, with the reason and no note.</summary>
+public class UnitFeaturesTests
+{
+    private static SuiteTest Test(string id, string name, string? when = null, string? applies = null) => new()
+    {
+        Id = id, Name = name, Section = "Section", Formula = "{x}", When = when, Applies = applies,
+        Limits = new SuiteLimits { Min = "0", Max = "100" }, Inputs = { new SuiteInput { Id = "x", Label = "Reading" } }
+    };
+
+    private static SuiteDefinition Suite(params SuiteTest[] tests) => new() { Tests = tests.ToList() };
+
+    private static readonly SuiteDefinition Room = Suite(
+        Test("kvp", "kVp Accuracy"), Test("wall", "Wall AEC Balance", applies: "{unit.aecWall}"), Test("table", "Table AEC Balance", when: "{unit.aecTable}"),
+        Test("large", "Large Focal Spot Resolution"), Test("dap", "DAP Accuracy", applies: "{unit.kapMeter} != \"None\""));
+
+    private static Units RoomUnit(string? features) => new() { Modality = Modalities.XRayRoom, Make = "GE", Model = "A", Features = features };
+
+    private static IReadOnlyDictionary<string, string> Reasons(string? features, SuiteDefinition? suite = null)
+    {
+        var unit = RoomUnit(features);
+        return UnitFeatures.Reasons(UnitFeatures.Overlay(UnitAttributeReader.ValuesFor(unit, null), unit), unit, suite ?? Room);
+    }
+
+    [Fact]
+    public void A_unit_with_no_answers_changes_nothing() => Assert.Empty(Reasons(null));
+
+    [Fact]
+    public void Each_missing_feature_gives_its_tests_the_reason()
+    {
+        var reasons = Reasons("aecTable=no;aecWall=yes;dapMeter=no;dualFocus=no");
+        Assert.Equal(new[] { "dap", "large", "table" }, reasons.Keys.Order());
+        Assert.Equal("no dual focal spot", reasons["large"]);
+        Assert.Equal("no DAP meter", reasons["dap"]);
+        Assert.Equal("no AEC on the table", reasons["table"]);
+    }
+
+    [Fact]
+    public void With_no_AEC_anywhere_a_general_AEC_test_does_not_apply()
+    {
+        var suite = Suite(Test("aec", "AEC Reproducibility"));
+        Assert.Empty(Reasons("aecTable=no;aecWall=yes", suite));
+        Assert.Equal("no AEC", Assert.Single(Reasons("aecTable=no;aecWall=no", suite)).Value);
+    }
+
+    [Theory]
+    [InlineData("tomosynthesis", "AEC Function Performance (Tomosynthesis)", true)]
+    [InlineData("spect", "SPECT Tomographic Uniformity", true)]
+    [InlineData("tomosynthesis", "SPECT Tomographic Uniformity", false)]
+    [InlineData("magnification", "AEC Function Performance (Contact and Magnification)", false)]
+    [InlineData("aecTable", "Setup and Table Position Accuracy", false)]
+    public void A_name_is_matched_only_when_it_is_about_the_feature(string key, string name, bool expected) =>
+        Assert.Equal(expected, Modalities.All.SelectMany(m => UnitFeatures.For(m, null)).First(f => f.Key == key).NamesTest(name));
+
+    [Fact]
+    public void A_condition_field_with_no_known_feature_becomes_a_tick_of_its_own()
+    {
+        var feature = UnitFeatures.For(Modalities.XRayRoom, new[] { Test("t", "Timer", applies: "{unit.selectableTimer}") }).Last();
+        Assert.Equal(("selectableTimer", "Selectable exposure time", "no selectable exposure time"), (feature.Key, feature.Label, feature.Missing));
+    }
+
+    [Fact]
+    public void The_snapshot_keeps_the_reasons_whatever_happens_to_the_unit_later()
+    {
+        var unit = RoomUnit("aecTable=no;dualFocus=no");
+        var attributes = UnitFeatures.Apply(UnitFeatures.Overlay(UnitAttributeReader.ValuesFor(unit, null), unit), unit, Room);
+        var snapshot = UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(Room));
+        var stored = UnitAttributeReader.FromSnapshot(snapshot, unit.Modality);
+
+        var resolved = SuiteResolver.Resolve(Room, "GE", "A", stored);
+        var results = SuiteTestEvaluator.EvaluateSuite(resolved.TestList, resolved.Constants,
+            new Dictionary<string, IReadOnlyDictionary<string, string?>>(), unit: stored, leftOut: resolved.LeftOutIds.ToList()).ToDictionary(r => r.TestId);
+        Assert.Contains(resolved.TestList, t => t.Id == "table");   // its condition is false, but it stays listed with the reason
+        Assert.Equal("no AEC on the table", results["table"].MissingFeature);
+        Assert.Equal(TestStatus.NotPerformed, results["large"].Evaluation.Status);
+        Assert.Null(results["kvp"].MissingFeature);
+    }
+
+    [Fact]
+    public void An_untouched_tick_is_not_stored_and_a_changed_one_is()
+    {
+        var row = new UnitFeatureRow(UnitFeatures.For(Modalities.XRayRoom, null)[0], null, null, new[] { "Wall AEC Balance" });
+        Assert.True(row.Has);
+        Assert.Null(row.Answer);
+        row.Has = false;
+        Assert.False(row.Answer);
+        Assert.Equal("Not applicable: Wall AEC Balance", row.Effect);
+    }
+
+    [AvaloniaFact]
+    public void The_testing_dialog_hides_them_says_why_and_stores_them_without_a_note()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            unit.Features = "dualFocus=no";
+            Assert.True(EquipmentManager.EditUnit(unit));
+            var editor = Open(site, EquipmentManager.GetUnit(unit.id!.Value)!, Suite(Test("a", "CT Number"), Test("b", "Large Focal Spot Resolution")));
+            var missing = editor.Tests[1];
+
+            Assert.False(missing.IsShownInReview);
+            Assert.Equal("1 test doesn't apply to this unit: no dual focal spot. No note is needed.", editor.MissingFeatureSummary);
+            editor.ShowMissingFeatureTests = true;
+            Assert.True(missing.IsShownInReview);
+            Assert.Equal("N/A · no dual focal spot", missing.MissingFeatureText);
+
+            editor.Tests[0].Inputs[0].Value = "1";
+            editor.CompleteCommand.Execute(null);
+            var saved = TestManager.GetSession(TestManager.GetSessions(unit.id.Value).Single().Id!.Value)!;
+            var row = saved.Results.Single(r => r.TestId == "b");
+            Assert.Equal(("no dual focal spot", TestStatus.NotPerformed), (row.MissingFeature, row.Status));
+            Assert.DoesNotContain(row.Inputs.Keys, k => k.StartsWith(':'));
+            Assert.Empty(SignCheck.Find(saved, null));
+        }
+    }
+
+    [AvaloniaFact]
+    public void Test_it_anyway_lets_this_test_be_entered_and_leaves_the_unit_alone()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            unit.Features = "dualFocus=no";
+            EquipmentManager.EditUnit(unit);
+            var editor = Open(site, unit, Suite(Test("b", "Large Focal Spot Resolution")));
+            editor.Tests[0].TestAnywayCommand.Execute(null);
+
+            Assert.False(editor.Tests[0].IsFeatureMissing);
+            Assert.True(editor.Tests[0].IsShownInReview);
+            editor.Tests[0].Inputs[0].Value = "2";
+            Assert.Equal(TestStatus.Pass, editor.Tests[0].Status);
+            Assert.Equal("dualFocus=no", EquipmentManager.GetUnit(unit.id!.Value)!.Features);
+        }
+    }
+
+    private static TestSessionEditorViewModel Open(Sites site, Units unit, SuiteDefinition definition)
+    {
+        var attributes = UnitFeatures.Apply(UnitAttributeReader.ValuesFor(unit), unit, definition);
+        var resolved = SuiteResolver.Resolve(definition, null, null, attributes);
+        var assignment = new SuiteAssignment(new SuiteVersion { Id = 30, VersionNumber = 3, State = SuiteStates.Published, Definition = definition.ToJson() },
+            new Release { Id = 7, Name = "Spring", ReportTemplate = "standard" }, AssignmentSources.Default, null, null, null,
+            new TestSuite { Name = "CT annual survey" }, resolved, UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition)));
+        var session = TestSessionFactory.NewFromSuite(unit.id!.Value, "CT", "Annual survey", DateTime.Today, "Physicist", assignment);
+        return new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, session);
+    }
+}

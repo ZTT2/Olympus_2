@@ -234,6 +234,14 @@
                     </StackPanel>
                     <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasInfoMessage}" Text="{Binding InfoMessage}" />
+                    <!-- Q11: the tests that need something the unit lacks, hidden until asked for -->
+                    <Border Name="MissingFeaturesStrip" Classes="Callout" IsVisible="{Binding HasMissingFeatures}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding MissingFeatureSummary}" />
+                            <ToggleButton Grid.Column="1" Classes="ChoiceChip" VerticalAlignment="Center" Content="Show them" IsChecked="{Binding ShowMissingFeatureTests}" />
+                            <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" Content="Unit Features…" IsVisible="{Binding CanChangeFeatures}" Command="{Binding OpenUnitFeaturesCommand}" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </Grid>
 
@@ -381,6 +389,12 @@
                                     ToolTip.Tip="Find a reading by its test or field name (Ctrl+F)" AutomationProperties.Name="Find a reading">
                                 <LucideIcon Kind="Search" />
                             </Button>
+                            <!-- Q12: the physics calculators drawer at the right; an answer goes into the focused reading -->
+                            <ToggleButton Name="CalculatorsButton" Classes="Ghost IconButton" VerticalAlignment="Top" IsChecked="{Binding IsCalculatorsOpen}"
+                                          ToolTip.Tip="Physics calculators: inverse square, decay, HVL, R to mGy, CTDIw and DLP, magnification, SNR"
+                                          AutomationProperties.Name="Physics calculators">
+                                <LucideIcon Kind="Calculator" />
+                            </ToggleButton>
                             <!-- TST.14: the test plan (unit, test equipment, typical time, tests to skip) -->
                             <Button Name="TestPlanButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenPlanCommand}"
                                     IsVisible="{Binding CanPlan}" ToolTip.Tip="Test plan: the unit, the test equipment, the typical time, and tests to skip"
@@ -474,6 +488,13 @@
                                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <!-- Q11: what this unit has; tests that need something it lacks are N/A -->
+                                    <MenuItem Name="UnitFeaturesItem" Header="Unit features…" IsVisible="{Binding CanChangeFeatures}" Command="{Binding OpenUnitFeaturesCommand}"
+                                              ToolTip.Tip="Tick what this unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests it lacks the feature for are marked N/A">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <!-- QC.15: the unit's QC trend beside tests with a QC twin; remembered per account -->
                                     <MenuItem Name="ShowQcTwinsItem" Header="Show QC beside matching tests" ToggleType="CheckBox"
                                               IsChecked="{Binding ShowQcTwins}"
@@ -488,7 +509,7 @@
                     <!-- The body: the Data Entry pane and the section pane. Tabs shows one of them across the width; Side by side
                          puts Data Entry in the left column and the section in the right one, each scrolling on its own
                          (columns set in code-behind, ApplyLayout). The report preview pane, when switched on, is at the right of both. -->
-                    <Grid Grid.Row="1" Name="PreviewSplit" ColumnDefinitions="*,0">
+                    <Grid Grid.Row="1" Name="PreviewSplit" ColumnDefinitions="*,0,Auto">
                     <Grid Grid.Column="0" Name="TestsBody" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <!-- Data Entry: every input page of the session in order; pages are built after the dialog is drawn
                          (DeferredContentControl), so a suite with large pages opens at once -->
@@ -553,6 +574,19 @@
                     </ScrollViewer>
                     </Grid>
                     <views:SessionReportPreviewPane Grid.Column="1" Name="ReportPreviewPane" DataContext="{Binding ReportPreview}" />
+                    <Border Grid.Column="2" Name="CalculatorsPane" Classes="Panel" IsVisible="{Binding IsCalculatorsOpen}" Width="{DynamicResource DialogWidthSm}"
+                            Margin="{DynamicResource SearchIconMargin}" Padding="{DynamicResource CardPadding}">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Calculators" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding CloseCalculatorsCommand}" ToolTip.Tip="Close the calculators"
+                                        AutomationProperties.Name="Close the calculators">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </Grid>
+                            <views:CalculatorsDrawer Grid.Row="1" Name="CalculatorsDrawer" DataContext="{Binding Calculators}" />
+                        </Grid>
+                    </Border>
                     </Grid>
                   </Grid>
                 </TabItem>
@@ -801,6 +835,8 @@
                                               OnContent="Show corrected readings" OffContent="Show corrected readings"
                                               ToolTip.Tip="Show each dose reading with this instrument's correction factors applied, beside the reading. The readings and results are not changed." />
                             </Grid>
+                            <TextBlock Name="UncertaintySummaryText" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasUncertaintySummary}"
+                                       Text="{Binding UncertaintySummary}" ToolTip.Tip="The ± beside a result joins the instrument's calibration uncertainty and the spread of the repeats. It never changes Pass or Fail." />
                             <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
                             <ItemsControl ItemsSource="{Binding SessionEquipment.Instruments}">

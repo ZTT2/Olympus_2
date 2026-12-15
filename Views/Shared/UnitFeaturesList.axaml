@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.UnitFeaturesList"
+             x:DataType="vm:UnitFeaturesViewModel">
+    <!-- Q11: what the unit has; a test that needs a feature it lacks is Not applicable with the reason -->
+    <StackPanel Classes="StackXs">
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasRows}" Text="Nothing to tick for this modality." />
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UnitFeatureRow">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <CheckBox Grid.Column="0" IsChecked="{Binding Has}" AutomationProperties.Name="{Binding Label}">
+                            <StackPanel>
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Effect}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Top" Text="{Binding Source}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

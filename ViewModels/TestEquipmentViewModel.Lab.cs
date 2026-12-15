@@ -43,7 +43,7 @@ public partial class TestEquipmentViewModel
         foreach (var name in new[]
                  {
                      nameof(SelectedSendOutText), nameof(SelectedLabText), nameof(SelectedIsAtLab), nameof(ShowsSendToLab), nameof(ShowsMarkReturned),
-                     nameof(SelectedPairText), nameof(SelectedCorrectionsText), nameof(SelectedRangeText), nameof(HasCorrections),
+                     nameof(SelectedPairText), nameof(SelectedCorrectionsText), nameof(SelectedRangeText), nameof(SelectedUncertaintyText), nameof(HasCorrections),
                      nameof(SelectedConstancyText)
                  })
             OnPropertyChanged(name);
@@ -64,10 +64,13 @@ public partial class TestEquipmentViewModel
         ? "Calibrated together with " + (Items.FirstOrDefault(i => i.Id == partner)?.Label ?? "a deleted instrument")
         : null;
 
-    public bool HasCorrections => Selected is { } i && (InstrumentCorrectionFactors.Of(i).HasAny || CalibratedRange.Of(i).HasAny);
+    public bool HasCorrections => Selected is { } i && (CalibrationUncertainty.Of(i).HasAny || InstrumentCorrectionFactors.Of(i).HasAny || CalibratedRange.Of(i).HasAny);
 
     /// <summary>The certificate's factors: "Ncal 4.83E+07 Gy/C · 20 °C, 101.325 kPa · kQ at 3 voltages".</summary>
     public string? SelectedCorrectionsText => Selected is { } i && InstrumentCorrectionFactors.Of(i) is { HasAny: true } f ? f.Summary : null;
+
+    /// <summary>"Uncertainty ± kVp 1.5 %, mGy 5 % (k=2)" (Q40), or null.</summary>
+    public string? SelectedUncertaintyText => Selected is { } i && CalibrationUncertainty.Of(i) is { HasAny: true } u ? "Uncertainty ± " + u.Summary : null;
 
     /// <summary>The calibrated range, one line each ("70 to 120 kVp", "0.1 to 50 mGy/s", "RQR 5 to RQR 9").</summary>
     public string? SelectedRangeText => Selected is { } i && CalibratedRange.Of(i) is { HasAny: true } r ? string.Join("\n", r.Lines) : null;

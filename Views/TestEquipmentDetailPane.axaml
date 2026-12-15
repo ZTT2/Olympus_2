@@ -139,6 +139,8 @@
                                    Text="{Binding SelectedCorrectionsText}" />
                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedRangeText, Converter={x:Static ObjectConverters.IsNotNull}}"
                                    Text="{Binding SelectedRangeText}" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedUncertaintyText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   Text="{Binding SelectedUncertaintyText}" />
                     </StackPanel>
                     <TextBlock Grid.Row="10" Classes="FieldLabel" Text="Constancy" IsVisible="{Binding SelectedConstancyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <TextBlock Grid.Row="10" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedConstancyText, Converter={x:Static ObjectConverters.IsNotNull}}"

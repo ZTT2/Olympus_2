@@ -254,10 +254,36 @@ public sealed class TestResult
     /// </summary>
     public List<double> EarlierAttempts { get; set; } = new();
 
-    /// <summary>Reads the reserved keys of <see cref="ReviewFlag"/> and <see cref="EarlierAttempts"/> out of <paramref name="inputs"/>.</summary>
+    /// <summary>The input key that stores <see cref="MissingFeature"/> in <c>TestResults.InputData</c>.</summary>
+    public const string MissingFeatureKey = ":missingFeature";
+
+    /// <summary>
+    /// Why the test does not apply to the unit ("no dual focal spot", Q11, glossary "Unit feature"), or null. The test is then Not performed,
+    /// needs no note and prints as N/A with the reason.
+    /// </summary>
+    public string? MissingFeature { get; set; }
+
+    /// <summary>The input key that stores <see cref="Uncertainty"/> in <c>TestResults.InputData</c>.</summary>
+    public const string UncertaintyKey = ":uncertainty";
+
+    /// <summary>
+    /// The result's measurement uncertainty as worked out when the test was saved (Q40), or null. Information beside the result: the result,
+    /// its limits and its status never depend on it.
+    /// </summary>
+    public ResultUncertainty? Uncertainty { get; set; }
+
+    /// <summary>"± 1.2 kV (k=2)", or empty.</summary>
+    public string UncertaintyText => Uncertainty is { } u ? ResultUncertainty.Format(u.Expanded, u.Coverage, ResultUnit) : string.Empty;
+
+    /// <summary>Failed by no more than the uncertainty of the result (<see cref="ResultUncertainty.IsMarginalFail"/>).</summary>
+    public bool IsMarginalFail => ResultUncertainty.IsMarginalFail(Status, ResultValue, LimitMin, LimitMax, Uncertainty?.Expanded);
+
+    /// <summary>Reads the reserved keys of <see cref="ReviewFlag"/>, <see cref="MissingFeature"/>, <see cref="Uncertainty"/> and <see cref="EarlierAttempts"/> out of <paramref name="inputs"/>.</summary>
     internal void TakeReservedKeys(Dictionary<string, string?> inputs)
     {
         ReviewFlag = inputs.Remove(ReviewFlagKey, out var flag) ? flag.NullIfBlank() : null;
+        MissingFeature = inputs.Remove(MissingFeatureKey, out var missing) ? missing.NullIfBlank() : null;
+        Uncertainty = inputs.Remove(UncertaintyKey, out var uncertainty) ? ResultUncertainty.FromStored(uncertainty) : null;
         EarlierAttempts = inputs.Remove(AttemptsKey, out var attempts) ? ReadAttempts(attempts) : new List<double>();
     }
 
@@ -298,11 +324,14 @@ public sealed class TestResult
     {
         var strict = StrictLimitsText;
         var flag = ReviewFlag.NullIfBlank();
-        if (!LeftOutByRules && strict is null && flag is null && EarlierAttempts.Count == 0) return JsonSerializer.Serialize(Inputs);
+        var missing = MissingFeature.NullIfBlank();
+        if (!LeftOutByRules && strict is null && flag is null && missing is null && Uncertainty is null && EarlierAttempts.Count == 0) return JsonSerializer.Serialize(Inputs);
         var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
         if (LeftOutByRules) stored[LeftOutByRulesKey] = "true";
         if (strict is not null) stored[StrictLimitsKey] = strict;
         if (flag is not null) stored[ReviewFlagKey] = flag;
+        if (missing is not null) stored[MissingFeatureKey] = missing;
+        if (Uncertainty is { } uncertainty) stored[UncertaintyKey] = uncertainty.ToStored();
         if (EarlierAttempts.Count > 0) stored[AttemptsKey] = JsonSerializer.Serialize(EarlierAttempts);
         return JsonSerializer.Serialize(stored);
     }

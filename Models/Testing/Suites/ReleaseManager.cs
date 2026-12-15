@@ -226,7 +226,7 @@ public static class ReleaseManager
         // Rule 3: the make and model override layers.
         // Unit attributes (spec §5): read once, used by the conditions, and the used ones kept as the session's snapshot.
         var definition = version.ParseDefinition();
-        var attributes = UnitAttributeReader.ValuesFor(unit);
+        var attributes = UnitFeatures.Apply(UnitAttributeReader.ValuesFor(unit), unit, definition);
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
         // For-each tests (D119): the fitted components and used hybrid values join the snapshot, and the tests expand from it.
         var snapshot = ForEachExpander.WithComponents(UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition)),

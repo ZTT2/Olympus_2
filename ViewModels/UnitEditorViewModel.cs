@@ -98,6 +98,7 @@ public partial class UnitEditorViewModel : ViewModelBase
 
     private void Fill(Units existing)
     {
+        _filling = true;
         Modality = Modalities.Normalize(existing.Modality);   // lists the makes
         Make = existing.Make?.Trim();                         // lists the models
         Model = existing.Model?.Trim();
@@ -123,6 +124,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         _photoChanged = false;
         if (!ReferenceEquals(previous, Photo)) previous?.Dispose();
         RefreshIntervalChoices(existing.TestIntervalMonths);
+        FillFeatures(existing);
     }
 
     /// <summary>Reload (the banner): the unit as it is now in the database; unsaved edits here are dropped.</summary>
@@ -354,6 +356,7 @@ public partial class UnitEditorViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ReferenceHint));
         OnPropertyChanged(nameof(ShowReferenceHint));
+        RefreshFeatures();
     }
 
     // ------------------------------------------------------------------ commands
@@ -420,6 +423,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.InstallDate = InstallDate?.Date;
         unit.AcceptanceTestDate = AcceptanceTestDate?.Date;
         unit.SoftwareVersion = Blank(SoftwareVersion);
+        unit.Features = Features.ToStored();
         unit.Location = Blank(Location);
         unit.ServiceContact = Blank(ServiceContact);
         unit.ServiceContract = Blank(ServiceContract);

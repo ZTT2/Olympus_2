@@ -169,6 +169,8 @@ public static class AmendmentDiff
         if (key == TestResult.LeftOutByRulesKey) return "Left out by the formula rules";
         if (key == TestResult.StrictLimitsKey) return "Strict limits";
         if (key == TestResult.ReviewFlagKey) return "Review flag";
+        if (key == TestResult.MissingFeatureKey) return "Not applicable because";
+        if (key == TestResult.UncertaintyKey) return "Measurement uncertainty";
         if (key == TestResult.AttemptsKey) return "Earlier attempts";
         if (key.StartsWith(':')) return key[1..];
         var hash = key.LastIndexOf('#');

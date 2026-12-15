@@ -15,7 +15,7 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>The entered values of the tests on screen (the section shown, or all tests), as lines to say. Tests marked Not performed are left out.</summary>
     internal IEnumerable<ReadbackLine> ReadbackLines() =>
-        VisibleTests.Where(t => !t.NotPerformed)
+        VisibleTests.Where(t => t.TakesReadings)
             .SelectMany(t => t.Inputs.Select(i => new ReadbackLine(t.Name, i.Label, i.Unit, i.Readings.Select(r => r.Value ?? "").ToList())));
 
     /// <summary>What Read Back would say now.</summary>

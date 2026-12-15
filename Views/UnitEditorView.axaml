@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
              x:Class="Olympus_2.Views.UnitEditorView"
@@ -130,6 +131,15 @@
                                 <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
                             </Grid>
                         </Border>
+                    </StackPanel>
+
+                    <!-- Q11: what it has -->
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding Features.HasRows}">
+                        <StackPanel>
+                            <TextBlock Classes="GroupLabel" Text="WHAT IT HAS" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A test that needs something this unit lacks is marked N/A with the reason." />
+                        </StackPanel>
+                        <views:UnitFeaturesList DataContext="{Binding Features}" />
                     </StackPanel>
 
                     <!-- Where it is -->

@@ -64,6 +64,7 @@ public static class TestSessionFactory
         var session = NewDraft(unitId, unitType, testType, testDate, physicist);
         Stamp(session, assignment);
         session.Results = ResolvedOf(assignment, unitType).TestList.Select((test, i) => EmptyResult(test, i)).ToList();
+        MarkMissingFeatures(session);
         return session;
     }
 
@@ -106,6 +107,7 @@ public static class TestSessionFactory
 
             return result;
         }).ToList();
+        MarkMissingFeatures(session);
         session.StartNotice = BuildNotice(root, assignment, resolved);
         CopyPages(latest.PageSources, session, resolved);
         return session;
@@ -282,6 +284,15 @@ public static class TestSessionFactory
     private static TestResult EmptyResult(SuiteTest test, int sortOrder) => test.ComponentKey == string.Empty && ForEachKinds.IsKnown(test.ForEach)
         ? NewResult(test, sortOrder, TestStatus.NotPerformed, ForEachKinds.NoneFittedText(test.ForEach!) + ".")
         : NewResult(test, sortOrder, TestStatus.Incomplete, null);
+
+    /// <summary>Marks the tests the unit lacks the feature for Not performed with the reason (Q11), so the draft is right before it is opened.</summary>
+    private static void MarkMissingFeatures(TestSession session)
+    {
+        var attributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, session.UnitType);
+        foreach (var result in session.Results)
+            if (UnitFeatures.ReasonFor(result.TestId, attributes) is { } reason)
+                (result.Status, result.MissingFeature) = (TestStatus.NotPerformed, reason);
+    }
 
     private static TestResult NewResult(SuiteTest test, int sortOrder, string status, string? notes) => new()
     {

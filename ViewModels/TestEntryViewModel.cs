@@ -169,6 +169,7 @@ public partial class TestEntryViewModel : ObservableObject
     /// <summary>Takes the formula engine's result for this test.</summary>
     internal void ApplySuiteResult(SuiteTestResult result)
     {
+        var missingBefore = MissingFeature;
         SuiteResult = result;
         Evaluation = result.Evaluation;
         OnPropertyChanged(nameof(LimitText));
@@ -177,6 +178,7 @@ public partial class TestEntryViewModel : ObservableObject
         OnPropertyChanged(nameof(AppliesNotice));
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(HasDetail));
+        RefreshMissingFeature(missingBefore);
     }
 
     public bool IsChecklist => Definition.IsChecklist;
@@ -195,7 +197,8 @@ public partial class TestEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
         nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText), nameof(ShowFindingPicker),
         nameof(ShowFailActions), nameof(AttemptsText), nameof(IsMarginal), nameof(MarginText), nameof(ShowRepeatMarginal),
-        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText), nameof(ScatterTooWide), nameof(ScatterText), nameof(CanTakeAnotherReading))]
+        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText), nameof(HasUncertainty), nameof(UncertaintyText),
+        nameof(IsMarginalFail), nameof(MarginalFailText), nameof(ScatterTooWide), nameof(ScatterText), nameof(CanTakeAnotherReading))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
@@ -209,7 +212,7 @@ public partial class TestEntryViewModel : ObservableObject
 
     public string ResultText => Evaluation.Value is { } v
         ? $"{Definition.FormatResult(v)} {Definition.ResultUnit}".Trim()
-        : IsChecklist ? Evaluation.Detail : "—";
+        : IsFeatureMissing ? "N/A" : IsChecklist ? Evaluation.Detail : "—";
 
     public string Detail => IsChecklist || IsPropagatedNotPerformed ? string.Empty : Evaluation.Detail;
     public bool HasDetail => Detail.Length > 0;

@@ -62,6 +62,7 @@ public static partial class SignCheck
                 items.Add(new SignCheckItem(result.TestId, result.TestName, [$"Flagged to check: {flag}"]));
                 continue;
             }
+            if (result.MissingFeature is not null) continue;   // Q11: the unit lacks the feature; the reason is on the result
             if (!string.IsNullOrWhiteSpace(result.Notes)) continue;   // a note answers every question below
             var problems = new List<string>();
             if (result.Status == TestStatus.NotPerformed)
