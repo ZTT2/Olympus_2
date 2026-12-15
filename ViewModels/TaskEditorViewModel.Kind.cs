@@ -124,6 +124,7 @@ public partial class TaskEditorViewModel
             {
                 _visitUnitIds = VisitUnits.Where(v => v.IsChecked).Select(v => v.UnitId).ToHashSet();
                 if (_ready) IsDirty = true;
+                if (_ready) ShowBookingWarnings();
             };
         }
 

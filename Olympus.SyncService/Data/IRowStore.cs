@@ -27,6 +27,9 @@ public sealed record StoredRow(
     string ChangedBy,
     string DeviceUid);
 
+/// <summary>Where a record is, whose it is and whether it is deleted, without its payload.</summary>
+public sealed record RowHead(string Table, string? OwnerUid, bool Deleted);
+
 /// <summary>
 /// What a client or trainee account may pull (§10.2): records of its sites in <see cref="SiteTables"/>, every record of
 /// <see cref="GlobalTables"/>, and the rows it owns. A trainee account (D338) also reads every record of
@@ -41,6 +44,9 @@ public sealed record RowScope(
     IReadOnlyCollection<string>? ReadTables = null,
     bool StaffAnswers = false)
 {
+    /// <summary>Staff-only tables: none of their rows is in any account's scope, a row the account owns included (Q14, Q16).</summary>
+    public IReadOnlyCollection<string> StaffOnlyTables { get; init; } = [];
+
     /// <summary>True when the account reads every record of <paramref name="table"/> (a trainee's CBT library, read-only).</summary>
     public bool ReadsWhole(string table) => ReadTables?.Contains(table, StringComparer.OrdinalIgnoreCase) == true;
 }
@@ -87,8 +93,8 @@ public interface IRowStore
     /// <summary>The record, live or deleted, or null.</summary>
     StoredRow? Find(string uid);
 
-    /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>.</summary>
-    IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope);
+    /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>, of <paramref name="table"/> only when it is given.</summary>
+    IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null);
 
     /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
     IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);
@@ -127,6 +133,9 @@ public interface IRowWriter : IDisposable
     long AllocateSeq();
 
     StoredRow? Find(string uid);
+
+    /// <summary>The record's table, owner and deleted state, read without its payload; null when there is none.</summary>
+    RowHead? FindHead(string uid);
 
     /// <summary>Inserts or replaces the record and the list of files it names.</summary>
     void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes);

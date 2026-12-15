@@ -38,7 +38,14 @@ public sealed record MessageSources(
 
     /// <summary>True when the staff account gets the bell for a row (its assignee, else the site's primary physicist, else everyone).</summary>
     public bool IsForMe(ConversationEntry entry) =>
-        IsClient || ConversationList.IsForStaff(entry.AssignedUserId, Sites.GetValueOrDefault(entry.SiteId)?.Owner, Me, Staff);
+        IsClient || ConversationList.IsForStaff(entry.AssignedUserId, Sites.GetValueOrDefault(entry.SiteId)?.Owner, Me, Staff) || CoverMarkOf(entry) is not null;
+
+    /// <summary>The colleagues the account covers for (Q16).</summary>
+    public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
+
+    /// <summary>"Cover for Dana Reyes" when the row is a covered colleague's (assigned to them, or at their site and assigned to nobody), else null.</summary>
+    public string? CoverMarkOf(ConversationEntry entry) => entry.AssignedUserId is { } assigned ? Cover.MarkFor(assigned)
+        : Cover.MarkFor(Sites.GetValueOrDefault(entry.SiteId)?.Owner);
 
     /// <summary>Reads everything for <paramref name="me"/> (any thread; throws on a database error).</summary>
     public static MessageSources Read(User me, MessageMarkStore? marks = null)
@@ -56,6 +63,6 @@ public sealed record MessageSources(
         var followUpSites = followUps.ToDictionary(i => i.Id, i => units[i.UnitId].SiteID!.Value);
         var staff = ClientAccess.IsClient(me) ? [] : UserManager.GetUsers().Where(u => u.CanUsePhysicistApplications).ToList();
         return new MessageSources(Conversations.Read(visible), ClientRequests.ForSites(visible), followUps, followUpSites, sites, units, me, staff,
-            MessageAnswerTime.Days(), me.UserId is { } id ? marks.Load(id) : null);
+            MessageAnswerTime.Days(), me.UserId is { } id ? marks.Load(id) : null) { Cover = Models.Planning.WorkCoverStore.For(me, DateTime.Today) };
     }
 }

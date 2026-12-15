@@ -106,12 +106,14 @@ public partial class BoardsViewModel
     {
         var boardId = (SelectedBoardChoice ?? BoardChoices.FirstOrDefault())?.BoardId;
         var userId = CurrentUserId;
+        var user = CurrentUser;
         _ = Loading.RunHeavy("the tab counts", () =>
             (Tasks: CalendarTaskRepository.CountForTabs(boardId, userId, DateTime.Now),
+             Covered: CalendarTaskRepository.CoveredTasks(Models.Planning.WorkCoverStore.For(user, DateTime.Now), DateTime.Now).Count(),   // Q16
              Pipeline: Models.Boards.UnitPipeline.Load(DateTime.Today).Sum(c => c.Units.Count)), counts =>
         {
             ViewTabs[0].Count = counts.Tasks.Board;
-            ViewTabs[1].Count = counts.Tasks.Mine;
+            ViewTabs[1].Count = counts.Tasks.Mine + counts.Covered;
             ViewTabs[2].Count = counts.Pipeline;
             ViewTabs[3].Count = counts.Tasks.Archived;
         });

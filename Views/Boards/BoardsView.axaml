@@ -136,6 +136,15 @@
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem Header="Reschedule day…" IsVisible="{Binding CanPlanWeek}" Command="{Binding RescheduleDayCommand}"
+                          ToolTip.Tip="Move every visit and task of a day to another date or to a colleague">
+                    <MenuItem.Icon><LucideIcon Kind="CalendarSync" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Time off and cover…" IsVisible="{Binding CanPlanWeek}" Command="{Binding ShowTimeOffCommand}"
+                          ToolTip.Tip="Mark the days you are away, and choose who covers for you">
+                    <MenuItem.Icon><LucideIcon Kind="TreePalm" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator IsVisible="{Binding CanPlanWeek}" />
                 <MenuItem Header="Show card age" ToggleType="CheckBox" IsChecked="{Binding ShowCardAge}"
                           ToolTip.Tip="Each open card shows how long it has been in its column; amber past the column's age limit" />
                 <MenuItem Header="Show hours" ToggleType="CheckBox" IsChecked="{Binding ShowHours}"
@@ -359,14 +368,24 @@
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).FilterToDayCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="Show this day's cards on the board (click again to show all)">
+                                    <Button.ContextMenu>
+                                        <ContextMenu x:DataType="boards:WeekDayCell">
+                                            <MenuItem Header="Reschedule day…" CommandParameter="{Binding}"
+                                                      Command="{Binding $parent[UserControl].((boards:BoardsViewModel)DataContext).RescheduleDayCommand}">
+                                                <MenuItem.Icon><LucideIcon Kind="CalendarSync" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                                            </MenuItem>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
                                     <Border Classes="BoardDay" Classes.Today="{Binding IsToday}" Classes.DropTarget="{Binding IsDropTarget}"
-                                            Classes.Selected="{Binding IsFilterDay}" Classes.OtherMonth="{Binding IsOtherMonth}" DragDrop.AllowDrop="True"
+                                            Classes.Selected="{Binding IsFilterDay}" Classes.OtherMonth="{Binding IsOtherMonth}" Classes.Shaded="{Binding IsShaded}" DragDrop.AllowDrop="True"
                                             AutomationProperties.Name="{Binding AccessibleName}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                                 <TextBlock Grid.Column="0" Classes="Secondary" TextWrapping="Wrap" Text="{Binding Title}" />
                                                 <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Top" Text="{Binding CountText}" />
                                             </Grid>
+                                            <TextBlock Classes="Caption" TextWrapping="WrapWithOverflow" MaxLines="3" TextTrimming="CharacterEllipsis" Text="{Binding ShadeText}"
+                                                       Foreground="{DynamicResource WarningForegroundColor}" IsVisible="{Binding IsShaded}" ToolTip.Tip="{Binding ShadeTip}" />
                                             <ItemsControl ItemsSource="{Binding Chips}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="boards:DayChip">
@@ -520,12 +539,13 @@
                                 <TextBlock Text="{Binding Sheet.Editor.WorkText}" />
                             </StackPanel>
                         </Button>
+                        <!-- Beside Start Survey only the icon fits: with both texts the footer cut off Save -->
                         <Button x:Name="OpenInWorkspaceButton" Classes="Secondary" IsVisible="{Binding Sheet.Editor.CanOpenInWorkspace, FallbackValue=False}"
-                                Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}"
-                                ToolTip.Tip="Open the linked unit or site in the Site Workspace. Save or cancel your changes first.">
+                                Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}" AutomationProperties.Name="Open in Site Workspace"
+                                ToolTip.Tip="Open in Site Workspace: the linked unit or site. Save or cancel your changes first.">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Hospital" />
-                                <TextBlock Text="Open in Site Workspace" />
+                                <TextBlock Text="Open in Site Workspace" IsVisible="{Binding !Sheet.Editor.HasWork, FallbackValue=True}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

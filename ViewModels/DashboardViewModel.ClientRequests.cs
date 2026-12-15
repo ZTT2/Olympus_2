@@ -61,12 +61,14 @@ public partial class DashboardViewModel
     private void ScheduleClientRequest(WorkItem? item)
     {
         if (item?.Request is not { } request || GlobalConfig.currentUser is not { } actor) return;
-        if (Try("Client requests", () => ClientRequests.Schedule(request.Id, actor, DateTime.Today),
-                $"{request.Title}: added to the calendar", "Could not schedule the request."))
+        Planning.BookingGuard.Run(Dialog, ClientRequests.BookingOf(request, actor, DateTime.Today), () =>
         {
+            if (!Try("Client requests", () => ClientRequests.Schedule(request.Id, actor, DateTime.Today),
+                    $"{request.Title}: added to the calendar", "Could not schedule the request.")) return false;
             LoadClientRequests();
             LoadCalendar();
-        }
+            return true;
+        });
     }
 
     /// <summary>Decline: asks for the note the site sees, then marks the request Declined.</summary>

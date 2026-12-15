@@ -270,6 +270,12 @@
                             <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Hand Over…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanHandOver}" Command="{Binding HandOverDraftCommand}"
+                              ToolTip.Tip="{Binding HandOverTip}" ToolTip.ShowOnDisabled="True">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="UserRoundCheck" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator IsVisible="{Binding CanManage}" />
                     <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanDeleteSession}" Command="{Binding DeleteSessionCommand}">
                         <MenuItem.Icon>

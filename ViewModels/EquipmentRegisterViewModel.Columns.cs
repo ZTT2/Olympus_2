@@ -159,7 +159,7 @@ public sealed partial class EquipmentRegisterViewModel
             case "FollowUps": Source.WithItemText<EquipmentRegisterRow, string>("Follow-ups", r => r.FollowUpsText); break;
             case "Physicist":
                 if (EditsInList) Source.WithItemTemplate<EquipmentRegisterRow>("Primary physicist", PhysicistEditor, r => r.PrimaryPhysicist);
-                else Source.WithItemWrappedText<EquipmentRegisterRow>("Primary physicist", r => r.PrimaryPhysicist, TrimmedGridColumns.Share(2), minWidth: 110);
+                else Source.WithItemWrappedText<EquipmentRegisterRow>("Primary physicist", r => r.PhysicistText, TrimmedGridColumns.Share(2), minWidth: 110);
                 break;
             case "ServiceContact": Source.WithItemWrappedText<EquipmentRegisterRow>("Service contact", r => r.ServiceContact, TrimmedGridColumns.Share(2), minWidth: 110); break;
             case "Warranty": Source.WithItemTemplate<EquipmentRegisterRow>("Warranty ends", r => TextCell(r.WarrantyText), r => EquipmentRegisterRow.DateKey(r.Unit.WarrantyEndDate)); break;

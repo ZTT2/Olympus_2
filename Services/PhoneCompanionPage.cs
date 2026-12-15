@@ -45,6 +45,7 @@ internal static class PhoneCompanionPage
   .rowlabel { font-size:14px; font-weight:600; margin-bottom:4px; }
   .calc { min-height:44px; padding:8px 12px; color:var(--dim); }
   label.photo input { display:none; }
+  a.map { color:inherit; min-height:44px; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel); display:inline-flex; align-items:center; }
   #message { min-height:1.4em; color:var(--text); }
   [hidden] { display:none !important; }
 </style>
@@ -69,6 +70,7 @@ internal static class PhoneCompanionPage
       <button type="button" id="refresh">Refresh</button>
     </div>
     <p>Keep patient details out of photos: they are saved as taken.</p>
+    <div id="directions" class="row" style="flex-wrap:wrap" hidden></div>
     <p id="message" role="status"></p>
     <h2 id="pagesHead" class="section" hidden>Data Entry</h2>
     <div id="pages"></div>
@@ -233,8 +235,21 @@ function replacePage(p) {
   if (old && !old.contains(document.activeElement)) old.replaceWith(pageCard(p));
 }
 
+function showDirections(links) {
+  const box = $("directions");
+  if (box.childElementCount || !links.length) return;
+  const head = document.createElement("span"); head.textContent = "Directions to the site:"; box.append(head);
+  for (const l of links) {
+    const a = document.createElement("a");
+    a.href = l.url; a.textContent = l.app; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "map";
+    box.append(a);
+  }
+  box.hidden = false;
+}
+
 function render(s) {
   $("title").textContent = s.title; $("unit").textContent = s.unit;
+  showDirections(s.directions || []);
   const pages = s.pages || [];
   const key = JSON.stringify([pages, s.tests]);
   if (key === shown || document.querySelector("#tests :focus, #pages :focus")) return;

@@ -26,9 +26,10 @@ public partial class TestSessionEditorViewModel
     partial void OnReviewCommentChanged(string? value) => ReviewMessage = null;
 
     /// <summary>Set by the Test Results tab when it opens the dialog.</summary>
-    internal void ShowReview(TestReview latest, bool decide, ReviewerRule rule = ReviewerRule.PeerReview)
+    internal void ShowReview(TestReview latest, bool decide, ReviewerRule rule = ReviewerRule.PeerReview, bool reviewerWorkedOn = false)
     {
         _reviewerRule = rule;
+        _reviewerWorkedOn = reviewerWorkedOn;
         Review = latest;
         IsReviewing = decide && latest.IsRequested && _sessionId is not null;
         LoadTestComments();   // TST.15: the comments pinned to the tests
@@ -42,6 +43,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>The author's banner: who the review waits for, the returned comments, or the approval.</summary>
     public string ReviewNote => Review switch
     {
+        { IsRequested: true } r when _reviewerWorkedOn => TestReviews.ReviewerWorkedOnText(r),
         { IsRequested: true } r => $"Waiting for peer review by {r.RequestedToName} (asked {Day(r.RequestedDate)}).",
         { IsReturned: true } r => $"Returned by {r.RequestedToName} on {Day(r.When)}: {r.Comment}",
         { IsSelfApproved: true } r => $"Self-approved by {r.RequestedToName} on {Day(r.When)}" + (string.IsNullOrWhiteSpace(r.Comment) ? "." : $": {r.Comment}"),
@@ -60,13 +62,16 @@ public partial class TestSessionEditorViewModel
     /// A review waits, but not for the signed-in account: Approve and Return with Comments show turned off in the banner, with
     /// <see cref="ReviewBlockedReason"/> as their tooltip.
     /// </summary>
-    public bool ShowReviewBlocked => Review is { IsRequested: true } && !IsReviewing && _sessionId is not null;
+    public bool ShowReviewBlocked => Review is { IsRequested: true } && !_reviewerWorkedOn && !IsReviewing && _sessionId is not null;
 
     /// <summary>The rule that keeps the signed-in account from deciding the waiting review.</summary>
     public string ReviewBlockedReason => Review is { IsRequested: true } waiting ? UnitTestingViewModel.ReviewBlockedReason(waiting, _reviewerRule) : string.Empty;
 
     /// <summary>The practice's reviewer rule "Who reviews" (D326) when the Test Results tab opened the dialog.</summary>
     private ReviewerRule _reviewerRule;
+
+    /// <summary>The account asked has worked on the test since (<see cref="ReviewStanding.ReviewerWorkedOn"/>): nobody decides this request.</summary>
+    private bool _reviewerWorkedOn;
 
     /// <summary>Approve's tooltip: what it does, or the reviewer checklist it waits for (TST.15).</summary>
     public string ApproveReviewTip => ReviewChecklistDone

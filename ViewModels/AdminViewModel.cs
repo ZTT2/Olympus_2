@@ -40,6 +40,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>Admin › Practice Brand (child view model).</summary>
     public PracticeBrandViewModel PracticeBrand { get; }
 
+    /// <summary>Public holidays and the visit forecast (Q14, Q67).</summary>
+    public Planning.PlanningSettingsViewModel PlanningSettings { get; }
+
     /// <summary>Admin › Multi-user Sync (child view model, 3b).</summary>
     public MultiUserSyncViewModel MultiUserSync { get; }
 
@@ -67,6 +70,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         Dialog.Register<RecoverRecordView, RecoverRecordViewModel>();
         Toast = new ToastManager();
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
+        PlanningSettings = new Planning.PlanningSettingsViewModel((title, message, success) => NotifyUser(title, message, success));
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
         PermissionMatrix = new PermissionMatrixViewModel((title, message, success) => NotifyUser(title, message, success));

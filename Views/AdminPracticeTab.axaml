@@ -6,6 +6,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:mt="clr-namespace:Olympus_2.Models.Testing"
+             xmlns:planning="clr-namespace:Olympus_2.Views.Planning"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
              x:DataType="vm:AdminViewModel"
@@ -267,6 +268,8 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <planning:PlanningSettingsView DataContext="{Binding PlanningSettings}" />
 
             <!-- Second-admin approval (SUI.13): practice-wide, synced -->
             <Border Classes="Panel FormCard">

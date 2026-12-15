@@ -43,12 +43,14 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:VisitPlanDay">
-                            <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
+                            <Border Classes="Panel" Classes.Shaded="{Binding IsShaded}" Padding="{DynamicResource CardPadding}">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Classes="ItemTitle" Text="{Binding DayText}" />
                                     <TextBlock Classes="Caption" Text="{Binding Summary}" IsVisible="{Binding !IsOver}" />
                                     <TextBlock Classes="Caption" Text="{Binding Summary}" IsVisible="{Binding IsOver}"
                                                Foreground="{DynamicResource WarningForegroundColor}" ToolTip.Tip="More hours than the day has" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Warning}" IsVisible="{Binding IsShaded}"
+                                               Foreground="{DynamicResource WarningForegroundColor}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Packing}" />
                                 </StackPanel>
                             </Border>

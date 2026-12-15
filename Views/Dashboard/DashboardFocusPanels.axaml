@@ -48,12 +48,14 @@
         <Border x:Name="NextVisitPanel" Classes="Panel" IsVisible="{Binding HasNextVisit}">
             <StackPanel>
                 <Border Classes="PanelBar">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Next visit" />
                         <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding NextVisitTitle}" />
-                        <Button Grid.Column="2" Classes="Secondary" Content="Open Site" Command="{Binding OpenVisitSiteCommand}"
+                        <Button Grid.Column="2" Classes="Secondary" Content="Directions…" Command="{Binding VisitDirectionsCommand}"
+                                ToolTip.Tip="The way to the site in a map app, here or on your phone" />
+                        <Button Grid.Column="3" Classes="Secondary" Content="Open Site" Command="{Binding OpenVisitSiteCommand}"
                                 ToolTip.Tip="The visit's site in the Site Workspace" />
-                        <Button Grid.Column="3" Classes="Primary" Content="Start Survey" Command="{Binding StartNextVisitCommand}"
+                        <Button Grid.Column="4" Classes="Primary" Content="Start Survey" Command="{Binding StartNextVisitCommand}"
                                 ToolTip.Tip="The Site Workspace on this site with Start Visit" />
                     </Grid>
                 </Border>
@@ -102,7 +104,7 @@
                                     CommandParameter="{Binding Visit}">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Visit.SiteName}" />
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Visit.SiteText}" />
                                         <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Word}" />
                                     </Grid>
                                     <ItemsControl ItemsSource="{Binding Lines}">

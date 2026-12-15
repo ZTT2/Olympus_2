@@ -194,7 +194,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                 break;
             case BoardTabKind.MyTasks:
                 IsBoardLoading = true;
-                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now)), Pending: PendingSync.Load()), read =>
+                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetMyAndCoveredTasks(user, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);
@@ -655,12 +655,16 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         var user = CurrentUser;
         _ = Loading.Run("the week",
             () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, last, user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user),
-                   Sites: ShowHours ? EquipmentManager.GetSites() : new List<Sites>()),
+                   Sites: ShowHours ? EquipmentManager.GetSites() : new List<Sites>(), Days: Models.Planning.PlanningDays.Read(first, last)),
             data =>
             {
                 if (WeekDays.Count == 0 || first != WeekDays[0].Date) return;
                 foreach (var day in WeekDays)
+                {
                     day.Show(data.Tasks.Where(t => t.StartAt < day.Date.AddDays(1) && t.EndAt > day.Date).ToList());
+                    day.Shade(data.Days);
+                }
+
                 ShowDayLoads(data.Tasks, data.Sites);
                 UnscheduledCount = data.Unscheduled;
             });
@@ -712,7 +716,8 @@ public sealed partial class WeekDayCell : ObservableObject
     /// <summary>In the Month view, a day of the month before or after, shown to fill its week (drawn quieter).</summary>
     public bool IsOtherMonth { get; init; }
 
-    public string AccessibleName => $"{(IsToday ? "Today, " : "")}{Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)},{(CountText.Length == 0 ? "no tasks" : CountText + " tasks")}";
+    public string AccessibleName => $"{(IsToday ? "Today, " : "")}{Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)},{(CountText.Length == 0 ? "no tasks" : CountText + " tasks")}"
+                                    + (ShadeTip is { } shade ? ", " + shade.Replace("\n", ", ") : string.Empty);
 
     public void Show(IReadOnlyList<CalendarTask> tasks)
     {

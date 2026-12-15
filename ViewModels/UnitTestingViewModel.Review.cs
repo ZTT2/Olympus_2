@@ -47,6 +47,7 @@ public partial class UnitTestingViewModel
     /// <summary>The selected test's review under the toolbar: who it waits for, the reviewer's comments, or the approval.</summary>
     public string ReviewText => SelectedSession?.Review?.Latest switch
     {
+        { IsRequested: true } r when SelectedSession.Review.ReviewerWorkedOn => $"Peer review: {TestReviews.ReviewerWorkedOnText(r)}",
         { IsRequested: true } r => $"Peer review: waiting for {r.RequestedToName} (asked {r.RequestedDate.ToString("d", CultureInfo.CurrentCulture)}).",
         { IsReturned: true } r => $"Peer review: returned by {r.RequestedToName}: {r.Comment}",
         { IsSelfApproved: true } r => $"Peer review: self-approved by {r.RequestedToName} on {r.When.ToString("d", CultureInfo.CurrentCulture)}"
@@ -61,10 +62,10 @@ public partial class UnitTestingViewModel
 
     /// <summary>The selected test waits for the signed-in account's review: it opens read-only with Approve and Return with Comments.</summary>
     private static bool IsAwaitingMyReview(TestSession? session) =>
-        session?.Review?.Latest is { IsRequested: true } r && r.RequestedToId is { } to && to == GlobalConfig.currentUser?.UserId;
+        session?.Review is { IsWaiting: true, Latest: { } r } && r.RequestedToId is { } to && to == GlobalConfig.currentUser?.UserId;
 
     /// <summary>The selected completed, unsigned test waits for a peer review: Review…, Approve… and Return with Comments… show.</summary>
-    public bool IsSelectedInReview => SelectedSession is { IsComplete: true, IsSigned: false, Review.Latest.IsRequested: true };
+    public bool IsSelectedInReview => SelectedSession is { IsComplete: true, IsSigned: false, Review.IsWaiting: true };
 
     /// <summary>The signed-in account is the reviewer the selected test waits for: the review actions are turned on.</summary>
     public bool CanDecideSelectedReview => CanEdit && IsSelectedInReview && IsAwaitingMyReview(SelectedSession)
@@ -141,7 +142,7 @@ public partial class UnitTestingViewModel
         if (Attempt(() =>
                 {
                     rule = TestReviews.ReadReviewerRule();
-                    reviewers = TestReviews.Reviewers(rule, author, UserManager.GetUsers());
+                    reviewers = TestReviews.Reviewers(id, rule, author, UserManager.GetUsers());
                     canSelfApprove = TestReviews.CanSelfApprove(id, author);
                 },
                 "Could not read the physicists' accounts.") is { } problem)
@@ -182,6 +183,6 @@ public partial class UnitTestingViewModel
     private void AttachReview(TestSessionEditorViewModel editor, TestSession? session)
     {
         if (session?.Review is not { Latest: { } latest }) return;
-        editor.ShowReview(latest, IsAwaitingMyReview(session) && MayDecide(latest, _reviewerRule), _reviewerRule);
+        editor.ShowReview(latest, IsAwaitingMyReview(session) && MayDecide(latest, _reviewerRule), _reviewerRule, session.Review.ReviewerWorkedOn);
     }
 }

@@ -28,7 +28,7 @@ public partial class DashboardViewModel
     public bool HasNextVisit => NextVisit is not null && CurrentUser.CanUsePhysicistApplications;
 
     /// <summary>"Today 09:00 · Cedar Ridge".</summary>
-    public string NextVisitTitle => NextVisit is { } n ? $"{n.Visit.WhenText(DateTime.Today)} · {n.Visit.SiteName}" : string.Empty;
+    public string NextVisitTitle => NextVisit is { } n ? $"{n.Visit.WhenText(DateTime.Today)} · {n.Visit.SiteText}" : string.Empty;
 
     /// <summary>The planned visits after the next one, each with its readiness (DSH.02).</summary>
     public IReadOnlyList<VisitReadinessCheck> LaterVisits => VisitPlanning.Upcoming.Skip(1).ToList();
@@ -42,6 +42,7 @@ public partial class DashboardViewModel
         _ = Loading.Run("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now), planning =>
         {
             VisitPlanning = planning;
+            LoadForecasts(planning, inputs.Data.Sites);
             OnPropertyChanged(nameof(NextVisitTitle));
             ShowNextActions();
         });
@@ -100,12 +101,14 @@ public partial class DashboardViewModel
         if (!IsMyDay || user.UserId is not { } me) return;
         var name = user.DisplayName.Trim();
         var overdueUnits = name.Length == 0 ? 0
-            : inputs.Schedule.Count(d => d.IsOverdue && string.Equals(d.Unit.Owner?.Trim(), name, StringComparison.OrdinalIgnoreCase));
+            : inputs.Schedule.Count(d => d.IsOverdue && (string.Equals(d.Unit.Owner?.Trim(), name, StringComparison.OrdinalIgnoreCase) || inputs.Cover.Covers(d.Unit.Owner)));
         _ = Loading.Run("your day", () =>
         {
             var now = DateTime.Now;
             var today = CalendarTaskRepository.GetTasksInRange(now.Date, now.Date, user).Where(t => t.AssignedUserId == me).ToList();
-            var late = CalendarTaskRepository.GetTasksAssignedTo(me, now).Where(t => t.EndAt >= now.Date.AddDays(-Models.Dashboard.MyDay.OverdueDays));
+            var covered = CalendarTaskRepository.CoveredTasks(inputs.Cover, now).ToList();
+            today.AddRange(covered.Where(t => t.IsScheduled && t.StartAt < now.Date.AddDays(1) && t.EndAt > now.Date));
+            var late = CalendarTaskRepository.GetTasksAssignedTo(me, now).Concat(covered).Where(t => t.EndAt >= now.Date.AddDays(-Models.Dashboard.MyDay.OverdueDays));
             return Models.Dashboard.MyDay.Build(today, late, inputs.Data.Sites, overdueUnits, now);
         }, plan => MyDay = plan);
     }

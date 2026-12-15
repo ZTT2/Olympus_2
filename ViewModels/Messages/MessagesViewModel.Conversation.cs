@@ -175,10 +175,20 @@ public sealed partial class MessagesViewModel
         if (Try("Acknowledge", () => ClientRequests.Acknowledge(r.Id, me, _now()), "The site sees that you saw the request.")) Reload();
     }
 
+    private readonly Planning.BookingCheck _scheduleCheck = new();
+
     [RelayCommand]
     private void Schedule()
     {
         if (Request is not { } r || GlobalConfig.currentUser is not { } me) return;
+        // This page has no dialogs: the first press says what is wrong with the day, a second press books anyway (Q14, Q35).
+        _scheduleCheck.Show(new[] { ClientRequests.BookingOf(r, me, _now().Date) });
+        if (_scheduleCheck.Stops())
+        {
+            NotifyUser("Schedule", $"{_scheduleCheck.Text}\nPress Schedule again to book anyway.", false);
+            return;
+        }
+
         if (Try("Schedule", () => ClientRequests.Schedule(r.Id, me, _now().Date), "A calendar task was added. Plan its date on the Boards page.")) Reload();
     }
 

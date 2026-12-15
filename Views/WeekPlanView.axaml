@@ -3,6 +3,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:planning="clr-namespace:Olympus_2.Views.Planning"
              x:Class="Olympus_2.Views.WeekPlanView"
              x:DataType="vm:WeekPlanViewModel"
              controls:DialogKeys.SaveCommand="{Binding CreateTasksCommand}"
@@ -33,13 +34,13 @@
             <ItemsControl ItemsSource="{Binding Days}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceXs}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:WeekPlanDay">
                         <TextBlock Classes="Hint" Text="{Binding Text}" Classes.ErrorText="{Binding IsOverLimit}"
-                                   ToolTip.Tip="Planned time on this day" />
+                                   ToolTip.Tip="{Binding Tip}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -55,7 +56,10 @@
                                         <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding IsIncluded}"
                                                   ToolTip.Tip="Plan a visit to this site" />
                                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="FieldValue" Text="{Binding Site.SiteName}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Site.SiteName}" />
+                                                <controls:StatusPill Tone="Info" Text="{Binding CoverText}" IsVisible="{Binding IsCover}" />
+                                            </StackPanel>
                                             <TextBlock Classes="Hint" Text="{Binding Site.Summary}" />
                                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UnitsText}" />
                                         </StackPanel>
@@ -71,6 +75,7 @@
                 </StackPanel>
             </ScrollViewer>
 
+            <planning:BookingWarningsView DataContext="{Binding Booking}" />
             <TextBlock Classes="Hint" Text="{Binding Summary}" IsVisible="{Binding HasSites}" />
             <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

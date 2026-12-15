@@ -88,7 +88,7 @@ public static class SyncConflictList
         return (name, changed);
     }
 
-    private static JsonObject? RowOf(string? payload)
+    internal static JsonObject? RowOf(string? payload)
     {
         if (payload is null) return null;
         try

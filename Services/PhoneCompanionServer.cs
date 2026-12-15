@@ -17,7 +17,9 @@ public sealed record PhoneInput(string Id, string Label, string? Unit, IReadOnly
 public sealed record PhoneTest(string Id, string Number, string Name, string Status, IReadOnlyList<PhoneInput> Inputs);
 
 /// <summary>What the phone companion's page shows: the session's tests and their readings, and its input pages (Data Entry).</summary>
-public sealed record PhoneSessionView(string Title, string Unit, IReadOnlyList<PhoneTest> Tests, IReadOnlyList<PhonePage>? Pages = null);
+/// <param name="Directions">The links to the site in the map apps (Q66); the phone opens one only when it is tapped.</param>
+public sealed record PhoneSessionView(string Title, string Unit, IReadOnlyList<PhoneTest> Tests, IReadOnlyList<PhonePage>? Pages = null,
+    IReadOnlyList<Models.Planning.DirectionLink>? Directions = null);
 
 /// <summary>One cell of an input page as the phone shows it: its page key, kind (reading, text, choice, calculated) and value.</summary>
 public sealed record PhoneCell(string Key, string Label, string Kind, string? Unit, string? Value, string? Error, IReadOnlyList<string> Choices, bool Editable);

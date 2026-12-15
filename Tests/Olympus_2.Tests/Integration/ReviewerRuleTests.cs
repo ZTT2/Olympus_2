@@ -280,9 +280,13 @@ public class ReviewerRuleTests
                 SignIn(author);
                 var id = TestingTestData.CompleteSession(unit, Day).Id!.Value;
 
-                // Another physicist asks the author about the author's own test: the author still doesn't decide it.
+                // Another physicist asks the author about the author's own test: refused (Q69), and a request stored before that
+                // rule is still not the author's to decide.
                 SignIn(peer);
-                TestReviews.Request(id, author.UserId!.Value, At);
+                Assert.Equal(TestReviews.HolderReviewMessage,
+                    Assert.Throws<InvalidOperationException>(() => TestReviews.Request(id, author.UserId!.Value, At)).Message);
+                Olympus_2.Data.Db.Execute("INSERT INTO TestReviews (SessionID, State, RequestedByUserID, RequestedToUserID, RequestedDate, Supervised) VALUES ($s, 'Requested', $b, $t, $d, 0)",
+                    ("$s", id), ("$b", peer.UserId), ("$t", author.UserId), ("$d", Olympus.Sync.Contracts.ReviewWrites.Stamp(At)));
                 SignIn(author);
                 Assert.Equal(TestReviews.SelfReviewMessage,
                     Assert.Throws<InvalidOperationException>(() => TestReviews.Approve(id, null, At.AddHours(1))).Message);

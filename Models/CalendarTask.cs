@@ -60,6 +60,7 @@ public partial class CalendarTask : ObservableObject
         VisitUnitIds = other.VisitUnitIds is null ? null : new System.Collections.Generic.List<int>(other.VisitUnitIds);
         VisitUnitsTested = other.VisitUnitsTested;
         SiteAnswer = other.SiteAnswer;
+        CoverMark = other.CoverMark;
         CopyPlanFrom(other);
     }
 

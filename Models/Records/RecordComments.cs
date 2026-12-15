@@ -93,17 +93,24 @@ public static class RecordComments
         if (!CanComment(author, entity, kind)) throw new UnauthorizedAccessException("Client accounts can't add comments.");
         var text = (body ?? string.Empty).Trim();
         if (text.Length == 0) throw new InvalidOperationException("Write a comment first.");
-        if (text.Length > MaxLength) text = text[..MaxLength];
-        var now = DateTime.Now;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var added = Add(transaction, entity, id, kind, text, author);
+        transaction.Commit();
+        return added;
+    }
+
+    /// <summary>Adds a comment inside the caller's transaction (a draft handed over with its note, Q69); the caller checked the account and the text.</summary>
+    internal static RecordComment Add(SqliteTransaction transaction, string entity, int id, CommentKind kind, string text, User author)
+    {
+        if (text.Length > MaxLength) text = text[..MaxLength];
+        var now = DateTime.Now;
         var newId = Db.Insert(transaction, $"""
                                             INSERT INTO RecordComments (Entity, EntityID, EntityUid, Kind, UserID, CreatedAt, Body)
                                             VALUES ($e, $id, {RecordUid.Sql(transaction, entity)}, $kind, $user, $at, $body)
                                             """,
             ("$e", entity), ("$id", id.ToString(CultureInfo.InvariantCulture)), ("$kind", kind.ToString()), ("$user", author.UserId),
             ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)), ("$body", text));
-        transaction.Commit();
         return new RecordComment(newId, entity, id, kind, author.UserId, author.DisplayName, now, text);
     }
 

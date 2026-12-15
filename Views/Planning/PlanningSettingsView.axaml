@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Planning"
+             xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
+             x:Class="Olympus_2.Views.Planning.PlanningSettingsView"
+             x:DataType="vm:PlanningSettingsViewModel">
+    <!-- Administration › Practice: the public holidays the planners shade (Q14) and the visit forecast's switch (Q67). Both are off at first. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <Border Classes="Panel FormCard">
+            <Grid RowDefinitions="Auto,Auto">
+                <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Public Holidays" /></Border>
+                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Boards, the 12-week horizon and the planners shade these days, and warn before a booking on them. Nothing is blocked. When loading is on, Olympus asks date.nager.at for the holidays of the country below and keeps them for offline use. Only the year and the country are sent." />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Load public holidays" />
+                        <ToggleSwitch x:Name="HolidaysToggle" Grid.Column="1" AutomationProperties.Name="Load public holidays" IsChecked="{Binding LoadsHolidays}" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <TextBox x:Name="RegionBox" Width="{DynamicResource FormFieldWidth}" MaxLength="6" PlaceholderText="US-WI" shadUi:ControlAssist.Label="Region"
+                                 shadUi:ControlAssist.Hint="Such as US, US-WI or CA-ON"
+                                 Text="{Binding Region, UpdateSourceTrigger=LostFocus}" />
+                        <Button Classes="Secondary" VerticalAlignment="Center" Content="Load Now" Command="{Binding LoadNowCommand}" />
+                    </StackPanel>
+                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding HolidayError}"
+                               IsVisible="{Binding HolidayError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Ghost" AutomationProperties.Name="Previous year" ToolTip.Tip="Previous year" Command="{Binding PreviousYearCommand}">
+                            <LucideIcon Kind="ChevronLeft" />
+                        </Button>
+                        <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding YearText}" />
+                        <Button Classes="Ghost" AutomationProperties.Name="Next year" ToolTip.Tip="Next year" Command="{Binding NextYearCommand}">
+                            <LucideIcon Kind="ChevronRight" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Classes="Hint" Text="No public holidays in this year." IsVisible="{Binding HasNoHolidays}" />
+                    <ItemsControl x:Name="HolidayList" ItemsSource="{Binding List}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="planning:PublicHoliday">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                    <StackPanel Spacing="0" VerticalAlignment="Center">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Day, StringFormat={}{0:D}}" />
+                                    </StackPanel>
+                                    <controls:StatusPill Grid.Column="1" Tone="Neutral" Text="Not observed" VerticalAlignment="Center" IsVisible="{Binding IsOff}" />
+                                    <Button Grid.Column="2" Classes="Ghost" AutomationProperties.Name="Change holiday" ToolTip.Tip="Change this holiday" IsVisible="{Binding !IsOff}"
+                                            Command="{Binding $parent[UserControl].((vm:PlanningSettingsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Pencil" />
+                                    </Button>
+                                    <Button Grid.Column="3" Classes="Ghost" AutomationProperties.Name="Remove holiday" ToolTip.Tip="The practice works on this day" IsVisible="{Binding !IsOff}"
+                                            Command="{Binding $parent[UserControl].((vm:PlanningSettingsViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                    <Button Grid.Column="4" Classes="Ghost" Content="Put Back" IsVisible="{Binding IsOff}"
+                                            Command="{Binding $parent[UserControl].((vm:PlanningSettingsViewModel)DataContext).RestoreCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <controls:DateField Label="Day" SelectedDate="{Binding Day}" />
+                        <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Name" MaxLength="120" PlaceholderText="Practice closed" Text="{Binding Name}" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Content="{Binding SaveText}" Command="{Binding SaveHolidayCommand}" />
+                        <Button Classes="Ghost" Content="Cancel Change" IsVisible="{Binding IsEditing}" Command="{Binding CancelEditCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border Classes="Panel FormCard">
+            <Grid RowDefinitions="Auto,Auto">
+                <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Visit Forecast" /></Border>
+                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="When on, the Dashboard shows the weather for visits in the next three days and warns of snow, ice or storms. The source is the US National Weather Service (weather.gov), so only sites in the United States have a forecast. Olympus sends only the site's location, rounded to about 1 km. This setting applies to every computer of the practice." />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Show the weather for visits" />
+                        <ToggleSwitch x:Name="ForecastToggle" Grid.Column="1" AutomationProperties.Name="Show the weather for visits" IsChecked="{Binding ShowsForecast}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

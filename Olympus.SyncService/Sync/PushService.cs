@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
@@ -97,6 +98,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
     private static ChangeResult Invalid(PushChange change) => new(change.Uid ?? "", ChangeStatus.Rejected, Reason: ChangeReason.Invalid);
 
+    /// <summary>The computed Uids of every synced setting, made once when the service starts.</summary>
+    private static readonly FrozenSet<string> SettingUids =
+        (SyncSchema.Find("AppSettings")?.SyncedKeys ?? []).Select(k => SyncUid.Deterministic("AppSettings", k)).ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>One batch's work inside the write transaction.</summary>
     private sealed class Run(IRowWriter w, AuthContext auth, PushRequest request, DateTimeOffset now)
     {
@@ -128,9 +133,23 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// Puts the stored holders back into a merged test session, with the live accounts the push adds
+        /// (<see cref="DraftHolders.Union"/>). True when the push left a stored holder out.
+        /// </summary>
+        private bool KeepHolders(JsonObject row, JsonObject? storedPayload)
+        {
+            var before = storedPayload is null ? null : SyncPayload.Row(storedPayload);
+            var lacks = before is not null && DraftHolders.Of(before).Except(DraftHolders.Of(row), StringComparer.Ordinal).Any();
+            DraftHolders.Union(row, before, uid => w.FindHead(uid) is { Table: "Users", Deleted: false });
+            return lacks;
+        }
+
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
+            // A setting's Uid is computed from its key, so anybody knows it: no row of another table takes it first (Q14).
+            if (table.Name != "AppSettings" && SettingUids.Contains(uid)) return (Rejected(uid, ChangeReason.Invalid), false);
             // A file inside the row (a calendar attachment) is capped (§9 item 5, D203); bigger files go by hash as blobs.
             if (SyncPayload.LargestBlobBytes(change.Row, change.Children) > SyncPayload.MaxBlobColumnBytes)
                 return (Rejected(uid, ChangeReason.TooLarge), false);
@@ -139,6 +158,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var storedPayload = stored is null ? null : Parse(stored.Payload);
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
+            // Before every check and the hash: the holders a push leaves out stay (Q69).
+            var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
+                             && !ConflictResolver.IsLocked(table, storedPayload!);
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -169,6 +191,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var hash = SyncPayload.Hash(merged);
             var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
                 stored is null ? null : new StoredRecord(stored.Seq, stored.Deleted, stored.ChangedAt, storedPayload!, stored.PayloadHash));
+
+            // Only the holders were missing: a new version all the same, or the computer that lacks them would never pull them again.
+            if (heldBefore && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)

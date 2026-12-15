@@ -359,6 +359,8 @@ public sealed partial class SiteWorkspaceViewModel
     {
         if (RemindMeAction(ReminderKind.Site, "Sites", r.Site.SiteID, r.Site.Name ?? "Site") is { } remind) yield return remind;
         if (WatchAction(null, r.Site.SiteID, "Site") is { } watch) yield return watch;
+        if (GlobalConfig.currentUser is { AccessLevel: not AccessLevels.Client })
+            yield return WorkspaceAction.Of("Directions…", () => Planning.DirectionsViewModel.Show(Dialog, r.Site));
         if (CanStartTest)
         {
             yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));

@@ -20,13 +20,17 @@ public sealed record DashboardScope(string Label, string? Physicist)
 
     public static DashboardScope MyUnits(string? me) => new(MyUnitsLabel, me ?? string.Empty);
 
+    /// <summary>The colleagues My units covers for today (Q16), one name to a line; their units count as the account's own. Empty otherwise.</summary>
+    public string Covered { get; init; } = string.Empty;
+
     public static DashboardScope Of(string physicist) => new(physicist, physicist);
 
     public bool IsAll => Physicist is null;
 
     /// <summary>The unit counts in this scope: always for All sites, else when its Primary physicist is the scope's.</summary>
     public bool Includes(Units unit) =>
-        Physicist is null || string.Equals(unit.Owner?.Trim(), Physicist.Trim(), StringComparison.OrdinalIgnoreCase);
+        Physicist is null || string.Equals(unit.Owner?.Trim(), Physicist.Trim(), StringComparison.OrdinalIgnoreCase)
+        || Covered.Length > 0 && unit.Owner is { } owner && Covered.Split('\n').Contains(owner.Trim(), StringComparer.OrdinalIgnoreCase);
 
     public override string ToString() => Label;
 }

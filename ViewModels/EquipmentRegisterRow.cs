@@ -33,6 +33,12 @@ public sealed record EquipmentRegisterRow(Units Unit, int SiteId, string SiteNam
 
     public string PrimaryPhysicist => string.IsNullOrWhiteSpace(Unit.Owner) ? NoPhysicist : Unit.Owner.Trim();
 
+    /// <summary>The signed-in account's name when it covers for the unit's primary physicist today (Q16): the unit passes that name's filter too.</summary>
+    public string? CoveredBy { get; init; }
+
+    /// <summary>"Dana Reyes", or "Dana Reyes (you cover)" while the account covers for them.</summary>
+    public string PhysicistText => CoveredBy is null ? PrimaryPhysicist : $"{PrimaryPhysicist} (you cover)";
+
     /// <summary>In service, Out of service or Retired.</summary>
     public string ServiceStatus => UnitServiceStatus.Normalize(Unit.ServiceStatus);
 
