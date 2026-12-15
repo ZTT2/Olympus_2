@@ -8,7 +8,7 @@ namespace Olympus.SyncService.Tests;
 
 /// <summary>
 /// Q69 and D306: an account that held a test session's draft never decides its review, on the sync service. The holders are the
-/// account Uids in <c>TestSessions.DraftHolders</c>: the list only grows, and a signed record keeps it like any other column.
+/// account Uids in <c>TestSessions.DraftHolders</c>: the list only grows (the service adds what a push leaves out), and a signed record keeps it like any other column.
 /// </summary>
 public sealed class DraftHolderWritesTests : IDisposable
 {
@@ -53,6 +53,8 @@ public sealed class DraftHolderWritesTests : IDisposable
             ("DecidedDate", state == ReviewWrites.Requested ? null : "2026-11-08T10:30:00Z"), ("Supervised", 0), ("RequestID", request is null ? null : Link(request))));
 
     private JsonObject StoredRowOf(string uid) => SyncPayload.Row(JsonNode.Parse(_s.Get<IRowStore>().Find(uid)!.Payload)!.AsObject());
+
+    private string? HoldersOf(string uid) => StoredRowOf(uid)[Holders]?.GetValue<string>();
 
     private static void Forbidden(ChangeResult result) =>
         Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (result.Status, result.Reason));
@@ -116,6 +118,7 @@ public sealed class DraftHolderWritesTests : IDisposable
         Forbidden(await trainee.PushOneAsync(request));
     }
 
+    /// <summary>A push with fewer holders is an ordinary change: the service puts the missing ones back, and nobody's list is refused.</summary>
     [Fact]
     public async Task The_holder_list_only_grows()
     {
@@ -124,35 +127,126 @@ public sealed class DraftHolderWritesTests : IDisposable
         var (taker, b) = await AccountAsync("taker");
         var (_, c) = await AccountAsync("third");
         var session = NewUid();
-        var first = await author.PushOneAsync(Test(session, a, "taker", $"{a} {b}", "Draft"));
-        Accepted(first);
-        foreach (var fewer in new[] { null, "", a, $"{a} {c}" })
-        {
-            Forbidden(await taker.PushOneAsync(Test(session, a, "taker", fewer, baseSeq: first.Seq)));
-            Forbidden(await _admin.PushOneAsync(Test(session, a, "taker", fewer, baseSeq: first.Seq)));
-        }
+        var last = await author.PushOneAsync(Test(session, a, "taker", $"{a} {b}", "Draft"));
+        Accepted(last);
+        foreach (var driver in new[] { taker, _admin })
+            foreach (var fewer in new[] { null, "", a })
+            {
+                var before = last.Seq;
+                last = await driver.PushOneAsync(Test(session, a, "taker", fewer, "Draft", baseSeq: before));
+                Accepted(last);
+                Assert.Equal($"{a} {b}", HoldersOf(session));
+                Assert.True(last.Seq > before);   // a new version, so the pull that follows gives the list back to the computer that lacks it
+            }
 
-        // An app that does not know the column leaves it as it is; more holders, in any order, are taken.
-        var older = await taker.PushOneAsync(Test(session, a, "taker", null, "Draft", baseSeq: first.Seq, sendHolders: false));
-        Accepted(older);
-        Assert.Contains(b, StoredRowOf(session)[Holders]!.GetValue<string>(), StringComparison.Ordinal);
-        Accepted(await taker.PushOneAsync(Test(session, a, "third", $"{c} {b} {a}", "Draft", baseSeq: older.Seq)));
+        // An app that does not know the column leaves it as it is; more holders, in any order, join at the end.
+        last = await taker.PushOneAsync(Test(session, a, "taker", null, "Draft", baseSeq: last.Seq, sendHolders: false));
+        Accepted(last);
+        Assert.Equal($"{a} {b}", HoldersOf(session));
+        Accepted(await taker.PushOneAsync(Test(session, a, "third", $"{c} {b} {a}", "Draft", baseSeq: last.Seq)));
+        Assert.Equal($"{a} {b} {c}", HoldersOf(session));
     }
 
     [Fact]
-    public async Task A_draft_changed_elsewhere_before_the_handover_arrived_loses_and_the_holders_stay()
+    public async Task A_draft_changed_elsewhere_before_the_handover_arrived_wins_or_loses_by_time_and_the_holders_stay()
     {
         await SetUpAsync();
         var (author, a) = await AccountAsync("author");
         var (_, b) = await AccountAsync("taker");
         var session = NewUid();
         var first = await author.PushOneAsync(Test(session, a, "author", null, "Draft"));
+        var earlier = Test(session, a, "author", null, "Draft", baseSeq: first.Seq);
         Accepted(await author.PushOneAsync(Test(session, a, "taker", $"{a} {b}", "Draft", baseSeq: first.Seq)));
 
-        var stale = await author.PushOneAsync(Test(session, a, "author", null, "Draft", baseSeq: first.Seq));   // the later change, from another computer
-        Assert.Equal(ChangeStatus.Lost, stale.Status);
-        Assert.Equal($"{a} {b}", SyncPayload.Row(stale.Payload!)[Holders]!.GetValue<string>());
-        Assert.Equal($"{a} {b}", StoredRowOf(session)[Holders]!.GetValue<string>());
+        var lost = await author.PushOneAsync(earlier);
+        Assert.Equal(ChangeStatus.Lost, lost.Status);
+        Assert.Equal($"{a} {b}", SyncPayload.Row(lost.Payload!)[Holders]!.GetValue<string>());
+        Accepted(await author.PushOneAsync(Test(session, a, "author", null, "Draft", baseSeq: first.Seq)));   // the later change, from another computer
+        Assert.Equal(("author", $"{a} {b}"), (StoredRowOf(session)["Physicist"]!.GetValue<string>(), HoldersOf(session)));
+    }
+
+    [Fact]
+    public async Task A_test_signed_offline_before_the_handover_arrived_wins_and_keeps_the_holders()
+    {
+        await SetUpAsync();
+        var (author, a) = await AccountAsync("author");
+        var (taker, b) = await AccountAsync("taker");
+        var session = NewUid();
+        var first = await author.PushOneAsync(Test(session, a, "author", null, "Draft"));
+        var signedOffline = Test(session, a, "author", null, signed: "2026-11-08", baseSeq: first.Seq);
+        Accepted(await author.PushOneAsync(Test(session, a, "taker", $"{a} {b}", "Draft", baseSeq: first.Seq)));
+
+        var signed = await author.PushOneAsync(signedOffline);
+        Accepted(signed);
+        Assert.Equal(("2026-11-08", $"{a} {b}"), (StoredRowOf(session)["SignedDate"]!.GetValue<string>(), HoldersOf(session)));
+        // Locked from now on: neither a draft nor another list of holders changes it, and the same record again is no change.
+        Assert.NotEqual(ChangeStatus.Accepted, (await taker.PushOneAsync(Test(session, a, "taker", $"{a} {b}", "Draft", baseSeq: signed.Seq))).Status);
+        Assert.NotEqual(ChangeStatus.Accepted, (await _admin.PushOneAsync(Test(session, a, "author", $"{a} {b} {_adminUid}", signed: "2026-11-08", baseSeq: signed.Seq))).Status);
+        var again = await author.PushOneAsync(Test(session, a, "author", null, signed: "2026-11-08", baseSeq: signed.Seq));
+        Assert.Equal((ChangeStatus.Accepted, signed.Seq), (again.Status, again.Seq));
+        Assert.Equal($"{a} {b}", HoldersOf(session));
+    }
+
+    [Fact]
+    public async Task A_signed_record_without_the_column_takes_an_empty_list_as_no_change()
+    {
+        await SetUpAsync();
+        var (author, a) = await AccountAsync("author");
+        var session = NewUid();
+        var signed = await author.PushOneAsync(Test(session, a, "author", null, signed: "2026-11-08", sendHolders: false));
+        foreach (var none in new[] { null, "", NewUid() })
+        {
+            var again = await author.PushOneAsync(Test(session, a, "author", none, signed: "2026-11-08", baseSeq: signed.Seq));
+            Assert.Equal((ChangeStatus.Accepted, signed.Seq), (again.Status, again.Seq));
+        }
+
+        Assert.False(StoredRowOf(session).ContainsKey(Holders));
+    }
+
+    [Fact]
+    public async Task A_trainees_push_without_the_column_is_accepted_and_keeps_the_holders()
+    {
+        await SetUpAsync();
+        var (super, s) = await AccountAsync("super");
+        var (trainee, t) = await AccountAsync("trainee", AccessLevel.Trainee, s);
+        var session = NewUid();
+        var draft = await trainee.PushOneAsync(Test(session, t, "trainee", null, "Draft", sendHolders: false));
+        Accepted(draft);
+        var held = await super.PushOneAsync(Test(session, t, "trainee", s, "Draft", baseSeq: draft.Seq));
+        Accepted(held);
+        Accepted(await trainee.PushOneAsync(Test(session, t, "trainee", null, "Draft", baseSeq: held.Seq, sendHolders: false)));
+        Assert.Equal(s, HoldersOf(session));
+    }
+
+    /// <summary>Only live accounts join the list, at most 50 in all; the others are left out and the record is taken.</summary>
+    [Fact]
+    public async Task Only_live_accounts_join_the_holders_and_at_most_fifty()
+    {
+        await SetUpAsync();
+        var (author, a) = await AccountAsync("author");
+        var (_, gone) = await AccountAsync("gone");
+        var kept = NewUid();
+        var held = await author.PushOneAsync(Test(kept, a, "author", $"{a} {gone}", "Draft"));
+        Accepted(held);
+        Accepted(await _admin.PushOneAsync(Del("Users", gone, _s.Get<IRowStore>().Find(gone)!.Seq)));
+        Accepted(await author.PushOneAsync(Test(kept, a, "author", a, "Draft", baseSeq: held.Seq)));
+        Assert.Equal($"{a} {gone}", HoldersOf(kept));   // once on the list, always on it
+
+        var session = NewUid();
+        Accepted(await author.PushOneAsync(Test(session, a, "author", $"nonsense {NewUid()} {_unit} {gone} {a}", "Draft")));
+        Assert.Equal(a, HoldersOf(session));
+
+        var many = new List<string>();
+        for (var i = 0; i < DraftHolders.Most + 5; i++)
+        {
+            many.Add(NewUid());
+            Accepted(await _admin.PushOneAsync(User(many[^1], "person" + i, AccessLevel.Physicist)));
+        }
+
+        var crowd = NewUid();
+        var first = await author.PushOneAsync(Test(crowd, a, "author", a, "Draft"));
+        Accepted(await author.PushOneAsync(Test(crowd, a, "author", string.Join(' ', many), "Draft", baseSeq: first.Seq)));
+        Assert.Equal([a, .. many.Take(DraftHolders.Most - 1)], DraftHolders.Parse(HoldersOf(crowd)));
     }
 
     [Fact]

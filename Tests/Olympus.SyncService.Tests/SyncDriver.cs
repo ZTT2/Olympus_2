@@ -35,9 +35,9 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
     /// <summary>Pushes one change and returns its answer.</summary>
     public async Task<ChangeResult> PushOneAsync(PushChange change) => (await PushAsync(change)).Results.Single();
 
-    public async Task<PullResponse> PullAsync(long after = 0, int? limit = null)
+    public async Task<PullResponse> PullAsync(long after = 0, int? limit = null, string? table = null)
     {
-        var response = await service.GetAsync($"/sync/pull?after={after}" + (limit is null ? "" : $"&limit={limit}"), session);
+        var response = await service.GetAsync($"/sync/pull?after={after}" + (limit is null ? "" : $"&limit={limit}") + (table is null ? "" : $"&table={table}"), session);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PullResponse>(Json))!;
     }

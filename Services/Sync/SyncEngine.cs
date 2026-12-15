@@ -96,7 +96,7 @@ public static class SyncEngine
             CheckRestoreMarker(context, hello, offset);
 
             // Before anything else of this run: the notes of leave the account now signed in may not read leave this computer.
-            LeaveNotes.RemoveOthers(context, applier, hello);
+            PrivateRowReader.Begin(context, applier, hello);
 
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
@@ -108,7 +108,7 @@ public static class SyncEngine
                 await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
-            await LeaveNotes.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
+            await PrivateRowReader.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
             applier.ReconsiderKept();
             // The files pulled records name (§9 item 3; image series wait until opened), then those deletes left behind (item 7).
             await SyncFiles.DownloadAsync(context, client, cancel).ConfigureAwait(false);
@@ -494,10 +494,10 @@ public static class SyncEngine
 
                         break;
 
-                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && tableName == LeaveNotes.Table && result.OtherUid is { } noteUid:
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && tableName == PrivateRowReader.NotesTable && result.OtherUid is { } noteUid:
                         // Two computers wrote the note of one time off (Q14): the copy here becomes the service's row and is sent
                         // again in this run, so the later text wins as for any record.
-                        LeaveNotes.Adopt(transaction, translator, table, result.Uid, noteUid);
+                        PrivateRowReader.Adopt(transaction, translator, table, result.Uid, noteUid);
                         context.Log.Info($"{tableName} {result.Uid} is {noteUid} on the sync service: sent again as that row");
                         break;
 

@@ -5,7 +5,8 @@ namespace Olympus.Sync.Contracts;
 /// <summary>
 /// The accounts that held a test session's draft (<c>TestSessions.DraftHolders</c>, Q69): their Uids with a space between, set when the
 /// draft is handed to a colleague or the name on the test changes to or from an account's. None of them reviews the test (D306), so the
-/// list only grows: handing the draft back does not make a former holder independent. The Uids are the accounts' synced ones, the same
+/// list only grows: handing the draft back does not make a former holder independent, and the sync service puts back what a push
+/// leaves out (<see cref="Union"/>) without refusing it or changing who wins. The Uids are the accounts' synced ones, the same
 /// on every installation. The list is a column of the session, so a signature locks it with the rest of the record; it is not part
 /// of <see cref="ReviewContent"/>, and a session without one reads as before.
 /// </summary>
@@ -13,6 +14,9 @@ public static class DraftHolders
 {
     public const string Table = "TestSessions";
     public const string Column = "DraftHolders";
+
+    /// <summary>The most holders the sync service keeps for one test session.</summary>
+    public const int Most = 50;
 
     public static IReadOnlyList<string> Parse(string? stored) =>
         stored?.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal).ToList() ?? [];
@@ -26,8 +30,23 @@ public static class DraftHolders
 
     public static IReadOnlyList<string> Of(JsonObject row) => Parse(Text(row, Column));
 
-    /// <summary>True when <paramref name="written"/> lacks a holder that <paramref name="stored"/> names.</summary>
-    public static bool Removes(JsonObject written, JsonObject stored) => Of(stored).Except(Of(written), StringComparer.Ordinal).Any();
+    /// <summary>
+    /// The holders the sync service keeps when <paramref name="written"/> (the merged session) replaces <paramref name="stored"/>: the
+    /// stored ones as they are, then the written ones that <paramref name="isAccount"/> knows as a live account, at most
+    /// <see cref="Most"/>. With nothing to add the column stays exactly as stored, absent too, so a signed record keeps its hash.
+    /// </summary>
+    public static void Union(JsonObject written, JsonObject? stored, Func<string, bool> isAccount)
+    {
+        var held = stored is null ? [] : Of(stored);
+        var added = Of(written).Except(held, StringComparer.Ordinal).Take(Most * 4).Where(isAccount).Take(Math.Max(0, Most - held.Count)).ToList();
+        if (added.Count > 0) written[Column] = string.Join(' ', held.Concat(added));
+        else if (stored is null)
+        {
+            if (Of(written).Count > 0) written[Column] = null;
+        }
+        else if (stored.TryGetPropertyValue(Column, out var before)) written[Column] = before?.DeepClone();
+        else written.Remove(Column);
+    }
 
     /// <summary>
     /// True when the write puts the name <paramref name="myName"/> on a test session another account started, or takes it off, while

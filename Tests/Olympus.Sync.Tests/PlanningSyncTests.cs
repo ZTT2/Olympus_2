@@ -2,6 +2,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
 using Olympus_2.Models.Planning;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services.Sync;
 using Olympus.Sync.Tests.Harness;
 
@@ -176,6 +177,50 @@ public sealed class PlanningSyncTests
         await h.SyncAsync(b);
         Assert.Empty(Notes(b));
         Assert.Equal(1, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'TimeOffNotes' AND Deleted = 0"));
+    }
+
+    /// <summary>Q69: the computer whose push lacks the holders wins by the usual rules, and the pull of the same run gives it the list back.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_computer_that_did_not_know_the_handover_gets_the_holders_back(bool signs)
+    {
+        using var h = new SyncHarness();
+        var a = await FirstAsync(h);
+        var pat = Add(h, a, "pat", AccessLevels.Physicist);
+        var admin = Person(h, a, SyncHarness.AdminUsername);
+        var unit = h.AddSiteAndUnit(a);
+        h.As(a, () => TestManager.SaveSession(new TestSession { UnitId = unit, TestType = "Annual", TestDate = From, Physicist = admin.DisplayName, Status = TestSession.Draft }), admin);
+        var id = (int)Fixtures.Count(a, "SELECT ID FROM TestSessions");
+        var uid = Fixtures.Uid(a, "TestSessions", id);
+        await h.SyncAsync(a);
+        var b = await h.AddAsync("B");
+        await h.SyncAsync(b);
+        var adminB = Person(h, b, SyncHarness.AdminUsername);
+        h.As(b, () => DraftHandover.HandOver((int)Fixtures.Count(b, "SELECT ID FROM TestSessions"), Person(h, b, "pat").UserId!.Value, null, adminB), adminB);
+        await h.SyncAsync(b);
+        var holders = Fixtures.Scalar(b, "SELECT DraftHolders FROM TestSessions");
+        Assert.Equal(2, holders!.Split(' ').Length);
+
+        await Fixtures.Later();
+        if (signs)
+        {
+            h.EditSession(a, uid, s => s.Status = TestSession.Complete);
+            h.SignSession(a, uid, admin.DisplayName);
+        }
+        else h.EditSession(a, uid, s => s.Notes = "Changed without the handover");
+        Assert.Null(Fixtures.Scalar(a, "SELECT DraftHolders FROM TestSessions"));
+        await h.SyncAsync(a);
+        Assert.Equal(holders, Fixtures.Scalar(a, "SELECT DraftHolders FROM TestSessions"));
+        Assert.Equal(0, Fixtures.Count(a, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'TestSessions'"));
+        await h.SyncAllAsync();
+        Projection.AssertConverged(a, b, "TestSessions");
+        Assert.Equal(signs ? 1 : 0, Fixtures.Count(b, "SELECT COUNT(*) FROM TestSessions WHERE SignedDate IS NOT NULL"));
+
+        if (signs) return;
+        using (var connection = a.Open()) Db.Execute(connection, "UPDATE TestSessions SET DraftHolders = NULL");   // on the service's current version
+        await h.SyncAsync(a);
+        Assert.Equal(holders, Fixtures.Scalar(a, "SELECT DraftHolders FROM TestSessions"));
     }
 
     /// <summary>A day moved on two computers: the one whose move lost is told which visits stay elsewhere, until it is settled.</summary>

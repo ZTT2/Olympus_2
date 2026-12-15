@@ -210,6 +210,32 @@ public sealed class PlanningWritesTests : IDisposable
         Assert.Single((await _phys.PullAllAsync()).Where(c => c.Table == "PublicHolidays" && c.Op == SyncOp.Upsert).DistinctBy(c => c.Uid));
     }
 
+    /// <summary>A pull of one table pages over that table's rows only, and gives each account what its whole pull gives of them.</summary>
+    [Fact]
+    public async Task A_pull_of_one_table_reads_only_that_table_under_the_same_rules()
+    {
+        await SetUpAsync();
+        var notes = new List<string>();
+        for (var i = 0; i < 2; i++)
+            foreach (var (driver, uid) in new[] { (_phys, _physUid), (_other, _otherUid) })
+            {
+                var off = await driver.PushOneAsync(Off(NewUid(), uid));
+                notes.Add((await driver.PushOneAsync(Note(NewUid(), off.Uid, uid))).Uid);
+            }
+
+        var page = await _phys.PullAsync(0, 3, "TimeOffNotes");
+        Assert.Equal((3, true, page.Changes[^1].Seq), (page.Changes.Count, page.More, page.LastSeq));
+        var rest = await _phys.PullAsync(page.LastSeq, 3, "timeoffnotes");
+        Assert.False(rest.More);
+        var all = page.Changes.Concat(rest.Changes).ToList();
+        Assert.Equal(notes, all.Select(c => c.Uid));
+        Assert.Equal([SyncOp.Upsert, SyncOp.Delete, SyncOp.Upsert, SyncOp.Delete], all.Select(c => c.Op));
+        Assert.All(all.Where(c => c.Op == SyncOp.Delete), c => Assert.True(c.Row is null && c.ChangedBy is null));
+        Assert.All((await _admin.PullAsync(0, null, "TimeOffNotes")).Changes, c => Assert.Equal(SyncOp.Upsert, c.Op));
+        foreach (var none in new[] { "NoSuchTable", "' OR 1=1 --" }) Assert.Empty((await _admin.PullAsync(0, null, Uri.EscapeDataString(none))).Changes);
+        Assert.Empty((await _trainee.PullAsync(0, null, "TimeOffNotes")).Changes);   // staff only, as in its whole pull
+    }
+
     /// <summary>The planning tables are staff only: a trainee or client account pulls none of their rows, its own included.</summary>
     [Fact]
     public async Task A_trainee_or_client_pulls_no_planning_row_not_even_its_own()

@@ -87,12 +87,13 @@ public sealed class SqliteRowStore : IRowStore
         return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
     }
 
-    public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope)
+    public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) +
-                              " ORDER BY Seq LIMIT $limit";
+        command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (table is null ? "" : " AND TableName = $table") +
+                              (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) + " ORDER BY Seq LIMIT $limit";
+        if (table is not null) command.Parameters.AddWithValue("$table", table);
         command.Parameters.AddWithValue("$after", after);
         command.Parameters.AddWithValue("$limit", limit);
         return Read(command);

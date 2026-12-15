@@ -93,8 +93,8 @@ public interface IRowStore
     /// <summary>The record, live or deleted, or null.</summary>
     StoredRow? Find(string uid);
 
-    /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>.</summary>
-    IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope);
+    /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>, of <paramref name="table"/> only when it is given.</summary>
+    IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null);
 
     /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
     IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);

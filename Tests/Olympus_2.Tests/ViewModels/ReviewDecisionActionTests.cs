@@ -82,6 +82,62 @@ public class ReviewDecisionActionTests
         }
     }
 
+    /// <summary>
+    /// Q69: the author saves a test that waits for a review as a draft again and hands it to the reviewer, who works on it and completes
+    /// it. The reviewer may not decide any more, so the review can be asked of somebody else; the draft opens for editing.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_waiting_review_whose_reviewer_took_the_draft_over_can_be_asked_of_another_physicist()
+    {
+        var (db, site, unit) = TestUsers.Setup();
+        using (db)
+        {
+            try
+            {
+                var third = TestUsers.AddAccount("third", AccessLevels.Physicist);
+                var (author, peer, id) = WaitingTest(unit);
+                Db.Execute("UPDATE TestSessions SET Physicist = $p WHERE ID = $id", ("$p", author.DisplayName), ("$id", id));
+                SignIn(author);
+                Assert.ThrowsAny<InvalidOperationException>(() => TestReviews.Request(id, third.UserId!.Value, At));   // the reviewer may still decide
+                var testing = TestResults(unit, site, id);
+                Assert.False(testing.CanRequestReview);
+                testing.OpenTestCommand.Execute(null);
+                testing.OpenedEditor!.SaveDraftCommand.Execute(null);
+                Assert.Equal(TestSession.Draft, TestManager.GetSession(id)!.Status);
+                DraftHandover.HandOver(id, peer.UserId!.Value, null, author);
+
+                SignIn(peer);
+                testing = TestResults(unit, site, id);
+                Assert.False(testing.OpensReadOnly(testing.SelectedSession));
+                testing.OpenTestCommand.Execute(null);
+                Assert.False(testing.OpenedEditor!.IsReviewing || testing.OpenedEditor.ShowReviewBlocked || testing.OpenedEditor.IsReadOnly);
+                Assert.Contains("worked on this test", testing.OpenedEditor.ReviewNote);
+                var session = TestManager.GetSession(id)!;
+                session.Status = TestSession.Complete;
+                TestManager.SaveSession(session);
+                Assert.Empty(TestReviews.ForReviewer(peer.UserId!.Value));
+
+                testing = TestResults(unit, site, id);
+                Assert.False(testing.IsSelectedInReview);
+                Assert.True(testing.CanRequestReview);
+                Assert.Contains("worked on this test", testing.ReviewText);
+                Assert.Contains("Request Review…", testing.SignTip);
+                TestReviews.Request(id, third.UserId!.Value, At.AddHours(1));
+                Assert.Equal(third.UserId, TestReviews.Standing(id).Latest!.RequestedToId);
+
+                SignIn(third);
+                Assert.Single(TestReviews.ForReviewer(third.UserId!.Value));
+                Assert.True(TestResults(unit, site, id).CanDecideSelectedReview);
+                TestReviews.Approve(id, null, At.AddHours(2));
+                Assert.True(TestReviews.Standing(id).Latest!.IsApproved);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
     [AvaloniaFact]
     public void The_author_of_a_waiting_test_sees_the_actions_turned_off_with_the_self_review_rule()
     {

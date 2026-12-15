@@ -184,6 +184,7 @@ public sealed class SqliteDatabase
         CREATE UNIQUE INDEX IF NOT EXISTS UX_Rows_Seq ON Rows (Seq);
         CREATE INDEX IF NOT EXISTS IX_Rows_ParentUid ON Rows (ParentUid);
         CREATE INDEX IF NOT EXISTS IX_Rows_SiteUid ON Rows (SiteUid, Seq);
+        CREATE INDEX IF NOT EXISTS IX_Rows_Table ON Rows (TableName, Seq);
         CREATE INDEX IF NOT EXISTS IX_Rows_NaturalKey ON Rows (TableName, NaturalKey);
         CREATE INDEX IF NOT EXISTS IX_Rows_DeleteGroup ON Rows (DeleteGroup);
         CREATE INDEX IF NOT EXISTS IX_Rows_VisibleVia ON Rows (VisibleVia);

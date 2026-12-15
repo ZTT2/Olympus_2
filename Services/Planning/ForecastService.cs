@@ -13,7 +13,7 @@ namespace Olympus_2.Services.Planning;
 
 /// <summary>
 /// The weather at a place for the next days from the US National Weather Service (api.weather.gov: open data, no key, no account, any
-/// use; Q67). The only thing sent is the place rounded to two decimals (about 1 km), with a User-Agent that names the program and
+/// use; Q67). The only thing sent is the place rounded to two decimals (about 1 km; one decimal would move a site near water into a marine zone, without the land's alerts), with a User-Agent that names the program and
 /// nobody. The service answers a place with the address of its forecast; only https addresses on its own host are followed, redirects
 /// included. The grid point is kept for a day, the forecast for three hours, the alerts for half an hour and a failure for ten minutes,
 /// in memory only. Offline, or for a place outside the United States, the answer is null and nothing is said. Callers check

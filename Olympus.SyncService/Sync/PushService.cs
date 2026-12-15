@@ -133,6 +133,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// Puts the stored holders back into a merged test session, with the live accounts the push adds
+        /// (<see cref="DraftHolders.Union"/>). True when the push left a stored holder out.
+        /// </summary>
+        private bool KeepHolders(JsonObject row, JsonObject? storedPayload)
+        {
+            var before = storedPayload is null ? null : SyncPayload.Row(storedPayload);
+            var lacks = before is not null && DraftHolders.Of(before).Except(DraftHolders.Of(row), StringComparer.Ordinal).Any();
+            DraftHolders.Union(row, before, uid => w.FindHead(uid) is { Table: "Users", Deleted: false });
+            return lacks;
+        }
+
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
@@ -146,6 +158,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var storedPayload = stored is null ? null : Parse(stored.Payload);
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
+            // Before every check and the hash: the holders a push leaves out stay (Q69).
+            var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
+                             && !ConflictResolver.IsLocked(table, storedPayload!);
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -177,14 +192,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
                 stored is null ? null : new StoredRecord(stored.Seq, stored.Deleted, stored.ChangedAt, storedPayload!, stored.PayloadHash));
 
-            // The holders of a draft only grow (Q69). A change that knows them and removes one is refused, an administrator's too; one
-            // made before the handover arrived loses, so its computer gets the service's version and keeps its own in the conflicts.
-            if (table.Name == DraftHolders.Table && storedPayload is not null && resolution is { Status: ChangeStatus.Accepted, Unchanged: false }
-                && DraftHolders.Removes(row, SyncPayload.Row(storedPayload)))
-            {
-                if (stored!.Deleted || change.BaseSeq == stored.Seq) return (Rejected(uid, ChangeReason.Forbidden), false);
-                resolution = Resolution.Lose;
-            }
+            // Only the holders were missing: a new version all the same, or the computer that lacks them would never pull them again.
+            if (heldBefore && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)

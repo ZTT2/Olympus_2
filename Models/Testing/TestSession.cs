@@ -130,6 +130,7 @@ public sealed class TestSession
     /// <summary>The Review column of the Test Results tab: Waiting, Returned, Self-approved (D326) or Approved, or blank.</summary>
     public string ReviewDisplay => Review?.Latest switch
     {
+        { IsRequested: true } when Review.ReviewerWorkedOn => "Ask again",
         { IsRequested: true } r => $"Waiting for {r.RequestedToName}",
         { IsReturned: true } => "Returned",
         { IsSelfApproved: true } => "Self-approved",
