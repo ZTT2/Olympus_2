@@ -149,6 +149,9 @@ public interface IRowWriter : IDisposable
     /// <summary>The payload the record had at version <paramref name="seq"/>: the stored one or a kept earlier one; null when it is not known.</summary>
     string? PayloadAt(string uid, long seq);
 
+    /// <summary>The Uids of the records of <paramref name="table"/> whose link <paramref name="column"/> was <paramref name="targetUid"/> in a kept earlier version.</summary>
+    IReadOnlyList<string> EverNaming(string table, string column, string targetUid);
+
     void AddConflict(ConflictEntry conflict);
 
     /// <summary>The records whose <c>ParentUid</c> is <paramref name="parentUid"/>, live or deleted.</summary>

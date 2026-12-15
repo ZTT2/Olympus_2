@@ -16,6 +16,12 @@ internal static class SiteGroupNesting
     public const string Parent = "ParentID";
     public const string GroupOfSite = "HealthSystemID";
 
+    /// <summary>The catalogue version that brings nested groups: an older app takes the sites out of a group that it deletes.</summary>
+    private const int NestedSince = 70;
+
+    /// <summary>An older app clears the sites and deletes the group in one save, so the times it gives them are this close.</summary>
+    private static readonly TimeSpan OneSave = TimeSpan.FromSeconds(10);
+
     private static readonly RequiredLink[] ChildGroups = [new(Groups, null, Parent)];
     private static readonly RequiredLink[] Members = [new(Groups, null, Parent), new("Sites", null, GroupOfSite)];
 
@@ -36,6 +42,61 @@ internal static class SiteGroupNesting
         if (baseSeq is { } seq && w.PayloadAt(uid, seq) is { } before && SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(before)!.AsObject()), column) != pushed) return false;
         row[column] = stored[column]?.DeepClone();
         return true;
+    }
+
+    /// <summary>
+    /// An app that knows one level of groups sends the sites of a group that it deletes with no group. Such a site keeps the place the service
+    /// has: it goes up with the delete, or stays when the delete is refused. A site it takes out of a group that stays is taken out.
+    /// </summary>
+    /// <param name="inThisPush">True for a record that this push deletes.</param>
+    public static bool KeepForOlderApp(IRowWriter w, int catalogue, string table, string uid, JsonObject row, JsonObject stored, long? baseSeq, Func<string, bool> inThisPush)
+    {
+        if (catalogue >= NestedSince || table != "Sites" || SyncPayload.LinkUid(row, GroupOfSite) is not null || SyncPayload.LinkUid(stored, GroupOfSite) is null) return false;
+        if (baseSeq is not { } seq || w.PayloadAt(uid, seq) is not { } before) return false;
+        if (SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(before)!.AsObject()), GroupOfSite) is not { } seen || !(inThisPush(seen) || w.Find(seen) is { Deleted: true })) return false;
+        row[GroupOfSite] = stored[GroupOfSite]!.DeepClone();
+        return true;
+    }
+
+    /// <summary>The same for a push that was cut: the sites this older app took out of the group in the save that deletes it, sent before the delete; with the group as their place again.</summary>
+    public static IReadOnlyList<(StoredRow Site, JsonObject Payload)> ClearedWith(IRowWriter w, int catalogue, StoredRow group, string deviceUid, DateTimeOffset deletedAt)
+    {
+        if (catalogue >= NestedSince || group.Table != Groups) return [];
+        var sites = new List<(StoredRow, JsonObject)>();
+        foreach (var uid in w.EverNaming("Sites", GroupOfSite, group.Uid))
+        {
+            if (w.Find(uid) is not { Deleted: false } site || site.DeviceUid != deviceUid || (site.DeviceChangedAt - deletedAt).Duration() > OneSave) continue;
+            var payload = JsonNode.Parse(site.Payload)!.AsObject();
+            if (SyncPayload.LinkUid(SyncPayload.Row(payload), GroupOfSite) is not null) continue;
+            SyncPayload.Row(payload)[GroupOfSite] = LinkTo(group.Uid);
+            sites.Add((site, payload));
+        }
+
+        return sites;
+    }
+
+    /// <summary>
+    /// A group whose place this change did not choose (it is the stored one) but that can't stand there any more, since the group above it is
+    /// deleted or the tree grew: it goes to the nearest live group above where it fits, else to the top, so a rename is never blocked for good.
+    /// </summary>
+    /// <param name="inThisPush">The row this push has for a group.</param>
+    public static bool PutRight(IRowWriter w, string table, string uid, JsonObject row, JsonObject stored, Func<string, JsonObject?> inThisPush)
+    {
+        if (table != Groups || SyncPayload.LinkUid(row, Parent) is not { } place || SyncPayload.LinkUid(stored, Parent) != place) return false;
+        if (Problem(w, table, uid, row, inThisPush) is not (ChangeReason.ParentDeleted or ChangeReason.Invalid)) return false;
+        string? Held(string at) => w.Find(at) is { Deleted: false } group ? ParentOf(group) : null;
+        var seen = new HashSet<string>(StringComparer.Ordinal) { place };
+        var above = LiveAbove(w, place);
+        while (above is not null && seen.Add(above) && !Fits(w, uid, above, Held)) above = LiveAbove(w, above);
+        row[Parent] = LinkTo(above is not null && Fits(w, uid, above, Held) ? above : null);
+        return true;
+    }
+
+    /// <summary>A site or group that comes back with a record under it, while the group it was in is deleted and stays so (<paramref name="comesBack"/>): its payload with the nearest live group above, else null.</summary>
+    public static JsonObject? BackFrom(IRowWriter w, StoredRow row, Func<string, bool> comesBack)
+    {
+        if (PlaceColumn(row.Table) is not { } column || SyncPayload.LinkUid(MergedRecords.RowOf(row), column) is not { } group) return null;
+        return comesBack(group) || w.Find(group) is not { Deleted: true } ? null : MovedUp(w, row, group);
     }
 
     /// <summary>A site saved in a group that is deleted goes to the nearest group above it that is still here, or to none. True when the row was changed.</summary>

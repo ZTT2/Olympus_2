@@ -19,6 +19,9 @@ public sealed record HealthSystem(int Id, string Name, string? Notes, int? Paren
     public bool IsDemonstration { get; init; }
 }
 
+/// <summary>A group as an editor opened it. Only what the user changed since is saved: a sync run may bring a move or a site while the dialog is open.</summary>
+public sealed record HealthSystemAsOpened(HealthSystem System, int? ParentId, IReadOnlyCollection<int> SiteIds);
+
 /// <summary>What a delete of a group leaves behind: its sites and its groups go up to <see cref="Parent"/> (null: they are in no group).</summary>
 public sealed record HealthSystemDeletion(string Name, string? Parent, int Sites, int Groups);
 
@@ -62,16 +65,27 @@ public static class HealthSystems
 
     /// <summary>
     /// Adds (<paramref name="id"/> null) or changes a site group: its name, notes, kind and the group it is in, and the sites that belong to
-    /// it (null: they stay as they are), in one transaction. Returns its row ID. A site moves here from another group.
+    /// it (null: they stay as they are), in one transaction. Returns its row ID. A site moves here from another group. With
+    /// <paramref name="opened"/> a value that the user left as it was opened stays as it is now.
     /// </summary>
-    public static int Save(int? id, string? name, string? notes, IReadOnlyCollection<int>? siteIds, int? parentId = null, string? kind = null)
+    public static int Save(int? id, string? name, string? notes, IReadOnlyCollection<int>? siteIds, int? parentId = null, string? kind = null, HealthSystemAsOpened? opened = null)
     {
         ClientAccess.EnsureCanEdit();
         var title = (name ?? string.Empty).Trim();
         if (title.Length == 0) throw new ArgumentException("Type the name of the site group.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        EnsureCanHold(transaction, id, parentId);
+        var samePlace = false;
+        if (opened is not null && id is { } open
+            && Db.Query(transaction, "SELECT Name, Notes, Kind, ParentID FROM HealthSystems WHERE ID = $id", r => (Name: r.Str(0), Notes: r.Str(1), Kind: r.Str(2), Parent: r.Int(3)), ("$id", open)) is [var now])
+        {
+            if (title == opened.System.Name) title = now.Name ?? title;
+            if (notes.NullIfBlank() == opened.System.Notes.NullIfBlank()) notes = now.Notes;
+            if (kind.NullIfBlank() == opened.System.Kind.NullIfBlank()) kind = now.Kind;
+            if (samePlace = parentId == opened.ParentId) parentId = now.Parent;
+        }
+
+        if (!samePlace) EnsureCanHold(transaction, id, parentId);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM HealthSystems WHERE Name = $n COLLATE NOCASE AND ID <> $id AND ParentID IS $p", ("$n", title), ("$id", id ?? 0), ("$p", parentId)) > 0)
             throw new ArgumentException(parentId is { } p ? $"A site group named \"{title}\" is in {NameOf(transaction, p)} already." : $"A site group named \"{title}\" exists already.");
         int key;
@@ -98,6 +112,7 @@ public static class HealthSystems
             foreach (var site in Db.Query(transaction, "SELECT ID, HealthSystemID FROM Sites WHERE MergedIntoID IS NULL", r => (Id: r.GetInt32(0), System: r.Int(1))))
             {
                 var wanted = siteIds.Contains(site.Id);
+                if (opened?.SiteIds.Contains(site.Id) == wanted) continue;   // a tick the user did not touch
                 if (wanted && site.System != key) SetSite(transaction, site.Id, site.System, key);
                 else if (!wanted && site.System == key) SetSite(transaction, site.Id, key, null);
             }
@@ -190,7 +205,7 @@ public static class HealthSystems
         AuditTrail.RecordChanges(transaction, Entity, Text(id), [("Parent", NameOrNull(transaction, before[0]), NameOrNull(transaction, parentId))]);
     }
 
-    private static void SetSite(SqliteTransaction transaction, int siteId, int? before, int? after)
+    internal static void SetSite(SqliteTransaction transaction, int siteId, int? before, int? after)
     {
         Db.Execute(transaction, "UPDATE Sites SET HealthSystemID = $s WHERE ID = $id", ("$s", after), ("$id", siteId));
         AuditTrail.RecordChanges(transaction, "Site", Text(siteId), [(SiteField, NameOrNull(transaction, before), NameOrNull(transaction, after))]);

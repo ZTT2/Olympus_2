@@ -68,6 +68,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             results[i] = change.Op == SyncOp.Upsert ? run.Upsert(change) : Invalid(change);
         }
 
+        run.MoveUpWhatStayed();
+
         var response = new PushResponse(request.BatchId, results.Select((r, i) => r ?? Invalid(changes[i])).ToArray());
         w.SaveBatch(auth.DeviceUid, request.BatchId, auth.Account.AccountUid, JsonSerializer.Serialize(response, Json), now);
         w.Commit();
@@ -130,6 +132,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         /// <summary>The row this push has for a record of <paramref name="table"/>, or null: a kept record may come after its duplicate (Q72).</summary>
         private JsonObject? InThisPush(TableDef table, string uid) => (request.Changes ?? []).FirstOrDefault(c => c.Uid == uid && c.Op == SyncOp.Upsert && c.Table == table.Name)?.Row;
 
+        private bool DeletedInThisPush(string uid) => (request.Changes ?? []).Any(c => c.Op == SyncOp.Delete && c.Uid == uid);
+
         /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
         {
@@ -183,8 +187,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var undone = MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq
                 ? MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!), change.Ended) : [];
             // It carries the place in the site groups of that version too: only a real move counts, and no site goes into a deleted group.
-            var placed = stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
+            var kept = stored is not null && SiteGroupNesting.KeepForOlderApp(w, Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion), table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq, DeletedInThisPush);
+            var placed = kept || stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
             placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
+            placed |= stored is not null && SiteGroupNesting.PutRight(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), target => InThisPush(table, target));
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -302,7 +308,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             var written = Write(table, uid, merged, hash, changedAt, change.ChangedAt);
             if (!AfterWrite(table, written, merged, stored)) return (Rejected(uid, ChangeReason.Invalid), false);
-            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq), true);
+            // The computer takes the place that was put right with this answer, so its next edit does not undo it before a pull.
+            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq, Payload: placed && AccessLevel.IsStaff(auth.Account.AccessLevel) ? Parse(written.Payload) : null), true);
         }
 
         /// <summary>
@@ -335,6 +342,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 w.AddHistory(r, "restored", now);
                 // The account that brings a record back is its last writer: who deleted it says nothing about who vouches for it now.
                 var back = r with { Seq = w.AllocateSeq(), Deleted = false, DeleteGroup = null, ChangedBy = auth.Account.Username };
+                if (SiteGroupNesting.BackFrom(w, back, set.ContainsKey) is { } placed) back = back with { Payload = SyncPayload.Canonical(placed), PayloadHash = SyncPayload.Hash(placed) };
                 back = back with { ClientVisible = SyncSchema.Find(back.Table) is { } t && RowDerivation.ClientVisible(w, t, SyncPayload.Row(Parse(back.Payload))) };
                 w.Put(back, null);
                 AfterRestoreOrDelete(back);
@@ -373,6 +381,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.UpgradeRequired))).ToList();
                 members.Add(new DeleteMember(table, change.Uid!, change.BaseSeq, stored is null ? null : Record(stored)));
             }
+
+            foreach (var (_, change) in markers.Where(m => m.Change.Table == SiteGroupNesting.Groups))
+                if (w.Find(change.Uid!) is { Deleted: false } group)
+                    foreach (var (site, payload) in SiteGroupNesting.ClearedWith(w, request.CatalogueVersion, group, auth.DeviceUid, change.ChangedAt)) PutPlace(site, payload);
 
             var inGroup = members.Select(m => m.Uid).ToHashSet(StringComparer.Ordinal);
             // Imported past results (Q37): judged before the rest of the group, since what uses them may go in this batch too.
@@ -431,7 +443,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     };
                     w.Put(gone, null);
                     AfterRestoreOrDelete(gone);
-                    if (gone.Table == SiteGroupNesting.Groups) MoveUp(gone);
+                    if (gone.Table == SiteGroupNesting.Groups)
+                    {
+                        _deletedGroups.Add(gone);
+                        MoveUp(gone, all: false);
+                    }
                     results.Add((index, new ChangeResult(member.Uid, ChangeStatus.Accepted, gone.Seq)));
                 }
                 if (!resolution.Unchanged)
@@ -467,17 +483,27 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         /// <summary>
         /// The sites and groups that another computer put in a site group deleted here go up to the group it was in, as the app does with
-        /// those it knows. Not a group this push deletes too. Their change time stays: the move is no edit that beats a person's.
+        /// those it knows. Not yet one this push deletes too (<paramref name="all"/>): it may go.
         /// </summary>
-        private void MoveUp(StoredRow group)
+        private void MoveUp(StoredRow group, bool all)
         {
-            foreach (var member in SiteGroupNesting.MembersOf(w, group.Uid))
-            {
-                if ((request.Changes ?? []).Any(c => c.Op == SyncOp.Delete && c.Uid == member.Uid)) continue;
-                var payload = SiteGroupNesting.MovedUp(w, member, group.Uid);
-                w.AddHistory(member, "replaced", now);
-                w.Put(member with { Seq = w.AllocateSeq(), Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) }, null);
-            }
+            foreach (var member in SiteGroupNesting.MembersOf(w, group.Uid).Where(m => all || !DeletedInThisPush(m.Uid)))
+                PutPlace(member, SiteGroupNesting.MovedUp(w, member, group.Uid));
+        }
+
+        private readonly List<StoredRow> _deletedGroups = [];
+
+        /// <summary>After every delete of the push is judged: what stayed of it goes up too (a site with a signed test, a group changed elsewhere).</summary>
+        public void MoveUpWhatStayed()
+        {
+            foreach (var group in _deletedGroups) MoveUp(group, all: true);
+        }
+
+        /// <summary>Writes a site or group with another place. Its change time stays: the move is no edit that beats a person's.</summary>
+        private void PutPlace(StoredRow member, JsonObject payload)
+        {
+            w.AddHistory(member, "replaced", now);
+            w.Put(member with { Seq = w.AllocateSeq(), Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) }, null);
         }
 
         private List<StoredRow> Subtree(StoredRow top)

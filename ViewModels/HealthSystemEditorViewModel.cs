@@ -24,6 +24,7 @@ public sealed partial class HealthSystemEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly HealthSystem? _system;
+    private readonly HealthSystemAsOpened? _opened;
 
     /// <param name="parentId">For a new group: the group it goes in.</param>
     public HealthSystemEditorViewModel(DialogManager dialog, HealthSystem? system, int? parentId = null)
@@ -40,6 +41,7 @@ public sealed partial class HealthSystemEditorViewModel : ViewModelBase
         _place = Places.FirstOrDefault(p => p.Id == place) ?? Places[0];
         _kind = system is null ? (_place.Id is null ? HealthSystems.Kinds[0] : HealthSystems.Kinds[1]) : system.Kind ?? string.Empty;
         Sites = new SiteTickList(tree, system is null ? [] : tree.OwnSites(system.Id), onlyLoose: system is null);
+        if (system is not null) _opened = new HealthSystemAsOpened(system, _place.Id, Sites.Ticked);
     }
 
     public string DialogTitle => _system is null ? "Add Site Group" : "Edit Site Group";
@@ -68,7 +70,7 @@ public sealed partial class HealthSystemEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = Attempt(() => SavedId = HealthSystems.Save(_system?.Id, Name, Notes, Sites.Ticked, Place?.Id, Kind?.Trim()), "Could not save the site group.");
+        ValidationMessage = Attempt(() => SavedId = HealthSystems.Save(_system?.Id, Name, Notes, Sites.Ticked, Place?.Id, Kind?.Trim(), _opened), "Could not save the site group.");
         if (ValidationMessage is null) _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

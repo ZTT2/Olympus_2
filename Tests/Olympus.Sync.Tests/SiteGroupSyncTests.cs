@@ -166,4 +166,128 @@ public sealed class SiteGroupSyncTests
         Assert.Equal(0, Fixtures.Count(client, "SELECT COUNT(*) FROM SyncUnresolvedLinks WHERE TargetTable = 'HealthSystems'"));
         Assert.Equal(0, Fixtures.Count(client, "SELECT COUNT(*) FROM AuditLog WHERE COALESCE(OldValue, '') || COALESCE(NewValue, '') LIKE '%Secret%'"));
     }
+
+    private static void StopBefore(Installation at, string path) => at.Interceptor.Faults = (request, _) => request.RequestUri?.AbsolutePath == path ? Fault.BeforeSend : Fault.None;
+
+    /// <summary>Alpha and Beta at the top on both; A then moves Beta into Alpha and sends it.</summary>
+    private static async Task<(Installation A, Installation B, string Beta)> MovedAsync(SyncHarness h)
+    {
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var beta = Uid(a, "Beta");
+        h.As(a, () => HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "Alpha"))));
+        await h.SyncAsync(a);
+        await Fixtures.Later();
+        return (a, b, beta);
+    }
+
+    [Fact]
+    public async Task A_run_that_stops_between_the_push_and_the_pull_does_not_undo_a_move_with_the_next_edit()
+    {
+        using var h = new SyncHarness();
+        var (a, b, beta) = await MovedAsync(h);
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta renamed", null, null));
+        StopBefore(b, "/sync/pull");
+        Assert.False((await h.SyncAsync(b, expectSuccess: false)).Succeeded);
+        b.Interceptor.Faults = null;
+        Assert.Equal(["Alpha", "Alpha › Beta renamed"], Paths(h, b));
+        await Fixtures.Later();
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta renamed", "a note", null, h.As(b, () => HealthSystems.Get(Id(b, beta)))!.ParentId));
+        await EqualAsync(h, a, b, "Alpha", "Alpha › Beta renamed");
+    }
+
+    [Fact]
+    public async Task A_group_saved_again_while_its_losing_change_was_out_does_not_undo_a_move()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var beta = Uid(a, "Beta");
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta on B", null, null));
+        await Fixtures.Later();
+        h.As(a, () => HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "Alpha"))));
+        await h.SyncAsync(a);
+        await Fixtures.Later();
+        b.Interceptor.BeforePush = () =>
+        {
+            h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta later", null, null));
+            return Task.CompletedTask;
+        };
+        await h.SyncAsync(b);
+        await EqualAsync(h, a, b, "Alpha", "Alpha › Beta later");
+    }
+
+    [Fact]
+    public async Task Use_this_version_keeps_the_place_a_group_and_a_site_have_now()
+    {
+        using var h = new SyncHarness();
+        var site = 0;
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); site = h.AddSite(at, "North Clinic"); });
+        var (beta, siteUid) = (Uid(a, "Beta"), Fixtures.Uid(a, "Sites", site));
+        h.As(b, () =>
+        {
+            HealthSystems.Save(Id(b, beta), "Beta on B", null, null);
+            var own = EquipmentManager.GetSite(Id(b, siteUid, "Sites"))!;
+            own.City = "Fairbanks";
+            EquipmentManager.EditSite(own);
+        });
+        await Fixtures.Later();
+        h.As(a, () => { HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "Alpha"))); HealthSystems.Assign([site], Id(a, beta)); });
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        foreach (var conflict in SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true))
+            Assert.Null(h.As(b, () => SyncConflictActions.UseThisVersion(b.Context.ConnectionString, b.Context.AssetsRoot, conflict, SyncHarness.AdminUsername)));
+        await EqualAsync(h, a, b, "Alpha", "Alpha › Beta on B");
+        Assert.Equal("Fairbanks", Fixtures.Scalar(a, "SELECT City FROM Sites WHERE Uid = $u", ("$u", siteUid)));
+        Assert.Equal("Beta on B", h.As(a, () => HealthSystemTree.Read().GroupOf(site)!.System.Name));
+    }
+
+    [Fact]
+    public async Task A_refused_place_keeps_the_rename_the_note_and_the_kind_of_the_same_save()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var (alpha, beta) = (Uid(a, "Alpha"), Uid(a, "Beta"));
+        h.As(a, () => HealthSystems.Move(Id(a, alpha), Id(a, beta)));
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta renamed", "a note", null, Id(b, alpha), "Network"));
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        await EqualAsync(h, a, b, "Beta renamed", "Beta renamed › Alpha");
+        Assert.Contains("inside itself", OneMessage(b));
+        Assert.Equal("a note Network", Fixtures.Scalar(a, "SELECT Notes || ' ' || Kind FROM HealthSystems WHERE Uid = $u", ("$u", beta)));
+    }
+
+    [Fact]
+    public async Task A_group_that_comes_back_because_its_delete_was_refused_says_where_its_sites_are()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => Add(h, at, "Region", Add(h, at, "Alpha"), h.AddSite(at, "North Clinic")));
+        var region = Uid(a, "Region");
+        h.As(a, () => HealthSystems.Save(Id(a, region), "Region", "changed on A", null, Id(a, Uid(a, "Alpha"))));
+        h.As(b, () => HealthSystems.Delete(Id(b, region)));
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        await EqualAsync(h, a, b, "Alpha", "Alpha › Region");
+        Assert.Contains("went up to the group above", OneMessage(b));
+    }
+
+    [Fact]
+    public async Task Removed_demonstration_groups_go_on_the_other_computer_too_and_a_real_site_in_one_stays()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at =>
+        {
+            h.AddSite(at, "North Clinic");
+            h.As(at, () =>
+            {
+                foreach (var f in Olympus_2.Services.DemoDataService.Facilities)
+                    EquipmentManager.AddSite(new Sites { Name = f.Name, FacilityName = f.FacilityName, Shortcode = f.Shortcode, AddressLine1 = f.Address, City = f.City, State = f.State, ZIP = f.Zip });
+                Assert.Equal(3, Olympus_2.Services.DemoDataService.EnsureDemoGroups());
+            });
+        });
+        h.As(b, () => HealthSystems.Assign([EquipmentManager.GetSites().Single(s => s.Name == "North Clinic").SiteID!.Value],
+            HealthSystemTree.Read().Nodes.First(n => n.System.IsDemonstration && n.Parent is not null).System.Id));
+        await h.SyncAllAsync();
+        Assert.Equal(3, h.As(a, () => Olympus_2.Services.DemoDataService.RemoveDemoGroups()));
+        await EqualAsync(h, a, b);
+        Assert.Equal(6L, Fixtures.Count(b, "SELECT COUNT(*) FROM Sites WHERE HealthSystemID IS NULL"));
+    }
 }

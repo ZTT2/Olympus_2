@@ -230,4 +230,54 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
         Assert.Equal("Other Physicist", TestManager.GetSession(unsigned.Id!.Value)!.SignedBy);
         Assert.Equal(demoUnits.Count, EquipmentManager.GetUnits().Count(u => u.SerialNumber!.StartsWith(DemoDataService.SerialPrefix)));
     }
+
+    /// <summary>Every column of every row, so that nothing of a real record can change unseen.</summary>
+    private static List<string> Rows(string table) => Db.Query($"SELECT * FROM {table} ORDER BY ID", r => string.Join("|", Enumerable.Range(0, r.FieldCount).Select(i => r.GetName(i) + "=" + r.GetValue(i))));
+
+    [Fact]
+    public void Demonstration_groups_come_with_the_data_and_removing_them_leaves_the_real_sites_and_groups_as_they_were()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            TestingTestData.AddSite("Real Clinic");
+            TestingTestData.AddSite("Real Hospital");
+            var real = EquipmentManager.GetSites().ToDictionary(s => s.Name!, s => s.SiteID!.Value);
+            var network = HealthSystems.Save(null, "Real Network", "notes", [real["Real Clinic"]], null, "Network");
+            HealthSystems.Save(null, "Real Region", null, [], network, "Region");
+            var (sites, groups) = (Rows("Sites"), Rows("HealthSystems"));
+
+            var added = DemoDataService.Add(Today, includeImages: false);
+            Assert.Contains("site groups", added.Message);
+            var tree = HealthSystemTree.Read();
+            var demo = tree.Nodes.Where(n => n.System.IsDemonstration).ToList();
+            var top = Assert.Single(demo, n => n.Parent is null);
+            Assert.Equal(("Health system", 2), (top.System.Kind, top.Children.Count));
+            Assert.All(top.Children, c => Assert.NotEmpty(tree.OwnSites(c.System.Id)));
+            Assert.Equal(tree.SitesBelow(top.System.Id).Order(), EquipmentManager.GetSites().Where(s => DemoDataService.Facilities.Any(f => f.Name == s.Name)).Select(s => s.SiteID!.Value).Order());
+            // Added again, the tree stays one tree.
+            DemoDataService.Add(Today, includeImages: false);
+            Assert.Equal(demo.Count, HealthSystemTree.Read().Nodes.Count(n => n.System.IsDemonstration));
+
+            DemoDataService.Remove();
+            Assert.Equal(sites, Rows("Sites"));
+            Assert.Equal(groups, Rows("HealthSystems"));
+
+            // A real site and a real group that somebody put in a demonstration group go up, and stay.
+            DemoDataService.Add(Today, includeImages: false);
+            var region = HealthSystemTree.Read().Nodes.First(n => n.System.IsDemonstration && n.Parent is not null).System;
+            HealthSystems.Save(region.Id, "A name of my own", null, null, region.ParentId, region.Kind);
+            HealthSystems.Assign([real["Real Hospital"]], region.Id);
+            HealthSystems.Move(network, region.Id);
+            DemoDataService.Remove();
+            Assert.Equal(sites, Rows("Sites"));
+            Assert.Equal(groups, Rows("HealthSystems"));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

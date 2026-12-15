@@ -185,4 +185,123 @@ public sealed class SiteGroupNestingTests : IDisposable
         Assert.All(results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
         Assert.All(three, u => Assert.True(Held(u).Deleted));
     }
+
+    private static PushChange Gone(string group, long? baseSeq, int at) => Del("HealthSystems", group, baseSeq, at: Clock.At(at - 60));
+
+    private async Task<SyncDriver> OlderAsync() => new(_s, await _s.SignInAsync("admin", device: "old PC")) { CatalogueVersion = 69 };
+
+    [Theory]
+    [InlineData("site first")]
+    [InlineData("group first")]
+    [InlineData("two pushes")]
+    [InlineData("two pushes, group first")]
+    public async Task An_older_app_that_deletes_a_nested_group_moves_its_sites_up(string order)
+    {
+        await StartAsync();
+        string top = NewUid(), region = NewUid(), north = NewUid();
+        await _one.PushAsync(Group(top, "Top"), Group(region, "Region", top), InGroup(north, "North", region));
+        var older = await OlderAsync();
+        // It knows one level only: it takes the sites out of the group and deletes the group, in one save.
+        PushChange site = InGroup(north, "North", null, Held(north).Seq, 10), gone = Gone(region, Held(region).Seq, 10);
+        PushChange[][] pushes = order switch
+        {
+            "site first" => [[site, gone]], "group first" => [[gone, site]], "two pushes" => [[site], [gone]], _ => [[gone], [site]]
+        };
+        foreach (var push in pushes) Assert.All((await older.PushAsync(push)).Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
+
+        Assert.True(Held(region).Deleted);
+        Assert.Equal(top, Place(north));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_refused_delete_of_an_older_app_leaves_its_sites_in_the_group(bool twoPushes)
+    {
+        await StartAsync();
+        string top = NewUid(), region = NewUid(), north = NewUid();
+        await _one.PushAsync(Group(top, "Top"), Group(region, "Region", top), InGroup(north, "North", region));
+        var (seq, siteSeq) = (Held(region).Seq, Held(north).Seq);
+        await _one.PushOneAsync(Group(region, "Region changed", top, seq, 5));
+        var older = await OlderAsync();
+        PushChange site = InGroup(north, "North", null, siteSeq, 10), gone = Gone(region, seq, 10);
+
+        var answer = twoPushes ? [.. (await older.PushAsync(site)).Results, .. (await older.PushAsync(gone)).Results] : (await older.PushAsync(site, gone)).Results;
+
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.StaleDelete), (answer[1].Status, answer[1].Reason));
+        Assert.Equal(region, Place(north));
+    }
+
+    [Fact]
+    public async Task An_older_app_still_takes_a_site_out_of_a_group()
+    {
+        await StartAsync();
+        string region = NewUid(), north = NewUid();
+        await _one.PushAsync(Group(region, "Region"), InGroup(north, "North", region));
+        var older = await OlderAsync();
+        Assert.Equal(ChangeStatus.Accepted, (await older.PushOneAsync(InGroup(north, "North", null, Held(north).Seq, 10))).Status);
+        Assert.Null(Place(north));
+        // Much later it deletes the group: the site was taken out on purpose and stays out.
+        Assert.Equal(ChangeStatus.Accepted, (await older.PushOneAsync(Gone(region, Held(region).Seq, 50))).Status);
+        Assert.Null(Place(north));
+    }
+
+    [Theory]
+    [InlineData(69)]
+    [InlineData(70)]
+    public async Task A_group_renamed_offline_comes_back_although_the_group_above_it_is_deleted_too(int catalogue)
+    {
+        await StartAsync();
+        string top = NewUid(), region = NewUid(), inner = NewUid();
+        await _one.PushAsync(Group(top, "Top"), Group(region, "Region", top), Group(inner, "Inner"));
+        var seen = Held(inner).Seq;   // at the top then
+        await _one.PushOneAsync(Group(inner, "Inner", region, seen, 2));
+        var stored = Held(inner).Seq;
+        await _one.PushAsync(Gone(inner, stored, 4), Gone(region, Held(region).Seq, 4));
+        var other = new SyncDriver(_s, await _s.SignInAsync("admin", device: "late PC")) { CatalogueVersion = catalogue };
+        var rename = catalogue == 69
+            ? Up("HealthSystems", inner, Row(("Name", "Inner renamed"), ("Notes", null), ("CreatedBy", "Dana"), ("CreatedDate", "2026-12-01")), stored, Clock.At(-50))
+            : Group(inner, "Inner renamed", null, seen, 10);
+
+        var answer = await other.PushOneAsync(rename);
+
+        Assert.Equal(ChangeStatus.Accepted, answer.Status);
+        Assert.False(Held(inner).Deleted);
+        Assert.Contains("Inner renamed", Held(inner).Payload);
+        Assert.Equal(top, Place(inner));
+    }
+
+    [Fact]
+    public async Task The_answer_tells_the_place_that_the_service_kept()
+    {
+        await StartAsync();
+        string a = NewUid(), c = NewUid();
+        await _one.PushAsync(Group(a, "A"), Group(c, "C"));
+        var seq = Held(c).Seq;
+        await _one.PushOneAsync(Group(c, "C", a, seq, 5));
+
+        var kept = await _two.PushOneAsync(Group(c, "C renamed", null, seq, 6));
+        Assert.Equal(a, SyncPayload.LinkUid(SyncPayload.Row(kept.Payload!), "ParentID"));
+        // An ordinary save gets no row back.
+        Assert.Null((await _two.PushOneAsync(Group(c, "C again", a, kept.Seq, 7))).Payload);
+    }
+
+    [Fact]
+    public async Task A_member_whose_own_delete_is_refused_goes_up_too()
+    {
+        await StartAsync();
+        string top = NewUid(), region = NewUid(), inner = NewUid(), north = NewUid(), unit = NewUid(), test = NewUid();
+        await _one.PushAsync(Group(top, "Top"), Group(region, "Region", top), Group(inner, "Inner", region), InGroup(north, "North", region), Unit(unit, north, "SN-1"),
+            TestSession(test, unit, "Complete", "2026-12-01"));
+        var innerSeen = Held(inner).Seq;
+        await _two.PushOneAsync(Group(inner, "Inner changed", region, innerSeen, 5));
+
+        // One push deletes the region, the inner group on an old version, and the site with a signed test.
+        var answer = (await _one.PushAsync(Gone(region, Held(region).Seq, 8), Gone(inner, innerSeen, 8), Del("Sites", north, Held(north).Seq), Del("Units", unit, Held(unit).Seq, north),
+            Del("TestSessions", test, Held(test).Seq, unit))).Results;
+
+        Assert.Equal((ChangeStatus.Accepted, ChangeReason.StaleDelete, ChangeReason.SignedDelete), (answer[0].Status, answer[1].Reason, answer[2].Reason));
+        Assert.False(Held(inner).Deleted || Held(north).Deleted);
+        Assert.Equal((top, top), (Place(inner), Place(north)));
+    }
 }

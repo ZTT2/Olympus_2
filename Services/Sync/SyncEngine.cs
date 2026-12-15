@@ -332,7 +332,7 @@ public static class SyncEngine
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
-            var merges = new MergeRefusals(transaction);
+            var merges = new MergeRefusals(transaction, translator);
             foreach (var result in response.Results)
             {
                 if (deletes.TryGetValue(result.Uid, out var marker))
@@ -436,10 +436,10 @@ public static class SyncEngine
                 var merge = merges.TakeBack(tableName, result, sent.Payload, moved);   // a refused merge or undo (D361)
                 switch (result.Status)
                 {
-                    case ChangeStatus.Rejected when merge && (moved || result.Payload is null):   // sent again in this run
+                    case ChangeStatus.Rejected when merge && (moved || result.Payload is null || tableName == "HealthSystems"):   // sent again in this run
                         lost++;
-                        if (moved && result.Seq is { } held) Rebase(transaction, tableName, result.Uid, held);
-                        else if (!moved) AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, null, result.Seq, null);
+                        if (result.Seq is { } held) Rebase(transaction, tableName, result.Uid, held);
+                        if (!moved) AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, result.Payload, result.Seq, null);
                         break;
 
                     case ChangeStatus.Accepted when result.Seq is null:
@@ -462,9 +462,9 @@ public static class SyncEngine
                             break;
                         }
 
-                        if (moved) Rebase(transaction, tableName, result.Uid, result.Seq!.Value);
-                        else Drop(transaction, tableName, result.Uid);
-                        SyncApplier.SetRowState(transaction, tableName, result.Uid, result.Seq!.Value, null, null, sent.Hash);
+                        var from = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload);   // with the place the service kept
+                        if (moved) Rebase(transaction, tableName, result.Uid, from); else Drop(transaction, tableName, result.Uid);
+                        SyncApplier.SetRowState(transaction, tableName, result.Uid, from, null, null, result.Payload is { } kept ? SyncPayload.Hash(kept) : sent.Hash);
                         // Sent from here (D213): its change time on the service's clock and the run's account, to send it again
                         // if the service is restored to a point before this Seq.
                         Db.Execute(transaction,
@@ -491,7 +491,7 @@ public static class SyncEngine
                         {
                             // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2), with any
                             // shared input page the winner had at a higher revision merged in (P5, D168).
-                            Rebase(transaction, tableName, result.Uid, seq);
+                            Rebase(transaction, tableName, result.Uid, seq = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload));
                             if (translator.Read(table, result.Uid) is { } local && SharedPages.Merge(table, local, winner) is { } merged)
                                 translator.Write(table, result.Uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
                             SyncApplier.SetRowState(transaction, tableName, result.Uid, seq, null, null, SyncPayload.Hash(winner));

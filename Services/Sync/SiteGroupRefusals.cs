@@ -8,29 +8,67 @@ namespace Olympus_2.Services.Sync;
 
 /// <summary>
 /// The place of a site group that the sync service refused (a loop, a deleted parent, more than five levels: two computers can each make
-/// half of it offline). A group the service knows comes back to the service's version with one message. A new group has no version there:
-/// it goes to the top here and is sent again, so it and its sites are never left unsent.
+/// half of it offline). A group the service knows goes back to the service's place with one message, and the rest of the save (a name, a
+/// note, a kind) is sent again. A new group has no version there: it goes to the top here and is sent again, so it and its sites are never
+/// left unsent. Also what else this computer does with the place in an answer of the service.
 /// </summary>
 internal static class SiteGroupRefusals
 {
     private const string Table = "HealthSystems";
     private const string Parent = "ParentID";
 
+    private static string? PlaceColumn(string table) => table switch { Table => Parent, "Sites" => "HealthSystemID", _ => null };
+
     private static bool IsAboutPlace(string table, string? reason, JsonObject? sent) =>
         table == Table && reason is ChangeReason.Invalid or ChangeReason.ParentDeleted && sent is not null && SyncPayload.LinkUid(sent, Parent) is not null;
 
-    /// <summary>True when <paramref name="result"/> refuses the place of a group. <paramref name="moved"/>: saved again meanwhile, so the next answer settles it.</summary>
-    public static bool TakeBack(SqliteTransaction transaction, string table, ChangeResult result, JsonObject sent, bool moved)
+    /// <summary>
+    /// True when <paramref name="result"/> refuses the place of a group: the change stays in the outbox, with the service's place when nobody
+    /// saved the group again meanwhile (<paramref name="moved"/>: the next answer settles it). False too when that place is not known here yet.
+    /// </summary>
+    public static bool TakeBack(SqliteTransaction transaction, SyncTranslator translator, string table, ChangeResult result, JsonObject sentPayload, bool moved)
     {
-        if (result.Status != ChangeStatus.Rejected || !IsAboutPlace(table, result.Reason, sent)) return false;
-        if (!moved && result.Payload is null)
-            MergedLinks.Tracked(transaction, () => Db.Execute(transaction, "UPDATE HealthSystems SET ParentID = NULL WHERE Uid = $u", ("$u", result.Uid)));
+        if (result.Status != ChangeStatus.Rejected || !IsAboutPlace(table, result.Reason, SyncPayload.Row(sentPayload))) return false;
+        if (moved) return true;
+        if (result.Payload is { } held) return TakePlace(transaction, translator, SyncSchema.Find(table)!, result.Uid, sentPayload, held);
+        MergedLinks.Tracked(transaction, () => Db.Execute(transaction, "UPDATE HealthSystems SET ParentID = NULL WHERE Uid = $u", ("$u", result.Uid)));
         return true;
+    }
+
+    /// <summary>
+    /// Gives a site or group here the place the service has, and nothing else of its version. A place that was changed here after the push
+    /// was packed stays: it is a move. False when the group to put it in is not here yet, so the record must not count as that version.
+    /// </summary>
+    private static bool TakePlace(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, JsonObject sent, JsonObject held)
+    {
+        if (PlaceColumn(table.Name) is not { } column || translator.Read(table, uid) is not { } local) return true;
+        var (here, there) = (SyncPayload.LinkUid(SyncPayload.Row(local), column), SyncPayload.LinkUid(SyncPayload.Row(held), column));
+        if (here == there || here != SyncPayload.LinkUid(SyncPayload.Row(sent), column)) return true;
+        var groupId = there is null ? null : translator.LocalId(SyncSchema.Find(Table)!, there);
+        if (there is not null && groupId is null) return false;
+        Db.Execute(transaction, $"UPDATE {table.Name} SET {column} = $p WHERE Uid = $u", ("$p", groupId), ("$u", uid));
+        return true;
+    }
+
+    /// <summary>
+    /// The version this computer goes on from after an answer that carries the service's row: the answer's, once the place in it is here too.
+    /// Until then the one it had, so its next edit is compared with that and does not undo the move.
+    /// </summary>
+    public static long Settle(SqliteTransaction transaction, SyncTranslator translator, TableDef table, ChangeResult result, JsonObject sent) =>
+        result.Payload is not { } held || TakePlace(transaction, translator, table, result.Uid, sent, held) ? result.Seq!.Value
+            : Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u", r => (long?)r.GetInt64(0), ("$t", table.Name), ("$u", result.Uid)).FirstOrDefault() ?? result.Seq!.Value;
+
+    /// <summary><i>Use This Version</i>: the older version goes back with the place the record has here now, or it would undo a move.</summary>
+    public static void KeepPlace(string table, JsonObject current, JsonObject older)
+    {
+        if (PlaceColumn(table) is { } column) older[column] = current[column]?.DeepClone();
     }
 
     /// <summary>What the Sync Conflicts list says about it, or null when the conflict is not about the place of a site group.</summary>
     public static string? Explanation(SyncConflictEntry conflict)
     {
+        if (conflict is { Kind: ChangeStatus.Rejected, TableName: Table, Reason: ChangeReason.StaleDelete, LocalPayload: null })
+            return "Not deleted: another computer changed this site group since. Its sites and the groups in it went up to the group above, as you asked: put them back with Assign Sites or Edit.";
         if (conflict.Kind != ChangeStatus.Rejected || !IsAboutPlace(conflict.TableName, conflict.Reason, SyncConflictList.RowOf(conflict.LocalPayload))) return null;
         var now = conflict.ServerPayload is null ? "It is at the top of Site Groups now." : "It is back where the other computers have it.";
         return conflict.Reason == ChangeReason.ParentDeleted

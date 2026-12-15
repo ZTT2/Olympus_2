@@ -310,6 +310,19 @@ public sealed class SqliteRowStore : IRowStore
             return command.ExecuteScalar() as string;
         }
 
+        public IReadOnlyList<string> EverNaming(string table, string column, string targetUid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"SELECT DISTINCT Uid FROM RowHistory WHERE TableName = $a AND json_extract(Payload, '$.row.{JsonKey(column)}.uid') = $b";
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", targetUid);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
+
         public void AddConflict(ConflictEntry c) =>
             Execute("""
                     INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,
