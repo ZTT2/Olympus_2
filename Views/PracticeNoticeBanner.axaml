@@ -8,7 +8,7 @@
 
     <!-- The practice notice (Q83): one line from an administrator, at the top of the shell until Got it. Placed as
          <views:PracticeNoticeBanner DataContext="{Binding NoticeBanner}" />; IsVisible is bound inside the control. -->
-    <Border x:Name="NoticeBar" Classes="Callout" Margin="{DynamicResource SectionGap}" IsVisible="{Binding IsVisible}"
+    <Border x:Name="NoticeBar" Classes="Callout Warning" Margin="{DynamicResource SectionGap}" IsVisible="{Binding IsVisible}"
             AutomationProperties.Name="Notice from the practice">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <LucideIcon Grid.Column="0" Kind="Megaphone" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
