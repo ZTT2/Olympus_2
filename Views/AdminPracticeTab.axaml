@@ -285,6 +285,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
+            <views:DevicePartFieldsCard DataContext="{Binding DevicePartFields}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

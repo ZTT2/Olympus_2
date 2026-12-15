@@ -904,6 +904,7 @@
                         </WrapPanel>
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
+                                <views:PartChangeCard DataContext="{Binding PartNotice}" />
                                 <TextBlock Classes="Hint" IsVisible="{Binding !HasLinkedSeries}" TextWrapping="Wrap"
                                            Text="No image series linked to this test yet. Linked series appear on the unit's Images tab too." />
                                 <ItemsControl ItemsSource="{Binding LinkedSeries}">

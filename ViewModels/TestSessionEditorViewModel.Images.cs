@@ -77,6 +77,7 @@ public partial class TestSessionEditorViewModel
         OnPropertyChanged(nameof(HasLinkedSeries));
         OnPropertyChanged(nameof(HasKeyImages));
         RefreshTestPhotos();
+        LookForPartChanges();
     }
 
     /// <summary>

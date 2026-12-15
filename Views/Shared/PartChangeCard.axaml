@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.PartChangeCard"
+             x:DataType="vm:PartChangeViewModel"
+             IsVisible="{Binding IsShown}">
+    <!-- Q13: the newest images show a software version, detector or tube the unit does not have on record -->
+    <Border Classes="Callout">
+        <StackPanel Classes="StackXs">
+            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Lines, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="Body" Text="{Binding Lines}" TextWrapping="Wrap" />
+            </StackPanel>
+            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                <Button Classes="Primary" Command="{Binding UpdateUnitCommand}" IsVisible="{Binding CanUpdate}" VerticalAlignment="Bottom"
+                        ToolTip.Tip="Write what the images show in the unit's fields">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Check" />
+                        <TextBlock Text="Update Unit" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" Command="{Binding PlanTestCommand}" IsVisible="{Binding CanPlan}" VerticalAlignment="Bottom"
+                        ToolTip.Tip="Put a post-service test of this unit on the calendar">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CalendarPlus" />
+                        <TextBlock Text="Plan Post-service Test" />
+                    </StackPanel>
+                </Button>
+                <controls:DateField Label="Test on" SelectedDate="{Binding TestDate}" IsVisible="{Binding CanPlan}" />
+                <Button Classes="Ghost" Command="{Binding DismissCommand}" IsVisible="{Binding HasChanges}" Content="Not a Change" VerticalAlignment="Bottom"
+                        ToolTip.Tip="Keep the unit as it is; these images are not asked about again" />
+                <Button Classes="Ghost" Command="{Binding DismissCommand}" IsVisible="{Binding IsAsking}" Content="Not Due" VerticalAlignment="Bottom" />
+            </WrapPanel>
+            <TextBlock Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -24,18 +24,18 @@ public static class RetestBooking
 
     /// <summary>
     /// Adds the retest task on <paramref name="day"/>, assigned to <paramref name="actor"/>, and returns its ID; null (nothing
-    /// added) when the unit's test is already on the calendar. <paramref name="call"/> names the fix in the description.
+    /// added) when the unit's test is already on the calendar. <paramref name="call"/> names the fix in the description, or <paramref name="reason"/> when given.
     /// </summary>
-    public static int? Book(Units unit, ServiceCall? call, DateTime day, User actor)
+    public static int? Book(Units unit, ServiceCall? call, DateTime day, User actor, string? reason = null)
     {
         if (unit.id is not { } unitId) throw new ArgumentException("The unit is not saved.", nameof(unit));
         if (IsBooked(unit)) return null;
         var task = new CalendarTask
         {
             Name = TaskName(unit),
-            Description = call is null
+            Description = reason ?? (call is null
                 ? "Retest after service"
-                : $"Retest after service: {call.Vendor}, closed {call.ClosedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
+                : $"Retest after service: {call.Vendor}, closed {call.ClosedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}"),
             StartAt = day.Date,
             EndAt = day.Date.AddDays(1),
             AssignedUserId = actor.UserId ?? 0,

@@ -73,7 +73,7 @@
                     <!-- Unit -->
                     <StackPanel Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="GroupLabel" Text="UNIT" />
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto"
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto"
                               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                 <ComboBox HorizontalAlignment="Stretch"
@@ -123,6 +123,10 @@
                                      PlaceholderText="As the console shows it"
                                      shadUi:ControlAssist.Label="Software Version"
                                      Text="{Binding SoftwareVersion}" />
+                            <TextBox Grid.Row="2" Grid.Column="0" PlaceholderText="Optional" shadUi:ControlAssist.Label="Detector Serial" Text="{Binding DetectorSerial}"
+                                     ToolTip.Tip="Olympus says so when the unit's images show another one" />
+                            <TextBox Grid.Row="2" Grid.Column="1" PlaceholderText="Optional" shadUi:ControlAssist.Label="X-ray Tube Serial" Text="{Binding TubeSerial}"
+                                     ToolTip.Tip="Spotted on images once an administrator sets the make's field in Administration, Practice" />
                         </Grid>
                         <Border Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">

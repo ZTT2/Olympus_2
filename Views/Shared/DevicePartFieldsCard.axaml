@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.DevicePartFieldsCard"
+             x:DataType="vm:DevicePartFieldsViewModel">
+    <!-- Q13: where each make's images name the detector and the X-ray tube (practice-wide, synced) -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="Detector and Tube Fields" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="Olympus says so when a unit's images show a new software version, detector or X-ray tube. Software and the standard Detector ID (0018,700A) need no setting. Most systems have no standard field for the tube serial, so a new tube is not spotted until you type the make's own field here, for example 0019,1010. The make's DICOM conformance statement names it." />
+                <TextBlock Classes="Hint" IsVisible="{Binding HasNoRows}" Text="Add a unit first: each make of your units gets a row here." />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DevicePartFieldsRow">
+                            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Make}" TextWrapping="Wrap" />
+                                <TextBox Grid.Column="1" PlaceholderText="Detector: standard" AutomationProperties.Name="Detector field" Text="{Binding Detector}" />
+                                <TextBox Grid.Column="2" PlaceholderText="Tube: not set" AutomationProperties.Name="X-ray tube field" Text="{Binding Tube}" />
+                                <Button Grid.Column="3" Classes="Outline" Content="Save" IsEnabled="{Binding IsChanged}"
+                                        Command="{Binding $parent[UserControl].((vm:DevicePartFieldsViewModel)DataContext).SaveCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

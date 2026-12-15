@@ -114,6 +114,8 @@ public partial class UnitEditorViewModel : ViewModelBase
         InstallDate = existing.InstallDate;
         AcceptanceTestDate = existing.AcceptanceTestDate;
         SoftwareVersion = existing.SoftwareVersion;
+        DetectorSerial = existing.DetectorSerial;
+        TubeSerial = existing.TubeSerial;
         Location = existing.Location;
         ServiceContact = existing.ServiceContact;
         ServiceContract = existing.ServiceContract;
@@ -423,6 +425,8 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.InstallDate = InstallDate?.Date;
         unit.AcceptanceTestDate = AcceptanceTestDate?.Date;
         unit.SoftwareVersion = Blank(SoftwareVersion);
+        unit.DetectorSerial = Blank(DetectorSerial);
+        unit.TubeSerial = Blank(TubeSerial);
         unit.Features = Features.ToStored();
         unit.Location = Blank(Location);
         unit.ServiceContact = Blank(ServiceContact);

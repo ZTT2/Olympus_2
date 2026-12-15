@@ -22,12 +22,12 @@ public static class AdministratorTables
 
     /// <summary>
     /// <c>AppSettings</c> keys only an administrator sets (the practice default release; peer review before signing, D306; the reviewer rule, D326; the
-    /// practice's answer time for messages, D309; the calendar app registration, BRD.19; second-admin suite approval, SUI.13; the requirement dataset verification, SUI.04).
+    /// practice's answer time for messages, D309; the calendar app registration, BRD.19; second-admin suite approval, SUI.13; the requirement dataset verification, SUI.04; the DICOM fields of detector and tube serials, Q13).
     /// </summary>
     public static FrozenSet<string> SettingKeys { get; } =
         new[]
         {
-            "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified",
+            "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.ToFrozenSet(StringComparer.Ordinal);
 

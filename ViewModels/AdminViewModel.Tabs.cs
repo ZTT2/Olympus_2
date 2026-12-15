@@ -32,6 +32,10 @@ public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictio
 
     /// <summary>Publishing a suite needs a second administrator (SUI.13).</summary>
     public bool SuiteApproval { get; init; }
+
+    /// <summary>The units, for a Detector and Tube Fields row per make (Q13), and the fields set so far.</summary>
+    public IReadOnlyList<Units> Units { get; init; } = Array.Empty<Units>();
+    public IReadOnlyDictionary<string, Olympus_2.Services.Dicom.MakePartTags> PartTags { get; init; } = Olympus_2.Services.Dicom.DevicePartTags.Parse(null);
 }
 
 /// <summary>What Administration › Maintenance reads when it opens (ADM-09).</summary>
@@ -138,6 +142,9 @@ public partial class AdminViewModel
 
     // ------------------------------------------------------------- reads (off the UI thread) and applies
 
+    /// <summary>Detector and Tube Fields on the Practice tab (Q13).</summary>
+    public DevicePartFieldsViewModel DevicePartFields { get; } = new();
+
     private static AdminPracticeData ReadPractice()
     {
         var units = SitesAndUnits.Read().Units;
@@ -146,6 +153,8 @@ public partial class AdminViewModel
         return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule())
         {
             Reviewers = TestReviews.ReadReviewerRule(),
+            Units = units,
+            PartTags = Olympus_2.Services.Dicom.DevicePartTags.Load(),
             SuiteApproval = Olympus_2.Models.Testing.Suites.SuiteApprovals.IsRequired(),
             SiteLevels = DoseNotificationLevels.GetSiteLevels(),
             LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
@@ -161,6 +170,7 @@ public partial class AdminViewModel
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);
         ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
+        DevicePartFields.Show(data.Units, data.PartTags);
         PracticeBrand.Load();
     }
 

@@ -60,6 +60,8 @@ public static class UnitSpecs
         new WorkspaceFact("Local ID", unit.LocalID),
         new WorkspaceFact("Model number", unit.ModelNumber),
         new WorkspaceFact("Software version", unit.SoftwareVersion),
+        new WorkspaceFact("Detector serial", unit.DetectorSerial),
+        new WorkspaceFact("X-ray tube serial", unit.TubeSerial),
         new WorkspaceFact("Primary physicist", unit.Owner),
         new WorkspaceFact("Last tested", unit.LastTested?.ToIsoDay()),
         new WorkspaceFact("Next due", due is null ? nextDueText : due.NextDue?.ToIsoDay(), due?.IsOverdue == true),
