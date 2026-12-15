@@ -1,0 +1,56 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:m="clr-namespace:Olympus_2.Models"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1920" d:DesignHeight="1080"
+               x:Class="Olympus_2.Views.WallDisplayWindow"
+               x:DataType="vm:WallDisplayViewModel"
+               Title="Olympus Wall Display"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <DataTemplate x:Key="WallLineTemplate" x:DataType="m:WallLine">
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock Classes="Body" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Text}" />
+                <TextBlock Classes="Caption" FontSize="22" TextWrapping="Wrap" Text="{Binding Detail}" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <!-- Wall display (Q84): four lists, refreshed every minute. Keyboard and mouse do nothing except Esc, which leaves and locks. -->
+    <Grid x:Name="WallRoot" IsHitTestVisible="False" Margin="48" RowDefinitions="Auto,*,Auto" RowSpacing="32">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Classes="H1" Text="{Binding DayText}" FontSize="56" />
+            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Bottom" FontSize="22" Text="{Binding Data.UpdatedText}" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="32">
+            <Border Grid.Column="0" Classes="Panel" Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="PanelTitle" FontSize="34" Text="{Binding Data.OverdueTitle}" />
+                    <ItemsControl ItemsSource="{Binding Data.Overdue}" ItemTemplate="{StaticResource WallLineTemplate}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="Panel" Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="PanelTitle" FontSize="34" Text="{Binding Data.DueTitle}" />
+                    <ItemsControl ItemsSource="{Binding Data.DueThisWeek}" ItemTemplate="{StaticResource WallLineTemplate}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="Panel" Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="PanelTitle" FontSize="34" Text="{Binding Data.VisitsTitle}" />
+                    <ItemsControl ItemsSource="{Binding Data.TodaysVisits}" ItemTemplate="{StaticResource WallLineTemplate}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Classes="Panel" Padding="24">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="PanelTitle" FontSize="34" Text="Team" />
+                    <ItemsControl ItemsSource="{Binding Data.Whereabouts}" ItemTemplate="{StaticResource WallLineTemplate}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+        <TextBlock Grid.Row="2" Classes="Caption" FontSize="20" HorizontalAlignment="Center" Text="{Binding Hint}" />
+    </Grid>
+</shadUi:Window>

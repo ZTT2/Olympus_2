@@ -109,6 +109,18 @@ public sealed class IdleLock
         return true;
     }
 
+    /// <summary>Locks now, without waiting for the idle time (the wall display, Q84); false when nobody is signed in. True when it is locked.</summary>
+    public bool LockNow()
+    {
+        if (IsLocked) return true;
+        if (!_isSignedIn()) return false;
+        SetWarning(false);
+        IsLocked = true;
+        LogService.Info("Idle lock: locked for the wall display");
+        LockChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     /// <summary>Lifts the lock (after the password, or once the account signed out); the idle time starts again.</summary>
     public void Unlock()
     {

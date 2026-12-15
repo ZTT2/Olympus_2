@@ -12,6 +12,14 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public partial class SettingsViewModel
 {
+    /// <summary>Settings › Notifications › Visit reminders (Q65).</summary>
+    public VisitReminderSettingsViewModel VisitReminders { get; private set; } = new();
+
+    /// <summary>Settings › Notifications › Scheduled exports (Q80).</summary>
+    public ExportScheduleSettingsViewModel ExportSchedules => _exportSchedules ??= new(SimulationDialog);
+
+    private ExportScheduleSettingsViewModel? _exportSchedules;
+
     /// <summary>The sync service sends email, so a kind of notice can go to the account by email.</summary>
     [ObservableProperty] private bool _canEmailNotices;
 

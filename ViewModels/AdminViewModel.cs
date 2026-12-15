@@ -31,6 +31,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>The test-suite upgrade banner (failure, postponed or fallback) with Try Again.</summary>
     public SuiteSeedBannerViewModel SeedBanner { get; } = new();
 
+    /// <summary>Admin › Practice › Practice Notice (Q83).</summary>
+    public PracticeNoticeEditorViewModel PracticeNoticeEditor { get; } = new();
+
     /// <summary>Admin › Backups › Asset backup.</summary>
     public AssetBackupViewModel AssetBackup { get; }
 

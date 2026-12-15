@@ -72,3 +72,16 @@ public sealed partial class ListTools
     /// <summary>Ctrl+P: saves the list as shown (all shown rows) as a PDF on the practice letterhead.</summary>
     internal static Task PrintAsync(TreeDataGrid grid) => PrintAsync(grid, Snapshot(grid, selectedOnly: false, out _));
 }
+
+public sealed partial class ListTools
+{
+    /// <summary>Ctrl+Shift+E: schedules the list as shown (QoL Q80): its words, not its rows; each run reads the rows again.</summary>
+    internal static void ScheduleList(ListSnapshot? list, Control? from = null)
+    {
+        if (list is null) return;
+        // The window's own dialog host: the dialog opens over the page, and nothing is scheduled until the user presses Save in it.
+        var dialog = (from is null ? null : TopLevel.GetTopLevel(from)?.DataContext as Olympus_2.ViewModels.MainViewModel)?.Dialog;
+        var problem = dialog is null ? "Open Olympus's window first." : Olympus_2.ViewModels.ScheduleExportViewModel.OpenForList(dialog, list);
+        if (problem is not null) UserNotices.Info("Schedule this list", problem);
+    }
+}

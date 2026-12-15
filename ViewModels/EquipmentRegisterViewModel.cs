@@ -351,6 +351,13 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.RetireUnit(row, addReplacement: false);
     }
 
+    /// <summary>Remind Me… (Q8): a line of text on the selected unit that comes back in the bell.</summary>
+    [RelayCommand]
+    private void RemindMe()
+    {
+        if (SelectedRow is { } row) _host.RemindMe(row);
+    }
+
     /// <summary>Replace Unit… (EQM.11): Retire Unit with "Add replacement unit now…" ticked; the new unit takes the old one's place.</summary>
     [RelayCommand]
     private void Replace()

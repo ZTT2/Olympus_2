@@ -12,7 +12,7 @@ namespace Olympus_2.Services.Sync;
 /// owner and administrators only, but a row pulled for one account stays in the database for the next. So at each run the notes the
 /// signed-in account may not read leave this computer (nothing is deleted on the service), and when the account or its level
 /// is another than at the last run, the table is pulled again from the start, because the cursor has passed the older notes. This
-/// covers this table only: no other table is private to its owner and administrators.
+/// covers this table only: the own-row tables (reminders, watches, queued sends, D352) are not covered.
 /// </summary>
 internal static class LeaveNotes
 {

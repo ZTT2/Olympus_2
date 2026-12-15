@@ -44,6 +44,13 @@ public static class NotificationBuilder
                 row.IsFail, d.Document.ExpiryDate ?? today, row.Destination);
         }));
         items.AddRange(Tasks(sources, now));
+        // Q8: the account's own reminders, due now; each is its own notice, keyed by the reminder
+        items.AddRange(sources.Reminders.Select(r => new NotificationItem(NotificationKind.Reminder, $"reminder:{r.Id}", r.Text,
+            string.Join(" · ", new[] { r.KindLabel, r.Where }.Where(p => !string.IsNullOrWhiteSpace(p))), "Reminder", false, r.DueLocal,
+            r.Destination ?? new DashboardDestination(ApplicationPageNames.Dashboard))));
+        // Q22: changes by others at watched units and sites; one notice per change
+        items.AddRange(sources.Watched.Select(w => new NotificationItem(NotificationKind.Watch, w.Key, w.Title, w.Detail, w.StateText, false, w.When,
+            w.Destination)));
         items.AddRange(Mentions(sources));
         items.AddRange(NotificationCover.MentionItems(sources));
         items.AddRange(CbtAnswers(sources));

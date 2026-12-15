@@ -37,6 +37,12 @@ public sealed record NotificationSources(
     /// <summary>Comments that mention a covered colleague.</summary>
     public IReadOnlyList<ViewModels.Notifications.CoveredMention> CoveredMentions { get; init; } = Array.Empty<ViewModels.Notifications.CoveredMention>();
 
+    /// <summary>The account's own reminders that are due now (Remind me, Q8).</summary>
+    public IReadOnlyList<ReminderNotice> Reminders { get; init; } = Array.Empty<ReminderNotice>();
+
+    /// <summary>Changes by others at the units and sites the account watches (Watch, Q22).</summary>
+    public IReadOnlyList<WatchChange> Watched { get; init; } = Array.Empty<WatchChange>();
+
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
 
@@ -114,6 +120,8 @@ public sealed record NotificationSources(
                 : Array.Empty<Models.Records.RecordComment>(),
             Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
             LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
+            Reminders = Models.Reminders.Notices(userId, now),
+            Watched = Watches.Notices(UserManager.GetUser(userId), now),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0

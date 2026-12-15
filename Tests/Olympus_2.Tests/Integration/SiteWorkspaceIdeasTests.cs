@@ -351,7 +351,7 @@ public class SiteWorkspaceIdeasTests
         {
             DayCount = 2
         };
-        Assert.Equal(new[] { "1 units · 4 h", "3 units · 16 h" }, vm.Days.Select(d => d.Summary));
+        Assert.Equal(new[] { "1 unit · 4 h", "3 units · 16 h" }, vm.Days.Select(d => d.Summary));
         Assert.True(vm.Days[1].IsOver);
         Assert.Equal("1 kits 11", vm.Days[0].Packing);
         Assert.Equal("CT 1 · after 17:00 · 4 h", vm.Rows[0].Details);

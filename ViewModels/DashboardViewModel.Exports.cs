@@ -47,6 +47,20 @@ public partial class DashboardViewModel
         }, failure: "Could not export the calendar.");
     }
 
+    /// <summary>Schedule Billing Export…: last month's billing as a CSV or PDF, emailed on a schedule.</summary>
+    [RelayCommand]
+    private void ScheduleBilling() => ScheduleList(ExportSource.Billing, "Billing", CanExportBilling);
+
+    /// <summary>Schedule Mileage Export…: last month's mileage, emailed on a schedule.</summary>
+    [RelayCommand]
+    private void ScheduleMileage() => ScheduleList(ExportSource.Mileage, "Mileage", CanExportBilling);
+
+    private void ScheduleList(ExportSource source, string name, bool allowed)
+    {
+        if (!allowed) return;
+        if (ScheduleExportViewModel.OpenForSource(Dialog, source, name) is { } problem) NotifyUser("Schedule this list", problem, false);
+    }
+
     /// <summary>Asks for the months and Signed only, then where to save the billing CSV.</summary>
     [RelayCommand]
     private void ExportBilling()

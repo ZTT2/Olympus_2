@@ -67,6 +67,9 @@ public sealed partial class MultiUserSyncViewModel
 
     /// <summary>The id the reply mailbox's mail server writes first in Authentication-Results; replies post only when it verified the sender.</summary>
     [ObservableProperty] private string _verifyingServer = string.Empty;
+
+    /// <summary>Addresses and domains (<c>@practice.org</c>) a staff account may email scheduled lists and messages to, besides staff and site contacts; empty by default (Q34, Q80).</summary>
+    [ObservableProperty] private string _allowedRecipients = string.Empty;
     [ObservableProperty] private string _mailPerHour = MailBridge.DefaultMaxPerHour.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>"A password is stored." under a password box, or empty.</summary>
@@ -76,6 +79,9 @@ public sealed partial class MultiUserSyncViewModel
 
     /// <summary>"Sends and receives email." / "Off: the app opens email drafts in the mail app instead."</summary>
     [ObservableProperty] private string _mailStatusText = string.Empty;
+
+    /// <summary>What Send later and the scheduled exports do when no mail server works, and who they may write to (the service applies the same rule).</summary>
+    public string MailScheduledText => MailBridge.WaitText + " " + MailBridge.RecipientRule;
 
     /// <summary>Why the last load, save or test failed; empty when it worked.</summary>
     [ObservableProperty] private string _mailProblem = string.Empty;
@@ -144,6 +150,7 @@ public sealed partial class MultiUserSyncViewModel
         ImapPasswordNote = s.HasImapPassword ? "A password is stored. Leave the box empty to keep it." : string.Empty;
         ReplyAddress = s.ReplyAddress ?? string.Empty;
         VerifyingServer = s.VerifyingServer ?? string.Empty;
+        AllowedRecipients = s.AllowedRecipients ?? string.Empty;
         MailPerHour = s.MaxPerHour.ToString(CultureInfo.InvariantCulture);
         var sends = !string.IsNullOrWhiteSpace(s.SmtpHost) && MailBridge.IsAddress(s.FromAddress);
         MailStatusText = !sends ? "Off: the app opens email drafts in the mail app instead."
@@ -167,7 +174,7 @@ public sealed partial class MultiUserSyncViewModel
         }
         var update = new MailServerUpdate(SmtpHost, smtpPort, SmtpSecurity.Value, SmtpUsername, SmtpPassword.Length == 0 ? null : SmtpPassword, FromAddress,
             FromName, ImapHost, imapPort, ImapSecurity.Value, ImapUsername, ImapPassword.Length == 0 ? null : ImapPassword, ReplyAddress, perHour,
-            VerifyingServer);
+            VerifyingServer, AllowedRecipients);
         if (MailBridge.UpdateProblem(update) is { } problem)
         {
             MailProblem = problem;

@@ -1,3 +1,4 @@
+using System;
 using Olympus_2.ViewModels.Notifications;
 
 namespace Olympus_2.ViewModels;
@@ -10,6 +11,23 @@ public partial class HomeViewModel
     /// Open goes (<see cref="OpenDashboardDestination"/>); the sync conflicts row asks the view to show the sync status flyout.
     /// </summary>
     public NotificationCentreViewModel NotificationCentre { get; }
+
+    /// <summary>The practice notice bar (Q83): read at each page change, which includes a sign-in.</summary>
+    public PracticeNoticeBannerViewModel NoticeBanner { get; } = new();
+
+    /// <summary>
+    /// The checks that follow a sign-in or a page change: the practice notice bar, and (once per run and account) the visit reminders that are due (Q65) and the send-later items
+    /// that came due while Olympus was closed, on a computer with no sync service (Q34).
+    /// </summary>
+    private void RefreshSignInExtras()
+    {
+        NoticeBanner.Refresh();
+        if (Data.GlobalConfig.currentUser is { UserId: { } sender })
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                if (Models.ScheduledSends.FirstCheck(sender)) Models.QolStartupJobs.Run(sender, DateTime.Now);
+            });
+    }
 
     private NotificationCentreViewModel CreateNotificationCentre()
     {

@@ -98,6 +98,28 @@ public sealed class SqliteRowStore : IRowStore
         return Read(command);
     }
 
+    public IReadOnlyList<RowStub> LiveStubs(string table, params string[] columns)
+    {
+        using var connection = _db.Open();
+        return Stubs(connection, null, "TableName = $a AND Deleted = 0", columns, table);
+    }
+
+    /// <summary>Reads some columns of the rows with <c>json_extract</c> (the one place a payload is read in SQL: a few short values, never a file).</summary>
+    private static IReadOnlyList<RowStub> Stubs(SqliteConnection connection, SqliteTransaction? transaction, string where, string[] columns, params object?[] args)
+    {
+        if (columns.Any(c => c.Length == 0 || !c.All(char.IsAsciiLetterOrDigit))) throw new ArgumentException("A column name is letters and digits only.", nameof(columns));
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT Uid, Seq, OwnerUid" + string.Concat(columns.Select(c => $", json_extract(Payload, '$.row.{c}')")) + $" FROM Rows WHERE {where} ORDER BY Seq";
+        for (var i = 0; i < args.Length; i++) command.Parameters.AddWithValue("$" + (char)('a' + i), args[i] ?? DBNull.Value);
+        var stubs = new List<RowStub>();
+        using var r = command.ExecuteReader();
+        while (r.Read())
+            stubs.Add(new RowStub(r.GetString(0), r.GetInt64(1), r.IsDBNull(2) ? null : r.GetString(2),
+                Enumerable.Range(0, columns.Length).Select(i => r.IsDBNull(3 + i) ? null : Convert.ToString(r.GetValue(3 + i), CultureInfo.InvariantCulture)).ToList()));
+        return stubs;
+    }
+
     public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid)
     {
         using var connection = _db.Open();
@@ -176,6 +198,10 @@ public sealed class SqliteRowStore : IRowStore
         return names.Count == 0 ? "NULL" : string.Join(", ", names);
     }
 
+    /// <summary>History, conflicts and deleted rows of Send later never keep the file of an email (its name, size and checksum stay).</summary>
+    internal static string NoFileBytes(string table, string payload) =>
+        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload) : payload;
+
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {
         using var command = connection.CreateCommand();
@@ -241,7 +267,7 @@ public sealed class SqliteRowStore : IRowStore
             Execute("DELETE FROM Rows WHERE Uid = $a", row.Uid);
             Execute($"INSERT INTO Rows ({RowColumns}) VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l, $m, $n, $o, $p, $q)",
                 row.Table, row.Uid, row.Seq, row.SiteUid, row.ParentUid, row.OwnerUid, row.VisibleVia, row.NaturalKey,
-                row.ClientVisible ? 1 : 0, row.Deleted ? 1 : 0, row.DeleteGroup, row.PayloadHash, row.Payload,
+                row.ClientVisible ? 1 : 0, row.Deleted ? 1 : 0, row.DeleteGroup, row.PayloadHash, row.Deleted ? NoFileBytes(row.Table, row.Payload) : row.Payload,
                 SqliteDatabase.ToText(row.ChangedAt), SqliteDatabase.ToText(row.DeviceChangedAt), row.ChangedBy, row.DeviceUid);
             if (fileHashes is null) return;
             Execute("DELETE FROM RowFiles WHERE Uid = $a", row.Uid);
@@ -254,15 +280,18 @@ public sealed class SqliteRowStore : IRowStore
                     INSERT INTO RowHistory (TableName, Uid, Seq, Deleted, PayloadHash, Payload, ChangedAt, ChangedBy, DeviceUid, Reason, RecordedAt)
                     VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k)
                     """, version.Table, version.Uid, version.Seq == 0 ? null : version.Seq, version.Deleted ? 1 : 0, version.PayloadHash,
-                version.Payload, SqliteDatabase.ToText(version.ChangedAt), version.ChangedBy, version.DeviceUid, reason, SqliteDatabase.ToText(recordedAt));
+                NoFileBytes(version.Table, version.Payload), SqliteDatabase.ToText(version.ChangedAt), version.ChangedBy, version.DeviceUid, reason, SqliteDatabase.ToText(recordedAt));
 
         public void AddConflict(ConflictEntry c) =>
             Execute("""
                     INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,
                                            LoserChangedBy, LoserDeviceUid)
                     VALUES ($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k)
-                    """, SqliteDatabase.ToText(c.At), c.Table, c.Uid, c.Kind, c.WinnerSeq, c.WinnerChangedBy, c.WinnerDeviceUid, c.LoserPayload,
+                    """, SqliteDatabase.ToText(c.At), c.Table, c.Uid, c.Kind, c.WinnerSeq, c.WinnerChangedBy, c.WinnerDeviceUid, NoFileBytes(c.Table, c.LoserPayload),
                 SqliteDatabase.ToText(c.LoserChangedAt), c.LoserChangedBy, c.LoserDeviceUid);
+
+        public IReadOnlyList<RowStub> ChildStubs(string parentUid, string table, params string[] columns) =>
+            Stubs(_connection, _transaction, "ParentUid = $a AND TableName = $b AND Deleted = 0", columns, parentUid, table);
 
         public IReadOnlyList<StoredRow> Children(string parentUid) =>
             Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE ParentUid = $a ORDER BY Seq", parentUid);

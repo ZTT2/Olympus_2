@@ -33,7 +33,14 @@ public sealed class MailKitTransport : IMailTransport
         if (mail.ReplyTo is not null) message.ReplyTo.Add(new MailboxAddress(config.FromName ?? "", mail.ReplyTo));
         if (mail.Automatic) message.Headers.Add("Auto-Submitted", "auto-generated");
         message.Subject = mail.Subject;
-        message.Body = new TextPart("plain") { Text = mail.Body };
+        var text = new TextPart("plain") { Text = mail.Body };
+        if (mail.Attachment is { } file)
+        {
+            var builder = new BodyBuilder { TextBody = mail.Body };
+            builder.Attachments.Add(Path.GetFileName(file.FileName), file.Data, ContentType.Parse(file.ContentType));
+            message.Body = builder.ToMessageBody();
+        }
+        else message.Body = text;
 
         using var client = new SmtpClient { Timeout = TimeoutMs };
         await client.ConnectAsync(host, config.SmtpPort, Options(config.SmtpSecurity), cancel).ConfigureAwait(false);

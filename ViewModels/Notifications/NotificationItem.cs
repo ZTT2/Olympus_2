@@ -40,6 +40,12 @@ public enum NotificationKind
     /// <summary>The signed-in account's calendar tasks due today or overdue.</summary>
     Task,
 
+    /// <summary>The account's own reminders that are due (Remind me, Q8).</summary>
+    Reminder,
+
+    /// <summary>Changes by others at a unit or site the account watches (Watch, Q22).</summary>
+    Watch,
+
     /// <summary>Daily QC records out of limit in the last seven days.</summary>
     QcOutOfLimit,
 
@@ -75,6 +81,8 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.FollowUp => "Escalated follow-ups",
         NotificationKind.SiteDocument => "Site documents",
         NotificationKind.Task => "My tasks due",
+        NotificationKind.Reminder => "Reminders",
+        NotificationKind.Watch => "Watched units and sites",
         NotificationKind.QcOutOfLimit => "QC out of limit",
         NotificationKind.QcMissedStreak => "QC missed days running",
         NotificationKind.QcWeeklyDigest => "Weekly QC digest",
@@ -91,12 +99,12 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         ApplicationPageNames.Dashboard => "Open the Dashboard's schedule",
         ApplicationPageNames.QualityControl => "Open the QC page",
         ApplicationPageNames.Messages => "Open the conversation on the Messages page",
-        _ => "Show the sync status and its conflicts"
+        _ => Destination is null ? "Show the sync status and its conflicts" : "Open the record"
     };
 }
 
 /// <summary>A notification as the flyout shows it: unread ones are marked.</summary>
-public sealed record NotificationRow(NotificationItem Item, bool IsUnread)
+public sealed record NotificationRow(NotificationItem Item, bool IsUnread, Action<NotificationRow, SnoozeUntil>? Snoozer = null)
 {
     public string Title => Item.Title;
     public string Detail => Item.Detail;
@@ -104,6 +112,15 @@ public sealed record NotificationRow(NotificationItem Item, bool IsUnread)
     public bool IsFail => Item.IsFail;
     public bool IsWarning => !Item.IsFail;
     public string OpenTip => Item.OpenTip;
+
+    /// <summary>Snooze until the start of the next work day (Q9).</summary>
+    public System.Windows.Input.ICommand SnoozeTomorrowCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Snoozer?.Invoke(this, SnoozeUntil.Tomorrow));
+
+    /// <summary>Snooze until Monday 08:00 (Q9).</summary>
+    public System.Windows.Input.ICommand SnoozeMondayCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Snoozer?.Invoke(this, SnoozeUntil.Monday));
+
+    /// <summary>Snooze until the notice changes (Q9).</summary>
+    public System.Windows.Input.ICommand SnoozeChangesCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Snoozer?.Invoke(this, SnoozeUntil.Changes));
 
     /// <summary>The S5 pill's tone (DSH-18): Bad for a failure or overdue, Warn otherwise.</summary>
     public string Tone => Item.IsFail ? "Bad" : "Warn";
@@ -119,4 +136,14 @@ public sealed record NotificationRow(NotificationItem Item, bool IsUnread)
 public sealed record NotificationGroup(NotificationKind Kind, IReadOnlyList<NotificationRow> Rows)
 {
     public string Header => $"{NotificationItem.GroupTitle(Kind)} ({Rows.Count})";
+}
+
+/// <summary>A snoozed notice as the "Snoozed" list shows it, with when it comes back (Q9) and Wake.</summary>
+public sealed record SnoozedRow(NotificationItem Item, string UntilText, Action<NotificationItem>? Waker = null)
+{
+    public string Title => Item.Title;
+    public string Detail => Item.Detail;
+
+    /// <summary>Wake: the notice returns to the bell now.</summary>
+    public System.Windows.Input.ICommand WakeCommand => new CommunityToolkit.Mvvm.Input.RelayCommand(() => Waker?.Invoke(Item));
 }

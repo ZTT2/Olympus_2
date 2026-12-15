@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="360"
+             x:Class="Olympus_2.Views.RemindMeView"
+             x:DataType="vm:RemindMeViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Remind me (Q8): a line of text and a day; it comes back in the bell and opens the record. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="ReminderText" shadUi:ControlAssist.Label="What to remember *" Text="{Binding Text}" AcceptsReturn="False"
+                             Classes.Error="{Binding TextError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding TextError}"
+                               IsVisible="{Binding TextError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="ReminderWhen" shadUi:ControlAssist.Label="When *" Text="{Binding WhenText}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Outline" Content="Tomorrow" Command="{Binding TomorrowCommand}" ToolTip.Tip="The next work day at 08:00" />
+                        <Button Classes="Outline" Content="Next week" Command="{Binding NextWeekCommand}" ToolTip.Tip="Next Monday at 08:00" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WhenPreview}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Remind me" PrimaryIcon="Check" PrimaryCommand="{Binding ConfirmCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

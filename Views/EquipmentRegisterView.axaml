@@ -392,6 +392,11 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator IsVisible="{Binding CanEdit}" />
+                                <MenuItem Header="Remind Me…" IsEnabled="{Binding HasSelection}" Command="{Binding RemindMeCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="BellRing" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Delete Unit" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}"
                                           IsEnabled="{Binding HasSelection}" Command="{Binding DeleteCommand}">
                                     <MenuItem.Icon>

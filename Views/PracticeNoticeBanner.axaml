@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:PracticeNoticeBannerViewModel"
+             x:Class="Olympus_2.Views.PracticeNoticeBanner">
+
+    <!-- The practice notice (Q83): one line from an administrator, at the top of the shell until Got it. Placed as
+         <views:PracticeNoticeBanner DataContext="{Binding NoticeBanner}" />; IsVisible is bound inside the control. -->
+    <Border x:Name="NoticeBar" Classes="Callout Warning" Margin="{DynamicResource SectionGap}" IsVisible="{Binding IsVisible}"
+            AutomationProperties.Name="Notice from the practice">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <LucideIcon Grid.Column="0" Kind="Megaphone" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}"
+                       ToolTip.Tip="{Binding Detail}" />
+            <Button x:Name="NoticeGotItButton" Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Content="Got it"
+                    Command="{Binding GotItCommand}" ToolTip.Tip="Hide this notice for your account" />
+        </Grid>
+    </Border>
+</UserControl>

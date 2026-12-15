@@ -33,6 +33,7 @@ public sealed partial class ListTools
             if (e.NewValue is null || control.GetValue(SourceHookedProperty)) return;
             control.SetValue(SourceHookedProperty, true);
             control.AddHandler(InputElement.KeyDownEvent, OnSourceKeyDown, RoutingStrategies.Tunnel);
+            control.AddHandler(InputElement.KeyDownEvent, OnScheduleKey, RoutingStrategies.Tunnel);
         });
     }
 

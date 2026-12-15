@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.ScheduleExportView"
+             x:DataType="vm:ScheduleExportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Schedule this list / report (Q80): how often, when, which file, to whom. Nothing is scheduled until Save. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Border x:Name="ScheduleWhatIsSent" Classes="Callout">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding WhatIsSent}" />
+                </Border>
+                <ComboBox x:Name="ScheduleSourceBox" shadUi:ControlAssist.Label="What to send *" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding ChooseSource}" />
+                <ComboBox x:Name="ScheduleSiteBox" shadUi:ControlAssist.Label="Site *" ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding ShowSite}" />
+                <ComboBox x:Name="ScheduleFrequencyBox" shadUi:ControlAssist.Label="How often *" ItemsSource="{Binding Frequencies}"
+                          SelectedItem="{Binding Frequency}" HorizontalAlignment="Stretch" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <ComboBox x:Name="ScheduleWeekdayBox" MinWidth="220" shadUi:ControlAssist.Label="On *" ItemsSource="{Binding Weekdays}" SelectedItem="{Binding Weekday}"
+                              IsVisible="{Binding ShowWeekday}" />
+                    <ComboBox x:Name="ScheduleMonthDayBox" MinWidth="220" shadUi:ControlAssist.Label="Day of the month *" ItemsSource="{Binding MonthDays}"
+                              SelectedItem="{Binding MonthDay}" IsVisible="{Binding ShowMonthDay}" />
+                    <TextBox x:Name="ScheduleTimeBox" Width="120" shadUi:ControlAssist.Label="Time *" Text="{Binding TimeText}" />
+                </StackPanel>
+                <ComboBox x:Name="ScheduleFormatBox" shadUi:ControlAssist.Label="File *" ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}"
+                          HorizontalAlignment="Stretch" IsVisible="{Binding ShowFormat}" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <ComboBox x:Name="SchedulePeopleBox" Grid.Column="0" shadUi:ControlAssist.Label="Add a staff member or site contact" PlaceholderText="Choose a person"
+                                  ItemsSource="{Binding People}" SelectedItem="{Binding Picked}" HorizontalAlignment="Stretch" />
+                        <Button x:Name="ScheduleAddPersonButton" Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" MinHeight="{DynamicResource InputMinHeight}" Content="Add" Command="{Binding AddPickedCommand}" />
+                    </Grid>
+                    <TextBox x:Name="ScheduleRecipientsBox" shadUi:ControlAssist.Label="Send to *" Text="{Binding RecipientsText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
+                             PlaceholderText="Type or pick email addresses" />
+                </StackPanel>
+                <Border Classes="Callout Warning" IsVisible="{Binding HasOutsideWarning}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OutsideWarning}" />
+                        <CheckBox x:Name="ScheduleConfirmOutside" Content="Send it to these addresses anyway" IsChecked="{Binding ConfirmOutside}" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock x:Name="ScheduleRecipientNotes" Classes="Hint" TextWrapping="Wrap" Text="{Binding RecipientNotes}" IsVisible="{Binding HasRecipientNotes}" />
+                    <TextBlock x:Name="ScheduleRecipientRule" Classes="Hint" TextWrapping="Wrap" Text="{Binding RecipientRule}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock x:Name="ScheduleSummary" Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WhereItRuns}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Schedule" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -102,11 +102,29 @@ public interface IRowStore
     /// <summary>The live (not deleted) records of one table, in <c>Seq</c> order (the calendar feed reads tasks and sites).</summary>
     IReadOnlyList<StoredRow> LiveRows(string table);
 
+    /// <summary>
+    /// The live records of one table with only some columns of their rows read in SQL (no payload is loaded), in <c>Seq</c> order: for a pass that
+    /// looks at many rows and needs a few of them whole (the send-later pass).
+    /// </summary>
+    IReadOnlyList<RowStub> LiveStubs(string table, params string[] columns) => LiveRows(table).Select(r => RowStub.From(r, columns)).ToList();
+
     /// <summary>A comment's mark (<see cref="IRowWriter.MarkComment"/>), or null.</summary>
     CommentMark? FindCommentMark(string uid);
 
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
+}
+
+/// <summary>A record seen through a few columns of its row: its Uid, Seq and owner, and the text of each asked column (null when empty).</summary>
+public sealed record RowStub(string Uid, long Seq, string? OwnerUid, IReadOnlyList<string?> Values)
+{
+    public string? this[int index] => Values[index];
+
+    public static RowStub From(StoredRow row, string[] columns)
+    {
+        var fields = System.Text.Json.Nodes.JsonNode.Parse(row.Payload)?["row"] as System.Text.Json.Nodes.JsonObject;
+        return new RowStub(row.Uid, row.Seq, row.OwnerUid, columns.Select(c => fields?[c] is System.Text.Json.Nodes.JsonValue v ? v.ToString() : null).ToList());
+    }
 }
 
 /// <summary>The serialised write transaction of <see cref="IRowStore.BeginWrite"/>. Disposing without <see cref="Commit"/> rolls back.</summary>
@@ -129,6 +147,10 @@ public interface IRowWriter : IDisposable
 
     /// <summary>The records whose <c>ParentUid</c> is <paramref name="parentUid"/>, live or deleted.</summary>
     IReadOnlyList<StoredRow> Children(string parentUid);
+
+    /// <summary>The live records of <paramref name="table"/> under <paramref name="parentUid"/>, with only some columns of their rows read (see <see cref="IRowStore.LiveStubs"/>).</summary>
+    IReadOnlyList<RowStub> ChildStubs(string parentUid, string table, params string[] columns) =>
+        Children(parentUid).Where(r => !r.Deleted && string.Equals(r.Table, table, StringComparison.OrdinalIgnoreCase)).Select(r => RowStub.From(r, columns)).ToList();
 
     IReadOnlyList<StoredRow> InDeleteGroup(string deleteGroup);
 

@@ -256,6 +256,13 @@
                                                         <TextBlock Text="Save PDF…" />
                                                     </StackPanel>
                                                 </Button>
+                                                <Button x:Name="ScheduleYearSummaryButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding ScheduleYearSummaryCommand}"
+                                                        ToolTip.Tip="Email this site's year summary as a PDF on a schedule">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Clock" />
+                                                        <TextBlock Text="Schedule This Report…" />
+                                                    </StackPanel>
+                                                </Button>
                                             </StackPanel>
                                         </Flyout>
                                     </Button.Flyout>

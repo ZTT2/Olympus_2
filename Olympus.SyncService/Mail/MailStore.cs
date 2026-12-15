@@ -16,7 +16,7 @@ public sealed record OutboxItem(long Id, string MessageUid, int Attempts);
 public sealed class MailStore
 {
     public const string KindMessage = "Message", KindNotice = "Notice", KindTest = "Test", KindReply = "Reply", KindHeldPosted = "Held posted",
-        KindHeldDiscarded = "Held discarded", KindSettings = "Settings", KindAddressCode = "Address code", KindAddressConfirmed = "Address confirmed";
+        KindHeldDiscarded = "Held discarded", KindSettings = "Settings", KindScheduled = "Scheduled", KindAddressCode = "Address code", KindAddressConfirmed = "Address confirmed";
 
     /// <summary>Held emails kept at most, and for how long; read Message-IDs are kept as long.</summary>
     public const int MaxHeld = 500, HeldDays = 90;
@@ -85,10 +85,14 @@ public sealed class MailStore
         Execute("INSERT INTO MailLog (At, Kind, Recipient, ConversationUid, Outcome, ByAccount, Ref) VALUES ($a, $b, $c, $d, $e, $f, $g)",
             SqliteDatabase.ToText(at), kind, recipient, conversationUid, outcome, by, reference);
 
-    /// <summary>Emails sent since <paramref name="since"/> (every kind): the count behind the hourly limit.</summary>
+    /// <summary>Emails sent since <paramref name="since"/> (every kind, scheduled mail included): the count behind the hourly limit.</summary>
     public int SentSince(DateTimeOffset since) =>
-        Count("SELECT COUNT(*) FROM MailLog WHERE Outcome = $a AND At >= $b AND Kind IN ($c, $d, $e, $f)", Sent, SqliteDatabase.ToText(since),
-            KindMessage, KindNotice, KindTest, KindAddressCode);
+        Count("SELECT COUNT(*) FROM MailLog WHERE Outcome = $a AND At >= $b AND Kind IN ($c, $d, $e, $f, $g)", Sent, SqliteDatabase.ToText(since),
+            KindMessage, KindNotice, KindTest, KindAddressCode, KindScheduled);
+
+    /// <summary>Scheduled emails sent since <paramref name="since"/>: they also count in <see cref="SentSince"/>, and have a share of the total of their own: what they use comes out of the total, so messages and address codes keep the rest.</summary>
+    public int ScheduledSince(DateTimeOffset since) =>
+        Count("SELECT COUNT(*) FROM MailLog WHERE Kind = $a AND Outcome = $b AND At >= $c", KindScheduled, Sent, SqliteDatabase.ToText(since));
 
     /// <summary>Emails of <paramref name="kind"/> <paramref name="account"/> sent itself since <paramref name="since"/>.</summary>
     public int SentByAccountSince(string kind, string account, DateTimeOffset since) =>
@@ -201,6 +205,10 @@ public sealed class MailStore
         Execute("INSERT OR IGNORE INTO MailSeen (MessageId, At) VALUES ($a, $b)", Cut(messageId, 500), SqliteDatabase.ToText(at));
 
     // ------------------------------------------------------------------ notice addresses (SET.03)
+
+    /// <summary>The accounts that confirmed exactly this address (compared without case).</summary>
+    public IReadOnlyList<string> AccountsConfirmedFor(string address) =>
+        Query("SELECT AccountUid FROM NoticeAddresses WHERE lower(Address) = $a AND ConfirmedAt IS NOT NULL", r => r.GetString(0), address.Trim().ToLowerInvariant());
 
     /// <summary>The address the account confirmed, or null.</summary>
     public string? ConfirmedAddress(string accountUid) =>
