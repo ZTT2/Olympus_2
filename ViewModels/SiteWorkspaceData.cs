@@ -14,7 +14,11 @@ namespace Olympus_2.ViewModels;
 /// <summary>What the "Sites and units" tree needs: every site, every unit's due item and each unit's open follow-ups.</summary>
 /// <remarks><see cref="Data"/> is the tree's one read of the Sites and Units tables (P4); a record read while moving through the tree reuses it.</remarks>
 public sealed record WorkspaceTreeData(IReadOnlyList<Sites> Sites, IReadOnlyList<DueItem> Due, IReadOnlyDictionary<int, int> OpenFollowUpsByUnit,
-    SitesAndUnits? Data = null);
+    SitesAndUnits? Data = null)
+{
+    /// <summary>The tags of the sites and units (Q70), read with the tree.</summary>
+    public Models.Records.TagIndex Tags { get; init; } = Models.Records.TagIndex.Empty;
+}
 
 /// <summary>A completed test session and its pass count (null when nothing in it was judged).</summary>
 public sealed record WorkspaceSession(TestSession Session, Units Unit, SessionResultCount? Count)
@@ -66,6 +70,12 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<WorkspaceDraft>? UnitDrafts = null,
     IReadOnlyDictionary<int, QcFollowUpSource>? FollowUpQcSources = null)
 {
+    /// <summary>The health system the site belongs to (Q31), for staff.</summary>
+    public string? HealthSystemName { get; init; }
+
+    /// <summary>The record's tags with their colours (Q70); a unit has its site's too.</summary>
+    public IReadOnlyList<Models.Records.TagDefinition> Tags { get; init; } = [];
+
     /// <summary>Where each follow-up logged from an out-of-range QC value came from, by follow-up ID (QC-05).</summary>
     public IReadOnlyDictionary<int, QcFollowUpSource> QcSources => FollowUpQcSources ?? new Dictionary<int, QcFollowUpSource>();
 
@@ -115,14 +125,16 @@ public static class SiteWorkspaceData
     /// <summary>A site's Tests tab shows the completed tests of the last two years; a unit's shows all of them.</summary>
     public const int SiteTestYears = 2;
 
-    public static WorkspaceTreeData ReadTree(DateTime today)
+    /// <summary>The tree's data: the sites in use, or with <paramref name="archived"/> the archived ones (Q75), whose units are never due.</summary>
+    public static WorkspaceTreeData ReadTree(DateTime today, bool archived = false)
     {
-        var data = SitesAndUnits.Read();
+        var data = archived ? SitesAndUnits.ReadArchived() : SitesAndUnits.Read();
         var sites = data.Sites.Where(s => s.SiteID is not null)
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var due = TestSchedule.GetSchedule(data.Units.ToList(), sites, today);
+        if (archived) due = due.Select(d => d.NotDue()).ToList();
         var open = TestIssues.Get().GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());
-        return new WorkspaceTreeData(sites, due, open, data);
+        return new WorkspaceTreeData(sites, due, open, data) { Tags = Models.Records.TagIndex.Read() };
     }
 
     /// <summary>
@@ -131,14 +143,15 @@ public static class SiteWorkspaceData
     /// </summary>
     public static WorkspaceRecordData? ReadRecord(int siteId, int? unitId, DateTime today, SitesAndUnits? data = null)
     {
-        data ??= SitesAndUnits.Read();
+        if (data?.Site(siteId) is null) data = SitesAndUnits.Read();
+        if (data.Site(siteId) is null) data = SitesAndUnits.ReadArchived();   // an archived site's record can still be read (Q75)
         if (data.Site(siteId) is not { } site) return null;
         var siteUnits = data.UnitsOf(siteId).ToList();
         var unit = unitId is { } id ? siteUnits.FirstOrDefault(u => u.id == id) : null;
         if (unitId is not null && unit is null) return null;
         var scope = unit is null ? siteUnits : new List<Units> { unit };
         var intervals = TestSchedule.GetIntervals();
-        var due = scope.Select(u => TestSchedule.Evaluate(u, intervals, today, site.Name)).ToList();
+        var due = scope.Select(u => TestSchedule.Evaluate(u, intervals, today, site.Name)).Select(d => site.IsArchived ? d.NotDue() : d).ToList();
 
         // A site's record reads each kind once for the whole site, not once per unit (SWS-07).
         var unitsById = scope.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
@@ -212,8 +225,19 @@ public static class SiteWorkspaceData
             PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,
-            ImportedTests = imported.Select(Counted).ToList()
+            ImportedTests = imported.Select(Counted).ToList(),
+            HealthSystemName = site.HealthSystemID is { } system && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystems.Get(system)?.Name : null,
+            Tags = ReadTags(siteId, unitId)
         };
+    }
+
+    /// <summary>The unit's tags and its site's (or the site's own) with their colours (Q70).</summary>
+    private static IReadOnlyList<Models.Records.TagDefinition> ReadTags(int siteId, int? unitId)
+    {
+        var names = Models.Records.TagIndex.Read().OfUnit(unitId, siteId);
+        if (names.Count == 0) return [];
+        var palette = Models.Records.SiteUnitTags.Palette();
+        return names.Select(n => new Models.Records.TagDefinition(n, Models.Records.TagPalette.ToneOf(palette, n))).ToList();
     }
 
     /// <summary>A unit's tests in Draft, newest first, with how many of their stored results have a result (as My open drafts counts).</summary>

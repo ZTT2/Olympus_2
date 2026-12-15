@@ -134,10 +134,10 @@ public static class VisitWrapUp
         return lines;
     }
 
-    private static List<Session> Sessions(string name, DateTime first, DateTime last) => string.IsNullOrWhiteSpace(name) ? new() : Db.Query("""
+    private static List<Session> Sessions(string name, DateTime first, DateTime last) => string.IsNullOrWhiteSpace(name) ? new() : Db.Query($"""
         SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model, u.Modality, s.TestDate, s.Status, s.SignedDate
         FROM TestSessions s JOIN Units u ON u.ID = s.UnitID
-        WHERE TRIM(s.Physicist) = $name COLLATE NOCASE AND date(s.TestDate) >= $first AND date(s.TestDate) <= $last
+        WHERE TRIM(s.Physicist) = $name COLLATE NOCASE AND date(s.TestDate) >= $first AND date(s.TestDate) <= $last AND {LiveRecords.Unit("u")}
         ORDER BY s.TestDate, s.ID
         """,
         r => new Session(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2), Units.MakeModelLabel(new Units { Make = r.Str(3), Model = r.Str(4), Modality = r.Str(5) }),

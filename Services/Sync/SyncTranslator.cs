@@ -132,6 +132,7 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         var result = new List<JsonObject>(raw.Count);
         foreach (var values in raw)
         {
+            var local = AsNamed(table, root.Uid, values);
             if (!table.IsChild) root.Raw = values;
             var row = new JsonObject();
             foreach (var column in sent)
@@ -143,9 +144,9 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
                     ColumnKind.EmbeddedLink when EmbeddedPattern.Parse(column.Rule) is { InValue: false, Table: not null } keyed =>
                         KeyedToWire(keyed, values, value),
                     ColumnKind.EmbeddedLink => JsonValue.Create(EmbeddedToWire(column, value as string)),
-                    ColumnKind.Path => SyncPaths.ToWire(value as string, FolderFor(column, values, root), assetsRoot,
+                    ColumnKind.Path => SyncPaths.ToWire(value as string, FolderOf(column, values, local, root, value as string), assetsRoot,
                         stored => HashOf(table, root, column, stored)),
-                    ColumnKind.JsonPaths => JsonPathsToWire(table, column, value as string, values, root),
+                    ColumnKind.JsonPaths => JsonPathsToWire(table, column, value as string, values, local, root),
                     _ when column.Transform is { } transform => JsonValue.Create(SyncTransform.ToWire(transform, value)),
                     _ => ToJson(value)
                 };
@@ -171,6 +172,23 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
                 _ => values.TryGetValue(name, out var own) && own is not null ? own : root.Raw?.GetValueOrDefault(name)
             });
 
+    /// <summary>The folder of a stored path: the one the named site or unit gives, or the kept record's for a file added there after a merge.</summary>
+    private string? FolderOf(ColumnDef column, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? local, RootContext root, string? stored)
+    {
+        var folder = FolderFor(column, values, root);
+        if (local is null || string.IsNullOrEmpty(stored) || SyncPaths.AssetRelative(stored, assetsRoot) is not { } relative
+            || folder is null || relative == folder || relative.StartsWith(folder + "/", StringComparison.Ordinal)) return folder;
+        return FolderFor(column, local, new RootContext(root.Table, root.Uid) { Raw = MergedRaw(root.Raw, local) });
+    }
+
+    private static Dictionary<string, object?>? MergedRaw(Dictionary<string, object?>? raw, IReadOnlyDictionary<string, object?> local)
+    {
+        if (raw is null) return null;
+        var copy = new Dictionary<string, object?>(raw, StringComparer.OrdinalIgnoreCase);
+        foreach (var (column, value) in local) copy[column] = value;
+        return copy;
+    }
+
     /// <summary>The hash and size the file registry holds for a stored path, or null while it is not hashed (or missing).</summary>
     private (string Sha256, long Size)? HashOf(TableDef owner, RootContext root, ColumnDef column, string stored) =>
         Db.Query(transaction, """
@@ -180,16 +198,16 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
             ("$t", owner.Name), ("$u", root.Uid), ("$c", column.Name), ("$p", stored)).FirstOrDefault();
 
     /// <summary>A JSON column on the wire: <c>{"json": text with each path as its tail, "files": {tail: {sha256, size}}}</c>.</summary>
-    private JsonNode? JsonPathsToWire(TableDef table, ColumnDef column, string? json, IReadOnlyDictionary<string, object?> values, RootContext root)
+    private JsonNode? JsonPathsToWire(TableDef table, ColumnDef column, string? json, IReadOnlyDictionary<string, object?> values,
+        IReadOnlyDictionary<string, object?>? local, RootContext root)
     {
         if (json is null) return null;
-        var folder = FolderFor(column, values, root);
         var files = new JsonObject();
         var mapped = json;
         foreach (var path in column.JsonPaths ?? [])
             mapped = SyncJsonPath.Map(mapped, path, stored =>
             {
-                if (SyncPaths.ToWire(stored, folder, assetsRoot, p => HashOf(table, root, column, p)) is not { } wire
+                if (SyncPaths.ToWire(stored, FolderOf(column, values, local, root, stored), assetsRoot, p => HashOf(table, root, column, p)) is not { } wire
                     || wire["path"]?.GetValue<string>() is not { Length: > 0 } tail) return stored;
                 if (wire["sha256"] is { } sha) files[tail] = new JsonObject { ["sha256"] = sha.DeepClone(), ["size"] = wire["size"]?.DeepClone() };
                 return tail;
@@ -376,6 +394,9 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         var values = new List<(string Column, object? Value)>();
         if (!Translate(table, uid, row, values, prefix: "")) return WriteOutcome.MissingParent;
 
+        if (_merges ??= MergedLinks.Any(transaction))
+            MergedLinks.Forget(transaction, table.Name, uid, row.Select(p => p.Key).Where(c => table.Column(c) is { Kind: ColumnKind.Link or ColumnKind.Synced }).ToList());
+
         if (localId is null)
         {
             values.Add((SyncSchema.UidColumn, uid));
@@ -409,6 +430,8 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         {
             if (!Exists(child.Name) || child.ParentColumn is not { } fk) continue;
             if (children[child.Name] is not JsonArray rows) continue;
+            if (_merges ??= MergedLinks.Any(transaction))
+                MergedLinks.Forget(transaction, child.Name, uid, child.Columns.Where(c => c.Kind == ColumnKind.Link).Select(c => c.Name).ToList());
             Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", ToDb(localId)));
             Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerTable = $t AND OwnerUid = $u", ("$t", child.Name), ("$u", uid));
             var index = 0;
@@ -559,6 +582,45 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
     public static string KeyColumn(TableDef table) => table.LocalKeyColumn ?? "rowid";
 
     public bool Exists(string table) => Columns(table).Count > 0;
+
+    // ------------------------------------------------------------------ links moved by a merge (Q72)
+
+    private bool? _merges;
+
+    /// <summary>
+    /// Puts back the site or unit a row names where its local link was moved to the record that one was merged into
+    /// (<see cref="MergedLinks"/>): a merge changes no record, so its payload, its hash and its signature stay. Returns the local
+    /// values before that, for a file added since under the kept record's folder; null when nothing was moved.
+    /// </summary>
+    private Dictionary<string, object?>? AsNamed(TableDef table, string rootUid, Dictionary<string, object?> values)
+    {
+        if (!(_merges ??= MergedLinks.Any(transaction))) return null;
+        Dictionary<string, object?>? local = null;
+        foreach (var entry in MergedLinks.Of(transaction, rootUid).Where(g => g.Key.Table == table.Name))
+        {
+            var column = entry.Key.Column;
+            if (!values.TryGetValue(column, out var value) || value is null) continue;
+            foreach (var (target, kept, original) in entry)
+            {
+                if (table.Column(column)?.Kind != ColumnKind.Link)
+                {
+                    if (!string.Equals(value as string, kept, StringComparison.Ordinal)) continue;
+                    local ??= new Dictionary<string, object?>(values, StringComparer.OrdinalIgnoreCase);
+                    values[column] = original;
+                    break;
+                }
+
+                var linked = SyncSchema.Find(target)!;
+                if (LocalId(linked, kept) is not { } keptId || LocalId(linked, original) is not { } originalId
+                    || Convert.ToString(value, CultureInfo.InvariantCulture) != Convert.ToString(keptId, CultureInfo.InvariantCulture)) continue;
+                local ??= new Dictionary<string, object?>(values, StringComparer.OrdinalIgnoreCase);
+                values[column] = originalId;
+                break;
+            }
+        }
+
+        return local;
+    }
 
     private HashSet<string> Columns(string table)
     {

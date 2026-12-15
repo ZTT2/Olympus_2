@@ -187,7 +187,7 @@ public partial class DosimetryViewModel
     {
         var query = Filters.Query;
         var keep = Selected;
-        var shown = Items.Where(r => Keep(r, query)).ToList();
+        var shown = Items.Where(r => Keep(r, query) && TagChip.Keep(query, r.Report.SiteId, null)).ToList();
         _shown = shown.ToHashSet();
         _shownCount = shown.Count;
         Groups.ReplaceAll(GroupedRows.Build(shown, r => r.ExamDateText, MonthOf, order: shown.Select(MonthOf).Distinct().ToList()));

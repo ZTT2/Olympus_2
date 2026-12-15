@@ -143,13 +143,16 @@ public sealed class ClientMessagesService(PullService pull, PushService push, Ti
     private ClientMessagesView Load(Account account)
     {
         var view = new ClientMessagesView();
+        var merged = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var change in pull.ReadAll(account, Tables))
         {
             var row = change.Row!;
             switch (change.Table)
             {
                 case "Sites":
-                    view.Sites[change.Uid] = Text(row, "SiteName") ?? "Unnamed site";
+                    if (MergedRecords.TargetOf(row) is { } kept) merged[change.Uid] = kept;
+                    else if (!ArchivedSites.IsArchived(row)) view.Sites[change.Uid] =   // no messages for an archived site (Q75)
+                        Text(row, "SiteName") ?? "Unnamed site";
                     break;
                 case "Conversations":
                     if (SyncPayload.LinkUid(row, "SiteID") is { } site) view.Conversations[change.Uid] = new Item(change.Uid, site, row);
@@ -163,6 +166,10 @@ public sealed class ClientMessagesService(PullService pull, PushService push, Ti
                     break;
             }
         }
+
+        // A conversation of a duplicate site stands under the site it was merged into (Q72).
+        foreach (var (uid, item) in view.Conversations.Where(c => merged.ContainsKey(c.Value.Parent)).ToList())
+            view.Conversations[uid] = item with { Parent = MergedRecords.Follow(merged, item.Parent) };
 
         // A conversation whose site the account cannot see is left out (a staff account sees every site, so none is).
         foreach (var uid in view.Conversations.Where(c => !view.Sites.ContainsKey(c.Value.Parent)).Select(c => c.Key).ToList())

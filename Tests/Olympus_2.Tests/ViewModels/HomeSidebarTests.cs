@@ -31,7 +31,7 @@ public class HomeSidebarTests
     private static readonly (string Route, string Label)[] SidebarPages =
     [
         ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
-        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Health Systems"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
@@ -79,6 +79,7 @@ public class HomeSidebarTests
             (home.GoToSiteWorkspaceCommand, ApplicationPageNames.SiteWorkspace, "Site Workspace"),
             (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
             (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
+            (home.GoToHealthSystemsCommand, ApplicationPageNames.HealthSystems, "Health Systems"),
             (home.GoToTestEquipmentCommand, ApplicationPageNames.TestEquipment, "Test Equipment"),
             (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
             (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),
@@ -266,7 +267,7 @@ public class HomeSidebarTests
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
-        Assert.Equal(new[] { "Settings", "Administration", "User Guide", "Keyboard Shortcuts", "-", "Wall Display", "Sign out", "Exit Olympus…" },
+        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Keyboard Shortcuts", "-", "Wall Display", "Sign out", "Exit Olympus…" },
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
@@ -335,7 +336,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Health Systems", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => SidebarLabels.Of(i)));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

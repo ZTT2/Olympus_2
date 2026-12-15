@@ -130,6 +130,7 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
             .OfType<QcReviewRow>().ToList();
         foreach (var row in _allReview) row.PropertyChanged += OnReviewTicked;
         UpdateChips();
+        TagChip.Refresh();
         OnPropertyChanged(nameof(AllRows));
         return ApplyFilters();
     }
@@ -141,6 +142,9 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasChecked));
         OnPropertyChanged(nameof(CheckedText));
     }
+
+    /// <summary>The Tag chip (Q70).</summary>
+    private TagFilter TagChip => field ??= new TagFilter(Filters);
 
     private void UpdateChips()
     {
@@ -199,14 +203,14 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
     /// <summary>Filters off the UI thread (FND-04), keeping the selected unit when it is still shown.</summary>
     public async Task ApplyFilters()
     {
-        if (await Filters.FilterAsync(_all, Keep) is not { } kept) return;
+        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId)) is not { } kept) return;
         var keep = SelectedRow?.UnitId;
         Rows.ReplaceAll(Sorted(kept));
         SelectedRow = Rows.FirstOrDefault(r => r.UnitId == keep);
 
         var query = Filters.Query;
         var modality = _all.ToDictionary(r => r.UnitId, r => r.Modality);
-        var review = _allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query)).ToList();
+        var review = _allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query) && TagChip.Keep(query, r.SiteId, r.UnitId)).ToList();
         _passingShown = review.Where(r => !r.IsException).ToList();
         ReviewRows.ReplaceAll(ReviewByException(review, ExceptionsOnly));
 

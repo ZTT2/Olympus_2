@@ -87,6 +87,7 @@ public static class SyncEngine
             if (DemonstrationDataPresent(context))
                 return Stop(context, "demo_data", "Remove the demonstration data first: it must never reach the sync service.");
 
+            applier.SettlePulled();   // of a run that stopped between its pull and its settle (D361)
             var hello = await client.HelloAsync(cancel).ConfigureAwait(false);
             if (!ServiceIdentityMatches(context, hello)) return Stop(context, WrongServiceCode, WrongServiceMessage);
             if (IsBelow(context.AppVersion, hello.MinimumAppVersion))
@@ -113,6 +114,7 @@ public static class SyncEngine
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
             await PrivateRowReader.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
             applier.ReconsiderKept();
+            applier.SettlePulled();
             // The files pulled records name (§9 item 3; image series wait until opened), then those deletes left behind (item 7).
             await SyncFiles.DownloadAsync(context, client, cancel).ConfigureAwait(false);
             SyncFiles.RemoveOrphans(context);
@@ -330,6 +332,7 @@ public static class SyncEngine
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            var merges = new MergeRefusals(transaction);
             foreach (var result in response.Results)
             {
                 if (deletes.TryGetValue(result.Uid, out var marker))
@@ -377,6 +380,7 @@ public static class SyncEngine
                 }
             }
 
+            merges.SendKeptAgain();
             SyncStore.SetState(transaction, PendingBatchKey, null);
 
             // §8.4 on the deleting installation: an accepted delete keeps its marker until the pull passes it; a refused group
@@ -429,8 +433,15 @@ public static class SyncEngine
 
             void Handle(ChangeResult result, string tableName, TableDef table, PackedChange sent, bool moved)
             {
+                var merge = merges.TakeBack(tableName, result, sent.Payload, moved);   // a refused merge or undo (D361)
                 switch (result.Status)
                 {
+                    case ChangeStatus.Rejected when merge && (moved || result.Payload is null):   // sent again in this run
+                        lost++;
+                        if (moved && result.Seq is { } held) Rebase(transaction, tableName, result.Uid, held);
+                        else if (!moved) AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, null, result.Seq, null);
+                        break;
+
                     case ChangeStatus.Accepted when result.Seq is null:
                         break;   // a malformed answer: the change stays pending
 
@@ -529,6 +540,8 @@ public static class SyncEngine
                         break;   // stays pending: its parent is in a later batch of this run
                 }
             }
+
+            if (lost > 0) SyncApplier.SettleMerges(transaction);   // a version put back names its own site and unit (Q72)
         });
         return (accepted, lost, progress);
     }
@@ -607,6 +620,7 @@ public static class SyncEngine
             if (!page.More || page.Changes.Count == 0) break;
         }
 
+        applier.SettlePulled();
         if (pulledWith != context.CatalogueVersion) OlderData.PulledEverything(context, pulledWith);
 
         // A joining database's first full pull is done (§14.2, D166): from now on its seeders may run, and what they make

@@ -25,10 +25,11 @@ public static class ImportedTestReport
     public const string NotDoneHere = "This test was not done or signed in Olympus. The results are shown as the source file gives them.";
 
     /// <summary>Reads the practice's letterhead on the calling thread and renders on the pool.</summary>
-    public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, CancellationToken ct)
+    public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, CancellationToken ct, DateTime? now = null)
     {
+        (site, unit) = RecordedPlaces.For(session, site, unit);   // the unit and site the test names, also after a merge (D361)
         var letterhead = PracticeBrandManager.LoadLetterhead();
-        return await Task.Run(() => GeneratePdf(site, unit, session, letterhead, DateTime.Now), ct);
+        return await Task.Run(() => GeneratePdf(site, unit, session, letterhead, now ?? DateTime.Now), ct);
     }
 
     public static byte[] GeneratePdf(Sites site, Units unit, TestSession session, ReportLetterhead letterhead, DateTime now)

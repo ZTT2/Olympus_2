@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.UnitInventoryView"
+             x:DataType="vm:UnitInventoryViewModel"
+             x:Name="Root"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Check the Units (Q27): here, moved or gone for each unit, then the units the register does not have -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Check the Units" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                    <ProgressBar Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="100" Value="{Binding Progress}" AutomationProperties.Name="Units checked" />
+                    <Button Grid.Column="2" Classes="Outline" Content="The Rest Are Here" Command="{Binding AllHereCommand}" ToolTip.Tip="Mark every unit that has no answer yet as Here" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:UnitInventoryRow">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Classes="Segmented" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Classes="Segment" GroupName="{Binding Group}" IsChecked="{Binding IsHere}" Content="Here" />
+                                            <RadioButton Classes="Segment" GroupName="{Binding Group}" IsChecked="{Binding IsMoved}" Content="Moved" />
+                                            <RadioButton Classes="Segment" GroupName="{Binding Group}" IsChecked="{Binding IsGone}" Content="Gone" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBox Margin="0,0,0,8" shadUi:ControlAssist.Label="Room now" MaxLength="60" IsVisible="{Binding IsMoved}" Text="{Binding Room}" />
+                                <TextBox Margin="0,0,0,8" shadUi:ControlAssist.Label="What happened (optional)" PlaceholderText="Sold, removed, replaced…" MaxLength="200"
+                                         IsVisible="{Binding IsGone}" Text="{Binding Reason}" />
+                                <Rectangle Classes="HDivider Subtle" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Found}" IsVisible="{Binding HasFound}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FoundUnitRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                <StackPanel>
+                                    <TextBlock Classes="FieldValue" Text="{Binding Found.Label}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Ghost" VerticalAlignment="Center" Content="Remove"
+                                        Command="{Binding #Root.((vm:UnitInventoryViewModel)DataContext).RemoveFoundCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding !IsAdding}" Command="{Binding StartAddingCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add a Unit You Found" />
+                    </StackPanel>
+                </Button>
+                <Border Classes="Panel Padded" IsVisible="{Binding IsAdding}">
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="ItemTitle" Text="A unit that is not in the list" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                            <TextBox shadUi:ControlAssist.Label="Serial number" MaxLength="60" Text="{Binding NewSerial}" />
+                            <ComboBox Grid.Column="1" shadUi:ControlAssist.Label="Modality" HorizontalAlignment="Stretch"
+                                      ItemsSource="{x:Static vm:UnitInventoryViewModel.ModalityOptions}" SelectedItem="{Binding NewModality}" />
+                            <TextBox Grid.Row="1" shadUi:ControlAssist.Label="Make" MaxLength="60" Text="{Binding NewMake}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Model" MaxLength="60" Text="{Binding NewModel}" />
+                            <TextBox Grid.Row="2" shadUi:ControlAssist.Label="Room" MaxLength="60" Text="{Binding NewRoom}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="When another site has a unit with this serial number, that unit moves here with its tests." />
+                        <TextBlock Classes="Body" Foreground="{DynamicResource DestructiveColor}" TextWrapping="Wrap" Text="{Binding AddMessage}"
+                                   IsVisible="{Binding AddMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Secondary" Content="Add Unit" Command="{Binding AddFoundCommand}" />
+                            <Button Classes="Ghost" Content="Cancel" Command="{Binding StopAddingCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Classes="Callout">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OutcomeText}" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" CancelText="Finish Later"
+                                   PrimaryText="Update Register" PrimaryIcon="Check" PrimaryCommand="{Binding FinishCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

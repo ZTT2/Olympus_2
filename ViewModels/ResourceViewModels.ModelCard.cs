@@ -20,7 +20,7 @@ public partial class ModalityResourcesViewModel
     private void ShareDocument()
     {
         if (!CanChange || SelectedResource is not { Id: { } id } document) return;
-        _ = Loading.Run("the sites", () => (Sites: EquipmentManager.GetSites(), Shared: Olympus_2.Models.Documents.DocumentShares.SitesOf(id)), read =>
+        _ = Loading.Run("the sites", () => (Sites: EquipmentManager.GetAllSites(), Shared: Olympus_2.Models.Documents.DocumentShares.SitesOf(id)), read =>
             _page.Dialog.CreateDialog(new ShareDocumentViewModel(_page.Dialog, document, read.Sites, read.Shared)).Dismissible().Show());
     }
 

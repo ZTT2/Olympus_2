@@ -66,6 +66,7 @@ public static class SearchActions
         new(ApplicationPageNames.SiteWorkspace, "Site Workspace", Physicist),
         new(ApplicationPageNames.QualityControl, "QC", Physicist),
         new(ApplicationPageNames.FollowUps, "Follow-ups", Physicist),
+        new(ApplicationPageNames.HealthSystems, "Health Systems", Physicist),
         new(ApplicationPageNames.TestEquipment, "Test Equipment", Physicist),
         new(ApplicationPageNames.Shielding, "Shielding", Physicist),
         new(ApplicationPageNames.Dosimetry, "Dosimetry", Physicist),
@@ -139,7 +140,7 @@ public static class SearchActions
         if (index is not null && ClientAccess.CanEdit(user))
         {
             var entities = 0;
-            foreach (var (hit, fields) in index.Entries)
+            foreach (var (hit, fields) in index.Entries.Where(e => !e.Hit.Archived))
             {
                 if (found.Count >= limit || entities >= EntityLimit) break;
                 if (hit.Kind is not (SearchHit.Site or SearchHit.Unit)) continue;

@@ -48,13 +48,17 @@ internal static class SyncPacker
         // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
         if (AccessLevelOf(transaction, account) == AccessLevels.Client) KeepClientAuditHere(transaction, account!);
 
+        var merged = Db.Query(transaction, "SELECT Uid FROM Sites WHERE MergedIntoID IS NOT NULL UNION SELECT Uid FROM Units WHERE MergedIntoID IS NOT NULL",
+            r => r.Str(0)).ToHashSet(StringComparer.Ordinal);
+
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
                 "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, DataVersion, HiddenFrom FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
                     BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4), DataVersion: r.IsDBNull(5) ? (int?)null : r.GetInt32(5), HiddenFrom: r.Str(6)), ("$a", account))
-            .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
+            // A duplicate that was merged goes before other sites or units: it gives up its name or serial number first (Q72).
+            .OrderBy(p => RankOf(p.Table)).ThenBy(p => merged.Contains(p.Uid) ? 0 : 1).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
         var translator = new SyncTranslator(transaction, assetsRoot);
@@ -120,7 +124,7 @@ internal static class SyncPacker
             var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
             if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
             changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,
-                SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion));
+                SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion, Ended: MergedLinks.EndedOf(transaction, p.Table, p.Uid, row)));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
             sentUids.Add(p.Uid);
         }

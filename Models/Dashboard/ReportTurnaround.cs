@@ -80,10 +80,10 @@ public static class ReportTurnaround
         var signed = Db.Query("SELECT TestDate, SignedDate FROM TestSessions WHERE Status = $c AND SignedDate IS NOT NULL AND SignedDate >= $from",
                 r => (Test: r.Date(0), Signed: r.Date(1)), ("$c", TestSession.Complete), ("$from", from))
             .Where(r => r.Test is not null && r.Signed is not null).Select(r => (r.Test!.Value, r.Signed!.Value)).ToList();
-        var waiting = Db.Query("""
+        var waiting = Db.Query($"""
                                SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model, u.Modality, si.SiteName, s.TestDate
                                FROM TestSessions s JOIN Units u ON u.ID = s.UnitID LEFT JOIN Sites si ON si.ID = CAST(u.SiteID AS INTEGER)
-                               WHERE s.Status = $c AND s.SignedDate IS NULL
+                               WHERE s.Status = $c AND s.SignedDate IS NULL AND {LiveRecords.Unit("u")}
                                """,
             r =>
             {

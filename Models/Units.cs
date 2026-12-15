@@ -77,6 +77,11 @@ public class Units
     /// <summary>The unit that replaced this retired one (same site); null for none.</summary>
     public int? ReplacedByUnitID { get; set; }
 
+    /// <summary>The unit this duplicate was merged into (Q72); null for a unit of its own.</summary>
+    public int? MergedIntoID { get; set; }
+
+    public System.DateTime? MergedDate { get; set; }
+
     /// <summary>True unless the unit is out of service or retired.</summary>
     public bool IsInService => UnitServiceStatus.IsInService(ServiceStatus);
 
@@ -127,6 +132,8 @@ public class Units
         ReplacedByUnitID = other.ReplacedByUnitID;
         WarrantyEndDate = other.WarrantyEndDate;
         ServiceContractEndDate = other.ServiceContractEndDate;
+        MergedIntoID = other.MergedIntoID;
+        MergedDate = other.MergedDate;
     }
 
     /// <summary>

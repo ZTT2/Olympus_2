@@ -268,10 +268,10 @@ public static partial class ExportSchedules
             case ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary or ExportSource.QcWeeklyDigest:
                 throw new ArgumentException("A report is a PDF, not a list.");
             default:
-                var rows = Db.Query("""
+                var rows = Db.Query($"""
                                     SELECT COALESCE(st.SiteName, ''), TRIM(COALESCE(u.Make, '') || ' ' || COALESCE(u.Model, '')), i.TestName, i.Severity, i.OpenedDate, COALESCE(i.Responsible, '')
                                     FROM TestIssues i LEFT JOIN TestSessions s ON s.ID = i.SessionID LEFT JOIN Units u ON u.ID = s.UnitID LEFT JOIN Sites st ON st.ID = CAST(u.SiteID AS INTEGER)
-                                    WHERE i.ResolvedDate IS NULL ORDER BY st.SiteName COLLATE NOCASE, i.OpenedDate
+                                    WHERE i.ResolvedDate IS NULL AND {LiveRecords.UnitId("u.ID")} ORDER BY st.SiteName COLLATE NOCASE, i.OpenedDate
                                     """, r => (IReadOnlyList<string>)[r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5)]);
                 return new ListSnapshot("Open follow-ups", ["Site", "Unit", "Test", "Severity", "Opened", "Responsible"], rows);
         }

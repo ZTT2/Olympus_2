@@ -127,13 +127,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
+        /// <summary>The row this push has for a record of <paramref name="table"/>, or null: a kept record may come after its duplicate (Q72).</summary>
+        private JsonObject? InThisPush(TableDef table, string uid) => (request.Changes ?? []).FirstOrDefault(c => c.Uid == uid && c.Op == SyncOp.Upsert && c.Table == table.Name)?.Row;
+
         /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
         {
-            string? SiteOf(string column) =>
-                SyncPayload.LinkUid(row, column) is { } parentUid && w.Find(parentUid) is { } parent
-                    ? SyncPayload.LinkUid(SyncPayload.Row(Parse(parent.Payload)), "SiteID")
-                    : null;
+            string? SiteOf(string column) => SyncPayload.LinkUid(row, column) is { } parentUid ? w.Find(parentUid)?.SiteUid : null;
             var unitSite = SiteOf("UnitID");
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
@@ -178,6 +178,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
                              && !ConflictResolver.IsLocked(table, storedPayload!);
 
+            // An edit made on an older version carries the merge and archive of that version: it neither undoes nor repeats them (Q72, Q75).
+            // One that a person undid on that computer says so (D361).
+            var undone = MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq
+                ? MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!), change.Ended) : [];
+
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
@@ -208,6 +213,17 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (parent.Deleted && (change.InsertOnly || SkipOnDeletedParent.Contains(table.Name))) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: ChangeReason.ParentDeleted), false);
                 if (parent.Deleted) deletedParents.Add(parent);
             }
+
+            var storedRow = stored is { Deleted: false } ? SyncPayload.Row(storedPayload!) : null;
+            var mergeProblem = auth.Account.AccessLevel != AccessLevel.Administrator && MergedRecords.IsForAdministrators(w, table, uid, row, storedRow)
+                ? ChangeReason.Forbidden
+                : MergedRecords.Problem(w, table, uid, row, storedRow, target => InThisPush(table, target));
+            if (mergeProblem is not null)
+                return mergeProblem == ChangeReason.MissingParent
+                    ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: mergeProblem, OtherUid: MergedRecords.TargetOf(row)), false)
+                    // The service's version goes back, so the computer that sent the merge does not keep one nobody else has (Q72).
+                    : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, mergeProblem, storedPayload) : Rejected(uid, mergeProblem), false);
+            if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is { } mergedInto && w.Find(mergedInto) is { Deleted: true } gone) deletedParents.Add(gone);
 
             if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
@@ -244,6 +260,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (resolution.Status == ChangeStatus.Lost || resolution.Status == ChangeStatus.Rejected)
             {
                 var current = stored!;
+                // The values of the change lose against a newer edit, but that edit did not decide the merge or archive: the undo counts.
+                if (resolution.Status == ChangeStatus.Lost && undone.Count > 0 && !current.Deleted)
+                {
+                    var without = Parse(current.Payload);
+                    foreach (var columns in undone) RecordStates.Copy(columns, new JsonObject(), SyncPayload.Row(without));
+                    if (RowDerivation.NaturalKey(table, SyncPayload.Row(without)) is { } ownKey && w.LiveWithKey(table.Name, ownKey, uid) is { } holder)
+                        return (Rejected(uid, ChangeReason.Duplicate, otherUid: holder.Uid), false);
+                    w.AddHistory(current, "replaced", now);
+                    var apart = Write(table, uid, without, SyncPayload.Hash(without), current.ChangedAt, current.ChangedAt);
+                    if (!AfterWrite(table, apart, without, current)) return (Rejected(uid, ChangeReason.Invalid), false);
+                    current = apart;
+                }
                 if (resolution.Status == ChangeStatus.Lost || resolution.Reason is ChangeReason.SignedConflict or ChangeReason.AmendmentConflict)
                 {
                     var kind = resolution.Status == ChangeStatus.Lost ? "lost" : resolution.Reason!;
@@ -359,7 +387,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).
             var stillLinked = false;
             foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
-                foreach (var referrer in w.LiveReferrers(member.Uid, SyncSchema.RequiredLinksTo(member.Table.Name)))
+                foreach (var referrer in w.LiveReferrers(member.Uid, [.. SyncSchema.RequiredLinksTo(member.Table.Name), .. MergedRecords.LinksTo(member.Table.Name)]))
                 {
                     if (inGroup.Contains(referrer.Uid) || visited.Contains(referrer.Uid)) continue;
                     judgeFirst(referrer.Uid);
@@ -477,9 +505,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     w.RequireScopeReset(written.Uid);
             }
 
-            if (before is not null && before.SiteUid != written.SiteUid)
+            if (MergedRecords.Covers(table.Name))
             {
-                w.MoveDescendants(written.Uid, written.SiteUid);   // a unit moved to another site takes its records with it (§6.5)
+                if (MergedRecords.Follow(w, written, before)) w.RequireScopeReset(null);
+            }
+            else if (before is not null && before.SiteUid != written.SiteUid)
+            {
+                w.MoveDescendants(written.Uid, written.SiteUid);
                 w.RequireScopeReset(null);
             }
 

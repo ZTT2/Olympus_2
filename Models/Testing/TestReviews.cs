@@ -437,7 +437,7 @@ public static class TestReviews
                   JOIN TestSessions s ON s.ID = r.SessionID
                   JOIN Units u ON u.ID = s.UnitID
                   LEFT JOIN Sites si ON si.ID = u.SiteID
-                  WHERE r.RequestedToUserID = $me AND r.State = $requested AND s.Status = $complete AND s.SignedDate IS NULL
+                  WHERE r.RequestedToUserID = $me AND r.State = $requested AND s.Status = $complete AND s.SignedDate IS NULL AND {LiveRecords.Unit("u")}
                     AND r.ID = (SELECT x.ID FROM TestReviews x WHERE x.SessionID = r.SessionID AND COALESCE(x.DecidedDate, x.RequestedDate) <= $ahead
                                 ORDER BY COALESCE(x.DecidedDate, x.RequestedDate) DESC, x.ID DESC LIMIT 1)
                   ORDER BY r.RequestedDate, r.ID

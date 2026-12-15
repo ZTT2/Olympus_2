@@ -4,6 +4,7 @@ using Olympus.Sync.Contracts;
 using Olympus.Sync.Contracts.Calendar;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
+using Olympus.SyncService.Sync;
 
 namespace Olympus.SyncService.Calendar;
 
@@ -43,6 +44,7 @@ public static class CalendarFeed
             var allDay = start.TimeOfDay == TimeSpan.Zero && end.TimeOfDay == TimeSpan.Zero && end > start;
             var name = Text(task, "Name") ?? "Task";
             var siteUid = SyncPayload.LinkUid(task, "SiteID") ?? UnitSite(store, SyncPayload.LinkUid(task, "UnitID"), unitSites);
+            if (ArchivedSites.Is(store.Find, siteUid)) continue;   // the plans of an archived site (Q75) wait until it is restored
             events.Add(new IcsEvent(row.Uid + "@olympus", start, end, allDay, name, Location(store, siteUid, sites), Floating: true));
         }
 
@@ -53,7 +55,7 @@ public static class CalendarFeed
     {
         if (unitUid is null) return null;
         if (cache.TryGetValue(unitUid, out var known)) return known;
-        var site = store.Find(unitUid) is { Deleted: false } unit && Parse(unit.Payload) is { } payload ? SyncPayload.LinkUid(payload, "SiteID") : null;
+        var site = store.Find(unitUid) is { Deleted: false } unit ? unit.SiteUid : null;
         if (site is not null) cache[unitUid] = site;
         return site;
     }
@@ -64,7 +66,7 @@ public static class CalendarFeed
         if (siteUid is null) return null;
         if (!cache.TryGetValue(siteUid, out var site))
         {
-            if (store.Find(siteUid) is not { Deleted: false } row || Parse(row.Payload) is not { } payload) return null;
+            if (store.Find(MergedRecords.Resolve(store.Find, siteUid)) is not { Deleted: false } row || Parse(row.Payload) is not { } payload) return null;
             cache[siteUid] = site = payload;
         }
 

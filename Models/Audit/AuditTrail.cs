@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
+using System.Linq;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 
@@ -141,12 +142,20 @@ public static class AuditTrail
         return written;
     }
 
-    /// <summary>Every entry for one record, newest first.</summary>
-    public static List<AuditEntry> For(string entity, string entityId) =>
-        Db.Query("""
+    /// <summary>Every entry for one record, newest first; a site's or unit's with the history of the duplicates merged into it (Q72).</summary>
+    public static List<AuditEntry> For(string entity, string entityId)
+    {
+        using var connection = Db.Open();
+        var merged = entity is "Site" or "Unit" && int.TryParse(entityId, System.Globalization.CultureInfo.InvariantCulture, out var id)
+            ? MergedLinks.MergedInto(connection, SyncSchema.AuditEntityTable(entity)!, id)
+            : [];
+        // Row IDs from the database, never text from outside, so they are safe inside the SQL.
+        var also = string.Concat(merged.Select(m => $", '{m.ToString(System.Globalization.CultureInfo.InvariantCulture)}'"));
+        return Db.Query(connection, $"""
                  SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
-                 FROM AuditLog WHERE Entity = $e AND EntityID = $id ORDER BY ID DESC
+                 FROM AuditLog WHERE Entity = $e AND EntityID IN ($id{also}) ORDER BY ID DESC
                  """, Read, ("$e", entity), ("$id", entityId));
+    }
 
     /// <summary>
     /// Every entry of a test session and of its results (entity <c>TestResult</c>, id <c>{session}/{test}</c>), oldest first: what

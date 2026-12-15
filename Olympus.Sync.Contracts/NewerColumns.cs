@@ -19,7 +19,10 @@ public static class NewerColumns
         ["InstrumentCalibrations.CalibrationUncertainty"] = 67, ["InstrumentCalibrations.UncertaintyCoverage"] = 67,
         ["ImageSeries.SoftwareVersion"] = 67, ["ImageSeries.DetectorSerial"] = 67, ["ImageSeries.TubeSerial"] = 67, ["ImageSeries.PartsChecked"] = 67,
         ["TestSessions.ImportID"] = 68, ["TestSessions.ImportedDate"] = 68, ["TestSessions.ImportedByUserID"] = 68,
-        ["TestSessions.ImportedBy"] = 68, ["TestSessions.OriginalDateText"] = 68, ["TestSessions.ComparedImports"] = 68
+        ["TestSessions.ImportedBy"] = 68, ["TestSessions.OriginalDateText"] = 68, ["TestSessions.ComparedImports"] = 68,
+        ["Units.MergedIntoID"] = 69, ["Units.MergedDate"] = 69, ["Units.MergedBy"] = 69, ["Units.MergedValues"] = 69,
+        ["Sites.MergedIntoID"] = 69, ["Sites.MergedDate"] = 69, ["Sites.MergedBy"] = 69, ["Sites.MergedValues"] = 69,
+        ["Sites.ArchivedDate"] = 69, ["Sites.ArchivedBy"] = 69, ["Sites.ArchivedReason"] = 69, ["Sites.HealthSystemID"] = 69
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<string> All => Since.Keys;

@@ -79,7 +79,7 @@ public static class ReportContextBuilder
         var layoutText = LayoutJson.Write(layout);
         if (NeedsPrevious(blocks, layoutText))
             previous = Optional("the previous test session", () => unit.id is { } unitId
-                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate)?.Counted() : null);
+                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate, sameUnit: true)?.Counted() : null);
 
         IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
         if (NeedsKeyImages(blocks) && session.Id is { } sessionId)
@@ -113,15 +113,16 @@ public static class ReportContextBuilder
 
         AddTemplateImages(blocks, bitmaps);
 
-        var extras = Optional("the report's added data", () => ExtrasOf(blocks, layoutText, site, unit, session, previous)) ?? new ReportExtras();
+        var (printedSite, printedUnit) = RecordedPlaces.For(session, site, unit);   // the unit and site the test names itself (Q72)
+        var extras = Optional("the report's added data", () => ExtrasOf(blocks, layoutText, printedSite, unit, session, previous)) ?? new ReportExtras();
 
         var user = GlobalConfig.currentUser;
         var accounts = Optional("the user accounts", UserManager.GetUsers) ?? new List<User>();
         var signer = session.IsSigned ? UserNamed(accounts, session.SignedBy) : null;
         return new ReportContext
         {
-            Site = site,
-            Unit = unit,
+            Site = printedSite,
+            Unit = printedUnit,
             Session = session,
             Suite = suite,
             Protocol = Optional("the protocol", () => TestReportService.ProtocolFor(session)),
@@ -131,7 +132,7 @@ public static class ReportContextBuilder
             History = history,
             Pages = pages,
             KeyImages = keyImages,
-            UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(unit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
+            UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(printedUnit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
             SignatureImage = signer is null ? null : Optional("the signature picture", () => UserSignatures.Default.Get(signer.UserId)),
             SignedEmail = signer?.EMail,
@@ -321,11 +322,12 @@ public static class ReportContextBuilder
     {
         var from = previous.TestDate.Date;
         var to = session.TestDate.Date.AddDays(1);
-        var issues = TestIssues.Get(unit.id, includeResolved: true);
+        var issues = TestIssues.OfSameUnit(unit.id, session.Id);
         var opened = issues.Count(i => i.OpenedDate >= from && i.OpenedDate < to);
         var closed = issues.Count(i => i.ResolvedDate is { } d && d >= from && d < to);
         var added = site.SiteID is { } siteId
-            ? Db.Query("SELECT COUNT(*) FROM Units WHERE SiteID = $s AND InstallDate IS NOT NULL AND InstallDate >= $f AND InstallDate < $t",
+            ? Db.Query($"SELECT COUNT(*) FROM Units u WHERE {RecordedPlaces.NamedUid("Units", "u", "SiteID", "Sites")} IS (SELECT Uid FROM Sites WHERE ID = $s) " +
+                       "AND u.InstallDate IS NOT NULL AND u.InstallDate >= $f AND u.InstallDate < $t",
                 r => r.GetInt32(0), ("$s", siteId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay())).FirstOrDefault()
             : 0;
         return new ReportSinceLastVisit(previous.TestDate, opened, closed, added);
@@ -339,7 +341,7 @@ public static class ReportContextBuilder
 
     private static ReportSiteContact? SiteContactOf(int siteId)
     {
-        var contacts = SiteContacts.ForSite(siteId);
+        var contacts = SiteContacts.NamingSite(siteId);
         var primary = contacts.FirstOrDefault(c => c.IsPrimary) ?? contacts.FirstOrDefault();
         return primary is null ? null : new ReportSiteContact(primary.Name, primary.Role, primary.Email, primary.Phone);
     }
@@ -361,7 +363,7 @@ public static class ReportContextBuilder
         ReportLayout layout, Dictionary<string, IReadOnlyList<ReportHistoryPoint>> history, Dictionary<string, byte[]> bitmaps)
     {
         List<ResultPoint> stored;
-        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }, shownTo: session.Id) : new List<ResultPoint>(); }
+        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }, shownTo: session.Id, sameUnit: true) : new List<ResultPoint>(); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogService.Warn("The test report could not read the history of the unit; leaving the charts out.", ex);

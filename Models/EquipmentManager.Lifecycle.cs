@@ -25,6 +25,14 @@ public static partial class EquipmentManager
         if (before.IsRetired) throw new InvalidOperationException("This unit is already retired.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        RetireUnit(transaction, before, date, reason, replacedByUnitId);
+        transaction.Commit();
+    }
+
+    /// <summary>Retires the unit inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static void RetireUnit(Microsoft.Data.Sqlite.SqliteTransaction transaction, Units before, DateTime date, string? reason, int? replacedByUnitId)
+    {
+        var unitId = before.id!.Value;
         CheckReplacement(transaction, before, replacedByUnitId);
         Db.Execute(transaction, """
                                 UPDATE Units
@@ -39,7 +47,6 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, reason.NullIfBlank()),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), UnitLabel(transaction, replacedByUnitId))
         });
-        transaction.Commit();
     }
 
     /// <summary>Return to Service: the retired unit is in service again and its retired date, reason and replacement are cleared.</summary>
@@ -50,6 +57,14 @@ public static partial class EquipmentManager
         if (!before.IsRetired) return;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        ReturnToService(transaction, before);
+        transaction.Commit();
+    }
+
+    /// <summary>Returns the unit to service inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static void ReturnToService(Microsoft.Data.Sqlite.SqliteTransaction transaction, Units before)
+    {
+        var unitId = before.id!.Value;
         Db.Execute(transaction, """
                                 UPDATE Units
                                 SET ServiceStatus = NULL, RetiredDate = NULL, RetiredReason = NULL, ReplacedByUnitID = NULL
@@ -62,7 +77,6 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, null),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), null)
         });
-        transaction.Commit();
     }
 
     /// <summary>Links a retired unit to the unit that replaced it (Add replacement unit now saves the new unit, then this).</summary>

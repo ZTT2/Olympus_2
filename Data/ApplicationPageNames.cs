@@ -27,5 +27,6 @@ public enum ApplicationPageNames
     SiteWorkspace,
     ClientDashboard,
     DailyQc,
-    Messages
+    Messages,
+    HealthSystems
 }

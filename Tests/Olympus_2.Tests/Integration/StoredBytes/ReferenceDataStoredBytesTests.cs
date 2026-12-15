@@ -83,6 +83,10 @@ public class ReferenceDataStoredBytesTests
         Features=null:NULL
         DetectorSerial=null:NULL
         TubeSerial=null:NULL
+        MergedIntoID=null:NULL
+        MergedDate=null:NULL
+        MergedBy=null:NULL
+        MergedValues=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

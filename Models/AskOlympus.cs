@@ -136,7 +136,7 @@ public static class AskOlympus
     /// <summary>The site the question names: a site's whole name or shortcode in it, else the words after "at", "in" or "for".</summary>
     private static string? SiteIn(string text, SearchIndex index)
     {
-        var sites = index.Entries.Where(e => e.Hit.Kind == SearchHit.Site).ToList();
+        var sites = index.Entries.Where(e => e.Hit.Kind == SearchHit.Site && !e.Hit.Archived).ToList();
         var named = sites
             .Select(e => (e.Hit.Title, Name: Clean(e.Hit.Title), Short: e.Fields.Length > 1 ? e.Fields[1] : ""))
             .Where(s => s.Name.Length > 0 && text.Contains(" " + s.Name + " ", StringComparison.Ordinal) ||

@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:DataType="vm:HealthSystemsViewModel"
+             x:Class="Olympus_2.Views.HealthSystemsView">
+    <!-- Health Systems (Q31): the systems on the left; the chosen one's overall compliance and one line per site on the right -->
+    <UserControl.Styles>
+        <Style Selector="ProgressBar.Good"><Setter Property="Foreground" Value="{DynamicResource SuccessColor}" /></Style>
+        <Style Selector="ProgressBar.Warn"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
+        <Style Selector="ProgressBar.Bad"><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /></Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Classes="ScreenBody"
+          controls:ListShortcuts.AddCommand="{Binding AddSystemCommand}" controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <controls:PageHeader Grid.Row="1" Title="Health Systems" Lead="{x:Static vm:HealthSystemsViewModel.Lead}"
+                             PrimaryText="Add Health System…" PrimaryIcon="Plus" PrimaryKey="Create" PrimaryTip="Group sites under one organisation"
+                             PrimaryCommand="{Binding AddSystemCommand}" RefreshCommand="{Binding RefreshCommand}" />
+
+        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoSystems}" Icon="Building" Title="No health systems"
+                             Hint="Group the sites of one organisation to see their compliance together, and to make one annual summary." />
+
+        <Grid Grid.Row="2" ColumnDefinitions="280,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSelected}">
+            <ListBox Grid.Column="0" ItemsSource="{Binding Systems}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Health systems">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HealthSystemItem">
+                        <StackPanel>
+                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <Border Classes="Panel Padded">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SystemName}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                                    <Button Classes="Secondary" Command="{Binding AnnualSummaryCommand}" ToolTip.Tip="One PDF for the year: the totals, a line for each site, then each site's summary">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FileText" />
+                                            <TextBlock Text="Annual Summary…" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" ToolTip.Tip="Spreadsheets over every site of this health system">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="Compliance by Site…" Command="{Binding ExportComplianceCommand}" />
+                                                <MenuItem Header="Units…" Command="{Binding ExportUnitsCommand}" />
+                                                <MenuItem Header="Test Results…" Command="{Binding ExportResultsCommand}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FileDown" />
+                                            <TextBlock Text="Export" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding EditSystemCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Pencil" />
+                                            <TextBlock Text="Edit…" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost" Command="{Binding DeleteSystemCommand}" ToolTip.Tip="Delete this health system; its sites stay" AutomationProperties.Name="Delete health system">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="StatValue" Text="{Binding OverallText}" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding OverallPercent}" AutomationProperties.Name="{Binding OverallText}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OverallDetail}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel Padded">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="SectionLabel" Text="SITES, LOWEST FIRST" />
+                            <TextBlock Classes="Caption" Text="No sites yet. Click Edit… and choose them." IsVisible="{Binding HasNoSites}" />
+                            <ItemsControl ItemsSource="{Binding Sites}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SystemSiteItem">
+                                        <Button Classes="Ghost StretchRow" HorizontalAlignment="Stretch" Height="NaN" Padding="{DynamicResource InsetRowPadding}"
+                                                Command="{Binding $parent[UserControl].((vm:HealthSystemsViewModel)DataContext).OpenSiteCommand}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Open in Site Workspace" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Grid ColumnDefinitions="*,200,110" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <StackPanel>
+                                                    <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                                <ProgressBar Grid.Column="1" Classes.Good="{Binding IsGood}" Classes.Warn="{Binding IsWarn}" Classes.Bad="{Binding IsBad}"
+                                                             Minimum="0" Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center" IsVisible="{Binding HasPercent}"
+                                                             AutomationProperties.Name="{Binding PercentText}" />
+                                                <TextBlock Grid.Column="2" Classes="FieldValue" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding PercentText}" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

@@ -138,3 +138,4 @@ UserReleasePins: UserID ReleaseID PinnedDate PinnedBy
 UserReleaseNotices: UserID ReleaseID SeenDate
 AppSettings: Key Value Uid
 PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUserID ImportedBy LastTestedBefore Uid
+HealthSystems: ID Name Notes CreatedBy CreatedDate Uid

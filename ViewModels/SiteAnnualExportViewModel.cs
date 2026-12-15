@@ -46,6 +46,11 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         _selectedPeriod = Periods[0];
     }
 
+    /// <summary>The annual summary of every site of a health system in one PDF (Q31).</summary>
+    public SiteAnnualExportViewModel(DialogManager dialog, HealthSystem system, DateTime today) : this(dialog, new Sites { Name = system.Name }, SiteAnnualExportKind.Summary, today) => _system = system;
+
+    private readonly HealthSystem? _system;
+
     public SiteAnnualExportKind Kind { get; }
     public bool IsPack => Kind == SiteAnnualExportKind.Pack;
 
@@ -53,6 +58,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
 
     public string Lead => IsPack
         ? $"Save one ZIP file of {_site.Name.TextOr("the site")} for inspectors: the annual summary, the signed test reports, approved shielding designs, signed shielding verifications, the site documents, the follow-up closures and an index of every file."
+        : _system is not null ? $"Save one PDF of {_system.Name}'s year: the totals over its sites, a line for each site, then each site's own annual summary."
         : $"Save a PDF of {_site.Name.TextOr("the site")}'s year: every unit with its latest test, open follow-ups and due state, a summary and the period's test sessions.";
 
     public string PrimaryText => IsPack ? "Save Pack…" : "Save PDF…";
@@ -89,7 +95,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task Save()
     {
-        if (SelectedPeriod is not { } period || _site.SiteID is not { } siteId) return;
+        if (SelectedPeriod is not { } period || (_site.SiteID ?? _system?.Id) is not { } siteId) return;
         Message = null;
         if (IsPack && !ClientAccess.CanEdit(GlobalConfig.currentUser))
         {
@@ -113,7 +119,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
                         leftOut = left;
                         return zip;
                     })
-                    : await SaveFile("Save " + Title, AnnualSiteSummaryService.DefaultFileName(_site, period), ExportService.PdfFile, () => MakeSummary(siteId, period, ct));
+                    : await SaveFile("Save " + Title, _system is null ? AnnualSiteSummaryService.DefaultFileName(_site, period) : HealthSystemSummary.DefaultFileName(_system, period), ExportService.PdfFile, () => MakeSummary(siteId, period, ct));
             }
             catch (OperationCanceledException)
             {
@@ -135,6 +141,14 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
 
     private async Task<byte[]> MakeSummary(int siteId, AnnualPeriod period, CancellationToken ct)
     {
+        if (_system is not null)
+        {
+            ProgressText = "Reading the sites' tests…";
+            var rollUp = await Task.Run(() => HealthSystemSummary.Read(_system.Id, period, DateTime.Now), ct) ?? throw new InvalidOperationException("The health system no longer exists.");
+            ProgressText = "Making the PDF…";
+            return await Task.Run(rollUp.ToPdf, ct);
+        }
+
         ProgressText = "Reading the site's tests…";
         var summary = await Task.Run(() => AnnualSiteSummaryData.Read(siteId, period, DateTime.Now), ct)
                       ?? throw new InvalidOperationException("The site no longer exists.");
@@ -178,7 +192,18 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
     /// </summary>
     public static void Show(DialogManager dialog, Sites site, SiteAnnualExportKind kind, Action<string, string> notify)
     {
-        var export = new SiteAnnualExportViewModel(dialog, site, kind, DateTime.Today);
+        Show(dialog, new SiteAnnualExportViewModel(dialog, site, kind, DateTime.Today), notify);
+    }
+
+    /// <summary>Opens the dialog for a whole health system (Q31).</summary>
+    public static void Show(DialogManager dialog, HealthSystem system, Action<string, string> notify)
+    {
+        UnitTabDialogs.Ensure<Views.SiteAnnualExportView, SiteAnnualExportViewModel>(dialog);
+        Show(dialog, new SiteAnnualExportViewModel(dialog, system, DateTime.Today), notify);
+    }
+
+    private static void Show(DialogManager dialog, SiteAnnualExportViewModel export, Action<string, string> notify)
+    {
         dialog.CreateDialog(export)
             .WithSuccessCallback(closed =>
             {

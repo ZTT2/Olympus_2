@@ -475,8 +475,11 @@ public static partial class CalendarTaskRepository
 
     public const string OthersTasksRefusal = "Only admins can edit other users' tasks or assign tasks to other users.";
 
-    /// <summary>On the calendar: the task has a date and is not finished (completed and approved).</summary>
-    internal const string OnCalendarSql = "t.IsScheduled = 1 AND NOT (t.IsCompleted = 1 AND t.IsApproved = 1)";
+    /// <summary>The task is not for an archived site or a unit of one (Q75): those leave every plan, board and count until the site is restored.</summary>
+    internal static readonly string InUseSql = $"{LiveRecords.SiteId("t.SiteID")} AND {LiveRecords.UnitId("t.UnitID")}";
+
+    /// <summary>On the calendar: the task has a date, is not finished (completed and approved) and is for no archived site.</summary>
+    internal static readonly string OnCalendarSql = $"t.IsScheduled = 1 AND NOT (t.IsCompleted = 1 AND t.IsApproved = 1) AND {InUseSql}";
 
     /// <summary>
     /// Archived, as <see cref="BoardRules.IsArchived"/> defines it: completed, approved, and the board's archive period

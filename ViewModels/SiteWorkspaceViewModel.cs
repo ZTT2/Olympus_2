@@ -104,13 +104,13 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
     public static IReadOnlyList<string> StatusOptions { get; } = new[]
     {
-        AllStatuses, StatusNeedsAttention, StatusOverdue, StatusNeverTested, StatusDueSoon, StatusOpenFollowUps, StatusOutOfService
+        AllStatuses, StatusNeedsAttention, StatusOverdue, StatusNeverTested, StatusDueSoon, StatusOpenFollowUps, StatusOutOfService, StatusArchived
     };
 
     /// <summary>"All modalities" and the modalities the sites' units have.</summary>
     [ObservableProperty] private IReadOnlyList<string> _modalityOptions = new[] { AllModalities };
 
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses;
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses || IsTagFiltered;
 
     /// <summary>No site at all yet (not the same as a filter hiding them).</summary>
     public bool HasNoSites => _tree is { Sites.Count: 0 };
@@ -130,7 +130,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     partial void OnStatusFilterChanged(string value)
     {
         if (string.IsNullOrEmpty(value)) { StatusFilter = AllStatuses; return; }
-        RebuildTree();
+        if (ShowsArchived != _treeIsArchived) Reload();   // the archived sites are read in place of those in use
+        else RebuildTree();
     }
 
     partial void OnShowRetiredChanged(bool value) => RebuildTree();
@@ -141,6 +142,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         FilterText = string.Empty;
         ModalityFilter = AllModalities;
         StatusFilter = AllStatuses;
+        TagChoice = AllTags;
     }
 
     /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
@@ -150,9 +152,13 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     /// <summary>Reads the tree again (the record on screen stays; <see cref="ReloadRecord"/> reads both).</summary>
     public void Reload()
     {
-        _ = Loading.Run("the sites and units", () => SiteWorkspaceData.ReadTree(DateTime.Today), tree =>
+        var archived = ShowsArchived;
+        _ = Loading.Run("the sites and units", () => (Tree: SiteWorkspaceData.ReadTree(DateTime.Today, archived), Archived: archived), read =>
         {
+            var tree = read.Tree;
             _tree = tree;
+            _treeIsArchived = read.Archived;
+            UseTags(tree.Tags);
             TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
             var modalities = tree.Due.Select(d => GroupOf(d.Unit)).Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).Prepend(AllModalities).ToList();
@@ -171,7 +177,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                 if (k.Unit is { } unitId && tree.Due.FirstOrDefault(d => d.Unit.id == unitId) is { } keptDue)
                     _openGroups.Add(GroupKey(k.Site, GroupOf(keptDue.Unit)));   // the unit on screen stays in view
             }
-            else if (tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
+            else if (!archived && tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
             RebuildTree(keep);
             OnPropertyChanged(nameof(HasNoSites));
         });
@@ -228,7 +234,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         keep ??= SelectedRecordKey ?? RecordKey;
         var words = FilterText.Trim();
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
-        var hasUnitFilter = ModalityFilter != AllModalities || StatusFilter != AllStatuses;
+        var hasUnitFilter = ModalityFilter != AllModalities || (StatusFilter != AllStatuses && !ShowsArchived);
+        var expandAll = words.Length > 0 || hasUnitFilter || IsTagFiltered;
         var nodes = new List<WorkspaceNode>();
         foreach (var site in tree.Sites)
         {
@@ -236,13 +243,13 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             var all = tree.Due.Where(d => d.Unit.SiteID == siteId && (ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus))).ToList();
             var shown = all.Where(d => (Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
                                         || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit)))
-                                       && PassesUnitFilters(d)).ToList();
-            if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name))) continue;
+                                       && PassesUnitFilters(d) && PassesTag(siteId, d.Unit.id)).ToList();
+            if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name) || !PassesTag(siteId, null))) continue;
 
-            var expanded = IsFiltering || _expanded.Contains(siteId);
+            var expanded = expandAll || _expanded.Contains(siteId);
             var badges = AttentionBadges(all, includeDueSoon: false);
             nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
-                IsFiltering ? null : () => ToggleSite(siteId)));
+                expandAll ? null : () => ToggleSite(siteId)));
             if (!expanded) continue;
 
             // The units under their unit type (modality), each group with its own expander and count.
@@ -250,10 +257,10 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                          .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
             {
                 var groupKey = GroupKey(siteId, group.Key);
-                var groupOpen = IsFiltering || _openGroups.Contains(groupKey);
+                var groupOpen = expandAll || _openGroups.Contains(groupKey);
                 var groupAll = all.Where(d => string.Equals(GroupOf(d.Unit), group.Key, StringComparison.CurrentCultureIgnoreCase)).ToList();
                 nodes.Add(new WorkspaceNode(siteId, null, group.Key, groupAll.Count.Plural("unit"), AttentionBadges(groupAll, includeDueSoon: false),
-                    groupOpen, IsFiltering ? null : () => ToggleGroup(groupKey), group: group.Key, count: groupAll.Count));
+                    groupOpen, expandAll ? null : () => ToggleGroup(groupKey), group: group.Key, count: groupAll.Count));
                 if (!groupOpen) continue;
                 foreach (var due in group.OrderBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
                              .ThenBy(d => d.Unit.Room, StringComparer.CurrentCultureIgnoreCase))
@@ -468,6 +475,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         HeaderBadges = BuildHeaderBadges(record).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).Concat(OfflinePackBadges(record)).ToList();
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
+        OnPropertyChanged(nameof(ArchivedText));
         _ = PartNotice.LoadAsync(record.Unit);   // Q13
         BuildActions(record);
         PinnedNoteRows = BuildPinnedNoteRows(record);
@@ -500,7 +508,11 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         string.Join(" ", new[] { site.State, site.ZIP }.Where(s => !string.IsNullOrWhiteSpace(s)))
     }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    private IReadOnlyList<WorkspaceBadge> BuildHeaderBadges(WorkspaceRecordData record)
+    private IReadOnlyList<WorkspaceBadge> BuildHeaderBadges(WorkspaceRecordData record) => record.Site.IsArchived
+        ? [WorkspaceBadge.Of(StatusBadgeCell.Neutral, "Archived"), .. TagBadges(record)]
+        : [.. BuildStateBadges(record), .. SystemBadge(record), .. TagBadges(record)];
+
+    private List<WorkspaceBadge> BuildStateBadges(WorkspaceRecordData record)
     {
         var badges = new List<WorkspaceBadge>();
         var open = record.OpenFollowUps.Count();
@@ -541,6 +553,12 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private void BuildActions(WorkspaceRecordData record)
     {
         var site = record.Site;
+        if (site.IsArchived)
+        {
+            BuildArchivedActions(record);
+            return;
+        }
+
         if (record.Unit is { } unit)
         {
             // A retired unit is not tested (its history stays): its main action puts it back in service.

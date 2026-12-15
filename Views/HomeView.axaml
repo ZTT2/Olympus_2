@@ -160,6 +160,14 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Health Systems" Route="HealthSystems" Command="{Binding GoToHealthSystemsCommand}"
+                                        ToolTip.Tip="Health Systems" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Building" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
                                         ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -402,6 +410,11 @@
                             <MenuItem Name="AdministrationMenuItem" Header="Administration" Command="{Binding GoToAdminCommand}">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="UserCog" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="What's New" IsVisible="{Binding CanOpenWhatsNew}" Command="{Binding OpenWhatsNewCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Sparkles" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="User Guide" InputGesture="F1" Command="{Binding OpenUserGuideCommand}">

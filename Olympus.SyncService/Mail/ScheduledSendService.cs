@@ -115,6 +115,8 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
                 case KindMessage:
                     if (SyncPayload.LinkUid(row, "ConversationID") is not { } conversationUid || w.Find(conversationUid) is not { Table: "Conversations", Deleted: false })
                         return Commit(w, stored, row, Failed, "The conversation is gone.", now);
+                    if (ArchivedSites.Is(w.Find, w.Find(conversationUid)!.SiteUid))
+                        return Commit(w, stored, row, Failed, "The site is archived. The message was not sent.", now);
                     // A random Uid: the post and the Sent mark are one transaction, so a stop can never post it twice, and no one can claim the Uid first.
                     var posted = SyncUid.New();
                     PostMessage(w, posted, conversationUid, body, owner, name, now);
@@ -194,7 +196,7 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
     /// <summary>
     /// Why the address may not receive a scheduled email, or null when it may: the one rule (<see cref="MailBridge.RecipientRule"/>) is the address a
     /// staff account confirmed by a code (an active, not suspended, not ended account), an address or domain on the administrator's list, or a site
-    /// contact whose stored row an administrator last wrote. A site contact a physicist added, or an unconfirmed profile address, is not enough.
+    /// contact, of a site in use, whose stored row an administrator last wrote. A site contact a physicist added, or an unconfirmed profile address, is not enough.
     /// </summary>
     private string? RecipientProblem(string address)
     {
@@ -204,7 +206,8 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
             if (accounts.FindByUid(accountUid) is { } confirmed && confirmed.CanSignIn(now) && AccessLevel.IsStaff(confirmed.AccessLevel)) return null;
         foreach (var contact in rows.LiveRows("SiteContacts"))
             if (string.Equals(Text(Row(contact), "Email")?.Trim(), address, StringComparison.OrdinalIgnoreCase)
-                && accounts.FindByUsername(contact.ChangedBy) is { } writer && writer.AccessLevel == AccessLevel.Administrator && writer.CanSignIn(now)) return null;
+                && accounts.FindByUsername(contact.ChangedBy) is { } writer && writer.AccessLevel == AccessLevel.Administrator && writer.CanSignIn(now)
+                && !ArchivedSites.Is(rows.Find, SyncPayload.LinkUid(Row(contact), "SiteID"))) return null;   // nothing goes out for an archived client (Q75)
         return $"{address} is not allowed. {MailBridge.RecipientRule}";
     }
 

@@ -55,6 +55,7 @@ public partial class App : Application
         collection.AddTransient<ViewModels.Messages.MessagesViewModel>();
         collection.AddTransient<DosimetryViewModel>();
         collection.AddTransient<FollowUpsViewModel>();
+        collection.AddTransient<HealthSystemsViewModel>();
         collection.AddTransient<SiteWorkspaceViewModel>();
         collection.AddTransient<Olympus_2.ViewModels.Boards.BoardsViewModel>();
 
@@ -77,6 +78,7 @@ public partial class App : Application
             ApplicationPageNames.Messages => x.GetRequiredService<ViewModels.Messages.MessagesViewModel>(),
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
+            ApplicationPageNames.HealthSystems => x.GetRequiredService<HealthSystemsViewModel>(),
             ApplicationPageNames.DicomViewer => new DicomViewerViewModel().WithSharedListener(),
             ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
             ApplicationPageNames.Boards => x.GetRequiredService<Olympus_2.ViewModels.Boards.BoardsViewModel>(),

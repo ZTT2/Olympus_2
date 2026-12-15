@@ -546,7 +546,7 @@ public static class QualityControl
         var day = today.Date;
         var since = QcStanding.WindowStart(day);
         using var connection = Db.Open();
-        var checks = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE Active = 1", ReadCheck);
+        var checks = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE Active = 1 AND {LiveRecords.UnitId("UnitID")}", ReadCheck);
         var records = Db.Query(connection, $"SELECT {RecordColumns} FROM QcRecords WHERE PerformedDate >= $s", ReadRecord,
             ("$s", since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         var byCheck = records.ToLookup(r => r.CheckId);
@@ -586,9 +586,9 @@ public static class QualityControl
     {
         using var connection = Db.Open();
         if (!Db.HasColumn(connection, "QcRecords", "ReviewState")) return 0;
-        return (int)Db.ScalarLong(connection, """
+        return (int)Db.ScalarLong(connection, $"""
                                               SELECT COUNT(*) FROM QcRecords q
-                                              WHERE q.ReviewState = $a AND NOT EXISTS (SELECT 1 FROM QcRecordReviews x WHERE x.RecordID = q.ID)
+                                              WHERE q.ReviewState = $a AND {LiveRecords.UnitId("q.UnitID")} AND NOT EXISTS (SELECT 1 FROM QcRecordReviews x WHERE x.RecordID = q.ID)
                                                 AND ($s IS NULL OR q.UnitID IN (SELECT ID FROM Units WHERE CAST(SiteID AS INTEGER) = $s))
                                               """, ("$a", ClientWrites.AwaitingReview), ("$s", siteId));
     }

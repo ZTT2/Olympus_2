@@ -36,15 +36,17 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
         _practice = practiceAddresses ?? ExportSchedules.PracticeAddresses;
         _saved = saved;
         ChooseSource = chooseSource;
+        // The schedule's own site stays a choice when it is archived, and is the kept one after a merge: never "Every site" by itself.
+        var siteId = sites is null ? RecordMerges.KeptSite(schedule.SiteId) : schedule.SiteId;
         var siteList = sites ?? SafeSites();
-        Sites = [new ExportChoice<int?>(null, "Every site"), .. siteList.Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(s => new ExportChoice<int?>(s.SiteID, s.Name ?? ""))];
+        Sites = [new ExportChoice<int?>(null, "Every site"), .. siteList.Where(s => s.SiteID is { } id && (!s.IsArchived || id == siteId)).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(s => new ExportChoice<int?>(s.SiteID, (s.Name ?? "") + (s.IsArchived ? " (archived)" : "")))];
         _source = Sources.First(s => s.Value == schedule.Source);
         _frequency = Frequencies.First(f => f.Value == schedule.Frequency);
         _weekday = Weekdays.First(d => d.Value == schedule.Weekday);
         _monthDay = MonthDays.First(d => d.Value == Math.Clamp(schedule.MonthDay, 1, 28));
         _format = Formats.First(f => f.Value == schedule.Format);
-        _site = Sites.FirstOrDefault(s => s.Value == schedule.SiteId) ?? Sites[0];
+        _site = Sites.FirstOrDefault(s => s.Value == siteId) ?? Sites[0];
         _timeText = schedule.TimeOfDay;
         _recipientsText = string.Join(", ", schedule.Recipients);
         People = ExportSchedules.PickableRecipients().Select(p => new ExportChoice<string>(p.Address, $"{p.Label} · {p.Address}")).ToArray();
@@ -54,7 +56,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     {
         try
         {
-            return EquipmentManager.GetSites();
+            return EquipmentManager.GetAllSites();
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
@@ -147,7 +149,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
             TimeOfDay = (TimeText ?? "").Trim().PadLeft(5, '0'), Format = ExportSchedules.IsReport(Source.Value) ? ExportFormat.Pdf : Format.Value,
             Recipients = ExportSchedules.ParseAddresses(RecipientsText), Active = _schedule.Active, LastPeriod = _schedule.LastPeriod, ListName = _schedule.ListName,
             Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, Sort = _schedule.Sort,
-            SiteId = ExportSchedules.IsReport(Source.Value) ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Label : null
+            SiteId = ExportSchedules.IsReport(Source.Value) ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Value == _schedule.SiteId ? _schedule.SiteName : Site.Label : null
         };
         return s;
     }

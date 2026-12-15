@@ -91,6 +91,7 @@ public partial class HomeViewModel
             OfflineReadiness.Apply(DateTime.Today, []);
             return;
         }
+        OfferWhatsNew(id);
         OfferResume(id);
         _ = OfflineReadiness.RefreshAsync();   // the next working day's sites (SHL.16)
     }

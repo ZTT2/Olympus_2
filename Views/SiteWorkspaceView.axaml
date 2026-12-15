@@ -42,7 +42,7 @@
                         ToolTip.Tip="{Binding Text}" AutomationProperties.Name="{Binding Text}">
                     <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
                 </Button>
-                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" />
+                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" IsTag="{Binding IsTag}" />
             </Panel>
         </DataTemplate>
 
@@ -332,6 +332,8 @@
                                       SelectedItem="{Binding StatusFilter, Mode=TwoWay}"
                                       ToolTip.Tip="Show units by test status, follow-ups or service status" AutomationProperties.Name="Unit status" />
                         </Grid>
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TagOptions}" SelectedItem="{Binding TagChoice, Mode=TwoWay}" IsVisible="{Binding HasTagOptions}"
+                                  ToolTip.Tip="Show the sites and units with one tag" AutomationProperties.Name="Tag" />
                         <Grid ColumnDefinitions="*,Auto">
                             <CheckBox Grid.Column="0" Content="Show retired units" IsChecked="{Binding ShowRetired}"
                                       ToolTip.Tip="Retired units are hidden from the tree unless this is ticked" />
@@ -525,7 +527,8 @@
                         </ItemsControl>
                         <Button Classes="Secondary" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                                 Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
-                        <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
+                        <Button Classes="Primary" IsVisible="{Binding PrimaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
                                 ToolTip.Tip="{Binding PrimaryTip}" />
                     </StackPanel>
                 </Grid>
@@ -562,6 +565,7 @@
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsOverview}"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <controls:Banner Tone="Info" Text="{Binding ArchivedText}" />
                     <controls:Banner Tone="Info" Text="{Binding DraftStripText}" ActionText="Continue" ActionCommand="{Binding ContinueDraftCommand}" />
                     <!-- Q13: the unit's images show new software or parts -->
                     <views:PartChangeCard DataContext="{Binding PartNotice}" />

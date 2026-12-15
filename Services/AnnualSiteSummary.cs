@@ -68,6 +68,9 @@ public sealed record AnnualSessionRow(DateTime TestDate, string Unit, string Tes
 public sealed record AnnualSummaryCounts(int Units, int Tested, int DueSoon, int Overdue, int FailedTests, int SessionsWithFailures,
     IReadOnlyList<(string Severity, int Count)> OpenBySeverity)
 {
+    /// <summary>Units in service with a test interval at the end of the period: the base of "up to date" in a health system's summary (Q31).</summary>
+    public int Scheduled { get; init; }
+
     public int OpenFollowUps => OpenBySeverity.Sum(s => s.Count);
 }
 
@@ -159,7 +162,7 @@ public static class AnnualSiteSummaryData
             inPeriod.Sum(FailedIn),
             inPeriod.Count(s => FailedIn(s) > 0),
             TestIssues.Severities.Reverse()
-                .Select(sev => (sev, openAtEnd.Count(i => string.Equals(i.Severity, sev, StringComparison.OrdinalIgnoreCase)))).ToList());
+                .Select(sev => (sev, openAtEnd.Count(i => string.Equals(i.Severity, sev, StringComparison.OrdinalIgnoreCase)))).ToList()) { Scheduled = dueInService.Count(d => d.State is not (DueState.NotScheduled or DueState.Retired)) };
         return new AnnualSiteSummary(input.Site, period, input.Generated, rows, counts, sessions);
     }
 
@@ -177,7 +180,7 @@ public static class AnnualSiteSummaryData
     public static AnnualSiteSummary? Read(int siteId, AnnualPeriod period, DateTime now)
     {
         if (EquipmentManager.GetSite(siteId) is not { } site) return null;
-        var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToList();
+        var units = (site.IsArchived ? EquipmentManager.GetAllUnits() : EquipmentManager.GetUnits()).Where(u => u.SiteID == siteId && u.id is not null).ToList();
         var sessions = units.SelectMany(u => TestManager.GetSessions(u.id!.Value)).Where(s => s.IsComplete).ToList();
         var counts = SessionResultCounts.For(sessions.Where(s => s.Id is not null).Select(s => s.Id!.Value).ToList());
         var followUps = units.SelectMany(u => TestIssues.Get(u.id, includeResolved: true).Select(i => i with { UnitId = u.id!.Value })).ToList();

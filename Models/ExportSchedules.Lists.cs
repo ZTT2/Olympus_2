@@ -127,9 +127,9 @@ public static partial class ExportSchedules
         {
             list.AddRange(UserManager.GetUsers().Where(u => !string.IsNullOrWhiteSpace(u.EMail) && u.CanUsePhysicistApplications)
                 .Select(u => ($"{u.DisplayName} (staff)", u.EMail!.Trim())));
-            list.AddRange(Db.Query("""
+            list.AddRange(Db.Query($"""
                                    SELECT COALESCE(c.Name, ''), COALESCE(s.SiteName, ''), c.Email FROM SiteContacts c LEFT JOIN Sites s ON s.ID = c.SiteID
-                                   WHERE c.Email IS NOT NULL AND TRIM(c.Email) <> '' ORDER BY s.SiteName COLLATE NOCASE, c.Name COLLATE NOCASE
+                                   WHERE c.Email IS NOT NULL AND TRIM(c.Email) <> '' AND {LiveRecords.SiteId("c.SiteID")} ORDER BY s.SiteName COLLATE NOCASE, c.Name COLLATE NOCASE
                                    """, r => ($"{r.GetString(0)} ({r.GetString(1)})", r.GetString(2).Trim())));
         }
         catch (Microsoft.Data.Sqlite.SqliteException)

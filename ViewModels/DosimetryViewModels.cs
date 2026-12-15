@@ -112,11 +112,13 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
                 // selection (CODEBASE §14.3, ReplaceAll), and only the reports are read again.
                 if (_sitesLoaded && Sites.Select(s => (s.SiteID, s.Name)).SequenceEqual(sites.Select(s => (s.SiteID, s.Name))))
                 {
+                    TagChip.Refresh();
                     Refresh();
                     return;
                 }
 
                 _sitesLoaded = true;
+                TagChip.Refresh();
                 var keep = SelectedSite?.SiteID;   // read here, not captured: Retry runs this again later
                 Sites.ReplaceAll(sites);
                 ScopeOptions.ReplaceAll(new[] { new DoseScopeOption(null, AllSites) }
@@ -131,6 +133,9 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
             });
 
     private bool _sitesLoaded;
+
+    /// <summary>The Tag chip (Q70): a dose report has the tags of its site.</summary>
+    private TagFilter TagChip => field ??= new TagFilter(Filters);
 
     public BulkObservableCollection<Sites> Sites { get; } = new();
 

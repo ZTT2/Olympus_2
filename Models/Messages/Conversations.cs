@@ -106,7 +106,7 @@ public static partial class Conversations
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "Conversations")) return MessageData.Empty;
-        var conversations = Db.Query(connection, $"SELECT {ConversationColumns} FROM Conversations ORDER BY StartedDate, ID", ReadConversation)
+        var conversations = Db.Query(connection, $"SELECT {ConversationColumns} FROM Conversations WHERE {LiveRecords.SiteId("SiteID")} ORDER BY StartedDate, ID", ReadConversation)
             .Where(c => siteIds is null || siteIds.Contains(c.SiteId)).ToList();
         var ids = conversations.Select(c => c.Id).ToHashSet();
         var messages = Db.Query(connection, $"SELECT {MessageColumns} FROM Messages m ORDER BY m.SentDate, m.ID", ReadMessage)
@@ -376,6 +376,7 @@ public static partial class Conversations
         var user = GlobalConfig.currentUser ?? throw new UnauthorizedAccessException("Sign in to write messages.");
         if (ClientAccess.IsClient(user)) return ClientAccess.EnsureClientOfSite(transaction, siteId);
         ClientAccess.EnsureCanEdit(user);
+        SiteArchive.EnsureInUse(transaction, siteId);
         return user;
     }
 

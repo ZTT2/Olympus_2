@@ -66,7 +66,7 @@ public sealed partial class EquipmentRegisterViewModel
     private static readonly ColumnDef[] ColumnCatalogue =
     [
         new("Site", "Site", true), new("Modality", "Modality", true), new("Serial", "Serial", true), new("Room", "Room", true),
-        new("Department", "Department", false), new("Installed", "Installed", false), new("Age", "Age", false),
+        new("Tags", "Tags", false), new("HealthSystem", "Health system", false), new("Department", "Department", false), new("Installed", "Installed", false), new("Age", "Age", false),
         new("Software", "Software version", false), new("ReferenceModel", "Reference model", false),
         new("Interval", "Test interval", false), new("LastTested", "Last tested", true), new("NextDue", "Next due", true),
         new("DueIn", "Due in", false), new("Status", "Status", true), new("FollowUps", "Follow-ups", true),
@@ -140,6 +140,8 @@ public sealed partial class EquipmentRegisterViewModel
                 if (EditsInList) Source.WithItemTemplate<EquipmentRegisterRow>("Room", RoomEditor, r => r.Room);
                 else Source.WithItemText<EquipmentRegisterRow, string>("Room", r => r.Room);
                 break;
+            case "Tags": Source.WithItemWrappedText<EquipmentRegisterRow>("Tags", r => r.TagsText, TrimmedGridColumns.Share(2), minWidth: 110); break;
+            case "HealthSystem": Source.WithItemWrappedText<EquipmentRegisterRow>("Health system", r => r.HealthSystem, TrimmedGridColumns.Share(2), minWidth: 130); break;
             case "Department": Source.WithItemText<EquipmentRegisterRow, string>("Department", r => r.Department); break;
             case "Installed": Source.WithItemTemplate<EquipmentRegisterRow>("Installed", r => TextCell(r.InstalledText), r => EquipmentRegisterRow.DateKey(r.Unit.InstallDate)); break;
             case "Age": Source.WithItemTemplate<EquipmentRegisterRow>("Age", r => TextCell(r.AgeText), r => r.AgeSortKey); break;

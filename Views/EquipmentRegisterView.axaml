@@ -401,6 +401,12 @@
                                         <LucideIcon Kind="ArrowRight" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Merge Duplicate Unit…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelection}" Command="{Binding MergeDuplicateCommand}"
+                                          ToolTip.Tip="For a unit that is in Olympus twice: one unit stays, with the tests of both">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Merge" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Return to Service" Command="{Binding ReturnToServiceCommand}">
                                     <MenuItem.IsVisible>
                                         <MultiBinding Converter="{x:Static BoolConverters.And}">

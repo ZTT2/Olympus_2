@@ -82,6 +82,10 @@ Rules for every worker:
 | 65 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
 | 66 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
 | 67 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
+| 70 | Tag filter chip for any list of sites or units | QoL Q70 (register, QC, Shielding, Dosimetry, Boards, Follow-ups; any later list) | QoL D1 | `RecordTags`, `FilterBar` | ViewModels/TagFilter.cs, Models/Records/SiteUnitTags.cs |
+| 71 | Label stock: sheets and rolls with their real sizes | QoL Q26 (any later printed label) | QoL D1 | `LabelSheetService` | Services/LabelStock.cs, Services/LabelStockStore.cs |
+| 72 | Records in use: one SQL condition that leaves out archived sites and merged records | QoL Q72, Q75 (every list of sites, units or their records) | QoL D1 | `SyncSchema` | Data/MergedLinks.cs, LiveRecords |
+| 73 | What's New entries | QoL Q24 (each release) | QoL D1 | `SearchActions.Pages` | WhatsNew/whats-new.json, Models/Help/WhatsNew.cs |
 
 ## Order changes made for reuse
 

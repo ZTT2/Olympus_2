@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:help="clr-namespace:Olympus_2.Models.Help"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.WhatsNewView"
+             x:DataType="vm:WhatsNewViewModel"
+             x:Name="Root"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- What's New (Q24): what changed since this account's last version, each with Show Me -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="help:WhatsNewItem">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Show Me" AutomationProperties.HelpText="{Binding Title}"
+                                            Command="{Binding #Root.((vm:WhatsNewViewModel)DataContext).ShowMeCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                                <Rectangle Classes="HDivider Subtle" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFixes}">
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding FixesText}" />
+                    <Button Classes="Ghost" Content="Details" Command="{Binding ToggleFixesCommand}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Fixes}" IsVisible="{Binding ShowsFixes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Margin="{DynamicResource StackGapSm}" Text="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CloseCommand}" CancelText="Close" PrimaryText="Got It" PrimaryIcon="Check" PrimaryCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
