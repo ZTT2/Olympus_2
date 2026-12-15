@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
@@ -97,6 +98,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
     private static ChangeResult Invalid(PushChange change) => new(change.Uid ?? "", ChangeStatus.Rejected, Reason: ChangeReason.Invalid);
 
+    /// <summary>The computed Uids of every synced setting, made once when the service starts.</summary>
+    private static readonly FrozenSet<string> SettingUids =
+        (SyncSchema.Find("AppSettings")?.SyncedKeys ?? []).Select(k => SyncUid.Deterministic("AppSettings", k)).ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>One batch's work inside the write transaction.</summary>
     private sealed class Run(IRowWriter w, AuthContext auth, PushRequest request, DateTimeOffset now)
     {
@@ -138,9 +143,23 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             && w.Find(ownerUid) is { Deleted: false } test && test.Table == owner && test.DeviceUid != auth.DeviceUid
             && ConflictResolver.IsLocked(SyncSchema.Find(owner)!, Parse(test.Payload));
 
+        /// <summary>
+        /// Puts the stored holders back into a merged test session, with the live accounts the push adds
+        /// (<see cref="DraftHolders.Union"/>). True when the push left a stored holder out.
+        /// </summary>
+        private bool KeepHolders(JsonObject row, JsonObject? storedPayload)
+        {
+            var before = storedPayload is null ? null : SyncPayload.Row(storedPayload);
+            var lacks = before is not null && DraftHolders.Of(before).Except(DraftHolders.Of(row), StringComparer.Ordinal).Any();
+            DraftHolders.Union(row, before, uid => w.FindHead(uid) is { Table: "Users", Deleted: false });
+            return lacks;
+        }
+
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
+            // A setting's Uid is computed from its key, so anybody knows it: no row of another table takes it first (Q14).
+            if (table.Name != "AppSettings" && SettingUids.Contains(uid)) return (Rejected(uid, ChangeReason.Invalid), false);
             // A file inside the row (a calendar attachment) is capped (§9 item 5, D203); bigger files go by hash as blobs.
             if (SyncPayload.LargestBlobBytes(change.Row, change.Children) > SyncPayload.MaxBlobColumnBytes)
                 return (Rejected(uid, ChangeReason.TooLarge), false);
@@ -149,6 +168,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var storedPayload = stored is null ? null : Parse(stored.Payload);
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
+            // Before every check and the hash: the holders a push leaves out stay (Q69).
+            var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
+                             && !ConflictResolver.IsLocked(table, storedPayload!);
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -163,7 +185,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             // Q11, Q40: an older app's save dropped result values it does not know. From the older app itself it is refused; sent by that
             // app after its update it is a conflict with the stored version, never a plain next version.
-            var dropsValues = Math.Min(request.CatalogueVersion, request.DataVersion ?? request.CatalogueVersion) < NewerResultValues.Since
+            var dropsValues = Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion) < NewerResultValues.Since
                               && NewerResultValues.Dropped(table, storedPayload, change.Children);
             if (dropsValues && request.CatalogueVersion < NewerResultValues.Since) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
 
@@ -188,6 +210,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (dropsValues && resolution is { Status: ChangeStatus.Accepted, Unchanged: false }) resolution = resolution with { Overwrites = true };
             if (table.Name == "RecordAttachments" && !resolution.Unchanged && OnTestSignedElsewhere(row))
                 return (Rejected(uid, ChangeReason.SignedConflict), false);
+
+            // Only the holders were missing: a new version all the same, or the computer that lacks them would never pull them again.
+            if (heldBefore && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)

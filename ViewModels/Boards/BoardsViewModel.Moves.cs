@@ -23,7 +23,7 @@ public partial class BoardsViewModel
         if (card.Tag is not CalendarTask task) return false;
 
         // Group by person: a drop in another person's lane gives the task to them first.
-        var laneChange = MoveToPersonLane(task, column);
+        var laneChange = MoveToPersonLane(task, column, () => MoveCard(card, column, index));
         if (laneChange == false) return false;
 
         // My tasks: a type column means the first column of that type on the task's own board.
@@ -183,6 +183,11 @@ public partial class BoardsViewModel
         if (card.Tag is TrayItem item) return PlanTrayItem(item, 0, day.Date);
         if (card.Tag is not CalendarTask task) return false;
         var (start, end) = BoardRules.MoveToDay(task.IsScheduled, task.StartAt, task.EndAt, day.Date);
+        return BookTask(task, start, end, () => ScheduleOnDay(card, task, start, end, day.Date));
+    }
+
+    private bool ScheduleOnDay(BoardCardViewModel card, CalendarTask task, DateTime start, DateTime end, DateTime day)
+    {
         if (!Try("Boards", () => CalendarTaskRepository.SetSchedule(task.Id, start, end, CurrentUser), failure: "Could not schedule the task.")) return false;
         var (oldStart, oldEnd) = task.IsScheduled ? ((DateTime?)task.StartAt, (DateTime?)task.EndAt) : (null, null);
         task.IsScheduled = true;
@@ -190,7 +195,7 @@ public partial class BoardsViewModel
         task.EndAt = end;
         ReplaceCard(card, task);
         LoadWeek();
-        OfferUndo($"Scheduled for {day.Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}" + OverbookedText(task),
+        OfferUndo($"Scheduled for {day.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}" + OverbookedText(task),
             () => CalendarTaskRepository.SetSchedule(task.Id, oldStart, oldEnd, CurrentUser));
         return true;
     }

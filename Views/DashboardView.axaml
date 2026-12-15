@@ -37,7 +37,7 @@
 
         <!-- One column of a column chart (months, weeks): the bar and a short label below; the value is in its tooltip and name -->
         <DataTemplate x:Key="MarkColumnTemplate" x:DataType="viewmodel:ChartMark">
-            <Button Classes="Ghost StretchRow Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
+            <Button Classes="Ghost StretchRow Mark" Classes.Shaded="{Binding IsShaded}" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
                     AutomationProperties.Name="{Binding AccessibleName}"
                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
                     CommandParameter="{Binding}">
@@ -261,6 +261,7 @@
             <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                 <!-- Do next, Next visit and Visit readiness (DSH.06, DSH.01, DSH.02) -->
+                <dashboardViews:DashboardPlanningPanels />
                 <dashboardViews:DashboardFocusPanels />
                 <!-- Sites needing attention (DSH-06, DSH-07, DSH-26): one row per site, most urgent first; a row opens the site -->
                 <Border Classes="Panel">
@@ -292,6 +293,7 @@
                                             <controls:MiniBar Grid.Column="1" Height="{DynamicResource DashboardBarHeight}" VerticalAlignment="Center"
                                                               Parts="{Binding Parts}" />
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <controls:StatusPill Tone="Info" Text="{Binding CoverText}" IsVisible="{Binding IsCover}" />
                                                 <controls:StatusPill Tone="Info" Text="{Binding FollowUpsText}" IsVisible="{Binding HasFollowUps}" />
                                                 <controls:StatusPill Tone="Warn" Text="{Binding DocumentsText}" IsVisible="{Binding HasDocuments}" />
                                                 <controls:StatusPill Tone="Info" Text="{Binding RequestsText}" IsVisible="{Binding HasRequests}" />
@@ -748,7 +750,8 @@
                             <ItemsControl ItemsSource="{Binding DraftRows}" Margin="{DynamicResource SectionPadding}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="viewmodel:DraftRow">
-                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding Draft.UnitLabel}"
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding Draft.UnitLabel}" HorizontalAlignment="Stretch"
                                                 ToolTip.Tip="Open in Site Workspace: the draft on its unit's Tests tab, where Resume is"
                                                 Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDraftCommand}"
                                                 CommandParameter="{Binding}">
@@ -762,6 +765,10 @@
                                                 <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Draft.Detail}" />
                                             </StackPanel>
                                         </Button>
+                                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Hand Over…" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Move this draft to a colleague's open drafts, with a note"
+                                                Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).HandOverDraftCommand}" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

@@ -122,7 +122,8 @@ public static class ReviewWrites
     /// beyond the row: the synced reviewer rule, the accounts' levels, supervisors and senior marks, and the session itself
     /// (null: Peer review and nothing known, so only a request or a decision on a non-trainee's request passes).
     /// A request is marked Supervised only when a trainee asks its supervisor, and a trainee asks only about a session it started;
-    /// the account that started a session never decides its review; a decision skips the senior rule only when its
+    /// the account that started a session, the one named on it now and everyone who held its draft are neither asked for its
+    /// review nor decide it (<see cref="ReviewFacts.WorkedOn"/>); a decision skips the senior rule only when its
     /// asker is a trainee account (never because of the flag). A self-approval needs the rule Self-approval, the pushing
     /// account as the session's creator, a Complete and unsigned session that no trainee started or asked about, and no
     /// waiting review.
@@ -147,6 +148,7 @@ public static class ReviewWrites
                 if (facts.IsTrainee(me) && facts.Session?.CreatedBy != me) return "a trainee asks for a review only of a test session it started";
                 if (rule == SeniorReviewers && !supervised && !facts.IsSeniorReviewer(to)) return "under Senior reviewers a review is asked of a senior reviewer";
                 if (!supervised && !facts.MayReview(to)) return "a review is asked of an account that may approve peer reviews";
+                if (facts.WorkedOn(to)) return "a review is never asked of an account that started or held the test session";
                 return null;
             case Approved when IsSelfApproval(written) && by == me:
                 if (rule != SelfApproval) return "self-approval is turned off";
@@ -168,7 +170,7 @@ public static class ReviewWrites
                 var asker = SyncPayload.LinkUid(request, "RequestedByUserID");
                 if (SyncPayload.LinkUid(request, "RequestedToUserID") != me || to != me) return "only the account asked decides a review";
                 if (asker is null || asker == me || by != asker) return "an author never decides its own review";
-                if (facts.Session?.CreatedBy == me) return "the account that started a test session never decides its review";
+                if (facts.WorkedOn(me)) return "an account that started or held a test session never decides its review";
                 if (rule == SeniorReviewers && !facts.IsTrainee(asker) && !facts.IsSeniorReviewer(me))
                     return "under Senior reviewers only a senior reviewer decides a review";
                 if (SyncPayload.Integer(request, "Supervised") != 1 && !facts.MayReview(me)) return "only an account that may approve peer reviews decides a review";
@@ -181,8 +183,15 @@ public static class ReviewWrites
     private static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 }
 
-/// <summary>What the review session's test session is on the sync service (D326): its creator, state and signature.</summary>
-public sealed record ReviewSession(string? CreatedBy, string? Status, bool Signed, bool StartedByTrainee);
+/// <summary>
+/// What the review session's test session is on the sync service (D326): its creator, state and signature, the name on the test
+/// now and the accounts that held its draft (<see cref="DraftHolders"/>).
+/// </summary>
+public sealed record ReviewSession(string? CreatedBy, string? Status, bool Signed, bool StartedByTrainee)
+{
+    public string? Physicist { get; init; }
+    public IReadOnlyList<string> Holders { get; init; } = [];
+}
 
 /// <summary>
 /// What the sync service knows beyond a pushed review row (<see cref="ReviewWrites.Problem"/>, D326): the synced reviewer
@@ -206,4 +215,15 @@ public sealed record ReviewFacts
     public Func<string?, bool> MayReview { get; init; } = _ => true;
 
     public ReviewSession? Session { get; init; }
+
+    /// <summary>An account's display name, compared with the name on the test.</summary>
+    public Func<string, string?> NameOf { get; init; } = _ => null;
+
+    /// <summary>
+    /// True when the account is not independent of the test session (D306, Q69): it started it, its name is on the test now, or it
+    /// held the draft at any time.
+    /// </summary>
+    public bool WorkedOn(string account) =>
+        Session is { } session && (session.CreatedBy == account || session.Holders.Contains(account, StringComparer.Ordinal)
+                                   || DraftHolders.SameName(session.Physicist, NameOf(account)));
 }

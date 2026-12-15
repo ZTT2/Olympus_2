@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 
@@ -85,11 +86,17 @@ public partial class FollowUpsViewModel
     /// <summary>A drop on Retest booked: the unit's retest goes on the calendar today (the corrective action loop's Book Retest).</summary>
     private void BookRetestFromBoard(IssueRow row)
     {
-        if (row.Unit is not { } unit) return;
+        if (row.Unit is not { } unit || GlobalConfig.currentUser is not { } me) return;
+        Planning.BookingGuard.Run(Dialog, RetestOffer.TodayBooking(unit, me), () => BookRetestNow(row, unit));
+    }
+
+    private bool BookRetestNow(IssueRow row, Units unit)
+    {
         int? taskId = null;
-        if (!Try("Calendar", () => taskId = RetestOffer.BookToday(unit, row.ServiceCall), failure: RetestOffer.Failure)) return;
+        if (!Try("Calendar", () => taskId = RetestOffer.BookToday(unit, row.ServiceCall), failure: RetestOffer.Failure)) return false;
         NotifyUser("Calendar", RetestOffer.Booked(taskId), taskId is not null);
         Reload(keepEdits: true);
+        return true;
     }
 
     /// <summary>The units of open follow-ups whose test is already on the calendar (an open task), for the Retest booked lane.</summary>

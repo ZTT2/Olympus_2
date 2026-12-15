@@ -1,0 +1,44 @@
+using System.Globalization;
+using Olympus.Sync.Contracts;
+using Olympus_2.Data;
+
+namespace Olympus_2.Services.Sync;
+
+/// <summary>The first runs after an update to a newer catalogue, while records changed before it wait to be sent (§6.6, Q11, Q40).</summary>
+internal static class OlderData
+{
+    /// <summary>The catalogue version of the last full pull; null before the first one.</summary>
+    public static int? PulledWith(SyncContext context) =>
+        int.TryParse(SyncEngine.GetState(context, SyncEngine.CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    /// <summary>
+    /// The full pull after an update is done. A record with a change still waiting (a missing unit or file, another account's change) was
+    /// not touched by it, so its outbox row keeps the older version: its data is no more complete than before.
+    /// </summary>
+    public static void PulledEverything(SyncContext context, int? pulledWith)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        if (pulledWith < context.CatalogueVersion) Db.Execute(transaction, "UPDATE SyncOutbox SET DataVersion = $v WHERE DataVersion IS NULL", ("$v", pulledWith));
+        SyncStore.SetState(transaction, SyncEngine.CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// The first run after an update: the test sessions the older app was not allowed to send (it dropped result values it does not know,
+    /// Q11, Q40) go now. The service takes them as a conflict with its version (<see cref="PushChange.DataVersion"/>), so neither is lost.
+    /// </summary>
+    public static void ReleaseHeldTests(SyncContext context)
+    {
+        if (!(PulledWith(context) < context.CatalogueVersion)) return;
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        Db.Execute(transaction, """
+                                UPDATE SyncConflicts SET Dismissed = 1 WHERE TableName = 'TestSessions' AND Reason = $r
+                                    AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r)
+                                """, ("$r", ChangeReason.UpgradeRequired));
+        Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r",
+            ("$r", ChangeReason.UpgradeRequired));
+        transaction.Commit();
+    }
+}

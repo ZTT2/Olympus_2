@@ -61,11 +61,6 @@ Rules for every worker:
 | 52 | Send later queue (message or email at a UTC time, service sends it, one PDF or CSV file in the row) | QoL Q34, Q80 | QoL B1 | the D330 email bridge, `MailJob` | Models/ScheduledSends.cs (AddMessage, AddEmail, RunDue); Olympus.SyncService/Mail/ScheduledSendService.cs; MailBridgeService.SendScheduledAsync; Contracts/ScheduledAttachments.cs; ViewModels/ScheduleExportViewModel.cs (the Schedule dialog) |
 | 53 | One-line practice notice bar with per-account Got it | QoL Q83 | QoL B1 | `SuiteSeedBanner` | Models/PracticeNotices.cs, ViewModels/PracticeNoticeBannerViewModel.cs, Views/PracticeNoticeBanner.axaml |
 | 54 | Read a few columns of many rows in SQL (no payload loaded) | Send later pass, queued-bytes cap (QoL Q34, Q80) | QoL B1 | `IRowStore.LiveRows`, `IRowWriter.Children` | Olympus.SyncService/Data/IRowStore.cs (RowStub, LiveStubs, ChildStubs), SqliteRowStore.cs (Stubs) |
-| 55 | When a photo was taken (EXIF of JPEG, PNG, WebP, HEIC), read before its metadata is removed | QoL Q19 | QoL C1 | `ImageMetadata` clean-up on attach | Services/Imaging/PhotoTime.cs |
-| 56 | Drop photos or a folder of photos on a view | QoL Q19 (survey, past visit, Sort Photos) | QoL C1 | none | Views/PhotoDrop.cs |
-| 57 | Physics calculators as pure functions with typed fields | QoL Q12 (any reading box or training page) | QoL C1 | `MeasurementUnits` | Services/PhysicsCalculator.cs, ViewModels/PhysicsCalculators.cs, Views/Shared/CalculatorsDrawer.axaml |
-| 58 | Software, detector and tube serial of a DICOM file, with a field per make | QoL Q13 | QoL C1 | fo-dicom | Services/Dicom/DevicePartTags.cs, Models/Imaging/PartChanges.cs |
-| 59 | Uncertainty of any suite result (move the readings, work out again, combine) | QoL Q40 (reports, trends later) | QoL C1 | `SuiteTestEvaluator`, `SuiteDependencyGraph` | Models/Testing/Suites/Formulas/MeasurementUncertainty.cs, Models/Testing/ResultUncertainty.cs, Models/Testing/CalibrationUncertainty.cs |
 | 41 | Export filing: folder and file name patterns, no Save dialog, Saved toast | QoL Q17 (every export) | QoL A3 | `ExportService`, `PageViewHelpers.SaveFileAsync` | Services/ExportNaming.cs (ExportContext, Build), ExportFiling.cs (ExportOptions, Plan), UserNotices.FileSaved |
 | 42 | Drag a file out of Olympus | QoL Q18 (attachment lists) | QoL A3 | none | Controls/FileDragOut.cs (Source), Services/DragOutFiles.cs (IDragFileSource) |
 | 43 | Password-protect a PDF (AES-256) | QoL Q89 (email; save later) | QoL A3 | QuestPDF `DocumentOperation` | Services/PdfPassword.cs (Protect, IsLocked) |
@@ -74,6 +69,16 @@ Rules for every worker:
 | 46 | Text shortcuts in multi-line boxes (;word) | QoL Q61 | QoL A3 | `ReportSnippets` | Services/TextShortcuts.cs, Controls/TextShortcutsBehavior.cs (global style on TextBox[AcceptsReturn=True]) |
 | 47 | Physics term hints on read-only text | QoL Q60 | QoL A3 | `CbtNavigator` | Glossary/PhysicsTerms.json, Services/PhysicsTerms.cs, Controls/TermHints.cs (IsEnabled) |
 | 48 | Spell check with a physics dictionary | QoL Q25 | QoL A3 | none | Services/SpellChecking.cs (SpellCheck, ISpellEngine), Controls/SpellCheckBehavior.cs, Glossary/SpellWords.txt |
+| 55 | Booking warnings: holidays, time off, site hours and closed days before a visit is booked; shaded days | QoL Q14, Q35 (every dialog that books a visit) | QoL B2 | `SiteAccess`, `QcClosedDays` | Models/Planning/BookingWarnings.cs (Booking, BookingWarnings, PlanningDays), SiteHours.cs; ViewModels/Planning/BookingGuard.cs (Run, BookingCheck) |
+| 56 | Cover for a colleague, resolved when a list is read | QoL Q16 (every "my" list) | QoL B2 | none | Models/Planning/WorkCover.cs (WorkCoverStore.For, CoverSet.MarkFor); CalendarTaskRepository.CoveredTasks |
+| 57 | Reschedule a person's day with preview, one undo and site drafts | QoL Q15, Q67 | QoL B2 | `UndoOffers` | Models/Planning/DayReschedule.cs; ViewModels/Planning/RescheduleDayViewModel.cs (Show) |
+| 58 | Directions to a site in a map app or on the phone | QoL Q66 | QoL B2 | phone link | Models/Planning/DirectionLinks.cs; ViewModels/Planning/DirectionsViewModel.cs (Show) |
+| 59 | Weather on a day at a place (rounded, quiet offline) | QoL Q67 | QoL B2 | — | Services/Planning/ForecastService.cs (ForApp, ForDayAsync; US National Weather Service), WeatherGov.cs, Models/Planning/DayForecast.cs |
+| 60 | When a photo was taken (EXIF of JPEG, PNG, WebP, HEIC), read before its metadata is removed | QoL Q19 | QoL C1 | `ImageMetadata` clean-up on attach | Services/Imaging/PhotoTime.cs |
+| 61 | Drop photos or a folder of photos on a view | QoL Q19 (survey, past visit, Sort Photos) | QoL C1 | none | Views/PhotoDrop.cs |
+| 62 | Physics calculators as pure functions with typed fields | QoL Q12 (any reading box or training page) | QoL C1 | `MeasurementUnits` | Services/PhysicsCalculator.cs, ViewModels/PhysicsCalculators.cs, Views/Shared/CalculatorsDrawer.axaml |
+| 63 | Software, detector and tube serial of a DICOM file, with a field per make | QoL Q13 | QoL C1 | fo-dicom | Services/Dicom/DevicePartTags.cs, Models/Imaging/PartChanges.cs |
+| 64 | Uncertainty of any suite result (move the readings, work out again, combine) | QoL Q40 (reports, trends later) | QoL C1 | `SuiteTestEvaluator`, `SuiteDependencyGraph` | Models/Testing/Suites/Formulas/MeasurementUncertainty.cs, Models/Testing/ResultUncertainty.cs, Models/Testing/CalibrationUncertainty.cs |
 
 ## Order changes made for reuse
 

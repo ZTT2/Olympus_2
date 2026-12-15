@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
@@ -90,7 +91,7 @@ public sealed class QolTestingScreenshotTests
                 EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = unit.Modality, Make = "Siemens", Model = model, Room = room, SerialNumber = "SN-" + room });
             InstrumentManager.Save(new TestInstrument { Name = "Dose meter 1", CalibrationDate = DateTime.Today.AddMonths(-2), CalibrationDue = DateTime.Today.AddYears(1), CalibrationUncertainty = "kVp=1.5%;mGy=5%", UncertaintyCoverage = 2 });
             DevicePartTags.Save("Olympus Synthetic", null, "0019,1010");
-            await PartChangeTests.Save(unit.id!.Value, "VA60A", "T-5520");
+            var seriesId = await PartChangeTests.Save(unit.id!.Value, "VA60A", "T-5520");
             unit = EquipmentManager.GetUnit(unit.id!.Value)!;
             var instrument = InstrumentManager.GetInstruments().Single();
 
@@ -123,13 +124,40 @@ public sealed class QolTestingScreenshotTests
                 editor.ShowMissingFeatureTests = true;
                 editor.ReadingFocused(editor.Tests[2].Inputs[0].Readings[0]);
                 editor.IsCalculatorsOpen = true;
+                var calculator = editor.Calculators!.Selected;   // inverse square, filled in
+                foreach (var (field, text) in calculator.Fields.Zip(["5.2", "75", "100"])) field.Text = text;
                 await Settle();
+                Assert.True(calculator.HasResults);
                 Save(window, folder, "C1-testing-calculators", theme);
                 editor.IsCalculatorsOpen = false;
                 editor.OpenUnitFeaturesCommand.Execute(null);
                 await Settle();
                 Save(window, folder, "C1-unit-features-dialog", theme);
                 window.Close();
+
+                // A reading in a test that does not apply: the line above the tabs and Unit Features name it.
+                var warned = Editor(site, unit);
+                warned.Tests[3].Inputs[0].Readings[0].Value = "3.4";
+                var warnedWindow = new Window { Width = 2133, Height = 1200, Content = new TestSessionEditorView { DataContext = warned } };
+                warnedWindow.Show();
+                await Settle();
+                Save(warnedWindow, folder, "C1-missing-feature-readings", theme);
+                warned.OpenUnitFeaturesCommand.Execute(null);
+                await Settle();
+                Save(warnedWindow, folder, "C1-unit-features-warning", theme);
+                warnedWindow.Close();
+
+                var images = Editor(site, unit);
+                var imagesWindow = new Window { Width = 2133, Height = 1200, Content = new TestSessionEditorView { DataContext = images } };
+                imagesWindow.Show();
+                Assert.True(images.EnsureSessionSaved());
+                ImageSeriesManager.LinkSession(seriesId, Db.Query("SELECT MAX(ID) FROM TestSessions", r => r.GetInt32(0)).Single(), ["kvp"], null);
+                images.RefreshImages();
+                images.SelectedTabIndex = TestSessionEditorViewModel.ImagesTab;
+                await Settle();
+                Assert.True(images.PartNotice.HasChanges);
+                Save(imagesWindow, folder, "C1-images-part-change", theme);
+                imagesWindow.Close();
 
                 await Shoot(new UnitEditorView { DataContext = new UnitEditorViewModel(new DialogManager(), site, unit) }, folder, "C1-unit-editor", theme, 1300, 1400);
                 var equipment = new Window { Width = 1300, Height = 1400, Content = new InstrumentEditorView { DataContext = new InstrumentEditorViewModel(new DialogManager(), instrument) } };

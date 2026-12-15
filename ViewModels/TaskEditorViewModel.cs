@@ -166,7 +166,9 @@ public partial class TaskEditorViewModel : PageViewModel
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (_ready && e.PropertyName is { } name && EditableFields.Contains(name)) IsDirty = true;
+        if (!_ready || e.PropertyName is not { } name) return;
+        if (EditableFields.Contains(name)) IsDirty = true;
+        if (!_adjustingEnd && !_loadingLinks && BookingFields.Contains(name)) ShowBookingWarnings();
     }
 
     /// <summary>The side sheet's title: the task's name once it has one.</summary>
@@ -305,6 +307,7 @@ public partial class TaskEditorViewModel : PageViewModel
         InitKind();
         InitPlan();
         Attachments.CollectionChanged += (_, _) => IsDirty = true;
+        InitBooking();
         _ready = true;
     }
 
@@ -552,6 +555,13 @@ public partial class TaskEditorViewModel : PageViewModel
                 ErrorMessage = "The end must be after the start.";
                 return;
             }
+        }
+
+        ShowBookingWarnings();
+        if (Booking.Stops())
+        {
+            ErrorMessage = Planning.BookingCheck.SaveAgain;
+            return;
         }
 
         _task.Name = Name.Trim();

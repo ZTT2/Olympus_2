@@ -323,6 +323,7 @@
                                             <controls:NotSyncedBadge Grid.Column="2" IsVisible="{Binding NotSynced}" />
                                             <!-- Fix-by day (FUP.01), repeat failure (FUP.05), later pass (FUP.13), clinical impact (FUP.08), reminder (FUP.03), root cause (FUP.04) -->
                                             <WrapPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                                                <controls:StatusPill IsVisible="{Binding IsCover}" Tone="Info" Text="{Binding CoverText}" ToolTip.Tip="You cover for this unit's primary physicist today" />
                                                 <controls:StatusPill IsVisible="{Binding Issue.IsOpen}" Tone="{Binding DueTone}" Text="{Binding DueText}" ToolTip.Tip="{Binding DueTip}" />
                                                 <controls:StatusPill IsVisible="{Binding IsRepeat}" Tone="Warn" Icon="Repeat" Text="{Binding RepeatText}" ToolTip.Tip="{Binding RepeatTip}" />
                                                 <controls:StatusPill IsVisible="{Binding HasPassedSince}" Tone="Ok" Text="{Binding PassedText}" />

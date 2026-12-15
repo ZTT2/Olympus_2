@@ -20,6 +20,9 @@ public sealed record PlanChoice<T>(T Value, string Label)
 public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet<int> ScheduledUnitIds, IReadOnlySet<string> OpenTaskNames,
     IReadOnlyList<User> Physicists, User Viewer, DateTime Today)
 {
+    /// <summary>The colleagues the viewer covers for today (Q16): their units are planned with the viewer's own, on the viewer's tasks.</summary>
+    public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
+
     /// <summary>
     /// Reads what Plan Week needs: the units in use and their schedule, the units already on the calendar, and the physicists:
     /// the viewer, and for an administrator every account named as a unit's Primary physicist. Boards opens Plan Week with it.
@@ -32,7 +35,10 @@ public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet
         if (viewer.IsAdministrator)
             physicists.AddRange(CalendarTaskRepository.GetUsers()
                 .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
-        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today);
+        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today)
+        {
+            Cover = Models.Planning.WorkCoverStore.For(viewer, today)
+        };
     }
 }
 
@@ -52,6 +58,10 @@ public partial class WeekPlanSiteRow : ObservableObject
     public WeekPlanSite Site { get; }
     public IReadOnlyList<PlanChoice<DateTime?>> Days { get; }
 
+    /// <summary>"Cover for Dana Reyes" when a unit here is a covered colleague's (Q16), else null.</summary>
+    public string? CoverText { get; init; }
+    public bool IsCover => CoverText is not null;
+
     [ObservableProperty] private bool _isIncluded = true;
     [ObservableProperty] private PlanChoice<DateTime?> _selectedDay;
 
@@ -63,7 +73,12 @@ public partial class WeekPlanSiteRow : ObservableObject
 }
 
 /// <summary>One working day of the plan with its planned time ("Mon 15 Dec · 5.5 h of 7 h").</summary>
-public sealed record WeekPlanDay(string Text, bool IsOverLimit);
+public sealed record WeekPlanDay(string Text, bool IsOverLimit, string? Shade = null)
+{
+    /// <summary>A public holiday or somebody's time off (Q14).</summary>
+    public bool IsShaded => Shade is not null;
+    public string Tip => Shade ?? "Planned time on this day";
+}
 
 /// <summary>
 /// The Plan Week dialog: suggests site visits for a week (<see cref="WeekPlanner"/>) for one physicist's units (by Primary
@@ -118,6 +133,11 @@ public partial class WeekPlanViewModel : ViewModelBase
 
     public bool HasSites => Sites.Count > 0;
 
+    /// <summary>What is wrong with the chosen days (Q14, Q35); Create Tasks asks for a second press.</summary>
+    public Planning.BookingCheck Booking { get; } = new();
+
+    private Models.Planning.PlanningDays _planningDays = Models.Planning.PlanningDays.Empty;
+
     public string EmptyText => Physicist is null
         ? "No physicist to plan for."
         : $"No units of {Physicist.Label} are overdue or due in the next {Window.Value} days, or they are on the calendar already.";
@@ -134,21 +154,30 @@ public partial class WeekPlanViewModel : ViewModelBase
     {
         ErrorMessage = null;
         var days = WeekPlanner.WorkingDays(Week.Value, _input.Today);
-        var dayChoices = days.Select(d => new PlanChoice<DateTime?>(d, d.ToString("ddd MMM d", CultureInfo.CurrentCulture)))
+        _planningDays = Models.Planning.PlanningDays.Empty;
+        Attempt(() => _planningDays = Models.Planning.PlanningDays.Read(Week.Value, Week.Value.AddDays(6)));
+        var dayChoices = days.Select(d => new PlanChoice<DateTime?>(d, d.ToString("ddd MMM d", CultureInfo.CurrentCulture) + DayNote(d)))
             .Append(new PlanChoice<DateTime?>(null, "Next week")).ToList();
         var physicist = Physicist?.Value;
         var units = physicist is null
             ? new List<DueItem>()
-            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist)).ToList();
+            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist) || physicist.UserId == _input.Viewer.UserId && _input.Cover.Covers(i.Unit.Owner)).ToList();
         var plan = WeekPlanner.Plan(units, Week.Value, _input.Today, Window.Value, Limit.Value,
             i => i.Unit.id is { } id && _input.ScheduledUnitIds.Contains(id) || _input.OpenTaskNames.Contains(i.TaskName));
         _building = true;
-        Sites.ReplaceAll(plan.Select(e => new WeekPlanSiteRow(e.Site, dayChoices, e.Day, Recount)));
+        Sites.ReplaceAll(plan.Select(e => new WeekPlanSiteRow(e.Site, dayChoices, e.Day, Recount)
+        {
+            CoverText = e.Site.Units.Select(u => _input.Cover.MarkFor(u.Unit.Owner)).FirstOrDefault(m => m is not null)
+        }));
         _building = false;
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(EmptyText));
         Recount();
     }
+
+    /// <summary>" (holiday)" or " (away)" beside a day the physicist should not be booked on.</summary>
+    private string DayNote(DateTime day) => _planningDays.HolidayOn(day) is not null ? " (holiday)"
+        : Physicist?.Value.UserId is { } id && _planningDays.IsAway(id, day) ? " (away)" : string.Empty;
 
     /// <summary>The time planned per day and the summary, after a tick or a move.</summary>
     private void Recount()
@@ -159,8 +188,11 @@ public partial class WeekPlanViewModel : ViewModelBase
         Days.ReplaceAll(days.Select(d =>
         {
             var minutes = chosen.Where(s => s.SelectedDay.Value == d.Value).Sum(s => s.Site.Minutes);
-            return new WeekPlanDay($"{d.Label} · {WeekPlanner.HoursText(minutes)}", minutes > Limit.Value);
+            return new WeekPlanDay($"{d.Label} · {WeekPlanner.HoursText(minutes)}", minutes > Limit.Value, _planningDays.TextFor(d.Value!.Value));
         }));
+        Booking.Show(Physicist is not { } person ? Array.Empty<Models.Planning.Booking>()
+            : chosen.Where(s => s.SelectedDay.Value is not null)
+                .Select(s => Models.Planning.Booking.Visit(person.Value, s.Site.SiteId, s.Site.Units.Select(u => u.Unit.id).OfType<int>().ToList(), s.SelectedDay.Value!.Value)).ToList());
         var later = chosen.Count(s => s.SelectedDay.Value is null);
         Summary = string.Join(" · ", new[]
         {
@@ -178,6 +210,12 @@ public partial class WeekPlanViewModel : ViewModelBase
     {
         ErrorMessage = null;
         if (Physicist is not { } physicist) return;
+        if (Booking.Stops())
+        {
+            ErrorMessage = Planning.BookingCheck.SaveAgain;
+            return;
+        }
+
         var tasks = WeekPlanner.Tasks(Sites.Where(s => s.IsIncluded).Select(s => new WeekPlanEntry(s.Site, s.SelectedDay.Value)), physicist.Value);
         var added = 0;
         ErrorMessage = Attempt(() =>

@@ -31,9 +31,12 @@ public sealed class ClientScopes(IRowStore store)
     {
         if (AccessLevel.IsStaff(account.AccessLevel)) return null;
         if (account.AccessLevel != AccessLevel.Trainee || account.UserUid is not { } me)
-            return new RowScope(AssignedSites(account), SiteTables, GlobalTables, account.UserUid);
-        return new RowScope(AssignedSites(account), SiteTables, GlobalTables, me, TraineeReadTables, StaffAnswers: true);
+            return new RowScope(AssignedSites(account), SiteTables, GlobalTables, account.UserUid) { StaffOnlyTables = StaffOnlyTables };
+        return new RowScope(AssignedSites(account), SiteTables, GlobalTables, me, TraineeReadTables, StaffAnswers: true) { StaffOnlyTables = StaffOnlyTables };
     }
+
+    /// <summary>Tables no client or trainee account pulls (<see cref="AppSettingScope.StaffOnlyTables"/>).</summary>
+    public static IReadOnlyList<string> StaffOnlyTables => AppSettingScope.StaffOnlyTables;
 
     /// <summary>The site Uids in the account's synced <c>ClientSites</c>; none before its <c>Users</c> record has synced.</summary>
     public IReadOnlyList<string> AssignedSites(Account account)

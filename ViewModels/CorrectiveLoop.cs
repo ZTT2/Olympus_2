@@ -37,9 +37,10 @@ public static class RetestOffer
 {
     public static void Show(DialogManager dialog, Units unit, Action book)
     {
+        var warnings = GlobalConfig.currentUser is { } me ? Warnings(unit, me) : string.Empty;
         dialog.CreateDialog("Book the retest?",
                 $"The service call is closed. Add a retest of the {Services.ExportService.UnitLabel(unit)} to the calendar today? " +
-                "The unit then shows Scheduled until the retest is done.")
+                "The unit then shows Scheduled until the retest is done." + (warnings.Length == 0 ? "" : "\n\n" + warnings))
             .WithPrimaryButton("Book Retest", () =>
             {
                 dialog.Close(true);
@@ -49,6 +50,13 @@ public static class RetestOffer
             .Dismissible()
             .Show();
     }
+
+    /// <summary>What to know before the retest is booked today (Q14, Q35): a holiday, your time off, the site's hours; empty for none.</summary>
+    private static string Warnings(Units unit, User me) =>
+        Olympus_2.Models.Planning.BookingWarnings.Text(Planning.BookingGuard.Read(new[] { TodayBooking(unit, me) }));
+
+    public static Olympus_2.Models.Planning.Booking TodayBooking(Units unit, User me) =>
+        Olympus_2.Models.Planning.Booking.Visit(me, unit.SiteID, unit.id is { } id ? new[] { id } : Array.Empty<int>(), DateTime.Today);
 
     /// <summary>Books the retest today as the signed-in user: the task's ID, or null when the unit's test is already on the calendar.</summary>
     public static int? BookToday(Units unit, ServiceCall? call) =>

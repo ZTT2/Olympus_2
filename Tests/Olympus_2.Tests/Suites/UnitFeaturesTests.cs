@@ -162,6 +162,15 @@ public class UnitFeaturesTests
             Assert.Equal("", row.Warning);
             row.Has = false;
             Assert.Equal("Large Focal Spot Resolution has readings in the open test. They stay, but no longer count, and the test needs a note before signing.", row.Warning);
+
+            // Read in full: a narrow list wraps the line, it does not cut it off.
+            var window = new Avalonia.Controls.Window { Width = 500, Height = 900, Content = new Olympus_2.Views.UnitFeaturesList { DataContext = dialog.Features } };
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var line = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<Avalonia.Controls.TextBlock>().Single(t => t.Text == row.Warning);
+            Assert.True(line.TextLayout.TextLines.Count > 1);
+            Assert.True(line.Bounds.Width <= 500);
+            window.Close();
         }
     }
 

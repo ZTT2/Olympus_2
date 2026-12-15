@@ -42,7 +42,7 @@ public partial class BoardsViewModel
 
     /// <summary>What a task card needs for its planning pills and menu items.</summary>
     private TaskCardPlan CardPlan => new(LabelsOf, DateTime.Now, ShowCardAge, ShowHours,
-        DuplicateCardCommand, CopyCardToNextWeekCommand, MarkCardBlockedCommand, ClearCardBlockedCommand);
+        DuplicateCardCommand, CopyCardToNextWeekCommand, MarkCardBlockedCommand, ClearCardBlockedCommand, CardDirectionsCommand);
 
     /// <summary>The task labels of a board (BRD.10); the starter labels for a board that never set them.</summary>
     private IReadOnlyList<TagDefinition> LabelsOf(int? boardId) =>
@@ -82,7 +82,15 @@ public partial class BoardsViewModel
     private void DuplicateCard(BoardCardViewModel? card) => CopyCard(card, 0);
 
     [RelayCommand]
-    private void CopyCardToNextWeek(BoardCardViewModel? card) => CopyCard(card, 7);
+    private void CopyCardToNextWeek(BoardCardViewModel? card)
+    {
+        if (card?.Tag is CalendarTask { IsScheduled: true } task)
+            BookTask(task, task.StartAt.AddDays(7), task.EndAt.AddDays(7), () =>
+            {
+                CopyCard(card, 7);
+                return true;
+            });
+    }
 
     private void CopyCard(BoardCardViewModel? card, int days)
     {

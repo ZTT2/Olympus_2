@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:planning="clr-namespace:Olympus_2.ViewModels.Planning"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.Planning.HandOverDraftView"
+             x:DataType="planning:HandOverDraftViewModel"
+             controls:DialogKeys.SaveCommand="{Binding HandOverCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Hand Over Draft (Q69): the colleague and a note -->
+    <shadUi:Card Width="{DynamicResource DialogWidthSm}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Hand Over Draft" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Classes="DialogBody" Spacing="{DynamicResource SpaceMd}">
+            <ComboBox x:Name="PersonBox" HorizontalAlignment="Stretch" ItemsSource="{Binding People}" SelectedItem="{Binding Person}"
+                      DisplayMemberBinding="{Binding DisplayName}" PlaceholderText="Choose a colleague" IsVisible="{Binding !HasNoPeople}"
+                      shadUi:ControlAssist.Label="Colleague" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No colleague has a staff account." IsVisible="{Binding HasNoPeople}" />
+            <TextBox Text="{Binding Note}" PlaceholderText="What is left to do" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinLines="3"
+                     shadUi:ControlAssist.Label="Note" shadUi:ControlAssist.Hint="Your colleague gets a notice with this note. It is also kept as a comment on the test." />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ErrorMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Hand Over" PrimaryIcon="UserRoundCheck" PrimaryCommand="{Binding HandOverCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

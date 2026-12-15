@@ -75,6 +75,8 @@ public static class SyncStore
         if (!Db.HasColumn(connection, "SyncConflicts", "Account")) Db.Execute(connection, "ALTER TABLE SyncConflicts ADD COLUMN Account TEXT");
         // 3b (D192): who made each unsent change; rows from before it have none and go with whichever account syncs.
         if (!Db.HasColumn(connection, "SyncOutbox", "Account")) Db.Execute(connection, "ALTER TABLE SyncOutbox ADD COLUMN Account TEXT");
+        // The catalogue version a waiting change's data was pulled with, when the app was updated since (Q40).
+        if (!Db.HasColumn(connection, "SyncOutbox", "DataVersion")) Db.Execute(connection, "ALTER TABLE SyncOutbox ADD COLUMN DataVersion INTEGER");
         if (!Db.HasColumn(connection, "SyncDeleteMarkers", "Account")) Db.Execute(connection, "ALTER TABLE SyncDeleteMarkers ADD COLUMN Account TEXT");
         // Stage 4 (D200): the hash this file has on the sync service; a record waits in the outbox until its files are there.
         if (!Db.HasColumn(connection, "SyncAttachments", "UploadedSha256"))
@@ -97,7 +99,7 @@ public static class SyncStore
         """
         CREATE TABLE IF NOT EXISTS SyncOutbox (
             TableName TEXT NOT NULL, RowUid TEXT NOT NULL, ChangedAt TEXT NOT NULL, LocalVersion INTEGER NOT NULL DEFAULT 1,
-            BaseSeq INTEGER, State TEXT NOT NULL DEFAULT 'Pending', BlockReason TEXT, Account TEXT, PRIMARY KEY (TableName, RowUid))
+            BaseSeq INTEGER, State TEXT NOT NULL DEFAULT 'Pending', BlockReason TEXT, Account TEXT, DataVersion INTEGER, PRIMARY KEY (TableName, RowUid))
         """,
         """
         CREATE TABLE IF NOT EXISTS SyncDeleteMarkers (

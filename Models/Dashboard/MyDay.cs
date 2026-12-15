@@ -57,7 +57,7 @@ public static class MyDay
         var when = overdue ? "Due " + task.EndAt.ToString("d MMM", CultureInfo.CurrentCulture)
             : task.StartAt.Date < today || task.StartAt.TimeOfDay == TimeSpan.Zero ? "All day"
             : task.StartAt.ToString("t", CultureInfo.CurrentCulture);
-        var detail = string.Join(" · ", new[] { task.KindText, task.LinkText.NullIfBlank(), task.VisitProgressText }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var detail = string.Join(" · ", new[] { task.CoverMark, task.KindText, task.LinkText.NullIfBlank(), task.VisitProgressText }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var tone = overdue ? "Bad" : task.Kind == TaskKind.Visit ? "Info" : "Neutral";
         return new MyDayItem(when, task.Name, detail, tone, task.Id, task.WorkSiteId, overdue ? task.EndAt : task.StartAt);
     }

@@ -51,6 +51,8 @@ public static class DashboardVisits
         if (viewer.UserId is not { } me) return Array.Empty<UpcomingVisit>();
         var tasks = CalendarTaskRepository.GetTasksInRange(now.Date, now.Date.AddDays(daysAhead), viewer)
             .Where(t => t is { Kind: TaskKind.Visit, IsCompleted: false } && t.AssignedUserId == me && t.WorkSiteId is not null && t.EndAt > now)
+            .Concat(CalendarTaskRepository.CoveredTasks(WorkCoverStore.For(viewer, now), now)   // Q16: a covered colleague's visits, marked
+                .Where(t => t is { Kind: TaskKind.Visit, IsScheduled: true } && t.WorkSiteId is not null && t.EndAt > now && t.StartAt < now.Date.AddDays(daysAhead + 1)))
             .OrderBy(t => t.StartAt).ThenBy(t => t.Id).ToList();
         CalendarTaskRepository.FillVisitUnits(tasks);
         return tasks.Select(t => Visit(t, units, sites, schedule)).ToList();
@@ -69,7 +71,7 @@ public static class DashboardVisits
                 .OrderBy(d => d.NextDue ?? DateTime.MinValue).Select(d => d.Unit);
         var list = chosen.Where(u => u.id is not null)
             .Select(u => new VisitUnit(u.id!.Value, Units.MakeModelLabel(u), Modalities.Normalize(u.Modality) ?? u.Modality, u.Room)).ToList();
-        return new UpcomingVisit(task.Id, task.Name, siteId, siteName, task.StartAt, task.EndAt, list);
+        return new UpcomingVisit(task.Id, task.Name, siteId, siteName, task.StartAt, task.EndAt, list) { CoverMark = task.CoverMark, AssignedUserId = task.AssignedUserId };
     }
 
     /// <summary>Reads the planned visits, a readiness check for each and the next visit's card (any thread).</summary>

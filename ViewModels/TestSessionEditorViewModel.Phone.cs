@@ -105,7 +105,17 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>What the phone shows: every test of the session with its readings.</summary>
     internal PhoneSessionView PhoneSnapshot() =>
-        new(Title, Subtitle, Tests.Select(PhoneTestOf).ToList(), PhonePages());
+        new(Title, Subtitle, Tests.Select(PhoneTestOf).ToList(), PhonePages(), PhoneDirections());
+
+    private IReadOnlyList<Models.Planning.DirectionLink>? _phoneDirections;
+
+    /// <summary>The links to the unit's site for the paired phone (Q66), read once; none when the site can't be read.</summary>
+    private IReadOnlyList<Models.Planning.DirectionLink> PhoneDirections()
+    {
+        if (_phoneDirections is not null) return _phoneDirections;
+        Attempt(() => _phoneDirections = Models.Planning.DirectionLinks.For(Unit.SiteID is { } site ? EquipmentManager.GetSite(site) : null), "Could not read the site.");
+        return _phoneDirections ??= Array.Empty<Models.Planning.DirectionLink>();
+    }
 
     private static PhoneTest PhoneTestOf(TestEntryViewModel t) =>
         new(t.Definition.Id, t.Number, t.Name, t.IsFeatureMissing ? t.MissingFeatureText : t.NotPerformed ? "Not performed" : t.Status,

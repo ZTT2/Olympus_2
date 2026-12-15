@@ -13,10 +13,8 @@ public static class SyncOp
 /// <c>POST /sync/push</c> body (§6.2). <see cref="BatchId"/> is <c>&lt;device uid&gt;:&lt;n&gt;</c>; a repeated batch gets the stored
 /// answer. Up to <see cref="MaxUpserts"/> upserts, parents before children; a delete group is never split, so its markers
 /// may take the batch past that, up to <see cref="MaxDeleteMarkers"/> markers.
-/// <see cref="DataVersion"/> is set by an app updated since its last full pull: the catalogue version its data was last pulled with, so
-/// the service can tell a value the earlier version dropped from one the user took away.
 /// </summary>
-public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes, int? DataVersion = null)
+public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes)
 {
     public const int MaxUpserts = 200;
     public const int MaxDeleteMarkers = 2000;
@@ -34,6 +32,8 @@ public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnl
 /// for an aggregate, all its children in <see cref="Children"/>. A delete sends only the marker: Uid, <see cref="BaseSeq"/>
 /// and <see cref="ParentUid"/> (the delete group's chain). <see cref="BaseSeq"/> null: never accepted by the server.
 /// <see cref="ChangedAt"/> is already corrected by the clock offset from <c>hello</c> (§8.1).
+/// <see cref="DataVersion"/> is set when the record was changed before the app, updated since, pulled everything again: the catalogue
+/// version its data was pulled with, so the service can tell a value the earlier version dropped from one the user took away.
 /// </summary>
 public sealed record PushChange(
     string? Table,
@@ -44,7 +44,8 @@ public sealed record PushChange(
     JsonObject? Row = null,
     JsonObject? Children = null,
     string? ParentUid = null,
-    bool InsertOnly = false);
+    bool InsertOnly = false,
+    int? DataVersion = null);
 
 /// <summary>Per-change answers (§6.2).</summary>
 public static class ChangeStatus

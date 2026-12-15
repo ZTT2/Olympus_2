@@ -172,6 +172,7 @@ public partial class AdminViewModel
         ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
         DevicePartFields.Show(data.Units, data.PartTags);
         PracticeBrand.Load();
+        PlanningSettings.Load();
     }
 
     private AdminMaintenanceData ReadMaintenance()

@@ -31,6 +31,12 @@ public sealed record NotificationSources(
     /// <summary>Answers to the account's questions on CBT items (CBT.11): comments by others after its own, on the same item.</summary>
     public IReadOnlyList<Models.Records.RecordComment> CbtAnswers { get; init; } = Array.Empty<Models.Records.RecordComment>();
 
+    /// <summary>The colleagues the account covers for (Q16): what is theirs is marked, and their tasks and mentions are listed too.</summary>
+    public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
+
+    /// <summary>Comments that mention a covered colleague.</summary>
+    public IReadOnlyList<ViewModels.Notifications.CoveredMention> CoveredMentions { get; init; } = Array.Empty<ViewModels.Notifications.CoveredMention>();
+
     /// <summary>The account's own reminders that are due now (Remind me, Q8).</summary>
     public IReadOnlyList<ReminderNotice> Reminders { get; init; } = Array.Empty<ReminderNotice>();
 
@@ -42,6 +48,9 @@ public sealed record NotificationSources(
 
     /// <summary>Last week's QC digest of each site with checks (QC.12).</summary>
     public IReadOnlyList<QcWeeklyDigest> QcDigests { get; init; } = Array.Empty<QcWeeklyDigest>();
+
+    /// <summary>Visits and tasks moved here whose move lost against another computer's change (Q15).</summary>
+    public IReadOnlyList<Sync.LostMove> LostMoves { get; init; } = Array.Empty<Sync.LostMove>();
 
     private static (DateTime Week, DateTime ReadAt, IReadOnlyList<QcWeeklyDigest> Digests)? _digestCache;
 
@@ -92,13 +101,14 @@ public sealed record NotificationSources(
         var today = now.Date;
         var units = EquipmentManager.GetUnits();
         var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);
+        var cover = Models.Planning.WorkCoverStore.For(UserManager.GetUser(userId), today);
         return new NotificationSources(
             schedule,
             InstrumentManager.GetCalibrationsDue(today),
             TestIssues.Get(),
             units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value),
             SiteDocumentManager.GetExpiring(today),
-            CalendarTaskRepository.GetTasksAssignedTo(userId, now),
+            CalendarTaskRepository.GetTasksAssignedTo(userId, now).Concat(CalendarTaskRepository.CoveredTasks(cover, now)).ToList(),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
             Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays))
@@ -108,6 +118,8 @@ public sealed record NotificationSources(
             CbtAnswers = UserManager.GetUser(userId) is { } asker
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
+            Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
+            LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
             Reminders = Models.Reminders.Notices(userId, now),
             Watched = Watches.Notices(UserManager.GetUser(userId), now),
             QcStreaks = QcMissedStreaks.Read(today),

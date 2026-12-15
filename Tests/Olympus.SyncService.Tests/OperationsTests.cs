@@ -145,7 +145,7 @@ public sealed class OperationsTests : IDisposable
 
         public IRowWriter BeginWrite() => throw new NotSupportedException();
         public StoredRow? Find(string uid) => null;
-        public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope) => [];
+        public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null) => [];
         public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) => [];
         public IReadOnlyList<StoredRow> LiveRows(string table) => [];
 

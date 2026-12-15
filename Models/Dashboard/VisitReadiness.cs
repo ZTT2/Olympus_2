@@ -13,6 +13,15 @@ public sealed record VisitUnit(int UnitId, string Label, string? Modality, strin
 public sealed record UpcomingVisit(int TaskId, string TaskName, int SiteId, string SiteName, DateTime StartAt, DateTime EndAt,
     IReadOnlyList<VisitUnit> Units)
 {
+    /// <summary>"Cover for Dana Reyes" for a covered colleague's visit (Q16), else null.</summary>
+    public string? CoverMark { get; init; }
+
+    /// <summary>The account the visit's task is assigned to.</summary>
+    public int AssignedUserId { get; init; }
+
+    /// <summary>The site's name, with the cover mark.</summary>
+    public string SiteText => CoverMark is null ? SiteName : $"{SiteName} · {CoverMark}";
+
     /// <summary>A task dated without a time of day (all day).</summary>
     public bool IsAllDay => StartAt.TimeOfDay == TimeSpan.Zero && (EndAt - StartAt).TotalHours >= 23;
 

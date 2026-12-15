@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:planning="clr-namespace:Olympus_2.ViewModels.Planning"
+             x:Class="Olympus_2.Views.Planning.BookingWarningsView"
+             x:DataType="planning:BookingCheck"
+             IsVisible="{Binding HasWarnings}">
+    <!-- What to know before a booking (Q14, Q35): one line each; a warning, never a refusal -->
+    <Border Classes="Callout Warning">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="CalendarX" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding Text}"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+    </Border>
+</UserControl>

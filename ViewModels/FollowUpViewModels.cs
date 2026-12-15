@@ -28,7 +28,7 @@ public sealed partial class IssueRow
 
     /// <summary>The same unit, site, artifact count and service call with the issue as it is stored now (a patched row, FUP-08).</summary>
     public IssueRow With(TestIssue issue, bool notSynced) =>
-        new(issue, Unit, SiteName, ArtifactCount, ServiceCall) { NotSynced = notSynced, Repeat = Repeat, PassedOn = issue.IsOpen ? PassedOn : null, IsRetestBooked = IsRetestBooked };
+        new(issue, Unit, SiteName, ArtifactCount, ServiceCall) { NotSynced = notSynced, Repeat = Repeat, PassedOn = issue.IsOpen ? PassedOn : null, IsRetestBooked = IsRetestBooked, CoverText = CoverText };
 
     /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
     public ServiceCall? ServiceCall { get; }
@@ -37,6 +37,10 @@ public sealed partial class IssueRow
     public string? GroupHeading { get; set; }
 
     public bool HasGroupHeading => GroupHeading is not null;
+
+    /// <summary>"Cover for Dana Reyes" when the unit is a covered colleague's (Q16), else null.</summary>
+    public string? CoverText { get; init; }
+    public bool IsCover => CoverText is not null;
 
     /// <summary>The follow-up changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
     public bool NotSynced { get; init; }
@@ -337,17 +341,20 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
     {
         var withResolved = NeedsResolved;
         var withBoard = IsBoard;
+        var user = GlobalConfig.currentUser;
         _ = Loading.Run("the follow-ups", () =>
         {
+            var cover = Models.Planning.WorkCoverStore.For(user, DateTime.Today);
             var data = SitesAndUnits.Read();
             var units = data.Units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
             var sites = data.Sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
             var issues = TestIssues.Get(includeResolved: withResolved);
             return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)),
                 Calls: LinkedServiceCalls(issues), Pending: PendingSync.Load(), Repeats: TestIssues.RepeatFailures(), Passed: TestIssues.PassedSince(),
-                Booked: withBoard ? BookedUnits(issues, units) : new HashSet<int>());
+                Booked: withBoard ? BookedUnits(issues, units) : new HashSet<int>(), Cover: cover);
         }, data =>
         {
+            ShowCoverChip(!data.Cover.IsEmpty);
             PendingSync.Use(data.Pending);
             var keep = Selected?.Issue.Id;   // read here, not captured: Retry runs this again later
             var edits = Edits;
@@ -360,7 +367,8 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
                 loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id), call)
                 {
                     NotSynced = PendingSync.IsPending("TestIssues", issue.Id), Repeat = data.Repeats.GetValueOrDefault(issue.Id),
-                    PassedOn = data.Passed.TryGetValue(issue.Id, out var passed) ? passed : null, IsRetestBooked = data.Booked.Contains(issue.UnitId)
+                    PassedOn = data.Passed.TryGetValue(issue.Id, out var passed) ? passed : null, IsRetestBooked = data.Booked.Contains(issue.UnitId),
+                    CoverText = data.Cover.MarkFor(unit?.Owner)
                 });
             }
 
@@ -425,6 +433,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (query.IsOn(OverdueChip) && !row.IsOverdue) return false;
         if (query.IsOn(WaitingChip) && !row.IsWaiting) return false;
         if (query.IsOn(ImpactChip) && !row.HasImpact) return false;
+        if (query.IsOn(CoverChip) && !row.IsCover) return false;
         if (query.ValueOf(SeverityChip) is { } severity && !(row.Issue.Severity == severity || (severity == TestIssues.Minor && row.IsMinor))) return false;
         return query.Matches(row.SiteName, row.UnitText, row.Issue.TestName, row.Issue.Responsible, row.Issue.Severity);
     }
@@ -456,6 +465,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (Filters.Chip(OverdueChip) is { } overdue) overdue.Count = open.Count(r => r.IsOverdue);
         if (Filters.Chip(WaitingChip) is { } waiting) waiting.Count = open.Count(r => r.IsWaiting);
         if (Filters.Chip(ImpactChip) is { } impact) impact.Count = open.Count(r => r.HasImpact);
+        if (Filters.Chip(CoverChip) is { } cover) cover.Count = open.Count(r => r.IsCover);
         Filters.ResultText = IsLoaded ? $"{Items.Count} {(Items.Count == 1 ? "follow-up" : "follow-ups")}" : null;
         RebuildInsights();
         RebuildTimeline();

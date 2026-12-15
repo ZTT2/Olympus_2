@@ -89,6 +89,34 @@ public sealed class OlderAppTests
         Assert.Equal(1, h.ServiceCount("SELECT COUNT(*) FROM Conflicts WHERE Uid = $u AND LoserPayload LIKE '%:uncertainty%'", ("$u", uid)));
     }
 
+    /// <summary>A change that waits past the first run after the update (a missing unit or file, or another account's) still says how old its data is.</summary>
+    [Fact]
+    public async Task A_change_that_waits_past_the_first_run_strips_nothing_either()
+    {
+        using var h = new SyncHarness();
+        var (a, b, uid) = await TwoComputersAsync(h, signed: true);
+        using (var c = a.Open()) Db.Execute(c, "UPDATE Units SET DetectorSerial = 'D-1' WHERE SerialNumber = 'SN-1'");
+        await h.SyncAsync(a);
+        await Later();
+        h.EditSession(b, uid, s => { s.Notes = "amended on the older app"; s.AmendmentReason = "typo"; s.Results[0].Uncertainty = null; });
+        using (var c = b.Open())
+        {
+            Db.Execute(c, "UPDATE Units SET Room = '7' WHERE SerialNumber = 'SN-1'");
+            Db.Execute(c, "UPDATE SyncOutbox SET Account = 'somebody else'");
+        }
+
+        Update(b);
+        await h.SyncAsync(b);
+        Assert.Equal(2, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName IN ('TestSessions', 'Units')"));
+        using (var c = b.Open()) Db.Execute(c, "UPDATE SyncOutbox SET Account = NULL");
+        await h.SyncAsync(b);
+        await h.SyncAllAsync();
+
+        Assert.True(HasUncertainty(a, uid));
+        Assert.Equal("from A", Scalar(a, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+        Assert.Equal("7|D-1", Scalar(a, "SELECT Room || '|' || COALESCE(DetectorSerial, '') FROM Units WHERE SerialNumber = 'SN-1'"));
+    }
+
     [Fact]
     public async Task A_photo_filed_offline_on_a_test_signed_elsewhere_is_not_sent_and_the_conflict_says_so()
     {
