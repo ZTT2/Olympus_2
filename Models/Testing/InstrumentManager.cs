@@ -61,6 +61,8 @@ public static class InstrumentManager
             ("QualityFactors", "TEXT"), ("CalibratedKvpMin", "REAL"), ("CalibratedKvpMax", "REAL"), ("CalibratedRateMin", "REAL"),
             ("CalibratedRateMax", "REAL"), ("CalibratedRateUnit", "TEXT"), ("BeamQualities", "TEXT"), ("ExemptActivity", "REAL"),
             ("ConstancyReference", "REAL"), ("ConstancyUnit", "TEXT"), ("ConstancyTolerance", "REAL"));
+        // The certificate's uncertainty by quantity and its coverage factor (Q40).
+        Db.EnsureColumns(connection, "TestInstruments", ("CalibrationUncertainty", "TEXT"), ("UncertaintyCoverage", "REAL"));
 
         // Equipment kits, checkouts and bookings, check-source constancy readings.
         InstrumentKits.CreateTables();
@@ -76,7 +78,7 @@ public static class InstrumentManager
         "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime, " +
         "CalibrationLeadDays, LabSentDate, LabReturnDue, PairedInstrumentID, CalibrationCoefficient, CoefficientUnit, ReferenceTemperature, " +
         "ReferencePressure, QualityFactors, CalibratedKvpMin, CalibratedKvpMax, CalibratedRateMin, CalibratedRateMax, CalibratedRateUnit, " +
-        "BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance";
+        "BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance, CalibrationUncertainty, UncertaintyCoverage";
 
     private static TestInstrument Read(SqliteDataReader r) => new()
     {
@@ -90,7 +92,8 @@ public static class InstrumentManager
         CalibrationCoefficient = r.Real(25), CoefficientUnit = r.Str(26), ReferenceTemperature = r.Real(27), ReferencePressure = r.Real(28),
         QualityFactors = r.Str(29), CalibratedKvpMin = r.Real(30), CalibratedKvpMax = r.Real(31), CalibratedRateMin = r.Real(32),
         CalibratedRateMax = r.Real(33), CalibratedRateUnit = r.Str(34), BeamQualities = r.Str(35), ExemptActivity = r.Real(36),
-        ConstancyReference = r.Real(37), ConstancyUnit = r.Str(38), ConstancyTolerance = r.Real(39)
+        ConstancyReference = r.Real(37), ConstancyUnit = r.Str(38), ConstancyTolerance = r.Real(39),
+        CalibrationUncertainty = r.Str(40), UncertaintyCoverage = r.Real(41)
     };
 
     /// <summary>Instruments in name order (retired ones only when asked for).</summary>
@@ -125,6 +128,7 @@ public static class InstrumentManager
             return "The expected return is before the day it was sent to the lab.";
         if (instrument.PairedInstrumentId is { } paired && paired == instrument.Id) return "An instrument can't be paired with itself.";
         if (instrument.CalibrationCoefficient is { } n && n <= 0) return "The calibration coefficient must be greater than zero.";
+        if (instrument.UncertaintyCoverage is { } k && k is < 1 or > 4) return "The coverage factor k must be from 1 to 4.";
         if (instrument.ReferencePressure is { } p && p <= 0) return "The reference pressure must be greater than zero.";
         if ((instrument.ReferenceTemperature is null) != (instrument.ReferencePressure is null))
             return "Enter both the reference temperature and pressure (or neither).";
@@ -254,7 +258,8 @@ public static class InstrumentManager
             ("$kvpmin", instrument.CalibratedKvpMin), ("$kvpmax", instrument.CalibratedKvpMax), ("$ratemin", instrument.CalibratedRateMin),
             ("$ratemax", instrument.CalibratedRateMax), ("$rateunit", instrument.CalibratedRateUnit.NullIfBlank()),
             ("$qualities", instrument.BeamQualities.NullIfBlank()), ("$exempt", instrument.ExemptActivity),
-            ("$cref", instrument.ConstancyReference), ("$cunit", instrument.ConstancyUnit.NullIfBlank()), ("$ctol", instrument.ConstancyTolerance)
+            ("$cref", instrument.ConstancyReference), ("$cunit", instrument.ConstancyUnit.NullIfBlank()), ("$ctol", instrument.ConstancyTolerance),
+            ("$unc", instrument.CalibrationUncertainty.NullIfBlank()), ("$unck", instrument.UncertaintyCoverage)
         ];
 
         if (instrument.Id is null)
@@ -265,11 +270,12 @@ public static class InstrumentManager
                                        Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime,
                                        CalibrationLeadDays, LabSentDate, LabReturnDue, PairedInstrumentID, CalibrationCoefficient, CoefficientUnit,
                                        ReferenceTemperature, ReferencePressure, QualityFactors, CalibratedKvpMin, CalibratedKvpMax, CalibratedRateMin,
-                                       CalibratedRateMax, CalibratedRateUnit, BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance)
+                                       CalibratedRateMax, CalibratedRateUnit, BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance,
+                                       CalibrationUncertainty, UncertaintyCoverage)
                                    VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
                                        $nuclide, $activity, $aunit, $aref, $max, $runit, $atime,
                                        $lead, $labsent, $labback, $paired, $ncal, $ncalunit, $reft, $refp, $kq, $kvpmin, $kvpmax, $ratemin,
-                                       $ratemax, $rateunit, $qualities, $exempt, $cref, $cunit, $ctol)
+                                       $ratemax, $rateunit, $qualities, $exempt, $cref, $cunit, $ctol, $unc, $unck)
                                    """, p);
             AuditTrail.Record(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
                 $"{instrument.Name.Trim()}{(string.IsNullOrWhiteSpace(instrument.SerialNumber) ? "" : ", S/N " + instrument.SerialNumber.Trim())}, {instrument.Category}");
@@ -286,7 +292,8 @@ public static class InstrumentManager
                                        ReferenceTemperature = $reft, ReferencePressure = $refp, QualityFactors = $kq, CalibratedKvpMin = $kvpmin,
                                        CalibratedKvpMax = $kvpmax, CalibratedRateMin = $ratemin, CalibratedRateMax = $ratemax,
                                        CalibratedRateUnit = $rateunit, BeamQualities = $qualities, ExemptActivity = $exempt,
-                                       ConstancyReference = $cref, ConstancyUnit = $cunit, ConstancyTolerance = $ctol
+                                       ConstancyReference = $cref, ConstancyUnit = $cunit, ConstancyTolerance = $ctol,
+                                       CalibrationUncertainty = $unc, UncertaintyCoverage = $unck
                                    WHERE ID = $id
                                    """, p);
             if (updated == 0)
@@ -331,6 +338,7 @@ public static class InstrumentManager
                     ("ConstancyReference", Num(before.ConstancyReference), Num(instrument.ConstancyReference)),
                     ("ConstancyUnit", before.ConstancyUnit, instrument.ConstancyUnit.NullIfBlank()),
                     ("ConstancyTolerance", Num(before.ConstancyTolerance), Num(instrument.ConstancyTolerance)),
+                    ("CalibrationUncertainty", CalibrationUncertainty.Of(before).Summary.NullIfBlank(), CalibrationUncertainty.Of(instrument).Summary.NullIfBlank()),
                 });
         }
     }

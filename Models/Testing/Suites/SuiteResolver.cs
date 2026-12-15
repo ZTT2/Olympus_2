@@ -32,7 +32,11 @@ public static class SuiteResolver
     /// <paramref name="rules"/>, the test session's formula rules (WP-69).
     /// </summary>
     public static ResolvedSuite Resolve(SuiteDefinition definition, string? make, string? model,
-        IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null, FormulaRuleSet rules = FormulaRuleSets.Newest)
+        IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null, FormulaRuleSet rules = FormulaRuleSets.Newest) =>
+        ApplyConditions(TestsFor(definition, make, model), attributes, rules);
+
+    /// <summary>The suite for a make and model with its override layers, before any condition is evaluated.</summary>
+    internal static ResolvedSuite TestsFor(SuiteDefinition definition, string? make, string? model)
     {
         OverrideLayer? makeLayer = null, modelLayer = null;
         if (!string.IsNullOrWhiteSpace(make))
@@ -45,7 +49,7 @@ public static class SuiteResolver
                 modelLayer = definition.Overrides.FirstOrDefault(l => !string.IsNullOrWhiteSpace(l.Model) && MakeNames.SameBrand(l.Make, make) && l.Model.Norm() == md);
             }
         }
-        return ApplyConditions(ResolveLayers(definition, makeLayer, modelLayer), attributes, rules);
+        return ResolveLayers(definition, makeLayer, modelLayer);
     }
 
     private static ResolvedSuite ApplyConditions(ResolvedSuite resolved, IReadOnlyDictionary<string, UnitAttributeValue>? attributes, FormulaRuleSet rules)
@@ -62,7 +66,8 @@ public static class SuiteResolver
         foreach (var resolvedTest in resolved.Tests)
         {
             var test = resolvedTest.Test;
-            if (string.IsNullOrWhiteSpace(test.When))
+            // Q11: a test the unit lacks the feature for stays in the list as Not applicable, with the reason.
+            if (string.IsNullOrWhiteSpace(test.When) || UnitFeatures.ReasonFor(test.Id, attributes) is not null)
             {
                 kept.Add(resolvedTest);
                 continue;

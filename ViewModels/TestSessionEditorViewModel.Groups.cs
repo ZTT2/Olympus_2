@@ -127,9 +127,16 @@ public sealed partial class TestGroupViewModel : ObservableObject
 
     [ObservableProperty] private bool _isSelected;
 
-    /// <summary>"3 / 8": tests with a result (or Not performed) out of the group's tests.</summary>
-    public string ProgressText =>
-        string.Create(CultureInfo.CurrentCulture, $"{Tests.Count(t => t.Status != TestStatus.Incomplete)} / {Tests.Count}");
+    /// <summary>"3 / 8": tests with a result (or Not performed) out of the group's tests that apply to the unit; "N/A" when none does (Q11).</summary>
+    public string ProgressText
+    {
+        get
+        {
+            var applying = Tests.Where(t => !t.IsFeatureMissing).ToList();
+            return applying.Count == 0 && Tests.Count > 0 ? "N/A"
+                : string.Create(CultureInfo.CurrentCulture, $"{applying.Count(t => t.Status != TestStatus.Incomplete)} / {applying.Count}");
+        }
+    }
 
     public bool HasFail => Tests.Any(t => t.Status == TestStatus.Fail);
     public bool IsDone => Tests.All(t => t.Status != TestStatus.Incomplete);

@@ -567,6 +567,8 @@
                     <StackPanel Spacing="{DynamicResource SpaceLg}">
                     <controls:Banner Tone="Info" Text="{Binding ArchivedText}" />
                     <controls:Banner Tone="Info" Text="{Binding DraftStripText}" ActionText="Continue" ActionCommand="{Binding ContinueDraftCommand}" />
+                    <!-- Q13: the unit's images show new software or parts -->
+                    <views:PartChangeCard DataContext="{Binding PartNotice}" />
                     <!-- The unit's lifecycle strip (SWS.09): installation to today, a tick per test, a dot per milestone -->
                     <Border Classes="Panel" Padding="{DynamicResource CardPadding}" IsVisible="{Binding HasLifecycle}"
                             ToolTip.Tip="{Binding Lifecycle.Tip}" Background="Transparent">

@@ -131,6 +131,13 @@ public sealed class TestInstrument
     /// <summary>The beam qualities the certificate names ("RQR 5 to RQR 9").</summary>
     public string? BeamQualities { get; set; }
 
+    // ---- Calibration uncertainty (Q40)
+    /// <summary>The certificate's uncertainty by quantity, as stored ("kVp=1.5%;mGy=5%"); see <see cref="Testing.CalibrationUncertainty"/>.</summary>
+    public string? CalibrationUncertainty { get; set; }
+
+    /// <summary>The coverage factor k the certificate states it for (null = 2).</summary>
+    public double? UncertaintyCoverage { get; set; }
+
     // ---- Check-source disposal (TEQ.13)
     /// <summary>The activity below which the check source is exempt (may be disposed of), in <see cref="ActivityUnit"/>.</summary>
     public double? ExemptActivity { get; set; }
@@ -192,6 +199,8 @@ public sealed class TestInstrument
         CalibratedRateMax = other.CalibratedRateMax;
         CalibratedRateUnit = other.CalibratedRateUnit;
         BeamQualities = other.BeamQualities;
+        CalibrationUncertainty = other.CalibrationUncertainty;
+        UncertaintyCoverage = other.UncertaintyCoverage;
         ExemptActivity = other.ExemptActivity;
         ConstancyReference = other.ConstancyReference;
         ConstancyUnit = other.ConstancyUnit;

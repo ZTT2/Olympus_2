@@ -110,7 +110,7 @@ public sealed partial class UnitInventoryViewModel : ViewModelBase
             if (gone > 0) parts.Add($"{gone.Plural("unit")} retired, with the tests kept");
             if (Found.Count > 0) parts.Add($"{Found.Count.Plural("unit")} added");
             var text = parts.Count == 0 ? "Update Register changes nothing yet." : $"Update Register: {string.Join(", ", parts)}.";
-            return open == 0 ? text : $"{text} {open.Plural("unit")} without an answer stay as they are.";
+            return open == 0 ? text : $"{text} {open.Plural("unit")} without an answer {(open == 1 ? "stays as it is" : "stay as they are")}.";
         }
     }
 

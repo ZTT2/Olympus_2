@@ -91,7 +91,7 @@
                             <ItemsControl ItemsSource="{Binding Sites}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SystemSiteItem">
-                                        <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Height="NaN" Padding="{DynamicResource InsetRowPadding}"
+                                        <Button Classes="Ghost StretchRow" HorizontalAlignment="Stretch" Height="NaN" Padding="{DynamicResource InsetRowPadding}"
                                                 Command="{Binding $parent[UserControl].((vm:HealthSystemsViewModel)DataContext).OpenSiteCommand}" CommandParameter="{Binding}"
                                                 ToolTip.Tip="Open in Site Workspace" AutomationProperties.Name="{Binding AccessibleName}">
                                             <Grid ColumnDefinitions="*,200,110" ColumnSpacing="{DynamicResource SpaceMd}">

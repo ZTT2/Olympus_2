@@ -34,6 +34,10 @@ Press **Enter** or **Ctrl+Enter** on a row, double-click it, or use the row's Si
 
 Select rows with Ctrl or Shift. While two or more are selected, the filter bar becomes a bar with **Mark Site Told (n)**, **Assign…** and **Set Severity**, and **Clear** to drop the selection. Each saves every selected follow-up at once, with **Undo** for 10 seconds.
 
+## Raise one finding for several units
+
+**Same on Other Units…** (in the side sheet, or on a failed test in the testing dialog) raises the same finding on other units. **Raise for Several Units…** in the page's ⋯ menu starts a new finding. Type what was found, tick the units, and click **Create n follow-ups**. Each unit gets its own follow-up with its own status. A chip such as "Same finding · 3 units" shows that they belong together. A unit that already has an open follow-up for the finding cannot be ticked.
+
 ## Retest the failures
 
 In the side sheet, **Open Failed Test** opens the failed test on the unit's Tests tab in the Site Workspace. Retests re-run only the failed tests (**Retest failed tests**, see [Equipment Manager](equipment-manager.md)); the retest is linked here and the status changes to Open · retested. **Log Service Call…** (Ctrl+N) adds the service call that fixes the follow-up.

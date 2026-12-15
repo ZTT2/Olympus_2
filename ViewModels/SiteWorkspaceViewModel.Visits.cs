@@ -76,8 +76,22 @@ public sealed partial class SiteWorkspaceViewModel
             visit.Sessions.Select(s => s.Unit).DistinctBy(u => u.id).Take(4)
                 .Select(u => WorkspaceAction.Of($"Open {Units.MakeModelLabel(u)}", () => OpenUnit(u, WorkspaceTabKind.Tests)))
                 .Prepend(WorkspaceAction.Of("Draft Client Letter…", () => DraftVisitLetter(r, visit), primary: SignedOf(visit).Count > 0))
+                .Concat(!ClientAccess.CanEdit(GlobalConfig.currentUser) ? Array.Empty<WorkspaceAction>() : new[] { WorkspaceAction.Of("Sort Photos…", () => SortVisitPhotos(r, visit.Day)) })
                 .Concat(PreviousVisit(r, visit) is null ? Array.Empty<WorkspaceAction>() : new[] { WorkspaceAction.Of("Compare with Previous Visit", () => CompareVisits(r, visit)) })
                 .ToList());
+    }
+
+    /// <summary>Q19: the photos of a past visit, put under the tests that were open when they were taken.</summary>
+    internal void SortVisitPhotos(WorkspaceRecordData r, DateTime day, IReadOnlyList<string>? paths = null) =>
+        Try("Sort Photos", () => SortPhotosViewModel.Open(Dialog, r.Site, day, ReloadRecord, paths));
+
+    /// <summary>The day of the visit whose details are open, or null: where photos dropped on the page go.</summary>
+    internal DateTime? SelectedVisitDay => ClientAccess.CanEdit(GlobalConfig.currentUser) && !IsHostingEditor && _record is { Unit: null } r && SelectedRow?.Key is { } key
+        ? Visits(r).FirstOrDefault(v => v.Key == key)?.Day : null;
+
+    internal void DropVisitPhotos(IReadOnlyList<string> paths)
+    {
+        if (SelectedVisitDay is { } day && _record is { } r) SortVisitPhotos(r, day, paths);
     }
 
     /// <summary>A test of the visit: its unit first, then the unit history line (suite, pass count, failures).</summary>

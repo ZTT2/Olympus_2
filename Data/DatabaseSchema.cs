@@ -130,6 +130,10 @@ public static class DatabaseSchema
                 ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
             // EQM.13: the warranty and service contract end dates (staff only in sync).
             Db.EnsureColumns(connection, "Units", ("WarrantyEndDate", "DATETIME"), ("ServiceContractEndDate", "DATETIME"));
+            // Q11: what the unit has or lacks (staff only in sync).
+            Db.EnsureColumns(connection, "Units", ("Features", "TEXT"));
+            // Q13: the detector and X-ray tube serial numbers (client-visible like the unit's own serial number).
+            Db.EnsureColumns(connection, "Units", ("DetectorSerial", "TEXT"), ("TubeSerial", "TEXT"));
             // Q72: a duplicate merged into another unit.
             Db.EnsureColumns(connection, "Units", ("MergedIntoID", "INTEGER"), ("MergedDate", "TEXT"), ("MergedBy", "TEXT"), ("MergedValues", "TEXT"));
             Db.Execute(connection, IndexesSql);
@@ -185,6 +189,7 @@ public static class DatabaseSchema
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
         TimeEntries.CreateTables();
+        Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();

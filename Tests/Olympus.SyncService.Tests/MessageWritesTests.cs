@@ -222,6 +222,7 @@ public sealed class MessageWritesTests : IDisposable
         await SetUpAsync();
         var (physicist, phys) = await PhysicistAsync();
         Forbidden(await physicist.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", "MessageAnswerDays"), Row(("Value", "5")))));
+        Forbidden(await physicist.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", "DevicePartTags"), Row(("Value", "{}")))));   // Q13
         Accepted(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, phys, side: ClientWrites.PracticeSide)));
 
         var (trainee, traineeUid) = await ClientAsync("trainee", AccessLevel.Trainee);

@@ -476,6 +476,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
         OnPropertyChanged(nameof(ArchivedText));
+        _ = PartNotice.LoadAsync(record.Unit);   // Q13
         BuildActions(record);
         PinnedNoteRows = BuildPinnedNoteRows(record);
         Lifecycle = BuildLifecycle(record);

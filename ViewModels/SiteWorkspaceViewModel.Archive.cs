@@ -16,7 +16,7 @@ namespace Olympus_2.ViewModels;
 public sealed partial class SiteWorkspaceViewModel
 {
     /// <summary>The status drop-down's choice that shows the archived sites instead of those in use.</summary>
-    public const string StatusArchived = "Archived sites";
+    public const string StatusArchived = "Archived";
 
     private bool ShowsArchived => StatusFilter == StatusArchived;
 
@@ -32,7 +32,7 @@ public sealed partial class SiteWorkspaceViewModel
 
     private void ArchiveSite(Sites site) => Try("Archive Site", () => ArchiveSiteViewModel.Open(Dialog, site, () =>
     {
-        NotifyUser("Archive Site", $"{site.Name} is archived. Find it again with the Archived sites filter.");
+        NotifyUser("Archive Site", $"{site.Name} is archived. Find it again with the Archived filter.");
         ReloadRecord();
     }), failure: "Could not read the site.");
 
@@ -44,14 +44,20 @@ public sealed partial class SiteWorkspaceViewModel
             .WithPrimaryButton("Restore Site", () =>
             {
                 Dialog.Close(true);
-                if (!Try("Restore Site", () => SiteArchive.Restore(id), failure: "Could not restore the site.")) return;
-                NotifyUser("Restore Site", $"{site.Name} is back in use.");
-                if (ShowsArchived) StatusFilter = AllStatuses;   // reads the sites in use
-                ReloadRecord();
+                RestoreConfirmed(id, site.Name);
             })
             .WithCancelButton("Cancel", () => Dialog.Close(false))
             .Dismissible()
             .Show();
+    }
+
+    /// <summary>The confirmed restore: back in use, and the list shows the sites in use again.</summary>
+    internal void RestoreConfirmed(int siteId, string? name)
+    {
+        if (!Try("Restore Site", () => SiteArchive.Restore(siteId), failure: "Could not restore the site.")) return;
+        NotifyUser("Restore Site", $"{name} is back in use.");
+        if (ShowsArchived) StatusFilter = AllStatuses;   // reads the sites in use
+        ReloadRecord();
     }
 
     /// <summary>An archived site's record is for reading: its one main action is Restore Site, and nothing starts new work.</summary>

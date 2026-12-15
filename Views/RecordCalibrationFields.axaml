@@ -47,6 +47,14 @@
             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Cost" PlaceholderText="e.g. 450" Text="{Binding CostText}" />
             <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Days at the Lab" PlaceholderText="Turnaround" Text="{Binding TurnaroundText}" />
         </Grid>
+        <!-- Q40: shown beside each result as ± -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+            <TextBox Grid.Column="0" Name="UncertaintyBox" shadUi:ControlAssist.Label="Calibration Uncertainty" PlaceholderText="One per line: kVp 1.5 %"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding UncertaintyLines}"
+                     ToolTip.Tip="From the certificate: a unit and an amount per line (kVp 1.5 %, mGy 5 %), or one line such as 5 % for every reading" />
+            <TextBox Grid.Column="1" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Coverage Factor (k)" PlaceholderText="2 if left empty"
+                     Text="{Binding CoverageText}" />
+        </Grid>
         <CheckBox IsVisible="{Binding IsAtLab}" IsChecked="{Binding MarkReturned}" Content="Back from the lab (mark it returned)" />
         <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Findings, anything worth knowing"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />

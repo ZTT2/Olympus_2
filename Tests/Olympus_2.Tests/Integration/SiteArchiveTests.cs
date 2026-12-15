@@ -20,8 +20,8 @@ public sealed class SiteArchiveTests
         using var c = Db.Open();
         Db.Execute(c, """
                       INSERT INTO TestSessions (UnitID, UnitType, TestDate, Status, OverallResult, SignedDate, Physicist)
-                      VALUES ($unit, 'CT', $date, $status, 'Pass', $signed, 'Admin User')
-                      """, ("$unit", unit), ("$date", Today.AddDays(-daysAgo).ToString("yyyy-MM-dd")), ("$status", status), ("$signed", signed));
+                      VALUES ($unit, 'CT', $date, $status, 'Pass', $signed, $by)
+                      """, ("$unit", unit), ("$date", Today.AddDays(-daysAgo).ToString("yyyy-MM-dd")), ("$status", status), ("$signed", signed), ("$by", GlobalConfig.currentUser!.DisplayName));
         return (int)Db.ScalarLong(c, "SELECT last_insert_rowid()");
     }
 
@@ -84,10 +84,10 @@ public sealed class SiteArchiveTests
         using var db = TestDatabase.Create();
         var seed = Full(db);
         var before = Seen(seed);
-        Assert.Empty(before.Where(e => e.Value == 0).Select(e => e.Key));   // the test proves nothing about a list that was empty
+        Assert.Equal("", string.Join(", ", before.Where(e => e.Value == 0).Select(e => e.Key)));   // the test proves nothing about a list that was empty
 
         SiteArchive.Archive(seed.North.SiteID!.Value, "The contract ended", DateTime.Now);
-        Assert.Empty(Seen(seed).Where(e => e.Value != 0).Select(e => e.Key));
+        Assert.Equal("", string.Join(", ", Seen(seed).Where(e => e.Value != 0).Select(e => e.Key)));
         Assert.Contains(EquipmentManager.GetSites(), s => s.SiteID == seed.South.SiteID);
 
         SiteArchive.Restore(seed.North.SiteID!.Value);

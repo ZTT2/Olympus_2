@@ -38,6 +38,11 @@ public sealed record ImageSeries
     public string? Model { get; init; }
     public string? DeviceSerial { get; init; }
     public string? StationName { get; init; }
+
+    /// <summary>The device's software version and part serials, as the source file named them when the series was saved (Q13); written once, read by <see cref="PartChanges"/>.</summary>
+    public string? SoftwareVersion { get; init; }
+    public string? DetectorSerial { get; init; }
+    public string? TubeSerial { get; init; }
     public int ImageCount { get; init; }
     public long SizeBytes { get; init; }
 

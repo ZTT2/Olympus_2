@@ -231,7 +231,7 @@ public class TestingDialogTests
                 Assert.Equal(new[]
                 {
                     "Copy previous readings", "Import meter file…", "Fill readings from phantom analysis…", "Export input pages…",
-                    "Show QC beside matching tests", "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
+                    "Unit features…", "Show QC beside matching tests", "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
                     "Add image series from the unit library…",
                 }, items.Select(m => m.Header as string));
                 Assert.All(items.Where(m => m.ToggleType == MenuItemToggleType.None), m => Assert.NotNull(m.Icon)); // a toggle shows its check mark instead

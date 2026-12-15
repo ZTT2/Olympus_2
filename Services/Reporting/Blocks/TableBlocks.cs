@@ -178,6 +178,9 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         return (diff < 0 ? "-" : "+") + TestFormat.Number(Math.Abs(diff), r.Decimals);
     }
 
+    /// <summary>"84.1 kV ± 1.2 kV (k=2)": the result with its measurement uncertainty when it has one (Q40).</summary>
+    internal static string ResultText(TestResult r) => $"{r.ResultDisplay} {r.ResultUnit}".Trim() + (r.Uncertainty is null ? string.Empty : " " + r.UncertaintyText);
+
     /// <summary>The status colour, amber for a pass near its limit (RPT.12).</summary>
     private static string StatusColorOf(TestResult r, ReportContext context) =>
         ReportInsights.IsNearLimit(r, context) ? ReportInsights.NearLimitColor : StatusColor(r.Status);
@@ -187,10 +190,11 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         "number" => number.ToString(C),
         "test" => r.TestName,
         "section" => r.Section ?? "—",
-        "result" => r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim(),
+        "result" => r.ResultValue is null ? "—" : ResultText(r),
         "limits" => TableBlocks.LimitText(r),
-        "status" => r.Status == TestStatus.NotPerformed && !string.IsNullOrWhiteSpace(notPerformed) ? notPerformed.Trim()
-            : ReportInsights.IsNearLimit(r, context) ? $"{r.Status} · {ReportInsights.NearLimitText}" : r.Status,
+        "status" => r.MissingFeature is { } missing ? UnitFeatures.NotApplicableText(missing)
+            : r.Status == TestStatus.NotPerformed && !string.IsNullOrWhiteSpace(notPerformed) ? notPerformed.Trim()
+            : ReportInsights.IsNearLimit(r, context) ? $"{r.Status} · {ReportInsights.NearLimitText}" : r.IsMarginalFail ? $"{r.Status} · marginal" : r.Status,
         "previous" => Previous(r, context),
         "change" => Change(r, context),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
@@ -291,7 +295,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                     var cell = t.Cell().BorderBottom(last ? 0 : 0.5f).BorderColor(Ink).PaddingVertical(padding).PaddingHorizontal(4);
                     // An indented test is a sub-row of the test above it, as the Excel's summary prints the transducer tests.
                     if (c == "test" && indented.Contains(r.TestId)) cell = cell.PaddingLeft(14);
-                    var value = c == "status" && r.Status == TestStatus.NotPerformed ? notPerformed : CellText(c, r, number, context);
+                    var value = c == "status" && r.Status == TestStatus.NotPerformed && r.MissingFeature is null ? notPerformed : CellText(c, r, number, context);
                     var text = (c == "test" ? cell : cell.AlignCenter()).Text(value).FontSize(size).FontColor(Ink);
                     if (c == "test") text.FontColor(testColor);
                     else if (c == "status" && statusColor) text.FontColor(StatusColorOf(r, context));

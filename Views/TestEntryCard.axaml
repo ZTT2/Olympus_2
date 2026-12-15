@@ -112,8 +112,13 @@
                     <!-- The live result and its status chip. The whole result shows: a long one (value, unit and "per" text) wraps onto a second line, never an ellipsis; the column keeps its width so the name keeps room. -->
                     <Grid Grid.Column="3" Name="RowResult" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
                           VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="{DynamicResource FormFieldWidth}">
-                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
-                                   ToolTip.Tip="{Binding ResultText}" Text="{Binding ResultText}" />
+                        <StackPanel Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
+                            <TextBlock Classes="FieldValue" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
+                                       ToolTip.Tip="{Binding ResultText}" Text="{Binding ResultText}" />
+                            <!-- Q40: the result's measurement uncertainty, with what it is made of as the tip -->
+                            <TextBlock Name="UncertaintyLine" Classes="Hint" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasUncertainty}" ToolTip.Tip="{Binding UncertaintyTip}" Text="{Binding UncertaintyText}" />
+                        </StackPanel>
                         <Panel Grid.Column="1" VerticalAlignment="Center">
                             <Border Classes="StatusBadge Pass" IsVisible="{Binding IsPass}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -238,7 +243,7 @@
                         <Panel VerticalAlignment="Center" IsVisible="{Binding ShowFindingPicker}">
                             <views:StandardFindingPicker Compact="True" DataContext="{Binding FindingPicker}" />
                         </Panel>
-                        <CheckBox VerticalAlignment="Center" Content="Not performed"
+                        <CheckBox VerticalAlignment="Center" Content="Not performed" IsVisible="{Binding !IsFeatureMissing}"
                                   IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
                     </StackPanel>
                 </Grid>
@@ -373,6 +378,13 @@
                             <TextBlock Text="Create Follow-up Now" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="OtherUnitsButton" Classes="Outline" Command="{Binding RaiseOnOtherUnitsCommand}"
+                            ToolTip.Tip="Raise this finding for the other units it touches too: one follow-up per unit">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Same on Other Units…" />
+                        </StackPanel>
+                    </Button>
                     <controls:StatusPill Tone="Info" Text="Follow-up opened" IsVisible="{Binding HasFollowUpNow}" VerticalAlignment="Center" />
                 </WrapPanel>
 
@@ -390,6 +402,11 @@
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding MarginText}" />
                     <Button Classes="Link" IsVisible="{Binding ShowRepeatMarginal}" Command="{Binding RepeatMarginalCommand}" Content="Repeat Once"
                             ToolTip.Tip="Keep this result as the first attempt and measure once more; both and their mean are kept" />
+                </StackPanel>
+                <!-- Q40: a fail that its measurement uncertainty covers; the stored status stays Fail -->
+                <StackPanel Name="MarginalFailRow" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsMarginalFail}">
+                    <controls:StatusPill Tone="Warn" Text="Marginal" VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding MarginalFailText}" />
                 </StackPanel>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEarlierAttempts}" Text="{Binding AttemptsText}" />
 
@@ -457,8 +474,19 @@
                 </Border>
 
                 <!-- Not performed because a test it needs was not performed: says which one -->
-                <Border Classes="Callout" IsVisible="{Binding IsPropagatedNotPerformed}">
+                <Border Classes="Callout" IsVisible="{Binding ShowPropagatedReason}">
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotPerformedReason}" />
+                </Border>
+
+                <!-- Q11: the unit lacks what the test needs -->
+                <Border Name="MissingFeatureStrip" Classes="Callout" IsVisible="{Binding IsFeatureMissing}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding MissingFeatureText}" />
+                        <Button Grid.Column="1" Classes="Outline" Content="This Unit Has It" IsVisible="{Binding CanTickFeature}" Command="{Binding TickFeatureCommand}"
+                                ToolTip.Tip="Tick it on the unit; every test that needs it applies again" />
+                        <Button Grid.Column="2" Classes="Ghost" Content="Test It Anyway" IsVisible="{Binding CanTestAnyway}" Command="{Binding TestAnywayCommand}"
+                                ToolTip.Tip="Enter this test on this visit only; the unit stays as it is" />
+                    </Grid>
                 </Border>
 
                 <!-- The formula, typeset as on the walkthrough, in an inset box; a long one scrolls (sideways, and down past

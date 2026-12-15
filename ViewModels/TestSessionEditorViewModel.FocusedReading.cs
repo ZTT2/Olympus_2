@@ -12,6 +12,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>A reading box got the keyboard focus (the view calls this): a numeric box of an editable dialog becomes the focused reading.</summary>
     public void ReadingFocused(ReadingViewModel reading)
     {
+        TestWorkedOn(reading.Input.Entry);
         if (IsClosed || !CanEdit || !reading.Input.IsNumeric) return;
         FocusedReadings.Focus(new FocusedReading(this, reading));
     }
@@ -21,6 +22,7 @@ public partial class TestSessionEditorViewModel
     {
         if (IsClosed || !CanEdit || !cell.IsReading || cell.IsReadOnly) return;
         if (InputPages.FirstOrDefault(p => p.Owns(cell)) is not { } page) return;
+        TestOfCellWorkedOn(page, cell);
         FocusedReadings.Focus(new FocusedReading(this, page, cell));
     }
 

@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.CalculatorsDrawer"
+             x:DataType="vm:CalculatorsViewModel">
+    <!-- Q12: the physics calculators; an answer goes into the reading that was clicked last -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="StackMd" Margin="{DynamicResource ScrollGutterMargin}">
+            <ComboBox Name="CalculatorPicker" HorizontalAlignment="Stretch" ItemsSource="{Binding Calculators}" SelectedItem="{Binding Selected}"
+                      AutomationProperties.Name="Calculator">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CalculatorViewModel"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Selected.Formula}" />
+            <ItemsControl Name="CalculatorFields" ItemsSource="{Binding Selected.Fields}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CalculatorField">
+                        <Panel>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsText}">
+                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Caption}"
+                                           IsVisible="{Binding !IsPair}" />
+                                <TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="{Binding Hint}" IsVisible="{Binding !IsPair}"
+                                         AutomationProperties.Name="{Binding Caption}" />
+                                <TextBox Grid.Column="0" Text="{Binding Text}" PlaceholderText="{Binding Caption}" IsVisible="{Binding IsPair}"
+                                         AutomationProperties.Name="{Binding Caption}" />
+                                <TextBox Grid.Column="1" Text="{Binding SecondText}" PlaceholderText="{Binding SecondCaption}" IsVisible="{Binding IsPair}"
+                                         AutomationProperties.Name="{Binding SecondCaption}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsChoice}">
+                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Caption}" />
+                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" SelectedItem="{Binding Text}"
+                                          AutomationProperties.Name="{Binding Caption}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsDate}">
+                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Caption}" />
+                                <controls:DateField Grid.Column="1" SelectedDate="{Binding Date}" AutomationProperties.Name="{Binding Caption}" />
+                            </Grid>
+                        </Panel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Name="CalculatorProblem" Classes="Hint" TextWrapping="Wrap" Text="{Binding Selected.Problem}"
+                       IsVisible="{Binding Selected.Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ItemsControl Name="CalculatorResults" ItemsSource="{Binding Selected.Results}" IsVisible="{Binding Selected.HasResults}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CalculatorResult">
+                        <Border Classes="Callout">
+                            <StackPanel Classes="StackXs">
+                                <TextBlock Classes="Hint" Text="{Binding Label}" />
+                                <SelectableTextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding ValueText}" />
+                                <Button Classes="Secondary" HorizontalAlignment="Left" Content="Put in focused reading"
+                                        Command="{Binding $parent[ItemsControl].((vm:CalculatorsViewModel)DataContext).PutInReadingCommand}" CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Name="CalculatorTarget" Classes="Hint" TextWrapping="Wrap" Text="{Binding TargetText}" />
+            <TextBlock Name="CalculatorMessage" Classes="Body" TextWrapping="Wrap" Text="{Binding Message}"
+                       IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

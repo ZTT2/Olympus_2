@@ -31,6 +31,9 @@ internal sealed class SyncApplier(SyncContext context)
     /// <summary>Changes applied so far by this applier (a record kept local because of a pending change does not count).</summary>
     public int Applied { get; private set; }
 
+    /// <summary>When set, the pulled versions of the records that keep their local version because a change waits (<see cref="PassedRows"/>).</summary>
+    public List<PulledChange>? Waiting { get; set; }
+
     /// <summary>Applies one pull page, in as many transactions as it takes; returns when all are committed.</summary>
     public async Task ApplyAsync(IReadOnlyList<PulledChange> changes, CancellationToken cancel)
     {
@@ -129,6 +132,7 @@ internal sealed class SyncApplier(SyncContext context)
         {
             if (change.Op == SyncOp.Delete && translator.LocalId(table, change.Uid) is not null)
                 Keep(transaction, table, change.Uid, change.Seq, table.Name, change.Uid);
+            if (change.Op == SyncOp.Upsert) Waiting?.Add(change);
             return;
         }
 

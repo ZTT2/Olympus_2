@@ -97,10 +97,13 @@ public static class SyncEngine
 
             // Before anything else of this run: the notes of leave the account now signed in may not read leave this computer.
             PrivateRowReader.Begin(context, applier, hello);
+            PassedRows.Begin(context, hello);
 
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
+            OlderData.ReleaseHeldTests(context);
+            await PassedRows.PullAllAsync(context, hello, applier, () => PullAllAsync(context, client, applier, cancel, from: 0)).ConfigureAwait(false);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.
@@ -298,7 +301,7 @@ public static class SyncEngine
         // A random id, never a counter: a restored backup would roll a counter back, and the service answers a repeated id
         // from its record, so an edit would be marked accepted without reaching it (security review of 3 Dec). A lost
         // answer is retried with the same id, from PendingBatch.
-        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion, context.Account);
+        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion, context.Account, OlderData.PulledWith(context));
         if (batch is not null) SyncStore.SetState(transaction, PendingBatchKey, JsonSerializer.Serialize(batch, Json));
 
         transaction.Commit();
@@ -577,7 +580,7 @@ public static class SyncEngine
     {
         // A newer catalogue than the last pull's (§6.6): the tables it adds were skipped by earlier pulls, whose cursor has moved
         // past them, so this pull starts from 0. Records this installation already holds unchanged hash the same: nothing echoes.
-        var pulledWith = int.TryParse(GetState(context, CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (int?)null;
+        var pulledWith = OlderData.PulledWith(context);
         if (from is null && pulledWith is { } older && older < context.CatalogueVersion)
         {
             context.Log.Info($"Catalogue {older} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");
@@ -602,7 +605,7 @@ public static class SyncEngine
             if (!page.More || page.Changes.Count == 0) break;
         }
 
-        if (pulledWith != context.CatalogueVersion) SetState(context, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));
+        if (pulledWith != context.CatalogueVersion) OlderData.PulledEverything(context, pulledWith);
 
         // A joining database's first full pull is done (§14.2, D166): from now on its seeders may run, and what they make
         // already has the Uids the server sent.

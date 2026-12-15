@@ -78,7 +78,10 @@ opens inside the workspace, under **Back to <site>**.
 7. **Finish** (or completing the last unit) shows the **Visit Summary**: each unit with its passed and failed counts or
    its skip reason, then the tests completed today. Use **Sign All**, **Visit Report** (one PDF of every test completed
    at the site today), **Mark Reports Sent** and **Email Reports**. Under **TRAVEL** note the odometer readings, miles,
-   travel time and notes, then **Save Travel**. **Back to Units** returns to the units.
+   travel time and notes, then **Save Travel**. **Back to Units** returns to the units. **Sort Photos…** files the day's
+   photos: add or drop them, and Olympus reads when each was taken and puts it under the test that was open then. Place
+   the photos under **No test open** yourself, check the groups, then click **File n photos**. If the camera clock was
+   wrong, enter the minutes in **Correct camera clock (min)**. A signed test takes no photos.
 8. **Close** (or Esc, or **Back to <site>**) saves the test on screen as a draft and returns to the site. The site's
    **Visits** tab lists the visit.
 
@@ -99,7 +102,9 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
   right editor and marked **Done** once it is done.
 - **Units** lists the site's units, the most urgent first.
 - **Visits** lists the site's past visits of the last 2 years: each day with completed tests, with the number of units
-  tested, the physicist and whether any test had failures. Select a visit to see its tests and open a unit.
+  tested, the physicist and whether any test had failures. Select a visit to see its tests, open a unit, or
+  file the day's photos with **Sort Photos…**. Olympus knows when each test was open only on the computer
+  where it was done, for 90 days. On another computer, or for an older visit, place the photos by hand. A signed test takes no photos.
 - **Tests** lists completed tests with "x of y passed" (results that are only recorded are not counted). A site shows
   the last 2 years; a unit shows all of its tests.
 - **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.

@@ -16,7 +16,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | merged 2.90.2 (84ff65a2), D350 and D351 |
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | merged 2.91.0 (59ef8520), D352 and D353 |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | merged 2.92.0 (36a645c3), D354 to D356 |
-| C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | building |
+| C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | merged 2.93.0 (3cb676c3), D357 and D358 |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
@@ -38,17 +38,17 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | merged (2.90.0, c6f13a43) |
 | Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | merged (2.91.0, 59ef8520) |
 | Q9 | S | Snooze a notice | Every bell item gets Snooze: until tomorrow, until Monday 08:00, or until it changes; it leaves the count and returns on time | Notices can be read or cleared; quiet hours exist | merged (2.91.0, 59ef8520) |
-| Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | todo |
-| Q12 | M | Physics calculators drawer | Inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification, SNR; the answer drops into the focused reading | No general calculator. Button: "Put in focused reading" | todo |
-| Q13 | S-M | Spot a software or part change from the images | When a linked series shows a new software version, detector or tube serial, say so on the unit, update the field, ask if a post-service test is due | Software version is a typed field. Buttons: Update unit, Plan post-service test | todo |
+| Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | merged (2.93.0, 3cb676c3) |
+| Q12 | M | Physics calculators drawer | Inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification, SNR; the answer drops into the focused reading | No general calculator. Button: "Put in focused reading" | merged (2.93.0, 3cb676c3) |
+| Q13 | S-M | Spot a software or part change from the images | When a linked series shows a new software version, detector or tube serial, say so on the unit, update the field, ask if a post-service test is due | Software version is a typed field. Buttons: Update unit, Plan post-service test | merged (2.93.0, 3cb676c3) |
 | Q14 | M | Time off and public holidays in planning | Physicists mark leave; public holidays load for the region; Boards, the 12-week horizon and Plan Visit shade those days and warn before you book | Closed days exist for a unit's QC only | merged (2.92.0, 36a645c3) |
 | Q15 | S-M | Reschedule a whole day | Pick the day, a new date or a colleague; every visit and task moves together; one drafted message per affected site | Cards move one at a time | merged (2.92.0, 36a645c3) |
 | Q16 | M | Cover for a colleague | While Sam is away, Pat gets Sam's sites, due units, follow-ups and notices for those dates; work is credited correctly; hands back on the return date | Tasks can be reassigned one by one | merged (2.92.0, 36a645c3) |
 | Q17 | S | Export file names and folders by rule | One pattern such as `{Site}_{Unit}_{Test}_{Date}.pdf` and a folder per site; every PDF and export lands named and filed, with no Save As dialog | Exports ask each time. Settings › Exports with an example line; off until a folder is set | merged (2.90.2, 84ff65a2) |
 | Q18 | S | Drag files out of Olympus | Drag a report, attachment or photo onto an Outlook message, Teams chat or the desktop | Files can be dropped in, not dragged out | merged (2.90.2, 84ff65a2) |
-| Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | todo |
+| Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | merged (2.93.0, 3cb676c3) |
 | Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | merged (2.90.2, 84ff65a2) |
-| Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | todo |
+| Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | merged (2.93.0, 3cb676c3) |
 | Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | merged (2.91.0, 59ef8520) |
 | Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | todo |
 | Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | todo |
@@ -65,7 +65,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
 | Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
 | Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | todo |
-| Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | todo |
+| Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | merged (2.93.0, 3cb676c3) |
 | Q41 | M | Physicist credentials and CE | Board certification, state registrations and licences with expiry, CE credits counting CBT completions; warns 90 days ahead; admins see the team | Nothing tracks the people | todo |
 | Q42 | M | Lead apron inventory and checks | A site's aprons, thyroid shields and gloves with IDs, yearly visual and fluoro checks, photos, pass or reject; the site gets a reject list | Only PPE text in site access notes | todo |
 | Q43 | M | Manufacturer safety notices on units | Enter a recall or notice by make, model and software; list affected units on all sites; track the action to close each | Software versions are stored, not linked to notices | todo |
@@ -147,6 +147,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q69: everybody who held a draft is refused as its reviewer. A draft that a trainee started cannot be handed over.
 - Clients and trainees pull only the settings on a short list (D356).
 - Rollback caution: a server build older than 2.92.0 does not know that leave notes are private. Before a rollback, stop pulls until the TimeOffNotes rows are handled.
+- Q11: a test that is N/A because of a unit feature needs no note, unless it has readings. Tests without a suite are not covered.
+- Q13: only series saved from 2.93.0 on carry the part values. A tube change needs the field of the make in Administration, Practice; only private fields and group 0018 are accepted.
+- Q19: photos sort by time on the computer where the test was done (open times stay on that computer, 90 days); elsewhere they are placed by hand. Signed tests take no photos.
+- Q40: uncertainty shows when a ticked instrument has a calibration uncertainty. Marginal is a label only: a Fail stays Fail.
+- Older apps: MinimumAppVersion is not raised, because the Mac app is released by hand. The service refuses only a change that would remove stored uncertainty or feature reasons.
+- Shared computer: the first staff run after a client or trainee pulls everything once, before it sends (D357). Accepted: a hidden row that staff removed in that state can come back.
 
 ## Sync server redeploy
 
@@ -159,6 +165,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 |---|---|---|---|
 | 2026-12-15 14:50 UTC | 2.91.0 (ca919a43, before: 62ad10f6) | 65 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-20261215`. Not checked: a sync from a real computer (needs a sign-in). |
 | 2026-12-15 17:13 UTC | 2.92.0 (441019cc, before: ca919a43) | 66 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.91.0` (read the rollback caution in the choices first). Not checked: a sync from a real computer. |
+| 2026-12-15 19:30 UTC | 2.93.0 (1077dd3e, before: 441019cc) | 67 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-2.92.0`. Not checked: a sync from a real computer. |
 
 ## Leftovers
 

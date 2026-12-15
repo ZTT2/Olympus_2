@@ -118,7 +118,7 @@ public partial class TestSessionEditorViewModel
     }
 
     private static PhoneTest PhoneTestOf(TestEntryViewModel t) =>
-        new(t.Definition.Id, t.Number, t.Name, t.NotPerformed ? "Not performed" : t.Status,
+        new(t.Definition.Id, t.Number, t.Name, t.IsFeatureMissing ? t.MissingFeatureText : t.NotPerformed ? "Not performed" : t.Status,
             t.Inputs.Select(i => new PhoneInput(i.Input.Id, i.Label, i.Unit, i.Readings.Select(r => r.Value).ToList(), i.IsInvalid,
                 i.IsChecklist ? i.Choices : Array.Empty<string>())).ToList());
 
@@ -130,6 +130,7 @@ public partial class TestSessionEditorViewModel
         var entry = Tests.FirstOrDefault(t => string.Equals(t.Definition.Id, fill.Test, StringComparison.Ordinal));
         var input = entry?.Inputs.FirstOrDefault(i => string.Equals(i.Input.Id, fill.Input, StringComparison.Ordinal));
         if (entry is null || input is null) return new(false, "That reading isn't in this test session.", null);
+        if (entry.IsFeatureMissing) return new(false, $"{entry.Name}: {entry.MissingFeatureText}.", PhoneTestOf(entry));
         if (entry.NotPerformed) return new(false, $"{entry.Name} is marked Not performed.", PhoneTestOf(entry));
         var value = string.IsNullOrWhiteSpace(fill.Value) ? null : fill.Value.Trim();
         if (input.IsChecklist && value is not null && !input.Choices.Contains(value, StringComparer.Ordinal))

@@ -92,6 +92,10 @@ On the **Practice** tab, under **Test Intervals**, choose how often each modalit
 
 On the **Practice** tab, under **Dose Notification Levels**, type up to five levels per exam type, separated by semicolons (for example 1; 3; 5). A field saves when you press Enter or leave it, with **Undo**; a typing problem shows under the field and nothing is saved. Leave a field empty for no level.
 
+## Set the detector and tube fields
+
+On the **Practice** tab, **Detector and Tube Fields** has a row per make of your units. Olympus compares each new image series with the unit's record. The software version and the standard Detector ID need no setting. For the X-ray tube, type the DICOM field that holds the tube serial, for example 0019,1010, and click **Save**. The make's DICOM conformance statement names the field. Only private fields and fields of group 0018 are accepted. While it is empty, a new tube is not spotted.
+
 ## Set the idle lock
 
 On the **Security** tab, **Idle Lock** sets how long this computer can sit without keyboard or mouse use before Olympus locks: **After 5 minutes** up to **After 60 minutes**, or **Off**. The default is 15 minutes. A new choice is saved at once and applies at once. The setting is for this computer only: it does not sync to other computers.

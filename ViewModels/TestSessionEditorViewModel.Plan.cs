@@ -32,9 +32,9 @@ public partial class TestSessionEditorViewModel
             .Show();
     }
 
-    /// <summary>One row per test not marked Not performed yet.</summary>
+    /// <summary>One row per test that asks for readings (not marked Not performed, and the unit has what it needs).</summary>
     internal IReadOnlyList<TestPlanRow> PlanRows() =>
-        Tests.Where(t => !t.NotPerformed).Select(t => new TestPlanRow(t.Definition.Id, t.Name, t.Definition.Section ?? string.Empty)).ToList();
+        Tests.Where(t => t.TakesReadings).Select(t => new TestPlanRow(t.Definition.Id, t.Name, t.Definition.Section ?? string.Empty)).ToList();
 
     internal IReadOnlyList<TestPlanInstrument> PlanInstruments() =>
         SessionEquipment.Instruments.Where(i => i.IsSelected || !i.IsExpired)

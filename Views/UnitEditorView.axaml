@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
              x:Class="Olympus_2.Views.UnitEditorView"
@@ -72,7 +73,7 @@
                     <!-- Unit -->
                     <StackPanel Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="GroupLabel" Text="UNIT" />
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto"
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto"
                               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                 <ComboBox HorizontalAlignment="Stretch"
@@ -122,6 +123,10 @@
                                      PlaceholderText="As the console shows it"
                                      shadUi:ControlAssist.Label="Software Version"
                                      Text="{Binding SoftwareVersion}" />
+                            <TextBox Grid.Row="2" Grid.Column="0" PlaceholderText="Optional" shadUi:ControlAssist.Label="Detector Serial" Text="{Binding DetectorSerial}"
+                                     ToolTip.Tip="Olympus says so when the unit's images show another one" />
+                            <TextBox Grid.Row="2" Grid.Column="1" PlaceholderText="Optional" shadUi:ControlAssist.Label="X-ray Tube Serial" Text="{Binding TubeSerial}"
+                                     ToolTip.Tip="Spotted on images once an administrator sets the make's field in Administration, Practice" />
                         </Grid>
                         <Border Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -130,6 +135,15 @@
                                 <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
                             </Grid>
                         </Border>
+                    </StackPanel>
+
+                    <!-- Q11: what it has -->
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding Features.HasRows}">
+                        <StackPanel>
+                            <TextBlock Classes="GroupLabel" Text="WHAT IT HAS" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="A test that needs something this unit lacks is marked N/A with the reason." />
+                        </StackPanel>
+                        <views:UnitFeaturesList DataContext="{Binding Features}" />
                     </StackPanel>
 
                     <!-- Where it is -->

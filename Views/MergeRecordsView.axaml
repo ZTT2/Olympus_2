@@ -28,6 +28,11 @@
                             </StackPanel>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
+                    <ComboBox.SelectionBoxItemTemplate>
+                        <DataTemplate x:DataType="models:MergeCandidate">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.SelectionBoxItemTemplate>
                 </ComboBox>
                 <TextBlock Classes="Caption" Text="{Binding NoCandidatesText}" IsVisible="{Binding !HasCandidates}" />
 

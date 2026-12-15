@@ -36,7 +36,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Grid ColumnDefinitions="*,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <TextBox shadUi:ControlAssist.Label="New tag" MaxLength="30" PlaceholderText="For example: Teaching site" Text="{Binding NewName}">
+                    <TextBox shadUi:ControlAssist.Label="New tag" MaxLength="30" PlaceholderText="Teaching site" Text="{Binding NewName}">
                         <TextBox.KeyBindings>
                             <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
                         </TextBox.KeyBindings>

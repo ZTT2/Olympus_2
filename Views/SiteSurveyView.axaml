@@ -283,8 +283,8 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <Button Grid.Column="4" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding SurveyLabelsCommand}"
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="5" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding SurveyLabelsCommand}"
                             ToolTip.Tip="Print the control room sticker of every unit signed on this visit">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Printer" />
@@ -299,7 +299,15 @@
                     </Button>
                     <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                                IsVisible="{Binding Visit.HasMessage}" Text="{Binding Visit.Message}" />
-                    <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding Visit.CanSignAll}"
+                    <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}"
+                            ToolTip.Tip="Put the day's photos under the tests that were open when they were taken. You can also drop photos on this window."
+                            Command="{Binding SortPhotosCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Images" />
+                            <TextBlock Text="Sort Photos…" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding Visit.CanSignAll}"
                             ToolTip.Tip="{Binding Visit.SignAllTip}" ToolTip.ShowOnDisabled="True"
                             Command="{Binding Visit.SignAllCommand}">
                         <StackPanel Classes="ButtonContent">
@@ -307,7 +315,7 @@
                             <TextBlock Text="Sign All" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
+                    <Button Grid.Column="4" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
                             Command="{Binding Visit.ExportVisitReportCommand}" CommandParameter="{Binding $self}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="FileDown" />

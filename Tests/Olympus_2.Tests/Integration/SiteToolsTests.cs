@@ -31,7 +31,7 @@ public sealed class SiteToolsTests : IDisposable
 
     public SiteToolsTests()
     {
-        _db = TestDatabase.Create();
+        _db = TestDatabase.Create(includeSuites: true);
         _db.SkipAdminPasswordChange();
         CalendarTaskRepository.EnsureTables();
         _admin = UserManager.GetUsers().Single(u => u.Username == "Admin");
@@ -109,7 +109,7 @@ public sealed class SiteToolsTests : IDisposable
 
         GlobalConfig.currentUser = Account(AccessLevels.Client);
         Assert.Empty(HealthSystems.All());
-        Assert.Empty(HealthSystemCompliance.ReadAll(Today));
+        Assert.ThrowsAny<Exception>(() => HealthSystemCompliance.ReadAll(Today));
     }
 
     // ------------------------------------------------------------------ Q70
@@ -199,7 +199,7 @@ public sealed class SiteToolsTests : IDisposable
         }
     }
 
-    private static int PdfPages(byte[] pdf) => Olympus_2.Services.Imaging.ContactSheetPdf.PageCount(pdf);
+    private static int PdfPages(byte[] pdf) => Olympus_2.Services.PdfDrawingImporter.PageCount(pdf);
 
     [AvaloniaFact]
     public async Task Printing_a_visit_ticks_the_units_signed_that_day_and_remembers_the_stock()
