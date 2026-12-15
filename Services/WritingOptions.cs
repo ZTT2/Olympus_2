@@ -12,5 +12,11 @@ public sealed class WritingOptions
     /// <summary>Expand ";nsf" and the other text shortcuts where prose is typed (Q61).</summary>
     public bool TextShortcuts { get; set; } = true;
 
+    /// <summary>Your own text shortcuts (Q61): the word without ";" and the text it becomes.</summary>
+    public System.Collections.Generic.Dictionary<string, string> Shortcuts { get; set; } = new();
+
+    /// <summary>Words you added to the spell checker's dictionary (Q25).</summary>
+    public System.Collections.Generic.List<string> PersonalWords { get; set; } = new();
+
     public WritingOptions Copy() => (WritingOptions)MemberwiseClone();
 }

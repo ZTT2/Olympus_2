@@ -2658,4 +2658,9 @@
         <Setter Property="Fill" Value="{DynamicResource ErrorForegroundColor}" />
     </Style>
 
+    <!-- Writing aids (Q61 text shortcuts, Q25 spell check): every multi-line text box, where prose is typed. Single-line boxes (numbers,
+         dates, search) and password boxes are left alone; the behaviours also check Settings › Writing aids. -->
+    <Style Selector="TextBox[AcceptsReturn=True]">
+        <Setter Property="controls:TextShortcutsBehavior.IsEnabled" Value="True" />
+    </Style>
 </Styles>

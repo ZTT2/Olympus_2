@@ -367,7 +367,14 @@
                                 <ToggleSwitch x:Name="TermHintsSwitch" IsChecked="{Binding TermHintsOn}" Content="Physics term hints" AutomationProperties.Name="Physics term hints" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A quiet underline under the first physics term of a read-only text (kerma, CTDIvol, HVL …); hover it or focus it for what it means." />
                                 <ToggleSwitch x:Name="TextShortcutsSwitch" IsChecked="{Binding TextShortcutsOn}" Content="Text shortcuts" AutomationProperties.Name="Text shortcuts" />
-                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Type ;nsf then space, Tab or Enter to write the full phrase. Press Ctrl+Z to get back what you typed." />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Type ;nsf then space, Tab or Enter to write the full phrase. Press Ctrl+Z to get back what you typed. A list shows the matches while you type." />
+                                <TextBox x:Name="PersonalShortcutsBox" shadUi:ControlAssist.Label="Your shortcuts" AcceptsReturn="True" TextWrapping="Wrap"
+                                         MinHeight="{DynamicResource NotesMinHeight}" controls:TextShortcutsBehavior.IsEnabled="False"
+                                         PlaceholderText=";word the text it becomes (one per line)" Text="{Binding PersonalShortcutsText}" />
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding PersonalShortcutsProblem}"
+                                           IsVisible="{Binding PersonalShortcutsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="The practice's shortcuts are the shared report texts whose name is one word (an administrator adds them under Report Templates). Built in: ;nsf ;rt ;pass ;nf ;fu ;rd." />
                             </StackPanel>
 
                             <!-- ===== Region (this computer): SET.01 ===== -->
