@@ -126,7 +126,7 @@ public class SortPhotosTests
 
     // ------------------------------------------------------------------ a real visit
 
-    private static int Session(Units unit, bool signed = false)
+    internal static int Session(Units unit, bool signed = false)
     {
         var session = new TestSession
         {
@@ -142,7 +142,7 @@ public class SortPhotosTests
         return session.Id!.Value;
     }
 
-    private static void WasOpen(int session, string test, DateTime from, int minutes) => TimeEntries.Add("TestSessions", session,
+    internal static void WasOpen(int session, string test, DateTime from, int minutes) => TimeEntries.Add("TestSessions", session,
         new[] { new TimeSpanEntry(VisitTests.OpenPart + test, from.ToUniversalTime(), minutes * 60) });
 
     [AvaloniaFact]

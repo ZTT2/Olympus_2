@@ -63,19 +63,20 @@ public sealed partial class UnitFeaturesViewModel : ViewModelBase
     public bool HasRows => Rows.Count > 0;
 
     /// <summary>Lists the features of <paramref name="unit"/> (its modality, make, model and reference model as they are in the editor now).</summary>
-    public void Load(Units unit)
+    /// <param name="definition">The suite version of an open test; null lists the version the unit is assigned now.</param>
+    public void Load(Units unit, SuiteDefinition? definition = null)
     {
         _stored = unit.Features;
         IReadOnlyList<UnitFeatureRow> rows = Array.Empty<UnitFeatureRow>();
         if (!string.IsNullOrWhiteSpace(unit.Modality))
-            Attempt(() => rows = RowsFor(unit), "The unit's features could not be listed.");
+            Attempt(() => rows = RowsFor(unit, definition), "The unit's features could not be listed.");
         Rows.ReplaceAll(rows);
         OnPropertyChanged(nameof(HasRows));
     }
 
-    private static List<UnitFeatureRow> RowsFor(Units unit)
+    private static List<UnitFeatureRow> RowsFor(Units unit, SuiteDefinition? definition)
     {
-        var definition = ReleaseManager.ResolveFor(GlobalConfig.currentUser, unit).Assignment?.SuiteVersion.ParseDefinition();
+        definition ??= ReleaseManager.ResolveFor(GlobalConfig.currentUser, unit).Assignment?.SuiteVersion.ParseDefinition();
         var reference = UnitAttributeReader.ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID));
         var answers = UnitFeatures.Parse(unit.Features);
         return UnitFeatures.ControlledTests(UnitFeatures.Overlay(reference, unit), unit, definition)
@@ -99,11 +100,11 @@ public sealed partial class UnitFeaturesDialogViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly Units _unit;
 
-    public UnitFeaturesDialogViewModel(DialogManager dialog, Units unit)
+    public UnitFeaturesDialogViewModel(DialogManager dialog, Units unit, SuiteDefinition? definition = null)
     {
         _dialog = dialog;
         _unit = unit;
-        Features.Load(unit);
+        Features.Load(unit, definition);
     }
 
     public UnitFeaturesViewModel Features { get; } = new();

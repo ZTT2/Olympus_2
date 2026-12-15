@@ -126,6 +126,17 @@ public class UnitFeaturesTests
     }
 
     [AvaloniaFact]
+    public void The_dialog_of_an_open_test_names_the_tests_of_its_own_suite_version()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            var dialog = new UnitFeaturesDialogViewModel(new DialogManager(), unit, Suite(Test("b", "Large Focal Spot Resolution")));
+            Assert.Equal("1 test needs it: Large Focal Spot Resolution", dialog.Features.Rows.Single(r => r.Feature.Key == "dualFocus").Effect);
+        }
+    }
+
+    [AvaloniaFact]
     public void Test_it_anyway_lets_this_test_be_entered_and_leaves_the_unit_alone()
     {
         var (db, site, unit) = Setup();
@@ -134,6 +145,7 @@ public class UnitFeaturesTests
             unit.Features = "dualFocus=no";
             EquipmentManager.EditUnit(unit);
             var editor = Open(site, unit, Suite(Test("b", "Large Focal Spot Resolution")));
+            Assert.Equal("N/A", Assert.Single(editor.TestGroups).ProgressText);
             editor.Tests[0].TestAnywayCommand.Execute(null);
 
             Assert.False(editor.Tests[0].IsFeatureMissing);

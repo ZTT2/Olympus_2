@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.DevicePartFieldsCard"
              x:DataType="vm:DevicePartFieldsViewModel">
@@ -20,10 +21,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:DevicePartFieldsRow">
                             <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Make}" TextWrapping="Wrap" />
-                                <TextBox Grid.Column="1" PlaceholderText="Detector: standard" AutomationProperties.Name="Detector field" Text="{Binding Detector}" />
-                                <TextBox Grid.Column="2" PlaceholderText="Tube: not set" AutomationProperties.Name="X-ray tube field" Text="{Binding Tube}" />
-                                <Button Grid.Column="3" Classes="Outline" Content="Save" IsEnabled="{Binding IsChanged}"
+                                <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Bottom" Margin="0,0,0,8" Text="{Binding Make}" TextWrapping="Wrap" />
+                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Detector field" PlaceholderText="Standard (0018,700A)" Text="{Binding Detector}" />
+                                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="X-ray tube field" PlaceholderText="Not set" Text="{Binding Tube}" />
+                                <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Bottom" Content="Save" IsEnabled="{Binding IsChanged}"
                                         Command="{Binding $parent[UserControl].((vm:DevicePartFieldsViewModel)DataContext).SaveCommand}" CommandParameter="{Binding}" />
                             </Grid>
                         </DataTemplate>

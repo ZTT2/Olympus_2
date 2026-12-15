@@ -58,13 +58,14 @@ public partial class TestSessionEditorViewModel
         if (!CanChangeFeatures) return;
         InnerDialog.Register<Views.UnitFeaturesDialogView, UnitFeaturesDialogViewModel>();
         Units? fresh = null;
-        if (Attempt(() => fresh = EquipmentManager.GetUnit(Unit.id!.Value), "The unit could not be read.") is { } problem || fresh is null)
+        SuiteDefinition? definition = null;
+        if (Attempt(() => (fresh, definition) = (EquipmentManager.GetUnit(Unit.id!.Value), StoredDefinition()), "The unit could not be read.") is { } problem || fresh is null)
         {
             InfoMessage = "The unit could not be read, so its features can't be changed now.";
             return;
         }
 
-        InnerDialog.CreateDialog(new UnitFeaturesDialogViewModel(InnerDialog, fresh)).WithSuccessCallback(vm => UseFeatures(vm.Saved)).Dismissible().Show();
+        InnerDialog.CreateDialog(new UnitFeaturesDialogViewModel(InnerDialog, fresh, definition)).WithSuccessCallback(vm => UseFeatures(vm.Saved)).Dismissible().Show();
     }
 
     /// <summary>The card's "This Unit Has It": ticks the missing feature on the unit, and the test applies again.</summary>

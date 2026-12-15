@@ -117,7 +117,7 @@ public static class DevicePartTags
         {
             text = element is DicomOtherByte or DicomUnknown
                 ? System.Text.Encoding.ASCII.GetString(element.Buffer.Data)
-                : string.Join("; ", Enumerable.Range(0, element.Count).Select(element.Get<string>).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()));
+                : string.Join(" ", Enumerable.Range(0, element.Count).Select(element.Get<string>).Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()));
         }
         catch (Exception e) when (e is DicomDataException or InvalidCastException or FormatException or NotSupportedException)
         {

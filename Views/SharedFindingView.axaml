@@ -36,6 +36,9 @@
                               ItemsSource="{Binding ModalityChoices}" SelectedItem="{Binding Modality}" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Shown}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FindingUnit">
                             <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding CanTick}" AutomationProperties.Name="{Binding Label}">

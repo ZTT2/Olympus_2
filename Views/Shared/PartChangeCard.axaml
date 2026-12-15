@@ -20,6 +20,7 @@
                         <TextBlock Text="Update Unit" />
                     </StackPanel>
                 </Button>
+                <controls:DateField Label="Test on" SelectedDate="{Binding TestDate}" IsVisible="{Binding CanPlan}" />
                 <Button Classes="Outline" Command="{Binding PlanTestCommand}" IsVisible="{Binding CanPlan}" VerticalAlignment="Bottom"
                         ToolTip.Tip="Put a post-service test of this unit on the calendar">
                     <StackPanel Classes="ButtonContent">
@@ -27,7 +28,6 @@
                         <TextBlock Text="Plan Post-service Test" />
                     </StackPanel>
                 </Button>
-                <controls:DateField Label="Test on" SelectedDate="{Binding TestDate}" IsVisible="{Binding CanPlan}" />
                 <Button Classes="Ghost" Command="{Binding DismissCommand}" IsVisible="{Binding HasChanges}" Content="Not a Change" VerticalAlignment="Bottom"
                         ToolTip.Tip="Keep the unit as it is; these images are not asked about again" />
                 <Button Classes="Ghost" Command="{Binding DismissCommand}" IsVisible="{Binding IsAsking}" Content="Not Due" VerticalAlignment="Bottom" />

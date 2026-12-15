@@ -22,7 +22,7 @@
                         <TextBlock Text="Add Photos…" />
                     </StackPanel>
                 </Button>
-                <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,8">
                     <TextBlock Classes="Hint" Text="{Binding BusyText}" IsVisible="{Binding IsBusy}" />
                     <TextBlock Classes="Hint" Text="{Binding CountText}" IsVisible="{Binding HasPhotos}" TextWrapping="Wrap" />
                 </StackPanel>
@@ -70,7 +70,7 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:VisitPhoto">
-                                                <Border Classes="FormCard" Width="{DynamicResource FormFieldWidth}">
+                                                <Border Classes="FormCard" Width="{DynamicResource ComboMinWidth}">
                                                     <StackPanel Classes="StackXs">
                                                         <Image Source="{Binding Thumbnail}" Height="{DynamicResource ViewerThumbnailHeight}" Stretch="Uniform"
                                                                AutomationProperties.Name="{Binding FileName}" />

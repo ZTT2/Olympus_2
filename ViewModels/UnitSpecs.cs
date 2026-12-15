@@ -62,6 +62,7 @@ public static class UnitSpecs
         new WorkspaceFact("Software version", unit.SoftwareVersion),
         new WorkspaceFact("Detector serial", unit.DetectorSerial),
         new WorkspaceFact("X-ray tube serial", unit.TubeSerial),
+        new WorkspaceFact("Features", ClientAccess.IsClient(GlobalConfig.currentUser) ? null : UnitFeatures.Text(unit.Features, unit.Modality)),   // Q11, staff only
         new WorkspaceFact("Primary physicist", unit.Owner),
         new WorkspaceFact("Last tested", unit.LastTested?.ToIsoDay()),
         new WorkspaceFact("Next due", due is null ? nextDueText : due.NextDue?.ToIsoDay(), due?.IsOverdue == true),

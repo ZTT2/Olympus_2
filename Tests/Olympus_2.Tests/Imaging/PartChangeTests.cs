@@ -71,7 +71,7 @@ public class PartChangeTests
         return ds;
     }
 
-    private static async Task<int> Save(int unitId, string software, string tube)
+    internal static async Task<int> Save(int unitId, string software, string tube)
     {
         using var folder = new TempFolder();
         SeriesSaverTests.WriteSeries(folder.Path, 1, ds => WithParts(ds, software, tube));
@@ -106,7 +106,7 @@ public class PartChangeTests
             notice.UpdateUnitCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             var saved = EquipmentManager.GetUnit(unit.id!.Value)!;
-            Assert.Equal(("syngo CT; VA60A", "DET-7", "T-NEW"), (saved.SoftwareVersion, saved.DetectorSerial, saved.TubeSerial));
+            Assert.Equal(("syngo CT VA60A", "DET-7", "T-NEW"), (saved.SoftwareVersion, saved.DetectorSerial, saved.TubeSerial));
             Assert.Contains("Unit updated. Is a post-service test due?", Shown());
 
             notice.TestDate = DateTime.Today.AddDays(3);
