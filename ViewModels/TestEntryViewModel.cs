@@ -195,7 +195,7 @@ public partial class TestEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
         nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText), nameof(ShowFindingPicker),
         nameof(ShowFailActions), nameof(AttemptsText), nameof(IsMarginal), nameof(MarginText), nameof(ShowRepeatMarginal),
-        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText))]
+        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText), nameof(ScatterTooWide), nameof(ScatterText), nameof(CanTakeAnotherReading))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
