@@ -861,7 +861,7 @@ public static class SyncSchema
                     "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
                     "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
                     "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri",
-                    "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled"
+                    "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled", "SiteUnitTagPalette"
                 },
                 clientRows: "1 = 1",
                 note: "Only the listed keys sync: the default release and the seed markers, which say what the shared data already holds, so a " +

@@ -201,9 +201,12 @@ public class SyncSchemaTests
             "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
             "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
             "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
-            "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri", "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled"
+            "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri", "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",
+            "SiteUnitTagPalette"
         }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.DoesNotContain("SuiteSeedLastError", SyncSchema.Find("AppSettings")!.SyncedKeys!);
+        Assert.Contains(Olympus_2.Models.Records.SiteUnitTags.SettingKey, SyncSchema.Find("AppSettings")!.SyncedKeys!);
+        Assert.DoesNotContain(Olympus_2.Models.Records.SiteUnitTags.SettingKey, AppSettingScope.ClientKeys);   // the practice's own words about a client
         Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("TestResults")!.Group);      // a child follows its root
     }
 

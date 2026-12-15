@@ -16,7 +16,7 @@ public static class SiteUnitTags
 {
     public const string SiteEntity = "Site", UnitEntity = "Unit";
 
-    /// <summary>The setting with the tag names and colours. Not on the client list, so it never goes to a client account.</summary>
+    /// <summary>The setting with the tag names and colours. It syncs to staff; it is not on <c>AppSettingScope.ClientKeys</c>, so it never goes to a client account.</summary>
     public const string SettingKey = "SiteUnitTagPalette";
 
     private static readonly TagDefinition[] Starter = [new("Rural", "Info"), new("After hours", "Warn"), new("Mobile", "Ok")];

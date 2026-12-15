@@ -127,13 +127,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
-        private bool InThisPush(string uid) => (request.Changes ?? []).Any(c => c.Uid == uid && c.Op == SyncOp.Upsert);
-
-        /// <summary>The records this push merges another one into: one of them may be new and come after its duplicate (Q72).</summary>
-        private HashSet<string> MergedInThisPush => _mergedInThisPush ??= (request.Changes ?? [])
-            .Where(c => MergedRecords.Covers(c.Table ?? "") && c.Row is not null).Select(c => MergedRecords.TargetOf(c.Row!)).OfType<string>().ToHashSet(StringComparer.Ordinal);
-
-        private HashSet<string>? _mergedInThisPush;
+        /// <summary>The row this push has for a record of <paramref name="table"/>, or null: a kept record may come after its duplicate (Q72).</summary>
+        private JsonObject? InThisPush(TableDef table, string uid) => (request.Changes ?? []).FirstOrDefault(c => c.Uid == uid && c.Op == SyncOp.Upsert && c.Table == table.Name)?.Row;
 
         /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
@@ -183,6 +178,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
                              && !ConflictResolver.IsLocked(table, storedPayload!);
 
+            // An edit made on an older version carries the merge and archive of that version: it neither undoes nor repeats them (Q72, Q75).
+            if (MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq) MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!));
+
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
@@ -214,7 +212,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (parent.Deleted) deletedParents.Add(parent);
             }
 
-            if (MergedRecords.Problem(w, table, uid, row, InThisPush) is { } mergeProblem)
+            var storedRow = stored is { Deleted: false } ? SyncPayload.Row(storedPayload!) : null;
+            var mergeProblem = auth.Account.AccessLevel != AccessLevel.Administrator && MergedRecords.IsForAdministrators(w, table, uid, row, storedRow)
+                ? ChangeReason.Forbidden
+                : MergedRecords.Problem(w, table, uid, row, storedRow, target => InThisPush(table, target));
+            if (mergeProblem is not null)
                 return mergeProblem == ChangeReason.MissingParent
                     ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: mergeProblem, OtherUid: MergedRecords.TargetOf(row)), false)
                     // The service's version goes back, so the computer that sent the merge does not keep one nobody else has (Q72).
@@ -491,7 +493,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             if (MergedRecords.Covers(table.Name))
             {
-                if (MergedRecords.Follow(w, written, before, uid => MergedInThisPush.Contains(uid))) w.RequireScopeReset(null);
+                if (MergedRecords.Follow(w, written, before)) w.RequireScopeReset(null);
             }
             else if (before is not null && before.SiteUid != written.SiteUid)
             {

@@ -289,6 +289,16 @@ public sealed class SqliteRowStore : IRowStore
                     """, version.Table, version.Uid, version.Seq == 0 ? null : version.Seq, version.Deleted ? 1 : 0, version.PayloadHash,
                 NoFileBytes(version.Table, version.Payload), SqliteDatabase.ToText(version.ChangedAt), version.ChangedBy, version.DeviceUid, reason, SqliteDatabase.ToText(recordedAt));
 
+        public bool HadValue(string uid, string column, string value)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"SELECT EXISTS (SELECT 1 FROM RowHistory WHERE Uid = $a AND json_extract(Payload, '$.row.{JsonKey(column)}') = $b)";
+            command.Parameters.AddWithValue("$a", uid);
+            command.Parameters.AddWithValue("$b", value);
+            return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 0;
+        }
+
         public void AddConflict(ConflictEntry c) =>
             Execute("""
                     INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,

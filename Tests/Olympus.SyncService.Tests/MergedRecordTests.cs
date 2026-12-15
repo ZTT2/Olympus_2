@@ -91,9 +91,9 @@ public sealed class MergedRecordTests : IDisposable
     {
         var admin = await AdminAsync();
         var (siteA, siteB, siteC, kept, other, test) = (NewUid(), NewUid(), NewUid(), NewUid(), NewUid(), NewUid());
-        await admin.PushAsync(Site(siteA, "A"), Site(siteB, "B"), Site(siteC, "C"), Unit(kept, siteA, "SN-1"), Unit(other, siteB, "SN-01"), TestSession(test, other, "Complete"));
+        await admin.PushAsync(Site(siteA, "A"), Site(siteB, "B"), Site(siteC, "C"), Unit(kept, siteB, "SN-1"), Unit(other, siteB, "SN-01"), TestSession(test, other, "Complete"));
         await admin.PushOneAsync(MergeUnit(other, kept, Find(other).Seq));
-        Assert.Equal((siteA, siteA), (Find(other).SiteUid, Find(test).SiteUid));
+        Assert.Equal((siteB, siteB), (Find(other).SiteUid, Find(test).SiteUid));
         await admin.PushOneAsync(Unit(kept, siteC, "SN-1", Find(kept).Seq, Clock.At(2)));
         Assert.Equal((siteC, siteC, siteC), (Find(kept).SiteUid, Find(other).SiteUid, Find(test).SiteUid));
         await admin.PushOneAsync(MergeUnit(other, null, Find(other).Seq, 3));

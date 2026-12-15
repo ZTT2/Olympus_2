@@ -15,8 +15,10 @@ public sealed class HealthSystemTests : IDisposable
     private static PushChange System(string uid, string name) =>
         Up("HealthSystems", uid, Row(("Name", name), ("Notes", "Confidential terms"), ("CreatedBy", "Dana"), ("CreatedDate", "2026-12-01 09:00:00")));
 
-    [Fact]
-    public async Task A_client_never_receives_a_health_system_or_learns_of_its_other_sites()
+    [Theory]
+    [InlineData(AccessLevel.Client)]
+    [InlineData(AccessLevel.Trainee)]
+    public async Task A_client_or_trainee_never_receives_a_health_system_or_learns_of_its_other_sites(string level)
     {
         _s.AddAccount("admin", AccessLevel.Administrator);
         var admin = new SyncDriver(_s, await _s.SignInAsync("admin"));
@@ -26,8 +28,8 @@ public sealed class HealthSystemTests : IDisposable
         var second = Site(other, "Other");
         second.Row!["HealthSystemID"] = Link(system);
         Assert.All((await admin.PushAsync(System(system, "Lakeside Health"), grouped, second)).Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
-        _s.AddAccount("rae", AccessLevel.Client);
-        await admin.PushOneAsync(User(me, "rae", AccessLevel.Client, [mine]));
+        _s.AddAccount("rae", level);
+        await admin.PushOneAsync(User(me, "rae", level, [mine]));
         var client = new SyncDriver(_s, await _s.SignInAsync("rae", device: "rae PC"));
 
         var pulled = await client.PullAllAsync();

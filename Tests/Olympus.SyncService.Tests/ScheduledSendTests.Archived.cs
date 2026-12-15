@@ -8,6 +8,26 @@ namespace Olympus.SyncService.Tests;
 public sealed partial class ScheduledSendTests
 {
     [Fact]
+    public async Task An_email_goes_to_a_contact_of_an_archived_site_only_when_another_site_in_use_has_that_contact()
+    {
+        var (admin, phys) = await SetUpAsync();
+        string refused = NewUid(), allowed = NewUid(), other = NewUid();
+        var archived = Site(_site, "A");
+        archived.Row!["ArchivedDate"] = "2026-12-15 11:00:00";
+        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(Up("Sites", _site, archived.Row, _s.Get<IRowStore>().Find(_site)!.Seq, Clock.At(9)))).Status);
+        await phys.PushOneAsync(Queue(refused, _physUid, "Email", "2026-12-16T09:00:00Z", "The list", recipients: "rae@site-a.test"));
+        await Service.RunDueAsync(default, DateTimeOffset.Parse("2026-12-16T09:00:00Z"));
+        Assert.Equal("Failed", await StateAsync(phys, refused));
+        Assert.Empty(_mail.Sent);
+
+        await admin.PushAsync(Site(other, "B"), Contact(NewUid(), other, "Rae", "rae@site-a.test", "Reports"));
+        await phys.PushOneAsync(Queue(allowed, _physUid, "Email", "2026-12-16T10:00:00Z", "The list", recipients: "rae@site-a.test"));
+        await Service.RunDueAsync(default, DateTimeOffset.Parse("2026-12-16T10:00:00Z"));
+        Assert.Equal("Sent", await StateAsync(phys, allowed));
+        Assert.Equal(["rae@site-a.test"], _mail.Sent.Select(m => m.To));
+    }
+
+    [Fact]
     public async Task Nothing_is_sent_about_an_archived_site()
     {
         var (admin, phys) = await SetUpAsync();

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
+using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 
 namespace Olympus.SyncService.Sync;
@@ -33,26 +34,80 @@ internal static class MergedRecords
     public static string SiteOf(Func<string, StoredRow?> find, string siteUid) => find(siteUid)?.SiteUid ?? siteUid;
 
     /// <summary>
-    /// Why the pushed merge can't be taken: the target is another kind of record, the record itself, or one that was merged into this
-    /// one (<see cref="ChangeReason.Invalid"/>), or it is not here and not in this push (<see cref="ChangeReason.MissingParent"/>). Null when it can.
+    /// The columns that only a merge, an archive and their undo change, by the column that says when it was done. Every edit of a site or
+    /// unit carries them, so an edit saved on an older version would undo the merge or bring an undone one back.
     /// </summary>
-    public static string? Problem(IRowWriter w, TableDef table, string uid, JsonObject row, Func<string, bool> inThisPush)
+    private static readonly (string When, string[] Columns)[] States =
+    [
+        ("MergedDate", [Column, "MergedDate", "MergedBy", "MergedValues"]), (ArchivedSites.Column, [ArchivedSites.Column, "ArchivedBy", "ArchivedReason"])
+    ];
+
+    /// <summary>
+    /// For a change made on an older version than the stored one: the stored merge and the stored archive stay when the change has none,
+    /// and when it has one that the service held before and that is undone since. A merge or archive the service never held is a new one.
+    /// </summary>
+    public static void KeepStates(IRowWriter w, string uid, JsonObject row, JsonObject stored)
+    {
+        foreach (var (when, columns) in States)
+        {
+            if (row[columns[0]] is not null && Text(row[when]) is { } at && at != Text(stored[when]) && !w.HadValue(uid, when, at)) continue;
+            foreach (var column in columns.Where(c => row.ContainsKey(c) || stored.ContainsKey(c))) row[column] = stored[column]?.DeepClone();
+        }
+    }
+
+    private static string? Text(JsonNode? value) => value is JsonValue v && v.TryGetValue<string>(out var text) && text.Length > 0 ? text : null;
+
+    /// <summary>
+    /// True when the change sets, changes or undoes the merge of a site while a client account (or a trainee's) is assigned to one of the
+    /// sites: it changes what that account sees, so only an administrator does it (D361).
+    /// </summary>
+    public static bool IsForAdministrators(IRowWriter w, TableDef table, string uid, JsonObject row, JsonObject? stored)
+    {
+        if (table.Name != "Sites") return false;
+        var (before, after) = (stored is null ? null : TargetOf(stored), TargetOf(row));
+        if (before == after) return false;
+        var sites = new HashSet<string>(StringComparer.Ordinal);
+        var queue = new Queue<string>(new[] { uid, before, after }.OfType<string>());
+        while (queue.TryDequeue(out var at))   // with the sites merged into them, and those they are merged into
+        {
+            if (!sites.Add(at)) continue;
+            if (w.Find(at) is { } site && TargetOf(RowOf(site)) is { } next) queue.Enqueue(next);
+            foreach (var merged in w.LiveReferrers(at, LinksTo("Sites"))) queue.Enqueue(merged.Uid);
+        }
+
+        return w.LiveNaming("Users", "ClientSites", "SiteID", sites).Any(u => w.Find(u) is { } user && !AccessLevel.IsStaff(AccessLevel.FromPayload(RowOf(user)["AccessLevel"]) ?? AccessLevel.Client));
+    }
+
+    /// <summary>
+    /// Why the pushed merge can't be taken: the target is another kind of record, the record itself, one that was merged into this one, or a
+    /// unit at another site (<see cref="ChangeReason.Invalid"/>), or it is not here and not in this push (<see cref="ChangeReason.MissingParent"/>).
+    /// Null when it can. <paramref name="inThisPush"/> gives the row this push has for a record of the same table. The site is judged
+    /// when the merge is made: a kept unit that moves later takes the records of both with it.
+    /// </summary>
+    public static string? Problem(IRowWriter w, TableDef table, string uid, JsonObject row, JsonObject? stored, Func<string, JsonObject?> inThisPush)
     {
         if (!Covers(table.Name) || TargetOf(row) is not { } target) return null;
         if (target == uid) return ChangeReason.Invalid;
-        if (w.Find(target) is not { } kept) return inThisPush(target) ? null : ChangeReason.MissingParent;
-        if (kept.Table != table.Name) return ChangeReason.Invalid;
+        var (kept, pushed) = (w.Find(target), inThisPush(target));
+        if (kept is null && pushed is null) return ChangeReason.MissingParent;
+        if (kept is not null && kept.Table != table.Name) return ChangeReason.Invalid;
+        if (table.Name == "Units" && (stored is null ? null : TargetOf(stored)) != target
+            && SiteNamed(w, row) is { } mine && SiteNamed(w, pushed) is var moved && (moved ?? (kept is null ? null : SiteNamed(w, RowOf(kept)))) is { } theirs && mine != theirs)
+            return ChangeReason.Invalid;   // the clients of one site would see the tests of the other (D361)
+        if (kept is null) return null;
         var seen = new HashSet<string>(StringComparer.Ordinal) { uid };
         for (var at = kept; at is not null && TargetOf(RowOf(at)) is { } next; at = w.Find(next))
             if (!seen.Add(next)) return ChangeReason.Invalid;   // it would be merged into itself through the other one
         return null;
     }
 
+    private static string? SiteNamed(IRowWriter w, JsonObject? unit) => unit is not null && SyncPayload.LinkUid(unit, "SiteID") is { } site ? SiteOf(w.Find, site) : null;
+
     /// <summary>
     /// After a site or unit was written: gives the records under it, and under those merged into it, the site they belong to now.
     /// True when a site changed for any of them, so client accounts pull their scope again.
     /// </summary>
-    public static bool Follow(IRowWriter w, StoredRow written, StoredRow? before, Func<string, bool> mergedInThisPush)
+    public static bool Follow(IRowWriter w, StoredRow written, StoredRow? before)
     {
         if (!Covers(written.Table)) return false;
         var moved = (before?.SiteUid ?? SiteWithoutMerge(written)) != written.SiteUid;
@@ -62,14 +117,15 @@ internal static class MergedRecords
             else w.MoveDescendants(written.Uid, written.SiteUid);   // a unit moved to another site takes its records with it (§6.5)
         }
 
-        // Records merged into this one follow it. Looked up only when this one moved or such a merge came in the same push, before it.
-        if (!moved && !(before is null && mergedInThisPush(written.Uid))) return false;
+        // Records merged into this one follow it. Looked up only when this one moved or is new: its duplicate may have come before it, in
+        // this push or an earlier one.
+        if (!moved && before is not null) return false;
         foreach (var merged in w.LiveReferrers(written.Uid, LinksTo(written.Table)))
         {
             if (merged.SiteUid == written.SiteUid) continue;
             var now = merged with { SiteUid = written.SiteUid };
             w.Put(now, null);
-            Follow(w, now, merged, mergedInThisPush);
+            Follow(w, now, merged);
             moved = true;
         }
 
