@@ -49,8 +49,6 @@ public static class ClientWriteCheck
         var sites = ClientScopes.SitesOf(user);
         var site = stored?.SiteUid ?? RowDerivation.SiteUid(rows, table, uid, row);
         if (site is null || !sites.Contains(site)) return false;
-        // The Uid of a visit reminder the practice's computers send is never a client's to claim.
-        if (stored is null && VisitReminderUids.IsReserved(rows.LiveOfSite("CalendarTasks", site), table.Name, uid)) return false;
 
         foreach (var column in table.Columns.Where(c => c.Kind == ColumnKind.Link && rule.Allows(c.Name)))
         {

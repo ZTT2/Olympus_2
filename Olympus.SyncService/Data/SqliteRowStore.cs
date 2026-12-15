@@ -278,9 +278,6 @@ public sealed class SqliteRowStore : IRowStore
                     """, SqliteDatabase.ToText(c.At), c.Table, c.Uid, c.Kind, c.WinnerSeq, c.WinnerChangedBy, c.WinnerDeviceUid, NoFileBytes(c.Table, c.LoserPayload),
                 SqliteDatabase.ToText(c.LoserChangedAt), c.LoserChangedBy, c.LoserDeviceUid);
 
-        public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) =>
-            Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND SiteUid = $b AND Deleted = 0 ORDER BY Seq", table, siteUid);
-
         public IReadOnlyList<RowStub> ChildStubs(string parentUid, string table, params string[] columns) =>
             Stubs(_connection, _transaction, "ParentUid = $a AND TableName = $b AND Deleted = 0", columns, parentUid, table);
 

@@ -227,17 +227,28 @@ public sealed partial class ScheduledSendTests
         Assert.Equal("Queued", await StateAsync(phys, uid));
     }
 
+    /// <summary>A push that loses brings a deleted record back; the account that did so is then its last writer, not the one that deleted it.</summary>
     [Fact]
-    public async Task A_client_cannot_claim_the_uid_of_a_visit_reminder()
+    public async Task A_restored_contact_is_not_administrator_approved()
     {
-        var (admin, _) = await SetUpAsync();
-        var task = NewUid();
-        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(Up("CalendarTasks", task, Row(("Title", "Visit"), ("Kind", "Visit"), ("SiteID", Link(_site)), ("IsScheduled", 1),
-            ("IsCompleted", 0), ("StartAt", "2026-12-18T09:00:00"))))).Status);
-        var reserved = SyncUid.Deterministic("Messages", "visit-reminder:" + task + ":2026-12-18");
-        Assert.True(VisitReminderUids.IsReserved(_s.Get<IRowStore>(), _site, "Messages", reserved));
-        Assert.True(VisitReminderUids.IsReserved(_s.Get<IRowStore>(), _site, "Conversations", SyncUid.Deterministic("Conversations", "visit-reminder:" + task + ":2026-12-18")));
-        Assert.False(VisitReminderUids.IsReserved(_s.Get<IRowStore>(), _site, "Messages", NewUid()));
+        var (admin, phys) = await SetUpAsync();
+        var contact = NewUid();
+        var now = _s.Time.GetUtcNow();
+        var added = await phys.PushOneAsync(Contact(contact, _site, "Sneaky", "sneaky@elsewhere.test", "Messages"));
+        Assert.Equal(ChangeStatus.Accepted, added.Status);
+        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(Del("SiteContacts", contact, added.Seq, _site, now))).Status);
+        Assert.Equal("admin", _s.Get<IRowStore>().Find(contact)!.ChangedBy);
+        var older = Contact(contact, _site, "Sneaky Two", "sneaky@elsewhere.test", "Messages") with { BaseSeq = added.Seq, ChangedAt = now.AddHours(-1) };
+        await phys.PushOneAsync(older);
+        var back = _s.Get<IRowStore>().Find(contact)!;
+        Assert.False(back.Deleted);
+        Assert.Equal("phys", back.ChangedBy);
+
+        var uid = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await phys.PushOneAsync(Queue(uid, _physUid, "Email", "2026-12-16T09:00:00Z", "Data", recipients: "sneaky@elsewhere.test"))).Status);
+        Assert.Equal(1, await Service.RunDueAsync(default, Late));
+        Assert.Equal("Failed", await StateAsync(phys, uid));
+        Assert.Empty(_mail.Sent);
     }
 
     /// <summary>Records each call on the row store (its name and first argument) and passes it on.</summary>

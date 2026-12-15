@@ -136,9 +136,6 @@ public interface IRowWriter : IDisposable
 
     void AddConflict(ConflictEntry conflict);
 
-    /// <summary>The live records of one table of a site (a client write check looks at a site's planned visits).</summary>
-    IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);
-
     /// <summary>The records whose <c>ParentUid</c> is <paramref name="parentUid"/>, live or deleted.</summary>
     IReadOnlyList<StoredRow> Children(string parentUid);
 

@@ -244,7 +244,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             {
                 if (r.Uid == excludeSelf) continue;   // the accepted edit itself is written with its new payload
                 w.AddHistory(r, "restored", now);
-                var back = r with { Seq = w.AllocateSeq(), Deleted = false, DeleteGroup = null };
+                // The account that brings a record back is its last writer: who deleted it says nothing about who vouches for it now.
+                var back = r with { Seq = w.AllocateSeq(), Deleted = false, DeleteGroup = null, ChangedBy = auth.Account.Username };
                 back = back with { ClientVisible = SyncSchema.Find(back.Table) is { } t && RowDerivation.ClientVisible(w, t, SyncPayload.Row(Parse(back.Payload))) };
                 w.Put(back, null);
                 AfterRestoreOrDelete(back);
