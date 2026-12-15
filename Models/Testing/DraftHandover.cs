@@ -39,8 +39,8 @@ public static class DraftHandover
     public static bool IsTraineesDraft(int sessionId)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction();
-        return TestReviews.IsTraineeAccount(transaction, TestManager.CreatorOf(transaction, sessionId));
+        return Db.ScalarLong(connection, "SELECT COUNT(*) FROM TestSessions s JOIN Users u ON u.ID = s.CreatedByUserID WHERE s.ID = $id AND u.AccessLevel = $trainee",
+            ("$id", sessionId), ("$trainee", AccessLevels.Trainee)) > 0;
     }
 
     private static bool IsDraft(string? status, bool signed) => status == TestSession.Draft && !signed;
