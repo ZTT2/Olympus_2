@@ -12,9 +12,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Group | Branch | Items | Status |
 |---|---|---|---|
 | A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | merged 2.90.0 (c6f13a43), D348 |
-| A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | building |
+| A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | merged 2.90.1 (33b1bad9), D349 |
 | A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | building |
-| B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | todo |
+| B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | building |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | todo |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
@@ -31,8 +31,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 |---|---|---|---|---|---|
 | Q1 | S | Maths inside number fields | Type `=12.4*1.013` or `(12.4+12.6+12.5)/3` in any reading; the field keeps the answer, with the sum shown beneath | Numeric fields accept only a number. Mock-up: the typed sum stays in the tooltip | merged (2.90.0, c6f13a43) |
 | Q2 | S | Type dates in plain words | Every date field takes `tue`, `next fri`, `+2w`, `eom`, `3/1` and shows the date it understood before you leave the field | Typing needs the full date. Also today, tomorrow, yesterday, eoy, -3d, +1m, +1y | merged (2.90.0, c6f13a43) |
-| Q3 | S | Copy any list as a table | Select rows in any list, Ctrl+C: pastes into Excel as cells and into Outlook as a formatted table, with column headers | Lists export CSV only. Put HTML and tab-separated text on the clipboard; say "Copied 3 rows with headers" | todo |
-| Q4 | S | Selection statistics bar | Click or drag over numbers in any grid (Data Entry, QC, Performance): a bar shows count, mean, SD, CV, min, max; click a figure to copy it | Nothing like it. Mock-up also shows Range | todo |
+| Q3 | S | Copy any list as a table | Select rows in any list, Ctrl+C: pastes into Excel as cells and into Outlook as a formatted table, with column headers | Lists export CSV only. Put HTML and tab-separated text on the clipboard; say "Copied 3 rows with headers" | merged (2.90.1, 33b1bad9) |
+| Q4 | S | Selection statistics bar | Click or drag over numbers in any grid (Data Entry, QC, Performance): a bar shows count, mean, SD, CV, min, max; click a figure to copy it | Nothing like it. Mock-up also shows Range | merged (2.90.1, 33b1bad9) |
 | Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | todo |
 | Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | merged (2.90.0, c6f13a43) |
 | Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | merged (2.90.0, c6f13a43) |
@@ -75,10 +75,10 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | todo |
 | Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | merged (2.90.0, c6f13a43) |
 | Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
-| Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | todo |
-| Q52 | S | Sort by several columns | Shift+click a second header to sort within the first | One column at a time. Mock-up: 1 and 2 on the headers | todo |
-| Q53 | S-M | Filter from the column header | Click a header for its values with tick boxes and counts | Filter bar has search and chips | todo |
-| Q54 | S | Print any list as you see it | Ctrl+P prints or saves a PDF of the list with its filters, sort and columns, and a title | Lists export CSV. Subtitle: rows, sort | todo |
+| Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | merged (2.90.1, 33b1bad9) |
+| Q52 | S | Sort by several columns | Shift+click a second header to sort within the first | One column at a time. Mock-up: 1 and 2 on the headers | merged (2.90.1, 33b1bad9) |
+| Q53 | S-M | Filter from the column header | Click a header for its values with tick boxes and counts | Filter bar has search and chips | merged (2.90.1, 33b1bad9) |
+| Q54 | S | Print any list as you see it | Ctrl+P prints or saves a PDF of the list with its filters, sort and columns, and a title | Lists export CSV. Subtitle: rows, sort | merged (2.90.1, 33b1bad9) |
 | Q56 | S | Wait timers with alerts | Named countdown from a test; keeps going across pages; chimes when done | The test timer records time spent | merged (2.90.0, c6f13a43) |
 | Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | merged (2.90.0, c6f13a43) |
 | Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | todo |
@@ -126,6 +126,10 @@ One line per choice: `Q<n>: choice (why)`.
 - Q57: only tests with a CV, SD or range limit; a spare row only where the test takes any number of readings.
 - Q56: timers do not survive a restart of the app. Up to 8 at once.
 - Q49: uses the Sim Rad room voice, which the user downloads once in Sim Rad; no voice, no read back (the footer says how to get it). Reads test readings only.
+- Q3, Q54: what you see is what you get: visible rows only; rows inside a collapsed group are left out. No selection copies every row shown.
+- Q52: sort levels are not saved with a view (views never saved the sort).
+- Q53: the filter acts at once; ticking every value removes it.
+- Q4, Q51: in Data Entry tables a block is picked by click, Shift+click or drag. The bar is also on Performance, the QC units list, Units and Test Equipment. Not on the QC day grid (marks only, no numbers) and the Performance tiles.
 
 ## Sync server redeploy
 
