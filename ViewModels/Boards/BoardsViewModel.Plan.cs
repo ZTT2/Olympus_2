@@ -42,7 +42,7 @@ public partial class BoardsViewModel
 
     /// <summary>What a task card needs for its planning pills and menu items.</summary>
     private TaskCardPlan CardPlan => new(LabelsOf, DateTime.Now, ShowCardAge, ShowHours,
-        DuplicateCardCommand, CopyCardToNextWeekCommand, MarkCardBlockedCommand, ClearCardBlockedCommand);
+        DuplicateCardCommand, CopyCardToNextWeekCommand, MarkCardBlockedCommand, ClearCardBlockedCommand, CardDirectionsCommand);
 
     /// <summary>The task labels of a board (BRD.10); the starter labels for a board that never set them.</summary>
     private IReadOnlyList<TagDefinition> LabelsOf(int? boardId) =>

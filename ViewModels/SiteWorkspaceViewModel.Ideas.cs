@@ -355,6 +355,8 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>The extra ⋯ menu actions of a site's record.</summary>
     private IEnumerable<WorkspaceAction> SiteIdeaActions(WorkspaceRecordData r)
     {
+        if (GlobalConfig.currentUser is { AccessLevel: not AccessLevels.Client })
+            yield return WorkspaceAction.Of("Directions…", () => Planning.DirectionsViewModel.Show(Dialog, r.Site));
         if (CanStartTest)
         {
             yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));

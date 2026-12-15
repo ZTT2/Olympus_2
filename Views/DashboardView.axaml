@@ -746,7 +746,8 @@
                             <ItemsControl ItemsSource="{Binding DraftRows}" Margin="{DynamicResource SectionPadding}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="viewmodel:DraftRow">
-                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding Draft.UnitLabel}"
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding Draft.UnitLabel}" HorizontalAlignment="Stretch"
                                                 ToolTip.Tip="Open in Site Workspace: the draft on its unit's Tests tab, where Resume is"
                                                 Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDraftCommand}"
                                                 CommandParameter="{Binding}">
@@ -760,6 +761,10 @@
                                                 <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Draft.Detail}" />
                                             </StackPanel>
                                         </Button>
+                                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Hand Over…" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Move this draft to a colleague's open drafts, with a note"
+                                                Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).HandOverDraftCommand}" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

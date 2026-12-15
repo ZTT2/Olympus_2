@@ -194,4 +194,28 @@ public sealed class PlanningWritesTests : IDisposable
         var user = (await _admin.PullAllAsync()).Last(c => c.Uid == _physUid);
         Accepted(await _admin.PushOneAsync(Del("Users", _physUid, user.Seq, at: Clock.At(9))));   // only the account's own marker, none of its rows
     }
+
+    /// <summary>A draft handed to a colleague (Q69) is an ordinary change of a draft; the same change of a signed test is refused, in any order.</summary>
+    [Fact]
+    public async Task A_signed_test_is_never_handed_over()
+    {
+        await SetUpAsync();
+        string site = NewUid(), unit = NewUid(), draft = NewUid(), signed = NewUid();
+        Assert.All((await _admin.PushAsync(Site(site, "Cedar Ridge"), Unit(unit, site, "CT-1"))).Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
+        PushChange Test(string uid, string physicist, string? signedDate, long? baseSeq, int at)
+        {
+            var change = TestSession(uid, unit, signedDate is null ? "Draft" : "Complete", signedDate, baseSeq: baseSeq, at: Clock.At(at));
+            change.Row!["Physicist"] = physicist;
+            return change;
+        }
+
+        var first = await _phys.PushOneAsync(Test(draft, "phys", null, null, 0));
+        Accepted(first);
+        Accepted(await _phys.PushOneAsync(Test(draft, "other", null, first.Seq, 1)));
+        var done = await _phys.PushOneAsync(Test(signed, "phys", "2026-12-14", null, 0));
+        Accepted(done);
+        Assert.NotEqual(ChangeStatus.Accepted, (await _phys.PushOneAsync(Test(signed, "other", "2026-12-14", done.Seq, 2))).Status);
+        Assert.NotEqual(ChangeStatus.Accepted, (await _phys.PushOneAsync(Test(signed, "other", null, done.Seq, 3))).Status);   // handed over offline, signed elsewhere
+        Assert.NotEqual(ChangeStatus.Accepted, (await _admin.PushOneAsync(Test(signed, "other", "2026-12-14", done.Seq, 4))).Status);
+    }
 }
