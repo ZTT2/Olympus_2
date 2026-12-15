@@ -102,6 +102,34 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
         if (paths.Count > 0) await AttachAsync(paths);
     }
 
+    /// <summary>Where the markup dialog opens (Q20); null hides Mark up (the list sits inside a dialog that can't hold another).</summary>
+    public ShadUI.DialogManager? Dialog { get; set; }
+
+    /// <summary>Mark up shows enabled when the account may add files and a dialog host is set.</summary>
+    public bool CanMarkUp => CanEdit && Dialog is not null;
+
+    /// <summary>Q20: marks up a copy of a photo; the marked picture is added as a new file named after the original.</summary>
+    [RelayCommand]
+    private async Task MarkUp(RecordAttachment? file)
+    {
+        if (file is null || !CanEdit || Dialog is not { } dialog || !AttachmentMarkup.CanMark(file.FileName) || _recordId is not { } id) return;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is { } error)
+        {
+            Message = error;
+            return;
+        }
+
+        if (data is null)
+        {
+            Message = "That file is no longer there.";
+            return;
+        }
+
+        AttachmentMarkup.Open(dialog, data, file.FileName, file.FileName, Files.Select(f => f.FileName), (name, png) =>
+            _ = AttachAsync([PastedImage.WriteNamed(name, png)]));
+    }
+
     /// <summary>Q5: an image pasted from the clipboard becomes a file of the record shown.</summary>
     [RelayCommand]
     private async Task PasteImage(PastedImage? image)

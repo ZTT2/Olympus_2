@@ -61,6 +61,23 @@ public partial class FollowUpsViewModel : IDragFileSource
         if (paths.Count > 0) await AttachFilesAsync(row, paths);
     }
 
+    /// <summary>Q20: marks up a copy of a photo of the selected follow-up; the marked picture becomes a new file, the original stays.</summary>
+    [RelayCommand]
+    private async Task MarkUpAttachment(RecordAttachment? file)
+    {
+        if (file is null || Selected is not { } row || !CanEdit || !AttachmentMarkup.CanMark(file.FileName)) return;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is not null) return;
+        if (data is null)
+        {
+            ValidationMessage = "That file is no longer there.";
+            return;
+        }
+
+        AttachmentMarkup.Open(Dialog, data, file.FileName, file.FileName, Attachments.Select(a => a.FileName), (name, png) =>
+            _ = AttachFilesAsync(row, [PastedImage.WriteNamed(name, png)]));
+    }
+
     /// <summary>Q5: an image pasted from the clipboard becomes a file of the selected follow-up.</summary>
     [RelayCommand]
     private async Task PasteImage(PastedImage? image)

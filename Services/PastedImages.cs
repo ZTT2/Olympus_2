@@ -14,12 +14,15 @@ public sealed record PastedImage(string FileName, byte[] Png)
     /// Writes the PNG to a new temporary folder and returns its path, so the place that receives it can use its ordinary "add these
     /// files" path (size limits, allowed types, audit) instead of a second one.
     /// </summary>
-    public string WriteTemporaryFile()
+    public string WriteTemporaryFile() => WriteNamed(FileName, Png);
+
+    /// <summary>Writes <paramref name="png"/> as <paramref name="fileName"/> in a new temporary folder and returns the path (Q20 uses it for a marked copy).</summary>
+    public static string WriteNamed(string fileName, byte[] png)
     {
         var folder = Path.Combine(Path.GetTempPath(), "Olympus", "Pasted", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, ExportNaming.CleanPart(FileName, 120) is { Length: > 0 } name ? name : "Pasted image.png");
-        File.WriteAllBytes(path, Png);
+        var path = Path.Combine(folder, ExportNaming.CleanPart(fileName, 120) is { Length: > 0 } name ? name : "Pasted image.png");
+        File.WriteAllBytes(path, png);
         return path;
     }
 }

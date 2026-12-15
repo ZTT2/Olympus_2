@@ -178,14 +178,19 @@
             <ItemsControl ItemsSource="{Binding Attachments}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:RecordAttachment">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}"
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}"
                               Background="Transparent" controls:FileDragOut.Source="{Binding $parent[UserControl].DataContext}"
                               ToolTip.Tip="Drag onto an email, a chat or the desktop to copy the file">
                             <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
-                            <Button Grid.Column="1" Classes="Secondary" Content="Open"
+                            <Button Grid.Column="1" Classes="Ghost" Content="Mark up" IsVisible="{Binding IsImage}"
+                                    IsEnabled="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
+                                    ToolTip.Tip="Draw arrows, circles and labels on a copy of this photo; the original stays as it is"
+                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).MarkUpAttachmentCommand}"
+                                    CommandParameter="{Binding}" />
+                            <Button Grid.Column="2" Classes="Secondary" Content="Open"
                                     Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenAttachmentCommand}"
                                     CommandParameter="{Binding}" />
-                            <Button Grid.Column="2" Classes="Ghost" Content="Remove"
+                            <Button Grid.Column="3" Classes="Ghost" Content="Remove"
                                     IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
                                     Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).RemoveAttachmentCommand}"
                                     CommandParameter="{Binding}" />
