@@ -8,16 +8,22 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-# Only the files listed here are public. Add a line for each new file of the site.
+# Only these files and the pictures in img/ are public. Add a line for each new file of the site.
 $files = @(
     @{ Name = "favicon.svg"; Type = "image/svg+xml"; Cache = "max-age=86400" }
     @{ Name = "index.html"; Type = "text/html; charset=utf-8"; Cache = "max-age=300" }
 )
 
+# The pictures go first, the page last, so the page never names a picture that is not there yet.
+$types = @{ ".webp" = "image/webp"; ".png" = "image/png" }
+$pictures = Get-ChildItem (Join-Path $PSScriptRoot "img") -File | Where-Object { $types[$_.Extension] } |
+    ForEach-Object { @{ Name = "img/$($_.Name)"; Type = $types[$_.Extension]; Cache = "max-age=3600" } }
+$files = @($pictures) + $files
+
 foreach ($file in $files) {
     $path = Join-Path $PSScriptRoot $file.Name
     if (-not (Test-Path $path)) { throw "$($file.Name) is missing from $PSScriptRoot." }
-    if (Select-String -Path $path -Pattern "__[A-Z_]+__" -CaseSensitive -Quiet) { throw "$($file.Name) still has a placeholder." }
+    if ($file.Type -like "text/*" -and (Select-String -Path $path -Pattern "__[A-Z_]+__" -CaseSensitive -Quiet)) { throw "$($file.Name) still has a placeholder." }
 }
 foreach ($file in $files) {
     Write-Host "    upload $($file.Name)"
