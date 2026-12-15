@@ -127,6 +127,26 @@ public sealed class OlderAppTests
     }
 
     [Fact]
+    public async Task A_held_test_that_a_person_kept_is_sent_only_after_the_next_edit()
+    {
+        using var h = new SyncHarness();
+        var (_, b, uid) = await TwoComputersAsync(h);
+        await Later();
+        h.EditSession(b, uid, s => { s.Notes = "on the older app"; s.Results[0].Uncertainty = null; });
+        await h.SyncAsync(b);
+        Assert.True(SyncConflictList.Dismiss(b.Context.ConnectionString, Assert.Single(SyncConflictList.For(b.Context.ConnectionString, null, true)).Uid));
+        Update(b);
+        await h.SyncAsync(b);
+        await h.SyncAsync(b);
+        Assert.Equal("Blocked", Scalar(b, "SELECT State FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
+        Assert.Empty(SyncConflictList.For(b.Context.ConnectionString, null, true));
+
+        h.EditSession(b, uid, s => s.Notes = "saved again");
+        await h.SyncAsync(b);
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
+    }
+
+    [Fact]
     public async Task An_edit_of_the_older_app_that_was_never_sent_is_a_conflict_too_when_the_updated_app_sends_it()
     {
         using var h = new SyncHarness();

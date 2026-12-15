@@ -79,7 +79,7 @@ Sometimes a change you made here does not end up as the shared version. The **Sy
 
 | Kind | What it means |
 |---|---|
-| **Lost** | Another computer saved a later change, so its version is the one kept everywhere. The row lists what is different here. |
+| **Lost** | Another computer saved a later change, so its version is the one kept everywhere. The row lists what is different here. "Not sent: rows you added" means that this computer had an incomplete list of the record (for example who was told of a dose), because a client or trainee account synced here before you. |
 | **Duplicate** | Another record on the sync service already has this name. |
 | **Rejected, still linked** | Not deleted: another record still points to it. |
 | **Rejected** | The service refused the change. The row says why, for example that it was signed or amended on another computer first, that it holds a signed record, or that this account may not change it. |
@@ -93,7 +93,7 @@ What you can do with a row:
 
 - **Keep** takes the conflict off the list and leaves the record as it is here. It works for every kind.
 - **Save Photo…** (for a photo that was not filed because another computer signed the test first) saves the photo to a file and takes the row off the list. The signed test does not change.
-- **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced. The record's history notes that you did. If the version kept everywhere is signed, Olympus says "The version kept everywhere is signed, so yours can't replace it. Amend the record instead."
+- **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced. For "Not sent: rows you added", your rows go next to the ones that the record has now. The record's history notes that you did. If the version kept everywhere is signed, Olympus says "The version kept everywhere is signed, so yours can't replace it. Amend the record instead."
 - **Rename** (for a site or unit held back as a duplicate) gives the record another name. Type it in **New site name** or **New serial number** and click **Rename**. The record is sent again at the next sync. If the duplicate is not one you can rename here, rename it where it is edited, then sync.
 
 ## When a record changes on another computer

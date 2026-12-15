@@ -4,6 +4,8 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Planning;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Sync;
+using Olympus_2.ViewModels;
 using static Olympus.Sync.Tests.Harness.Fixtures;
 
 namespace Olympus.Sync.Tests;
@@ -214,6 +216,159 @@ public sealed class StaffRowsSharedComputerTests
             else
                 Assert.Equal("dualFocus=no|2030-01-01", Scalar(at, "SELECT COALESCE(Features, '') || '|' || COALESCE(WarrantyEndDate, '') FROM Units WHERE SerialNumber = 'SN-NEW'"));
             Assert.Null(Scalar(at, "SELECT WarrantyEndDate FROM Units WHERE SerialNumber = 'SN-NORTH'"));
+        }
+    }
+
+    private static void Child(Installation at, string sql, params (string, object?)[] values)
+    {
+        using var c = at.Open();
+        Assert.True(Db.Execute(c, sql, values) > 0, sql);
+    }
+
+    private static long Id(Installation at, string table, string uid)
+    {
+        Assert.Equal((table, 1), (table, Count(at, $"SELECT COUNT(*) FROM {table} WHERE Uid = $u", ("$u", uid))));
+        return Count(at, $"SELECT ID FROM {table} WHERE Uid = $u", ("$u", uid));
+    }
+
+    private const string AddNotice = "INSERT INTO DoseReportNotifications (ReportID, Recipient, NotifiedDate, Method) VALUES ($id, $v, '2030-01-01', 'Phone')",
+        AddFile = "INSERT INTO CalendarTaskAttachments (TaskID, FileName, ContentType, Data, AddedAt) VALUES ($id, $v, 'image/png', x'0102', '2030-01-01')",
+        AddUnit = "INSERT INTO CalendarTaskUnits (TaskID, UnitID) SELECT $id, ID FROM Units WHERE SerialNumber = $v",
+        AddItem = "INSERT INTO ResourceCollectionItems (CollectionID, ResourceID, SortOrder) SELECT $id, ID, (SELECT COUNT(*) FROM ResourceCollectionItems) FROM Resources WHERE Title = $v",
+        AddReading = "INSERT INTO SimMedRunReadings (RunID, ActionKey, SortOrder) VALUES ($id, $v, 5)";
+
+    /// <summary>
+    /// What staff add to the lists that a guest does not get (who was told of a dose, a task's files and units, a reading list, the readings
+    /// of a sim run) before the first staff run arrives next to the rows that the service has by then; nobody's row goes. Which lists are
+    /// open to that depends on the guest: a client's scope reset removes the reading lists and the sim runs here, so they come back whole; a
+    /// trainee gets neither dose reports nor tasks, so they come whole, but the reading lists and runs of before stay here, out of date.
+    /// </summary>
+    [Theory]
+    [InlineData(AccessLevels.Client, false)]
+    [InlineData(AccessLevels.Client, true)]
+    [InlineData(AccessLevels.Trainee, false)]
+    public async Task Rows_added_to_a_hidden_list_before_the_first_staff_run_join_the_ones_of_the_service(int guestLevel, bool stopsFirst)
+    {
+        using var h = new SyncHarness();
+        var (office, shared, admin) = await TwoComputersAsync(h, guestLevel);
+        var north = Count(office, "SELECT ID FROM Sites WHERE SiteName = 'North'");
+        h.AddUnit(office, (int)north, "SN-NEW");
+        // Records that only staff get: pat's computer has them already. Records a client gets too: it gets them first from the guest's run.
+        string list, run, report, task;
+        using (var c = office.Open())
+        {
+            foreach (var title in new[] { "doc 1", "doc 2", "doc 3" }) SyncRows.Insert(c, SyncSchema.Find("Resources")!, new Dictionary<string, object?> { ["Title"] = title });
+            list = SyncRows.Uid(c, "ResourceCollections", SyncRows.Insert(c, SyncSchema.Find("ResourceCollections")!));
+            run = SyncRows.Uid(c, "SimMedRuns", SyncRows.Insert(c, SyncSchema.Find("SimMedRuns")!, new Dictionary<string, object?>
+                { ["ScenarioID"] = null, ["OwnerUserID"] = Db.ScalarLong(c, "SELECT ID FROM Users WHERE Username = 'pat'") }));
+        }
+
+        Child(office, AddItem, ("$id", Id(office, "ResourceCollections", list)), ("$v", "doc 1"));
+        Child(office, AddReading, ("$id", Id(office, "SimMedRuns", run)), ("$v", "first"));
+        await h.SyncAsync(office);
+        await h.SyncAsync(shared);
+        Assert.Equal("", string.Join(";", NotSettled(office).Concat(NotSettled(shared))));
+
+        using (var c = office.Open())
+        {
+            report = SyncRows.Uid(c, "DoseReports", SyncRows.Insert(c, SyncSchema.Find("DoseReports")!, new Dictionary<string, object?> { ["SiteID"] = north, ["ExamDate"] = "2030-01-01" }));
+            var dana = Db.ScalarLong(c, "SELECT ID FROM Users WHERE Username = 'dana'");
+            task = SyncRows.Uid(c, "CalendarTasks", SyncRows.Insert(c, SyncSchema.Find("CalendarTasks")!, new Dictionary<string, object?>
+            {
+                ["Name"] = "Survey", ["StartAt"] = "2030-02-01T08:00:00", ["EndAt"] = "2030-02-01T10:00:00", ["IsScheduled"] = 1L, ["IsCompleted"] = 0L, ["SiteID"] = north,
+                ["AssignedUserID"] = dana, ["CreatedByUserID"] = dana, ["CreatedAt"] = "2030-01-01T08:00:00"
+            }));
+        }
+
+        void Add(Installation at, string who, string unit, string doc)
+        {
+            Child(at, AddNotice, ("$id", Id(at, "DoseReports", report)), ("$v", who));
+            Child(at, AddFile, ("$id", Id(at, "CalendarTasks", task)), ("$v", who + ".png"));
+            Child(at, AddUnit, ("$id", Id(at, "CalendarTasks", task)), ("$v", unit));
+            if (at == office) AddStaffOnly(at, who, doc);
+        }
+
+        void AddStaffOnly(Installation at, string who, string doc)
+        {
+            Child(at, AddItem, ("$id", Id(at, "ResourceCollections", list)), ("$v", doc));
+            Child(at, AddReading, ("$id", Id(at, "SimMedRuns", run)), ("$v", who));
+        }
+
+        Add(office, "office", "SN-NORTH", "doc 2");
+        await h.SyncAsync(office);
+        await UseAsync(h, shared, "guest", guestLevel);
+        await h.SyncAsync(shared);
+        if (guestLevel == AccessLevels.Trainee)
+        {
+            Assert.Equal(0, Count(shared, "SELECT (SELECT COUNT(*) FROM DoseReports) + (SELECT COUNT(*) FROM CalendarTasks)"));
+            await UseAsync(h, shared, "pat", AccessLevels.Physicist);
+            await Later();
+            AddStaffOnly(shared, "pat", "doc 3");
+        }
+        else
+        {
+            Assert.Equal(0, Count(shared, "SELECT (SELECT COUNT(*) FROM ResourceCollections) + (SELECT COUNT(*) FROM SimMedRuns)"));
+            Assert.Equal(0, Count(shared, "SELECT (SELECT COUNT(*) FROM DoseReportNotifications) + (SELECT COUNT(*) FROM CalendarTaskAttachments) + (SELECT COUNT(*) FROM CalendarTaskUnits)"));
+            await UseAsync(h, shared, "pat", AccessLevels.Physicist);
+            await Later();
+            Add(shared, "pat", "SN-NEW", "doc 3");
+        }
+
+        if (stopsFirst)
+        {
+            shared.Interceptor.Faults = (request, _) => request.RequestUri!.AbsolutePath == "/sync/push" ? Fault.BeforeSend : Fault.None;
+            await h.SyncAsync(shared, expectSuccess: false);
+            shared.Interceptor.Faults = null;
+        }
+
+        await h.SyncAsync(shared);
+        await h.SyncAllAsync();
+        Assert.Equal("", string.Join(";", NotSettled(shared)));
+        foreach (var at in new[] { office, shared })
+        {
+            string Of(string sql) { using var c = at.Open(); return string.Join("|", Db.Query(c, sql, r => r.GetString(0))); }
+            var pats = guestLevel == AccessLevels.Trainee;
+            Assert.Equal("doc 1|doc 2" + (pats ? "|doc 3" : ""), Of("SELECT r.Title FROM ResourceCollectionItems i JOIN Resources r ON r.ID = i.ResourceID ORDER BY r.Title"));
+            Assert.Equal("first|office" + (pats ? "|pat" : ""), Of("SELECT ActionKey FROM SimMedRunReadings ORDER BY ActionKey"));
+            if (guestLevel == AccessLevels.Trainee) continue;
+            Assert.Equal("office|pat", Of("SELECT Recipient FROM DoseReportNotifications ORDER BY Recipient"));
+            Assert.Equal("office.png|pat.png", Of("SELECT FileName FROM CalendarTaskAttachments ORDER BY FileName"));
+            Assert.Equal("SN-NEW|SN-NORTH", Of("SELECT u.SerialNumber FROM CalendarTaskUnits t JOIN Units u ON u.ID = t.UnitID ORDER BY u.SerialNumber"));
+            Assert.Equal("Survey", Of("SELECT Name FROM CalendarTasks"));
+        }
+    }
+
+    /// <summary>The service deleted the record meanwhile, so it gives nothing to join with: the rows are listed, and can be sent from there.</summary>
+    [Fact]
+    public async Task Rows_that_can_not_be_joined_are_listed_and_Use_This_Version_sends_them()
+    {
+        using var h = new SyncHarness();
+        var (office, shared, _) = await TwoComputersAsync(h, AccessLevels.Client);
+        string report;
+        using (var c = office.Open())
+            report = SyncRows.Uid(c, "DoseReports", SyncRows.Insert(c, SyncSchema.Find("DoseReports")!, new Dictionary<string, object?>
+                { ["SiteID"] = Db.ScalarLong(c, "SELECT ID FROM Sites WHERE SiteName = 'North'"), ["ExamDate"] = "2030-01-01" }));
+        Child(office, AddNotice, ("$id", Id(office, "DoseReports", report)), ("$v", "office"));
+        await h.SyncAsync(office);
+        await UseAsync(h, shared, "guest", AccessLevels.Client);
+        await h.SyncAsync(shared);
+        Child(office, "DELETE FROM DoseReportNotifications");
+        Child(office, "DELETE FROM DoseReports WHERE Uid = $u", ("$u", report));
+        await h.SyncAsync(office);
+
+        await UseAsync(h, shared, "pat", AccessLevels.Physicist);
+        await Later();
+        Child(shared, AddNotice, ("$id", Id(shared, "DoseReports", report)), ("$v", "pat"));
+        await h.SyncAsync(shared);
+        var conflict = Assert.Single(SyncConflictList.For(shared.Context.ConnectionString, "pat", false), c => c.Kind == ChangeStatus.Lost);
+        Assert.StartsWith("Not sent: rows you added", new SyncConflictRow(conflict, TimeZoneInfo.Utc, false).Explanation);
+        Assert.Null(SyncConflictActions.UseThisVersion(shared.Context.ConnectionString, shared.Context.AssetsRoot, conflict));
+        await h.SyncAsync(shared);
+        await h.SyncAllAsync();
+        foreach (var at in new[] { office, shared })
+        {
+            using var c = at.Open();
+            Assert.Equal("office|pat", string.Join("|", Db.Query(c, "SELECT Recipient FROM DoseReportNotifications ORDER BY Recipient", r => r.GetString(0))));
         }
     }
 

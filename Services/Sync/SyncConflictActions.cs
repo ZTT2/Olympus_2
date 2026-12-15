@@ -69,6 +69,13 @@ public static class SyncConflictActions
                 if (table.Name == DraftHolders.Table && translator.Read(table, conflict.RowUid) is { } kept
                     && DraftHolders.With(null, DraftHolders.Of(SyncPayload.Row(kept)).Concat(DraftHolders.Of(SyncPayload.Row(payload)))) is { } holders)
                     SyncPayload.Row(payload)[DraftHolders.Column] = holders;
+                // Rows a push had to leave out go next to the ones the record has here now, not in place of them.
+                if (conflict.Reason == PassedRows.LeftOutReason && translator.Read(table, conflict.RowUid) is { } now)
+                {
+                    var (columns, lists) = PassedRows.Complete(table, payload, SyncPayload.Row(now), SyncPayload.Children(now), []);
+                    foreach (var (name, value) in columns) SyncPayload.Row(payload)[name] = value?.DeepClone();
+                    foreach (var (name, rows) in lists) SyncPayload.Children(payload)![name] = rows?.DeepClone();
+                }
                 if (translator.Write(table, conflict.RowUid, SyncPayload.Row(payload), SyncPayload.Children(payload), out var localId)
                     == WriteOutcome.MissingParent)
                     return ("The record it belongs to is no longer on this computer.", 0L);

@@ -38,12 +38,16 @@ internal static class OlderData
         if (context.CatalogueVersion < TakenSince) return;
         using var connection = Db.Open(context.ConnectionString);
         using var transaction = Db.BeginWrite(connection);
+        // One that a person took off the list (Keep) stays held; an edit of the test sends it (the outbox trigger).
+        Db.Execute(transaction, """
+                                UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL
+                                WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r
+                                  AND COALESCE((SELECT MIN(c.Dismissed) FROM SyncConflicts c WHERE c.TableName = 'TestSessions' AND c.RowUid = SyncOutbox.RowUid AND c.Reason = $r), 0) = 0
+                                """, ("$r", ChangeReason.UpgradeRequired));
         Db.Execute(transaction, """
                                 DELETE FROM SyncConflicts WHERE TableName = 'TestSessions' AND Reason = $r
-                                    AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r)
+                                    AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Pending')
                                 """, ("$r", ChangeReason.UpgradeRequired));
-        Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r",
-            ("$r", ChangeReason.UpgradeRequired));
         transaction.Commit();
     }
 }

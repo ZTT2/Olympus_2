@@ -116,7 +116,7 @@ internal static class SyncPacker
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
             var dataVersion = p.DataVersion ?? olderData;
-            PassedRows.LeaveOutHidden(transaction, table, p.Uid, payload, p.HiddenFrom, dataVersion);
+            PassedRows.LeaveOutHidden(transaction, table, p.Uid, payload, p.HiddenFrom, dataVersion, account);
             var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
             if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
             changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,

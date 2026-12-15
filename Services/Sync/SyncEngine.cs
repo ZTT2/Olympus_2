@@ -103,7 +103,7 @@ public static class SyncEngine
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
             OlderData.ReleaseHeldTests(context);
-            await PassedRows.PullAllAsync(context, hello, () => PullAllAsync(context, client, applier, cancel, from: 0)).ConfigureAwait(false);
+            await PassedRows.PullAllAsync(context, hello, applier, () => PullAllAsync(context, client, applier, cancel, from: 0)).ConfigureAwait(false);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.

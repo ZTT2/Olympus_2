@@ -174,6 +174,8 @@ public sealed partial class SyncConflictRow : ObservableObject
     /// <summary>What happened, in a sentence.</summary>
     public string Explanation => Entry.Kind switch
     {
+        ChangeStatus.Lost when Entry.Reason == PassedRows.LeftOutReason =>
+            "Not sent: rows you added to a list of this record, which another account's sync had left incomplete here. Use This Version sends them.",
         ChangeStatus.Lost => "Another computer saved a later change, so its version is the one kept everywhere.",
         ChangeStatus.Rejected => Entry.Reason switch
         {
