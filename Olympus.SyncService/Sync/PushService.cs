@@ -182,6 +182,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // One that a person undid on that computer says so (D361).
             var undone = MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq
                 ? MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!), change.Ended) : [];
+            // It carries the place in the site groups of that version too: only a real move counts, and no site goes into a deleted group.
+            var placed = stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
+            placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -225,6 +228,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, mergeProblem, storedPayload) : Rejected(uid, mergeProblem), false);
             if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is { } mergedInto && w.Find(mergedInto) is { Deleted: true } gone) deletedParents.Add(gone);
 
+            if (SiteGroupNesting.Problem(w, table.Name, uid, row, target => InThisPush(table, target)) is { } placeProblem)
+                return placeProblem == ChangeReason.MissingParent
+                    ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: placeProblem, OtherUid: SyncPayload.LinkUid(row, SiteGroupNesting.Parent)), false)
+                    : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, placeProblem, storedPayload) : Rejected(uid, placeProblem), false);
+
             if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
@@ -236,7 +244,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 return (Rejected(uid, ChangeReason.SignedConflict), false);
 
             // Only the holders were missing: a new version all the same, or the computer that lacks them would never pull them again.
-            if (heldBefore && resolution.Unchanged) resolution = Resolution.Accept;
+            // The same for a record whose place in the site groups was put right above: the computer that sent the other place pulls this one.
+            if ((heldBefore || placed) && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)
@@ -422,6 +431,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     };
                     w.Put(gone, null);
                     AfterRestoreOrDelete(gone);
+                    if (gone.Table == SiteGroupNesting.Groups) MoveUp(gone);
                     results.Add((index, new ChangeResult(member.Uid, ChangeStatus.Accepted, gone.Seq)));
                 }
                 if (!resolution.Unchanged)
@@ -453,6 +463,21 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     member.Uid == topUid ? restoredGroup : null)));
             }
             return results;
+        }
+
+        /// <summary>
+        /// The sites and groups that another computer put in a site group deleted here go up to the group it was in, as the app does with
+        /// those it knows. Not a group this push deletes too. Their change time stays: the move is no edit that beats a person's.
+        /// </summary>
+        private void MoveUp(StoredRow group)
+        {
+            foreach (var member in SiteGroupNesting.MembersOf(w, group.Uid))
+            {
+                if ((request.Changes ?? []).Any(c => c.Op == SyncOp.Delete && c.Uid == member.Uid)) continue;
+                var payload = SiteGroupNesting.MovedUp(w, member, group.Uid);
+                w.AddHistory(member, "replaced", now);
+                w.Put(member with { Seq = w.AllocateSeq(), Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) }, null);
+            }
         }
 
         private List<StoredRow> Subtree(StoredRow top)

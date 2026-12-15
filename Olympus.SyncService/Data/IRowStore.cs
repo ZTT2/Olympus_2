@@ -146,6 +146,9 @@ public interface IRowWriter : IDisposable
     /// <summary>True when an earlier version of the record had the text <paramref name="value"/> in <paramref name="column"/>.</summary>
     bool HadValue(string uid, string column, string value);
 
+    /// <summary>The payload the record had at version <paramref name="seq"/>: the stored one or a kept earlier one; null when it is not known.</summary>
+    string? PayloadAt(string uid, long seq);
+
     void AddConflict(ConflictEntry conflict);
 
     /// <summary>The records whose <c>ParentUid</c> is <paramref name="parentUid"/>, live or deleted.</summary>

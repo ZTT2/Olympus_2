@@ -299,6 +299,17 @@ public sealed class SqliteRowStore : IRowStore
             return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 0;
         }
 
+        public string? PayloadAt(string uid, long seq)
+        {
+            if (Find(uid) is { } row && row.Seq == seq) return row.Payload;
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Payload FROM RowHistory WHERE Uid = $a AND Seq = $b ORDER BY rowid DESC LIMIT 1";
+            command.Parameters.AddWithValue("$a", uid);
+            command.Parameters.AddWithValue("$b", seq);
+            return command.ExecuteScalar() as string;
+        }
+
         public void AddConflict(ConflictEntry c) =>
             Execute("""
                     INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,

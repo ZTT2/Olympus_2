@@ -178,6 +178,7 @@ public sealed partial class SyncConflictRow : ObservableObject
             "Not sent: rows you added to a list of this record, which another account's sync had left incomplete here. Use This Version sends them.",
         ChangeStatus.Lost => "Another computer saved a later change, so its version is the one kept everywhere.",
         ChangeStatus.Rejected when MergeRefusals.Explanation(Entry) is { } merge => merge,
+        ChangeStatus.Rejected when SiteGroupRefusals.Explanation(Entry) is { } place => place,
         ChangeStatus.Rejected => Entry.Reason switch
         {
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",

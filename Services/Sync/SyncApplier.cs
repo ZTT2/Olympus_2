@@ -407,6 +407,7 @@ internal sealed class SyncApplier(SyncContext context)
 
     private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
     {
+        SiteGroupRefusals.MoveUp(transaction, table.Name, localId);
         foreach (var child in SyncSchema.ChildrenOf(table.Name))
             if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
                 Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));

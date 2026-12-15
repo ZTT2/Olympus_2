@@ -41,6 +41,7 @@ internal sealed class MergeRefusals(SqliteTransaction transaction)
     /// </summary>
     public bool TakeBack(string table, ChangeResult result, JsonObject sentPayload, bool moved)
     {
+        if (SiteGroupRefusals.TakeBack(transaction, table, result, SyncPayload.Row(sentPayload), moved)) return true;   // the place of a site group, settled the same way
         if (result.Status != ChangeStatus.Rejected || Of(table, result.Reason ?? "", SyncPayload.Row(sentPayload), result.Payload is { } p ? SyncPayload.Row(p) : null) is not { } refusal) return false;
         if (moved) return true;
         MergedLinks.Tracked(transaction, () =>

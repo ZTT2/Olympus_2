@@ -180,7 +180,13 @@ public static class AnnualSiteSummaryData
     public static AnnualSiteSummary? Read(int siteId, AnnualPeriod period, DateTime now)
     {
         if (EquipmentManager.GetSite(siteId) is not { } site) return null;
-        var units = (site.IsArchived ? EquipmentManager.GetAllUnits() : EquipmentManager.GetUnits()).Where(u => u.SiteID == siteId && u.id is not null).ToList();
+        return Read(site, site.IsArchived ? EquipmentManager.GetAllUnits() : EquipmentManager.GetUnits(), period, now);
+    }
+
+    /// <param name="allUnits">The units of every site, read once for a roll-up of many sites.</param>
+    internal static AnnualSiteSummary Read(Sites site, IReadOnlyList<Units> allUnits, AnnualPeriod period, DateTime now)
+    {
+        var units = allUnits.Where(u => u.SiteID == site.SiteID && u.id is not null).ToList();
         var sessions = units.SelectMany(u => TestManager.GetSessions(u.id!.Value)).Where(s => s.IsComplete).ToList();
         var counts = SessionResultCounts.For(sessions.Where(s => s.Id is not null).Select(s => s.Id!.Value).ToList());
         var followUps = units.SelectMany(u => TestIssues.Get(u.id, includeResolved: true).Select(i => i with { UnitId = u.id!.Value })).ToList();
