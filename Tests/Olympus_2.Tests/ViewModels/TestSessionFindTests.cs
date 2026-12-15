@@ -124,4 +124,21 @@ public class TestSessionFindTests
             Olympus_2.Services.WaitTimers.Current.Remove(started);   // leave the shared service as found
         }
     }
+
+    [AvaloniaFact]
+    public async Task Read_back_says_the_entered_values_and_explains_when_the_voice_is_missing()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = Open(site, unit);
+            editor.Tests.Single(t => t.Definition.Id == "hvl").Inputs[0].Readings[0].Value = "3.4";
+
+            Assert.Equal("Half-value layer. HVL 3.4.", editor.ReadbackText());
+
+            editor.Reader = new Olympus_2.Services.ReadAloud(() => false);
+            await editor.ReadBackCommand.ExecuteAsync(null);
+            Assert.Equal(Olympus_2.Services.ReadAloud.Missing, editor.ValidationMessage);
+        }
+    }
 }

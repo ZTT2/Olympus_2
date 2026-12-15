@@ -42,6 +42,7 @@
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding FinishCommand}" />
         <KeyBinding Gesture="F8" Command="{Binding NextProblemCommand}" />
         <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenFindCommand}" />
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding ReadBackCommand}" />
     </UserControl.KeyBindings>
 
     <Panel>
@@ -369,6 +370,11 @@
                                         </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>
+                            </Button>
+                            <!-- Q49: read the entered values of this section aloud (Ctrl+R); needs the room voice from Sim Rad -->
+                            <Button Name="ReadBackButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ReadBackCommand}"
+                                    ToolTip.Tip="Read the entered values of this section aloud (Ctrl+R); press again to stop" AutomationProperties.Name="Read back">
+                                <LucideIcon Kind="Volume2" />
                             </Button>
                             <!-- Q6: find a reading by test or field name (Ctrl+F) -->
                             <Button Name="FindReadingButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenFindCommand}"
