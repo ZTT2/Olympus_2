@@ -21,6 +21,22 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <views:TaskEditorFields />
 
+                <Button x:Name="RemindMeTaskButton" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanRemindMe}"
+                        Command="{Binding RemindMeCommand}" ToolTip.Tip="Get this task back in the bell on a day you choose">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="BellRing" />
+                        <TextBlock Text="Remind Me…" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="PrepListTaskButton" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanEditPrepList}"
+                        Command="{Binding EditPrepListCommand}" ToolTip.Tip="What the site gets ready before this visit. The reminder goes two days before, when visit reminders are on in Settings.">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ClipboardList" />
+                        <TextBlock Text="Visit Prep List…" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Delete (administrators, where the host deletes): last in the dialog, after everything that is kept -->
                 <Button x:Name="DeleteTaskButton" Classes="Destructive" HorizontalAlignment="Left" IsVisible="{Binding CanDelete}"
                         Command="{Binding RequestDeleteCommand}" ToolTip.Tip="Delete this task and its images. You are asked to confirm.">

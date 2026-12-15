@@ -70,6 +70,8 @@ public partial class FollowUpsViewModel
     partial void OnSelectedChanged(IssueRow? value)
     {
         ValidationMessage = null;
+        OnPropertyChanged(nameof(CanRemindMe));
+        RemindMeCommand.NotifyCanExecuteChanged();
         var track = value?.Issue.Track ?? FollowUpTracking.None;
         Edits = (value?.Issue.Severity ?? TestIssues.Major, value?.Issue.Responsible, value?.Issue.NotifiedDate?.Date, value?.Issue.Resolution,
             track.DueDate?.Date, track.WaitingOn, track.RemindDate?.Date, track.ClinicalImpact, track.ClinicalImpactNote, track.WaitingNote);

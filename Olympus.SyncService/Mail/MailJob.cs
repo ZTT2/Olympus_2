@@ -7,7 +7,7 @@ namespace Olympus.SyncService.Mail;
 /// messages and reads the reply mailbox. Does nothing while no mail server is set. A pass that fails is logged (the error's
 /// type, never a setting) and tried again at the next tick.
 /// </summary>
-public sealed class MailJob(MailBridgeService bridge, IOptions<SyncOptions> options, ILogger<MailJob> log) : BackgroundService
+public sealed class MailJob(MailBridgeService bridge, ScheduledSendService scheduled, IOptions<SyncOptions> options, ILogger<MailJob> log) : BackgroundService
 {
     public async Task RunOnceAsync(CancellationToken cancel)
     {
@@ -18,6 +18,15 @@ public sealed class MailJob(MailBridgeService bridge, IOptions<SyncOptions> opti
         catch (Exception e) when (e is not OperationCanceledException)
         {
             log.LogWarning("Sending queued email failed: {Error}; trying again later.", e.GetType().Name);
+        }
+
+        try
+        {
+            await scheduled.RunDueAsync(cancel).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning("Sending the scheduled items failed: {Error}; trying again later.", e.GetType().Name);
         }
 
         try

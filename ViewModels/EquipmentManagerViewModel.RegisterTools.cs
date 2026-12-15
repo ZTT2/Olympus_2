@@ -49,6 +49,15 @@ public partial class EquipmentManagerViewModel
     private FloorMapsViewModel FloorMapsFor(int siteId, string siteName, IReadOnlyList<MapUnit> units, Action<int> openUnit) =>
         new(siteId, siteName, units, canEdit: false, openUnit, (title, message, success) => NotifyUser(title, message, success));
 
+    /// <summary>Remind Me… (Q8) on a unit.</summary>
+    public void RemindMe(EquipmentRegisterRow row)
+    {
+        RegisterRegisterTools();
+        var problem = RemindMeViewModel.Open(Dialog, Models.ReminderKind.Unit, Models.Reminders.UidOf("Units", row.UnitId), Units.MakeModelLabel(row.Unit),
+            () => NotifyUser("Remind me", "Reminder saved"));
+        if (problem is not null) NotifyUser("Remind me", problem, false);
+    }
+
     /// <summary>Move to Site… (EQM.11): the dialog, then the page reads again.</summary>
     private void MoveUnit(EquipmentRegisterRow row)
     {

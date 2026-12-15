@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="420"
+             x:Class="Olympus_2.Views.SendLaterView"
+             x:DataType="vm:SendLaterViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Send later (Q34): the day and the time; the dialog says who sends it before the sender confirms. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Border Classes="Callout">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Preview}" />
+                </Border>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox x:Name="SendDay" Grid.Column="0" shadUi:ControlAssist.Label="Day *" Text="{Binding DayText}" />
+                    <TextBox x:Name="SendTime" Grid.Column="1" Width="120" shadUi:ControlAssist.Label="Time *" Text="{Binding TimeText}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Outline" Content="Tomorrow 08:00" Command="{Binding Tomorrow8Command}" />
+                    <Button Classes="Outline" Content="Monday 08:00" Command="{Binding Monday8Command}" />
+                </StackPanel>
+                <TextBlock x:Name="SendWhoSends" Classes="Hint" TextWrapping="Wrap" Text="{Binding WhenPreview}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Send Later" PrimaryIcon="Clock" PrimaryCommand="{Binding ConfirmCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

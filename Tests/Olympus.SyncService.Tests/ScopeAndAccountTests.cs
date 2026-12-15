@@ -343,6 +343,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         var uid = NewUid();
         var row = new JsonObject();
         if (table.Owner is { } owner && owner != SyncSchema.UidColumn) row[owner] = Link(me);
+        if (tableName == "ScheduledSends") row["State"] = "Queued";   // a push may only queue a send (QoL B1)
         var payload = SyncPayload.Compose(table, row, null);
 
         // A new record: administrators always; physicists anything but an account and the administrator-only settings (D297);

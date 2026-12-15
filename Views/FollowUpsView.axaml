@@ -131,6 +131,10 @@
                     </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem x:Name="ScheduleFollowUpsItem" Header="Schedule This List…" Command="{Binding ScheduleListCommand}"
+                          ToolTip.Tip="Email the open follow-ups as a PDF or CSV on a schedule" />
+            </controls:PageHeader.MenuItems>
             <!-- FUP-10: one line of pills that are filters themselves -->
             <ItemsControl x:Name="InsightStrip" ItemsSource="{Binding Insights}" IsVisible="{Binding ShowsInsights}"
                           ToolTip.Tip="{Binding Summary}" AutomationProperties.Name="Insights">
@@ -279,6 +283,11 @@
                                     <MenuItem Header="Log Service Call…" InputGesture="Ctrl+N" IsEnabled="{Binding CanLogServiceCall}" Command="{Binding LogServiceCallCommand}">
                                         <MenuItem.Icon>
                                             <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Remind Me…" IsEnabled="{Binding CanRemindMe}" Command="{Binding RemindMeCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="BellRing" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>

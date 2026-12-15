@@ -34,7 +34,8 @@ public sealed record MailServerSettings(
     bool HasImapPassword,
     string? ReplyAddress,
     int MaxPerHour,
-    string? VerifyingServer = null)
+    string? VerifyingServer = null,
+    string? AllowedRecipients = null)
 {
     /// <summary>Nothing is set: the app falls back to a draft in the mail app.</summary>
     public static MailServerSettings Empty { get; } = new(null, 587, MailSecurity.StartTls, null, false, null, null, null, 993, MailSecurity.Tls, null, false,
@@ -62,7 +63,8 @@ public sealed record MailServerUpdate(
     string? ImapPassword,
     string? ReplyAddress,
     int MaxPerHour,
-    string? VerifyingServer = null);
+    string? VerifyingServer = null,
+    string? AllowedRecipients = null);
 
 /// <summary>What any staff account may know of the mail server (<c>GET /mail/status</c>): whether the service sends and reads email.</summary>
 public sealed record MailStatus(bool Sends, bool Receives);
@@ -113,6 +115,30 @@ public static partial class MailBridge
     public const string MessagesKind = "Messages";
 
     public const int DefaultMaxPerHour = 60, MaxMaxPerHour = 1000;
+
+    /// <summary>Scheduled emails (Send later, Q34, Q80): the most one account sends in an hour, the most it keeps queued, and the part of the hourly limit all scheduled mail may use together (the rest is left to client messages and address codes).</summary>
+    public const int ScheduledPerAccountPerHour = 20, MaxQueuedEmailsPerAccount = 10;
+
+    /// <summary>The rule for who a scheduled email may go to, in words (the service applies it; the app shows it). Three ways in, nothing else.</summary>
+    public const string RecipientRule = "A scheduled email goes only to (1) the address a staff account confirmed by a code in Settings, (2) an address or domain on the administrator's approved list, or (3) a site contact an administrator added or last changed.";
+
+    /// <summary>How long an email waits when no mail server works (or the hour's limit is used up) before it is marked Failed.</summary>
+    public const string WaitText = "With no working mail server the email waits, and is marked Failed after 7 days.";
+
+    /// <summary>True when <paramref name="address"/> is on the administrator's approved list: a whole address (one per entry) or a domain written <c>@practice.org</c> or <c>practice.org</c>.</summary>
+    public static bool IsListed(string address, string? list)
+    {
+        if (string.IsNullOrWhiteSpace(list)) return false;
+        var at = address.LastIndexOf('@');
+        var domain = at < 0 ? "" : address[(at + 1)..];
+        foreach (var entry in list.Split([',', ';', '\n', '\r', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (entry.Contains('@') && !entry.StartsWith('@')) { if (string.Equals(entry, address, StringComparison.OrdinalIgnoreCase)) return true; }
+            else if (string.Equals(entry.TrimStart('@'), domain, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
 
     /// <summary>Notices one account may send itself in an hour.</summary>
     public const int NoticesPerAccountPerHour = 20;
@@ -196,6 +222,7 @@ public static partial class MailBridge
         if (!MailSecurity.IsValid(update.SmtpSecurity ?? MailSecurity.StartTls) || !MailSecurity.IsValid(update.ImapSecurity ?? MailSecurity.Tls))
             return "Choose a connection security.";
         if (update.SmtpPort is < 1 or > 65535 || update.ImapPort is < 1 or > 65535) return "A port is a number from 1 to 65535.";
+        if (update.AllowedRecipients is { Length: > 4000 }) return "The approved recipients list is too long.";
         if (update.MaxPerHour is < 1 or > MaxMaxPerHour) return $"The hourly limit is a number from 1 to {MaxMaxPerHour}.";
         if (!Blank(update.SmtpHost) && !IsAddress(update.FromAddress?.Trim())) return "Enter the From address as one email address.";
         if (!Blank(update.ReplyAddress) && !IsAddress(update.ReplyAddress!.Trim())) return "Enter the reply mailbox as one email address.";

@@ -592,7 +592,7 @@
                                 </ItemsControl>
                                 <TextBlock x:Name="EmailsContactsNote" Classes="Caption" IsVisible="{Binding EmailsContacts}" TextWrapping="Wrap"
                                            Text="The sync service also emails your message to this site's contacts who receive Messages; their email replies come back here." />
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                     <Button x:Name="AttachFileButton" Classes="Secondary" Command="{Binding AttachFilesCommand}"
                                             ToolTip.Tip="Attach a PDF, picture, text, Word, Excel or DICOM file (at most 10 MB each)">
                                         <StackPanel Classes="ButtonContent">
@@ -617,7 +617,22 @@
                                             <TextBlock Text="Email Draft" />
                                         </StackPanel>
                                     </Button>
-                                    <Button x:Name="SendButton" Grid.Column="4" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message, or add the staff note">
+                                    <!-- Send Later (Q34): queue this message for a time; Scheduled lists the queue -->
+                                    <Button x:Name="ScheduledButton" Grid.Column="4" Classes="Secondary" Command="{Binding ShowScheduledCommand}" IsVisible="{Binding IsStaffUser}"
+                                            ToolTip.Tip="Messages and emails waiting to go out: change the time, send now or cancel">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="CalendarClock" />
+                                            <TextBlock Text="Scheduled" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="SendLaterButton" Grid.Column="5" Classes="Secondary" Command="{Binding SendLaterCommand}" IsVisible="{Binding IsStaffUser}"
+                                            ToolTip.Tip="Send this message at a later time you choose">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Clock" />
+                                            <TextBlock Text="Send Later" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="SendButton" Grid.Column="6" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message, or add the staff note">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Send" />
                                             <TextBlock Text="{Binding SendText}" />
@@ -852,6 +867,7 @@
             </StackPanel>
         </Border>
 
+        <shadUi:DialogHost Manager="{Binding Dialog}" />
         <shadUi:ToastHost Manager="{Binding Toast}" />
     </Panel>
 </UserControl>

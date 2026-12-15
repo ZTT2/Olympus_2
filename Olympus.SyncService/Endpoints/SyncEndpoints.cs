@@ -159,12 +159,13 @@ public static partial class SyncEndpoints
         // An administrator's temporary password for an account made from a synced Users record (D147): it must be changed
         // at the next sign-in (/auth/password), and the account's devices are signed out.
         app.MapPost("/admin/accounts/{userUid}/password", (string userUid, AdminPasswordRequest request, AccountStore accounts, TokenService tokens,
-            IOptions<SyncOptions> options) =>
+            IOptions<SyncOptions> options, Olympus.SyncService.Mail.ScheduledSendService scheduled) =>
         {
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
             if (accounts.FindByUserUid(userUid) is not { } account) return Error(404, "not_found");
             accounts.SetTemporaryPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(account.AccountUid, "");
+            scheduled.CancelQueuedFor(userUid);   // nothing it queued goes out after a reset
             return Results.NoContent();
         }).AddEndpointFilter(SignedIn).AddEndpointFilter(Administrator);
 

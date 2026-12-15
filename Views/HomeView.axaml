@@ -415,6 +415,12 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator />
+                            <MenuItem Name="WallDisplayMenuItem" Header="Wall Display" Click="OnWallDisplayClick"
+                                      ToolTip.Tip="Show what is due, overdue and who is where, full screen. Olympus locks while it shows.">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="MonitorPlay" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="Sign out" InputGesture="Ctrl+Shift+Q" Click="OnLogoutClick">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />
@@ -721,6 +727,7 @@
             <StackPanel Grid.Row="1">
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                 <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
+                <views:PracticeNoticeBanner DataContext="{Binding NoticeBanner}" />
             </StackPanel>
 
             <!-- At sign-in the shell draws first and the start page loads after the first frame (SHL-02): a skeleton until then -->

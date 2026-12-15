@@ -129,6 +129,11 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
 
     void IQcLensHost.ShowHere(int siteId, int? unitId) => ShowHere(siteId, unitId);
 
+    void IQcLensHost.ScheduleWeeklyDigest(int? siteId, string? siteName)
+    {
+        if (ScheduleExportViewModel.OpenForReport(Dialog, ExportSource.QcWeeklyDigest, siteId, siteName) is { } problem) NotifyUser("Schedule this report", problem, false);
+    }
+
     private void ShowHere(int siteId, int? unitId)
     {
         if (Sites.FirstOrDefault(s => s.SiteID == siteId) is not { } site) return;

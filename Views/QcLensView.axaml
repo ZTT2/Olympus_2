@@ -41,6 +41,10 @@
                     </StackPanel>
                 </Button>
             </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem x:Name="ScheduleDigestItem" Header="Schedule Weekly Digest…" IsVisible="{Binding CanReview}" Command="{Binding ScheduleWeeklyDigestCommand}"
+                          ToolTip.Tip="Email last week's QC digest as a PDF on a schedule (the Site chip picks one site)" />
+            </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
         <controls:FilterBar x:Name="Filters" Grid.Row="1" State="{Binding Filters}"

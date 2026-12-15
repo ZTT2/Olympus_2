@@ -31,6 +31,12 @@ public sealed record NotificationSources(
     /// <summary>Answers to the account's questions on CBT items (CBT.11): comments by others after its own, on the same item.</summary>
     public IReadOnlyList<Models.Records.RecordComment> CbtAnswers { get; init; } = Array.Empty<Models.Records.RecordComment>();
 
+    /// <summary>The account's own reminders that are due now (Remind me, Q8).</summary>
+    public IReadOnlyList<ReminderNotice> Reminders { get; init; } = Array.Empty<ReminderNotice>();
+
+    /// <summary>Changes by others at the units and sites the account watches (Watch, Q22).</summary>
+    public IReadOnlyList<WatchChange> Watched { get; init; } = Array.Empty<WatchChange>();
+
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
 
@@ -102,6 +108,8 @@ public sealed record NotificationSources(
             CbtAnswers = UserManager.GetUser(userId) is { } asker
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
+            Reminders = Models.Reminders.Notices(userId, now),
+            Watched = Watches.Notices(UserManager.GetUser(userId), now),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0

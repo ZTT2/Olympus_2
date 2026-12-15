@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d"
+             x:DataType="vm:PracticeNoticeEditorViewModel"
+             x:Class="Olympus_2.Views.PracticeNoticeCard">
+    <!-- Practice notice (Q83): one line at the top of every staff member's window until they press Got it. -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="Practice Notice" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="One line every staff member sees at the top of the window until they press Got it. A new line replaces the one showing. Client accounts never see it." />
+                <TextBlock x:Name="ShowingNotice" Classes="Body" TextWrapping="Wrap" Text="{Binding ShowingText}" />
+                <TextBox x:Name="NoticeText" shadUi:ControlAssist.Label="Line to show" MaxLength="{Binding MaxLength}" Text="{Binding Text}"
+                         PlaceholderText="For example: The office is closed on Friday 25 December" />
+                <controls:DateField Label="Show until (optional)" SelectedDate="{Binding EndDate}" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button x:Name="PostNoticeButton" Classes="Primary" Content="Post Notice" Command="{Binding PostCommand}" />
+                    <Button x:Name="RemoveNoticeButton" Classes="Outline" Content="Remove Notice" IsEnabled="{Binding HasNotice}" Command="{Binding RemoveCommand}" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

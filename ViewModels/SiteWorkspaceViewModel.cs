@@ -570,7 +570,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         var siteActions = new List<WorkspaceAction>
         {
             WorkspaceAction.Of("Add Contact…", () => OpenContact(site, null)),
-            WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m)))
+            WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m))),
+            WorkspaceAction.Of("Schedule Site Summary…", () => ScheduleSiteSummary(site))
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));

@@ -53,6 +53,7 @@ public sealed partial class SiteWorkspaceViewModel
         var actions = new List<WorkspaceAction> { WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit), primary: true) };
         if (CanStartTest && !unit.IsRetired) actions.Add(WorkspaceAction.Of("Start Test", () => StartTestOn(unit)));
         actions.Add(WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(r.Site, unit)));
+        AddIfNotNull(actions, RemindMeAction(ReminderKind.Unit, "Units", unit.id, Units.MakeModelLabel(unit)), WatchAction(unit.id, null, "Unit"));
         return actions;
     }
 
@@ -88,6 +89,7 @@ public sealed partial class SiteWorkspaceViewModel
         var failed = s.Count?.FailedTests ?? Array.Empty<string>();
         var actions = new List<WorkspaceAction>(SessionActions(r, s, primary: true));
         if (r.Unit is null) actions.Add(OpenUnitRecordAction(s.Unit));
+        AddIfNotNull(actions, RemindMeAction(ReminderKind.Test, "TestSessions", session.Id, $"{session.ProtocolName ?? session.TestType} · {session.TestDate.ToIsoDay()}"));
         // SPH.01: a failed test that looks like a Sim Physics case opens that case as a teaching look-alike.
         if (failed.Select(t => Models.Training.PhysicsCases.LookAlikeFor(t, s.Unit.Modality)).FirstOrDefault(c => c is not null) is { } lookAlike
             && GlobalConfig.currentUser?.CanUseEducationApplications == true)
@@ -166,6 +168,7 @@ public sealed partial class SiteWorkspaceViewModel
             WorkspaceAction.Of("Open Follow-up", () => OpenFollowUp(issue.Id), primary: true)
         };
         if (r.Unit is null && unit is not null) actions.Add(OpenUnitRecordAction(unit));
+        AddIfNotNull(actions, RemindMeAction(ReminderKind.FollowUp, "TestIssues", issue.Id, issue.TestName));
         var facts = new List<WorkspaceFact>
         {
             new("Opened", $"{issue.OpenedDate.ToIsoDay()} · {AgeDays(r, issue.OpenedDate).Plural("day")} ago"),
@@ -265,6 +268,7 @@ public sealed partial class SiteWorkspaceViewModel
         var actions = new List<WorkspaceAction>();
         if (!document.FileMissing) actions.Add(WorkspaceAction.Of("Open Document", () => OpenSiteDocument(document), primary: true));
         actions.Add(WorkspaceAction.Of("Edit Document…", () => OpenDocumentEditor(r.Site, document)));
+        AddIfNotNull(actions, RemindMeAction(ReminderKind.Document, "SiteDocuments", document.Id, document.Title ?? "Document"));
         actions.Add(WorkspaceAction.Of("Delete…", () => ConfirmDeleteDocument(document)));
         return new WorkspaceDetail(document.Title ?? "Document", r.Site.Name ?? "Site",
             new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.DocumentType), WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.FileType) },

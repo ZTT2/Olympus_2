@@ -158,6 +158,9 @@ public interface IEquipmentRegisterHost
     /// <summary>Move to Site… (EQM.11): the unit and its history to another site and room.</summary>
     void MoveUnit(EquipmentRegisterRow row);
 
+    /// <summary>Remind Me… (Q8) on a unit: the shared dialog.</summary>
+    void RemindMe(EquipmentRegisterRow row);
+
     void ReturnToService(EquipmentRegisterRow row);
 
     void DeleteUnit(EquipmentRegisterRow row);

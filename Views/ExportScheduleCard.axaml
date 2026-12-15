@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:ExportScheduleSettingsViewModel"
+             x:Class="Olympus_2.Views.ExportScheduleCard">
+    <!-- Scheduled exports (Q80): a list or report that emails itself as a PDF or CSV; runs in Olympus on this computer. Added and changed in the Schedule dialog. -->
+    <StackPanel x:Name="ExportSchedulePanel" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanChange}">
+        <TextBlock Classes="SectionLabel" Text="SCHEDULED EXPORTS (THIS COMPUTER)" />
+        <TextBlock x:Name="ExportOpenOnly" Classes="Caption" TextWrapping="Wrap" Text="{Binding Intro}" />
+        <TextBlock Classes="Hint" Text="No export is scheduled." IsVisible="{Binding IsEmpty}" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExportScheduleRow">
+                    <Border Classes="Callout" Margin="0,0,0,8">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Title}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding When}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding To}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding State}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Content="Edit" Command="{Binding EditCommand}" />
+                                <Button Classes="Outline" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
+                                <Button Classes="Outline" Content="Remove" Command="{Binding RemoveScheduleCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Button x:Name="ExportAddButton" Classes="Primary" Content="Schedule an Export…" Command="{Binding NewCommand}" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
@@ -134,22 +135,34 @@ public static class ConversationLinks
     /// Sends a visit's arrival notice to its site (staff only): in the conversation linked to the task, else a new one "Visit on …"
     /// linked to it. Returns the conversation's ID.
     /// </summary>
-    public static int SendArrivalNotice(int taskId, int siteId, string subject, string text, DateTime now)
+    public static int SendArrivalNotice(int taskId, int siteId, string subject, string text, DateTime now, string? reminderKey = null,
+        Action<SqliteTransaction>? alsoInTransaction = null)
     {
         ClientAccess.EnsureCanEdit(GlobalConfig.currentUser);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        // A visit reminder (Q65) gives the conversation and the message Uids worked out from the visit and its day, so two computers that
+        // both send it write the same two records, which sync joins into one.
+        var conversationUid = reminderKey is null ? null : SyncUid.Deterministic("Conversations", "visit-reminder:" + reminderKey);
+        var messageUid = reminderKey is null ? null : SyncUid.Deterministic("Messages", "visit-reminder:" + reminderKey);
+        // A Uid someone else already holds (a client or an older record claimed it) is never shared: the reminder then takes a random one, so it still goes out.
+        if (conversationUid is not null && UidTaken(transaction, "Conversations", conversationUid)) conversationUid = SyncUid.New();
+        if (messageUid is not null && UidTaken(transaction, "Messages", messageUid)) messageUid = SyncUid.New();
         var conversationId = Db.Query(transaction, "SELECT ID FROM Conversations WHERE TaskID = $t AND SiteID = $s ORDER BY ID DESC LIMIT 1", r => r.Int(0),
             ("$t", taskId), ("$s", siteId)).FirstOrDefault();
         if (conversationId is null)
         {
-            conversationId = Conversations.StartIn(transaction, siteId, subject, now);
+            conversationId = Conversations.StartIn(transaction, siteId, subject, now, conversationUid);
             Db.Execute(transaction, "UPDATE Conversations SET TaskID = $t WHERE ID = $id", ("$t", taskId), ("$id", conversationId));
         }
-        Conversations.SendIn(transaction, conversationId.Value, text, now, ConversationMessage.ArrivalNotice);
+        Conversations.SendIn(transaction, conversationId.Value, text, now, ConversationMessage.ArrivalNotice, messageUid);
+        alsoInTransaction?.Invoke(transaction);
         transaction.Commit();
         return conversationId.Value;
     }
+
+    private static bool UidTaken(SqliteTransaction transaction, string table, string uid) =>
+        (Db.Query(transaction, $"SELECT COUNT(*) FROM {table} WHERE Uid = $u", r => r.GetInt32(0), ("$u", uid)).FirstOrDefault()) > 0;
 
     /// <summary>The newest arrival notice of a task and the site's newest answer after it (null when none was sent; staff only).</summary>
     public static ArrivalNoticeState? ArrivalState(int taskId)

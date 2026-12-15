@@ -504,6 +504,7 @@ public partial class HomeViewModel : PageViewModel
         Jobs?.Refresh();
         // The bell reads at a sign-in's first page; then when opened, on its timer and after sync runs (SHL-03).
         _ = NotificationCentre?.RefreshForSignInAsync();
+        RefreshSignInExtras();
     }
 
     private void OnSimulationPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

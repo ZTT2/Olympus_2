@@ -180,7 +180,9 @@
                           ToolTip.Tip="Hide, show and order the chart cards; kept for your account on this computer" />
                 <MenuItem Header="Export to Calendar (.ics)…" Command="{Binding ExportCalendarCommand}" />
                 <MenuItem Header="Billing Export…" Command="{Binding ExportBillingCommand}" IsVisible="{Binding CanExportBilling}" />
+                <MenuItem x:Name="ScheduleBillingItem" Header="Schedule Billing Export…" Command="{Binding ScheduleBillingCommand}" IsVisible="{Binding CanExportBilling}" />
                 <MenuItem Header="Mileage Export…" Command="{Binding ExportMileageCommand}" IsVisible="{Binding CanExportBilling}" />
+                <MenuItem x:Name="ScheduleMileageItem" Header="Schedule Mileage Export…" Command="{Binding ScheduleMileageCommand}" IsVisible="{Binding CanExportBilling}" />
                 <MenuItem Header="Physicist Workload…" Command="{Binding ShowWorkloadCommand}" IsVisible="{Binding CanShowWorkload}"
                           ToolTip.Tip="Units and due dates per primary physicist, with Reassign" />
             </controls:PageHeader.MenuItems>

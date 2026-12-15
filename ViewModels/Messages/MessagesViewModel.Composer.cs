@@ -23,6 +23,7 @@ public sealed partial class MessagesViewModel
         SlashMatches = query is null ? [] : Models.Messages.QuickReplies.Matching(QuickReplies, query);
         OnPropertyChanged(nameof(SlashMatches));
         OnPropertyChanged(nameof(HasSlashMatches));
+        SendLaterCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Puts the quick reply in place of the "/name" typed, with {site}, {unit} and {date} filled in.</summary>

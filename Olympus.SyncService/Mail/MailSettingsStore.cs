@@ -46,7 +46,7 @@ public sealed class MailSettingsStore
             if (stored is null) return MailConfig.Empty;
             return new MailConfig(stored.SmtpHost, stored.SmtpPort, stored.SmtpSecurity, stored.SmtpUsername, Unprotect(stored.SmtpPassword),
                 stored.FromAddress, stored.FromName, stored.ImapHost, stored.ImapPort, stored.ImapSecurity, stored.ImapUsername,
-                Unprotect(stored.ImapPassword), stored.ReplyAddress, stored.MaxPerHour, stored.VerifyingServer);
+                Unprotect(stored.ImapPassword), stored.ReplyAddress, stored.MaxPerHour, stored.VerifyingServer, stored.AllowedRecipients);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -60,7 +60,7 @@ public sealed class MailSettingsStore
     {
         var stored = new Stored(config.SmtpHost, config.SmtpPort, config.SmtpSecurity, config.SmtpUsername, Protect(config.SmtpPassword), config.FromAddress,
             config.FromName, config.ImapHost, config.ImapPort, config.ImapSecurity, config.ImapUsername, Protect(config.ImapPassword), config.ReplyAddress,
-            config.MaxPerHour, config.VerifyingServer);
+            config.MaxPerHour, config.VerifyingServer, config.AllowedRecipients);
         lock (_gate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
@@ -117,5 +117,6 @@ public sealed class MailSettingsStore
         string? ImapPassword,
         string? ReplyAddress,
         int MaxPerHour,
-        string? VerifyingServer = null);
+        string? VerifyingServer = null,
+        string? AllowedRecipients = null);
 }

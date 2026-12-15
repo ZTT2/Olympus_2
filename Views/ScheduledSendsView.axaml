@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.ScheduledSendsView"
+             x:DataType="vm:ScheduledSendsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Scheduled (Q34): the sender moves, sends now or cancels a queued message or email. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Hint" Text="Nothing is scheduled." IsVisible="{Binding IsEmpty}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScheduledSendRow">
+                            <Border Classes="Callout" Margin="0,0,0,8">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Title}" />
+                                    <TextBlock Classes="Caption" Text="{Binding StateText}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsQueued}">
+                                        <TextBox Width="150" Text="{Binding DayText}" shadUi:ControlAssist.Label="Day" />
+                                        <TextBox Width="100" Text="{Binding TimeText}" shadUi:ControlAssist.Label="Time" />
+                                        <Button Classes="Outline" VerticalAlignment="Bottom" Content="Move" Command="{Binding MoveCommand}" />
+                                        <Button Classes="Outline" VerticalAlignment="Bottom" Content="Send Now" Command="{Binding SendNowCommand}" />
+                                        <Button Classes="Outline" VerticalAlignment="Bottom" Content="Cancel Send" Command="{Binding CancelSendCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
