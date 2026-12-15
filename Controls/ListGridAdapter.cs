@@ -64,6 +64,9 @@ internal abstract class ListGridAdapter
     /// <summary>Raised after the source sorted (a plain click, or our own sort).</summary>
     public abstract event Action? Sorted;
 
+    /// <summary>The row selection changed.</summary>
+    public abstract event Action? SelectionChanged;
+
     /// <summary>True while <see cref="ApplySort" /> runs, so its own <see cref="Sorted" /> is not taken for a plain click.</summary>
     public bool Applying { get; protected set; }
 }
@@ -84,6 +87,16 @@ internal sealed class ListGridAdapter<T> : ListGridAdapter where T : class
     private IEnumerable<IColumn<T>> Columns => _source.Columns.OfType<IColumn<T>>();
 
     public override IReadOnlyList<string> Headers => Columns.Select(c => ListHeader.TextOf(c.Header)).ToList();
+
+    public override event Action? SelectionChanged
+    {
+        add
+        {
+            if (_source is FlatTreeDataGridSource<T> flat) flat.RowSelection!.SelectionChanged += (_, _) => value?.Invoke();
+            else if (_source is HierarchicalTreeDataGridSource<T> tree) tree.RowSelection!.SelectionChanged += (_, _) => value?.Invoke();
+        }
+        remove { }
+    }
 
     public override event Action? Sorted
     {

@@ -255,5 +255,62 @@ public class ListToolsTests
         await ListTools.CopyToClipboardAsync(window.Clipboard!, list);
         var text = await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(window.Clipboard!);
         Assert.StartsWith("Site\tModality", text);
+    
+    }
+
+    [AvaloniaFact]
+    public void The_statistics_bar_shows_the_numbers_of_the_selected_rows()
+    {
+        using var f = new Fixture();
+        var bar = new ListStatsBar();
+        ListTools.SetStatsBar(f.Grid, bar);
+        f.State.StatsColumn = 3;
+        f.State.RefreshStats();
+        Assert.False(bar.IsVisible);
+
+        var selection = ((FlatTreeDataGridSource<Unit>)f.Grid.Source!).RowSelection!;
+        selection.SingleSelect = false;
+        selection.Select(0);
+        selection.Select(2);
+        selection.Select(3);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(bar.IsVisible);
+        Assert.Contains(bar.Figures, s => s.Label == "n" && s.Text == "3");
+        Assert.Contains(bar.Figures, s => s.Label == "Mean" && s.Text == "100");
+        Assert.Contains(bar.Figures, s => s.Label == "SD" && s.Text == "20");
+        Assert.Contains(bar.Figures, s => s.Label == "Range" && s.Text == "40");
+    }
+
+    [AvaloniaFact]
+    public void The_statistics_bar_ignores_text_columns_and_hides_for_one_number()
+    {
+        using var f = new Fixture();
+        var bar = new ListStatsBar();
+        ListTools.SetStatsBar(f.Grid, bar);
+        f.State.StatsColumn = 0;
+        var selection = ((FlatTreeDataGridSource<Unit>)f.Grid.Source!).RowSelection!;
+        selection.Select(0);
+        selection.Select(1);
+        f.State.RefreshStats();
+        Assert.False(bar.IsVisible);
+        bar.Show(["12", "text", "14"]);
+        Assert.Equal("2", bar.Figures.First(s => s.Label == "n").Text);
+        bar.Show(["12", "text"]);
+        Assert.False(bar.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task A_click_on_a_figure_copies_it()
+    {
+        using var f = new Fixture();
+        var window = (Window)TopLevel.GetTopLevel(f.Grid)!;
+        var bar = new ListStatsBar();
+        window.Content = null;
+        window.Content = new StackPanel { Children = { f.Grid, bar } };
+        bar.Show(["10", "20", "30"]);
+        await bar.CopyAsync(bar.Figures.First(s => s.Label == "Mean"));
+        var text = await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(window.Clipboard!);
+        Assert.Equal("Mean 20", text);
     }
 }

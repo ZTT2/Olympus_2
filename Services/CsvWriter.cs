@@ -48,14 +48,18 @@ public static class CsvWriter
     /// ADM.01: audit trail entries, one row each: the time (local, and UTC for an auditor comparing machines), user, record kind
     /// and ID, action, field, old and new value.
     /// </summary>
-    public static string AuditTrail(IEnumerable<Olympus_2.Models.Audit.AuditEntry> entries) => Build(
-        new[] { "Time", "Time (UTC)", "User", "Record", "Record ID", "Action", "Field", "Old value", "New value" },
+    public static string AuditTrail(IEnumerable<Olympus_2.Models.Audit.AuditEntry> entries) => Build(AuditTrailHeaders, AuditTrailRows(entries));
+
+    /// <summary>The audit trail's columns (the CSV's, and Copy and Print of the list).</summary>
+    public static readonly string[] AuditTrailHeaders = { "Time", "Time (UTC)", "User", "Record", "Record ID", "Action", "Field", "Old value", "New value" };
+
+    public static IEnumerable<string?[]> AuditTrailRows(IEnumerable<Olympus_2.Models.Audit.AuditEntry> entries) =>
         entries.Select(e => new string?[]
         {
             e.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             e.At.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             e.UserName, e.Entity, e.EntityId, e.Action, e.Field, e.OldValue, e.NewValue
-        }));
+        });
 
     /// <summary>Units, one row each (pass only the units the reader may see).</summary>
     public static string UnitList(IEnumerable<Units> units) => Build(

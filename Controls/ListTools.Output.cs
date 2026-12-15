@@ -70,19 +70,5 @@ public sealed partial class ListTools
     }
 
     /// <summary>Ctrl+P: saves the list as shown (all shown rows) as a PDF on the practice letterhead.</summary>
-    internal static async Task PrintAsync(TreeDataGrid grid)
-    {
-        try
-        {
-            if (Snapshot(grid, selectedOnly: false, out _) is not { } list) return;
-            var saved = await ExportService.SaveAsync(grid, "Save the list as a PDF", ListPdfService.FileName(list), ExportService.PdfFile,
-                () => Task.Run(() => ListPdfService.GeneratePdf(list, PracticeBrandManager.LoadLetterhead())));
-            if (saved is not null) UserNotices.Info("Print", $"Saved {list.RowCountText} of {list.Title}: {saved}");
-        }
-        catch (Exception e)
-        {
-            LogService.Error("Printing the list failed", e);
-            UserNotices.Warn("Print", "Could not save the list as a PDF.");
-        }
-    }
+    internal static Task PrintAsync(TreeDataGrid grid) => PrintAsync(grid, Snapshot(grid, selectedOnly: false, out _));
 }

@@ -46,6 +46,8 @@ public sealed partial class ListTools : AvaloniaObject
 
     static ListTools()
     {
+        RegisterSource();
+        RegisterStats();
         IsEnabledProperty.Changed.AddClassHandler<TreeDataGrid>((grid, e) =>
         {
             if (e.NewValue is true) Hook(grid);
@@ -56,6 +58,9 @@ public sealed partial class ListTools : AvaloniaObject
     private ListTools()
     {
     }
+
+    static partial void RegisterSource();
+    static partial void RegisterStats();
 
     public static bool GetIsEnabled(TreeDataGrid grid) => grid.GetValue(IsEnabledProperty);
     public static void SetIsEnabled(TreeDataGrid grid, bool value) => grid.SetValue(IsEnabledProperty, value);
@@ -101,6 +106,7 @@ public sealed partial class ListTools : AvaloniaObject
     {
         if (sender is not TreeDataGrid grid || StateOf(grid) is not { } state) return;
         if (!e.GetCurrentPoint(grid).Properties.IsLeftButtonPressed) return;
+        NoteStatsColumn(grid, e);
         if ((e.Source as Visual)?.FindAncestorOfType<TreeDataGridColumnHeader>(true) is not { } header) return;
         // A click on a header's own filter button is that button's.
         if ((e.Source as Visual)?.FindAncestorOfType<Button>(true) is { } button && !ReferenceEquals(button, header)) return;
@@ -164,6 +170,7 @@ internal sealed partial class ListToolsState
         Filters.ClearAll();
         if (_adapter is null) return;
         _adapter.Sorted += OnSorted;
+        _adapter.SelectionChanged += RefreshStats;
         _items = _adapter.ChangingItems;
         if (_items is not null) _items.CollectionChanged += OnItemsChanged;
         _columns = _adapter.Source.Columns as INotifyCollectionChanged;

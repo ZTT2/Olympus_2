@@ -64,7 +64,7 @@ public static class ListPdfService
                         col.Item().Text(list.Title).FontSize(14).SemiBold();
                         col.Item().Text($"{list.RowCountText} · {list.Date.ToString("D", CultureInfo.CurrentCulture)}").FontColor(Muted);
                         if (list.Filters.Count > 0) col.Item().Text("Filters: " + list.FilterText).FontColor(Muted);
-                        if (list.Sort.Count > 0) col.Item().Text("Sorted by " + list.SortText).FontColor(Muted);
+                        if (list.IsSorted) col.Item().Text("Sorted by " + list.SortText).FontColor(Muted);
                     });
                 });
                 page.Content().PaddingVertical(8).Element(c => Table(c, list, numeric, weights));

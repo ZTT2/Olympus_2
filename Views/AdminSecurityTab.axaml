@@ -116,7 +116,7 @@
                                     SearchTip="Find changes by user, record, field or value (Ctrl+F)" />
                 <controls:Skeleton Grid.Row="2" IsActive="{Binding ShowsSkeleton}" Rows="10" Margin="{DynamicResource PanelPadding}">
                     <Grid>
-                        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Audit trail">
+                        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Audit trail" controls:ListTools.Source="{Binding}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="audit:AuditEntry">
                                     <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">

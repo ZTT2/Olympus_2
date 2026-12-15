@@ -46,8 +46,13 @@ public sealed class ListSnapshot
     /// <summary>"Search: MRI; Status: Overdue", or an empty text.</summary>
     public string FilterText => string.Join("; ", Filters);
 
-    /// <summary>"Site (A to Z), then Next due (Z to A)", or an empty text.</summary>
-    public string SortText => string.Join(", then ", Sort.Select(s => s.ToString()));
+    /// <summary>A list that sorts by a named choice (not by columns) says it here ("Due date"); it then replaces the levels in <see cref="SortText"/>.</summary>
+    public string? SortNote { get; init; }
+
+    /// <summary>"Site (A to Z), then Next due (Z to A)", the named sort, or an empty text.</summary>
+    public string SortText => SortNote ?? string.Join(", then ", Sort.Select(s => s.ToString()));
+
+    public bool IsSorted => SortNote is not null || Sort.Count > 0;
 
     /// <summary>"214 rows" or "1 row".</summary>
     public string RowCountText => Rows.Count.Plural("row");
@@ -69,7 +74,7 @@ public sealed class ListSnapshot
     /// <summary>The same list with only <paramref name="rows"/> (a selection) and the same description.</summary>
     public ListSnapshot WithRows(IReadOnlyList<IReadOnlyList<string>> rows) => new(Title, Headers, rows)
     {
-        Filters = Filters, Sort = Sort, Date = Date
+        Filters = Filters, Sort = Sort, SortNote = SortNote, Date = Date
     };
 
     /// <summary>A snapshot from a list's own column definitions (the CSV export's headers and row builder).</summary>

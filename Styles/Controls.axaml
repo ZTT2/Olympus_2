@@ -1262,6 +1262,18 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+
+    <!-- The statistics bar (QOL Q4): a small floating strip at the bottom left of a list; shown only for two or more selected numbers. -->
+    <Style Selector="Border.ListStatsBar">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="{DynamicResource InsetXs}" />
+        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
     <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
     <!-- A group header row ("MRI (6)"): one bar across every column. Declared before hover and selection so they win. -->

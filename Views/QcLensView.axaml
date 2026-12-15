@@ -71,7 +71,7 @@
                         </Grid>
                         <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
                             <ListBox x:Name="UnitsList" Classes="QcLensList Zebra" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-                                     Background="Transparent" AutomationProperties.Name="Units"
+                                     Background="Transparent" AutomationProperties.Name="Units" controls:ListTools.Source="{Binding UnitsList}"
                                      controls:ListContextMenu.SelectsRow="True"
                                      DoubleTapped="OnUnitsDoubleTapped">
                                 <ListBox.ContextMenu>
@@ -156,7 +156,7 @@
                             <TextBlock Grid.Column="8" Classes="SectionLabel" Text="When" />
                         </Grid>
                         <ListBox x:Name="ReviewList" Grid.Row="2" Classes="QcLensList Zebra" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding ReviewRows}" Background="Transparent"
-                                 AutomationProperties.Name="Records awaiting review">
+                                 AutomationProperties.Name="Records awaiting review" controls:ListTools.Source="{Binding ReviewList}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcReviewRow">
                                     <Grid Classes="QcLensRow">

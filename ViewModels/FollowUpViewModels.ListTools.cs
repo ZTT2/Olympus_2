@@ -38,8 +38,8 @@ public partial class FollowUpsViewModel
         return shown;
     }
 
-    /// <summary>The follow-ups shown, as a spreadsheet: one row each, in the list's order.</summary>
-    public static string ListCsv(IEnumerable<IssueRow> rows) => CsvWriter.Build(
+    /// <summary>The follow-ups' columns and a row of text for each, in the list's order: the spreadsheet's and Copy and Print's.</summary>
+    public static (string[] Headers, IEnumerable<string?[]> Rows) ListTable(IEnumerable<IssueRow> rows) => (
         ["Severity", "Failed test", "Unit", "Site", "Opened", "Days open", "Site told", "Responsible", "Status", "Resolved", "Resolution", "Fix by", "Clinical impact"],
         rows.Select(r => new[]
         {
@@ -47,6 +47,13 @@ public partial class FollowUpsViewModel
             r.Issue.NotifiedDate?.ToIsoDay(), r.HasResponsible ? r.ResponsibleText : null, r.Status, r.ResolvedText.NullIfBlank(), r.Issue.Resolution,
             r.Issue.IsOpen ? r.DueDate.ToIsoDay() : null, r.Issue.Track.ClinicalImpact
         }));
+
+    /// <summary>The follow-ups shown, as a spreadsheet: one row each, in the list's order.</summary>
+    public static string ListCsv(IEnumerable<IssueRow> rows)
+    {
+        var (headers, lines) = ListTable(rows);
+        return CsvWriter.Build(headers, lines);
+    }
 
     /// <summary>*Export List…* (header ⋯ menu): the follow-ups shown, with the filters and sort on screen, as a CSV file.</summary>
     [RelayCommand]

@@ -252,7 +252,7 @@
                     <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
                         <ListBox x:Name="FollowUpList" Classes="FollowUpList" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Multiple"
-                                 AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True"
+                                 AutomationProperties.Name="Follow-ups" controls:ListTools.Source="{Binding}" controls:ListContextMenu.SelectsRow="True"
                                  SelectionChanged="OnListSelectionChanged">
                             <!-- Every row is laid out (no virtualizing): the rows share their column widths (SharedSizeGroup) and wrap, so with a
                                  virtualizing panel a taller list realized more rows, which changed the shared widths and the row heights, and the

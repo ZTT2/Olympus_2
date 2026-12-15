@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d" d:DesignWidth="1050" d:DesignHeight="900"
              x:Class="Olympus_2.Views.PerformanceAveragesView"
@@ -56,7 +57,7 @@
                     <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Units" />
                     <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Within limits" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Metrics}">
+                <ItemsControl ItemsSource="{Binding Metrics}" Focusable="True" controls:ListTools.Source="{Binding AverageList}" AutomationProperties.Name="Average results by test">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="testing:TestAverage">
                             <StackPanel>
