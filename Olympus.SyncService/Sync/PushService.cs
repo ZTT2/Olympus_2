@@ -107,10 +107,15 @@ public sealed class PushService(IRowStore store, TimeProvider time)
     {
         private int _savepoints;
         private readonly PastResultDeletes _imports = new(auth.Account, w);
+        private readonly Lazy<ClientAreaFilter?> _area = new(() => ClientAreaFilter.For(auth.Account, w));
 
-        /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
+        /// <summary>
+        /// True for a row no answer gives this account or this app: another account's private row (D321), an imported test (Q37) or a reported
+        /// unit change (Q29) to an older app, a record outside a client account's area (Q77).
+        /// </summary>
         private bool IsKeptBack(StoredRow row) =>
-            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find);
+            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
+            || UnitChangeReadCheck.IsHidden(row, request.CatalogueVersion) || _area.Value?.Allows(row) == false;
 
         // ------------------------------------------------------------------ upserts
 
@@ -351,6 +356,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 {
                     if (OwnRowsWriteCheck.Covers(child.Table) && members.Any(m => m.Uid == at && m.Table.Name == "Users"))
                         withAccount.Add(child);
+                    // A row of a table this app does not know (a down mark, a visit rating): it can't name it, so it goes along too.
+                    else if (NewerTables.IsUnknownTo(child.Table, request.CatalogueVersion)) withAccount.Add(child);
                     else if (!inGroup.Contains(child.Uid)) outside.Add(new DeleteMember(SyncSchema.Find(child.Table)!, child.Uid, null, Record(child)));
                     queue.Enqueue(child.Uid);
                 }
@@ -473,9 +480,14 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 // A suspended account (ADM.03) is disabled and signed out everywhere, as a deleted one is; its last day (ADM.10) is kept.
                 if (!w.SyncAccount(written.Uid, username, level, disabled: IsSuspended(row), Account.ParseDay(Text(row, "ActiveUntil")), now)) return false;
                 var sitesBefore = before is null ? null : SyncPayload.Children(Parse(before.Payload))?["ClientSites"];
-                if (before is null || before.Deleted || SyncPayload.Canonical(sitesBefore) != SyncPayload.Canonical(SyncPayload.Children(payload)?["ClientSites"]))
+                if (before is null || before.Deleted || SyncPayload.Canonical(sitesBefore) != SyncPayload.Canonical(SyncPayload.Children(payload)?["ClientSites"])
+                    || SyncPayload.Canonical(SyncPayload.Row(Parse(before.Payload))[ClientAreas.Column]) != SyncPayload.Canonical(row[ClientAreas.Column]))   // its area (Q77)
                     w.RequireScopeReset(written.Uid);
             }
+            // What ties a record to its area changed (a unit's modality, a message's unit): the accounts with an area pull again (Q77).
+            else if (before is not null && ClientAreas.TieOf(table.Name) is { } tie
+                     && ClientAreas.Signature(tie, payload) != ClientAreas.Signature(tie, Parse(before.Payload)))
+                w.RequireAreaReset();
 
             if (before is not null && before.SiteUid != written.SiteUid)
             {

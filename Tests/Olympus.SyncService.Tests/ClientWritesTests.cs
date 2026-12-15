@@ -229,7 +229,7 @@ public sealed class ClientWritesTests : IDisposable
         {
             var table = SyncSchema.Find(rule.Table);
             Assert.True(table is { IsRecord: true, ClientCanPush: false }, rule.Table);
-            Assert.NotNull(table!.ClientFilter);   // a client may write only what it can see
+            Assert.True(table!.ClientFilter is not null || table.HasOwner, rule.Table);   // a client may write only what it can see
             foreach (var column in rule.Columns)
                 Assert.True(table.Column(column) is { Kind: ColumnKind.Synced or ColumnKind.Link, ClientHidden: false, Push: PushLevel.Everyone },
                     $"{rule.Table}.{column}");

@@ -62,6 +62,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D229)
         EnsureColumn(connection, "Devices", "ResumeKey", "TEXT NULL");          // the device's public resume key, for resuming after a restore (D299)
         EnsureColumn(connection, "Accounts", "ActiveUntil", "TEXT NULL");      // the last day the account may sign in (ADM.10), from its Users record
+        EnsureColumn(connection, "Devices", "ScopeState", "INTEGER NOT NULL DEFAULT 0");   // a client computer's scope reset (Q77, DeviceScope)
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {

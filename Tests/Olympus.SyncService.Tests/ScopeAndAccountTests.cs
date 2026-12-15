@@ -353,7 +353,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         // So are the training bench's sign-offs, drill results and flashcards (D318, TrainingWritesTests), always with the push's writer.
         // So are a site's visit answers and requested documents (D325, VisitAndDocumentWritesTests): staff never write in a site's name.
         // So are the past result imports (Q37, PastResultWritesTests): always in the account's own name.
-        var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName)
+        var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName) || SiteReportWriteCheck.Covers(tableName)   // Q76, Q48: SiteReportWritesTests
             || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports;   // leave and cover (Q14, Q16): PlanningWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.
@@ -378,7 +378,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         // ResourceShares: the Documents tab, the documents shared with the account's sites (RES.14).
         // VisitAnswers and RequestedDocuments: the Client Dashboard's visit answers (BRD.17) and the documents asked in Messages (MSG.04).
         Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "RequestedDocuments", "ResourceShares", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "SiteTestRules", "Sites",
-            "TestIssues", "TestSessions", "UnitMapMarkers", "UnitReports", "Units", "VisitAnswers" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
+            "TestIssues", "TestSessions", "UnitDownMarks", "UnitMapMarkers", "UnitReports", "Units", "VisitAnswers" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));

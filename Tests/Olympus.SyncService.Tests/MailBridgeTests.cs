@@ -166,6 +166,22 @@ public sealed class MailBridgeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_contact_whose_account_sees_only_ct_gets_no_email_about_the_rest_of_the_site()
+    {
+        await SetUpAsync();
+        var rae = User(NewUid(), "rae", AccessLevel.Client, _siteA);
+        rae.Row!["Email"] = "RAE@site-a.test";
+        rae.Row[ClientAreas.Column] = ClientArea.Store(["CT"]);
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(rae)).Status);
+        await _admin.PushOneAsync(PracticeMessage(NewUid(), _conversation, _adminUid));
+        Assert.Equal(0, await Bridge.SendPendingAsync(CancellationToken.None));   // about the whole site
+
+        await _admin.PushOneAsync(Up("Conversations", _conversation, Row(("Modality", "CT")), Store.Find(_conversation)!.Seq, Clock.At(1)));
+        await _admin.PushOneAsync(PracticeMessage(NewUid(), _conversation, _adminUid));
+        Assert.Equal(1, await Bridge.SendPendingAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task A_practice_message_goes_once_to_the_site_contacts_who_receive_messages_with_its_reply_code()
     {
         await SetUpAsync();

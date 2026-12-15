@@ -120,7 +120,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
                     continue;
                 }
 
-                var recipients = Contacts(siteUid).Where(c => c.ReceivesMessages).ToList();
+                // A contact whose account has an area (Q77) gets no email about what that account may not see.
+                var recipients = Contacts(siteUid).Where(c => c.ReceivesMessages && InAreaOf(c.Address, conversation) && InAreaOf(c.Address, message)).ToList();
                 if (recipients.Count == 0)
                 {
                     store.Dequeue(item.Id);
@@ -273,7 +274,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
             : mail.TooLarge ? ReasonTooLarge
             : token is null ? ReasonNoCode
             : conversation is not { Table: "Conversations", Deleted: false, SiteUid: { } siteUid } ? ReasonNoConversation
-            : (sender = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, mail.FromAddress))) is null ? ReasonUnknownSender
+            : (sender = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, mail.FromAddress))) is null
+              || !InAreaOf(sender.Address, conversation) ? ReasonUnknownSender
             : reply.Length == 0 ? ReasonEmpty
             : !mail.SenderVerified ? ReasonNotVerified
             : null;
@@ -388,6 +390,13 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
             .GroupBy(c => c.Address, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.OrderByDescending(c => c.ReceivesMessages).First())
             .ToList();
+
+    /// <summary>False when a client account with this address may not see the record (Q77).</summary>
+    private bool InAreaOf(string address, StoredRow record) =>
+        rows.LiveStubs("Users", "Email", ClientAreas.Column)
+            .Where(u => u[1] is not null && MailBridge.SameAddress(u[0]?.Trim(), address) && rows.Find(u.Uid) is { Deleted: false } user
+                        && AccessLevel.FromPayload(Row(user)["AccessLevel"]) == AccessLevel.Client)
+            .All(u => ClientAreaFilter.Of(rows.Find(u.Uid), u.Uid, rows.FindHead, rows.Find)?.Allows(record) != false);
 
     private bool UnderLimit(MailConfig config) => store.SentSince(Now.AddHours(-1)) < config.MaxPerHour;
 

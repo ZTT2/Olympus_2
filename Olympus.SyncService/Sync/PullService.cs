@@ -13,7 +13,9 @@ namespace Olympus.SyncService.Sync;
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
 /// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
 /// account, staff included, gets a delete for it that names nobody. Rows of a local-only table (<see cref="PushService.IsLocalOnly"/>)
-/// are left out, and imported tests for an app that does not know them (<see cref="PastResultReadCheck"/>, Q37). A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
+/// are left out, and imported tests and reported unit changes for an app that does not know them (<see cref="PastResultReadCheck"/>, Q37; <see cref="UnitChangeReadCheck"/>, Q29).
+/// A client account with an area (Q77, <see cref="ClientAreaFilter"/>) gets nothing of a record outside it, not even a delete: its computer
+/// drops what it held through the scope reset. A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
@@ -22,13 +24,17 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
 
     /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
     /// <param name="catalogueVersion">The app's catalogue version; null (an app from before the parameter) is old (<see cref="PastResultReadCheck"/>).</param>
-    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null)
+    /// <param name="deviceUid">The computer that pulls: its own scope reset ends with the last page of a pull from the start.</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null, string? deviceUid = null)
     {
+        // Before the page is read: a change that asks for a reset while it is read asks again.
+        if (table is null && after <= 0 && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.BeginScopeReset(deviceUid);
         var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
         if (table is not null) return response;
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
+        if (!response.More && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.EndScopeReset(deviceUid);
         return response;
     }
 
@@ -62,9 +68,11 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row
         // that is left out.
         var pageScope = scope;
+        var area = ClientAreaFilter.For(account, store);
         var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
-            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find))
-            .Select(row => Change(row, account, pageScope)).ToList();
+            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion))
+            .Where(row => area?.Allows(row) != false)
+            .Select(row => Change(row, account, pageScope)).Select(change => area?.Trimmed(change) ?? change).ToList();
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }
 

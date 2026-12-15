@@ -27,8 +27,8 @@ public sealed record StoredRow(
     string ChangedBy,
     string DeviceUid);
 
-/// <summary>Where a record is, whose it is and whether it is deleted, without its payload.</summary>
-public sealed record RowHead(string Table, string? OwnerUid, bool Deleted);
+/// <summary>Where a record is, whose it is, its parent and whether it is deleted, without its payload.</summary>
+public sealed record RowHead(string Table, string? OwnerUid, bool Deleted, string? ParentUid);
 
 /// <summary>
 /// What a client or trainee account may pull (§10.2): records of its sites in <see cref="SiteTables"/>, every record of
@@ -93,6 +93,9 @@ public interface IRowStore
     /// <summary>The record, live or deleted, or null.</summary>
     StoredRow? Find(string uid);
 
+    /// <summary>The record's table, owner, parent and deleted state, read without its payload; null when there is none.</summary>
+    RowHead? FindHead(string uid);
+
     /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>, of <paramref name="table"/> only when it is given.</summary>
     IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null);
 
@@ -113,6 +116,9 @@ public interface IRowStore
 
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
+
+    /// <summary>The live records in <paramref name="scope"/> that name the file: for an account with an area (Q77), which must be judged record by record.</summary>
+    IReadOnlyList<StoredRow> WithFileInScope(string sha256, RowScope scope);
 }
 
 /// <summary>A record seen through a few columns of its row: its Uid, Seq and owner, and the text of each asked column (null when empty).</summary>
@@ -212,6 +218,9 @@ public interface IRowWriter : IDisposable
 
     /// <summary>Flags client accounts to pull their whole scope again (§6.5): one account by its <c>Users</c> Uid, or all.</summary>
     void RequireScopeReset(string? userUid);
+
+    /// <summary>Flags the client accounts with an area (Q77) to pull their whole scope again: a record moved in or out of some area.</summary>
+    void RequireAreaReset();
 
     void Commit();
 }
