@@ -81,8 +81,8 @@ public sealed class ExportScheduleStore(Func<string> path) : AccountStateStore<E
 /// </summary>
 public static partial class ExportSchedules
 {
-    /// <summary>The most characters of an export sent in one email.</summary>
-    public const int MaxBody = 20000;
+    /// <summary>The most characters of an export sent in one email (under the 10,000 a message may carry, with its heading).</summary>
+    public const int MaxBody = 9500;
 
     public const int MaxSchedules = 20;
 
@@ -176,7 +176,7 @@ public static partial class ExportSchedules
     /// <summary>The warning the dialog shows for addresses outside the practice, or null when there are none.</summary>
     public static string? OutsideWarning(IEnumerable<string> recipients, IReadOnlyCollection<string> practiceAddresses) =>
         OutsideAddresses(recipients, practiceAddresses) is { Count: > 0 } outside
-            ? $"This export holds client data. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account or a site contact of your practice. Tick the box to send it there anyway."
+            ? $"This export holds client data. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account or a site contact of your practice, so the sync service sends it only if an administrator approved the address (Administration > Multi-user sync > Mail); otherwise the send fails. Tick the box to try to send it there anyway."
             : null;
 
     /// <summary>The export as a plain list for the last full month (or all open follow-ups).</summary>

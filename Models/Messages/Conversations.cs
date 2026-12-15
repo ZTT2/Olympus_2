@@ -153,7 +153,7 @@ public static partial class Conversations
         return id;
     }
 
-    private static int Start(SqliteTransaction transaction, int siteId, string subject, string kind, int? requestId, int? testIssueId, DateTime now)
+    private static int Start(SqliteTransaction transaction, int siteId, string subject, string kind, int? requestId, int? testIssueId, DateTime now, string? uid = null)
     {
         var user = Writer(transaction, siteId);
         var title = subject.NullIfBlank() ?? throw new ArgumentException("Give the message a subject.", nameof(subject));
@@ -182,21 +182,21 @@ public static partial class Conversations
         }
 
         var id = (int)Db.Insert(transaction, """
-                                             INSERT INTO Conversations (SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate)
-                                             VALUES ($site, $subject, $kind, $request, $issue, $user, $name, $now)
+                                             INSERT INTO Conversations (SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, Uid)
+                                             VALUES ($site, $subject, $kind, $request, $issue, $user, $name, $now, $uid)
                                              """, ("$site", siteId), ("$subject", title), ("$kind", kind), ("$request", requestId), ("$issue", testIssueId),
-            ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)));
+            ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)), ("$uid", uid));
         AuditTrail.Record(transaction, ConversationEntity, Key(id), AuditTrail.Created, "Subject", null, title);
         return id;
     }
 
     /// <summary>Starts a free conversation inside the caller's transaction (the arrival notice, MSG.05).</summary>
-    internal static int StartIn(SqliteTransaction transaction, int siteId, string subject, DateTime now) =>
-        Start(transaction, siteId, subject, ClientWrites.MessageConversation, null, null, now);
+    internal static int StartIn(SqliteTransaction transaction, int siteId, string subject, DateTime now, string? uid = null) =>
+        Start(transaction, siteId, subject, ClientWrites.MessageConversation, null, null, now, uid);
 
     /// <summary>Sends a practice message with a notice kind inside the caller's transaction (the arrival notice, MSG.05).</summary>
-    internal static int SendIn(SqliteTransaction transaction, int conversationId, string body, DateTime now, string? notice) =>
-        Send(transaction, conversationId, body, null, null, now, notice);
+    internal static int SendIn(SqliteTransaction transaction, int conversationId, string body, DateTime now, string? notice, string? uid = null) =>
+        Send(transaction, conversationId, body, null, null, now, notice, uid);
 
     /// <summary>Sends a message with files inside the caller's transaction (a requested document, MSG.04); the same checks as Send.</summary>
     internal static int SendFilesIn(SqliteTransaction transaction, int conversationId, string body, IReadOnlyList<AttachmentFile>? files, DateTime now) =>
@@ -249,7 +249,7 @@ public static partial class Conversations
     }
 
     private static int Send(SqliteTransaction transaction, int conversationId, string body, MessageCard? card, IReadOnlyList<AttachmentFile>? files, DateTime now,
-        string? notice = null)
+        string? notice = null, string? uid = null)
     {
         var site = Db.Query(transaction, "SELECT CAST(SiteID AS INTEGER) FROM Conversations WHERE ID = $id", r => r.Int(0), ("$id", conversationId)).FirstOrDefault();
         if (site is null) throw new InvalidOperationException("That conversation no longer exists.");
@@ -269,10 +269,10 @@ public static partial class Conversations
 
         var id = (int)Db.Insert(transaction, """
                                              INSERT INTO Messages (ConversationID, Side, Body, SentByUserID, SentByName, SentDate, UnitID, TestSessionID,
-                                                                   ReportDeliveryID, TestIssueID, Notice)
-                                             VALUES ($c, $side, $body, $user, $name, $now, $unit, $session, $report, $issue, $notice)
+                                                                   ReportDeliveryID, TestIssueID, Notice, Uid)
+                                             VALUES ($c, $side, $body, $user, $name, $now, $unit, $session, $report, $issue, $notice, $uid)
                                              """, ("$c", conversationId), ("$side", client ? ClientWrites.SiteSide : ClientWrites.PracticeSide), ("$body", text),
-            ("$notice", notice),
+            ("$notice", notice), ("$uid", uid),
             ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)),
             ("$unit", card?.Kind == MessageCardKind.Unit ? card.RecordId : null), ("$session", card?.Kind == MessageCardKind.TestSession ? card.RecordId : null),
             ("$report", card?.Kind == MessageCardKind.Report ? card.RecordId : null), ("$issue", card?.Kind == MessageCardKind.FollowUp ? card.RecordId : null));

@@ -4,6 +4,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Olympus_2.Models;
+using Olympus_2.Services.Notifications;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels.Notifications;
 using Olympus_2.Services;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -65,6 +68,57 @@ public sealed class QolNoticesScreenshotTests
             ThemeService.Apply(mode, colours);
         }
     }
+
+    [AvaloniaFact]
+    public void Screenshots_of_the_scheduled_list_cards_and_bell()
+    {
+        var folder = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS");
+        if (string.IsNullOrWhiteSpace(folder)) Assert.Skip("Set OLYMPUS_UI_SHOTS to an output folder to take the screenshots.");
+        var only = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_ONLY");
+        if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains("QolNotices")) Assert.Skip("Not in OLYMPUS_UI_SHOTS_ONLY.");
+        Directory.CreateDirectory(folder);
+
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var admin = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        admin.EMail = "dana@practice.test";
+        Olympus_2.Data.GlobalConfig.currentUser = admin;
+        var (mode, colours) = (UiScaleService.Settings.Theme, UiScaleService.Settings.Colours);
+        try
+        {
+            var (_, _) = db.AddSiteAndUnit("North Clinic", "SN-1");
+            var conversation = Olympus_2.Models.Messages.Conversations.StartAndSend(db.AddSiteAndUnit("South Hospital", "SN-2").Site.SiteID!.Value, "Room 2 door", "Message", null, null, "Hello", null, null, DateTime.Now);
+            ScheduledSends.AddMessage(conversation, "See you Thursday at 9. Please have the phantom ready.", DateTime.Now.AddDays(1));
+            ScheduledSends.AddEmail("Olympus: Units", "A list", ["rae@site-a.test"], DateTime.Now.AddDays(2));
+            var path = Path.Combine(Path.GetTempPath(), "olympus-shots", Guid.NewGuid().ToString("N"), ExportScheduleStore.FileName);
+            var store = new ExportScheduleStore(() => path);
+            store.Save(admin.UserId!.Value, new ExportScheduleState { Schedules = [
+                new ExportSchedule { Source = ExportSource.Units, Frequency = ExportFrequency.MonthlyFirstMonday, Recipients = ["dana@practice.test", "rae@site-a.test"], Search = "MRI", LastPeriod = "2026-12" },
+                new ExportSchedule { Source = ExportSource.DueTests, Frequency = ExportFrequency.Weekly, Recipients = ["dana@practice.test"], Active = false, LastProblem = "this account is not active." }] });
+            var centre = new NotificationCentreViewModel(() => admin, () => 0, new NotificationStateStore(() => Path.Combine(Path.GetTempPath(), "olympus-shots", Guid.NewGuid().ToString("N"), NotificationStateStore.FileName)),
+                () => Olympus_2.Tests.Notifications.NotificationBuilderTests.Now, _ => System.Threading.Tasks.Task.FromResult(Olympus_2.Tests.Notifications.NotificationBuilderTests.Sources(schedule: [Due(1, Olympus_2.Models.Testing.DueState.Overdue, -3), Due(2, Olympus_2.Models.Testing.DueState.DueSoon, 4)])));
+            centre.RefreshAsync().GetAwaiter().GetResult();
+            PageScreenshotTests.ApplyShotStyle();
+            foreach (var theme in new[] { "Light", "Dark" })
+            {
+                ThemeService.Apply(theme);
+                Shoot(new ScheduledSendsView { DataContext = new ScheduledSendsViewModel(new DialogManager()) }, folder, "Notices-scheduled-list", theme);
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(store, () => new DateTime(2026, 12, 9, 9, 0, 0), () => true, () => admin.UserId, () => ["dana@practice.test"]) } }, folder, "Notices-export-card", theme, 1000, 1000);
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new StackPanel { Spacing = 24, Children = { new VisitReminderCard { DataContext = new VisitReminderSettingsViewModel() }, new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(store, () => new DateTime(2026, 12, 9, 9, 0, 0), () => true, () => admin.UserId, () => ["dana@practice.test"]) } } } },
+                    folder, "Notices-settings-cards", theme, 1000, 1400);
+                Shoot(new Border { Padding = new Avalonia.Thickness(16), Child = new NotificationCentreFlyoutView { DataContext = centre } }, folder, "Notices-bell", theme, 760, 760);
+            }
+        }
+        finally
+        {
+            Olympus_2.Data.GlobalConfig.currentUser = null;
+            PageScreenshotTests.RestoreStyle();
+            ThemeService.Apply(mode, colours);
+        }
+    }
+
+    private static Olympus_2.Models.Testing.DueItem Due(int id, Olympus_2.Models.Testing.DueState state, int days) =>
+        new(new Units { id = id, SiteID = id, Make = "Siemens", Model = "Ysio " + id, Modality = "X-Ray" }, "North Clinic", 12, false, null, new DateTime(2026, 12, 9).AddDays(days), state, new DateTime(2026, 12, 9));
 
     private static void Shoot(Control control, string folder, string name, string theme, double width = 1000, double height = 700, bool asWindow = false)
     {

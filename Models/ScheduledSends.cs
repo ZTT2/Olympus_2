@@ -33,9 +33,25 @@ public static class ScheduledSends
     public const string KindMessage = "Message", KindEmail = "Email";
     public const string Queued = "Queued", Sent = "Sent", Failed = "Failed", Cancelled = "Cancelled";
 
-    /// <summary>Whether a sync service is set up for the signed-in account: it then does the sending.</summary>
+    /// <summary>
+    /// True unless this computer is on its own: a sync service address is saved, or this database ever founded or joined one, or any of it
+    /// can not be read now. The service then does the sending; only a database with no service sends a message itself (and nothing
+    /// else, so a send never goes out twice).
+    /// </summary>
     public static Func<bool> HasService { get; set; } = () =>
-        GlobalConfig.currentUser is { } user && AppSyncSetup.ContextFor(user, GlobalConfig.ConnectionString, GlobalConfig.assetsRoot) is not null;
+    {
+        try
+        {
+            var connectionString = GlobalConfig.ConnectionString;
+            if (SyncSettings.ServerAddress(connectionString) is not null) return true;
+            using var connection = Db.Open(connectionString);
+            return SyncStore.IsJoined(connection);
+        }
+        catch (Exception e) when (e is SqliteException or System.IO.IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            return true;
+        }
+    };
 
     public static void CreateTables()
     {
@@ -69,7 +85,7 @@ public static class ScheduledSends
     /// <summary>What stops a send with this text at this time, or null.</summary>
     public static string? Problem(string? body, DateTime? sendAtLocal, DateTime nowLocal) =>
         string.IsNullOrWhiteSpace(body) ? "Type the message first."
-        : body.Length > 4000 ? "Keep the message to 4000 characters."
+        : body.Length > Olympus.Sync.Contracts.ClientWrites.MaxBodyLength ? $"Keep the message to {Olympus.Sync.Contracts.ClientWrites.MaxBodyLength} characters."
         : sendAtLocal is null ? "Choose a day and a time."
         : sendAtLocal.Value <= nowLocal ? "Choose a time in the future."
         : null;
@@ -171,18 +187,23 @@ public static class ScheduledSends
     /// A computer without a sync service sends the account's due messages (the first check after sign-in). With a service this does
     /// nothing, so a send never goes out twice. Emails are left to the service. Returns how many went out.
     /// </summary>
-    public static int RunDue(int userId, DateTime nowLocal, Func<int, string, int>? post = null)
+    public static int RunDue(int userId, DateTime nowLocal, Func<SqliteTransaction, int, string, int>? post = null)
     {
         if (HasService()) return 0;
-        post ??= (conversation, body) => Conversations.Send(conversation, body, null, null, nowLocal);
+        post ??= (transaction, conversation, body) => Conversations.SendIn(transaction, conversation, body, nowLocal, null);
         var sent = 0;
         foreach (var item in Queue(userId).Where(i => i.Kind == KindMessage && i.SendAtUtc <= nowLocal.ToUniversalTime()))
         {
             try
             {
                 if (item.ConversationId is not { } conversation) throw new InvalidOperationException("The conversation is gone.");
-                post(conversation, item.Body);
-                Db.Execute("UPDATE ScheduledSends SET State = 'Sent', SentAt = $at WHERE ID = $id AND State = 'Queued'", ("$at", Iso(DateTime.UtcNow)), ("$id", item.Id));
+                // The post and the mark are one transaction: a stop between them can not post it again.
+                using var connection = Db.Open();
+                using var transaction = Db.BeginWrite(connection);
+                var marked = Db.Execute(transaction, "UPDATE ScheduledSends SET State = 'Sent', SentAt = $at WHERE ID = $id AND State = 'Queued'", ("$at", Iso(DateTime.UtcNow)), ("$id", item.Id));
+                if (marked != 1) continue;
+                post(transaction, conversation, item.Body);
+                transaction.Commit();
                 sent++;
             }
             catch (Exception e) when (e is not OutOfMemoryException)

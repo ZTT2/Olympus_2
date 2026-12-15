@@ -11,7 +11,10 @@
         <TextBlock Classes="SectionLabel" Text="VISIT REMINDERS (YOUR PRACTICE)" />
         <TextBlock Classes="Caption" TextWrapping="Wrap"
                    Text="Two days before a planned visit, the site gets a message with what to have ready and can confirm in one click. It goes to the site's contacts who receive Messages. Off until you turn it on, because it writes to your clients. Olympus sends it when it is open on a computer of your practice." />
-        <ToggleSwitch x:Name="VisitReminderSwitch" IsChecked="{Binding IsOn}" OnContent="Send visit reminders" OffContent="Do not send visit reminders" />
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <ToggleSwitch x:Name="VisitReminderSwitch" IsChecked="{Binding IsOn}" AutomationProperties.Name="Send visit reminders" />
+            <TextBlock Classes="Body" VerticalAlignment="Center" Text="Send visit reminders" />
+        </StackPanel>
         <TextBox x:Name="VisitReminderPrep" shadUi:ControlAssist.Label="What to have ready (the practice's list, one line each)" Text="{Binding PrepText}"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

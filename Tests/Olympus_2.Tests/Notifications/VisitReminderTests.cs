@@ -101,4 +101,36 @@ public class VisitReminderTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    private static (string? Message, string? Conversation, string? Marker, int Messages, int Markers) SendOnAnotherComputer(string taskUid)
+    {
+        using var db = TestDatabase.Create();
+        var (_, _, task) = Seed(db, Now.Date.AddDays(2).AddHours(9));
+        try
+        {
+            // The same visit as the other computer holds it after a sync: the same task Uid.
+            Db.Execute("UPDATE CalendarTasks SET Uid = $u WHERE ID = $id", ("$u", taskUid), ("$id", task));
+            VisitReminders.SetPractice(true, ["Rooms free"]);
+            Assert.Equal(1, VisitReminders.SendDue(Now));
+            return (Db.Query("SELECT Uid FROM Messages WHERE Notice IS NOT NULL", r => r.GetString(0)).Single(),
+                Db.Query("SELECT Uid FROM Conversations", r => r.GetString(0)).Single(),
+                Db.Query("SELECT Uid FROM VisitReminders WHERE Scope = 'Visit'", r => r.GetString(0)).Single(),
+                Db.Query("SELECT COUNT(*) FROM Messages", r => r.GetInt32(0)).Single(), Db.Query("SELECT COUNT(*) FROM VisitReminders WHERE Scope = 'Visit'", r => r.GetInt32(0)).Single());
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public void Two_computers_that_both_send_the_reminder_write_the_same_message_conversation_and_marker()
+    {
+        var taskUid = "0123456789abcdef0123456789abcdef";
+        var first = SendOnAnotherComputer(taskUid);
+        var second = SendOnAnotherComputer(taskUid);
+        Assert.Equal(first, second);   // the same Uids on both: sync joins them into one message, one conversation and one marker
+        Assert.Equal(1, first.Messages);
+        Assert.Equal(1, first.Markers);
+    }
 }

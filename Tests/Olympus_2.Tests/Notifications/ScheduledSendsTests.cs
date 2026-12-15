@@ -65,18 +65,18 @@ public class ScheduledSendsTests
             ScheduledSends.AddMessage(7, "Second", Now.AddDays(2), Now);
             var posted = new List<string>();
             ScheduledSends.HasService = () => true;
-            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(2), (c, b) => { posted.Add(b); return 1; }));
+            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(2), (t, c, b) => { posted.Add(b); return 1; }));
             Assert.Empty(posted);
 
             ScheduledSends.HasService = () => false;
-            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddMinutes(30), (c, b) => { posted.Add(b); return 1; }));   // not yet due
-            Assert.Equal(1, ScheduledSends.RunDue(userId, Now.AddHours(2), (c, b) => { posted.Add(b); return 1; }));
-            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(3), (c, b) => { posted.Add(b); return 1; }));   // once
+            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddMinutes(30), (t, c, b) => { posted.Add(b); return 1; }));   // not yet due
+            Assert.Equal(1, ScheduledSends.RunDue(userId, Now.AddHours(2), (t, c, b) => { posted.Add(b); return 1; }));
+            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(3), (t, c, b) => { posted.Add(b); return 1; }));   // once
             Assert.Equal(["First"], posted);
             Assert.Equal("Second", ScheduledSends.Queue(userId).Single().Body);
 
             ScheduledSends.AddMessage(7, "Broken", Now.AddHours(5), Now);
-            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(6), (c, b) => b == "Broken" ? throw new InvalidOperationException("The conversation is gone.") : 1));
+            Assert.Equal(0, ScheduledSends.RunDue(userId, Now.AddHours(6), (t, c, b) => b == "Broken" ? throw new InvalidOperationException("The conversation is gone.") : 1));
             Assert.Contains(ScheduledSends.Recent(userId), s => s.State == "Failed" && s.Problem == "The conversation is gone.");
             Assert.Contains("this computer", ScheduledSends.WhoSends(false), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("even when this computer is off", ScheduledSends.WhoSends(true));
