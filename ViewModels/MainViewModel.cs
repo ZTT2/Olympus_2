@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -7,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Services.Simulation;
 using Olympus_2.Views;
 using ShadUI;
@@ -67,6 +69,7 @@ public partial class MainViewModel : PageViewModel
         };
         // Background work (a simulation job) tells the user it finished; the notice may come from a worker thread.
         Services.UserNotices.InfoRaised += (title, message, open) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowInfo(title, message, open));
+        Services.UserNotices.FileSavedRaised += path => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowFileSaved(path));
         // Undo toasts (a delete waiting for its Undo time, any other reversible action: Services/UndoOffers) live here, so
         // leaving the page doesn't take them away.
         Services.UndoOffers.Toast = ShowUndo;
@@ -137,6 +140,21 @@ public partial class MainViewModel : PageViewModel
         toast.ShowInfo();
     }
 
+
+    /// <summary>Q17: an export was filed by Settings › Exports: "Saved …" with Open and Show in folder.</summary>
+    internal void ShowFileSaved(string path)
+    {
+        var toast = ToastManager.CreateToast("Export saved").WithContent(Path.GetFileName(path)).DismissOnClick()
+            .WithAction("Open", () => _ = OpenSavedAsync(path))
+            .WithAction("Show in folder", () => _ = LauncherService.ShowInFolderAsync(null, path));
+        toast.ShowInfo();
+    }
+
+    // A type the app does not open (a ZIP) is shown in its folder instead.
+    private static async Task OpenSavedAsync(string path)
+    {
+        if (await LauncherService.OpenFileAsync(null, path) != OpenFileResult.Opened) await LauncherService.ShowInFolderAsync(null, path);
+    }
 
     public string UsersName => CurrentUser is null
         ? string.Empty

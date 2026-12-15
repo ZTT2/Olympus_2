@@ -336,6 +336,40 @@
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Taller buttons, fields, check boxes and rows, for a touch screen or a less steady hand." />
                             </StackPanel>
 
+                            <!-- ===== Exports (this computer): Q17 ===== -->
+                            <StackPanel x:Name="ExportsPanel" IsVisible="{Binding IsExportsShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Choose a folder and PDF, CSV and ZIP exports are saved there by the patterns below, with no Save As window. Nothing is overwritten: a name already taken gets (2). Hold Shift while you choose an export to pick its name yourself. Off until a folder is set." />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox x:Name="ExportsFolderBox" shadUi:ControlAssist.Label="Base folder" Text="{Binding ExportsFolder}"
+                                             PlaceholderText="No folder: every export asks where to save" />
+                                    <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" Content="Browse"
+                                            Command="{Binding BrowseExportsFolderCommand}" CommandParameter="{Binding $self}" />
+                                </Grid>
+                                <TextBox x:Name="ExportsFolderPatternBox" shadUi:ControlAssist.Label="Folder pattern" Text="{Binding ExportsFolderPattern}" />
+                                <TextBox x:Name="ExportsFilePatternBox" shadUi:ControlAssist.Label="File name pattern" Text="{Binding ExportsFilePattern}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ExportsTokens, StringFormat='Tokens: {0}. A slash in the folder pattern starts a sub-folder.'}" />
+                                <StackPanel>
+                                    <TextBlock Classes="FieldLabel" Text="Example" />
+                                    <TextBlock x:Name="ExportsExampleText" Classes="Body" TextWrapping="Wrap" Text="{Binding ExportsExample}" />
+                                </StackPanel>
+                                <Button Classes="Secondary" HorizontalAlignment="Left" Content="Turn off" IsVisible="{Binding ExportsIsOn}"
+                                        Command="{Binding TurnExportsOffCommand}" />
+                            </StackPanel>
+
+                            <!-- ===== Writing aids (this computer): Q25, Q60, Q61 ===== -->
+                            <StackPanel x:Name="WritingPanel" IsVisible="{Binding IsWritingShown}" Spacing="{DynamicResource SpaceMd}"
+                                        MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Applied and saved as you choose. They affect text boxes opened after a change." />
+                                <ToggleSwitch x:Name="SpellCheckSwitch" IsChecked="{Binding SpellCheckOn}" Content="Spell check" AutomationProperties.Name="Spell check" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Underlines misspelt words in notes and findings. Right-click a word for suggestions, Add to dictionary or Ignore. Words with digits and all-capital words are not checked." />
+                                <ToggleSwitch x:Name="TermHintsSwitch" IsChecked="{Binding TermHintsOn}" Content="Physics term hints" AutomationProperties.Name="Physics term hints" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A quiet underline under the first physics term of a read-only text (kerma, CTDIvol, HVL …); hover it or focus it for what it means." />
+                                <ToggleSwitch x:Name="TextShortcutsSwitch" IsChecked="{Binding TextShortcutsOn}" Content="Text shortcuts" AutomationProperties.Name="Text shortcuts" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Type ;nsf then space, Tab or Enter to write the full phrase. Press Ctrl+Z to get back what you typed." />
+                            </StackPanel>
+
                             <!-- ===== Region (this computer): SET.01 ===== -->
                             <StackPanel x:Name="RegionPanel" IsVisible="{Binding IsRegionShown}" Spacing="{DynamicResource SpaceMd}"
                                         MaxWidth="{DynamicResource SidePanelWidth}" HorizontalAlignment="Left">

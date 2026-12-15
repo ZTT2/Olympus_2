@@ -90,7 +90,7 @@ public partial class SettingsViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
         nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown), nameof(IsExportsShown), nameof(IsWritingShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
@@ -157,6 +157,8 @@ public partial class SettingsViewModel
             "dicom listener receive images scanner pacs c-store store scp ae title port inbox import folder", CanUseDicomListener);
         Add(HistorySection, "Change history", account, "history recent changes undo log", GlobalConfig.currentUser?.UserId is not null,
             OnThisComputer);
+        Add(ExportsSection, "Exports", computer, "exports files folder pdf csv zip file name pattern save as site unit test date");
+        Add(WritingSection, "Writing aids", computer, "spell check dictionary words text shortcuts expand snippets terms definitions hover glossary");
         Add(AboutSection, "About Olympus", computer, "version data folder database tour radionuclide");
         ApplySectionFilter();
     }
@@ -216,6 +218,8 @@ public partial class SettingsViewModel
                 LoadFollowMyAccount();
                 break;
             case WorkDefaultsSection: LoadWorkDefaults(); break;
+            case ExportsSection: LoadExports(); break;
+            case WritingSection: LoadWriting(); break;
         }
     }
 

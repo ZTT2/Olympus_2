@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -78,6 +78,12 @@ internal static class PageViewHelpers
     /// <summary>Shows a Save dialog over <paramref name="owner"/>'s window; the chosen local path, or null when cancelled or there is no window.</summary>
     public static async Task<string?> SaveFileAsync(Visual owner, string title, string suggestedName, string extension, params FilePickerFileType[] types)
     {
+        // Q17: with Settings › Exports on, a CSV or ZIP is filed by the pattern (no dialog); the caller writes the file at the returned path.
+        if (Services.ExportFiling.PlanFor(suggestedName, null) is { } filed)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => Services.ExportFiling.Announce(filed), Avalonia.Threading.DispatcherPriority.Background);
+            return filed;
+        }
         if (TopLevel.GetTopLevel(owner)?.StorageProvider is not { } storage) return null;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {

@@ -17,6 +17,11 @@ public static class UserNotices
     /// </summary>
     public static event Action<string, string, Action?>? InfoRaised;
 
+    /// <summary>Raised with the path of an export filed by Settings › Exports (Q17); the main window shows a toast with Open and Show in folder.</summary>
+    public static event Action<string>? FileSavedRaised;
+
+    public static void FileSaved(string path) => FileSavedRaised?.Invoke(path);
+
     /// <summary>Tells the user something went wrong that they would otherwise not see.</summary>
     public static void Warn(string title, string message) => Raised?.Invoke(title, message);
 

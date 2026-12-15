@@ -71,7 +71,8 @@ public partial class ShieldingDesignEditorViewModel
                     ExportService.DefaultFileName(_site, _unit, "Shielding Design", CurrentRevision, ".pdf"),
                     ExportService.PdfFile,
                     // QuestPDF layout is CPU-bound: build the PDF off the UI thread.
-                    () => Task.Run(() => ShieldingReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() })));
+                    () => Task.Run(() => ShieldingReportService.GeneratePdf(data with { Letterhead = PracticeBrandManager.LoadLetterhead() })),
+                    ExportContext.For(_site, _unit, "Shielding Design", null, "Report"));
                 if (path is not null) InfoMessage = $"Report saved to {path}";
             }
             finally

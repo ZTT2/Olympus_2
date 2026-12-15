@@ -74,6 +74,12 @@ public sealed class DisplaySettings
     /// <summary>Settings › Accessibility (SET.07).</summary>
     public AccessibilityOptions Accessibility { get; set; } = new();
 
+    /// <summary>Settings › Exports (Q17): where and under which name PDF, CSV and ZIP exports are filed.</summary>
+    public ExportOptions Exports { get; set; } = new();
+
+    /// <summary>Settings › Writing aids (Q25, Q60, Q61).</summary>
+    public WritingOptions Writing { get; set; } = new();
+
     /// <summary>Settings › Region (SET.01): date format, clock, first day of the week and decimal separator.</summary>
     public RegionOptions Region { get; set; } = new();
 
@@ -330,6 +336,8 @@ public static class UiScaleService
         s.Colours = ThemeService.NormalizeColours(s.Colours);
         s.Style = UiStyleService.Normalize(s.Style);
         s.Density = UiDensityService.Normalize(s.Density);
+        s.Exports ??= new ExportOptions();
+        s.Writing ??= new WritingOptions();
         return s;
     }
 }

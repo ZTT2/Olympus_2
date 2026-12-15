@@ -31,7 +31,7 @@ public class SettingsSectionsTests
                 vm.AccountSections.Select(s => s.Key));
             Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.AccessibilitySection,
                     SettingsViewModel.RegionSection, SettingsViewModel.SimulationSection,
-                    SettingsViewModel.DicomListenerSection, SettingsViewModel.AboutSection],
+                    SettingsViewModel.DicomListenerSection, SettingsViewModel.ExportsSection, SettingsViewModel.WritingSection, SettingsViewModel.AboutSection],
                 vm.ComputerSections.Select(s => s.Key));
             Assert.True(vm.IsAppearanceShown);
             Assert.Equal(SettingsSection.ThisComputer, vm.CurrentChip);
