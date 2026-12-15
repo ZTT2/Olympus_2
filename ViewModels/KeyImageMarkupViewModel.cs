@@ -35,6 +35,9 @@ public sealed partial class KeyImageMarkupViewModel : ViewModelBase
 
     public string Subtitle { get; }
 
+    /// <summary>The dialog title; "Mark up key image" unless the caller says otherwise (Q20 uses it for attached photos).</summary>
+    public string Title { get; init; } = "Mark up key image";
+
     /// <summary>The slice as the report prints it (window/level, colour), without image text.</summary>
     public Bitmap Picture { get; }
 

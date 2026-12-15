@@ -173,7 +173,7 @@ public static class ReportContextBuilder
             foreach (var (test, files) in TestPhotos.For(sessionId))
             {
                 var index = 0;
-                foreach (var file in files.Where(f => f.IsImage))
+                foreach (var file in TestPhotos.PrintedPhotos(files))
                     if (RecordAttachments.Data(file.Id) is { Length: > 0 } data && ReportPhoto(data) is { } png)
                         bitmaps[$"photo:{test}:{index++}"] = png;
             }

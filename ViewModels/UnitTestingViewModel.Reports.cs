@@ -61,7 +61,7 @@ public partial class UnitTestingViewModel
                 var session = TestManager.GetSession(id) ?? throw new InvalidOperationException(TestGone);
                 saved = await ExportService.SaveAsync(anchor, "Export test report",
                     TestReportService.DefaultFileName(site, unit, session), ExportService.PdfFile,
-                    () => CreateReportPdfAsync(site, unit, session));
+                    () => CreateReportPdfAsync(site, unit, session), ExportContext.For(site, unit, session.TestType, session.TestDate, "Report"));
             }, failure: "Could not export the report.") && saved is not null)
             _notify("Testing", $"Report saved to {saved}", true);
     }

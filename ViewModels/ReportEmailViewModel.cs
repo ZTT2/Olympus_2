@@ -7,6 +7,8 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using ShadUI;
 
+using Olympus_2.Services;
+
 namespace Olympus_2.ViewModels;
 
 /// <summary>One test report of a report email: its test session, its line in the body ("Siemens Ysio · Annual survey · 2026-12-08") and its PDF's file name.</summary>
@@ -32,8 +34,14 @@ public sealed record ReportEmailRequest(string Site, string Unit, DateTime Date,
 /// <summary>What the user chose in the compose dialog: the recipients, subject and body, and the combined visit report or one PDF per report.</summary>
 public sealed record ReportEmailChoice(IReadOnlyList<EmailAddress> To, IReadOnlyList<EmailAddress> Cc, string Subject, string Body, bool Combined)
 {
-    /// <summary>The draft with its attachments.</summary>
-    public EmailDraft ToDraft(IReadOnlyList<EmailAttachment> attachments) => new(To, Cc, Subject, Body, attachments);
+    /// <summary>Q89: lock every PDF attachment with this password (null: send open). Held in memory only; never stored or logged.</summary>
+    public string? PdfPassword { get; init; }
+
+    /// <summary>The draft with its attachments (PDFs locked when <see cref="PdfPassword"/> is set; throws InvalidOperationException when one can't be).</summary>
+    public EmailDraft ToDraft(IReadOnlyList<EmailAttachment> attachments) => new(To, Cc, Subject, Body,
+        string.IsNullOrEmpty(PdfPassword)
+            ? attachments
+            : attachments.Select(a => a.ContentType == "application/pdf" ? a with { Content = Services.PdfPassword.Protect(a.Content, PdfPassword) } : a).ToList());
 }
 
 /// <summary>A site contact with an email address, offered in the compose dialog with To and Cc buttons.</summary>
@@ -115,6 +123,15 @@ public partial class ReportEmailViewModel : ViewModelBase
         ? combined
         : string.Join("\n", _request.Reports.Select(r => r.FileName));
 
+    /// <summary>Q89: lock the PDFs with a password (off). The password is typed here, held in memory and never stored.</summary>
+    [ObservableProperty] private bool _lockPdf;
+
+    [ObservableProperty] private string? _password;
+
+    [ObservableProperty] private string? _passwordError;
+
+    partial void OnPasswordChanged(string? value) => PasswordError = null;
+
     public string SeparateText => $"Each report as its own PDF ({_request.Reports.Count})";
 
     public string PrimaryText => _request.NeedsSigning ? "Sign and Email" : "Open in Mail App";
@@ -158,7 +175,16 @@ public partial class ReportEmailViewModel : ViewModelBase
             return;
         }
 
-        Result = new ReportEmailChoice(to, cc, Subject.Trim(), Body ?? string.Empty, SendsCombined && OffersCombined);
+        if (LockPdf && PdfPassword.Problem(Password) is { } passwordProblem)
+        {
+            ValidationMessage = PasswordError = passwordProblem;
+            return;
+        }
+
+        Result = new ReportEmailChoice(to, cc, Subject.Trim(), Body ?? string.Empty, SendsCombined && OffersCombined)
+        {
+            PdfPassword = LockPdf ? Password : null
+        };
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

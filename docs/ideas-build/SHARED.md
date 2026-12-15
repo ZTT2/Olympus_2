@@ -55,11 +55,19 @@ Rules for every worker:
 | 37 | Dates in plain words in every date field | QoL Q2 | QoL A1 | `Controls/DateField` | Services/DateWords.cs; DateField.ParseAny/Understood |
 | 38 | App-wide wait timers with a shell chip, notice and chime | QoL Q56 (SMD, TST may start timers) | QoL A1 | `UserNotices`, `SimMedAlarmSound`, `WavPlayer` | Services/WaitTimers.cs (WaitTimers.Current, WaitDuration, WaitTimerChime) |
 | 39 | Read text aloud with the room voice (never downloads it) | QoL Q49 | QoL A1 | `KokoroScannerVoice`, `ScannerVoiceModel` | Services/ReadAloud.cs (ReadAloud.Current) |
-| 41 | Snooze on any bell item (until tomorrow, Monday, or until it changes) | QoL Q9 (any later notice kind gets it free) | QoL B1 | `NotificationCentreViewModel`, `NotificationReads` | ViewModels/Notifications/NotificationSnooze.cs; `SnoozeMark` in NotificationUserState |
-| 42 | Own-account synced rows (owner UserID, private, staff only) with a service write check | QoL Q8, Q22, Q34 | QoL B1 | `CbtSaved`, `AccountPreferences` | Olympus.SyncService/Sync/OwnRowsWriteCheck.cs (Covers, Allows, MayDelete); SyncSchema `owner:` + `privateRows:` |
-| 43 | Remind Me… dialog for any record | QoL Q8 (units, sites, tests, follow-ups, documents, Boards tasks, Equipment Register) | QoL B1 | `RecordLinks`, `DashboardDestination.Hub`, `DateWords` | ViewModels/RemindMeViewModel.cs (Open), Views/RemindMeView.axaml, Models/Reminders.cs (UidOf, Resolve) |
-| 44 | Send later queue (message or email at a UTC time, service sends it) | QoL Q34, Q80 | QoL B1 | the D330 email bridge, `MailJob` | Models/ScheduledSends.cs (AddMessage, AddEmail, RunDue); Olympus.SyncService/Mail/ScheduledSendService.cs; MailBridgeService.SendScheduledAsync |
-| 45 | One-line practice notice bar with per-account Got it | QoL Q83 | QoL B1 | `SuiteSeedBanner` | Models/PracticeNotices.cs, ViewModels/PracticeNoticeBannerViewModel.cs, Views/PracticeNoticeBanner.axaml |
+| 49 | Snooze on any bell item (until tomorrow, Monday, or until it changes) | QoL Q9 (any later notice kind gets it free) | QoL B1 | `NotificationCentreViewModel`, `NotificationReads` | ViewModels/Notifications/NotificationSnooze.cs; `SnoozeMark` in NotificationUserState |
+| 50 | Own-account synced rows (owner UserID, private, staff only) with a service write check | QoL Q8, Q22, Q34 | QoL B1 | `CbtSaved`, `AccountPreferences` | Olympus.SyncService/Sync/OwnRowsWriteCheck.cs (Covers, Allows, MayDelete); SyncSchema `owner:` + `privateRows:` |
+| 51 | Remind Me… dialog for any record | QoL Q8 (units, sites, tests, follow-ups, documents, Boards tasks, Equipment Register) | QoL B1 | `RecordLinks`, `DashboardDestination.Hub`, `DateWords` | ViewModels/RemindMeViewModel.cs (Open), Views/RemindMeView.axaml, Models/Reminders.cs (UidOf, Resolve) |
+| 52 | Send later queue (message or email at a UTC time, service sends it) | QoL Q34, Q80 | QoL B1 | the D330 email bridge, `MailJob` | Models/ScheduledSends.cs (AddMessage, AddEmail, RunDue); Olympus.SyncService/Mail/ScheduledSendService.cs; MailBridgeService.SendScheduledAsync |
+| 53 | One-line practice notice bar with per-account Got it | QoL Q83 | QoL B1 | `SuiteSeedBanner` | Models/PracticeNotices.cs, ViewModels/PracticeNoticeBannerViewModel.cs, Views/PracticeNoticeBanner.axaml |
+| 41 | Export filing: folder and file name patterns, no Save dialog, Saved toast | QoL Q17 (every export) | QoL A3 | `ExportService`, `PageViewHelpers.SaveFileAsync` | Services/ExportNaming.cs (ExportContext, Build), ExportFiling.cs (ExportOptions, Plan), UserNotices.FileSaved |
+| 42 | Drag a file out of Olympus | QoL Q18 (attachment lists) | QoL A3 | none | Controls/FileDragOut.cs (Source), Services/DragOutFiles.cs (IDragFileSource) |
+| 43 | Password-protect a PDF (AES-256) | QoL Q89 (email; save later) | QoL A3 | QuestPDF `DocumentOperation` | Services/PdfPassword.cs (Protect, IsLocked) |
+| 44 | Paste a screenshot as an attachment | QoL Q5 | QoL A3 | none | Controls/PasteImage.cs (Command), Services/PastedImages.cs |
+| 45 | Mark up a photo attachment into a new attachment | QoL Q20 | QoL A3 | `KeyImageMarkupViewModel` | ViewModels/AttachmentMarkup.cs (Open, CanMark) |
+| 46 | Text shortcuts in multi-line boxes (;word) | QoL Q61 | QoL A3 | `ReportSnippets` | Services/TextShortcuts.cs, Controls/TextShortcutsBehavior.cs (global style on TextBox[AcceptsReturn=True]) |
+| 47 | Physics term hints on read-only text | QoL Q60 | QoL A3 | `CbtNavigator` | Glossary/PhysicsTerms.json, Services/PhysicsTerms.cs, Controls/TermHints.cs (IsEnabled) |
+| 48 | Spell check with a physics dictionary | QoL Q25 | QoL A3 | none | Services/SpellChecking.cs (SpellCheck, ISpellEngine), Controls/SpellCheckBehavior.cs, Glossary/SpellWords.txt |
 
 ## Order changes made for reuse
 

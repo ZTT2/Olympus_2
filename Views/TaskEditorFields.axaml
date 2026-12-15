@@ -9,6 +9,7 @@
              xmlns:records="clr-namespace:Olympus_2.Models.Records"
              xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
              mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="900"
+             controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.TaskEditorFields"
              x:DataType="viewmodel:TaskEditorViewModel">
     <!-- The task editor's fields: the body of the Task dialog (Dashboard, unit tasks) and of the Boards page's side sheet. -->

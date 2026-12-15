@@ -60,7 +60,10 @@ public partial class TestSessionEditorViewModel
     internal Task WalkthroughImagesLoad { get; private set; } = Task.CompletedTask;
 
     /// <summary>Lets a step image open full size in the document viewer, over this dialog.</summary>
-    private void RegisterDocumentViewer() => InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+    private void RegisterDocumentViewer()
+    {
+        InnerDialog.Register<Olympus_2.Views.DocumentViewerView, DocumentViewerViewModel>();
+    }
 
     /// <summary>The first time the Testing Walkthrough tab is shown, its step images are loaded (later showings reuse them).</summary>
     partial void OnSelectedTabIndexChanged(int value)

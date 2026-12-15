@@ -353,6 +353,13 @@ public sealed partial class MessagesViewModel
         }
     }
 
+    /// <summary>Q5: an image pasted into the message box is attached like a picked picture (the same type and size checks).</summary>
+    [RelayCommand]
+    private void PasteImage(PastedImage? image)
+    {
+        if (image is not null) AddFiles([new AttachmentFile(image.FileName, image.Png)]);
+    }
+
     /// <summary>A picked file over 10 MB (not read).</summary>
     public void RefuseTooLarge(string fileName) => NotifyUser("Attach file", $"{fileName} is over 10 MB.", success: false);
 

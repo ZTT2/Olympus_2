@@ -82,6 +82,15 @@
                         <RadioButton GroupName="ReportEmailAttachments" IsChecked="{Binding SendsCombined}" Content="The combined visit report (one PDF)" />
                     </StackPanel>
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Attachments}" />
+                    <CheckBox x:Name="LockPdfBox" IsChecked="{Binding LockPdf}" Content="Lock the PDFs with a password" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding LockPdf}">
+                        <TextBox x:Name="PdfPasswordBox" shadUi:ControlAssist.Label="Password" PasswordChar="●" Text="{Binding Password}"
+                                 Classes.Error="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding PasswordError}"
+                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Tell the person the password in a separate message, not in this email. Olympus does not keep it." />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

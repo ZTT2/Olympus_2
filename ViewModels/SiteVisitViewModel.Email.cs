@@ -94,6 +94,14 @@ public partial class SiteVisitViewModel
             return;
         }
 
-        await Email.OpenAsync(anchor, choice.ToDraft(attachments), rows.Select(r => r.SessionId).ToList());
+        EmailDraft draft;
+        try { draft = choice.ToDraft(attachments); }
+        catch (InvalidOperationException e)
+        {
+            Message = e.Message;
+            return;
+        }
+
+        await Email.OpenAsync(anchor, draft, rows.Select(r => r.SessionId).ToList());
     }
 }

@@ -122,6 +122,8 @@ public partial class App : Application
     private void StartOlympus()
     {
         var serviceProvider = BuildServices();
+        // Q18: drag-out copies left by an earlier run (best effort, off the UI thread).
+        System.Threading.Tasks.Task.Run(() => Services.DragOutFiles.Purge(TimeSpan.FromDays(1)));
 
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
@@ -251,6 +253,8 @@ public partial class App : Application
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }
                 catch (Exception e) { Services.LogService.Error("Could not save the open draft on exit", e); }
                 Services.StartupTasks.RunOnExit(DateTime.Now);
+                // Q18: copies dragged out today stay (Outlook may still read them); older ones go.
+                Services.DragOutFiles.Purge(TimeSpan.FromDays(1));
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
                 Services.AppUpdates.Current.ApplyOnExit();
             };

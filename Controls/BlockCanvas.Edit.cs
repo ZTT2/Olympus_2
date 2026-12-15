@@ -67,6 +67,7 @@ public partial class BlockCanvas
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             MaxHeight = 160,
             PlaceholderText = "Type the text. { opens the tokens.",
+            [WritingAids.OffProperty] = true,   // the text holds report tokens ({Site}, {Date}): no spell check or ;shortcuts
         };
         _editBox.AddHandler(KeyDownEvent, OnEditorKeyDown, RoutingStrategies.Tunnel);
         _editBox.TextChanged += OnEditorTextChanged;

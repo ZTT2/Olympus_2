@@ -212,9 +212,20 @@ public partial class TestEntryViewModel
         if (paths.Count > 0) _owner.AddTestPhotos(this, paths);
     }
 
+    /// <summary>Q5: an image pasted into this test's notes becomes a photo of the test (the same path as Add Photo).</summary>
+    [RelayCommand]
+    private void PasteImage(PastedImage? image)
+    {
+        if (image is not null && CanAddPhoto) _owner.AddTestPhotos(this, [image.WriteTemporaryFile()]);
+    }
+
     /// <summary>Opens a photo in the app the computer uses for it.</summary>
     [RelayCommand]
     private Task OpenPhoto(TestPhotoItem? photo) => _owner.OpenTestPhoto(photo?.File);
+
+    /// <summary>Q20: marks up a copy of a photo (draft tests only; a signed test stays locked).</summary>
+    [RelayCommand]
+    private Task MarkUpPhoto(TestPhotoItem? photo) => _owner.MarkUpTestPhoto(this, photo?.File);
 
     /// <summary>Removes a photo from this test.</summary>
     [RelayCommand]
@@ -286,4 +297,7 @@ public partial class TestEntryViewModel
 public sealed record TestPhotoItem(RecordAttachment File)
 {
     public string Name => TestPhotos.DisplayName(File.FileName);
+
+    /// <summary>A picture (not another kind of file) can be marked up.</summary>
+    public bool CanMarkUp => AttachmentMarkup.CanMark(Name);
 }

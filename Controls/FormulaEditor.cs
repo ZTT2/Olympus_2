@@ -92,6 +92,7 @@ public sealed class FormulaEditor : TemplatedControl
 
     public FormulaEditor()
     {
+        WritingAids.SetOff(this, true);   // a formula is not prose: no spell check, no ;shortcuts (and so for the box inside)
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnPreviewTextInput, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnPreviewPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);

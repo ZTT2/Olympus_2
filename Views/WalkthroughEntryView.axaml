@@ -37,7 +37,7 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-                <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasPurpose}"
+                <TextBlock Classes="Body" TextWrapping="Wrap" controls:TermHints.IsEnabled="True" IsVisible="{Binding HasPurpose}"
                            Text="{Binding Purpose}" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEquipment}"
                            Text="{Binding EquipmentText, StringFormat='Equipment: {0}'}" />
@@ -50,7 +50,7 @@
                                 <TextBlock Grid.Column="0" Classes="Hint" FontWeight="SemiBold" MinWidth="{DynamicResource StepNumberMinWidth}" VerticalAlignment="Top"
                                            Text="{Binding Number, StringFormat='{}{0}.'}" />
                                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" controls:TermHints.IsEnabled="True" IsVisible="{Binding HasText}" Text="{Binding Text}" />
                                     <TextBlock Classes="Hint" IsVisible="{Binding IsImageLoading}" Text="Loading picture…" />
                                     <TextBlock Classes="Hint" IsVisible="{Binding IsImageMissing}" Text="Image missing" />
                                     <Image Source="{Binding Image}" IsVisible="{Binding HasBitmap}" Stretch="Uniform"
@@ -80,7 +80,7 @@
                         <ItemsControl ItemsSource="{Binding UnitNotes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="sys:String">
-                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" controls:TermHints.IsEnabled="True" Text="{Binding}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

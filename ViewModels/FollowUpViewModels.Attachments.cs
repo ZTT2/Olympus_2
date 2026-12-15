@@ -14,9 +14,18 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 // Photos and files on a follow-up (FUP.12): the shared RecordAttachments block, shown in the sheet.
-public partial class FollowUpsViewModel
+public partial class FollowUpsViewModel : IDragFileSource
 {
     private const string AttachmentTable = "TestIssues";
+
+    /// <summary>Q18: a photo or file dragged out of the follow-up sheet (a read-only copy; the same read as Open).</summary>
+    public async Task<DragFile?> GetDragFileAsync(object? item)
+    {
+        if (item is not RecordAttachment file) return null;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is not null) return null;
+        return data is null ? null : new DragFile(file.FileName, data);
+    }
 
     public ObservableCollection<RecordAttachment> Attachments { get; } = new();
 
@@ -50,6 +59,31 @@ public partial class FollowUpsViewModel
         });
         var paths = picked.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
         if (paths.Count > 0) await AttachFilesAsync(row, paths);
+    }
+
+    /// <summary>Q20: marks up a copy of a photo of the selected follow-up; the marked picture becomes a new file, the original stays.</summary>
+    [RelayCommand]
+    private async Task MarkUpAttachment(RecordAttachment? file)
+    {
+        if (file is null || Selected is not { } row || !CanEdit || !AttachmentMarkup.CanMark(file.FileName)) return;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is not null) return;
+        if (data is null)
+        {
+            ValidationMessage = "That file is no longer there.";
+            return;
+        }
+
+        AttachmentMarkup.Open(Dialog, data, file.FileName, file.FileName, Attachments.Select(a => a.FileName), (name, png) =>
+            _ = AttachFilesAsync(row, [PastedImage.WriteNamed(name, png)]));
+    }
+
+    /// <summary>Q5: an image pasted from the clipboard becomes a file of the selected follow-up.</summary>
+    [RelayCommand]
+    private async Task PasteImage(PastedImage? image)
+    {
+        if (image is null || Selected is not { } row || !CanEdit) return;
+        await AttachFilesAsync(row, [image.WriteTemporaryFile()]);
     }
 
     /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up.</summary>

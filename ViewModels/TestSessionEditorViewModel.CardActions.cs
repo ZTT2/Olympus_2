@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -114,6 +115,43 @@ public partial class TestSessionEditorViewModel
         var path = RecordAttachments.WriteTemporaryCopy(copy, data);
         if (await LauncherService.OpenFileAsync(null, path) is not OpenFileResult.Opened)
             ValidationMessage = $"Olympus does not open {Path.GetExtension(copy.FileName)} files. It is saved in {Path.GetDirectoryName(path)}.";
+    }
+
+    /// <summary>
+    /// Q20: marks up a copy of a test photo of a draft test. The marked picture is a new photo of the test; the original is kept. Asked
+    /// afterwards: use the marked copy in the report where the original would print, or keep it out of the report.
+    /// </summary>
+    internal async Task MarkUpTestPhoto(TestEntryViewModel entry, RecordAttachment? photo)
+    {
+        if (photo is null || !CanAddTestPhotos || !AttachmentMarkup.CanMark(TestPhotos.DisplayName(photo.FileName)) || _sessionId is not { } id) return;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(photo.Id)), "The photo could not be read.") is { } error)
+        {
+            ValidationMessage = error;
+            return;
+        }
+        if (data is null)
+        {
+            ValidationMessage = "That photo is no longer there.";
+            return;
+        }
+
+        var display = TestPhotos.DisplayName(photo.FileName);
+        AttachmentMarkup.Open(InnerDialog, data, display, entry.Name, entry.Photos.Select(p => p.Name), (name, png) =>
+        {
+            void Save(bool inReport)
+            {
+                var stored = TestPhotos.NameFor(entry.Definition.Id, TestPhotos.MarkedCopyName(name, inReport));
+                var failure = Attempt(() => RecordAttachments.Add(TestPhotos.Table, id, stored, png, DateTime.Now), "The marked photo could not be added.");
+                if (failure is not null) ValidationMessage = failure;
+                RefreshTestPhotos();
+            }
+            InnerDialog.CreateDialog("Use the marked photo in the report?",
+                    "The marked photo is saved as a new photo of this test; the original is kept. Choose whether the report shows the marked photo where the original would print.")
+                .WithPrimaryButton("Use marked photo", () => { InnerDialog.Close(true); Save(true); })
+                .WithCancelButton("Keep it out of the report", () => { InnerDialog.Close(false); Save(false); })
+                .Show();
+        });
     }
 
     /// <summary>Removes a photo; false (with a message) when it can't.</summary>

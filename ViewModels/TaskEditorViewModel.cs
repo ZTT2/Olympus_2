@@ -423,6 +423,23 @@ public partial class TaskEditorViewModel : PageViewModel
         }
     }
 
+    /// <summary>Q5: an image pasted from the clipboard becomes a picture of the task (the same 10 MB limit as a picked one).</summary>
+    [RelayCommand]
+    private void PasteImage(PastedImage? image)
+    {
+        if (image is null) return;
+        if (image.Png.LongLength > MaxAttachmentBytes)
+        {
+            ErrorMessage = $"Skipped: {image.FileName} (over 10 MB)";
+            return;
+        }
+
+        var attachment = new TaskAttachment { FileName = image.FileName, ContentType = "image/png", Data = image.Png, AddedAt = DateTime.Now };
+        attachment.LoadThumbnail();
+        Attachments.Add(attachment);
+        ErrorMessage = null;
+    }
+
     [RelayCommand]
     private async Task AddImage(TopLevel? topLevel)
     {

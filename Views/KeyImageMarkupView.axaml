@@ -13,7 +13,7 @@
     <!-- Mark up key image (DCM.17): the shared markup layer over the slice as the report prints it -->
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="Mark up key image" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
 
         <StackPanel Spacing="{DynamicResource SpaceMd}">

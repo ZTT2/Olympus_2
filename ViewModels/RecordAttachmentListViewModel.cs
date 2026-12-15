@@ -18,8 +18,20 @@ namespace Olympus_2.ViewModels;
 /// <c>Views/RecordAttachmentList</c>: Attach Files…, Open and Remove. The owner calls <see cref="ShowAsync"/> when its selection
 /// changes (D52: no reference to the owner). First user: Test Equipment (TEQ.17); the follow-up sheet keeps its own copy (FUP.12).
 /// </summary>
-public sealed partial class RecordAttachmentListViewModel : ViewModelBase
+public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDragFileSource
 {
+    /// <summary>Q18: a row dragged out of the list is the file itself (a read-only copy); the same read as Open.</summary>
+    public async Task<DragFile?> GetDragFileAsync(object? item)
+    {
+        if (item is not RecordAttachment file) return null;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is { } error)
+        {
+            Message = error;
+            return null;
+        }
+        return data is null ? null : new DragFile(file.FileName, data);
+    }
     private readonly string _table;
     private readonly Func<bool> _canEdit;
     private int? _recordId;
@@ -88,6 +100,42 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase
         });
         var paths = picked.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
         if (paths.Count > 0) await AttachAsync(paths);
+    }
+
+    /// <summary>Where the markup dialog opens (Q20); null hides Mark up (the list sits inside a dialog that can't hold another).</summary>
+    public ShadUI.DialogManager? Dialog { get; set; }
+
+    /// <summary>Mark up shows enabled when the account may add files and a dialog host is set.</summary>
+    public bool CanMarkUp => CanEdit && Dialog is not null;
+
+    /// <summary>Q20: marks up a copy of a photo; the marked picture is added as a new file named after the original.</summary>
+    [RelayCommand]
+    private async Task MarkUp(RecordAttachment? file)
+    {
+        if (file is null || !CanEdit || Dialog is not { } dialog || !AttachmentMarkup.CanMark(file.FileName) || _recordId is not { } id) return;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is { } error)
+        {
+            Message = error;
+            return;
+        }
+
+        if (data is null)
+        {
+            Message = "That file is no longer there.";
+            return;
+        }
+
+        AttachmentMarkup.Open(dialog, data, file.FileName, file.FileName, Files.Select(f => f.FileName), (name, png) =>
+            _ = AttachAsync([PastedImage.WriteNamed(name, png)]));
+    }
+
+    /// <summary>Q5: an image pasted from the clipboard becomes a file of the record shown.</summary>
+    [RelayCommand]
+    private async Task PasteImage(PastedImage? image)
+    {
+        if (image is null || !CanEdit || _recordId is null) return;
+        await AttachAsync([image.WriteTemporaryFile()]);
     }
 
     /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown.</summary>
