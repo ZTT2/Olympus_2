@@ -318,6 +318,24 @@ public sealed class SqliteRowStore : IRowStore
             return found.Values.OrderBy(r => r.Seq).ToList();
         }
 
+        public IReadOnlyList<string> LiveNaming(string table, string? childTable, string column, IReadOnlyCollection<string> uids)
+        {
+            var key = JsonKey(column);
+            string Names(string json, string path) =>
+                $"COALESCE(json_extract({json}, '{path}.{key}.uid'), json_extract({json}, '{path}.{key}')) IN (SELECT value FROM json_each($b))";
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid FROM Rows WHERE TableName = $a AND Deleted = 0 AND " + (childTable is null
+                ? Names("Payload", "$.row")
+                : $"EXISTS (SELECT 1 FROM json_each(Payload, '$.children.{JsonKey(childTable)}') AS k WHERE {Names("k.value", "$")})");
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", System.Text.Json.JsonSerializer.Serialize(uids));
+            var found = new List<string>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) found.Add(reader.GetString(0));
+            return found;
+        }
+
         private static string JsonKey(string name) =>
             name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));
 

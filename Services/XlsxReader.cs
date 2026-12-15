@@ -18,15 +18,25 @@ public sealed record SpreadsheetSheet(string Name, CsvTable Table, bool MoreRows
 /// Reads the cell values of an Excel workbook (.xlsx) as text tables, for an import that also takes CSV. It shows what the sheet shows:
 /// a cell in a date format gives its day (2021-03-04), one in a percent format gives the percent (1.2 %), a formula gives its stored
 /// result. Nothing is run or looked up: formulas, links, macros and pictures are not read. The file is treated as untrusted: the size
-/// each part unpacks to, the rows, the columns and the shared texts are limited, and XML with a document type is refused.
+/// each part and the whole workbook unpack to, the sheets, the rows, the columns and the shared texts are limited, and XML with a document type is refused.
 /// </summary>
 public static partial class XlsxReader
 {
     public const int MaxColumns = 200;
     private const long MaxPartBytes = 80L * 1024 * 1024;
-    private const int MaxCellText = 2000;
+
+    /// <summary>What all the parts that are read may unpack to together, a part named twice counted twice.</summary>
+    private const long MaxWorkbookBytes = 160L * 1024 * 1024;
+
+    public const int MaxCellText = 2000;
     private const int MaxSharedTexts = 500_000;
 
+    /// <summary>The most sheets one workbook may have; a larger one is refused, not cut.</summary>
+    public const int MaxSheets = 50;
+
+    public static readonly string TooManySheets = $"The workbook has more than {MaxSheets} sheets. Save the sheets with past results as their own file.";
+
+    public const string TooMuch = "The workbook holds too much to read. Save the sheet with the past results as its own file.";
     public const string NotAWorkbook = "The file is not an Excel workbook (.xlsx) that Olympus can read. Save it again as .xlsx or CSV.";
 
     private static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -40,20 +50,23 @@ public static partial class XlsxReader
         try
         {
             using var zip = new ZipArchive(new MemoryStream(data, writable: false), ZipArchiveMode.Read);
-            var workbook = Load(zip, "xl/workbook.xml") ?? throw new InvalidDataException(NotAWorkbook);
-            var targets = (Load(zip, "xl/_rels/workbook.xml.rels")?.Root?.Elements() ?? Enumerable.Empty<XElement>())
+            var budget = new Budget();
+            var workbook = Load(zip, "xl/workbook.xml", budget) ?? throw new InvalidDataException(NotAWorkbook);
+            var targets = (Load(zip, "xl/_rels/workbook.xml.rels", budget)?.Root?.Elements() ?? Enumerable.Empty<XElement>())
                 .Where(r => (string?)r.Attribute("TargetMode") != "External" && r.Attribute("Id") is not null)
                 .GroupBy(r => (string)r.Attribute("Id")!).ToDictionary(g => g.Key, g => (string?)g.First().Attribute("Target") ?? string.Empty);
             var date1904 = (string?)workbook.Root?.Element(Main + "workbookPr")?.Attribute("date1904") is "1" or "true";
-            var texts = SharedTexts(zip);
-            var formats = Formats(zip);
+            var listed = (workbook.Root?.Element(Main + "sheets")?.Elements(Main + "sheet") ?? Enumerable.Empty<XElement>()).ToList();
+            if (listed.Count > MaxSheets) throw new InvalidOperationException(TooManySheets);
+            var texts = SharedTexts(zip, budget);
+            var formats = Formats(zip, budget);
             var sheets = new List<SpreadsheetSheet>();
-            foreach (var sheet in workbook.Root?.Element(Main + "sheets")?.Elements(Main + "sheet") ?? Enumerable.Empty<XElement>())
+            foreach (var sheet in listed)
             {
                 if ((string?)sheet.Attribute(Links + "id") is not { } id || !targets.TryGetValue(id, out var target)) continue;
                 var part = target.StartsWith('/') ? target[1..] : "xl/" + target;
                 if (zip.GetEntry(part) is not { } entry) continue;
-                var (table, more) = Sheet(entry, texts, formats, date1904, maxRows);
+                var (table, more) = Sheet(entry, budget, texts, formats, date1904, maxRows);
                 if (table.Headers.Count > 0) sheets.Add(new SpreadsheetSheet((string?)sheet.Attribute("name") ?? "Sheet", table, more));
             }
 
@@ -67,11 +80,11 @@ public static partial class XlsxReader
 
     // ------------------------------------------------------------------ a sheet
 
-    private static (CsvTable Table, bool More) Sheet(ZipArchiveEntry entry, IReadOnlyList<string> texts, IReadOnlyList<CellFormat> formats, bool date1904, int maxRows)
+    private static (CsvTable Table, bool More) Sheet(ZipArchiveEntry entry, Budget budget, IReadOnlyList<string> texts, IReadOnlyList<CellFormat> formats, bool date1904, int maxRows)
     {
         var rows = new List<(int Number, List<string> Cells)>();
         var more = false;
-        using (var xml = Open(entry))
+        using (var xml = Open(entry, budget))
         {
             var number = 0;
             while (xml.Read())
@@ -213,15 +226,15 @@ public static partial class XlsxReader
 
     // ------------------------------------------------------------------ shared parts
 
-    private static List<string> SharedTexts(ZipArchive zip)
+    private static List<string> SharedTexts(ZipArchive zip, Budget budget)
     {
         var list = new List<string>();
         if (zip.GetEntry("xl/sharedStrings.xml") is not { } entry) return list;
-        using var xml = Open(entry);
+        using var xml = Open(entry, budget);
         while (xml.Read())
         {
             if (xml.NodeType != XmlNodeType.Element || xml.LocalName != "si") continue;
-            if (list.Count >= MaxSharedTexts) throw new InvalidDataException(NotAWorkbook);
+            if (list.Count >= MaxSharedTexts) throw new InvalidOperationException(TooMuch);
             if (xml.IsEmptyElement)
             {
                 list.Add(string.Empty);
@@ -245,9 +258,9 @@ public static partial class XlsxReader
     }
 
     /// <summary>What each cell style shows: a date, a percent, or a plain value.</summary>
-    private static List<CellFormat> Formats(ZipArchive zip)
+    private static List<CellFormat> Formats(ZipArchive zip, Budget budget)
     {
-        var styles = Load(zip, "xl/styles.xml")?.Root;
+        var styles = Load(zip, "xl/styles.xml", budget)?.Root;
         var codes = (styles?.Element(Main + "numFmts")?.Elements(Main + "numFmt") ?? Enumerable.Empty<XElement>())
             .GroupBy(f => (string?)f.Attribute("numFmtId") ?? string.Empty).ToDictionary(g => g.Key, g => (string?)g.First().Attribute("formatCode") ?? string.Empty);
         return (styles?.Element(Main + "cellXfs")?.Elements(Main + "xf") ?? Enumerable.Empty<XElement>())
@@ -275,20 +288,31 @@ public static partial class XlsxReader
     [GeneratedRegex("\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.|_.", RegexOptions.CultureInvariant)]
     private static partial Regex QuotedOrBracketed();
 
-    private static XDocument? Load(ZipArchive zip, string part)
+    private static XDocument? Load(ZipArchive zip, string part, Budget budget)
     {
         if (zip.GetEntry(part) is not { } entry) return null;
-        using var xml = Open(entry);
+        using var xml = Open(entry, budget);
         return XDocument.Load(xml);
     }
 
-    private static XmlReader Open(ZipArchiveEntry entry) => XmlReader.Create(new LimitedStream(entry.Open(), MaxPartBytes), new XmlReaderSettings
+    private static XmlReader Open(ZipArchiveEntry entry, Budget budget) => XmlReader.Create(new LimitedStream(entry.Open(), budget), new XmlReaderSettings
     {
-        DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, CloseInput = true, MaxCharactersInDocument = MaxPartBytes
+        DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, CloseInput = true
     });
 
-    /// <summary>Stops a part that unpacks to more than it may (a small file can hold gigabytes of zeros).</summary>
-    private sealed class LimitedStream(Stream inner, long limit) : Stream
+    /// <summary>The bytes the parts of one workbook unpacked to so far.</summary>
+    private sealed class Budget
+    {
+        private long _read;
+
+        public void Add(int bytes)
+        {
+            if ((_read += bytes) > MaxWorkbookBytes) throw new InvalidOperationException(TooMuch);
+        }
+    }
+
+    /// <summary>Stops a part, or a workbook, that unpacks to more than it may (a small file can hold gigabytes of zeros).</summary>
+    private sealed class LimitedStream(Stream inner, Budget budget) : Stream
     {
         private long _read;
 
@@ -296,7 +320,8 @@ public static partial class XlsxReader
         {
             var n = inner.Read(buffer, offset, count);
             _read += n;
-            return _read > limit ? throw new InvalidDataException("A part of the file is too large.") : n;
+            budget.Add(n);
+            return _read > MaxPartBytes ? throw new InvalidOperationException(TooMuch) : n;
         }
 
         protected override void Dispose(bool disposing)

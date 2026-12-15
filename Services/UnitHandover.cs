@@ -33,14 +33,19 @@ public static class UnitHandover
     /// <summary>The biggest handover that is made in one file.</summary>
     public const long MaxBytes = 1_000_000_000;
 
-    /// <summary>What is never in the ZIP, as the dialog and the contents page say it.</summary>
-    public static readonly IReadOnlyList<string> LeftOut = new[]
+    /// <summary>What is not in the ZIP, as the dialog and the contents page say it. Only the first line depends on a choice.</summary>
+    /// <param name="withResolutions"><see cref="UnitHandoverSources.WithResolutions"/></param>
+    public static IReadOnlyList<string> LeftOut(bool withResolutions)
     {
-        "Internal notes: the notes on the unit and its images, the parts of a report marked internal, and who deals with a follow-up and why it waits",
-        "Billing: service contracts, prices and invoices",
-        "Patient data: dose reports, and the text fields of images",
-        "The images themselves (only their list), tests that are not finished, and routine QC records"
-    };
+        var always = new[]
+        {
+            "Internal notes: the notes on the unit and its images, the parts of a report marked internal, and who deals with a follow-up and why it waits",
+            "Billing: service contracts, prices and invoices",
+            "Patient data: dose reports, artifact records, and the text fields of images",
+            "The images themselves (only a list of the test images), tests that are not finished, and routine QC records"
+        };
+        return withResolutions ? always : always.Prepend("How each follow-up was closed (free text)").ToList();
+    }
 
     /// <summary>The folder the temporary files are made in; a test uses its own.</summary>
     internal static string Root { get; set; } = Path.Combine(Path.GetTempPath(), "Olympus", "Handover");
@@ -81,10 +86,10 @@ public static class UnitHandover
         foreach (var report in s.AttachedReports.Where(attached.Contains))
             Add(AttachedFolder, $"{report.ReportDate?.ToIsoDay()} {report.Title.TextOr(report.ReportType)}".Trim(), ExtensionOf(report),
                 $"{report.ReportType} · {report.Title.TextOr("Report")}", report.ReportDate, "Added as it is", ct => content.AttachedFile(report, ct));
-        AddCsv(FollowUpsFolder, "Follow-ups", "Failed results and how each was closed",
-            $"{s.FollowUps.Count.Plural("follow-up")}, {s.FollowUps.Count(i => i.IsOpen)} open", FollowUpsCsv(s.FollowUps));
+        AddCsv(FollowUpsFolder, "Follow-ups", s.WithResolutions ? "Failed results and how each was closed" : "Failed results and when each was closed",
+            $"{s.FollowUps.Count.Plural("follow-up")}, {s.FollowUps.Count(i => i.IsOpen)} open", FollowUpsCsv(s.FollowUps, s.WithResolutions));
         AddCsv(ServiceFolder, "Service log", "Service calls", $"{s.ServiceCalls.Count.Plural("service call")}, {s.ServiceCalls.Count(c => c.IsOpen)} open", ServiceCsv(s.ServiceCalls));
-        AddCsv(ImagesFolder, "Image list", "The unit's saved image series (the images are not in this file)", s.Images.Count.Plural("image series", "image series"), ImagesCsv(s.Images, tests));
+        AddCsv(ImagesFolder, "Image list", "The unit's saved test images (the images are not in this file)", s.Images.Count.Plural("image series", "image series"), ImagesCsv(s.Images, tests));
         return entries;
     }
 
@@ -105,9 +110,13 @@ public static class UnitHandover
             t.ImportedText, t.OriginalDateText
         }));
 
-    public static string FollowUpsCsv(IEnumerable<TestIssue> issues) => CsvWriter.Build(new[] { "Test", "Severity", "Opened", "Site told", "Closed", "Resolution" },
-        issues.OrderBy(i => i.OpenedDate).Select(i => new[]
-            { i.TestName, i.Severity, i.OpenedDate.ToIsoDay(), i.NotifiedDate?.ToIsoDay(), i.ResolvedDate?.ToIsoDay() ?? "Open", i.Resolution }));
+    public static string FollowUpsCsv(IEnumerable<TestIssue> issues, bool withResolutions)
+    {
+        string?[] Row(string? resolution, params string?[] cells) => withResolutions ? cells.Append(resolution).ToArray() : cells;
+        return CsvWriter.Build(Row("Resolution", "Test", "Severity", "Opened", "Site told", "Closed").Select(h => h!).ToArray(),
+            issues.OrderBy(i => i.OpenedDate).Select(i =>
+                Row(i.Resolution, i.TestName, i.Severity, i.OpenedDate.ToIsoDay(), i.NotifiedDate?.ToIsoDay(), i.ResolvedDate?.ToIsoDay() ?? "Open")));
+    }
 
     public static string ServiceCsv(IEnumerable<ServiceCall> calls) => CsvWriter.Build(new[] { "Opened", "Closed", "Vendor", "Description" },
         calls.OrderBy(c => c.OpenedDate).Select(c => new[] { c.OpenedDisplay, c.ClosedDisplay, c.Vendor, c.Description }));
@@ -245,7 +254,7 @@ public static class UnitHandover
             html.Append("<p>").Append(H($"{others.Plural("more attached report")} of the unit {others.PluralWord("is", "are")} not in this file. Ask for {others.PluralWord("it", "them")} if needed."))
                 .Append("</p>\n");
         html.Append("<h2>Left out</h2>\n<ul>");
-        foreach (var item in LeftOut) html.Append("<li>").Append(H(item)).Append("</li>");
+        foreach (var item in LeftOut(s.WithResolutions)) html.Append("<li>").Append(H(item)).Append("</li>");
         html.Append("</ul>\n</body></html>\n");
         return html.ToString();
     }

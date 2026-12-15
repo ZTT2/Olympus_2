@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 
 namespace Olympus_2.Models.Testing;
@@ -25,7 +26,7 @@ public static partial class TestManager
 
     private static void EnsureImportColumns(SqliteConnection connection) =>
         Db.EnsureColumns(connection, "TestSessions", ("ImportID", "INTEGER"), ("ImportedDate", "TEXT"), ("ImportedByUserID", "INTEGER"),
-            ("ImportedBy", "TEXT"), ("OriginalDateText", "TEXT"));
+            ("ImportedBy", "TEXT"), ("OriginalDateText", "TEXT"), (ComparedImports.Column, "TEXT"));
 
     private static bool HasImportColumns(SqliteConnection connection) => Db.HasColumn(connection, "TestSessions", "OriginalDateText");
 
@@ -47,6 +48,25 @@ public static partial class TestManager
     /// </summary>
     internal static string StoredStatus(string session) =>
         ClientAccess.IsClient(GlobalConfig.currentUser) ? $"{session}.Status = 'Complete'" : $"{session}.Status IN ('Complete', 'Imported')";
+
+    /// <summary>
+    /// The SQL condition on <paramref name="session"/> (a table name or alias) of the stored tests that the test of parameter
+    /// <paramref name="parameter"/> is compared with: every one while it is not signed. A signed test keeps the imported tests it was signed
+    /// with (<see cref="ComparedImports"/>): an import that came later never changes its previous values or its report, whatever the dates say.
+    /// </summary>
+    internal static string ShownTo(string session, string parameter) =>
+        $"({session}.Status = 'Complete' OR NOT EXISTS (SELECT 1 FROM TestSessions shown WHERE shown.ID = {parameter} AND shown.SignedDate IS NOT NULL) " +
+        $"OR instr((SELECT shown.{ComparedImports.Column} FROM TestSessions shown WHERE shown.ID = {parameter}), {session}.Uid) > 0)";
+
+    /// <summary>The imported tests a signature of this test now names (<see cref="ComparedImports"/>): those of its unit up to its day, the newest first.</summary>
+    private static string? ImportsToCompare(SqliteTransaction transaction, TestSession session) =>
+        ComparedImports.Text(Db.Query(transaction, $"""
+                                                    SELECT Uid FROM TestSessions WHERE UnitID = $u AND Status = 'Imported' AND TestDate <= $d AND Uid IS NOT NULL
+                                                    ORDER BY TestDate DESC, ID DESC LIMIT {ComparedImports.Most}
+                                                    """, r => r.GetString(0), ("$u", session.UnitId), ("$d", EndOf(session.TestDate))));
+
+    /// <summary>The last moment of a day, so a stored date with a time of that day is on or before it.</summary>
+    private static DateTime EndOf(DateTime day) => day.Date.AddDays(1).AddTicks(-1);
 
     internal static bool IsImported(SqliteTransaction transaction, int sessionId) =>
         Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE ID = $id AND Status = 'Imported'", ("$id", sessionId)) > 0;

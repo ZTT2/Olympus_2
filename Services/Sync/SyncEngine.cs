@@ -420,6 +420,7 @@ public static class SyncEngine
                     Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
                     if (applier.Upsert(transaction, translator, table, uid, row, children, seq, asPulled.ChangedAt, asPulled.ChangedBy) == WriteOutcome.MissingParent)
                         SyncApplier.ToInbox(transaction, asPulled, translator.MissingUid);
+                    else if (table.Name == "TestSessions") SyncApplier.RecomputeUnitOf(transaction, uid);   // its delete here took the unit's last test date along
                 }
             }
 

@@ -12,20 +12,20 @@ namespace Olympus.SyncService.Sync;
 /// adds them in its own name only (an administrator may also send another account's, as the first upload does); the name columns get the
 /// account's name from its <c>Users</c> row. An imported test carries no signature, retest, release or review, says when it was imported,
 /// and never changes; a test done in Olympus never gets the import marks and never becomes an imported one. Only the account that imported,
-/// or an administrator, deletes them, and not once a test signed after the import compares with them. No client or trainee account
-/// writes any.
+/// or an administrator, deletes them, and not once something uses them (<see cref="PastResultDeletes"/>). No client or trainee account
+/// writes any. The import's time is the service's own, except in an administrator's push (the first upload sends every import with its date).
 /// </summary>
 public static class PastResultWriteCheck
 {
     public const string Imports = "PastResultImports", Imported = "Imported";
-    private const string Sessions = "TestSessions", Files = "RecordAttachments";
+    internal const string Sessions = "TestSessions", Files = "RecordAttachments";
     private const string UserColumn = "ImportedByUserID", NameColumn = "ImportedBy", DateColumn = "ImportedDate";
 
     private static readonly string[] Marks = ["ImportID", DateColumn, UserColumn, NameColumn, "OriginalDateText"];
 
     /// <summary>What an imported test never has: it was not signed, retested, released or worked out in Olympus.</summary>
     private static readonly string[] NeverSet =
-        ["SignedBy", "SignedCredentials", "SignedDate", "RetestOfSessionID", "SuiteVersionID", "ReleaseID", "ReportTemplate", "TemplateVersionID", TraineeWrites.CreatorColumn];
+        ["SignedBy", "SignedCredentials", "SignedDate", "RetestOfSessionID", "SuiteVersionID", "ReleaseID", "ReportTemplate", "TemplateVersionID", ComparedImports.Column, TraineeWrites.CreatorColumn];
 
     /// <summary>True when the write concerns an import: its record, its file, or a test that is, was or claims to be imported.</summary>
     public static bool Concerns(TableDef table, JsonObject merged, JsonObject? storedPayload) =>
@@ -39,6 +39,10 @@ public static class PastResultWriteCheck
         if (stored is not null && storedPayload is not null)
         {
             // Never changed. Sending back the stored row is no change, and it brings a deleted one back only for who may delete it.
+            // Nor is the sender's own time and name, until its next pull brings what the service wrote instead.
+            if (!Is(table, Files))
+                foreach (var column in (string[])[DateColumn, NameColumn])
+                    if (row.ContainsKey(column)) row[column] = SyncPayload.Row(storedPayload)[column]?.DeepClone();
             if (SyncPayload.Canonical(merged) != SyncPayload.Canonical(storedPayload)) return false;
             return !stored.Deleted || Owns(account, Is(table, Files) ? ImportOf(row, rows) ?? row : row);
         }
@@ -56,60 +60,36 @@ public static class PastResultWriteCheck
                 && (!Is(import.Table, Imports) || SyncPayload.LinkUid(Fields(import), UserColumn) != by)) return false;
         }
 
+        if (account.AccessLevel != AccessLevel.Administrator) row[DateColumn] = now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
         if (by is null) return true;   // an administrator's first upload of an import whose account is gone keeps the name as it was
         if (rows.Find(by) is not { Deleted: false, Table: "Users" } user) return false;
         row[NameColumn] = ClientWrites.DisplayName(Fields(user));
         return true;
     }
 
-    /// <summary>
-    /// True when the delete of <paramref name="stored"/> is refused: another account's import, or an import that still has (or whose tests
-    /// are) something a later signed test compares with. <paramref name="deletedWith"/> are the Uids of the same delete group.
-    /// </summary>
-    public static bool RefusesDelete(Account account, StoredRow stored, IReadOnlySet<string> deletedWith, IRowWriter rows)
-    {
-        if (stored.Deleted) return false;
-        var payload = JsonNode.Parse(stored.Payload)!.AsObject();
-        var row = SyncPayload.Row(payload);
-        if (Is(stored.Table, Sessions) && IsImported(payload)) return !Owns(account, row) || IsComparedWith(stored, row, rows);
-        if (Is(stored.Table, Imports)) return !Owns(account, row) || HasTests(stored.Uid, deletedWith, rows);
-        if (!Is(stored.Table, Files) || !OnImport(payload)) return false;
-        // The source file stays as long as its import does: it goes with it, or after its tests.
-        return ImportOf(row, rows) is { } import && (!Owns(account, import) || HasTests(Text(row, "EntityUid")!, deletedWith, rows));
-    }
-
-    private static readonly RequiredLink[] ImportLink = [new(Sessions, null, "ImportID")];
-
-    private static bool HasTests(string importUid, IReadOnlySet<string> deletedWith, IRowWriter rows) =>
-        rows.LiveReferrers(importUid, ImportLink).Any(s => !deletedWith.Contains(s.Uid));
-
-    /// <summary>A test of the same unit, of that day or later, signed since the import: it shows these values. Reads three columns of the unit's tests.</summary>
-    private static bool IsComparedWith(StoredRow stored, JsonObject row, IRowWriter rows)
-    {
-        if (stored.ParentUid is not { } unit || When(row[DateColumn]) is not { } imported || When(row["TestDate"]) is not { } day) return false;
-        return rows.ChildStubs(unit, Sessions, "SignedDate", "TestDate", "Status")
-            .Any(s => s.Uid != stored.Uid && s[2] == "Complete" && When(s[0]) is { } signed && signed >= imported && When(s[1]) is { } tested && tested >= day);
-    }
-
-    private static bool Owns(Account account, JsonObject row) =>
+    internal static bool Owns(Account account, JsonObject row) =>
         account.AccessLevel == AccessLevel.Administrator || (account.AccessLevel == AccessLevel.Physicist && account.UserUid is { } me && SyncPayload.LinkUid(row, UserColumn) == me);
 
     private static JsonObject? ImportOf(JsonObject file, IRowWriter rows) =>
         Text(file, "EntityUid") is { } uid && rows.Find(uid) is { } import && Is(import.Table, Imports) ? Fields(import) : null;
 
-    private static bool IsImported(JsonObject payload) => Text(SyncPayload.Row(payload), "Status") == Imported;
+    internal static bool IsImported(JsonObject payload) => Text(SyncPayload.Row(payload), "Status") == Imported;
 
-    private static bool OnImport(JsonObject payload) => string.Equals(Text(SyncPayload.Row(payload), "EntityTable"), Imports, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The text is looked for first, so the payload of every other test session is not parsed twice.</summary>
+    internal static bool IsImportedTest(StoredRow row) =>
+        Is(row.Table, Sessions) && row.Payload.Contains($"\"{Imported}\"", StringComparison.Ordinal) && IsImported(JsonNode.Parse(row.Payload)!.AsObject());
 
-    private static JsonObject Fields(StoredRow row) => SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject());
+    internal static bool OnImport(JsonObject payload) => string.Equals(Text(SyncPayload.Row(payload), "EntityTable"), Imports, StringComparison.OrdinalIgnoreCase);
+
+    internal static JsonObject Fields(StoredRow row) => SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject());
 
     private static bool Is(TableDef table, string name) => Is(table.Name, name);
 
-    private static bool Is(string table, string name) => string.Equals(table, name, StringComparison.OrdinalIgnoreCase);
+    internal static bool Is(string table, string name) => string.Equals(table, name, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsSet(JsonNode? node) => node is not null && !(node is JsonValue v && v.TryGetValue<string>(out var s) && string.IsNullOrWhiteSpace(s));
 
-    private static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+    internal static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     private static DateTimeOffset? When(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? When(s) : null;
 

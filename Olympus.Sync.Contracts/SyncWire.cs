@@ -65,6 +65,8 @@ public static class ChangeReason
     public const string StaleDelete = "stale delete";
     /// <summary>A delete refused because a live record outside the group still points at a member through a required link (§8.4).</summary>
     public const string StillLinked = "still linked";
+    /// <summary>An undo of imported past results refused because something uses one of the import's tests (Q37).</summary>
+    public const string ImportUsed = "import used";
     public const string Duplicate = "duplicate";
     public const string UpgradeRequired = "upgrade required";
     public const string Forbidden = "forbidden";

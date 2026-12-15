@@ -53,9 +53,9 @@ public sealed partial class UnitHandoverViewModel : ViewModelBase
         {
             $"{tests.Count.Plural("test")} with every result{(imported > 0 ? $" ({imported} imported, marked)" : string.Empty)}",
             $"{tests.Count(t => t.IsSigned || t.IsImported).Plural("test report")} as PDF (client copies)",
-            $"{sources.FollowUps.Count.Plural("follow-up")} and how each was closed",
+            $"{sources.FollowUps.Count.Plural("follow-up")} with the dates each was opened and closed",
             sources.ServiceCalls.Count.Plural("service call"),
-            $"A list of {sources.Images.Count.Plural("image series", "image series")}",
+            $"A list of {sources.Images.Count.Plural("test image series", "test image series")}",
             "A contents page"
         };
     }
@@ -64,9 +64,12 @@ public sealed partial class UnitHandoverViewModel : ViewModelBase
 
     public IReadOnlyList<string> Contents { get; }
 
-    public IReadOnlyList<string> LeftOut => UnitHandover.LeftOut;
+    public IReadOnlyList<string> LeftOut => UnitHandover.LeftOut(IncludeResolutions);
 
     public IReadOnlyList<HandoverReportRow> AttachedReports { get; }
+
+    /// <summary>"How each follow-up was closed (free text)": off at first, because people write names and prices there.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LeftOut))] private bool _includeResolutions;
 
     public bool HasAttachedReports => AttachedReports.Count > 0;
 
@@ -118,7 +121,8 @@ public sealed partial class UnitHandoverViewModel : ViewModelBase
                 saved = await save("Save unit history", UnitHandover.DefaultFileName(_sources.Site, _sources.Unit), SiteAnnualExportViewModel.ZipFile, async () =>
                 {
                     var attached = AttachedReports.Where(r => r.IsIncluded).Select(r => r.Report).ToList();
-                    var (zip, files) = await UnitHandover.BuildAsync(_sources, UnitHandover.Plan(_sources, attached, Content), attached,
+                    var sources = _sources with { WithResolutions = IncludeResolutions };
+                    var (zip, files) = await UnitHandover.BuildAsync(sources, UnitHandover.Plan(sources, attached, Content), attached,
                         new Progress<string>(text => ProgressText = text), ct);
                     leftOut = files.Count(f => f.Problem is not null);
                     return zip;

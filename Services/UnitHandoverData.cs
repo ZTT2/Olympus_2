@@ -12,7 +12,11 @@ namespace Olympus_2.Services;
 
 /// <summary>What a unit handover is made from (read by <see cref="UnitHandoverData.Read"/>). <see cref="Results"/> is the CSV of every stored result.</summary>
 public sealed record UnitHandoverSources(Sites Site, Units Unit, IReadOnlyList<TestSession> Tests, IReadOnlyList<UnitReport> AttachedReports, IReadOnlyList<TestIssue> FollowUps,
-    IReadOnlyList<ServiceCall> ServiceCalls, IReadOnlyList<ImageSeries> Images, string Results);
+    IReadOnlyList<ServiceCall> ServiceCalls, IReadOnlyList<ImageSeries> Images, string Results)
+{
+    /// <summary>Whether the follow-ups say how each was closed. It is free text that can name a person or a price, so it is off until the person ticks it.</summary>
+    public bool WithResolutions { get; init; }
+}
 
 /// <summary>How the handover's larger files are made. <see cref="UnitHandoverContent"/> makes the real ones; tests pass a stand-in.</summary>
 public interface IUnitHandoverContent
@@ -35,12 +39,12 @@ public sealed class UnitHandoverContent : IUnitHandoverContent
 /// <summary>The database reads behind a unit handover. Any thread; staff only.</summary>
 public static class UnitHandoverData
 {
-    /// <summary>The unit's history, or null when the unit is gone.</summary>
+    /// <summary>The unit's history, or null when the unit is gone. Its images are the test series only: an artifact record started as a patient's image.</summary>
     public static UnitHandoverSources? Read(int unitId)
     {
         ClientAccess.EnsureCanEdit();
         if (EquipmentManager.GetUnit(unitId) is not { } unit || EquipmentManager.GetSites().FirstOrDefault(s => s.SiteID == unit.SiteID) is not { } site) return null;
         return new UnitHandoverSources(site, unit, TestManager.GetSessions(unitId), UnitReportManager.GetReports(unitId), TestIssues.Get(unitId, includeResolved: true),
-            ServiceCalls.Get(unitId), ImageSeriesManager.ForUnit(unitId), CsvWriter.Results(new[] { unitId }));
+            ServiceCalls.Get(unitId), ImageSeriesManager.ForUnit(unitId).Where(i => i.Kind == SeriesKinds.Test).ToList(), CsvWriter.Results(new[] { unitId }));
     }
 }

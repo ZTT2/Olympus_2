@@ -106,6 +106,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
     private sealed class Run(IRowWriter w, AuthContext auth, PushRequest request, DateTimeOffset now)
     {
         private int _savepoints;
+        private readonly PastResultDeletes _imports = new(auth.Account, w);
+
+        /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
+        private bool IsKeptBack(StoredRow row) =>
+            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find);
 
         // ------------------------------------------------------------------ upserts
 
@@ -169,7 +174,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }
                     || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid)
                     // An imported test or import that an older app edited or signed (Q37): the version here puts that copy right.
-                    || (PastResultWriteCheck.Concerns(table, merged, storedPayload) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }))
+                    || (PastResultWriteCheck.Concerns(table, merged, storedPayload) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored)))
                     return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);
                 return (Rejected(uid, ChangeReason.Forbidden), false);
             }
@@ -226,7 +231,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     w.AddConflict(Conflict(current, incomingVersion, kind));
                 }
                 return (new ChangeResult(uid, resolution.Status, current.Seq, resolution.Reason,
-                    PullService.IsPrivateToAnother(current, auth.Account) ? null : Parse(current.Payload)), true);
+                    IsKeptBack(current) ? null : Parse(current.Payload)), true);
             }
 
             // Accepted: a new record, a fast-forward, a conflict this change won, or a restore.
@@ -295,8 +300,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 var stored = w.Find(change.Uid!);
                 if (stored is not null && stored.Table != table.Name) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
                 // A comment may go with its record (D321): the record's own delete in this batch is judged first, so the check
-                // sees whether the service really deleted it.
-                if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false } && RecordCommentWriteCheck.EntityOf(stored) is { } entity)
+                // sees whether the service really deleted it. Not for an imported test: its comments hold its delete up, so they go first (Q37).
+                if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false } && RecordCommentWriteCheck.EntityOf(stored) is { } entity
+                    && !(w.Find(entity) is { } record && PastResultWriteCheck.IsImportedTest(record)))
                     judgeFirst(entity);
                 if (!AccessRules.CanDelete(auth.Account, table, stored, deletedWith, w))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
@@ -306,6 +312,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             }
 
             var inGroup = members.Select(m => m.Uid).ToHashSet(StringComparer.Ordinal);
+            // Imported past results (Q37): judged before the rest of the group, since what uses them may go in this batch too.
+            var importRefusal = members.Select(m => w.Find(m.Uid) is { } live ? _imports.Refusal(live, inGroup, judgeFirst) : null).FirstOrDefault(r => r is not null);
             var outside = new List<DeleteMember>();
             // An account's private rows (reminders, watches, queued sends, QoL B1) go with its Users row. No other account ever pulled them, so
             // the deleting administrator's group can not name them: the service deletes them in the same group and does not count them as outside.
@@ -335,10 +343,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var resolution = ConflictResolver.ResolveDeleteGroup(members, outside);
             if (resolution is { Status: ChangeStatus.Accepted, Unchanged: false } && stillLinked)
                 resolution = Resolution.Reject(ChangeReason.StillLinked);
-            // Imported past results (Q37): refused here, so the answer brings the group back on the computer that deleted it.
-            if (resolution is { Status: ChangeStatus.Accepted, Unchanged: false }
-                && members.Any(m => w.Find(m.Uid) is { } live && PastResultWriteCheck.RefusesDelete(auth.Account, live, inGroup, w)))
-                resolution = Resolution.Reject(ChangeReason.Forbidden);
+            // Refused here and not earlier, so the answer brings the import back on the computer that deleted it.
+            if (importRefusal is not null) resolution = Resolution.Reject(importRefusal);
             var byUid = markers.ToDictionary(m => m.Change.Uid!, StringComparer.Ordinal);
             var results = new List<(int, ChangeResult)>();
             if (resolution.Status == ChangeStatus.Accepted)
@@ -377,9 +383,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // Refused: nothing is deleted. The answer carries the group as the server holds it, so the deleting installation
             // re-inserts it at once (§6.2, §8.4); the conflicts list shows "Not deleted".
             var top = w.Find(topUid);
-            // Never another account's private row (D321), in the group or as a member's current version.
+            // Never a row kept back from this account or app, in the group or as a member's current version.
             var restoredGroup = top is { Deleted: false }
-                ? Subtree(top).Where(r => !PullService.IsPrivateToAnother(r, auth.Account)).Select(Pulled).ToList()
+                ? Subtree(top).Where(r => !IsKeptBack(r)).Select(Pulled).ToList()
                 : [];
             if (top is not null)
                 w.AddConflict(new ConflictEntry(now, top.Table, top.Uid, resolution.Reason!, top.Seq, top.ChangedBy, top.DeviceUid, top.Payload,
@@ -388,7 +394,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             {
                 var current = w.Find(member.Uid);
                 results.Add((byUid[member.Uid].Index, new ChangeResult(member.Uid, ChangeStatus.Rejected, current?.Seq, resolution.Reason,
-                    current is null || PullService.IsPrivateToAnother(current, auth.Account) ? null : Parse(current.Payload),
+                    current is null || IsKeptBack(current) ? null : Parse(current.Payload),
                     member.Uid == topUid ? restoredGroup : null)));
             }
             return results;

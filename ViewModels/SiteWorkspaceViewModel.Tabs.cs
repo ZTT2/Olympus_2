@@ -140,6 +140,35 @@ public sealed partial class SiteWorkspaceViewModel
 
     internal const double RowActionsColumnWidth = 232;
 
+    /// <summary>Whether the rows' buttons are in a menu, because the list is too narrow for them beside the row's name or date.</summary>
+    [ObservableProperty] private bool _rowActionsInMenu;
+
+    /// <summary>The least width a row's name or date keeps before the buttons move to a menu.</summary>
+    private const double RowTitleMinWidth = 200;
+
+    private double _buttonsWidth;
+
+    /// <summary>The width of the list on the page, set by the view; 0 until it is laid out.</summary>
+    internal double ListWidth
+    {
+        get;
+        set
+        {
+            if (Math.Abs(field - value) < 1) return;
+            field = value;
+            FitRowActions();
+        }
+    }
+
+    /// <summary>The button column, or one menu button a row when the buttons would leave too little for the row's name or date.</summary>
+    private void FitRowActions()
+    {
+        var gap = Services.ListColumnFit.Number("SpaceMd", 12);
+        var others = Columns.Skip(1).Sum(c => (c.Width ?? 0) + gap);
+        RowActionsInMenu = ListWidth > 0 && _buttonsWidth > RowActionColumnWidth && ListWidth - others - _buttonsWidth - 4 * gap < RowTitleMinWidth;
+        RowActionsWidth = RowActionsInMenu ? Services.ListColumnFit.Number("IconButtonSize", 36) : _buttonsWidth;
+    }
+
     /// <summary>The button column when every row has one button at most (the Units list's Start Test): the row's text keeps the room.</summary>
     internal const double RowActionColumnWidth = 116;
 
@@ -288,7 +317,8 @@ public sealed partial class SiteWorkspaceViewModel
         Rows.ReplaceAll(list.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
         var buttons = Rows.Count == 0 ? 0 : Rows.Max(r => r.RowActions.Count);
         var fitted = Rows.Count == 0 ? 0 : Rows.Max(r => Services.ListColumnFit.Buttons(r.RowActions.Select(a => a.Label)));
-        RowActionsWidth = Math.Max(fitted, buttons switch { 0 => 0, 1 => RowActionColumnWidth, _ => RowActionsColumnWidth });
+        _buttonsWidth = Math.Max(fitted, buttons switch { 0 => 0, 1 => RowActionColumnWidth, _ => RowActionsColumnWidth });
+        FitRowActions();
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;

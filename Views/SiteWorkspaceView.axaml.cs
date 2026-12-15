@@ -15,6 +15,14 @@ public partial class SiteWorkspaceView : UserControl
     public SiteWorkspaceView()
     {
         InitializeComponent();
+        RowList.SizeChanged += (_, e) => FitRows(e.NewSize.Width);
+        DataContextChanged += (_, _) => FitRows(RowList.Bounds.Width);
+    }
+
+    /// <summary>The page puts the rows' buttons in a menu when the list is too narrow for them.</summary>
+    private void FitRows(double width)
+    {
+        if (width > 0 && DataContext is SiteWorkspaceViewModel page) page.ListWidth = width;
     }
 
     // Heard on the window, as on the QC page: the focus can be anywhere, and the shell marks Escape handled on its way up.

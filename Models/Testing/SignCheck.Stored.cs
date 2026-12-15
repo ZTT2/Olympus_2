@@ -15,7 +15,7 @@ public static partial class SignCheck
     public static IReadOnlyList<SignCheckItem> ForStored(int sessionId)
     {
         if (TestManager.GetSession(sessionId) is not { } stored) return Array.Empty<SignCheckItem>();
-        var previous = TestManager.GetPreviousCompleted(stored.UnitId, stored.Id, stored.TestDate, stored.SignedDate)?.Counted();
+        var previous = TestManager.GetPreviousCompleted(stored.UnitId, stored.Id, stored.TestDate)?.Counted();
         Func<string, IReadOnlyList<string>>? idsOf = null;
         Func<string, IEnumerable<string>>? dependsOn = null;
         Func<string, double?>? changeFlagOf = null;

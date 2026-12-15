@@ -25,6 +25,14 @@ public class PastResultTextTests
     }
 
     [Fact]
+    public void A_cell_of_many_spaces_is_read_at_once()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.NotNull(PastResultText.Date("1" + new string(' ', 300_000) + "x", null, Today).Problem);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"{clock.Elapsed}");
+    }
+
+    [Fact]
     public void A_date_with_two_meanings_needs_the_order()
     {
         Assert.True(PastResultText.Date("03/04/2021", null, Today).NeedsOrder);

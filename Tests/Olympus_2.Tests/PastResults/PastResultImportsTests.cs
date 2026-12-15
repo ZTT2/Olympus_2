@@ -161,9 +161,49 @@ public class PastResultImportsTests
         var (_, unit) = db.AddSiteAndUnit();
         SignIn(1);
         var signed = TestManager.GetSession(Signed(unit, new DateTime(2022, 4, 3)).Id!.Value)!;
-        PastResultImports.Import(Plan(unit, "2021-04-03"), Source(), DateTime.UtcNow.AddMinutes(1));
-        Assert.Null(TestManager.GetPreviousCompleted(unit.id!.Value, signed.Id, signed.TestDate, signed.SignedDate));
+        // Its date says it was imported long before the signature (a wrong clock, or another computer whose import came here later).
+        PastResultImports.Import(Plan(unit, "2021-04-03"), Source(), DateTime.UtcNow.AddYears(-1));
+        Assert.Null(TestManager.GetPreviousCompleted(unit.id!.Value, signed.Id, signed.TestDate));
+        Assert.Empty(ResultHistory.Recent(unit.id.Value, signed.Id, signed.TestDate));
+        Assert.DoesNotContain(TestManager.GetResults([unit.id.Value], signed.Id), p => p.IsImported);
+        Assert.NotNull(TestManager.GetPreviousCompleted(unit.id.Value, null, signed.TestDate));   // a new test compares with it
+    }
+
+    [Fact]
+    public void A_signed_test_keeps_the_imported_values_it_was_signed_with_whatever_date_the_import_gets()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        SignIn(1);
+        PastResultImports.Import(Plan(unit, "2021-04-03"), Source());
+        var signed = Signed(unit, new DateTime(2022, 4, 3));
+        // The service dates the import when it arrives there, which can be after the signature.
+        using (var c = db.Open()) Db.Execute(c, "UPDATE TestSessions SET ImportedDate = '2099-01-01' WHERE Status = 'Imported'");
+        Assert.Equal(new DateTime(2021, 4, 3), TestManager.GetPreviousCompleted(unit.id!.Value, signed.Id, signed.TestDate)!.TestDate);
+        Assert.Contains(TestManager.GetResults([unit.id.Value], signed.Id), p => p.IsImported);
+        // An amendment keeps it too.
+        var amended = TestManager.GetSession(signed.Id!.Value)!;
+        amended.AmendmentReason = "Typing error";
+        TestManager.SaveSession(amended);
         Assert.NotNull(TestManager.GetPreviousCompleted(unit.id.Value, signed.Id, signed.TestDate));
+        Assert.Single(PastResultImports.Dependents(PastResultImports.All()[0]));
+    }
+
+    [Fact]
+    public void An_import_without_tests_is_listed_and_can_be_removed()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        SignIn(1);
+        PastResultImports.Import(Plan(unit, "2021-04-03"), Source());
+        using (var c = db.Open()) Db.Execute(c, "DELETE FROM TestSessions WHERE Status = 'Imported'");
+        var left = Assert.Single(PastResultImports.All());
+        Assert.StartsWith("No test is left", left.ContentText);
+        Assert.NotNull(left.File);
+        PastResultImports.Undo(left);
+        Assert.Empty(PastResultImports.All());
+        Assert.Equal(0, Db.CountRows("RecordAttachments"));
+        Assert.Throws<InvalidOperationException>(() => PastResultImports.Undo(left));
     }
 
     [Fact]

@@ -149,8 +149,8 @@ public sealed class PastResultWritesTests : IDisposable
         Forbidden(await _other.PushOneAsync(Del(PastResultWriteCheck.Imports, import.Uid, import.Seq, at: Clock.At(2))));
         Forbidden(await _other.PushOneAsync(Del("RecordAttachments", file.Uid, file.Seq, at: Clock.At(3))));
         // The record and its file stay while one of its tests does.
-        Forbidden(await _phys.PushOneAsync(Del(PastResultWriteCheck.Imports, import.Uid, import.Seq, at: Clock.At(4))));
-        Forbidden(await _phys.PushOneAsync(Del("RecordAttachments", file.Uid, file.Seq, at: Clock.At(5))));
+        Assert.Equal(ChangeReason.StillLinked, (await _phys.PushOneAsync(Del(PastResultWriteCheck.Imports, import.Uid, import.Seq, at: Clock.At(4)))).Reason);
+        Assert.Equal(ChangeReason.StillLinked, (await _phys.PushOneAsync(Del("RecordAttachments", file.Uid, file.Seq, at: Clock.At(5)))).Reason);
         Accepted(await _phys.PushOneAsync(Del("TestSessions", test.Uid, test.Seq, at: Clock.At(6))));
         Accepted(await _phys.PushOneAsync(Del("RecordAttachments", file.Uid, file.Seq, at: Clock.At(7))));
         Accepted(await _phys.PushOneAsync(Del(PastResultWriteCheck.Imports, import.Uid, import.Seq, at: Clock.At(8))));
@@ -163,13 +163,182 @@ public sealed class PastResultWritesTests : IDisposable
     {
         await SetUpAsync();
         var test = await _phys.PushOneAsync(Test(NewUid(), _physUid));
-        Accepted(await _phys.PushOneAsync(Signed(NewUid(), "2020-04-03", When(1))));   // an earlier day does not compare
-        Accepted(await _phys.PushOneAsync(Signed(NewUid(), "2022-04-03", When(-10))));   // signed before the import
-        Accepted(await _other.PushOneAsync(Signed(NewUid(), "2026-04-03", When(1))));
-        Forbidden(await _phys.PushOneAsync(Del("TestSessions", test.Uid, test.Seq, at: Clock.At(5))));
-        Forbidden(await _admin.PushOneAsync(Del("TestSessions", test.Uid, test.Seq, at: Clock.At(6))));
+        var none = await _phys.PushOneAsync(Test(NewUid(), _physUid));
+        Accepted(await _phys.PushOneAsync(Signed(NewUid(), "2026-04-03", When(1))));   // signed without the imported values
+        Accepted(await _other.PushOneAsync(Comparing(NewUid(), test.Uid)));
+        Assert.Equal(ChangeReason.ImportUsed, (await _phys.PushOneAsync(Del("TestSessions", test.Uid, test.Seq, at: Clock.At(5)))).Reason);
+        Assert.Equal(ChangeReason.ImportUsed, (await _admin.PushOneAsync(Del("TestSessions", test.Uid, test.Seq, at: Clock.At(6)))).Reason);
+        Accepted(await _phys.PushOneAsync(Del("TestSessions", none.Uid, none.Seq, at: Clock.At(7))));
         Assert.False(_s.Get<IRowStore>().Find(test.Uid)!.Deleted);
     }
+
+    // ------------------------------------------------------------------ an app from before imported tests
+
+    private static PushChange Comment(string uid, string user, string session) =>
+        Up("RecordComments", uid, Row(("Entity", "TestSession"), ("EntityID", "1"), ("EntityUid", session), ("Kind", "Comment"), ("UserID", Link(user)), ("CreatedAt", When(0)), ("Body", "From the old binder")));
+
+    private static PushChange FileOn(string uid, string table, string record) =>
+        Up("RecordAttachments", uid, Row(("EntityTable", table), ("EntityUid", record), ("FileName", "photo.png"), ("Data", null), ("AddedDate", When(0))));
+
+    [Fact]
+    public async Task An_older_app_pulls_no_imported_test_and_has_it_after_its_update()
+    {
+        await SetUpAsync();
+        string import = NewUid(), test = NewUid(), source = NewUid(), photo = NewUid(), comment = NewUid(), done = NewUid(), donePhoto = NewUid();
+        foreach (var change in new[] { Import(import, _physUid), Test(test, _physUid, import), File(source, import), FileOn(photo, "TestSessions", test), Comment(comment, _physUid, test),
+                     Signed(done, "2026-04-03", When(0)), FileOn(donePhoto, "TestSessions", done) })
+            Accepted(await _phys.PushOneAsync(change));
+        var imported = new[] { import, test, source, photo, comment };
+
+        _other.CatalogueVersion = 67;
+        foreach (var names in new[] { false, true })
+        {
+            _other.PullNamesCatalogue = names;
+            foreach (var limit in new[] { 500, 1 })
+            {
+                var pulled = (await _other.PullAllAsync(0, limit)).Select(c => c.Uid).ToList();
+                Assert.Empty(pulled.Intersect(imported));
+                Assert.Contains(done, pulled);
+                Assert.Contains(donePhoto, pulled);
+            }
+
+            foreach (var table in new[] { "TestSessions", "PastResultImports", "RecordAttachments", "RecordComments" })
+                Assert.Empty((await _other.PullAsync(table: table)).Changes.Select(c => c.Uid).Intersect(imported));
+        }
+
+        _other.CatalogueVersion = SyncSchema.Version;
+        _other.PullNamesCatalogue = true;
+        Assert.Empty(imported.Except((await _other.PullAllAsync()).Select(c => c.Uid)));
+        Assert.Contains(test, (await _other.PullAsync(table: "TestSessions")).Changes.Select(c => c.Uid));
+    }
+
+    [Fact]
+    public async Task No_push_answer_gives_an_older_app_an_imported_test()
+    {
+        await SetUpAsync();
+        string import = NewUid(), test = NewUid();
+        Accepted(await _phys.PushOneAsync(Import(import, _physUid)));
+        Accepted(await _phys.PushOneAsync(Test(test, _physUid, import)));
+        _admin.CatalogueVersion = 67;
+        var edit = await _admin.PushOneAsync(Up("TestSessions", test, Row(("UnitID", Link(_unit)), ("Status", "Complete")), null, Clock.At(1)));
+        Forbidden(edit);
+        Assert.Null(edit.Payload);
+        // The unit's delete: this computer does not know the imported test, so the unit comes back, without it.
+        var unit = _s.Get<IRowStore>().Find(_unit)!;
+        var refused = await _admin.PushOneAsync(Del("Units", _unit, unit.Seq, at: Clock.At(2)));
+        Assert.Equal(ChangeStatus.Rejected, refused.Status);
+        Assert.Equal([_unit], refused.Restored!.Select(r => r.Uid));
+        var alone = await _admin.PushOneAsync(Del("TestSessions", test, null, at: Clock.At(3)));
+        Assert.Equal(ChangeStatus.Rejected, alone.Status);
+        Assert.Null(alone.Payload);
+        Assert.True(alone.Restored is null or { Count: 0 });
+        Assert.False(_s.Get<IRowStore>().Find(test)!.Deleted);
+    }
+
+    // ------------------------------------------------------------------ undo: any order, all or nothing
+
+    [Theory]
+    [InlineData("import file first second")]
+    [InlineData("file import second first")]
+    [InlineData("first import second file")]
+    public async Task An_undo_does_not_depend_on_the_order_of_its_deletes(string order)
+    {
+        await SetUpAsync();
+        var rows = await ImportOfTwoAsync();
+        var answers = await _phys.PushAsync(order.Split(' ').Select(name => rows[name]).ToArray());
+        Assert.All(answers.Results, Accepted);
+        Assert.All(rows.Values, r => Assert.True(_s.Get<IRowStore>().Find(r.Uid!)!.Deleted));
+    }
+
+    /// <summary>The delete markers of an import with two tests and its file, each its own group.</summary>
+    private async Task<Dictionary<string, PushChange>> ImportOfTwoAsync()
+    {
+        var import = await _phys.PushOneAsync(Import(NewUid(), _physUid));
+        var first = await _phys.PushOneAsync(Test(NewUid(), _physUid, import.Uid));
+        var second = await _phys.PushOneAsync(Test(NewUid(), _physUid, import.Uid, more: ("TestDate", "2022-04-03")));
+        var file = await _phys.PushOneAsync(File(NewUid(), import.Uid));
+        foreach (var result in new[] { import, first, second, file }) Accepted(result);
+        return new Dictionary<string, PushChange>
+        {
+            ["import"] = Del(PastResultWriteCheck.Imports, import.Uid, import.Seq, at: Clock.At(5)), ["first"] = Del("TestSessions", first.Uid, first.Seq, at: Clock.At(5)),
+            ["second"] = Del("TestSessions", second.Uid, second.Seq, at: Clock.At(5)), ["file"] = Del("RecordAttachments", file.Uid, file.Seq, at: Clock.At(5))
+        };
+    }
+
+    [Theory]
+    [InlineData("compared")]
+    [InlineData("follow-up")]
+    [InlineData("follow-up retest")]
+    [InlineData("retest")]
+    [InlineData("image series")]
+    [InlineData("image of a test")]
+    [InlineData("sent report")]
+    [InlineData("file")]
+    [InlineData("comment")]
+    public async Task An_undo_is_refused_whole_while_anything_uses_one_of_its_tests(string use)
+    {
+        await SetUpAsync();
+        var rows = await ImportOfTwoAsync();
+        var test = rows["second"].Uid!;
+        var dependent = NewUid();
+        Accepted(await _other.PushOneAsync(use switch
+        {
+            "compared" => Comparing(dependent, test),
+            "follow-up" => Up("TestIssues", dependent, Row(("SessionID", Link(test)), ("TestID", "ct.hvl"), ("OpenedDate", When(0)))),
+            "follow-up retest" => Up("TestIssues", dependent, Row(("RetestSessionID", Link(test)), ("TestID", "ct.hvl"), ("OpenedDate", When(0)))),
+            "retest" => Up("TestSessions", dependent, Row(("UnitID", Link(_unit)), ("TestDate", "2026-04-03"), ("Status", "Draft"), ("Version", 1), ("RetestOfSessionID", Link(test)))),
+            "image series" => Up("ImageSeries", dependent, Row(("UnitID", Link(_unit)), ("Kind", "Test"), ("TestSessionID", Link(test)))),
+            "image of a test" => Up("ImageSeries", dependent, Row(("UnitID", Link(_unit)), ("Kind", "Test")), children: new JsonObject
+                { ["ImageSeriesFiles"] = new JsonArray(), ["ImageSeriesTests"] = new JsonArray(new JsonObject { ["TestSessionID"] = Link(test), ["TestID"] = "ct.hvl" }) }),
+            "sent report" => Up("ReportDeliveries", dependent, Row(("SessionID", Link(test)), ("SentDate", When(0)))),
+            "file" => FileOn(dependent, "TestSessions", test),
+            _ => Comment(dependent, _otherUid, test)
+        }));
+
+        // Each delete its own group, then all in one, as the app sends them: refused whole, and every row comes back.
+        var apart = await _phys.PushAsync(rows.Values.ToArray());
+        Assert.All(apart.Results, r => Assert.Equal((ChangeStatus.Rejected, ChangeReason.ImportUsed), (r.Status, r.Reason)));
+        Assert.All(apart.Results, r => Assert.NotNull(r.Payload));
+        var together = await _phys.PushAsync(rows.Values.Select(r => r.Uid == rows["import"].Uid ? r : r with { ParentUid = rows["import"].Uid }).ToArray());
+        Assert.All(together.Results, r => Assert.Equal((ChangeStatus.Rejected, ChangeReason.ImportUsed), (r.Status, r.Reason)));
+        Assert.All(rows.Values, r => Assert.False(_s.Get<IRowStore>().Find(r.Uid!)!.Deleted));
+
+        // Without it the same undo goes through; the dependent's own delete may be in the batch, in any place.
+        if (use != "compared")
+        {
+            var row = _s.Get<IRowStore>().Find(dependent)!;
+            var answers = await _admin.PushAsync([.. rows.Values, Del(row.Table, dependent, row.Seq, at: Clock.At(6))]);
+            Assert.All(answers.Results, Accepted);
+        }
+    }
+
+    /// <summary>A signed test whose previous values came from <paramref name="imported"/>.</summary>
+    private PushChange Comparing(string uid, string imported) =>
+        Up("TestSessions", uid, Row(("UnitID", Link(_unit)), ("TestDate", "2026-04-03"), ("Status", "Complete"), ("Version", 1), ("SignedBy", "Dr Phys"), ("SignedDate", When(1)),
+            ("ComparedImports", $"{NewUid()} {imported}")));
+
+    // ------------------------------------------------------------------ when it was imported
+
+    [Fact]
+    public async Task The_service_says_when_a_physicist_imported_and_an_administrators_first_upload_keeps_its_dates()
+    {
+        await SetUpAsync();
+        const string old = "2020-01-01 08:00:00";
+        string import = NewUid(), test = NewUid();
+        PushChange[] early = [Up(PastResultWriteCheck.Imports, import, Row(("Kind", "Spreadsheet"), ("FileName", "old.csv"), ("ImportedDate", old), ("ImportedByUserID", Link(_physUid)), ("ImportedBy", "phys"))),
+            Test(test, _physUid, import, more: [("ImportedDate", old), ("TestDate", "2019-04-03")])];
+        Assert.All((await _phys.PushAsync(early)).Results, Accepted);
+        foreach (var uid in new[] { import, test })
+            Assert.Equal(_s.Time.GetUtcNow().UtcDateTime.ToString("O"), (string?)RowOf(uid)["ImportedDate"]);
+        // The computer that imported still has its own time until its next pull: the same row again is no change.
+        Assert.All((await _phys.PushAsync(early)).Results, Accepted);
+
+        var first = Test(NewUid(), _physUid, more: [("ImportedDate", old), ("TestDate", "2019-04-03")]);
+        Accepted(await _admin.PushOneAsync(first));
+        Assert.Equal(old, (string?)RowOf(first.Uid!)["ImportedDate"]);
+    }
+
+    private JsonObject RowOf(string uid) => SyncPayload.Row(JsonNode.Parse(_s.Get<IRowStore>().Find(uid)!.Payload)!.AsObject());
 
     [Fact]
     public async Task The_source_file_is_never_replaced()

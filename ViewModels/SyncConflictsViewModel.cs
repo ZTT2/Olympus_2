@@ -154,6 +154,7 @@ public sealed partial class SyncConflictRow : ObservableObject
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",
             ChangeReason.Duplicate => "Another record on the sync service already has this name. Rename it where it is edited, then sync.",
             ChangeReason.StillLinked => "Not deleted: another record still points to it.",
+            ChangeReason.ImportUsed => "Not undone: something uses its tests (a signed test, a follow-up, a retest, an image, a sent report, a file or a comment). The whole import is back.",
             ChangeReason.SignedConflict => "It was signed on another computer, so this change was not taken.",
             ChangeReason.AmendmentConflict => "It was amended on another computer first, so this change was not taken.",
             ChangeReason.SignedDelete => "Not deleted: it holds a signed record.",

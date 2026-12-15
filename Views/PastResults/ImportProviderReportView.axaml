@@ -86,7 +86,7 @@
         <shadUi:Card.Footer>
             <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ConfirmedText}" IsVisible="{Binding IsReview}" />
-                <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
+                <controls:DialogFooter Message="{Binding FooterText}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
                                        PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
             </StackPanel>
         </shadUi:Card.Footer>

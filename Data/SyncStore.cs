@@ -185,6 +185,19 @@ public static class SyncStore
             ("$k", key), ("$v", value));
 
     /// <summary>
+    /// Makes the unsent deletes of <paramref name="uids"/> one delete group with the deleted record <paramref name="parentUid"/> (§8.4), for
+    /// records that go together without a required link between them: the service then takes all of them or gives all of them back. A
+    /// group larger than one push stays as it is.
+    /// </summary>
+    public static void DeleteTogether(SqliteTransaction transaction, string parentTable, string parentUid, IReadOnlyCollection<string> uids)
+    {
+        if (uids.Count >= PushRequest.MaxDeleteMarkers || !Db.TableExists(transaction.Connection!, "SyncDeleteMarkers")) return;
+        foreach (var uid in uids)
+            Db.Execute(transaction, "UPDATE SyncDeleteMarkers SET ParentTable = $t, ParentUid = $p WHERE RowUid = $u AND PushedSeq IS NULL",
+                ("$t", parentTable), ("$p", parentUid), ("$u", uid));
+    }
+
+    /// <summary>
     /// Runs <paramref name="work"/> in one write transaction that the triggers don't track (a <c>SyncApplying</c> row that is
     /// never committed, §5.1): for the start-up data fixes every installation computes for itself (§4.4) and, from 3a, the
     /// applier. Returns what <paramref name="work"/> returns.

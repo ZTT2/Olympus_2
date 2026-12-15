@@ -155,7 +155,8 @@ public sealed partial class SyncClient(SyncContext context)
 
     /// <param name="table">Only this table's records; a service from before this parameter sends every table, so the caller filters too.</param>
     public Task<PullResponse> PullAsync(long after, int limit, CancellationToken cancel, string? table = null) =>
-        SendAsync<PullResponse>(() => new HttpRequestMessage(HttpMethod.Get, $"/sync/pull?after={after}&limit={limit}" + (table is null ? "" : $"&table={table}")), cancel);
+        SendAsync<PullResponse>(() => new HttpRequestMessage(HttpMethod.Get, $"/sync/pull?after={after}&limit={limit}" + (table is null ? "" : $"&table={table}") +
+            $"&catalogue={context.CatalogueVersion}"), cancel);
 
     // ------------------------------------------------------------------ files (§9, Stage 4)
 

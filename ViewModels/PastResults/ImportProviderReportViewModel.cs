@@ -55,16 +55,19 @@ public sealed partial class ImportProviderReportViewModel : ViewModelBase
     {
         _step = step;
         ValidationMessage = null;
-        foreach (var name in new[] { nameof(IsChoose), nameof(IsReview), nameof(IsPreview), nameof(PrimaryText), nameof(CanGoOn), nameof(Lead) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(IsChoose), nameof(IsReview), nameof(IsPreview), nameof(PrimaryText), nameof(CanGoOn), nameof(Lead), nameof(FooterText) }) OnPropertyChanged(name);
     }
 
     public bool IsChoose => _step == Step.Choose;
     public bool IsReview => _step == Step.Review;
     public bool IsPreview => _step == Step.Preview;
 
-    public string PrimaryText => IsPreview ? "Import" : "Preview";
+    public string PrimaryText => IsPreview ? Preview!.ImportText : "Preview";
 
-    public bool CanGoOn => !IsBusy && (IsReview || (IsPreview && Preview is { IsBusy: false }));
+    /// <summary>What went wrong, or what Import waits for.</summary>
+    public string? FooterText => ValidationMessage ?? (IsPreview ? Preview!.WaitingText : null);
+
+    public bool CanGoOn => !IsBusy && (IsReview || (IsPreview && Preview is { CanImport: true }));
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanGoOn))] private bool _isBusy;
 
@@ -127,7 +130,10 @@ public sealed partial class ImportProviderReportViewModel : ViewModelBase
         foreach (var section in sections) Sections.Add(section);
         SelectedSection = Sections.FirstOrDefault();
         var preview = new PastResultPreviewViewModel(draft.Planner, "Line");
-        preview.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CanGoOn));
+        preview.PropertyChanged += (_, _) =>
+        {
+            foreach (var name in new[] { nameof(CanGoOn), nameof(PrimaryText), nameof(FooterText) }) OnPropertyChanged(name);
+        };
         Preview = preview;
         OnPropertyChanged(nameof(Notice));
         OnPropertyChanged(nameof(HasSections));
@@ -170,11 +176,6 @@ public sealed partial class ImportProviderReportViewModel : ViewModelBase
         }
 
         if (preview.Plan is not { } plan) return;
-        if (plan.Problem is { } blocked)
-        {
-            ValidationMessage = blocked;
-            return;
-        }
 
         if (Attempt(() => _import(plan, new PastResultSource(PastResultSource.Report, draft.FileName, draft.Data, Company.NullIfBlank())), "Could not import. Nothing was added.") is { } failed)
         {

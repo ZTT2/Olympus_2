@@ -56,7 +56,7 @@
         </ScrollViewer>
 
         <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
+            <controls:DialogFooter Message="{Binding FooterText}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
                                    PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>

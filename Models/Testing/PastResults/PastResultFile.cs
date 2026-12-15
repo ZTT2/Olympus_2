@@ -34,7 +34,8 @@ public static class PastResultFile
     {
         if (data.AsSpan(0, Math.Min(data.Length, 4096)).Contains((byte)0) && !data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]) && !data.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]))
             throw new InvalidOperationException("The file is not a CSV file or an Excel workbook (.xlsx).");
-        var table = CsvReader.Read(Text(data));
+        // One row more than the limit, so a longer file is said; the cells as a workbook's.
+        var table = CsvReader.Read(Text(data), new CsvLimits(MaxRows + 1, XlsxReader.MaxColumns, XlsxReader.MaxCellText));
         return new[] { new SpreadsheetSheet(Path.GetFileNameWithoutExtension(fileName), table with { Rows = table.Rows.Take(MaxRows).ToList() }, table.Rows.Count > MaxRows) };
     }
 

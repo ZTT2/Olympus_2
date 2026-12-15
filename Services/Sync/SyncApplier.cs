@@ -228,6 +228,13 @@ internal sealed class SyncApplier(SyncContext context)
             TestManager.UpdateUnitStatus(transaction, Convert.ToInt32(localId, CultureInfo.InvariantCulture));
     }
 
+    /// <summary>The last test and status of a test's unit again, when the test counts for them (one that came back after a refused delete).</summary>
+    internal static void RecomputeUnitOf(SqliteTransaction transaction, string sessionUid)
+    {
+        foreach (var unit in Db.Query(transaction, "SELECT UnitID FROM TestSessions WHERE Uid = $u AND Status IN ('Complete', 'Imported')", r => r.Int(0), ("$u", sessionUid)))
+            if (unit is { } id) TestManager.UpdateUnitStatus(transaction, id);
+    }
+
     /// <summary>
     /// A pulled delete (§6.3 step 1, §8.4). The record goes with its children and its local descendants (the records whose
     /// parent link leads to it), deepest first. While any descendant has a change waiting to be pushed (pending or blocked),

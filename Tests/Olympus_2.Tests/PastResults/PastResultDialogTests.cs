@@ -78,14 +78,24 @@ public class PastResultDialogTests
             Assert.Contains("The row names the unit \"SN-9\"", text);   // another machine is never taken for this one
             Assert.Contains("What does the result \"Acceptable-ish\" mean?", text);
 
-            await import.NextCommand.ExecuteAsync(null);   // a choice is open: refused
-            Assert.Contains("needs a choice", import.ValidationMessage!);
+            // A choice is open: Import waits, and the footer says for what.
+            Button Primary() => window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == import.PrimaryText));
+            Assert.Equal("Import", import.PrimaryText);
+            Assert.False(Primary().IsEffectivelyEnabled);
+            Assert.Contains("needs a choice. Answer every choice, or leave", text);
+            await import.NextCommand.ExecuteAsync(null);   // and its key does nothing
             Assert.Empty(TestManager.GetSessions(unit.id!.Value));
 
             foreach (var question in import.Preview.Questions.ToList()) question.Selected = question.Options.First(o => o.Value is not null);
             await import.Preview.Checking;
             Assert.False(import.Preview.HasOpenQuestions);
             await import.Preview.LeaveOutTheRestCommand.ExecuteAsync(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var plan = import.Preview.Plan!;
+            Assert.True(plan.Refused > 0);
+            Assert.Equal($"Import {plan.Ready} results, leave out {plan.Refused + plan.LeftOut}", import.PrimaryText);   // the button says what it does
+            Assert.True(Primary().IsEffectivelyEnabled);
+            Assert.DoesNotContain("needs a choice. Answer", TextOf(window));
             await import.NextCommand.ExecuteAsync(null);
             Assert.Null(import.ValidationMessage);
             var tests = TestManager.GetSessions(unit.id.Value);
@@ -111,7 +121,7 @@ public class PastResultDialogTests
         Assert.Equal(0, again.Preview.Plan!.Ready);
         Assert.Contains(again.Preview.Plan.Rows, r => r.IsRefused && r.Reason.StartsWith("Already imported"));
         await again.NextCommand.ExecuteAsync(null);
-        Assert.Contains("Nothing to import", again.ValidationMessage!);
+        Assert.Contains("Nothing to import", again.FooterText!);
         Assert.Equal(2, TestManager.GetSessions(unit.id!.Value).Count);
     }
 

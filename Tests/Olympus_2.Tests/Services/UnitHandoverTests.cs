@@ -85,7 +85,7 @@ public sealed class UnitHandoverTests : IDisposable
         using var db = TestDatabase.Create();
         PastResultImportsTests.SignIn(1);
         var (_, unit) = Seed(db);
-        var sources = UnitHandoverData.Read(unit.id!.Value)! with { Images = [Series(unit.id.Value)] };
+        var sources = UnitHandoverData.Read(unit.id!.Value)! with { Images = [Series(unit.id.Value)], WithResolutions = true };
         var (zip, files) = await UnitHandover.BuildAsync(sources, UnitHandover.Plan(sources, [], new UnitHandoverContent()), [], null, TestContext.Current.CancellationToken);
         Assert.All(files, f => Assert.Null(f.Problem));
         Assert.True(NothingLeft);
@@ -117,6 +117,54 @@ public sealed class UnitHandoverTests : IDisposable
         Assert.Contains("href=\"Test%20reports/2025-03-04_Annual%20survey.pdf\"", index);
         Assert.Contains("1 signed, 1 complete and not signed", index);
         Assert.Contains("Billing", index);
+    }
+
+    [Fact]
+    public void The_image_list_never_names_an_artifact_record()
+    {
+        using var db = TestDatabase.Create();
+        PastResultImportsTests.SignIn(1);
+        var (_, unit) = db.AddSiteAndUnit();
+        foreach (var kind in new[] { SeriesKinds.Test, SeriesKinds.Artifact })
+            ImageSeriesManager.Register(Series(unit.id!.Value) with { Id = 0, Uid = kind, Kind = kind, ScanSetting = kind + " setting", Folder = "Images/" + kind }, [], []);
+        Assert.Equal("Test setting", Assert.Single(UnitHandoverData.Read(unit.id!.Value)!.Images).ScanSetting);
+    }
+
+    [AvaloniaFact]
+    public async Task How_a_follow_up_was_closed_goes_in_only_when_it_is_ticked()
+    {
+        using var db = TestDatabase.Create();
+        PastResultImportsTests.SignIn(1);
+        var (_, unit) = Seed(db);
+        byte[]? saved = null;
+        async Task<(string FollowUps, string Index)> Make(bool? tick)
+        {
+            var vm = new UnitHandoverViewModel(new DialogManager(), UnitHandoverData.Read(unit.id!.Value)!)
+            {
+                Content = new Stand(),
+                SaveFile = async (_, name, _, make) =>
+                {
+                    saved = await make();
+                    return name;
+                }
+            };
+            Assert.False(vm.IncludeResolutions);
+            Assert.Contains(vm.LeftOut, t => t.StartsWith("How each follow-up was closed", StringComparison.Ordinal));
+            if (tick is { } on) vm.IncludeResolutions = on;
+            Assert.Equal(tick is not true, vm.LeftOut.Any(t => t.StartsWith("How each follow-up was closed", StringComparison.Ordinal)));
+            await vm.SaveCommand.ExecuteAsync(null);
+            var files = Open(saved!);
+            return (Encoding.UTF8.GetString(files["Follow-ups/Follow-ups.csv"]), Encoding.UTF8.GetString(files["index.html"]));
+        }
+
+        var without = await Make(null);
+        Assert.Contains("2025-04-01", without.FollowUps);   // that it was closed, and when
+        Assert.DoesNotContain("tube replaced", without.FollowUps);
+        Assert.DoesNotContain("Resolution", without.FollowUps);
+        Assert.Contains("How each follow-up was closed", without.Index);
+        var with = await Make(true);
+        Assert.Contains("tube replaced", with.FollowUps);
+        Assert.DoesNotContain("How each follow-up was closed", with.Index);
     }
 
     [Fact]

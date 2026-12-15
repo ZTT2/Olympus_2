@@ -23,7 +23,7 @@ public static class ResultHistory
         var rows = Db.Query($"""
                             SELECT r.TestID, r.ResultValue FROM TestResults r
                             JOIN (SELECT ID, TestDate FROM TestSessions
-                                  WHERE UnitID = $u AND {TestManager.StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
+                                  WHERE UnitID = $u AND {TestManager.StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d AND {TestManager.ShownTo("TestSessions", "$x")}
                                   ORDER BY TestDate DESC, ID DESC LIMIT $n) s ON s.ID = r.SessionID
                             WHERE r.ResultValue IS NOT NULL
                             ORDER BY s.TestDate, s.ID

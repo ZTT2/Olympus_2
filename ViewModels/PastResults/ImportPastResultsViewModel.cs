@@ -41,7 +41,10 @@ public sealed partial class ImportPastResultsViewModel : ViewModelBase
         EarlierNotice = earlier;
         Sheets = sheets;
         Preview = new PastResultPreviewViewModel(planner);
-        Preview.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CanGoOn));
+        Preview.PropertyChanged += (_, _) =>
+        {
+            foreach (var name in new[] { nameof(CanGoOn), nameof(PrimaryText), nameof(FooterText) }) OnPropertyChanged(name);
+        };
         _selectedSheet = sheets[0];
         ShowColumns();
     }
@@ -78,16 +81,19 @@ public sealed partial class ImportPastResultsViewModel : ViewModelBase
 
     public PastResultPreviewViewModel Preview { get; }
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsColumns), nameof(PrimaryText), nameof(CanGoOn))] private bool _isPreview;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsColumns), nameof(PrimaryText), nameof(CanGoOn), nameof(FooterText))] private bool _isPreview;
 
     public bool IsColumns => !IsPreview;
 
-    public string PrimaryText => IsPreview ? "Import" : "Preview";
+    public string PrimaryText => IsPreview ? Preview.ImportText : "Preview";
 
-    /// <summary>Import waits for the check that runs.</summary>
-    public bool CanGoOn => !IsPreview || !Preview.IsBusy;
+    /// <summary>Import waits for the check that runs and for every open choice.</summary>
+    public bool CanGoOn => !IsPreview || Preview.CanImport;
 
-    [ObservableProperty] private string? _validationMessage;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FooterText))] private string? _validationMessage;
+
+    /// <summary>What went wrong, or what Import waits for.</summary>
+    public string? FooterText => ValidationMessage ?? (IsPreview ? Preview.WaitingText : null);
 
     /// <summary>"42 results imported in 3 tests"; null until Import ran.</summary>
     public string? ResultText { get; private set; }
@@ -111,12 +117,7 @@ public sealed partial class ImportPastResultsViewModel : ViewModelBase
             return;
         }
 
-        if (Preview.IsBusy || Preview.Plan is not { } plan) return;
-        if (plan.Problem is { } blocked)
-        {
-            ValidationMessage = blocked;
-            return;
-        }
+        if (!CanGoOn || Preview.Plan is not { } plan) return;
 
         var source = new PastResultSource(PastResultSource.Spreadsheet, FileName, _data, Company.NullIfBlank());
         if (Attempt(() => _import(plan, source), "Could not import. Nothing was added.") is { } failed)

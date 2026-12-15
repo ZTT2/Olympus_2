@@ -44,6 +44,18 @@
                     </StackPanel>
                 </Grid>
 
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsEnabled="{Binding CanChoose}">
+                    <TextBlock Classes="GroupLabel" Text="FOLLOW-UPS" />
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                        <CheckBox IsChecked="{Binding IncludeResolutions}" AutomationProperties.Name="How each follow-up was closed (free text)">
+                            <StackPanel>
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="How each follow-up was closed (free text)" />
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="It goes in as it was typed. Look for prices, names and internal notes first." />
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                </StackPanel>
+
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasAttachedReports}" IsEnabled="{Binding CanChoose}">
                     <TextBlock Classes="GroupLabel" Text="ATTACHED REPORTS" />
                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding AttachedText}" />
@@ -64,7 +76,7 @@
                 </StackPanel>
 
                 <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                           Text="The test reports are the client copies, with the notes the client copy prints. Follow-up resolutions and service descriptions go in as they were typed. Check them first if people write prices or names there." />
+                           Text="The test reports are the client copies, with the notes the client copy prints. Service descriptions go in as they were typed. Check them first if people write prices or names there." />
                 <TextBlock Classes="Hint" Text="{Binding ProgressText}" TextWrapping="Wrap" IsVisible="{Binding ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
         </ScrollViewer>

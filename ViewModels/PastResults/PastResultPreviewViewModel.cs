@@ -87,6 +87,15 @@ public sealed partial class PastResultPreviewViewModel : ViewModelBase
 
     public string Summary => Plan?.Summary ?? "Checking the rows…";
 
+    /// <summary>What the Import button says: how many results it adds, and how many rows it does not ("Import 3 results, leave out 1").</summary>
+    public string ImportText => Plan is not { Problem: null } plan ? "Import"
+        : $"Import {plan.Ready.Plural("result")}" + (plan.Refused + plan.LeftOut is > 0 and var rest ? $", leave out {rest}" : string.Empty);
+
+    /// <summary>What Import waits for (a row that needs a choice, or no row that is ready), or null.</summary>
+    public string? WaitingText => IsBusy ? null : Plan?.Problem;
+
+    public bool CanImport => !IsBusy && Plan is { Problem: null };
+
     /// <summary>The tests Import adds, one line per unit and day: "CT 1 · 2021-03-04 · 12 results".</summary>
     public string? TestsText => Plan is not { Sessions.Count: > 0 } plan ? null
         : string.Join("\n", plan.Sessions.Take(8).Select(s => $"{s.Unit.Label} · {s.Day.ToIsoDay()} · {s.TestType} · {s.Results.Count.Plural("result")}"))
@@ -122,7 +131,7 @@ public sealed partial class PastResultPreviewViewModel : ViewModelBase
     /// <summary>"and 640 more rows" under a long list.</summary>
     [ObservableProperty] private string? _moreText;
 
-    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanImport), nameof(WaitingText))] private bool _isBusy;
 
     [ObservableProperty] private string? _error;
 
@@ -183,6 +192,7 @@ public sealed partial class PastResultPreviewViewModel : ViewModelBase
         ShowRows();
         OnPropertyChanged(nameof(Plan));
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(ImportText));
         OnPropertyChanged(nameof(TestsText));
         OnPropertyChanged(nameof(HasChoices));
         OnPropertyChanged(nameof(HasOpenQuestions));

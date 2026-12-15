@@ -79,7 +79,7 @@ public static class ReportContextBuilder
         var layoutText = LayoutJson.Write(layout);
         if (NeedsPrevious(blocks, layoutText))
             previous = Optional("the previous test session", () => unit.id is { } unitId
-                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate, session.SignedDate)?.Counted() : null);
+                ? TestManager.GetPreviousCompleted(unitId, session.Id, session.TestDate)?.Counted() : null);
 
         IReadOnlyList<ReportImage> keyImages = Array.Empty<ReportImage>();
         if (NeedsKeyImages(blocks) && session.Id is { } sessionId)
@@ -361,7 +361,7 @@ public static class ReportContextBuilder
         ReportLayout layout, Dictionary<string, IReadOnlyList<ReportHistoryPoint>> history, Dictionary<string, byte[]> bitmaps)
     {
         List<ResultPoint> stored;
-        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }) : new List<ResultPoint>(); }
+        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }, shownTo: session.Id) : new List<ResultPoint>(); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogService.Warn("The test report could not read the history of the unit; leaving the charts out.", ex);
@@ -391,7 +391,7 @@ public static class ReportContextBuilder
     /// <summary>
     /// The unit's completed sessions up to this one (oldest first) plus this one, newest <paramref name="count"/> of them,
     /// as (id, date, results). Sessions after it (a later date, or the same date and a higher id) are left out, so a
-    /// report reprinted later shows the history as it was on its date.
+    /// report reprinted later shows the history as it was on its date (the imported tests of a signed one: <see cref="TestManager.ShownTo"/>).
     /// </summary>
     private static List<(int Id, DateTime Date, List<(string TestId, double? Value, string Status)> Results, string? Imported)> RecentSessions(
         List<ResultPoint> stored, TestSession session, int count)
@@ -401,8 +401,6 @@ public static class ReportContextBuilder
         var date = session.TestDate.Date;
         var sessions = stored.GroupBy(p => p.SessionId)
             .Where(g => g.Key != id)
-            // Imported after this test was signed (Q37): its report keeps the history it was signed with.
-            .Where(g => g.First().ImportedDate is not { } imported || session.SignedDate is not { } signed || imported <= signed)
             .Select(g => (Id: g.Key, Date: g.First().Date, Results: g.Select(p => (p.TestId, p.Value, p.Status)).ToList(), Imported: g.First().ImportedText))
             .Where(s => s.Date.Date < date || (s.Date.Date == date && (s.Id < id || s.Imported is not null)))
             .ToList();

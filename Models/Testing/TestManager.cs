@@ -204,18 +204,18 @@ public static partial class TestManager
 
     /// <summary>
     /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
-    /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff, except one imported after
-    /// <paramref name="signedOn"/>: a signed test keeps the previous values it was signed with.
+    /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff; when the test being edited
+    /// is signed, only one it was signed with (<see cref="ShownTo"/>).
     /// </summary>
-    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore, DateTime? signedOn = null)
+    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore)
     {
         var id = Db.Query($"""
                           SELECT ID FROM TestSessions
                           WHERE UnitID = $u AND {StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
-                            AND (Status = 'Complete' OR $signed IS NULL OR ImportedDate <= $signed)
+                            AND {ShownTo("TestSessions", "$x")}
                           ORDER BY TestDate DESC, ID DESC LIMIT 1
                           """,
-            r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", onOrBefore.Date.AddDays(1).AddTicks(-1)), ("$signed", signedOn)).FirstOrDefault();
+            r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", EndOf(onOrBefore))).FirstOrDefault();
         return id is { } sessionId ? GetSession(sessionId) : null;
     }
 
@@ -561,8 +561,8 @@ public static partial class TestManager
 
         var when = at ?? DateTime.UtcNow;
         var signed = Db.Execute(transaction,
-            "UPDATE TestSessions SET SignedBy = $by, SignedCredentials = $cred, SignedDate = $date WHERE ID = $id AND SignedDate IS NULL",
-            ("$by", signedBy.Trim()), ("$cred", credentials.Trim()), ("$date", when), ("$id", sessionId));
+            $"UPDATE TestSessions SET SignedBy = $by, SignedCredentials = $cred, SignedDate = $date, {ComparedImports.Column} = $imports WHERE ID = $id AND SignedDate IS NULL",
+            ("$by", signedBy.Trim()), ("$cred", credentials.Trim()), ("$date", when), ("$imports", ImportsToCompare(transaction, session)), ("$id", sessionId));
         if (signed == 0) throw new InvalidOperationException(SignedElsewhere);
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
             null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
@@ -682,9 +682,10 @@ public static partial class TestManager
     /// <summary>
     /// Every result from completed sessions of the given units (oldest first), for averages and charts.
     /// Pass no units for none; a null list means every unit. A row kept for a test the session's rules leave out
-    /// (<see cref="TestResult.LeftOutByRules"/>) is not one of them.
+    /// (<see cref="TestResult.LeftOutByRules"/>) is not one of them. With <paramref name="shownTo"/>, the id of a test, only what that
+    /// test is compared with (<see cref="ShownTo"/>): the trend of its report.
     /// </summary>
-    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds)
+    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, int? shownTo = null)
     {
         if (unitIds is { Count: 0 }) return new List<ResultPoint>();
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
@@ -692,14 +693,14 @@ public static partial class TestManager
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax, {ImportMarkColumns}
                          FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
-                         WHERE {StoredStatus("s")}{filter} AND {NotLeftOutByRules}
+                         WHERE {StoredStatus("s")}{filter} AND {NotLeftOutByRules}{(shownTo is null ? "" : $" AND {ShownTo("s", "$shown")}")}
                          ORDER BY s.TestDate, s.ID, r.SortOrder
                          """, r => new ResultPoint(
             r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Str(4) ?? string.Empty,
             r.Str(5), r.Str(6), r.Real(7), r.Str(8), r.Int(9) ?? 2, r.Str(10) ?? TestStatus.Incomplete, r.Real(11), r.Real(12))
         {
             ImportedDate = r.Date(13), ImportedText = r.Date(13) is { } at ? TestSession.ImportedTextOf(r.Str(14), at) : null
-        });
+        }, ("$shown", shownTo));
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing.Suites;
@@ -37,7 +38,7 @@ public sealed record PastResultImport(int? Id, string Kind, string FileName, str
     public string ImportedText => TestSession.ImportedTextOf(ImportedBy, ImportedDate);
 
     /// <summary>"42 results in 3 tests on 1 unit · 2019-03-02 to 2021-04-11".</summary>
-    public string ContentText => $"{Results.Plural("result")} in {SessionIds.Count.Plural("test")} on {UnitIds.Count.Plural("unit")}" +
+    public string ContentText => SessionIds.Count == 0 ? "No test is left of this import. Undo it to remove it from the list." : $"{Results.Plural("result")} in {SessionIds.Count.Plural("test")} on {UnitIds.Count.Plural("unit")}" +
                                  (From is { } f && To is { } t ? f.Date == t.Date ? $" · {f.ToIsoDay()}" : $" · {f.ToIsoDay()} to {t.ToIsoDay()}" : string.Empty);
 }
 
@@ -177,7 +178,10 @@ public static class PastResultImports
 
     // ------------------------------------------------------------------ the list and undo
 
-    /// <summary>Every import with its tests, newest first; only those with a test on <paramref name="unitId"/> when given. Staff only: a client gets none.</summary>
+    /// <summary>
+    /// Every import with its tests, newest first, one that has no test left too (so it can be removed); only those with a test on
+    /// <paramref name="unitId"/> when given. Staff only: a client gets none.
+    /// </summary>
     public static List<PastResultImport> All(int? unitId = null)
     {
         if (!ClientAccess.CanEdit(GlobalConfig.currentUser) && GlobalConfig.currentUser is not null) return new List<PastResultImport>();
@@ -204,6 +208,8 @@ public static class PastResultImports
             });
         }
 
+        if (unitId is null)
+            list.AddRange(records.Where(r => sessions.All(s => s.Import != r.Key)).Select(r => r.Value with { File = RecordAttachments.For(Table, r.Key).FirstOrDefault() }));
         return list.OrderByDescending(i => i.ImportedDate).ThenByDescending(i => i.Id).ToList();
     }
 
@@ -212,8 +218,9 @@ public static class PastResultImports
         user is null || (ClientAccess.CanEdit(user) && Permissions.Has(user, Permission.DeleteTests) && (user.IsAdministrator || (user.UserId is { } me && me == importedByUserId)));
 
     /// <summary>
-    /// What depends on the imported tests, in words; empty when the import can be undone. A test signed since the import, of the same day
-    /// or later, shows the imported values as its previous values and trend, so they must stay.
+    /// What depends on the imported tests, in words; empty when the import can be undone. A signed test that was compared with one
+    /// (<see cref="ComparedImports"/>) shows its values as previous values and trend, so they must stay. The sync service checks the same
+    /// (<c>PastResultDeletes</c>): keep the two lists equal.
     /// </summary>
     public static List<string> Dependents(PastResultImport import)
     {
@@ -233,11 +240,11 @@ public static class PastResultImports
         if (ids.Length == 0) return list;
         Add($"""
              SELECT COUNT(DISTINCT t.ID) FROM TestSessions t JOIN TestSessions i ON i.UnitID = t.UnitID AND i.ID IN ({ids})
-             WHERE t.Status = 'Complete' AND t.SignedDate >= i.ImportedDate AND t.TestDate >= i.TestDate
+             WHERE t.SignedDate IS NOT NULL AND instr(t.{ComparedImports.Column}, i.Uid) > 0
              """, "signed test that compares with it", "signed tests that compare with it");
         Add($"SELECT COUNT(*) FROM TestIssues WHERE SessionID IN ({ids}) OR RetestSessionID IN ({ids})", "follow-up");
         Add($"SELECT COUNT(*) FROM TestSessions WHERE RetestOfSessionID IN ({ids})", "retest");
-        Add($"SELECT COUNT(*) FROM ImageSeries WHERE TestSessionID IN ({ids})", "image series", "image series");
+        Add($"SELECT COUNT(*) FROM ImageSeries WHERE TestSessionID IN ({ids}) OR ID IN (SELECT ImageSeriesID FROM ImageSeriesTests WHERE TestSessionID IN ({ids}))", "image series", "image series");
         Add($"SELECT COUNT(*) FROM ReportDeliveries WHERE SessionID IN ({ids})", "sent report");
         Add($"SELECT COUNT(*) FROM RecordAttachments WHERE EntityTable = 'TestSessions' AND EntityUid IN (SELECT Uid FROM TestSessions WHERE ID IN ({ids}))", "attached file");
         if (comments) Add($"SELECT COUNT(*) FROM {Records.RecordComments.Table} WHERE Entity = '{TestComments.Entity}' AND EntityID IN ({string.Join(",", import.SessionIds.Select(i => $"'{Text(i)}'"))})", "comment");
@@ -248,7 +255,10 @@ public static class PastResultImports
     public static string? BlockedText(IReadOnlyList<string> dependents) => dependents.Count == 0 ? null
         : $"This import can't be undone any more. It is used by {string.Join(", ", dependents)}.";
 
-    /// <summary>Undoes a whole import: its tests, its record and its kept file go in one transaction, each test audited.</summary>
+    /// <summary>
+    /// Undoes a whole import: its tests, its record and its kept file go in one transaction, each test audited. They sync as one delete
+    /// group, so the service takes all of it or gives all of it back.
+    /// </summary>
     public static void Undo(PastResultImport import)
     {
         ClientAccess.EnsureCanEdit();
@@ -261,10 +271,14 @@ public static class PastResultImports
         var ids = import.SessionIds.Count == 0 ? new List<int>()
             : Db.Query(transaction, $"SELECT ID, ImportedByUserID FROM TestSessions WHERE Status = 'Imported' AND ID IN ({string.Join(",", import.SessionIds.Select(Text))})",
                 r => (Id: r.GetInt32(0), By: r.Int(1))).Where(s => MayUndo(GlobalConfig.currentUser, s.By)).Select(s => s.Id).ToList();
-        if (ids.Count == 0) throw new InvalidOperationException("That import is already undone.");
+        // An import without tests (what another computer left of it) is only its record and its file.
+        var left = import.Id is { } record && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM PastResultImports WHERE ID = $id", ("$id", record)) > 0
+                   && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE ImportID = $id", ("$id", record)) == 0;
+        if (ids.Count == 0 && !left) throw new InvalidOperationException("That import is already undone.");
         var now = import with { SessionIds = ids };
         if (BlockedText(DependentsOf((sql, p) => Db.Query(transaction, sql, r => r.Int(0) ?? 0, p).FirstOrDefault(), comments, now)) is { } blocked) throw new InvalidOperationException(blocked);
 
+        var deleted = Uids(transaction, "TestSessions", string.Join(",", ids.Select(Text)));
         var units = Db.Query(transaction, $"SELECT DISTINCT UnitID FROM TestSessions WHERE ID IN ({string.Join(",", ids.Select(Text))})", r => r.GetInt32(0));
         foreach (var id in ids) TestManager.DeleteSession(transaction, id, undoImport: true);
         var typed = import.Id is { } own ? LastTestedBefore(transaction, own) : new Dictionary<string, string>();
@@ -272,12 +286,18 @@ public static class PastResultImports
         if (import.Id is { } importId)
         {
             AuditTrail.Record(transaction, Entity, Text(importId), AuditTrail.Deleted, null, $"{import.FileName}: {ids.Count.Plural("imported test")}", null);
+            var uid = Uids(transaction, Table, Text(importId)).FirstOrDefault();
+            if (uid is not null) deleted.AddRange(Db.Query(transaction, "SELECT Uid FROM RecordAttachments WHERE EntityTable = $t AND EntityUid = $u AND Uid IS NOT NULL", r => r.GetString(0), ("$t", Table), ("$u", uid)));
             RecordAttachments.DeleteFor(transaction, Table, "ID = $id", ("$id", importId));
             Db.Execute(transaction, "DELETE FROM PastResultImports WHERE ID = $id", ("$id", importId));
+            if (uid is not null) SyncStore.DeleteTogether(transaction, Table, uid, deleted);
         }
 
         transaction.Commit();
     }
+
+    private static List<string> Uids(SqliteTransaction transaction, string table, string ids) =>
+        Db.Query(transaction, $"SELECT Uid FROM {table} WHERE ID IN ({ids}) AND Uid IS NOT NULL", r => r.GetString(0));
 
     private static Dictionary<string, string> LastTestedBefore(SqliteTransaction transaction, int importId)
     {

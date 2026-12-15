@@ -96,7 +96,37 @@ public class PastResultFileTests
             for (var i = 0; i < 90; i++) part.Write(blank);
         }
 
-        Assert.Equal(XlsxReader.NotAWorkbook, Assert.Throws<InvalidOperationException>(() => PastResultFile.Read("a.xlsx", stream.ToArray())).Message);
+        Assert.Equal(XlsxReader.TooMuch, Assert.Throws<InvalidOperationException>(() => PastResultFile.Read("a.xlsx", stream.ToArray())).Message);
+    }
+
+    [Fact]
+    public void A_workbook_whose_sheets_together_unpack_to_too_much_is_refused()
+    {
+        // Each sheet is under the limit of one part; the same small part could be named again and again.
+        var blank = new string(' ', 30 * 1024 * 1024);
+        var data = Workbook("", null, Enumerable.Range(0, 8).Select(i => ($"S{i}", blank)).ToArray());
+        Assert.Equal(XlsxReader.TooMuch, Assert.Throws<InvalidOperationException>(() => PastResultFile.Read("a.xlsx", data)).Message);
+    }
+
+    [Fact]
+    public void A_workbook_with_more_than_fifty_sheets_is_refused_in_plain_words()
+    {
+        const string rows = "<row><c><v>1</v></c><c><v>2</v></c></row><row><c><v>3</v></c><c><v>4</v></c></row>";
+        (string, string)[] Sheets(int count) => Enumerable.Range(0, count).Select(i => ($"S{i}", rows)).ToArray();
+        Assert.Equal(50, PastResultFile.Read("a.xlsx", Workbook("", null, Sheets(50))).Count);
+        Assert.Contains("more than 50 sheets", Assert.Throws<InvalidOperationException>(() => PastResultFile.Read("a.xlsx", Workbook("", null, Sheets(51)))).Message);
+    }
+
+    [Fact]
+    public void A_csv_file_has_the_cell_and_column_limits_of_a_workbook()
+    {
+        var wide = string.Join(",", Enumerable.Repeat("c", 100_000));
+        var table = PastResultFile.Read("a.csv", Encoding.UTF8.GetBytes($"Date,\"{new string('n', 5000)}\",{wide}\n\"{new string('x', 5000)}\",b\n{wide}\n"))[0].Table;
+        Assert.Equal(XlsxReader.MaxColumns, table.Headers.Count);
+        Assert.All(table.Rows, r => Assert.Equal(XlsxReader.MaxColumns, r.Count));
+        Assert.Equal(2000, table.Rows[0][0].Length);
+        Assert.Equal(2000, table.Headers[1].Length);
+        Assert.Equal("b", table.Rows[0][1]);
     }
 
     [Fact]

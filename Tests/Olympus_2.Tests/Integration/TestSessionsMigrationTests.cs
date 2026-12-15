@@ -90,7 +90,7 @@ public class TestSessionsMigrationTests
 
         TestManager.CreateTables();
 
-        foreach (var added in new[] { "ImportID", "ImportedDate", "ImportedByUserID", "ImportedBy", "OriginalDateText" }) Assert.Contains(added, Columns(db));
+        foreach (var added in new[] { "ImportID", "ImportedDate", "ImportedByUserID", "ImportedBy", "OriginalDateText", "ComparedImports" }) Assert.Contains(added, Columns(db));
         var session = TestManager.GetSession(41)!;
         Assert.False(session.IsImported);
         Assert.Equal(TestSession.Complete, session.Status);
@@ -116,6 +116,7 @@ public class TestSessionsMigrationTests
         using var db = TestDatabase.Create();
         MakeOldSchema(db);
         TestManager.CreateTables();
+        SyncStore.EnsureSchema();   // the app's start runs it after every table: it adds the Uid that a signature reads
 
         TestManager.Sign(41, "Dr New", "DABR", new DateTime(2026, 1, 2));
 

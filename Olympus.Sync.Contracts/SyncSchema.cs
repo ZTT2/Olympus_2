@@ -304,14 +304,15 @@ public static class SyncSchema
                 "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
                 "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes TemplateVersionID>?ReportTemplateVersions " +
                 "FormulaRules CreatedByUserID>?Users RoomConditions DraftHolders " +
-                "ImportID>?PastResultImports ImportedDate ImportedByUserID>?Users ImportedBy OriginalDateText",
+                "ImportID>?PastResultImports ImportedDate ImportedByUserID>?Users ImportedBy OriginalDateText ComparedImports",
                 site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version", refuseLockedDelete: true,
                 clientRows: "Status = 'Complete'",
                 note: "FormulaRules (D139) is the formula rules the test session was saved with: NULL the original rules, 2 the revised ones. " +
                       "CreatedByUserID is the account that started it (D306): a trainee changes only its own. " +
                       "DraftHolders (Q69) is the Uids of the accounts that held the draft: none of them reviews the test, and the list only grows. " +
-                      "ImportID, ImportedDate, ImportedByUserID, ImportedBy and OriginalDateText mark an imported test (Status Imported, Q37): never signed, never changed.",
-                clientHidden: new() { ["DraftHolders"] = null }),
+                      "ImportID, ImportedDate, ImportedByUserID, ImportedBy and OriginalDateText mark an imported test (Status Imported, Q37): never signed, never changed. " +
+                      "ComparedImports is the Uids of the imported tests a signed test was compared with, written with its signature.",
+                clientHidden: new() { ["DraftHolders"] = null, ["ComparedImports"] = null }),
             Child("TestResults", "TestSessions", "SessionID",
                 "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +
                 "Notes InputData SortOrder", sortKey: "SortOrder"),
