@@ -188,7 +188,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
             // A stored Not performed row whose test reads a Not performed test was propagated, not marked: it must clear when that test gets a result.
             // A test that reads a test left out by a condition was propagated too (E311); left-out ids are not in the graph.
-            var marked = result?.Inputs.GetValueOrDefault(":markedNotPerformed") == "true" ||
+            var marked = result?.Inputs.GetValueOrDefault(":markedNotPerformed") == "true" || result?.MissingFeature is null &&
                 IsNotPerformed(test.Id) && !_graph.DependsOn(test.Id).Any(IsNotPerformed) && !ReadsLeftOut(test, resolved.LeftOutIds);
             var entry = new TestEntryViewModel(this, definition, number++, result,
                 isFirstInSection: !string.Equals(previousSection, definition.Section, StringComparison.OrdinalIgnoreCase),
@@ -247,7 +247,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     internal IReadOnlyList<SuitePage> SuitePages => _suite?.Pages ?? Array.Empty<SuitePage>();
 
     /// <summary>The unit attribute snapshot of the test session, read by formulas through <c>{unit.key}</c>.</summary>
-    private readonly IReadOnlyDictionary<string, UnitAttributeValue>? _unitAttributes;
+    private IReadOnlyDictionary<string, UnitAttributeValue>? _unitAttributes;
 
     private readonly SuiteDependencyGraph? _graph;
     private readonly bool _loadingSuite;
@@ -312,6 +312,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // A reading of a test changed, not a page: only the charts of these tests' results are drawn again.
         UpdatePageDisplay(affected);
         UpdateSummary();
+        if (changed.IsFeatureMissing) RefreshMissingFeatures();   // its readings may have gone or come
     }
 
     private void EvaluateSuiteEntry(string id)
@@ -786,7 +787,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 Inputs = t.Values().Where(v => !string.IsNullOrWhiteSpace(v.Value)).OrderBy(v => v.Key, StringComparer.Ordinal).ToList(),
                 Notes = Text(t.Notes),
                 t.NotPerformed,
-                t.ReviewFlag,
+                t.ReviewFlag, t.MissingFeature,
                 Attempts = t.EarlierAttempts.ToList()
             }).ToList(),
             Room = RoomConditionsNow()?.ToJson(),

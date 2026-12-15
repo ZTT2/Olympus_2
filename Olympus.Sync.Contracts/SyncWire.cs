@@ -32,6 +32,8 @@ public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnl
 /// for an aggregate, all its children in <see cref="Children"/>. A delete sends only the marker: Uid, <see cref="BaseSeq"/>
 /// and <see cref="ParentUid"/> (the delete group's chain). <see cref="BaseSeq"/> null: never accepted by the server.
 /// <see cref="ChangedAt"/> is already corrected by the clock offset from <c>hello</c> (§8.1).
+/// <see cref="DataVersion"/> is set when the record was changed before the app, updated since, pulled everything again: the catalogue
+/// version its data was pulled with, so the service can tell a value the earlier version dropped from one the user took away.
 /// </summary>
 public sealed record PushChange(
     string? Table,
@@ -42,7 +44,8 @@ public sealed record PushChange(
     JsonObject? Row = null,
     JsonObject? Children = null,
     string? ParentUid = null,
-    bool InsertOnly = false);
+    bool InsertOnly = false,
+    int? DataVersion = null);
 
 /// <summary>Per-change answers (§6.2).</summary>
 public static class ChangeStatus

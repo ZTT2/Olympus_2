@@ -51,6 +51,8 @@ The switch on the right of the filter bar changes the page between **Instruments
 
 Every calibration is kept. The **Calibration** tab lists them newest first, with **Open certificate** on those with a file. A calibration older than the instrument's latest goes into the history only. **Edit** (F2) still changes the instrument's own fields, its current calibration included.
 
+**Calibration Uncertainty** takes what the certificate states, one quantity per line, for example "kVp 1.5 %" or "mGy 5 %". **Coverage Factor (k)** is 2 unless the certificate says otherwise. Test results measured with this instrument then show their uncertainty. Leave it empty to show none.
+
 ## Find where an instrument was used
 
 The **Used in** tab lists every test and shielding verification that used the instrument, newest first, with its date, site, unit and state. When a meter fails its calibration, click **Since last good calibration** to list only those on or after its last calibration, and **Export** to save the list as a spreadsheet (CSV) for the recall letter. Each row opens in the [Site Workspace](site-workspace.md).

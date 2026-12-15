@@ -89,6 +89,13 @@ public partial class TestEntryViewModel
         if (_owner.OpenFollowUpNow(this)) HasFollowUpNow = true;
     }
 
+    /// <summary>*Same on Other Units…* (Q21): this finding for the other units it touches, one follow-up each.</summary>
+    [RelayCommand]
+    private void RaiseOnOtherUnits()
+    {
+        if (ShowFailActions) _owner.OpenSharedFinding(this);
+    }
+
     // ------------------------------------------------------------------ TST.05 review flag
 
     /// <summary>What to check later (glossary "Review flag"), or null. A flagged test blocks signing until the flag is cleared.</summary>
@@ -171,6 +178,7 @@ public partial class TestEntryViewModel
     private void LoadStoredExtras(TestResult? stored)
     {
         ReviewFlag = stored?.ReviewFlag;
+        Uncertainty = stored?.Uncertainty;
         foreach (var attempt in stored?.EarlierAttempts ?? new List<double>()) EarlierAttempts.Add(attempt);
     }
 
@@ -178,6 +186,8 @@ public partial class TestEntryViewModel
     private TestResult WithExtras(TestResult result)
     {
         result.ReviewFlag = ReviewFlag;
+        result.MissingFeature = MissingFeature;
+        result.Uncertainty = result.ResultValue is null ? null : Uncertainty;
         result.EarlierAttempts = EarlierAttempts.ToList();
         return result;
     }
@@ -279,8 +289,8 @@ public partial class TestEntryViewModel
     /// <summary>A test the reviewer should look at: failed, marginal, flagged, a sharp change, with notes or with review comments.</summary>
     public bool NeedsReviewerLook => IsFail || IsMarginal || IsFlagged || IsSharpChange || !string.IsNullOrWhiteSpace(Notes) || HasEarlierAttempts || HasComments;
 
-    /// <summary>False when the reviewer shows only the tests to look at and this is not one.</summary>
-    public bool IsShownInReview => !_owner.ReviewFocusOnly || NeedsReviewerLook;
+    /// <summary>False when the reviewer shows only the tests to look at and this is not one, or the unit lacks what the test needs (Q11).</summary>
+    public bool IsShownInReview => (!_owner.ReviewFocusOnly || NeedsReviewerLook) && (!IsFeatureMissing || _owner.ShowMissingFeatureTests || HasReadings);
 
     internal void RefreshReviewFocus() => OnPropertyChanged(nameof(IsShownInReview));
 

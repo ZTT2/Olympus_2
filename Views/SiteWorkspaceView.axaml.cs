@@ -17,6 +17,9 @@ public partial class SiteWorkspaceView : UserControl
         InitializeComponent();
         RowList.SizeChanged += (_, e) => FitRows(e.NewSize.Width);
         DataContextChanged += (_, _) => FitRows(RowList.Bounds.Width);
+        // Photos dropped while a past visit is open go to its Sort Photos (Q19); other files go on to the window.
+        PhotoDrop.Attach(this, () => DataContext is SiteWorkspaceViewModel { SelectedVisitDay: not null },
+            paths => (DataContext as SiteWorkspaceViewModel)?.DropVisitPhotos(paths));
     }
 
     /// <summary>The page puts the rows' buttons in a menu when the list is too narrow for them.</summary>

@@ -74,7 +74,7 @@ public sealed partial class WorkspaceSheet : ObservableObject
 
     internal static readonly IReadOnlySet<string> UnitFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Modality", "Make", "Model", "SerialNumber", "ModelNumber", "SoftwareVersion", "Location", "Department", "Room", "LocalID",
+        "Modality", "Make", "Model", "SerialNumber", "ModelNumber", "SoftwareVersion", "DetectorSerial", "TubeSerial", "Location", "Department", "Room", "LocalID",
         "ServiceStatus", "SelectedInterval", "CustomIntervalMonths", "Owner", "ManufactureDate", "InstallDate", "AcceptanceTestDate",
         "ServiceContact", "ServiceContract", "Notes", "Photo"
     };

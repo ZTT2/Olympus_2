@@ -206,6 +206,7 @@ public sealed class PlanningWritesTests : IDisposable
         }
 
         Assert.DoesNotContain("CalendarGoogleClientSecret", await Pulled(_client, null));
+        Assert.DoesNotContain("DevicePartTags", await Pulled(_client, null));   // Q13
         Assert.Subset(keys.ToHashSet(), AppSettingScope.ClientKeys.ToHashSet());
     }
 

@@ -79,7 +79,7 @@
                     <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
                     <StackPanel Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="SectionLabel" Text="UNIT" />
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                                 <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality *" PlaceholderText="Select a modality"
                                           ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding Modality}"
@@ -105,6 +105,10 @@
                             </StackPanel>
                             <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Model Number" PlaceholderText="Model number" Text="{Binding ModelNumber}" />
                             <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Software Version" PlaceholderText="As the console shows it" Text="{Binding SoftwareVersion}" />
+                            <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Detector Serial" PlaceholderText="Optional" Text="{Binding DetectorSerial}"
+                                     ToolTip.Tip="Olympus says so when the unit's images show another one" />
+                            <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="X-ray Tube Serial" PlaceholderText="Optional" Text="{Binding TubeSerial}"
+                                     ToolTip.Tip="Spotted on images once an administrator sets the make's field in Administration, Practice" />
                         </Grid>
                         <Border Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
                             <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />

@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SharedFindingView"
+             x:DataType="vm:SharedFindingViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CreateCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Q21: one finding, a tick per unit it touches, one follow-up per unit -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Same Finding on Several Units" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="StackMd">
+                <TextBlock Classes="Hint" Text="{Binding SourceText}" TextWrapping="Wrap"
+                           IsVisible="{Binding SourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBox x:Name="FindingTitle" shadUi:ControlAssist.Label="What was found" PlaceholderText="e.g. Collimator cover cracked" Text="{Binding Title}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox Grid.Column="0" shadUi:ControlAssist.Label="Severity" MinWidth="{DynamicResource ComboMinWidth}"
+                              ItemsSource="{Binding Severities}" SelectedItem="{Binding Severity}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Responsible" PlaceholderText="Who fixes it (optional)" Text="{Binding Responsible}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding TickedText}" />
+                    <Button Grid.Column="1" Classes="Ghost" Content="Tick All Shown" Command="{Binding TickShownCommand}" />
+                    <Button Grid.Column="2" Classes="Ghost" Content="Clear" Command="{Binding ClearTicksCommand}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBox Grid.Column="0" PlaceholderText="Search units" AutomationProperties.Name="Search units" Text="{Binding Search}" />
+                    <ComboBox Grid.Column="1" AutomationProperties.Name="Site" MinWidth="{DynamicResource ComboMinWidth}"
+                              ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}" />
+                    <ComboBox Grid.Column="2" AutomationProperties.Name="Modality" MinWidth="{DynamicResource ComboMinWidth}"
+                              ItemsSource="{Binding ModalityChoices}" SelectedItem="{Binding Modality}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Shown}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FindingUnit">
+                            <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding CanTick}" AutomationProperties.Name="{Binding Label}">
+                                <StackPanel>
+                                    <TextBlock Classes="Body" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Caption" Text="{Binding Place}" />
+                                        <TextBlock Classes="Caption" Text="Already has an open follow-up for this" IsVisible="{Binding AlreadyOpen}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" IsVisible="{Binding HasNoUnits}" Text="No other unit matches. Choose another site or modality, or clear the search." TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding CreateText}" PrimaryIcon="ClipboardPlus" PrimaryCommand="{Binding CreateCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

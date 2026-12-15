@@ -67,14 +67,18 @@ public static class SyncPayload
 
     /// <summary>
     /// A partial root push (§6.2): the columns the change sends replace the stored ones, the others stay. Children are
-    /// replaced whole when the change sends them (an aggregate is saved whole, empty arrays included); otherwise the stored
-    /// ones stay.
+    /// replaced a child table at a time when the change sends it (an aggregate is saved whole, empty arrays included); a child table
+    /// the change leaves out keeps its stored rows.
     /// </summary>
     public static JsonObject Merge(TableDef table, JsonObject? stored, JsonObject row, JsonObject? children)
     {
         var merged = stored is null ? new JsonObject() : (JsonObject)Row(stored).DeepClone();
         foreach (var (key, value) in row) merged[key] = value?.DeepClone();
-        return Compose(table, merged, children ?? (stored is null ? null : Children(stored)));
+        var kids = stored is null ? null : Children(stored)?.DeepClone().AsObject();
+        if (kids is null) return Compose(table, merged, children);
+        if (children is not null)
+            foreach (var (name, rows) in children) kids[name] = rows?.DeepClone();
+        return Compose(table, merged, kids);
     }
 
     /// <summary>JSON with every object's keys in ordinal order and no white space.</summary>

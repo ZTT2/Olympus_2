@@ -12,6 +12,9 @@ public partial class SiteSurveyView : UserControl
     {
         InitializeComponent();
         _fill = new WindowFill(this, SurveyCard);
+        // Photos dropped on the visit open Sort Photos (Q19); other files go on to the page.
+        PhotoDrop.Attach(this, () => DataContext is Olympus_2.ViewModels.SiteSurveyViewModel { CanEdit: true, IsChoosing: false },
+            paths => (DataContext as Olympus_2.ViewModels.SiteSurveyViewModel)?.OpenSortPhotos(paths));
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

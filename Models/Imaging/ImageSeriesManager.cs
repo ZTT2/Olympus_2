@@ -80,6 +80,7 @@ public static partial class ImageSeriesManager
                           SizeBytes  INTEGER NOT NULL,
                           FrameCount  INTEGER);
                       """);
+        EnsurePartColumns(c);   // Q13
         // Additive: how many frames each file holds (NULL = saved before it was recorded), so a saved slice index
         // still finds its file when another file of the series is missing (D115).
         Db.EnsureColumns(c, "ImageSeriesFiles", ("FrameCount", "INTEGER"));
@@ -361,9 +362,10 @@ public static partial class ImageSeriesManager
         var id = (int)Db.Insert(tx, """
                        INSERT INTO ImageSeries (Uid, UnitID, Kind, ScanSetting, Modality, SeriesDescription, AcquisitionDate, TechniqueJson,
                            Manufacturer, Model, DeviceSerial, StationName, ImageCount, SizeBytes, Folder, Anonymised, BlackedOut, SourceUidHash,
-                           IsBaseline, TestSessionID, TestIssueID, QcRecordID, Description, Notes, CreatedBy, CreatedAt, ModifiedAt)
+                           IsBaseline, TestSessionID, TestIssueID, QcRecordID, Description, Notes, CreatedBy, CreatedAt, ModifiedAt,
+                           SoftwareVersion, DetectorSerial, TubeSerial)
                        VALUES ($uid, $unit, $kind, $set, $mod, $desc, $acq, $tech, $man, $model, $serial, $station, $count, $size, $folder,
-                           $anon, $black, $hash, 0, $session, $issue, $qc, $d, $notes, $by, $now, $now)
+                           $anon, $black, $hash, 0, $session, $issue, $qc, $d, $notes, $by, $now, $now, $software, $detector, $tube)
                        """,
             ("$uid", s.Uid), ("$unit", s.UnitId), ("$kind", s.Kind), ("$set", s.ScanSetting.Trim()), ("$mod", s.Modality),
             ("$desc", s.SeriesDescription), ("$acq", s.AcquisitionDate), ("$tech", JsonSerializer.Serialize(s.Technique, Json)),
@@ -371,7 +373,8 @@ public static partial class ImageSeriesManager
             ("$count", s.ImageCount), ("$size", s.SizeBytes), ("$folder", s.Folder), ("$anon", s.Anonymised), ("$black", s.BlackedOut),
             ("$hash", s.SourceUidHash), ("$session", s.TestSessionId), ("$issue", s.TestIssueId), ("$qc", s.QcRecordId),
             ("$d", s.Description.NullIfBlank()), ("$notes", s.Notes.NullIfBlank()),
-            ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now));
+            ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now),
+            ("$software", s.SoftwareVersion.NullIfBlank()), ("$detector", s.DetectorSerial.NullIfBlank()), ("$tube", s.TubeSerial.NullIfBlank()));
         foreach (var f in files)
             Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount) VALUES ($uid, $s, $i, $p, $h, $n, $f)",
                 ("$uid", string.IsNullOrEmpty(f.Uid) ? Guid.NewGuid().ToString("N") : f.Uid), ("$s", id), ("$i", f.Index),

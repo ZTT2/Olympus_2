@@ -95,6 +95,7 @@ public partial class TestSessionEditorViewModel
         ClosePhone();
         CloseVoice();
         CloseTimer();
+        CloseOpenTest();
         ReleaseWalkthroughImages();
         CloseReportPreview();
         CloseFocusSteps();

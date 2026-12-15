@@ -29,7 +29,7 @@ public partial class SuiteDraftViewModel
     {
         // A copy, so a later edit of the draft cannot change a dialog that is already open.
         var definition = SuiteDefinition.FromJson(Definition.ToJson());
-        var attributes = UnitAttributeReader.ValuesFor(unit);
+        var attributes = UnitFeatures.Apply(UnitAttributeReader.ValuesFor(unit), unit, definition);
         var resolved = SuiteResolver.Resolve(definition, unit.Make, unit.Model, attributes);
         var version = SuiteManager.GetVersion(VersionId) ?? new SuiteVersion { Id = VersionId };
         var suite = SuiteManager.GetSuites().FirstOrDefault(s => s.Id == version.SuiteId);

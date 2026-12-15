@@ -80,6 +80,7 @@ public partial class FollowUpsViewModel
         RefreshTimelineSelection();
         LoadArtifacts();
         _ = LoadQcSourceAsync(value);
+        _ = LoadSameFindingAsync(value);
         LogServiceCallCommand.NotifyCanExecuteChanged();
     }
 

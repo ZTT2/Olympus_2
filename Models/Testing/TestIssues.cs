@@ -29,6 +29,9 @@ public sealed record TestIssue(
 {
     public bool IsOpen => ResolvedDate is null;
 
+    /// <summary>Shared by the follow-ups raised for the same finding on several units (Q21), or null.</summary>
+    public string? FindingKey { get; init; }
+
     /// <summary>The due date, waiting reason, clinical impact and root cause (<see cref="FollowUpTracking.None"/> when not read).</summary>
     public FollowUpTracking Track => Tracking ?? FollowUpTracking.None;
 
@@ -91,6 +94,7 @@ public static partial class TestIssues
         // Follow-ups of an out-of-range QC value (QC-05): SessionID 0, TestID "qc:{record Uid}", the record it came from.
         Db.EnsureColumns(connection, "TestIssues", ("QcRecordID", "INTEGER"));
         EnsureTrackingColumns(connection);
+        EnsureSharedFindingColumns(connection);   // Q21
     }
 
     /// <summary>The answers a client account may give (<c>ClientWrites</c>).</summary>
@@ -156,33 +160,36 @@ public static partial class TestIssues
     private static TestIssue Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty, r.Str(4) ?? Major, r.Date(5),
         r.Str(6), r.Date(7) ?? DateTime.MinValue, r.Date(8), r.Str(9), r.Int(10), r.FieldCount > 11 ? r.Int(11) ?? 0 : 0,
-        r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13), ReadTracking(r, 17));
+        r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13), ReadTracking(r, 17))
+    {
+        FindingKey = r.FieldCount > 24 ? r.Str(24) : null
+    };
 
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
     /// <summary>The follow-ups of every unit of a site (open and resolved): one query for the Site Workspace (SWS-07).</summary>
     public static List<TestIssue> ForSite(int siteId) => Db.Query($"""
         SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
+               i.ResolvedDate, i.Resolution, i.RetestSessionID, {UnitOfIssue}, i.ServiceCallID, {ResponseColumns}, {TrackingColumns}, i.FindingKey
         FROM TestIssues i
         LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
         LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
         LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
-        WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL) AND COALESCE(s.UnitID, v.UnitID, q.UnitID) IN (SELECT ID FROM Units WHERE SiteID = $site)
+        WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL OR i.UnitID IS NOT NULL) AND {UnitOfIssue} IN (SELECT ID FROM Units WHERE SiteID = $site)
         ORDER BY i.OpenedDate, i.ID
         """, Read, ("$site", siteId));
 
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
     {
-        var unit = unitId is null ? "" : " AND COALESCE(s.UnitID, v.UnitID, q.UnitID) = $u";
+        var unit = unitId is null ? "" : $" AND {UnitOfIssue} = $u";
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, {UnitOfIssue}, i.ServiceCallID, {ResponseColumns}, {TrackingColumns}, i.FindingKey
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
                          LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
-                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL){unit}{open}
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL OR i.UnitID IS NOT NULL){unit}{open}
                          ORDER BY i.OpenedDate, i.ID
                          """, Read, unitId is null ? Array.Empty<(string Name, object? Value)>() : new[] { ("$u", (object?)unitId) });
     }
@@ -379,12 +386,12 @@ public static partial class TestIssues
         var list = string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, {UnitOfIssue}, i.ServiceCallID, {ResponseColumns}, {TrackingColumns}, i.FindingKey
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
                          LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
-                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL) AND i.ID IN ({list})
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL OR i.UnitID IS NOT NULL) AND i.ID IN ({list})
                          ORDER BY i.OpenedDate, i.ID
                          """, Read);
     }

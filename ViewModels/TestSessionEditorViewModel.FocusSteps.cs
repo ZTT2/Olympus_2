@@ -60,6 +60,7 @@ public partial class TestSessionEditorViewModel
             if (steps.Groups.Any(g => g.Total > 0))
             {
                 steps.IsListening = IsListening;
+                steps.PropertyChanged += FocusStepMoved;
                 FocusSteps = steps;
                 PropertyChanged += RelayVoiceToFocusSteps;
             }
@@ -127,7 +128,7 @@ public partial class TestSessionEditorViewModel
                     rows, true, Users(null)));
             }
         }
-        foreach (var entry in Tests.Where(t => !t.NotPerformed && !t.IsChecklist))
+        foreach (var entry in Tests.Where(t => t.TakesReadings && !t.IsChecklist))
         {
             var inputs = entry.Inputs.Where(i => i.IsNumeric && i.Readings.Count > 0).ToList();
             if (inputs.Count == 0) continue;
@@ -145,7 +146,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Changes when <see cref="FocusGroups"/> would come out with other rows or boxes.</summary>
     private string FocusShape() =>
         string.Join(",", DataEntryPages.Select(p => (p.IsReadOnly ? "r" : "w") + string.Join(".", p.Tables.Select(t => t.Rows.Count)))) + "|" +
-        string.Join(",", Tests.Select(t => (t.NotPerformed ? "n" : "p") + string.Join(".", t.Inputs.Select(i => i.Readings.Count))));
+        string.Join(",", Tests.Select(t => (t.TakesReadings ? "p" : "n") + string.Join(".", t.Inputs.Select(i => i.Readings.Count))));
 
     private FocusTestResult? FocusResult(string id) =>
         Tests.FirstOrDefault(t => string.Equals(t.Definition.Id, id, StringComparison.Ordinal)) is { } t

@@ -58,6 +58,9 @@ public sealed class SuiteTestResult
     /// <summary>True when the live applies condition made this test Not performed.</summary>
     public bool NotApplicable { get; init; }
 
+    /// <summary>The unit feature the test needs and the unit lacks, as a reason ("no dual focal spot"); null when none (Q11).</summary>
+    public string? MissingFeature { get; init; }
+
     /// <summary>The applies condition's reason or notice; null when none.</summary>
     public string? Notice { get; internal set; }
 
@@ -99,6 +102,10 @@ public static class SuiteTestEvaluator
         if (test.ComponentKey == string.Empty && ForEachKinds.IsKnown(test.ForEach))
             return new SuiteTestResult(test.Id,test.Name,new TestEvaluation(null,TestStatus.NotPerformed,ForEachKinds.NoneFittedText(test.ForEach!) + "."),null,null,null,null,null)
                 { NotApplicable = true,Notice = ForEachKinds.NoneFittedText(test.ForEach!) + "." };
+        // Q11: the unit lacks what this test needs.
+        if (UnitFeatures.ReasonFor(test.Id, unit) is { } missing)
+            return new SuiteTestResult(test.Id,test.Name,new TestEvaluation(null,TestStatus.NotPerformed,$"Not applicable: {missing}."),null,null,null,null,null)
+                { NotApplicable = true,MissingFeature = missing };
         if (notPerformed) return Make(test,null,TestStatus.NotPerformed,"Marked as not performed.");
         string? notice = null;
         if (!string.IsNullOrWhiteSpace(test.Applies))

@@ -223,7 +223,7 @@ public sealed record InteractiveReport(
         var followUp = context.FollowUps.FirstOrDefault(f => string.Equals(f.TestId, r.TestId, StringComparison.OrdinalIgnoreCase)) is { } f
             ? $"{(string.IsNullOrWhiteSpace(f.Severity) ? "No severity" : f.Severity)} · {(f.IsOpen ? "Open" : "Closed")}"
             : null;
-        var result = r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim();
+        var result = r.MissingFeature is { } missing ? UnitFeatures.NotApplicableText(missing) : r.ResultValue is null ? "—" : SummaryTableBlock.ResultText(r);
         return new InteractiveTest(r.TestId, r.TestName, r.Section, r.Status, result, TableBlocks.LimitText(r),
             ReportInsights.IsNearLimit(r, context), finding.Length > 0 ? finding : null, recommendation, readings, followUp);
     }

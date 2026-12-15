@@ -36,9 +36,11 @@ public sealed class PastResultSyncTests
 
     private static readonly SuiteTest Kvp = new() { Id = "kvp", Name = "kVp accuracy", Section = "Generator", ResultUnit = "%", Decimals = 1 };
 
-    private static void Import(SyncHarness h, Installation at, User by, params string[] days) => h.As(at, () =>
+    private static void Import(SyncHarness h, Installation at, User by, params string[] days) => ImportOn(h, at, by, "SN-1", days);
+
+    private static void ImportOn(SyncHarness h, Installation at, User by, string serial, params string[] days) => h.As(at, () =>
     {
-        var unit = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-1");
+        var unit = EquipmentManager.GetUnits().Single(u => u.SerialNumber == serial);
         var past = new PastUnit(unit.id!.Value, Units.MakeModelLabel(unit), unit.SerialNumber, unit.LocalID, unit.Modality!);
         var plan = new PastResultPlanner([past], _ => new PastSuite([Kvp]), PastResultImports.StoredOf, past, DateTime.Today)
             .Plan(days.Select((d, i) => new PastResultLine(i + 2) { Date = d, Test = "kVp accuracy", Value = $"{i + 1}.0 %", Status = "Pass", Physicist = "R. Moss" }).ToList(), new PastResultChoices());
@@ -47,9 +49,9 @@ public sealed class PastResultSyncTests
 
     private static long Imported(Installation at) => Fixtures.Count(at, "SELECT COUNT(*) FROM TestSessions WHERE Status = 'Imported'");
 
-    private static string Sign(SyncHarness h, Installation at, User by, int daysFromToday = 0)
+    private static string Sign(SyncHarness h, Installation at, User by, int daysFromToday = 0, string serial = "SN-1")
     {
-        var id = h.AddSession(at, h.UnitId(at, "SN-1"), "", TestSession.Complete, "kvp");
+        var id = h.AddSession(at, h.UnitId(at, serial), "", TestSession.Complete, "kvp");
         h.EditSession(at, Fixtures.Uid(at, "TestSessions", id), s => s.TestDate = DateTime.Today.AddDays(daysFromToday));
         h.As(at, () => TestManager.Sign(id, by.DisplayName, "PhD"), by);
         return Fixtures.Uid(at, "TestSessions", id);
@@ -112,6 +114,87 @@ public sealed class PastResultSyncTests
         await h.SyncAsync(a);
         Assert.Equal(2, Imported(a));
         Projection.AssertConverged(a, b, Tables);
+    }
+
+    private static string? Compared(Installation at, string uid) => Fixtures.Scalar(at, "SELECT ComparedImports FROM TestSessions WHERE Uid = $u", ("$u", uid));
+
+    /// <summary>An app from before the column sends a change that waited through its update: its empty value says nothing.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]   // its first pull stopped on the way, so it never wrote down which catalogue it pulled with
+    public async Task An_updated_apps_waiting_amendment_of_a_signed_test_keeps_its_compared_imports(bool firstPullStopped)
+    {
+        using var h = new SyncHarness();
+        var (a, b, admin, pat) = await TwoAsync(h);
+        Import(h, b, pat, "2021-04-03");
+        var uid = Sign(h, b, pat);
+        var compared = Compared(b, uid);
+        Assert.False(string.IsNullOrEmpty(compared));
+        await h.SyncAsync(b);
+        var current = a.Context;
+        a.Context = current with { CatalogueVersion = 67 };
+        await h.SyncAsync(a);
+        using (var c = a.Open())
+        {
+            Db.Execute(c, firstPullStopped ? "DELETE FROM SyncState WHERE Key = 'CatalogueVersion'" : "UPDATE SyncState SET Value = '67' WHERE Key = 'CatalogueVersion'");
+            Db.Execute(c, "UPDATE TestSessions SET ComparedImports = NULL");   // the older app has no such column
+        }
+
+        await Fixtures.Later();
+        h.As(a, () => h.EditSession(a, uid, s => { s.Notes = "amended before the update"; s.AmendmentReason = "typo"; }), admin);
+        a.Context = current;
+        await h.SyncAsync(a);
+        await h.SyncAllAsync();
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal("amended before the update", Fixtures.Scalar(at, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+            Assert.Equal(compared, Compared(at, uid));
+            Assert.Equal(["2021-04-03", "previous 2021-04-03"], Shown(h, at, uid));
+        }
+    }
+
+    /// <summary>A guest's run passes the imported tests; the next staff run pulls from the start and must name this app's catalogue, or the service leaves them out.</summary>
+    [Theory]
+    [InlineData(AccessLevels.Client)]
+    [InlineData(AccessLevels.Trainee)]
+    public async Task The_first_staff_run_on_a_shared_computer_brings_the_imported_tests_a_guest_passed(int guestLevel)
+    {
+        using var h = new SyncHarness();
+        var (office, shared, admin) = await StaffRowsSharedComputerTests.TwoComputersAsync(h, guestLevel);
+        ImportOn(h, office, admin, "SN-NORTH", "2021-04-03", "2022-04-03");
+        var uid = Sign(h, office, admin, serial: "SN-NORTH");
+        var compared = Compared(office, uid);
+        Assert.False(string.IsNullOrEmpty(compared));
+        await h.SyncAsync(office);
+        var pat = Person(h, shared, "pat");
+        await StaffRowsSharedComputerTests.UseAsync(h, shared, "guest", guestLevel);
+        await h.SyncAsync(shared);
+        Assert.Equal(0, Imported(shared));
+        Assert.True(string.IsNullOrEmpty(Compared(shared, uid)));
+
+        // pat amends the test as the client's run left it, before the first staff run. A trainee's run does not bring it.
+        var amends = guestLevel == AccessLevels.Client;
+        await StaffRowsSharedComputerTests.UseAsync(h, shared, "pat", AccessLevels.Physicist);
+        await Fixtures.Later();
+        if (amends) h.As(shared, () => h.EditSession(shared, uid, s => { s.Notes = "amended by pat"; s.AmendmentReason = "typo"; }), pat);
+        var pulls = new List<string>();
+        shared.Interceptor.Faults = (request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/sync/pull") pulls.Add(request.RequestUri.Query);
+            return Fault.None;
+        };
+        await h.SyncAsync(shared);
+        Assert.Contains(pulls, q => q.Contains("after=0&", StringComparison.Ordinal));
+        Assert.All(pulls, q => Assert.Contains($"catalogue={SyncSchema.Version}", q));
+        await h.SyncAsync(office);
+        foreach (var at in new[] { office, shared })
+        {
+            Assert.Equal(2, Imported(at));
+            Assert.Equal(compared, Compared(at, uid));
+            if (amends) Assert.Equal("amended by pat", Fixtures.Scalar(at, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+        }
+
+        Projection.AssertConverged(office, shared, Tables);
     }
 
     [Fact]

@@ -168,7 +168,7 @@ public static partial class TestManager
         reserved.TakeReservedKeys(inputs);   // the review flag (TST.05) and earlier attempts (TST.16)
         return new TestResult
         {
-            ReviewFlag = reserved.ReviewFlag, EarlierAttempts = reserved.EarlierAttempts,
+            ReviewFlag = reserved.ReviewFlag, MissingFeature = reserved.MissingFeature, Uncertainty = reserved.Uncertainty, EarlierAttempts = reserved.EarlierAttempts,
             Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
             Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
             Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),
@@ -646,6 +646,7 @@ public static partial class TestManager
         // The test photos (TST.02) and the test timer's entries (TST.03) go with the session.
         RecordAttachments.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         TimeEntries.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
+        OpenTestTimes.DeleteFor(transaction, sessionId);
         // The reviewers' comments pinned to its tests (TST.15).
         if (Db.TableExists(transaction.Connection!, Records.RecordComments.Table))
             Records.RecordComments.DeleteAll(transaction, TestComments.Entity, sessionId);

@@ -142,6 +142,8 @@ public class TextHelperStoredBytesTests
         ConstancyReference=null:NULL
         ConstancyUnit=null:NULL
         ConstancyTolerance=null:NULL
+        CalibrationUncertainty=null:NULL
+        UncertaintyCoverage=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- TestInstruments
         ID=integer:2
@@ -184,6 +186,8 @@ public class TextHelperStoredBytesTests
         ConstancyReference=null:NULL
         ConstancyUnit=null:NULL
         ConstancyTolerance=null:NULL
+        CalibrationUncertainty=null:NULL
+        UncertaintyCoverage=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:1

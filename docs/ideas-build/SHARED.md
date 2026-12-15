@@ -74,9 +74,14 @@ Rules for every worker:
 | 57 | Reschedule a person's day with preview, one undo and site drafts | QoL Q15, Q67 | QoL B2 | `UndoOffers` | Models/Planning/DayReschedule.cs; ViewModels/Planning/RescheduleDayViewModel.cs (Show) |
 | 58 | Directions to a site in a map app or on the phone | QoL Q66 | QoL B2 | phone link | Models/Planning/DirectionLinks.cs; ViewModels/Planning/DirectionsViewModel.cs (Show) |
 | 59 | Weather on a day at a place (rounded, quiet offline) | QoL Q67 | QoL B2 | — | Services/Planning/ForecastService.cs (ForApp, ForDayAsync; US National Weather Service), WeatherGov.cs, Models/Planning/DayForecast.cs |
-| 60 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
-| 61 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
-| 62 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
+| 60 | When a photo was taken (EXIF of JPEG, PNG, WebP, HEIC), read before its metadata is removed | QoL Q19 | QoL C1 | `ImageMetadata` clean-up on attach | Services/Imaging/PhotoTime.cs |
+| 61 | Drop photos or a folder of photos on a view | QoL Q19 (survey, past visit, Sort Photos) | QoL C1 | none | Views/PhotoDrop.cs |
+| 62 | Physics calculators as pure functions with typed fields | QoL Q12 (any reading box or training page) | QoL C1 | `MeasurementUnits` | Services/PhysicsCalculator.cs, ViewModels/PhysicsCalculators.cs, Views/Shared/CalculatorsDrawer.axaml |
+| 63 | Software, detector and tube serial of a DICOM file, with a field per make | QoL Q13 | QoL C1 | fo-dicom | Services/Dicom/DevicePartTags.cs, Models/Imaging/PartChanges.cs |
+| 64 | Uncertainty of any suite result (move the readings, work out again, combine) | QoL Q40 (reports, trends later) | QoL C1 | `SuiteTestEvaluator`, `SuiteDependencyGraph` | Models/Testing/Suites/Formulas/MeasurementUncertainty.cs, Models/Testing/ResultUncertainty.cs, Models/Testing/CalibrationUncertainty.cs |
+| 65 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
+| 66 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
+| 67 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
 
 ## Order changes made for reuse
 
