@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="900"
              x:Class="Olympus_2.Views.UnitPerformancePanel"
@@ -149,7 +150,8 @@
                         <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Tests" />
                         <TextBlock Grid.Column="7" Classes="FieldLabel" Text="Within limits" />
                     </Grid>
-                    <ItemsControl ItemsSource="{Binding InSuiteTests}" ItemTemplate="{StaticResource TestRow}" />
+                    <ItemsControl ItemsSource="{Binding InSuiteTests}" ItemTemplate="{StaticResource TestRow}" controls:ListBlockSelect.StatsBar="{Binding #InSuiteStats}" />
+                    <controls:ListStatsBar x:Name="InSuiteStats" />
 
                     <!-- Results of tests the unit's current suite no longer has (spec section 6) -->
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasNoLongerInSuite}">

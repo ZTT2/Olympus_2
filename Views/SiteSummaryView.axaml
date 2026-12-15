@@ -60,7 +60,7 @@
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasResults}">
                         <TextBlock Classes="GroupLabel" Text="AVERAGE BY TEST AND UNIT (WITHIN-LIMITS RATE IN BRACKETS)" />
                         <Border Classes="Panel" MaxHeight="{DynamicResource ListHeightLg}">
-                            <TreeDataGrid Source="{Binding TableSource}" SelectionMode="Row" />
+                            <TreeDataGrid Source="{Binding TableSource}" controls:ListTools.Title="Site summary" SelectionMode="Row" />
                         </Border>
                     </StackPanel>
 

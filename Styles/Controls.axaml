@@ -1227,6 +1227,8 @@
     <Style Selector="TreeDataGrid">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <!-- Every list: Copy (Ctrl+C), Print (Ctrl+P), sort levels (Shift+click) and column filters (Controls/ListTools). -->
+        <Setter Property="controls:ListTools.IsEnabled" Value="True" />
     </Style>
     <!-- Column header row: muted labels, with a full-strength line under them -->
     <Style Selector="TreeDataGrid /template/ Border#ColumnHeadersPresenterBorder">
@@ -1242,6 +1244,66 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <!-- A column header's filter button and sort level number (Controls/ListHeader): quiet until the column is filtered or the pointer is over the header. -->
+    <Style Selector="Button.ListHeaderFilter">
+        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="TreeDataGridColumnHeader:pointerover Button.ListHeaderFilter, Button.ListHeaderFilter:focus-visible, Button.ListHeaderFilter.Active">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.ListHeaderFilter.Active">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <!-- Room for the sort arrow and the level number: an Auto column keeps the width it had before it was sorted, so the arrow would lie on the button. -->
+    <Style Selector="controls|ListHeader">
+        <Setter Property="Margin" Value="0,0,28,0" />
+    </Style>
+    <Style Selector="TreeDataGridColumnHeader[SortDirection=Ascending] controls|ListHeader, TreeDataGridColumnHeader[SortDirection=Descending] controls|ListHeader">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.ListHeaderLevel">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- The statistics bar (QOL Q4): a small floating strip at the bottom left of a list; shown only for two or more selected numbers. -->
+    <Style Selector=":is(Border).ListStatsBar">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="{DynamicResource InsetXs}" />
+        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+
+    <!-- The fill handle of a Data Entry cell (QOL Q51): a small square at the bottom right of the cell that has focus. -->
+    <Style Selector="TextBlock.BlockSelected">
+        <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
+    </Style>
+    <Style Selector="TextBox.BlockSelected /template/ Border#Border">
+        <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+
+    <Style Selector="Panel.FillHost > Border.FillHandle">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Cursor" Value="SizeAll" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel.FillHost:focus-within > Border.FillHandle">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
     </Style>
     <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->

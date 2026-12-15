@@ -167,6 +167,11 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
     public IReadOnlyList<StatTile> Tiles { get; private set; } = Array.Empty<StatTile>();
     public IReadOnlyList<TestAverage> Metrics { get; private set; } = Array.Empty<TestAverage>();
 
+    /// <summary>The average results table as a list for Copy and Print (QOL Q3, Q54).</summary>
+    public Olympus_2.Models.Lists.IListSnapshotSource AverageList => _averageList ??= new TestAverageList("Average results by test", () => Metrics);
+
+    private TestAverageList? _averageList;
+
     // ------------------------------------------------------------------ charts
 
     public string TrendTitle => Summary?.Headline is { } h ? $"{h.DisplayName}: average by year" : string.Empty;

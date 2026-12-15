@@ -7,6 +7,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
+using Olympus_2.Models.Lists;
 using Olympus_2.Tests.ViewModels;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -135,6 +137,54 @@ public class InputPageEntryViewTests
             var picker = view.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.DataContext, vm.Tables[0].Rows[0].Cells[2]));
             picker.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = "b" });
             Assert.Equal("B", vm.ToKeys()["@p.t.pick#1"]);
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaFact]
+    public void Ctrl_D_fills_the_cell_from_above_and_moves_down()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            vm.Tables[0].PasteText("10\n20", 1, 1);
+            Dispatcher.UIThread.RunJobs();
+            var third = vm.Tables[0].Rows[2].Cells[0];
+            view.FocusCell(third);
+            Key(view, third, Avalonia.Input.Key.D, KeyModifiers.Control);
+            Assert.Equal("30", vm.Tables[0].Stored(3, vm.Tables[0].Columns[0].Id));
+            Assert.Contains(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("FillHandle"));
+        }
+        finally { window.Close(); }
+    }
+    [AvaloniaFact]
+    public void A_dragged_block_shows_the_statistics_copies_and_fills_down()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            vm.Tables[0].PasteText("10\n20\n30", 1, 1);
+            Dispatcher.UIThread.RunJobs();
+            var stats = view.GetVisualDescendants().OfType<ListStatsBar>().First(b => b.Name == "BlockStats");
+            Assert.False(stats.IsVisible);
+            view.SelectBlockForTest(vm.Tables[0], new CellBlock(0, 0, 2, 0));
+            Assert.True(stats.IsVisible);
+            Assert.Contains(stats.Figures, s => s.Label == "Mean" && s.Text == "20");
+            Assert.Equal(3, view.GetVisualDescendants().OfType<TextBox>().Count(t => t.Classes.Contains("BlockSelected")));
+            Key(view, vm.Tables[0].Rows[0].Cells[0], Avalonia.Input.Key.Escape);
+            Assert.Null(view.Block);
+            Assert.False(stats.IsVisible);
+
+            view.SelectBlockForTest(vm.Tables[0], new CellBlock(3, 0, 4, 0));
+            Key(view, vm.Tables[0].Rows[3].Cells[0], Avalonia.Input.Key.D, KeyModifiers.Control);
+            Assert.Equal("40", vm.Tables[0].Stored(4, vm.Tables[0].Columns[0].Id));
+            vm.Undo();
+            Assert.Null(vm.Tables[0].Stored(4, vm.Tables[0].Columns[0].Id));
         }
         finally { window.Close(); }
     }

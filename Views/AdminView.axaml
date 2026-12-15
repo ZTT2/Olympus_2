@@ -121,7 +121,7 @@
                             controls:ListShortcuts.DeleteCommand="{Binding DeleteUserCommand}"
                             controls:ListShortcuts.FilterBox="{Binding #AccountFilters}">
                         <Grid RowDefinitions="*,Auto">
-                            <TreeDataGrid x:Name="AccountsGrid" Grid.Row="0" Source="{Binding UserSource}" SelectionMode="Row"
+                            <TreeDataGrid x:Name="AccountsGrid" controls:ListTools.Title="Accounts" Grid.Row="0" Source="{Binding UserSource}" SelectionMode="Row"
                                           controls:ListContextMenu.SelectsRow="True" DoubleTapped="OnAccountDoubleTapped">
                                 <TreeDataGrid.ContextMenu>
                                     <ContextMenu>

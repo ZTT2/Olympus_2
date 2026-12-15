@@ -317,7 +317,7 @@
                 controls:ListShortcuts.FilterBox="{Binding #Filters}">
             <Grid>
                 <controls:Skeleton IsActive="{Binding ShowsSkeleton}" Rows="10">
-                    <TreeDataGrid x:Name="UnitsGrid" Source="{Binding Source}"
+                    <TreeDataGrid x:Name="UnitsGrid" controls:ListTools.Title="Units" controls:ListTools.StatsBar="{Binding #UnitsStats}" Source="{Binding Source}"
                                   controls:ZebraRows.IsEnabled="True"
                                   controls:ListContextMenu.SelectsRow="True"
                                   DoubleTapped="OnGridDoubleTapped">
@@ -402,6 +402,7 @@
                         </TreeDataGrid.ContextMenu>
                     </TreeDataGrid>
                 </controls:Skeleton>
+                <controls:ListStatsBar x:Name="UnitsStats" />
 
                 <controls:EmptyState IsVisible="{Binding HasNoUnits}" Icon="Monitor" Title="No units yet"
                                      Hint="Add a site from the ⋯ menu, then its units, or import sites and units from a spreadsheet."
