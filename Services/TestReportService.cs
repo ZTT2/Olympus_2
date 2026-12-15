@@ -97,6 +97,7 @@ public static class TestReportService
     /// </summary>
     public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, RenderOptions options, CancellationToken ct)
     {
+        if (session.IsImported) return await ImportedTestReport.GeneratePdfAsync(site, unit, session, ct);   // Q37: never in the form of a test report
         var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
         return await Task.Run(() => ReportRenderer.Render(layout, context, options), ct);
@@ -108,6 +109,7 @@ public static class TestReportService
     /// </summary>
     public static async Task<byte[]> GenerateCombinedPdfAsync(IReadOnlyList<(Sites Site, Units Unit, TestSession Session)> reports, string title, RenderOptions options, CancellationToken ct)
     {
+        if (reports.Any(r => r.Session.IsImported)) throw new ArgumentException("An imported test has no test report to combine.", nameof(reports));
         if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
         var list = new List<(ReportLayout Layout, ReportContext Context)>();
         foreach (var (site, unit, session) in reports)

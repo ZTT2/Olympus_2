@@ -37,7 +37,7 @@ public sealed partial class SiteWorkspaceViewModel
     private static IReadOnlyList<TimelineEvent> TimelineOf(WorkspaceRecordData r, Units unit)
     {
         var id = unit.id;
-        var sessions = r.Sessions.Where(s => s.Unit.id == id).ToList();
+        var sessions = r.Sessions.Concat(r.ImportedTests).Where(s => s.Unit.id == id).ToList();
         return UnitTimeline.Build(new UnitHistory(unit,
             sessions.Select(s => s.Session).ToList(),
             r.FollowUps.Where(i => i.UnitId == id).ToList(),
@@ -62,7 +62,7 @@ public sealed partial class SiteWorkspaceViewModel
     {
         switch (e.Target)
         {
-            case TimelineTarget.Session when r.Sessions.FirstOrDefault(s => s.Session.Id == e.TargetId) is { } session:
+            case TimelineTarget.Session when r.Sessions.Concat(r.ImportedTests).FirstOrDefault(s => s.Session.Id == e.TargetId) is { } session:
                 return Go(WorkspaceTabKind.Tests, SessionKey(session));
             case TimelineTarget.FollowUp:
                 return r.FollowUps.FirstOrDefault(i => i.Id == e.TargetId) is { IsOpen: true } issue

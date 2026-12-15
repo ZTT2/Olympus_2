@@ -145,7 +145,7 @@ public sealed partial class InteractiveSectionViewModel : ObservableObject, IDis
         VisibleGroups = section.Groups;
         ChartRows = section.ChartPoints
             .Select(p => new InteractiveChartRow(p.Date.ToString("d", CultureInfo.CurrentCulture),
-                p.Value is { } v ? v.ToString("0.###", CultureInfo.CurrentCulture) : "—", p.Status ?? string.Empty))
+                p.Value is { } v ? v.ToString("0.###", CultureInfo.CurrentCulture) : "—", string.Join(" · ", new[] { p.Status, p.ImportedText }.Where(t => !string.IsNullOrEmpty(t)))))
             .ToList();
     }
 

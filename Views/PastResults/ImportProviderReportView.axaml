@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:parts="clr-namespace:Olympus_2.Views.PastResults"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.PastResults.ImportProviderReportView"
+             x:DataType="vm:ImportProviderReportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Import Provider Report (Q38): the PDF, its draft history to correct and confirm, then the preview and import of past results (Q37) -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import Provider Report" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <!-- Step 1: the file -->
+                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding IsChoose}">
+                    <StackPanel Classes="EmptyState">
+                        <LucideIcon Kind="FileInput" />
+                        <TextBlock Text="Drop the PDF report here" />
+                        <TextBlock Classes="Secondary" TextWrapping="Wrap" TextAlignment="Center"
+                                   Text="Olympus reads the units, test dates and results into a draft. You correct and confirm each line. Nothing is stored before that." />
+                        <Button x:Name="ChooseFileButton" Classes="Outline" HorizontalAlignment="Center" IsEnabled="{Binding !IsBusy}"
+                                Command="{Binding ChooseFileCommand}" CommandParameter="{Binding #ChooseFileButton}" Content="Choose File…" />
+                    </StackPanel>
+                </Border>
+
+                <controls:Banner Tone="Warn" Text="{Binding Notice}" />
+
+                <!-- Step 2: the draft history -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsReview}">
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                               Text="The text of a PDF can be read wrong. Compare each line with the report, correct it, and confirm it. Matched: everything was read and agrees. Check: look at the reason." />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Secondary" Text="Company that did these tests (optional)" />
+                            <TextBox x:Name="CompanyBox" MaxLength="120" Text="{Binding Company}" AutomationProperties.Name="Company that did these tests" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSections}">
+                            <TextBlock Classes="Secondary" Text="Unit and test day in the report" />
+                            <ComboBox x:Name="SectionBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Unit and test day in the report"
+                                      ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReportSectionRow">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                    <ContentControl Content="{Binding SelectedSection}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:ReportSectionRow">
+                                <parts:ReportSectionPanel />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+
+                <!-- Step 3: the preview shared with Import Past Results -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back to the Draft" />
+                        </StackPanel>
+                    </Button>
+                    <ContentControl Content="{Binding Preview}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:PastResultPreviewViewModel">
+                                <parts:PastResultPreview />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding ConfirmedText}" IsVisible="{Binding IsReview}" />
+                <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
+                                       PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

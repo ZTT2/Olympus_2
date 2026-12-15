@@ -169,6 +169,15 @@ public interface IEquipmentRegisterHost
 
     Task ImportSitesAndUnits(Control? anchor);
 
+    /// <summary>Import Past Results of many units from a spreadsheet (Q37).</summary>
+    Task ImportPastResults(Control? anchor) => Task.CompletedTask;
+
+    /// <summary>Import Provider Report: the units of the PDF report of the company that tested them before (Q38).</summary>
+    void ImportProviderReport() { }
+
+    /// <summary>The list of every import of past results.</summary>
+    void ShowPastResultImports() { }
+
     Task ExportUnits(Control? anchor, IReadOnlyList<Units> units);
 
     /// <summary>Export Inventory (EQM.12): a client equipment inventory PDF of the units, a section per site.</summary>

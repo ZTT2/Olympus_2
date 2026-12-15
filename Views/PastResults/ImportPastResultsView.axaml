@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:parts="clr-namespace:Olympus_2.Views.PastResults"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.PastResults.ImportPastResultsView"
+             x:DataType="vm:ImportPastResultsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Import Past Results (Q37): Columns (shared block #17), then Preview; the rows land as imported tests, never as signed ones -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import Past Results" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:Banner Tone="Warn" Text="{Binding EarlierNotice}" />
+                <controls:Banner Tone="Warn" Text="{Binding LimitNotice}" />
+
+                <!-- Step 1: Columns -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                               Text="Choose what each column holds. The results are added as imported tests: locked, without a signature, and marked with your name and today's date." />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Secondary" Text="Company that did these tests (optional)" />
+                            <TextBox x:Name="CompanyBox" MaxLength="120" Text="{Binding Company}" AutomationProperties.Name="Company that did these tests" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSheets}">
+                            <TextBlock Classes="Secondary" Text="Sheet" />
+                            <ComboBox x:Name="SheetBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Sheet" ItemsSource="{Binding Sheets}" SelectedItem="{Binding SelectedSheet}"
+                                      DisplayMemberBinding="{Binding Name}" />
+                        </StackPanel>
+                    </Grid>
+                    <views:CsvColumnsStep DataContext="{Binding Columns}" />
+                </StackPanel>
+
+                <!-- Step 2: Preview -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back to Columns" />
+                        </StackPanel>
+                    </Button>
+                    <parts:PastResultPreview DataContext="{Binding Preview}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" IsPrimaryEnabled="{Binding CanGoOn}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

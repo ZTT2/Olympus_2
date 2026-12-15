@@ -78,10 +78,11 @@ public sealed class PastResultPlanner
         var date = PastResultText.Date(line.Date, order, _today);
         if (date.Problem is { } badDate) return Refuse(badDate);
 
-        var unit = _fixedUnit;
-        if (unit is not null && line.Unit is { } named && FindUnit(named) is { } other && other.Id != unit.Id)
+        var unit = _fixedUnit ?? (line.UnitId is { } given ? _units.FirstOrDefault(u => u.Id == given) : null);
+        if (unit is null && line.UnitId is not null) return Refuse("That unit no longer exists.");
+        if (_fixedUnit is not null && unit is not null && line.Unit is { } named && FindUnit(named) is { } other && other.Id != unit.Id)
             return Refuse($"The row names another unit ({other.Label}).");
-        if (unit is not null && line.Unit is { } unknown && _units.Count > 0 && FindUnit(unknown) is null && unit.Serial is { Length: > 0 } own && unknown.Norm() != own.Norm())
+        if (_fixedUnit is not null && unit is not null && line.Unit is { } unknown && _units.Count > 0 && FindUnit(unknown) is null && unit.Serial is { Length: > 0 } own && unknown.Norm() != own.Norm())
             return Refuse($"The row names the unit \"{unknown}\", not {unit.Label}.");
         if (unit is null)
         {
@@ -165,7 +166,7 @@ public sealed class PastResultPlanner
                 else if (!PastResultText.SameUnit(unit, test.ResultUnit))
                     return No(string.IsNullOrWhiteSpace(test.ResultUnit)
                         ? $"The value is in {unit}, and Olympus keeps this test without a unit."
-                        : $"The value is in {unit}, and Olympus keeps this test in {test.ResultUnit}. Convert it in the file first.");
+                        : $"The value is in {unit}, and Olympus keeps this test in {test.ResultUnit}. Convert it first.");
                 value = number.Value;
                 decimals = number.Decimals;
             }
@@ -229,7 +230,7 @@ public sealed class PastResultPlanner
             var differ = same.Select(i => rows[i].Value!).Any(v => v.Value != first.Value || v.Status != first.Status);
             foreach (var i in differ ? same : same.Skip(1))
                 rows[i] = Refuse(rows[i], differ
-                    ? $"Rows {string.Join(", ", same.Select(x => rows[x].Number))} give this test different results on one day. Keep one in the file."
+                    ? $"Rows {string.Join(", ", same.Select(x => rows[x].Number))} give this test different results on one day. Keep one of them."
                     : $"The same result as row {rows[same[0]].Number}.");
         }
     }

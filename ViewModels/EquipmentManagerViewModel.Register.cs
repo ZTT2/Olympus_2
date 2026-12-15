@@ -145,6 +145,22 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
 
     Task IEquipmentRegisterHost.ImportSitesAndUnits(Control? anchor) => ImportSitesAndUnits(anchor);
 
+    private PastResults.PastResultFlow? _pastResults;
+
+    private PastResults.PastResultFlow PastResultsFlow => _pastResults ??= new PastResults.PastResultFlow(Dialog, (title, message, ok) => NotifyUser(title, message, ok), LoadSource);
+
+    Task IEquipmentRegisterHost.ImportPastResults(Control? anchor) => CanImportSitesAndUnits ? PastResultsFlow.ImportSpreadsheet(anchor, null) : Task.CompletedTask;
+
+    void IEquipmentRegisterHost.ImportProviderReport()
+    {
+        if (CanImportSitesAndUnits) PastResultsFlow.ImportReport(null);
+    }
+
+    void IEquipmentRegisterHost.ShowPastResultImports()
+    {
+        if (CanImportSitesAndUnits) PastResultsFlow.ShowImports(null);
+    }
+
     Task IEquipmentRegisterHost.ExportUnits(Control? anchor, IReadOnlyList<Units> units) =>
         ExportCsv(anchor, "Export units", "Units.csv", () => CsvWriter.UnitList(units));
 

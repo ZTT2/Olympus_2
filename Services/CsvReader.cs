@@ -8,6 +8,9 @@ namespace Olympus_2.Services;
 /// <summary>A spreadsheet read from a CSV file: the header row and the data rows (each padded to the header's length).</summary>
 public sealed record CsvTable(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows)
 {
+    /// <summary>The row of the file each data row stands in, when it is not simply the one after the last (a workbook with a title or blank rows).</summary>
+    public IReadOnlyList<int>? RowNumbers { get; init; }
+
     /// <summary>The cell of a row in a column, or "" when the row is shorter.</summary>
     public static string Cell(IReadOnlyList<string> row, int column) => column >= 0 && column < row.Count ? row[column] : string.Empty;
 }

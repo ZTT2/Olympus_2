@@ -77,6 +77,7 @@ public partial class UnitTestingViewModel
         var key = new List<ChartKey> { new("This unit", ChartStyle.Primary) };
         ChartStyle.AddLimits(series, key, test.LimitMin, test.LimitMax, points.Count);
         if (ShowControlLimits) AddControlLimits(series, key, all, points);
+        AddImportedMarks(series, key, points.Select(p => (p.Value, p.ImportedText)).ToList());
         HistorySeries = series.ToArray();
         HistoryKey = key;
         HistoryXAxes = new[] { ChartStyle.Axis(points.Select(p => p.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture)).ToArray()) };

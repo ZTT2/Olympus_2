@@ -363,12 +363,10 @@ public sealed partial class SiteWorkspaceViewModel
                     ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 180) }
                     : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 136), new WorkspaceColumn("Result", 150) };
                 SetList(isUnit ? "Test history" : "Tests",
-                    DraftsPrefix(r) + (isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years"),
+                    DraftsPrefix(r) + (isUnit ? TestCountText(r) : $"{TestCountText(r)} in the last {SiteWorkspaceData.SiteTestYears} years"),
                     testColumns,
-                    DraftRows(r, isUnit).Concat(r.Sessions.Select(s => isUnit
-                        ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") }, SessionActions(r, s))
-                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) }, SessionActions(r, s)))),
-                    key => DraftDetail(r, key) ?? SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
+                    DraftRows(r, isUnit).Concat(TestRows(r, isUnit)),
+                    key => DraftDetail(r, key) ?? ImportedDetail(r, key) ?? SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
                     isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.",
                     r.Unit is { IsRetired: false } && CanStartTest ? WorkspaceAction.Of("Start Test", StartTest) : null);
                 break;

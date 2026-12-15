@@ -53,6 +53,9 @@ public sealed record PastResultLine(int Row)
     public string? Overall { get; init; }
     public string? Note { get; init; }
 
+    /// <summary>The unit the person already chose for this line (a report's line, Q38); null finds it by <see cref="Unit"/>.</summary>
+    public int? UnitId { get; init; }
+
     /// <summary>The suite test the person already chose for this line (a report's line, Q38); null finds it by <see cref="Test"/>.</summary>
     public string? TestId { get; init; }
 }
@@ -120,7 +123,7 @@ public static class PastResultLines
         {
             var row = table.Rows[index];
             string? Get(PastResultField field) => CsvMapping.Cell(row, mapping, field);
-            var line = new PastResultLine(index + 2)
+            var line = new PastResultLine(table.RowNumbers is { } numbers && index < numbers.Count ? numbers[index] : index + 2)
             {
                 Unit = Get(PastResultField.Unit), Date = Get(PastResultField.Date), Test = Get(PastResultField.Test), Value = Get(PastResultField.Value),
                 ResultUnit = Get(PastResultField.ResultUnit), Status = Get(PastResultField.Status), LimitMin = Get(PastResultField.LimitMin),
