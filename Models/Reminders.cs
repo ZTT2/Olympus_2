@@ -44,8 +44,10 @@ public static class Reminders
     /// <summary>The longest reminder text kept.</summary>
     public const int MaxLength = 300;
 
-    public static void CreateTables() =>
-        Db.Execute(Db.Open(), """
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
                               CREATE TABLE IF NOT EXISTS Reminders (
                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                   UserID  INTEGER NOT NULL,
@@ -57,6 +59,7 @@ public static class Reminders
                                   CreatedAt  TEXT NOT NULL);
                               CREATE INDEX IF NOT EXISTS IX_Reminders_User ON Reminders(UserID, DoneAt);
                               """);
+    }
 
     /// <summary>What the dialog offers: tomorrow and next week at the start of the work day (08:00).</summary>
     public static DateTime Tomorrow(DateTime now) => NextWeekday(now) + TimeSpan.FromHours(8);

@@ -38,8 +38,10 @@ public static class VisitReminders
         "A contact on site who can let us in"
     ];
 
-    public static void CreateTables() =>
-        Db.Execute(Db.Open(), """
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
                               CREATE TABLE IF NOT EXISTS VisitReminders (
                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                   Scope  TEXT NOT NULL,
@@ -50,6 +52,7 @@ public static class VisitReminders
                                   VisitDate  TEXT,
                                   SentAt  TEXT);
                               """);
+    }
 
     private static List<string> Lines(string? text) =>
         (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(l => l.TrimStart('-', '*', ' ')).Where(l => l.Length > 0).ToList();

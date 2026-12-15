@@ -33,8 +33,10 @@ public static class Watches
     /// <summary>How far back the audit trail is read for watch notices.</summary>
     public const int Days = 3;
 
-    public static void CreateTables() =>
-        Db.Execute(Db.Open(), """
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
                               CREATE TABLE IF NOT EXISTS Watches (
                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                   UserID  INTEGER NOT NULL,
@@ -43,6 +45,7 @@ public static class Watches
                                   CreatedAt  TEXT NOT NULL);
                               CREATE INDEX IF NOT EXISTS IX_Watches_User ON Watches(UserID);
                               """);
+    }
 
     public static List<Watch> For(int userId)
     {

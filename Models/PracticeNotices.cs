@@ -23,8 +23,10 @@ public static class PracticeNotices
     /// <summary>The longest line kept: it must fit a bar.</summary>
     public const int MaxLength = 200;
 
-    public static void CreateTables() =>
-        Db.Execute(Db.Open(), """
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
                               CREATE TABLE IF NOT EXISTS PracticeNotices (
                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                   Text  TEXT NOT NULL,
@@ -32,6 +34,7 @@ public static class PracticeNotices
                                   PostedBy  TEXT NOT NULL,
                                   PostedAt  TEXT NOT NULL);
                               """);
+    }
 
     /// <summary>What is wrong with this line and end day, or null.</summary>
     public static string? Problem(string? text, DateTime? endsOn, DateTime today) =>

@@ -37,8 +37,10 @@ public static class ScheduledSends
     public static Func<bool> HasService { get; set; } = () =>
         GlobalConfig.currentUser is { } user && AppSyncSetup.ContextFor(user, GlobalConfig.ConnectionString, GlobalConfig.assetsRoot) is not null;
 
-    public static void CreateTables() =>
-        Db.Execute(Db.Open(), """
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
                               CREATE TABLE IF NOT EXISTS ScheduledSends (
                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                   UserID  INTEGER NOT NULL,
@@ -54,6 +56,7 @@ public static class ScheduledSends
                                   CreatedAt  TEXT NOT NULL);
                               CREATE INDEX IF NOT EXISTS IX_ScheduledSends_User ON ScheduledSends(UserID, State);
                               """);
+    }
 
     /// <summary>What the dialog tells the sender before they confirm, for the two ways a send goes out.</summary>
     public static string WhoSends(bool service, string kind = KindMessage) =>
