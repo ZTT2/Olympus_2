@@ -317,7 +317,7 @@
                 controls:ListShortcuts.FilterBox="{Binding #Filters}">
             <Grid>
                 <controls:Skeleton IsActive="{Binding ShowsSkeleton}" Rows="10">
-                    <TreeDataGrid x:Name="UnitsGrid" Source="{Binding Source}"
+                    <TreeDataGrid x:Name="UnitsGrid" controls:ListTools.Title="Units" Source="{Binding Source}"
                                   controls:ZebraRows.IsEnabled="True"
                                   controls:ListContextMenu.SelectsRow="True"
                                   DoubleTapped="OnGridDoubleTapped">

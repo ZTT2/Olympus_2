@@ -1227,6 +1227,8 @@
     <Style Selector="TreeDataGrid">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <!-- Every list: Copy (Ctrl+C), Print (Ctrl+P), sort levels (Shift+click) and column filters (Controls/ListTools). -->
+        <Setter Property="controls:ListTools.IsEnabled" Value="True" />
     </Style>
     <!-- Column header row: muted labels, with a full-strength line under them -->
     <Style Selector="TreeDataGrid /template/ Border#ColumnHeadersPresenterBorder">
@@ -1242,6 +1244,23 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+    </Style>
+    <!-- A column header's filter button and sort level number (Controls/ListHeader): quiet until the column is filtered or the pointer is over the header. -->
+    <Style Selector="Button.ListHeaderFilter">
+        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="TreeDataGridColumnHeader:pointerover Button.ListHeaderFilter, Button.ListHeaderFilter:focus-visible, Button.ListHeaderFilter.Active">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.ListHeaderFilter.Active">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="TextBlock.ListHeaderLevel">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->

@@ -6,11 +6,17 @@ using Avalonia.Controls;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>A grouped list's row seen without its item type: Copy, Print and the column filters (Controls/ListTools) skip header rows.</summary>
+public interface IGroupRow
+{
+    bool IsHeader { get; }
+}
+
 /// <summary>
 /// A row of a grouped list: a group header (no <see cref="Item"/>, its rows in <see cref="Children"/>) or one
 /// item. A header's <see cref="Label"/> carries the number of items under it, e.g. "MRI (6)".
 /// </summary>
-public sealed class GroupRow<T> where T : class
+public sealed class GroupRow<T> : IGroupRow where T : class
 {
     private readonly string _label;
 

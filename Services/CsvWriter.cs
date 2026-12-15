@@ -23,13 +23,20 @@ public static class CsvWriter
         return builder.ToString();
     }
 
-    public static string Field(string? value)
+    /// <summary>Text a spreadsheet could read as a formula (a leading =, +, -, @, tab or return) gets a leading apostrophe; numbers stay.</summary>
+    public static string Guard(string? value)
     {
         var text = value ?? string.Empty;
         // Negative numbers (a value of -2.1) are left alone so they stay numeric in a spreadsheet.
         var isNumber = double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
         if (!isNumber && text.Length > 0 && "=+-@\t\r".Contains(text[0], StringComparison.Ordinal))
             text = "'" + text;
+        return text;
+    }
+
+    public static string Field(string? value)
+    {
+        var text = Guard(value);
         var needsQuotes = text.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0;
         return needsQuotes ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : text;
     }

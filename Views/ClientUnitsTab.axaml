@@ -21,7 +21,7 @@
                 <controls:FilterBar x:Name="UnitFilters" Grid.Row="0" State="{Binding Filters}"
                                     Watermark="Search units, rooms or serials"
                                     SearchTip="Filter by modality, make, model, room or serial (Ctrl+F)" />
-                <TreeDataGrid Grid.Row="1" Source="{Binding SourceUnit}" SelectionMode="Row" />
+                <TreeDataGrid Grid.Row="1" Source="{Binding SourceUnit}" controls:ListTools.Title="Units" SelectionMode="Row" />
                 <controls:EmptyState Grid.Row="1" Icon="Monitor" Title="This site has no units yet">
                     <controls:EmptyState.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -137,7 +137,7 @@
                             <Grid Grid.Row="1" RowDefinitions="Auto,*" DataContext="{Binding ReportsTab}">
                                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                                 <controls:Skeleton Grid.Row="1" IsActive="{Binding Loading.IsLoading}" Rows="3">
-                                    <TreeDataGrid Source="{Binding ReportSource}" SelectionMode="Row"
+                                    <TreeDataGrid Source="{Binding ReportSource}" controls:ListTools.Title="Reports" SelectionMode="Row"
                                                   controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}" />
                                 </controls:Skeleton>
                                 <controls:EmptyState Grid.Row="1" Icon="FileText" Title="No reports yet">
@@ -166,7 +166,7 @@
                             <Grid Grid.Row="3" RowDefinitions="Auto,*" DataContext="{Binding DesignsTab}">
                                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                                 <controls:Skeleton Grid.Row="1" IsActive="{Binding Loading.IsLoading}" Rows="2">
-                                    <TreeDataGrid Source="{Binding DesignSource}" SelectionMode="Row"
+                                    <TreeDataGrid Source="{Binding DesignSource}" controls:ListTools.Title="Shielding designs" SelectionMode="Row"
                                                   controls:ListShortcuts.OpenCommand="{Binding ViewDesignReportCommand}" />
                                 </controls:Skeleton>
                                 <controls:EmptyState Grid.Row="1" Icon="ShieldHalf" Title="No shielding designs for this unit">
