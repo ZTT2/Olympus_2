@@ -35,6 +35,7 @@ public static class SpellCheckBehavior
         public IReadOnlyList<Misspelling> Marks { get; set; } = [];
         public DispatcherTimer? Timer { get; set; }
         public Overlay? Overlay { get; set; }
+        public AdornerLayer? Layer { get; set; }
         public int Version { get; set; }
     }
 
@@ -48,7 +49,7 @@ public static class SpellCheckBehavior
             box.AttachedToVisualTree -= OnAttached;
             box.DetachedFromVisualTree -= OnDetached;
             box.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
-            if (e.NewValue is not true) return;
+            if (e.NewValue is not true) { Release(box); return; }   // a style that lets go of the box does so before it detaches
             box.TextChanged += OnTextChanged;
             box.AttachedToVisualTree += OnAttached;
             box.DetachedFromVisualTree += OnDetached;
@@ -67,9 +68,15 @@ public static class SpellCheckBehavior
 
     private static void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        if (sender is not TextBox box || !States.TryGetValue(box, out var s)) return;
+        if (sender is TextBox box) Release(box);
+    }
+
+    private static void Release(TextBox box)
+    {
+        if (!States.TryGetValue(box, out var s)) return;
         s.Timer?.Stop();
-        if (s.Overlay is { } o && AdornerLayer.GetAdornerLayer(box) is { } layer) layer.Children.Remove(o);
+        if (s.Overlay is { } o) s.Layer?.Children.Remove(o);
+        s.Layer = null;
         s.Overlay = null;
     }
 
@@ -81,6 +88,7 @@ public static class SpellCheckBehavior
             s.Overlay = new Overlay(box, () => s.Marks) { IsHitTestVisible = false };
             AdornerLayer.SetAdornedElement(s.Overlay, box);
             layer.Children.Add(s.Overlay);
+            s.Layer = layer;
         }
         Schedule(box, s, TimeSpan.FromMilliseconds(250));
     }

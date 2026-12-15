@@ -128,7 +128,8 @@ public partial class SiteEditorViewModel : ViewModelBase
     private IReadOnlyList<SiteMatch> FindMatches()
     {
         try { return SiteDuplicates.Find(Name, Al1, Zip, EquipmentManager.GetSites()); }
-        catch (Exception) { return Array.Empty<SiteMatch>(); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { return Array.Empty<SiteMatch>(); }
+        catch (InvalidOperationException) { return Array.Empty<SiteMatch>(); }
     }
 
     /// <summary>Existing sites that look like the one being added (Q36); empty when there are none or the user chose Add anyway.</summary>

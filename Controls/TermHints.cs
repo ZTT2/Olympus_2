@@ -37,6 +37,7 @@ public static class TermHints
         public DispatcherTimer? Timer { get; set; }
         public TermHit? Shown { get; set; }
         public Underline? Underline { get; set; }
+        public AdornerLayer? Layer { get; set; }
     }
 
     private static readonly ConditionalWeakTable<TextBlock, State> States = new();
@@ -51,7 +52,7 @@ public static class TermHints
             t.AttachedToVisualTree -= OnAttached;
             t.DetachedFromVisualTree -= OnDetached;
             t.LostFocus -= OnLostFocus;
-            if (e.NewValue is not true) return;
+            if (e.NewValue is not true) { OnDetached(t, null); return; }
             t.Focusable = true;
             t.PointerMoved += OnMoved;
             t.PointerExited += OnExited;
@@ -70,12 +71,13 @@ public static class TermHints
         if (sender is TextBlock t) Attach(t);
     }
 
-    private static void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    private static void OnDetached(object? sender, VisualTreeAttachmentEventArgs? e)
     {
         if (sender is not TextBlock t || !States.TryGetValue(t, out var s)) return;
         s.Timer?.Stop();
         Close(s);
-        if (s.Underline is { } u && AdornerLayer.GetAdornerLayer(t) is { } layer) layer.Children.Remove(u);
+        if (s.Underline is { } u) s.Layer?.Children.Remove(u);
+        s.Layer = null;
         s.Underline = null;
     }
 
@@ -87,6 +89,7 @@ public static class TermHints
             s.Underline = new Underline(t, () => Hits(t, s)) { IsHitTestVisible = false };
             AdornerLayer.SetAdornedElement(s.Underline, t);
             layer.Children.Add(s.Underline);
+            s.Layer = layer;
             t.PropertyChanged += (_, args) =>
             {
                 if (args.Property == TextBlock.TextProperty || args.Property == TextBlock.ForegroundProperty) s.Underline?.InvalidateVisual();
