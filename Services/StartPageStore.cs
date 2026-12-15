@@ -23,6 +23,9 @@ public sealed class StartPageState
     /// <summary>The offline readiness indicator beside the sync pill (SHL.16); on unless turned off.</summary>
     public bool OfflineReadiness { get; set; } = true;
 
+    /// <summary>The newest version whose What's New this account has had on this computer (Q24); null before 2.95.</summary>
+    public string? SeenVersion { get; set; }
+
     /// <summary>The page on screen when the account last used Olympus on this computer (SHL.15): an ApplicationPageNames name, or null.</summary>
     public string? LastPage { get; set; }
 

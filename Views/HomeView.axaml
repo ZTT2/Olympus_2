@@ -412,6 +412,11 @@
                                     <LucideIcon Kind="UserCog" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem Header="What's New" IsVisible="{Binding CanOpenWhatsNew}" Command="{Binding OpenWhatsNewCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Sparkles" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="User Guide" InputGesture="F1" Command="{Binding OpenUserGuideCommand}">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="BookOpen" Size="{DynamicResource IconSizeSm}" />

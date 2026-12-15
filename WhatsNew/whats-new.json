@@ -1,0 +1,92 @@
+[
+  {
+    "version": "2.90.0",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Type a sum in a reading", "text": "Type =12.4*1.013 or (12.4+12.6)/2 in a number field of a test. The field keeps the answer and shows the sum under it." },
+      { "page": "SiteWorkspace", "title": "Readings know their units", "text": "Type 850 mR or 300 µGy in a mGy field and Olympus converts it. It asks when a value looks like the wrong unit." },
+      { "page": "SiteWorkspace", "title": "Find a reading", "text": "Press Ctrl+F in a test and type part of its name to jump to it." },
+      { "page": "SiteWorkspace", "title": "Hear your readings", "text": "Press Ctrl+R in a test and Olympus reads the section's values aloud, so you can check them against your notes." },
+      { "page": "SiteWorkspace", "title": "Wait timers", "text": "Start a named countdown from a test. It goes on when you change pages and sounds when the time is up." },
+      { "page": "SiteWorkspace", "title": "One more exposure", "text": "When repeat readings scatter more than the test allows, Olympus says so at once and offers a spare row." },
+      { "page": "Boards", "title": "Dates in plain words", "text": "Every date field takes tue, next fri, +2w or eom, and shows the date it understood." }
+    ]
+  },
+  {
+    "version": "2.90.1",
+    "items": [
+      { "page": "EquipmentManager", "title": "Copy a list as a table", "text": "Select rows in a list and copy them. They paste into Excel as cells and into an email as a table." },
+      { "page": "EquipmentManager", "title": "Print a list as you see it", "text": "Print any list, or save it as a PDF, with its filters, order and columns." },
+      { "page": "EquipmentManager", "title": "Filter and sort from the column header", "text": "Open a column's header to tick the values you want. Shift+click a second header to sort by two columns." },
+      { "page": "QualityControl", "title": "Figures of the cells you select", "text": "Select numbers in a list and a bar shows their count, mean, spread, lowest and highest." },
+      { "page": "QualityControl", "title": "Fill down", "text": "Copy a value down the selected cells, or drag the corner to go on with a series." }
+    ]
+  },
+  {
+    "version": "2.90.2",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Paste a screenshot", "text": "Paste a picture into test notes, follow-ups, messages or documents with Ctrl+V." },
+      { "page": "SiteWorkspace", "title": "Draw on photos", "text": "Put arrows, circles and short labels on a test or follow-up photo. The original photo is kept." },
+      { "page": "SiteWorkspace", "title": "Drag files out", "text": "Drag a report, document or photo from Olympus onto an email or the desktop." },
+      { "page": "Settings", "title": "Names and folders for exports", "text": "Choose one pattern for file names and a folder per site. Exports then land there with the right name." },
+      { "page": "Settings", "title": "Spell check and text shortcuts", "text": "Notes and findings are checked with a physics dictionary. Your own short codes turn into full sentences." },
+      { "page": "Resource", "title": "Explain a term", "text": "Point at a term such as CTDIw or kerma to read what it means." },
+      { "page": "EquipmentManager", "title": "Catch a duplicate site", "text": "When you add a site that looks like one you have, Olympus shows that one first." },
+      { "page": "SiteWorkspace", "title": "PDF passwords", "text": "Lock a PDF with a password before you send it." }
+    ]
+  },
+  {
+    "version": "2.91.0",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Remind me", "text": "Choose Remind Me on a unit, test, follow-up or document, and it comes back in the bell on the day you pick." },
+      { "page": "SiteWorkspace", "title": "Watch a unit or site", "text": "Get a notice when someone signs a test, opens a follow-up or adds a document there." },
+      { "page": "Dashboard", "title": "Snooze a notice", "text": "Send a notice away until tomorrow, until Monday or until it changes." },
+      { "page": "Messages", "title": "Send later", "text": "Write a message or report email now and let it go at the time you set." },
+      { "page": "Boards", "title": "Visit reminders", "text": "The site can get a reminder two days before a visit, with a list of what to have ready. An administrator turns this on." },
+      { "page": "EquipmentManager", "title": "Lists by email on a schedule", "text": "Choose Schedule This List to have a list or report sent each day, week or month." },
+      { "page": "Admin", "title": "Practice notice", "text": "Write one line that all staff see at the top of Olympus until they close it." },
+      { "page": "Dashboard", "title": "Wall display", "text": "Open Wall Display from the account menu to show the day's visits and due tests on a big screen." }
+    ]
+  },
+  {
+    "version": "2.92.0",
+    "items": [
+      { "page": "Boards", "title": "Time off and public holidays", "text": "Mark your leave. The calendar shades those days and warns before you book a visit on one." },
+      { "page": "Boards", "title": "Cover for a colleague", "text": "While someone is away, a colleague gets their sites, due units, follow-ups and notices for those days." },
+      { "page": "Boards", "title": "Reschedule a whole day", "text": "Move every visit and task of a day to another date or person in one step." },
+      { "page": "Boards", "title": "Booking warnings and weather", "text": "A visit outside the site's hours gives a warning. Visits of the next three days can show the forecast." },
+      { "page": "Dashboard", "title": "Wrap up the visit day", "text": "One card at the end of the day lists unsigned tests, unfiled photos and other open ends." },
+      { "page": "SiteWorkspace", "title": "Hand over a draft", "text": "Give an unfinished test to a colleague with a note." },
+      { "page": "SiteWorkspace", "title": "Directions", "text": "Open the way to a site in your maps app from the site's menu." }
+    ],
+    "fixes": [
+      "Client and trainee accounts no longer receive practice settings that they have no use for."
+    ]
+  },
+  {
+    "version": "2.93.0",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Unit features hide tests", "text": "Say what a unit has, such as AEC or a dual focal spot. Tests it cannot do are hidden and print as N/A with the reason." },
+      { "page": "SiteWorkspace", "title": "Calculators beside the test", "text": "Inverse square, decay, HVL, CTDIw and more. The answer goes into the reading you clicked." },
+      { "page": "SiteWorkspace", "title": "Part changes from the images", "text": "When a linked image series shows new software, a new detector or a new tube, Olympus tells you and updates the unit." },
+      { "page": "SiteWorkspace", "title": "Sort a visit's photos", "text": "Choose Sort Photos at the end of a visit. Each photo goes to the test that was open when you took it." },
+      { "page": "FollowUps", "title": "One finding for several units", "text": "Raise the same follow-up for every unit that it concerns in one step." },
+      { "page": "SiteWorkspace", "title": "Uncertainty beside a result", "text": "A result can show its ±, from the calibration and your repeats. A failure inside it is marked as marginal." }
+    ],
+    "fixes": [
+      "On a computer that a client and a physicist share, the physicist's lists are complete again after the client used it."
+    ]
+  },
+  {
+    "version": "2.95.0",
+    "items": [
+      { "page": "HealthSystems", "title": "Health systems", "text": "Group sites under the organisation that owns them and see how much of it is up to date on one page." },
+      { "page": "SiteWorkspace", "title": "Check the units at the start of a visit", "text": "Mark each unit as here, moved or gone and add the ones you find. The register is updated when you finish." },
+      { "page": "SiteWorkspace", "title": "Survey labels", "text": "Print the sticker for the control room from the last signed test, for one unit or a whole visit." },
+      { "page": "SiteWorkspace", "title": "Tags", "text": "Give sites and units coloured tags such as Rural or Mobile. Find them in the search box and filter lists by them." },
+      { "page": "SiteWorkspace", "title": "Merge duplicates", "text": "Put two records of the same site or unit together. All tests and documents stay, under the record that you keep." },
+      { "page": "SiteWorkspace", "title": "Archive a site", "text": "Set a client who left aside. The site leaves your lists and due dates, and you can restore it at any time." },
+      { "page": "SiteWorkspace", "title": "Replace a contact", "text": "When a person leaves, name the new one once and every site and notice rule changes." },
+      { "page": "Dashboard", "title": "What's new", "text": "This list shows once after an update. Open it again from the account menu." }
+    ]
+  }
+]

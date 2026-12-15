@@ -19,9 +19,9 @@ public sealed class SiteArchiveTests
     {
         using var c = Db.Open();
         Db.Execute(c, """
-                      INSERT INTO TestSessions (UnitID, UnitType, TestDate, Status, OverallResult, SignedDate, Physicist, SignatureHash)
-                      VALUES ($unit, 'CT', $date, $status, 'Pass', $signed, 'Admin User', $hash)
-                      """, ("$unit", unit), ("$date", Today.AddDays(-daysAgo).ToString("yyyy-MM-dd")), ("$status", status), ("$signed", signed), ("$hash", signed is null ? null : "abc"));
+                      INSERT INTO TestSessions (UnitID, UnitType, TestDate, Status, OverallResult, SignedDate, Physicist)
+                      VALUES ($unit, 'CT', $date, $status, 'Pass', $signed, 'Admin User')
+                      """, ("$unit", unit), ("$date", Today.AddDays(-daysAgo).ToString("yyyy-MM-dd")), ("$status", status), ("$signed", signed));
         return (int)Db.ScalarLong(c, "SELECT last_insert_rowid()");
     }
 
