@@ -184,6 +184,18 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends:
 - Notes: ASK: when start to end is not a whole number of slices, round the count up (cover the whole range) or down? Pairs well with ADD-012's alignment views. PROGRESS (2026-12-08): the Sim Rad scanner console now sets the scan range by dragging it on a topogram (D260, 2.36.0) and the protocol topogram takes a start and length (D279, 2.42.0); the old Simulation page set-up is unchanged. ASK: is the scanner console enough, or should the Simulation page get start and end too?
 
+### ADD-019 · QoL rounds two and three (85 items)
+- Kind: ADD
+- Status: in-progress
+- Priority: P2
+- Area: whole app
+- Where: many pages; one row per item in [ideas-build/qol/items.md](ideas-build/qol/items.md)
+- Expected: The 85 quality-of-life ideas Zack picked on 2026-12-15 ("Build these Olympus QoL ideas")
+- Evidence: mock-ups https://claude.ai/artifact/HdGBPCVnaT81sFtN5K7kLd
+- Acceptance: every row in items.md is merged, or is listed there as skipped with the reason
+- Size: large
+- Notes: workers follow ideas-build/qol/BRIEF.md. Archive this entry when all groups are merged.
+
 ### ADD-017 · Sim Physics: simulated machine faults and the image artifacts they cause
 - Kind: ADD
 - Status: open
