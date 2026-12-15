@@ -122,6 +122,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     {
         if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
         if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
+        if (account.AccessLevel == AccessLevel.Administrator && SyncSchema.Find(row.Table)!.AdministratorsReadPrivate) return false;
         return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
     }
 }

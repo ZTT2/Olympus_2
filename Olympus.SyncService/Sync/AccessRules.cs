@@ -57,6 +57,8 @@ public static class AccessRules
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
         // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
         if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
+        // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
+        if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
         if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
         // An administrator's review rows are checked like anyone's (D326): a request only in its own name, a
@@ -108,6 +110,7 @@ public static class AccessRules
             return CbtWriteCheck.MayDelete(account, table, stored, rows, deletedWith);
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
+        if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;

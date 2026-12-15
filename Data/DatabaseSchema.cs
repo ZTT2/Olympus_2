@@ -196,6 +196,9 @@ public static class DatabaseSchema
         Models.Simulation.ScanScoreHistory.CreateTables();
         Models.Training.TrainingSchema.CreateTables();
         AccountPreferences.CreateTables();   // roaming appearance and work defaults (SET.17, SET.09)
+        Models.Planning.TimeOffStore.CreateTables();   // time off and its notes (Q14)
+        Models.Planning.PublicHolidays.CreateTables();   // (Q14)
+        Models.Planning.WorkCoverStore.CreateTables();   // cover for a colleague (Q16)
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
         CalendarTaskRepository.EnsureTables();
