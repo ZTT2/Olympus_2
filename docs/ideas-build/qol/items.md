@@ -11,9 +11,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 
 | Group | Branch | Items | Status |
 |---|---|---|---|
-| A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | building |
+| A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | merged 2.90.0 (c6f13a43), D348 |
 | A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | building |
-| A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | todo |
+| A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | building |
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | todo |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | todo |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
@@ -29,13 +29,13 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 
 | Id | Size | Item | What to build | Today (2.88.2) and mock-up notes | Status |
 |---|---|---|---|---|---|
-| Q1 | S | Maths inside number fields | Type `=12.4*1.013` or `(12.4+12.6+12.5)/3` in any reading; the field keeps the answer, with the sum shown beneath | Numeric fields accept only a number. Mock-up: the typed sum stays in the tooltip | todo |
-| Q2 | S | Type dates in plain words | Every date field takes `tue`, `next fri`, `+2w`, `eom`, `3/1` and shows the date it understood before you leave the field | Typing needs the full date. Also today, tomorrow, yesterday, eoy, -3d, +1m, +1y | todo |
+| Q1 | S | Maths inside number fields | Type `=12.4*1.013` or `(12.4+12.6+12.5)/3` in any reading; the field keeps the answer, with the sum shown beneath | Numeric fields accept only a number. Mock-up: the typed sum stays in the tooltip | merged (2.90.0, c6f13a43) |
+| Q2 | S | Type dates in plain words | Every date field takes `tue`, `next fri`, `+2w`, `eom`, `3/1` and shows the date it understood before you leave the field | Typing needs the full date. Also today, tomorrow, yesterday, eoy, -3d, +1m, +1y | merged (2.90.0, c6f13a43) |
 | Q3 | S | Copy any list as a table | Select rows in any list, Ctrl+C: pastes into Excel as cells and into Outlook as a formatted table, with column headers | Lists export CSV only. Put HTML and tab-separated text on the clipboard; say "Copied 3 rows with headers" | todo |
 | Q4 | S | Selection statistics bar | Click or drag over numbers in any grid (Data Entry, QC, Performance): a bar shows count, mean, SD, CV, min, max; click a figure to copy it | Nothing like it. Mock-up also shows Range | todo |
 | Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | todo |
-| Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | todo |
-| Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | todo |
+| Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | merged (2.90.0, c6f13a43) |
+| Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | merged (2.90.0, c6f13a43) |
 | Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | todo |
 | Q9 | S | Snooze a notice | Every bell item gets Snooze: until tomorrow, until Monday 08:00, or until it changes; it leaves the count and returns on time | Notices can be read or cleared; quiet hours exist | todo |
 | Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | todo |
@@ -73,14 +73,14 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | todo |
 | Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | todo |
 | Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | todo |
-| Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | todo |
+| Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | merged (2.90.0, c6f13a43) |
 | Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
 | Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | todo |
 | Q52 | S | Sort by several columns | Shift+click a second header to sort within the first | One column at a time. Mock-up: 1 and 2 on the headers | todo |
 | Q53 | S-M | Filter from the column header | Click a header for its values with tick boxes and counts | Filter bar has search and chips | todo |
 | Q54 | S | Print any list as you see it | Ctrl+P prints or saves a PDF of the list with its filters, sort and columns, and a title | Lists export CSV. Subtitle: rows, sort | todo |
-| Q56 | S | Wait timers with alerts | Named countdown from a test; keeps going across pages; chimes when done | The test timer records time spent | todo |
-| Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | todo |
+| Q56 | S | Wait timers with alerts | Named countdown from a test; keeps going across pages; chimes when done | The test timer records time spent | merged (2.90.0, c6f13a43) |
+| Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | merged (2.90.0, c6f13a43) |
 | Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | todo |
 | Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | todo |
 | Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | todo |
@@ -118,6 +118,14 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 ## Choices made while building
 
 One line per choice: `Q<n>: choice (why)`.
+
+- Q1: a sum without "=" needs an operator and must not look like a date, a range or a plain number. Up to 10 significant digits.
+- Q7: 1 R = 8.76 mGy of air kerma. Units of different quantities are refused; a typed unit skips the wrong-unit question. The question compares with the earlier value (1000, 8.76, 2.54 or 10 times, within 5 %) and never changes a value itself. The Data Entry grid has no earlier value, so it never asks.
+- Q2: "fri" is the coming Friday (today counts); "next fri" is after today. Day and month order follow the computer.
+- Q6: searches test readings, not the cells of Data Entry pages.
+- Q57: only tests with a CV, SD or range limit; a spare row only where the test takes any number of readings.
+- Q56: timers do not survive a restart of the app. Up to 8 at once.
+- Q49: uses the Sim Rad room voice, which the user downloads once in Sim Rad; no voice, no read back (the footer says how to get it). Reads test readings only.
 
 ## Sync server redeploy
 
