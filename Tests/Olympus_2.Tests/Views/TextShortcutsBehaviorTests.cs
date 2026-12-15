@@ -69,6 +69,41 @@ public class TextShortcutsBehaviorTests
     }
 
     [AvaloniaFact]
+    public void Boxes_for_formulas_and_code_never_expand_even_when_they_take_several_lines()
+    {
+        var (window, box) = Open();
+        try
+        {
+            box.Classes.Add("Formula");
+            Type(window, ";nsf"); Type(window, " ");
+            Assert.Equal(";nsf ", box.Text);
+            box.Classes.Remove("Formula");
+            box.Text = "";
+            WritingAids.SetOff(box, true);
+            Type(window, ";nsf"); Type(window, " ");
+            Assert.Equal(";nsf ", box.Text);
+        }
+        finally { window.Close(); TextShortcuts.ResetSources(); }
+    }
+
+    [AvaloniaFact]
+    public void An_expansion_leaves_the_boxs_own_undo_history_working()
+    {
+        var (window, box) = Open();
+        try
+        {
+            Type(window, "Result: ");
+            Type(window, ";nsf"); Type(window, " ");
+            Assert.Equal("Result: No significant findings; all tests within limits. ", box.Text);
+            box.Undo();                                  // the box's own undo steps back through the expansion, not to nothing
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotEqual("Result: No significant findings; all tests within limits. ", box.Text);
+            Assert.StartsWith("Result:", box.Text);
+        }
+        finally { window.Close(); TextShortcuts.ResetSources(); }
+    }
+
+    [AvaloniaFact]
     public void Single_line_and_password_boxes_never_expand()
     {
         var (w1, single) = Open(multiLine: false);

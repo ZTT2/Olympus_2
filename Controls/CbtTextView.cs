@@ -49,8 +49,11 @@ public sealed class CbtTextView : StackPanel
     {
         Children.Clear();
         if (Blocks is not { } blocks) return;
+        _termScope = new HashSet<string>();
         foreach (var block in blocks) Children.Add(Make(block));
     }
+
+    private HashSet<string> _termScope = new();
 
     private Control Make(CbtTextBlock block)
     {

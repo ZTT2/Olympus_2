@@ -223,6 +223,10 @@ public partial class TestEntryViewModel
     [RelayCommand]
     private Task OpenPhoto(TestPhotoItem? photo) => _owner.OpenTestPhoto(photo?.File);
 
+    /// <summary>Q20: marks up a copy of a photo (draft tests only; a signed test stays locked).</summary>
+    [RelayCommand]
+    private Task MarkUpPhoto(TestPhotoItem? photo) => _owner.MarkUpTestPhoto(this, photo?.File);
+
     /// <summary>Removes a photo from this test.</summary>
     [RelayCommand]
     private void RemovePhoto(TestPhotoItem? photo)
@@ -293,4 +297,7 @@ public partial class TestEntryViewModel
 public sealed record TestPhotoItem(RecordAttachment File)
 {
     public string Name => TestPhotos.DisplayName(File.FileName);
+
+    /// <summary>A picture (not another kind of file) can be marked up.</summary>
+    public bool CanMarkUp => AttachmentMarkup.CanMark(Name);
 }

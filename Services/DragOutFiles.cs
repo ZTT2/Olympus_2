@@ -14,6 +14,24 @@ public interface IDragFileSource
     /// <summary>The file behind <paramref name="item"/> (the row's DataContext), or null when it may not be dragged out or is gone.
     /// Applies the same access checks as saving the file.</summary>
     Task<DragFile?> GetDragFileAsync(object? item);
+
+    /// <summary>Called when a row has been held a moment: start making a file that takes long (a report PDF), so the drag does not wait.</summary>
+    void Prepare(object? item) { }
+}
+
+/// <summary>Keeps the one file made ahead of a drag (a report PDF made when the row was held), so the drag reuses it.</summary>
+public sealed class DragPrepared
+{
+    private (string Key, DateTime At, Task<DragFile?> File)? _held;
+
+    /// <summary>The file for <paramref name="key"/>: the one made ahead when it is still fresh, else a new one.</summary>
+    public Task<DragFile?> Get(string key, Func<Task<DragFile?>> make)
+    {
+        if (_held is { } h && h.Key == key && DateTime.UtcNow - h.At < TimeSpan.FromSeconds(60) && !h.File.IsFaulted) return h.File;
+        var task = make();
+        _held = (key, DateTime.UtcNow, task);
+        return task;
+    }
 }
 
 /// <summary>
@@ -37,6 +55,21 @@ public static class DragOutFiles
         try { File.SetAttributes(path, FileAttributes.ReadOnly); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or PlatformNotSupportedException) { /* a copy that stays writable is still a copy */ }
         return path;
+    }
+
+    /// <summary>Reads a stored file for a drag out, named after its title (with the file's extension); null when it is gone or unreadable.</summary>
+    public static async Task<DragFile?> ReadAsync(string? path, string? title)
+    {
+        if (path is null) return null;
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var data = await Task.Run(() => File.ReadAllBytes(path));
+            var extension = Path.GetExtension(path);
+            var name = string.IsNullOrWhiteSpace(title) ? Path.GetFileName(path) : title.Trim();
+            return new DragFile(name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name : name + extension, data);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>A file name safe on every system, never empty.</summary>

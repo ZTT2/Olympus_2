@@ -51,7 +51,7 @@ public static class TextShortcutsBehavior
     }
 
     private static bool Active(TextBox box) =>
-        UiScaleService.Settings.Writing?.TextShortcuts != false && !box.IsReadOnly && box.PasswordChar == '\0' && box.AcceptsReturn;
+        UiScaleService.Settings.Writing?.TextShortcuts != false && !box.IsReadOnly && box.PasswordChar == '\0' && box.AcceptsReturn && WritingAids.IsProse(box);
 
     private static void OnLostFocus(object? sender, RoutedEventArgs e)
     {
@@ -63,13 +63,21 @@ public static class TextShortcutsBehavior
         if (s.Popup is { IsOpen: true } p) p.IsOpen = false;
     }
 
+    /// <summary>Replaces a stretch of the text by selecting it and typing over it, which the box records for its own Ctrl+Z.</summary>
+    private static void Replace(TextBox box, int start, int length, string with)
+    {
+        box.SelectionStart = start;
+        box.SelectionEnd = start + length;
+        box.SelectedText = with;
+    }
+
     private static void Expand(TextBox box, ShortcutExpansion x)
     {
         var text = box.Text ?? "";
         var s = States.GetOrCreateValue(box);
         s.Typed = text.Substring(x.Start, x.Length);
         s.Last = x;
-        box.Text = text[..x.Start] + x.Text + text[(x.Start + x.Length)..];
+        Replace(box, x.Start, x.Length, x.Text);
         s.ExpandedEnd = x.Start + x.Text.Length;
         box.CaretIndex = s.ExpandedEnd;
         Close(s);
@@ -94,7 +102,7 @@ public static class TextShortcutsBehavior
             var text = box.Text ?? "";
             if (box.CaretIndex >= s.ExpandedEnd && text.Length >= s.ExpandedEnd && text.Substring(last.Start, last.Text.Length) == last.Text)
             {
-                box.Text = text[..last.Start] + typed + text[s.ExpandedEnd..];
+                Replace(box, last.Start, s.ExpandedEnd - last.Start, typed);
                 box.CaretIndex = last.Start + typed.Length;
                 s.Last = null;
                 e.Handled = true;

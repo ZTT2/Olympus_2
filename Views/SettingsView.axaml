@@ -351,8 +351,8 @@
                                 <TextBox x:Name="ExportsFilePatternBox" shadUi:ControlAssist.Label="File name pattern" Text="{Binding ExportsFilePattern}" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ExportsTokens, StringFormat='Tokens: {0}. A slash in the folder pattern starts a sub-folder.'}" />
                                 <StackPanel>
-                                    <TextBlock Classes="FieldLabel" Text="Example" />
-                                    <TextBlock x:Name="ExportsExampleText" Classes="Body" TextWrapping="Wrap" Text="{Binding ExportsExample}" />
+                                    <TextBlock Classes="Caption" FontWeight="SemiBold" Text="Example" />
+                                    <TextBlock x:Name="ExportsExampleText" Classes="Caption" TextWrapping="Wrap" Text="{Binding ExportsExample}" />
                                 </StackPanel>
                                 <Button Classes="Secondary" HorizontalAlignment="Left" Content="Turn off" IsVisible="{Binding ExportsIsOn}"
                                         Command="{Binding TurnExportsOffCommand}" />

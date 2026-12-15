@@ -38,6 +38,7 @@ public static class AttachmentMarkup
     public static void Open(DialogManager dialog, byte[] picture, string fileName, string subtitle, IEnumerable<string> existingNames,
         Action<string, byte[]> saveCopy)
     {
+        UnitTabDialogs.Ensure<Views.KeyImageMarkupView, KeyImageMarkupViewModel>(dialog);   // any host: the view is registered once
         var names = existingNames.ToList();
         var editor = new KeyImageMarkupViewModel(dialog, picture, MarkupMarks.Empty, subtitle) { Title = "Mark up photo" };
         dialog.CreateDialog(editor).Dismissible().WithSuccessCallback(_ =>

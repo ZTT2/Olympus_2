@@ -59,7 +59,7 @@ public static class SpellCheckBehavior
     }
 
     private static bool Active(TextBox box) =>
-        SpellCheck.IsOn && !box.IsReadOnly && box.PasswordChar == '\0' && box.AcceptsReturn && SpellCheck.Engine is not null;
+        SpellCheck.IsOn && !box.IsReadOnly && box.PasswordChar == '\0' && box.AcceptsReturn && WritingAids.IsProse(box) && SpellCheck.Engine is not null;
 
     private static void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {

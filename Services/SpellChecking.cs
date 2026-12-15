@@ -69,6 +69,9 @@ public static class SpellCheck
         {
             foreach (var s in EquipmentManager.GetSites()) { names.Add(s.Name ?? ""); names.Add(s.FacilityName ?? ""); names.Add(s.City ?? ""); }
             foreach (var u in EquipmentManager.GetUnits()) { names.Add(u.Make ?? ""); names.Add(u.Model ?? ""); names.Add(u.Department ?? ""); names.Add(u.Room ?? ""); }
+            // Resources: every make and model of the reference models, and the publisher and title of each document.
+            foreach (var m in ReferenceDataManager.GetReferenceModels()) { names.Add(m.Make ?? ""); names.Add(m.Model ?? ""); }
+            foreach (var d in ReferenceDataManager.GetResources()) { names.Add(d.Publisher ?? ""); names.Add(d.Title ?? ""); }
         }
         catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or NullReferenceException) { }
         return names;
@@ -150,6 +153,7 @@ public static class SpellCheck
         var after = afterIndex < text.Length ? text[afterIndex] : ' ';
         if (char.IsDigit(before) || char.IsDigit(after)) return false;     // 5mm, mm2
         if (before is '@' or '/' or '\\' or '_' or '#' or '%' || after is '@' or '/' or '\\' or '_') return false;
+        if (text.LastIndexOf('{', start) is var open and >= 0 && open > text.LastIndexOf('}', start)) return false;   // a report token {Client}
         if (before == '.' && start > 1 && char.IsLetterOrDigit(text[start - 2])) return false;     // file.txt, www.site
         if (after == '.' && afterIndex + 1 < text.Length && char.IsLetter(text[afterIndex + 1])) return false;
         return true;

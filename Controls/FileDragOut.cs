@@ -4,7 +4,9 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Olympus_2.Services;
 
 namespace Olympus_2.Controls;
@@ -23,12 +25,33 @@ public static class FileDragOut
     public static IDragFileSource? GetSource(Control c) => c.GetValue(SourceProperty);
     public static void SetSource(Control c, IDragFileSource? value) => c.SetValue(SourceProperty, value);
 
-    private sealed class Press(PointerPressedEventArgs args, Point start)
+    private sealed class Press(PointerPressedEventArgs args, Point start, object? item)
     {
         public PointerPressedEventArgs Args { get; } = args;
         public Point Start { get; } = start;
+        public object? Item { get; } = item;
         public bool Started { get; set; }
     }
+
+    /// <summary>
+    /// The row under the pointer: on a list or grid the nearest control below <paramref name="container"/> with its own DataContext (the row's
+    /// item); on a row itself, its DataContext. Null when the press is not on a row (empty space, a header), so nothing is dragged.
+    /// </summary>
+    internal static (bool OnRow, object? Item) RowAt(Control container, object? source)
+    {
+        var ownContext = container.DataContext;
+        var isList = container is ItemsControl or TreeDataGrid or DataGrid;
+        if (!isList) return (true, ownContext);
+        for (var node = source as Visual; node is not null && !ReferenceEquals(node, container); node = node.GetVisualParent())
+        {
+            if (node is TreeDataGridRow) return (true, ownContext);                   // the view model reads its selected row
+            if (node is Control { DataContext: { } item } && !ReferenceEquals(item, ownContext)) return (true, item);
+        }
+        return (false, null);
+    }
+
+    /// <summary>How long a row is held before its file is made ahead of the drag (a report takes a moment to make).</summary>
+    private static readonly TimeSpan HoldBeforePrepare = TimeSpan.FromMilliseconds(250);
 
     private static readonly Dictionary<Control, Press> Pressed = new();
 
@@ -51,7 +74,17 @@ public static class FileDragOut
     {
         if (sender is not Control c || e.Source is Button or TextBox) return;   // a button in the row keeps its own click
         if (!e.GetCurrentPoint(c).Properties.IsLeftButtonPressed || e.ClickCount > 1) return;
-        Pressed[c] = new Press(e, e.GetPosition(c));
+        var (onRow, item) = RowAt(c, e.Source);
+        if (!onRow) return;
+        var press = new Press(e, e.GetPosition(c), item);
+        Pressed[c] = press;
+        _ = PrepareAfterHold(c, press);
+    }
+
+    private static async Task PrepareAfterHold(Control c, Press press)
+    {
+        await Task.Delay(HoldBeforePrepare);
+        if (Pressed.TryGetValue(c, out var now) && ReferenceEquals(now, press) && GetSource(c) is { } source) source.Prepare(press.Item);
     }
 
     private static void OnReleased(object? sender, PointerReleasedEventArgs e)
@@ -67,10 +100,9 @@ public static class FileDragOut
         press.Started = true;
         try
         {
-            if (GetSource(c) is not { } source || await source.GetDragFileAsync(c.DataContext) is not { } file) return;
+            if (GetSource(c) is not { } source || await source.GetDragFileAsync(press.Item) is not { } file) return;
             var top = TopLevel.GetTopLevel(c);
             if (top is null) return;
-            DragOutFiles.Purge(TimeSpan.FromDays(1));
             var path = DragOutFiles.Write(file.FileName, file.Data);
             if (await top.StorageProvider.TryGetFileFromPathAsync(new Uri(path)) is not { } item) return;
             var data = new DataTransfer();

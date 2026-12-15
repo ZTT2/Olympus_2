@@ -418,7 +418,7 @@
                 </Border>
 
                 <!-- TST.02: the test's photos and files; click to open -->
-                <ItemsControl Name="TestPhotoChips" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}">
+                <ItemsControl Name="TestPhotoChips" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}" controls:FileDragOut.Source="{Binding}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -431,6 +431,11 @@
                                         <LucideIcon Kind="Image" />
                                         <TextBlock Text="{Binding Name}" />
                                     </StackPanel>
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Mark up a copy of this photo" AutomationProperties.Name="Mark up photo"
+                                        IsVisible="{Binding CanMarkUp}" IsEnabled="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).CanAddPhoto}"
+                                        Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).MarkUpPhotoCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Pencil" />
                                 </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Remove this photo" AutomationProperties.Name="Remove photo"
                                         IsVisible="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).CanAddPhoto}"

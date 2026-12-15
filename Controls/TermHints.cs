@@ -29,6 +29,36 @@ public static class TermHints
     public static bool GetIsEnabled(TextBlock t) => t.GetValue(IsEnabledProperty);
     public static void SetIsEnabled(TextBlock t, bool value) => t.SetValue(IsEnabledProperty, value);
 
+    /// <summary>
+    /// Terms already marked in a longer text made of many TextBlocks (a guide): set the same set on each block and a term is marked only in the
+    /// first block that shows it. Blocks that set none mark their own first occurrence.
+    /// </summary>
+    public static readonly AttachedProperty<HashSet<string>?> ScopeProperty =
+        AvaloniaProperty.RegisterAttached<TextBlock, HashSet<string>?>("Scope", typeof(TermHints));
+
+    public static HashSet<string>? GetScope(TextBlock t) => t.GetValue(ScopeProperty);
+    public static void SetScope(TextBlock t, HashSet<string>? value) => t.SetValue(ScopeProperty, value);
+
+    /// <summary>The text as the layout sees it: the Text, or the inlines joined (a picture or control inside is one character).</summary>
+    internal static string? TextOf(TextBlock t)
+    {
+        if (t.Text is not null || t.Inlines is not { Count: > 0 } inlines) return t.Text;
+        var builder = new System.Text.StringBuilder();
+        void Add(Avalonia.Controls.Documents.InlineCollection items)
+        {
+            foreach (var inline in items)
+                switch (inline)
+                {
+                    case Avalonia.Controls.Documents.Run run: builder.Append(run.Text); break;
+                    case Avalonia.Controls.Documents.LineBreak: builder.Append('\n'); break;
+                    case Avalonia.Controls.Documents.Span span when span.Inlines is { } inner: Add(inner); break;
+                    default: builder.Append('\uFFFC'); break;
+                }
+        }
+        Add(inlines);
+        return builder.ToString();
+    }
+
     private sealed class State
     {
         public IReadOnlyList<TermHit> Hits { get; set; } = [];
@@ -100,10 +130,13 @@ public static class TermHints
     private static IReadOnlyList<TermHit> Hits(TextBlock t, State s)
     {
         if (!Enabled) return [];
-        if (!string.Equals(s.For, t.Text, StringComparison.Ordinal))
+        var text = TextOf(t);
+        if (!string.Equals(s.For, text, StringComparison.Ordinal))
         {
-            s.Hits = PhysicsTerms.Find(t.Text);
-            s.For = t.Text;
+            var found = PhysicsTerms.Find(text);
+            if (GetScope(t) is { } scope) found = found.Where(h => scope.Add(h.Term.Term)).ToList();
+            s.Hits = found;
+            s.For = text;
         }
         return s.Hits;
     }

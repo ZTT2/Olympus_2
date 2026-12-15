@@ -63,31 +63,55 @@ public static class ExportFiling
     public static async Task<string?> TryFileAsync(string suggestedName, ExportContext? context, byte[] bytes)
     {
         if (Plan(suggestedName, context) is not { } path) return null;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        // CreateNew: a file that appeared since the plan makes this fail instead of overwriting it.
-        for (var attempt = 0; ; attempt++)
+        var folder = Path.GetDirectoryName(path)!;
+        try
         {
-            try
+            Directory.CreateDirectory(folder);
+            // CreateNew: a file that appeared since the plan makes this fail instead of overwriting it.
+            for (var attempt = 0; ; attempt++)
             {
-                await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-                await stream.WriteAsync(bytes);
-                break;
+                try
+                {
+                    await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                    await stream.WriteAsync(bytes);
+                    break;
+                }
+                catch (IOException) when (File.Exists(path) && attempt < 5)
+                {
+                    path = Plan(suggestedName, context) ?? throw new IOException("No free file name.");
+                }
             }
-            catch (IOException) when (File.Exists(path) && attempt < 5)
-            {
-                path = Plan(suggestedName, context) ?? throw new IOException("No free file name.");
-            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Unreachable();
+            return null;                                    // the caller shows Save As
         }
         UserNotices.FileSaved(path);
         return path;
     }
 
+    /// <summary>Says once why the Save As dialog opens instead of filing (the base folder can't be reached); tests replace it.</summary>
+    internal static Action<string> UnreachableNotice { get; set; } =
+        message => UserNotices.Info("Saving", message);
+
+    private static void Unreachable() =>
+        UnreachableNotice($"Olympus could not reach {Current().BaseFolder}, so choose a place.");
+
     /// <summary>The path to write for a caller that writes the file itself (the page save helper), announced once written by <see cref="Announce"/>.</summary>
     public static string? PlanFor(string suggestedName, ExportContext? context)
     {
         if (Plan(suggestedName, context) is not { } path) return null;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        return path;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            return path;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Unreachable();
+            return null;
+        }
     }
 
     public static void Announce(string path) => UserNotices.FileSaved(path);

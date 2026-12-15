@@ -101,7 +101,8 @@
                         <Border Grid.Column="0" Classes="Panel">
                             <Panel>
                                 <controls:Skeleton IsActive="{Binding DoseReportsLoading}" Rows="6">
-                                    <ListBox BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
+                                    <ListBox BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}"
+                                             controls:FileDragOut.Source="{Binding}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="svc:DoseReportDisplay">
                                                 <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
@@ -202,10 +203,10 @@
                     <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGap}">
                         <TextBlock Classes="EmptyState" IsVisible="{Binding HasNoSharedDocuments}" TextWrapping="Wrap"
                                    Text="No documents are shared with this site yet." />
-                        <ItemsControl ItemsSource="{Binding SharedDocuments}">
+                        <ItemsControl ItemsSource="{Binding SharedDocuments}" controls:FileDragOut.Source="{Binding}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="models:ResourceItem">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}" Background="Transparent">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="Caption" Text="{Binding SourceLine}" TextTrimming="CharacterEllipsis" />

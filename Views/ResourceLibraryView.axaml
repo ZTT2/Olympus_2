@@ -120,7 +120,8 @@
                                 </DataTemplate>
                                 <!-- An entry -->
                                 <DataTemplate DataType="vm:LibraryLeaf" x:DataType="vm:LibraryLeaf">
-                                    <Border Margin="{DynamicResource IndentMd}">
+                                    <Border Margin="{DynamicResource IndentMd}" Background="Transparent"
+                                            controls:FileDragOut.Source="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}">
                                         <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}"
                                                 Classes.Depth1="{Binding IsDepth1}" Classes.Depth2="{Binding IsDepth2}"
                                                 Command="{Binding Open}" ToolTip.Tip="{Binding FullName}">

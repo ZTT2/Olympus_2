@@ -105,4 +105,31 @@ public class ExportFilingPatternTests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public async Task An_unreachable_base_folder_falls_back_to_Save_As_and_says_why()
+    {
+        // A file where the base folder should be: the folder can never be made (like a drive that is gone).
+        var blocker = Path.Combine(Path.GetTempPath(), "olympus-blocker-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllTextAsync(blocker, "x", TestContext.Current.CancellationToken);
+        var before = ExportFiling.Current;
+        var notes = new List<string>();
+        var noticeBefore = ExportFiling.UnreachableNotice;
+        try
+        {
+            ExportFiling.Current = () => new ExportOptions { BaseFolder = Path.Combine(blocker, "Reports") };
+            ExportFiling.ShiftHeld = () => false;
+            ExportFiling.UnreachableNotice = notes.Add;
+            Assert.Null(await ExportFiling.TryFileAsync("r.pdf", Ctx, new byte[] { 1 }));
+            Assert.Null(ExportFiling.PlanFor("r.pdf", Ctx));
+            Assert.Equal(2, notes.Count);
+            Assert.Equal($"Olympus could not reach {Path.Combine(blocker, "Reports")}, so choose a place.", notes[0]);
+        }
+        finally
+        {
+            ExportFiling.Current = before;
+            ExportFiling.UnreachableNotice = noticeBefore;
+            File.Delete(blocker);
+        }
+    }
 }

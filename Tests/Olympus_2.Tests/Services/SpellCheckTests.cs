@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Olympus_2.Models;
 using Olympus_2.Services;
 using Xunit;
 
@@ -49,6 +51,7 @@ public sealed class SpellCheckTests : IDisposable
         Assert.Empty(SpellCheck.Find("CTDIvol kVp mAs AGD 5mm mm2 abc123 x2y"));
         Assert.Empty(SpellCheck.Find("write to name@example.com or see www.example.org or C:\\temp\\file"));
         Assert.Empty(SpellCheck.Find("an of is"));
+        Assert.Empty(SpellCheck.Find("{Clientt} {Datee}"));   // a report token
     }
 
     [Fact]
@@ -60,6 +63,18 @@ public sealed class SpellCheckTests : IDisposable
         Assert.Single(SpellCheck.Find("the quibble"));
         UiScaleService.Settings.Writing!.PersonalWords.Add("Quibble");
         Assert.Empty(SpellCheck.Find("the quibble"));
+    }
+
+    [Fact]
+    public void Every_make_and_model_in_Resources_is_in_the_dictionary()
+    {
+        using var db = Olympus_2.Tests.Infrastructure.TestDatabase.Create();
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "Zyxtron", Model = "Quorbex 64" });
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Blorptek", Model = "Flumdrive" });
+        SpellCheck.ResetForTests();
+        SpellCheck.Engine = new FakeEngine();
+        Assert.Empty(SpellCheck.Find("the zyxtron quorbex and blorptek flumdrive"));
+        Assert.Equal(["xyzzy"], SpellCheck.Find("the xyzzy").Select(m => m.Word));
     }
 
     [Fact]

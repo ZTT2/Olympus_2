@@ -53,6 +53,7 @@ public partial class MainViewModel : PageViewModel
         _dialog = new DialogManager();
         _dialog.Register<Views.ReleaseNotesView, ReleaseNotesViewModel>();
         _dialog.Register<Views.RecoveryKeyView, RecoveryKeyViewModel>();
+        _dialog.Register<Views.PdfPasswordView, PdfPasswordViewModel>();
         _toastManager = new ToastManager();
         UserAuthentication.CurrentUserUpdated += (_, _) => RefreshCurrentUser();
         // A restored database may have different accounts: everyone signs in again.
@@ -147,6 +148,9 @@ public partial class MainViewModel : PageViewModel
         var toast = ToastManager.CreateToast("Export saved").WithContent(Path.GetFileName(path)).DismissOnClick()
             .WithAction("Open", () => _ = OpenSavedAsync(path))
             .WithAction("Show in folder", () => _ = LauncherService.ShowInFolderAsync(null, path));
+        // Q89: a PDF can be locked with a password; the locked copy is saved beside it.
+        if (string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase) && !Path.GetFileNameWithoutExtension(path).Contains("(locked", StringComparison.OrdinalIgnoreCase))
+            toast = toast.WithAction("Lock with a password…", () => Dialog.CreateDialog(new PdfPasswordViewModel(Dialog, path)).Dismissible().Show());
         toast.ShowInfo();
     }
 

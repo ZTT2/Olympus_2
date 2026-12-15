@@ -192,7 +192,7 @@
                        Text="{Binding ReviewText}" />
         </StackPanel>
         <!-- The same actions on a right click on a test (the row is selected first) -->
-        <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" controls:ListTools.Title="Test history" SelectionMode="Row" IsVisible="{Binding HasUnit}"
+        <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" controls:ListTools.Title="Test history" controls:FileDragOut.Source="{Binding}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
                       DoubleTapped="OnSessionDoubleTapped" controls:ListContextMenu.SelectsRow="True"
                       controls:ListShortcuts.OpenCommand="{Binding OpenRowCommand}">
             <TreeDataGrid.ContextMenu>
