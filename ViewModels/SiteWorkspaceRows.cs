@@ -48,6 +48,9 @@ public enum WorkspaceTabKind
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>
 public sealed record WorkspaceBadge(string Kind, string Text, IRelayCommand? Go = null)
 {
+    /// <summary>A tag: its colour, without the status icon.</summary>
+    public bool IsTag { get; init; }
+
     public bool CanGo => Go is not null;
 
     public static WorkspaceBadge Of(string kind, string text, Action? go = null) =>

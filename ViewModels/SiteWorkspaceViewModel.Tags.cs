@@ -48,7 +48,7 @@ public sealed partial class SiteWorkspaceViewModel
     private static IEnumerable<WorkspaceBadge> SystemBadge(WorkspaceRecordData record) =>
         record is { Unit: null, HealthSystemName: { } name } ? [WorkspaceBadge.Of(StatusBadgeCell.Neutral, "Part of " + name)] : [];
 
-    private static IEnumerable<WorkspaceBadge> TagBadges(WorkspaceRecordData record) => record.Tags.Select(t => WorkspaceBadge.Of(t.Tone, t.Name));
+    private static IEnumerable<WorkspaceBadge> TagBadges(WorkspaceRecordData record) => record.Tags.Select(t => WorkspaceBadge.Of(t.Tone, t.Name) with { IsTag = true });
 
     private void EditTags(Sites site, Units? unit) => Try("Tags", () =>
     {

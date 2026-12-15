@@ -144,7 +144,7 @@
 
         <shadUi:Card.Footer>
             <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Merge" PrimaryCommand="{Binding MergeCommand}" />
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Merge" PrimaryCommand="{Binding MergeCommand}" IsPrimaryEnabled="{Binding HasPreview}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

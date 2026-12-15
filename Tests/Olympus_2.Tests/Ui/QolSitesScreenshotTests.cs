@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Help;
+using Olympus_2.Models.Messages;
 using Olympus_2.Models.Records;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -97,6 +98,28 @@ public sealed class QolSitesScreenshotTests
             SiteUnitTags.Save(SiteUnitTags.UnitEntity, ct.id!.Value, [new TagDefinition("Mobile", "Info")]);
             var system = HealthSystems.Save(null, "Lakeside Health", "Annual meeting in March", [n, s]);
 
+            // Two pairs of units that were entered twice: one to merge, one merged already (the Undo Merge list).
+            var ctAgain = Add(n, "SN 1002", Modalities.CT, "GE", "Revolution", "2", 200);
+            Session(ctAgain.id!.Value, 200, signed: true);
+            var (c, cAgain) = (Add(n, "SN-1006", Modalities.FluoroCArm, "Ziehm", "Vision", "OR 1", 90), Add(n, "SN-01006", Modalities.FluoroCArm, "Ziehm", "Vision", "OR 1", 300));
+            RecordMerges.Merge(MergeKind.Unit, c.id!.Value, cAgain.id!.Value, new Dictionary<string, MergeTake>());
+
+            // What an offboarded contact leaves behind: notices with open messages, a follow-up and export schedules.
+            Db.Execute("UPDATE SiteContacts SET Receives = 'Reports; Messages' WHERE SiteID = $s", ("$s", n));
+            Conversations.StartAndSend(n, "Door of room 2", "Message", null, null, "Who repairs it?", null, null, DateTime.Now);
+            Conversations.StartAndSend(n, "Next visit", "Message", null, null, "Is Tuesday possible?", null, null, DateTime.Now);
+            Db.Execute("INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, Responsible, OpenedDate) SELECT MAX(ID), 'noise', 'Noise', 'Major', 'J. Rivera', $d FROM TestSessions WHERE UnitID = $u",
+                ("$d", DateTime.Today.AddDays(-9).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$u", ct.id));
+            var schedules = new ExportScheduleStore(() => Path.Combine(temp.FullName, "exports.json"));
+            schedules.Save(admin.UserId!.Value, new ExportScheduleState
+            {
+                Schedules =
+                [
+                    new ExportSchedule { Source = ExportSource.Units, ListName = "Units", Recipients = ["j.rivera@site-a.test"] },
+                    new ExportSchedule { Source = ExportSource.SiteAnnualSummary, SiteId = n, SiteName = "North Clinic", Frequency = ExportFrequency.MonthlyOnDate, MonthDay = 5, Recipients = ["j.rivera@site-a.test"] }
+                ]
+            });
+
             ClientAccess.SetSites(UserManager.AddUser(new User { Username = "rae", FirstName = "Rae", LastName = "Okafor", AccessLevel = AccessLevels.Client }, "test-pass"), [n]);
 
             PageScreenshotTests.ApplyShotStyle();
@@ -108,9 +131,18 @@ public sealed class QolSitesScreenshotTests
                 Shoot(new MergeRecordsView { DataContext = merge }, folder, "Sites-merge", theme, 1100, 900);
                 merge.MergeCommand.Execute(null);
                 Shoot(new MergeRecordsView { DataContext = merge }, folder, "Sites-merge-confirm", theme, 1100, 900);
+                var names = new Dictionary<int, string> { [n] = "North Clinic", [s] = "South Hospital" };
+                MergeRecordsViewModel OfUnit(Units unit) => new(new DialogManager(), MergeKind.Unit, unit.id!.Value, Units.LabelWithSerial(unit), DuplicateRecords.Units(unit, EquipmentManager.GetUnits(), names));
+                var unitMerge = OfUnit(ct);
+                unitMerge.Other = unitMerge.Candidates.Single(x => x.Id == ctAgain.id);
+                Shoot(new MergeRecordsView { DataContext = unitMerge }, folder, "Sites-merge-unit", theme, 1100, 900);
+                Shoot(new MergeRecordsView { DataContext = OfUnit(c) }, folder, "Sites-merge-undo", theme, 1100, 900);
                 Shoot(new ArchiveSiteView { DataContext = new ArchiveSiteViewModel(new DialogManager(), SiteArchive.Preview(n, DateTime.Today)) }, folder, "Sites-archive", theme);
-                Shoot(new ReplaceContactView { DataContext = new ReplaceContactViewModel(new DialogManager(), new ContactPerson("J. Rivera", "j.rivera@site-a.test", "555-0100"), admin,
-                    new ExportScheduleStore(() => Path.Combine(temp.FullName, "exports.json"))) }, folder, "Sites-replace-contact", theme);
+                Shoot(new ReplaceContactView { DataContext = new ReplaceContactViewModel(new DialogManager(), new ContactPerson("J. Rivera", "j.rivera@site-a.test", "555-0100"), admin, schedules) }, folder, "Sites-replace-contact", theme, 1000, 900);
+                var followUps = new FollowUpsViewModel();
+                Shoot(new FollowUpsView { DataContext = followUps }, folder, "Sites-follow-ups", theme, 1400, 760);
+                followUps.Filters.Chip(TagFilter.Key)!.Value = "Rural";
+                Shoot(new FollowUpsView { DataContext = followUps }, folder, "Sites-follow-ups-tag", theme, 1400, 760);
                 Shoot(new EditTagsView { DataContext = new EditTagsViewModel(new DialogManager(), SiteUnitTags.UnitEntity, ct.id!.Value, "GE Revolution", ["Rural", "After hours"]) }, folder, "Sites-tags", theme);
                 Shoot(new HealthSystemEditorView { DataContext = new HealthSystemEditorViewModel(new DialogManager(), HealthSystems.Get(system)) }, folder, "Sites-health-system-editor", theme);
                 var units = EquipmentManager.GetUnits().Where(u => u.SiteID == n).ToList();

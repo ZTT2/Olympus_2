@@ -118,8 +118,8 @@ public static partial class RecordMerges
     {
         var detail = kind == MergeKind.Site
             ? Db.Query(transaction, "SELECT City, State FROM Sites WHERE ID = $id", r => Joined(", ", r.Str(0), r.Str(1)), ("$id", id))[0]
-            : Db.Query(transaction, "SELECT s.SiteName, u.Room, u.SerialNumber FROM Units u LEFT JOIN Sites s ON s.ID = CAST(u.SiteID AS INTEGER) WHERE u.ID = $id",
-                r => Joined(" · ", r.Str(0), r.Str(1) is { Length: > 0 } room ? "Room " + room : null, r.Str(2) is { Length: > 0 } serial ? "SN " + serial : null), ("$id", id))[0];
+            : Db.Query(transaction, "SELECT u.Make, u.Model, s.SiteName, u.Room FROM Units u LEFT JOIN Sites s ON s.ID = CAST(u.SiteID AS INTEGER) WHERE u.ID = $id",
+                r => Joined(" · ", Joined(" ", r.Str(0), r.Str(1)), r.Str(2), r.Str(3) is { Length: > 0 } room ? "Room " + room : null), ("$id", id))[0];
         var signed = Db.ScalarLong(transaction, $"SELECT COUNT(*) FROM TestSessions WHERE SignedDate IS NOT NULL AND UnitID IN ({UnitsOf(kind)})", ("$id", id));
         return new MergeSide(id, NameOf(transaction, kind, id) ?? Entity(kind), detail, Holdings(transaction, kind, id), signed);
     }
@@ -170,7 +170,9 @@ public static partial class RecordMerges
     {
         var list = new List<string>();
         if (other.SignedTests > 0)
-            list.Add($"{other.SignedTests.Plural("signed test")} of {other.Name} keep their signature and content. Their reports still name the {Word(kind)} they were signed for.");
+            list.Add(other.SignedTests == 1
+                ? $"1 signed test of {other.Name} keeps its signature and content. Its report still names the {Word(kind)} it was signed for."
+                : $"{other.SignedTests.Plural("signed test")} of {other.Name} keep their signature and content. Their reports still name the {Word(kind)} they were signed for.");
         if (kind == MergeKind.Site)
         {
             var accounts = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM (SELECT UserID FROM ClientSites WHERE SiteID IN ($a, $b) GROUP BY UserID HAVING COUNT(DISTINCT SiteID) = 1)",

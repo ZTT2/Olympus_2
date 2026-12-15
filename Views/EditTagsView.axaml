@@ -22,7 +22,7 @@
                         <DataTemplate x:DataType="vm:TagChoice">
                             <Grid ColumnDefinitions="*,140" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
                                 <CheckBox IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
-                                    <controls:StatusPill Tone="{Binding PillTone}" Text="{Binding Name}" />
+                                    <controls:StatusPill Tone="{Binding PillTone}" Text="{Binding Name}" IsTag="True" />
                                 </CheckBox>
                                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Tones}" SelectedItem="{Binding Tone}" AutomationProperties.Name="{Binding ColourName}">
                                     <ComboBox.ItemTemplate>

@@ -42,12 +42,14 @@
                     <ItemsControl ItemsSource="{Binding Places}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ContactPlaceRow">
-                                <CheckBox IsChecked="{Binding IsSelected}" Margin="{DynamicResource StackGapSm}">
-                                    <StackPanel>
+                                <!-- The words are beside the tick box, not in it: in it they do not wrap -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Detail}" />
+                                    <StackPanel Grid.Column="1">
                                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
                                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
                                     </StackPanel>
-                                </CheckBox>
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

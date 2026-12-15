@@ -17,6 +17,8 @@ public class StatusBadge : TemplatedControl
     public static readonly StyledProperty<string?> KindProperty = AvaloniaProperty.Register<StatusBadge, string?>(nameof(Kind), StatusBadgeCell.Neutral);
     public static readonly StyledProperty<LucideIconKind?> IconProperty = AvaloniaProperty.Register<StatusBadge, LucideIconKind?>(nameof(Icon));
 
+    public static readonly StyledProperty<bool> IsTagProperty = AvaloniaProperty.Register<StatusBadge, bool>(nameof(IsTag));
+
     private Border? _root;
     private LucideIcon? _icon;
     private string? _appliedKind;
@@ -30,6 +32,9 @@ public class StatusBadge : TemplatedControl
     /// <summary>The icon; null takes the class's own icon (none for Neutral and Accent).</summary>
     public LucideIconKind? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
 
+    /// <summary>A tag (Q70): its colour is a choice of the practice, not a result, so the class's status icon is left out.</summary>
+    public bool IsTag { get => GetValue(IsTagProperty); set => SetValue(IsTagProperty, value); }
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
@@ -42,7 +47,7 @@ public class StatusBadge : TemplatedControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == KindProperty || change.Property == IconProperty) Refresh();
+        if (change.Property == KindProperty || change.Property == IconProperty || change.Property == IsTagProperty) Refresh();
     }
 
     private void Refresh()
@@ -53,7 +58,7 @@ public class StatusBadge : TemplatedControl
         _root.Classes.Add(kind);
         _appliedKind = kind;
 
-        var icon = Icon ?? StatusBadgeCell.IconFor(kind);
+        var icon = Icon ?? (IsTag ? null : StatusBadgeCell.IconFor(kind));
         _icon.IsVisible = icon is not null;
         if (icon is { } shown) _icon.Kind = shown;
     }

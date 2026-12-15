@@ -42,7 +42,7 @@
                         ToolTip.Tip="{Binding Text}" AutomationProperties.Name="{Binding Text}">
                     <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
                 </Button>
-                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" />
+                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" IsTag="{Binding IsTag}" />
             </Panel>
         </DataTemplate>
 

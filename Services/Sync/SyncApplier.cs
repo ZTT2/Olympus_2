@@ -71,25 +71,54 @@ internal sealed class SyncApplier(SyncContext context)
         return index;
     }
 
-    /// <summary>Runs <paramref name="work"/> in one immediate transaction with <c>SyncApplying</c> set (§5.1, §6.3 step 1).</summary>
-    public void Run(Action<SqliteTransaction> work)
+    /// <summary>
+    /// Runs <paramref name="work"/> in one immediate transaction with <c>SyncApplying</c> set (§5.1, §6.3 step 1). With <paramref name="pulled"/>
+    /// it writes records from the service, so the merges are settled at the end of the pull (<see cref="SettlePulled"/>).
+    /// </summary>
+    public void Run(Action<SqliteTransaction> work, bool pulled = true)
     {
         using var connection = Db.Open(context.ConnectionString);
         SyncStore.Untracked(connection, transaction =>
         {
             work(transaction);
-            SettleMerges(transaction);
+            if (pulled && SyncStore.GetState(connection, UnsettledKey) is null) SyncStore.SetState(transaction, UnsettledKey, "1");
             return 0;
         });
+    }
+
+    /// <summary>Set with the first pulled record of a run and cleared with the settle: a run that stops between the two leaves it for the next one.</summary>
+    private const string UnsettledKey = "MergesUnsettled";
+
+    /// <summary>
+    /// Settles the merges once for everything pulled since the last time (Q72, D361): at the end of a pull, and at the start of a run for one
+    /// that stopped before that. It reads every link to every merged record, so it is not done for each transaction.
+    /// </summary>
+    public void SettlePulled()
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        if (SyncStore.GetState(connection, UnsettledKey) is null) return;
+        var touched = new Touched();
+        SyncStore.Untracked(connection, transaction =>
+        {
+            foreach (var unit in SettleMerges(transaction))
+                foreach (var uid in Db.Query(transaction, "SELECT Uid FROM Units WHERE ID = $id AND Uid IS NOT NULL", r => r.GetString(0), ("$id", unit))) touched.Add("Units", uid);
+            SyncStore.SetState(transaction, UnsettledKey, null);
+            return 0;
+        });
+        if (touched.Uids.Count == 0) return;
+        touched.Tables.UnionWith(["Sites", "TestSessions"]);
+        Notify(touched);   // a page that read them during the pull reads them again
     }
 
     /// <summary>
     /// After a write of pulled records: links to a merged site or unit move to the one it was merged into (Q72), so work another
     /// computer saved under the duplicate stands under the kept record here; the tested status of those units is computed again.
     /// </summary>
-    internal static void SettleMerges(SqliteTransaction transaction)
+    internal static IReadOnlyCollection<int> SettleMerges(SqliteTransaction transaction)
     {
-        foreach (var unit in MergedLinks.Settle(transaction)) TestManager.UpdateUnitStatus(transaction, unit);
+        var units = MergedLinks.Settle(transaction);
+        foreach (var unit in units) TestManager.UpdateUnitStatus(transaction, unit);
+        return units;
     }
 
     // ------------------------------------------------------------------ one pulled change
@@ -310,6 +339,8 @@ internal sealed class SyncApplier(SyncContext context)
     /// </summary>
     public void ReconsiderKept()
     {
+        using (var connection = Db.Open(context.ConnectionString))
+            if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND Dismissed = 0") == 0) return;
         var touched = new Touched();
         Run(transaction =>
         {

@@ -87,6 +87,7 @@ public static class SyncEngine
             if (DemonstrationDataPresent(context))
                 return Stop(context, "demo_data", "Remove the demonstration data first: it must never reach the sync service.");
 
+            applier.SettlePulled();   // of a run that stopped between its pull and its settle (D361)
             var hello = await client.HelloAsync(cancel).ConfigureAwait(false);
             if (!ServiceIdentityMatches(context, hello)) return Stop(context, WrongServiceCode, WrongServiceMessage);
             if (IsBelow(context.AppVersion, hello.MinimumAppVersion))
@@ -113,6 +114,7 @@ public static class SyncEngine
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
             await PrivateRowReader.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
             applier.ReconsiderKept();
+            applier.SettlePulled();
             // The files pulled records name (§9 item 3; image series wait until opened), then those deletes left behind (item 7).
             await SyncFiles.DownloadAsync(context, client, cancel).ConfigureAwait(false);
             SyncFiles.RemoveOrphans(context);
@@ -618,6 +620,7 @@ public static class SyncEngine
             if (!page.More || page.Changes.Count == 0) break;
         }
 
+        applier.SettlePulled();
         if (pulledWith != context.CatalogueVersion) OlderData.PulledEverything(context, pulledWith);
 
         // A joining database's first full pull is done (§14.2, D166): from now on its seeders may run, and what they make
