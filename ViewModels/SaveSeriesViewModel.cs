@@ -320,7 +320,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             options.AddRange(ImageSeriesManager.ForUnit(unitId).Select(s => s.ScanSetting));
             foreach (var o in options.Where(o => !string.IsNullOrWhiteSpace(o)).Distinct(StringComparer.OrdinalIgnoreCase)) ScanSettingOptions.Add(o);
 
-            var sessions = TestManager.GetSessions(unitId);
+            var sessions = TestManager.GetSessions(unitId).Where(s => !s.IsImported).ToList();   // an imported test takes no images (Q37)
             foreach (var s in sessions.Where(s => s.Status == TestSession.Draft).Concat(sessions.Where(s => s.Status != TestSession.Draft).Take(10)))
                 Sessions.Add(SessionOptionFor(s));
             // The testing dialog's own test is always offered, however old (it is locked when the dialog opens from it).

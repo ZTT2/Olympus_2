@@ -13,7 +13,7 @@ namespace Olympus.SyncService.Sync;
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
 /// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
 /// account, staff included, gets a delete for it that names nobody. Rows of a local-only table (<see cref="PushService.IsLocalOnly"/>)
-/// are left out. A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
+/// are left out, and imported tests for an app that does not know them (<see cref="PastResultReadCheck"/>, Q37). A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
@@ -21,9 +21,10 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int MaxLimit = 500;
 
     /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
-    public PullResponse Pull(Account account, long after, int? limit, string? table = null)
+    /// <param name="catalogueVersion">The app's catalogue version; null (an app from before the parameter) is old (<see cref="PastResultReadCheck"/>).</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null)
     {
-        var response = ReadPage(account, after, limit, out var scope, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
+        var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
         if (table is not null) return response;
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
@@ -36,7 +37,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     /// no side effect: for the service's read endpoints (<see cref="ClientReadService"/>), which must show an account what its pull
     /// would and nothing more.
     /// </summary>
-    public PullResponse Read(Account account, long after, int? limit) => ReadPage(account, after, limit, out _);
+    public PullResponse Read(Account account, long after, int? limit) => ReadPage(account, after, limit, out _, SyncSchema.Version);
 
     /// <summary>Every live record of <paramref name="tables"/> that <paramref name="account"/> may pull, page by page through <see cref="Read"/>.</summary>
     public IEnumerable<PulledChange> ReadAll(Account account, IReadOnlySet<string> tables)
@@ -52,15 +53,17 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         }
     }
 
-    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, string? table = null)
+    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, int? catalogueVersion, string? table = null)
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
         var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope, table);
         var page = rows.Take(take).ToList();
-        // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
+        // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row
+        // that is left out.
         var pageScope = scope;
         var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
+            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find))
             .Select(row => Change(row, account, pageScope)).ToList();
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }

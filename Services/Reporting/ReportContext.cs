@@ -29,7 +29,11 @@ public sealed record ReportSiteContact(string Name, string? Role, string? Email,
 public sealed record ReportReview(string ReviewedBy, DateTime ReviewedDate, string? Comment, string? TestedBy);
 
 /// <summary>One point of a reading's history for a chart in a test report.</summary>
-public sealed record ReportHistoryPoint(DateTime Date, double? Value, string? Status);
+public sealed record ReportHistoryPoint(DateTime Date, double? Value, string? Status)
+{
+    /// <summary>"Imported by Dr Test on 2026-12-15" when the point is of an imported test (Q37), else null.</summary>
+    public string? ImportedText { get; init; }
+}
 
 /// <summary>One column of a printed page table: the header text (label, then the unit in brackets) and the column kind.</summary>
 public sealed record ReportPageColumn(string Id, string Header, string Kind);

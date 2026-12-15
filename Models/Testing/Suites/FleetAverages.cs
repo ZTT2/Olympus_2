@@ -27,7 +27,8 @@ public static class FleetAverages
             .Select(u => u.UnitId).Where(id => id != unit.id).ToList();
         return others.Count == 0
             ? new Dictionary<string, UnitAttributeValue>(StringComparer.Ordinal)
-            : FromResults(TestManager.GetResults(others));
+            // Formulas judge with these values, so only what Olympus measured counts: an imported result (Q37) never moves a pass or fail.
+            : FromResults(TestManager.GetResults(others).Where(p => !p.IsImported));
     }
 
     /// <summary>

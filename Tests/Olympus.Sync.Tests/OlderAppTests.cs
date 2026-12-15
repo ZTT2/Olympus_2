@@ -146,6 +146,24 @@ public sealed class OlderAppTests
         Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
     }
 
+    /// <summary>A signed test is never edited again without a reason, so it can't wait for the next edit: kept or not, it goes after the update.</summary>
+    [Fact]
+    public async Task A_held_signed_test_that_a_person_kept_is_sent_after_the_update()
+    {
+        using var h = new SyncHarness();
+        var (a, b, uid) = await TwoComputersAsync(h);
+        await Later();
+        h.EditSession(b, uid, s => { s.Notes = "finished on the older app"; s.Results[0].Uncertainty = null; });
+        h.SignSession(b, uid, "Dr B");
+        await h.SyncAsync(b);
+        Assert.True(SyncConflictList.Dismiss(b.Context.ConnectionString, Assert.Single(SyncConflictList.For(b.Context.ConnectionString, null, true)).Uid));
+        Update(b);
+        await h.SyncAsync(b);
+        await h.SyncAsync(a);
+        Assert.Equal("finished on the older app|Dr B", Scalar(a, "SELECT Notes || '|' || SignedBy FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
+    }
+
     [Fact]
     public async Task An_edit_of_the_older_app_that_was_never_sent_is_a_conflict_too_when_the_updated_app_sends_it()
     {

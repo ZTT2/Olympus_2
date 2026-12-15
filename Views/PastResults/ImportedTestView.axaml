@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:parts="clr-namespace:Olympus_2.Views.PastResults"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.PastResults.ImportedTestView"
+             x:DataType="vm:ImportedTestViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- An imported test (Q37), read only: the mark first, then what the source gives -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Imported Test" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <controls:Banner Text="{Binding ImportedText}" />
+                <ItemsControl ItemsSource="{Binding Facts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImportedTestFact">
+                            <Grid ColumnDefinitions="2*,5*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapSm}">
+                                <TextBlock Classes="Secondary" Text="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="GroupLabel" Text="RESULTS" />
+                <ItemsControl ItemsSource="{Binding Results}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImportedTestResult">
+                            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                <Grid ColumnDefinitions="3*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Test}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Text="{Binding Result}" />
+                                    <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Limits, StringFormat='Limits: {0}'}" />
+                                    <Border Grid.Column="3" Classes="StatusBadge" Classes.Pass="{Binding IsPassed}" Classes.Fail="{Binding IsFailed}" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Status}" />
+                                    </Border>
+                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelCommand="{Binding CloseCommand}" CancelText="Close"
+                                   PrimaryText="Export PDF…" PrimaryIcon="FileDown" PrimaryCommand="{Binding ExportPdfCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

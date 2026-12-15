@@ -423,6 +423,7 @@ public static class SyncEngine
                     Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
                     if (applier.Upsert(transaction, translator, table, uid, row, children, seq, asPulled.ChangedAt, asPulled.ChangedBy) == WriteOutcome.MissingParent)
                         SyncApplier.ToInbox(transaction, asPulled, translator.MissingUid);
+                    else if (table.Name == "TestSessions") SyncApplier.RecomputeUnitOf(transaction, uid);   // its delete here took the unit's last test date along
                 }
             }
 
@@ -579,12 +580,15 @@ public static class SyncEngine
         // A newer catalogue than the last pull's (§6.6): the tables it adds were skipped by earlier pulls, whose cursor has moved
         // past them, so this pull starts from 0. Records this installation already holds unchanged hash the same: nothing echoes.
         var pulledWith = OlderData.PulledWith(context);
+        // So does one whose first pull stopped on the way before an update.
         if (from is null && pulledWith is { } older && older < context.CatalogueVersion)
         {
             context.Log.Info($"Catalogue {older} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");
             from = 0;
         }
 
+        // The first pull: what it began with is known when it stops on the way and the app is updated before it goes on.
+        if (pulledWith is null) SetState(context, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));
         var after = from ?? long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
         while (true)
         {
@@ -668,6 +672,7 @@ public static class SyncEngine
             using (var transaction = Db.BeginWrite(connection))
             {
                 SyncStore.SetState(transaction, LastPulledSeqKey, done.Seq.ToString(CultureInfo.InvariantCulture));
+                SyncStore.SetState(transaction, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));   // else its next pull starts from 0
                 if (!string.IsNullOrEmpty(done.RestoreId)) SyncStore.SetState(transaction, RestoreIdKey, done.RestoreId);
                 if (!string.IsNullOrEmpty(done.ServiceId)) SyncStore.SetState(transaction, ServiceIdKey, done.ServiceId);
                 SyncStore.SetState(transaction, FoundingKey, null);

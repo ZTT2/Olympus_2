@@ -81,8 +81,8 @@ internal static class PassedRows
             if (translator.Read(table, change.Uid) is { } local)
             {
                 var (columns, lists) = Complete(table, local, row, change.Children, guests);
-                translator.Write(table, change.Uid, columns, lists, out _);
-                Db.Execute(transaction, "UPDATE SyncOutbox SET HiddenFrom = '' WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", change.Uid));
+                if (translator.Write(table, change.Uid, columns, lists, out _) == WriteOutcome.Written)   // else it still lacks what was hidden
+                    Db.Execute(transaction, "UPDATE SyncOutbox SET HiddenFrom = '' WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", change.Uid));
             }
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException or SqliteException { SqliteErrorCode: 19 })

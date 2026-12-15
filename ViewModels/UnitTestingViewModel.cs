@@ -171,9 +171,9 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     public bool HasSelectedSession => SelectedSession is not null;
     /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
-    public bool CanDeleteSession => HasSelectedSession && CanManage && !IsUnitRetired && SelectedSession?.IsSigned != true && Permissions.Allows(Permission.DeleteTests);
+    public bool CanDeleteSession => HasSelectedSession && CanManage && !IsUnitRetired && SelectedSession is not ({ IsSigned: true } or { IsImported: true }) && Permissions.Allows(Permission.DeleteTests);
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
-    public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false } ? "Continue"
+    public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false, IsImported: false } ? "Continue"
         : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
 
     public string NoSessionsText => CanEdit
@@ -266,6 +266,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             return;
         }
 
+        if (session.IsImported) { PastResults.ShowTest(_site, _unit, session); return; }   // Q37: read only
         session.Review = SelectedSession?.Review;   // as the list loaded it (D306): the dialog shows it
         OpenEditor(session);
     }
@@ -511,18 +512,18 @@ public partial class UnitTestingViewModel : ViewModelBase
         InSuiteTests = suite is null ? tests : tests.Where(t => IsInSuite(suite, t.TestId)).ToList();
         NoLongerInSuiteTests = suite is null ? Array.Empty<TestAverage>() : tests.Where(t => !IsInSuite(suite, t.TestId)).ToList();
         var c = CultureInfo.CurrentCulture;
-        var sessions = results.Select(r => r.SessionId).Distinct().Count();
+        var sessions = results.Where(r => !r.IsImported).Select(r => r.SessionId).Distinct().Count();
         var last = results.Count == 0 ? (DateTime?)null : results.Max(r => r.Date);
         var latestSession = results.Where(r => r.Date == last).Select(r => r.SessionId).DefaultIfEmpty().Max();
         var latestResults = results.Where(r => r.SessionId == latestSession).ToList();
         PerformanceTiles = new[]
         {
-            new StatTile("Completed tests", sessions.ToString(c), "All years"),
+            new StatTile("Completed tests", sessions.ToString(c), ImportedCountText(results)),
             new StatTile("Last tested", last?.ToString("d", c) ?? "—", latestResults.Count == 0
                 ? "—"
                 : TestStatus.Overall(latestResults.Select(r => r.Status))),
             new StatTile("Latest within limits", Percent(TestStatistics.PassRate(latestResults)), "Most recent test"),
-            new StatTile("All-time within limits", Percent(TestStatistics.PassRate(results)), "Every completed test")
+            new StatTile("All-time within limits", Percent(TestStatistics.PassRate(results)), results.Any(r => r.IsImported) ? "Every test, imported too" : "Every completed test")
         };
 
         ChartTests = tests.Where(t => t.IsNumeric).ToList();
@@ -703,6 +704,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         };
         var key = new List<ChartKey> { new("This unit", ChartStyle.Primary), new("Model average", ChartStyle.Secondary) };
         ChartStyle.AddLimits(series, key, row.Fleet.LimitMin, row.Fleet.LimitMax, years.Count);
+        AddImportedYearMarks(series, key, row.TestId, years, y => unitYears.TryGetValue(y, out var p) ? p.Mean : null);
         TrendSeries = series.ToArray();
         TrendKey = key;
         TrendXAxes = new[] { ChartStyle.Axis(years.Select(y => y.ToString(CultureInfo.InvariantCulture)).ToArray()) };

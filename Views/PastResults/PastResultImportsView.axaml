@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:parts="clr-namespace:Olympus_2.Views.PastResults"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.PastResults.PastResultImportsView"
+             x:DataType="vm:PastResultImportsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Past Result Imports (Q37, Q38): who imported what and when, the kept file, and Undo Import… until something depends on it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Past Result Imports" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding IsEmpty}">
+                    <LucideIcon Kind="FileInput" />
+                    <TextBlock Text="No imports" />
+                    <TextBlock Classes="Hint" Text="Past results that you import from a spreadsheet or a report are listed here." />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Imports}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PastResultImportRow">
+                            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding FileText}" />
+                                                <Border Classes="StatusBadge Neutral" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding KindText}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Import.ContentText}" />
+                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Import.ImportedText}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Save Source File…" IsVisible="{Binding HasFile}"
+                                                Command="{Binding $parent[ItemsControl].((vm:PastResultImportsViewModel)DataContext).SaveFileCommand}" CommandParameter="{Binding}" />
+                                        <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Content="Undo Import…" IsEnabled="{Binding CanUndo}"
+                                                ToolTip.Tip="{Binding BlockedText}" ToolTip.ShowOnDisabled="True"
+                                                Command="{Binding $parent[ItemsControl].((vm:PastResultImportsViewModel)DataContext).AskUndoCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BlockedText}" IsVisible="{Binding !CanUndo}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsConfirming}">
+                                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding ConfirmText}" />
+                                        <Button Classes="Destructive" Content="Undo Import"
+                                                Command="{Binding $parent[ItemsControl].((vm:PastResultImportsViewModel)DataContext).UndoCommand}" CommandParameter="{Binding}" />
+                                        <Button Classes="Outline" Content="Keep It"
+                                                Command="{Binding $parent[ItemsControl].((vm:PastResultImportsViewModel)DataContext).KeepImportCommand}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelCommand="{Binding CloseCommand}" CancelText="Close" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

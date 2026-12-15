@@ -133,6 +133,7 @@ public static class ReviewWrites
     {
         if (DateProblem(written, now) is { } date) return date;
         facts ??= new ReviewFacts();
+        if (facts.Session?.Status == "Imported") return "an imported test is never reviewed";   // Q37: it was not done in Olympus
         var rule = NormalRule(facts.ReviewerRule);
         var by = SyncPayload.LinkUid(written, "RequestedByUserID");
         var to = SyncPayload.LinkUid(written, "RequestedToUserID");

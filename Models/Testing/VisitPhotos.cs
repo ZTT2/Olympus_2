@@ -35,7 +35,7 @@ public sealed record VisitTests(DateTime Day, IReadOnlyList<VisitTest> Tests, IR
             var open = OpenTestTimes.For(id).Select(o => o with { Start = o.Start.ToLocalTime(), End = o.End.ToLocalTime().AddSeconds(1) })
                 .Where(o => o.Start.Date == day || o.End.Date == day).ToList();
             if (head.TestDate.Date != day && open.Count == 0) continue;
-            if (TestManager.GetSession(id) is not { } session) continue;
+            if (TestManager.GetSession(id) is not { IsImported: false } session) continue;   // nothing is added to an imported past result (Q37)
             var label = Units.MakeModelLabel(unit) + (string.IsNullOrWhiteSpace(unit.Room) ? "" : $", room {unit.Room.Trim()}");
             var own = session.CountedResults.Select(r => new VisitTest(id, label, r.TestId, r.TestName, session.IsSigned)).ToList();
             tests.AddRange(own);
@@ -87,6 +87,7 @@ public static class VisitPhotos
             var session = TestManager.GetSession(sessionId) ?? throw new InvalidOperationException("A test of this visit no longer exists.");
             if (session.IsSigned)
                 throw new InvalidOperationException($"{photos.First(p => p.Test.SessionId == sessionId).Test.UnitLabel}: the test is signed, so no photos can be added to it.");
+            if (session.IsImported) throw new InvalidOperationException($"{photos.First(p => p.Test.SessionId == sessionId).Test.UnitLabel}: the test was imported, so no photos can be added to it.");
             names[sessionId] = RecordAttachments.For(TestPhotos.Table, sessionId).Select(f => f.FileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         }
 

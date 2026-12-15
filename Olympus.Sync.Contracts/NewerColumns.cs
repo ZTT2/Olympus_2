@@ -17,7 +17,9 @@ public static class NewerColumns
         ["TestIssues.UnitID"] = 67, ["TestIssues.FindingKey"] = 67,
         ["TestInstruments.CalibrationUncertainty"] = 67, ["TestInstruments.UncertaintyCoverage"] = 67,
         ["InstrumentCalibrations.CalibrationUncertainty"] = 67, ["InstrumentCalibrations.UncertaintyCoverage"] = 67,
-        ["ImageSeries.SoftwareVersion"] = 67, ["ImageSeries.DetectorSerial"] = 67, ["ImageSeries.TubeSerial"] = 67, ["ImageSeries.PartsChecked"] = 67
+        ["ImageSeries.SoftwareVersion"] = 67, ["ImageSeries.DetectorSerial"] = 67, ["ImageSeries.TubeSerial"] = 67, ["ImageSeries.PartsChecked"] = 67,
+        ["TestSessions.ImportID"] = 68, ["TestSessions.ImportedDate"] = 68, ["TestSessions.ImportedByUserID"] = 68,
+        ["TestSessions.ImportedBy"] = 68, ["TestSessions.OriginalDateText"] = 68, ["TestSessions.ComparedImports"] = 68
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<string> All => Since.Keys;

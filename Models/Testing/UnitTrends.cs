@@ -13,10 +13,14 @@ public sealed record UnitTrend(IReadOnlyList<double> PassRates, IReadOnlyList<Da
 {
     public bool HasPoints => PassRates.Count >= 2;
 
+    /// <summary>How many of the tests were imported from before Olympus (Q37); the tip says so.</summary>
+    public int Imported { get; init; }
+
     /// <summary>"Pass rate of the last 5 tests: 100%, 100%, 94%, 90%, 88% · falling".</summary>
     public string Tip => PassRates.Count == 0 ? "No judged results yet"
         : $"Pass rate of the last {PassRates.Count.Plural("test")}: " +
-          string.Join(", ", PassRates.Select(p => p.ToString("P0", CultureInfo.CurrentCulture))) + (IsFalling ? " · falling" : string.Empty);
+          string.Join(", ", PassRates.Select(p => p.ToString("P0", CultureInfo.CurrentCulture))) + (IsFalling ? " · falling" : string.Empty) +
+          (Imported > 0 ? $" · {Imported} imported, not done in Olympus" : string.Empty);
 }
 
 /// <summary>Builds <see cref="UnitTrend"/>s (pure).</summary>
@@ -33,13 +37,17 @@ public static class UnitTrends
     /// <see cref="Points"/> are kept.
     /// </summary>
     public static IReadOnlyDictionary<int, UnitTrend> Build(IEnumerable<(int UnitId, DateTime TestDate, SessionResultCount? Count)> tests) =>
+        Build(tests.Select(t => (t.UnitId, t.TestDate, t.Count, false)));
+
+    /// <summary>As above, with which tests were imported (Q37).</summary>
+    public static IReadOnlyDictionary<int, UnitTrend> Build(IEnumerable<(int UnitId, DateTime TestDate, SessionResultCount? Count, bool Imported)> tests) =>
         tests.Where(t => t.Count is { Judged: > 0 })
             .GroupBy(t => t.UnitId)
             .ToDictionary(g => g.Key, g =>
             {
                 var points = g.OrderBy(t => t.TestDate).TakeLast(Points).ToList();
                 var rates = points.Select(t => (double)t.Count!.Passed / t.Count.Judged).ToList();
-                return new UnitTrend(rates, points.Select(t => t.TestDate).ToList(), IsFalling(rates));
+                return new UnitTrend(rates, points.Select(t => t.TestDate).ToList(), IsFalling(rates)) { Imported = points.Count(t => t.Imported) };
             });
 
     /// <summary>

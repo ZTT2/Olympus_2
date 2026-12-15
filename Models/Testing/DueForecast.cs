@@ -98,6 +98,6 @@ public static class DueForecast
         HoursByModality(Db.Query("""
                                  SELECT u.Modality, s.CreatedDate, s.ModifiedDate
                                  FROM TestSessions s JOIN Units u ON u.ID = s.UnitID
-                                 WHERE s.CreatedDate IS NOT NULL AND s.ModifiedDate IS NOT NULL
+                                 WHERE s.Status <> 'Imported' AND s.CreatedDate IS NOT NULL AND s.ModifiedDate IS NOT NULL
                                  """, r => (r.Str(0), r.Date(1), r.Date(2))));
 }

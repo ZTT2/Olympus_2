@@ -207,7 +207,8 @@ public class EquipmentManagerLayoutTests
                 // Verb-first, sentence case, an icon on every item, the destructive one last after a separator.
                 Assert.Equal(new[]
                 {
-                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Compare with signed version", "View suite", "Delete test…"
+                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Compare with signed version", "View suite",
+                    "Import Past Results…", "Import Provider Report…", "Past Result Imports…", "Delete test…"
                 }, items.Select(m => m.Header as string));
                 Assert.All(items, m => Assert.NotNull(m.Icon));
                 Assert.IsType<Separator>(menu.Items[^2]);
@@ -228,6 +229,9 @@ public class EquipmentManagerLayoutTests
                 Assert.True(Bound(vm.OpenTestCommand), "Open");
                 Assert.True(Bound(vm.SignCommand), "Sign");
                 Assert.True(Bound(vm.RetestCommand), "Retest failed tests");
+                Assert.True(Bound(vm.ImportPastResultsCommand), "Import Past Results…");
+                Assert.True(Bound(vm.ImportProviderReportCommand), "Import Provider Report…");
+                Assert.True(Bound(vm.ShowPastResultImportsCommand), "Past Result Imports…");
                 Assert.True(Bound(vm.MarkSentCommand), "Mark report sent");
                 Assert.True(Bound(vm.MarkAllSentCommand), "Mark all signed as sent");
                 Assert.True(Bound(vm.MarkAcknowledgedCommand), "Mark acknowledged");

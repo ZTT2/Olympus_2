@@ -87,13 +87,21 @@ public static class RecordAttachments
     /// </summary>
     public static int Add(string table, int id, string fileName, byte[] data, DateTime now)
     {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var attachmentId = Add(transaction, table, id, fileName, data, now);
+        transaction.Commit();
+        return attachmentId;
+    }
+
+    /// <summary><see cref="Add(string, int, string, byte[], DateTime)"/> inside the caller's transaction, for a record saved together with its file.</summary>
+    internal static int Add(SqliteTransaction transaction, string table, int id, string fileName, byte[] data, DateTime now)
+    {
         ClientAccess.EnsureCanEdit();
         var name = fileName?.Trim() ?? string.Empty;
         if (!ClientWrites.IsAllowedAttachment(name)) throw new ArgumentException($"{fileName}: the file needs a plain file name.", nameof(fileName));
         if (data.Length == 0) throw new ArgumentException($"{name} is empty.", nameof(data));
         if (data.LongLength > SyncPayload.MaxBlobColumnBytes) throw new ArgumentException($"{name} is over 10 MB.", nameof(data));
-        using var connection = Db.Open();
-        using var transaction = Db.BeginWrite(connection);
         var uid = Db.Query(transaction, $"SELECT Uid FROM \"{TableOf(table)}\" WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault()
                   ?? throw new InvalidOperationException("That record no longer exists.");
         var attachmentId = (int)Db.Insert(transaction, """
@@ -103,7 +111,6 @@ public static class RecordAttachments
             ("$by", GlobalConfig.currentUser?.DisplayName));
         AuditTrail.Record(transaction, Entity, attachmentId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "FileName", null,
             $"{TableOf(table)} #{id}: {name}", now);
-        transaction.Commit();
         return attachmentId;
     }
 

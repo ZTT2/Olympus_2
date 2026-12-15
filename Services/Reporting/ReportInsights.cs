@@ -69,7 +69,8 @@ public static class ReportInsights
             "findings.worstChange" => LargestChange(context)?.ChangeText ?? string.Empty,
             "findings.newFailCount" => Count(Changes(context).NewFails.Count),
             "findings.recoveredCount" => Count(Changes(context).Recovered.Count),
-            "previous.date" => context.Previous?.TestDate.ToString("d", CultureInfo.CurrentCulture) ?? string.Empty,
+            "previous.date" => context.Previous is { } previous
+                ? previous.TestDate.ToString("d", CultureInfo.CurrentCulture) + (previous.IsImported ? " (imported)" : string.Empty) : string.Empty,
             _ => null
         };
     }

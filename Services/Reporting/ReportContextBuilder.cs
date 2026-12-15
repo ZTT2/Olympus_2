@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.SKCharts;
@@ -360,7 +361,7 @@ public static class ReportContextBuilder
         ReportLayout layout, Dictionary<string, IReadOnlyList<ReportHistoryPoint>> history, Dictionary<string, byte[]> bitmaps)
     {
         List<ResultPoint> stored;
-        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }) : new List<ResultPoint>(); }
+        try { stored = unit.id is { } unitId ? TestManager.GetResults(new[] { unitId }, shownTo: session.Id) : new List<ResultPoint>(); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             LogService.Warn("The test report could not read the history of the unit; leaving the charts out.", ex);
@@ -390,9 +391,9 @@ public static class ReportContextBuilder
     /// <summary>
     /// The unit's completed sessions up to this one (oldest first) plus this one, newest <paramref name="count"/> of them,
     /// as (id, date, results). Sessions after it (a later date, or the same date and a higher id) are left out, so a
-    /// report reprinted later shows the history as it was on its date.
+    /// report reprinted later shows the history as it was on its date (the imported tests of a signed one: <see cref="TestManager.ShownTo"/>).
     /// </summary>
-    private static List<(int Id, DateTime Date, List<(string TestId, double? Value, string Status)> Results)> RecentSessions(
+    private static List<(int Id, DateTime Date, List<(string TestId, double? Value, string Status)> Results, string? Imported)> RecentSessions(
         List<ResultPoint> stored, TestSession session, int count)
     {
         // A session not saved yet sorts after every saved session of its date.
@@ -400,11 +401,11 @@ public static class ReportContextBuilder
         var date = session.TestDate.Date;
         var sessions = stored.GroupBy(p => p.SessionId)
             .Where(g => g.Key != id)
-            .Select(g => (Id: g.Key, Date: g.First().Date, Results: g.Select(p => (p.TestId, p.Value, p.Status)).ToList()))
-            .Where(s => s.Date.Date < date || (s.Date.Date == date && s.Id < id))
+            .Select(g => (Id: g.Key, Date: g.First().Date, Results: g.Select(p => (p.TestId, p.Value, p.Status)).ToList(), Imported: g.First().ImportedText))
+            .Where(s => s.Date.Date < date || (s.Date.Date == date && (s.Id < id || s.Imported is not null)))
             .ToList();
         // The test being reported, as it is now (it may not be saved or complete yet).
-        sessions.Add((id, session.TestDate, session.Results.Select(r => (r.TestId, r.ResultValue, r.Status)).ToList()));
+        sessions.Add((id, session.TestDate, session.Results.Select(r => (r.TestId, r.ResultValue, r.Status)).ToList(), null));
         return sessions.OrderBy(s => s.Date.Date).ThenBy(s => s.Id).TakeLast(count).ToList();
     }
 
@@ -425,11 +426,11 @@ public static class ReportContextBuilder
                 if (rows.Count == 0) continue;
                 var values = rows.Where(r => r.Value is not null).Select(r => r.Value!.Value).ToList();
                 var status = rows.Any(r => r.Status == TestStatus.Fail) ? TestStatus.Fail : rows[0].Status;
-                points.Add(new ReportHistoryPoint(s.Date, values.Count > 0 ? values.Average() : null, status));
+                points.Add(new ReportHistoryPoint(s.Date, values.Count > 0 ? values.Average() : null, status) { ImportedText = s.Imported });
                 continue;
             }
 
-            points.Add(new ReportHistoryPoint(s.Date, hit.Value, hit.Status));
+            points.Add(new ReportHistoryPoint(s.Date, hit.Value, hit.Status) { ImportedText = s.Imported });
         }
         return points;
     }
@@ -442,7 +443,7 @@ public static class ReportContextBuilder
             var passed = s.Results.Count(r => r.Status == TestStatus.Pass);
             var judged = passed + s.Results.Count(r => r.Status == TestStatus.Fail);
             if (judged == 0) continue;
-            points.Add(new ReportHistoryPoint(s.Date, 100.0 * passed / judged, null));
+            points.Add(new ReportHistoryPoint(s.Date, 100.0 * passed / judged, null) { ImportedText = s.Imported });
         }
         return points;
     }
@@ -470,7 +471,7 @@ public static class ReportContextBuilder
             Width = ChartWidth,
             Height = height,
             Background = SKColors.White,
-            Series = new[]
+            Series = new ISeries[]
             {
                 new LineSeries<double>
                 {
@@ -480,6 +481,16 @@ public static class ReportContextBuilder
                     GeometryStroke = new SolidColorPaint(line, 2),
                     GeometryFill = new SolidColorPaint(SKColors.White),
                     GeometrySize = 8
+                },
+                // Points of imported tests (Q37), over the line's own points; the block's line under the chart says what they are.
+                new LineSeries<double?, LiveChartsCore.SkiaSharpView.Drawing.Geometries.RectangleGeometry>
+                {
+                    Values = drawn.Select(p => p.ImportedText is null ? null : p.Value).ToArray(),
+                    Stroke = null,
+                    Fill = null,
+                    GeometryStroke = null,
+                    GeometryFill = new SolidColorPaint(new SKColor(0x5F, 0x5F, 0x66)),
+                    GeometrySize = 9
                 }
             },
             XAxes = new[]

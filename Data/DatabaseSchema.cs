@@ -182,6 +182,7 @@ public static class DatabaseSchema
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
+        Models.Testing.PastResults.PastResultImports.CreateTables();   // past results from before Olympus (Q37, Q38)
         TimeEntries.CreateTables();
         Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
