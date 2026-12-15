@@ -245,6 +245,8 @@ measurements, protocols and reports before relying on them clinically or for com
 
 ## Data and notices
 
+The repository is public. It has no licence file.
+
 Third-party data, models and libraries are listed with their licences in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The real-anatomy phantoms come from the
 CQ500 and RSNA RATIC research datasets, which allow non-commercial use only.

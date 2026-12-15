@@ -376,6 +376,14 @@
                     <controls:StatusPill Tone="Info" Text="Follow-up opened" IsVisible="{Binding HasFollowUpNow}" VerticalAlignment="Center" />
                 </WrapPanel>
 
+                <!-- Q57: repeats that spread more than the test allows, said at once; a spare reading box where the test takes more readings -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ScatterTooWide}">
+                    <controls:StatusPill Tone="Warn" Text="Repeats scatter" VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ScatterText}" />
+                    <Button Classes="Link" IsVisible="{Binding CanTakeAnotherReading}" Command="{Binding TakeAnotherReadingCommand}" Content="Take another reading"
+                            ToolTip.Tip="Go to the spare reading box and measure once more" />
+                </StackPanel>
+
                 <!-- TST.16: a passing result close to a limit, with Repeat Once; every attempt and their mean once repeated -->
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsMarginal}">
                     <controls:StatusPill Tone="Warn" Text="Marginal" VerticalAlignment="Center" />

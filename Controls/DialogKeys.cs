@@ -170,6 +170,7 @@ public sealed class DialogKeys : AvaloniaObject
         public void Execute(object? parameter)
         {
             if (PrimaryButton(owner) is { IsEffectivelyEnabled: false }) return;
+            ReadingEntryBox.CommitPending(owner);
             if (!DateField.CommitPending(owner)) return;
             if (save.CanExecute(parameter)) save.Execute(parameter);
         }

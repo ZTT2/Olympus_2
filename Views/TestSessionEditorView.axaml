@@ -41,6 +41,8 @@
     <UserControl.KeyBindings>
         <KeyBinding Gesture="Ctrl+Enter" Command="{Binding FinishCommand}" />
         <KeyBinding Gesture="F8" Command="{Binding NextProblemCommand}" />
+        <KeyBinding Gesture="Ctrl+F" Command="{Binding OpenFindCommand}" />
+        <KeyBinding Gesture="Ctrl+R" Command="{Binding ReadBackCommand}" />
     </UserControl.KeyBindings>
 
     <Panel>
@@ -334,6 +336,50 @@
                             <Button Name="NextProblemButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding NextProblemCommand}"
                                     ToolTip.Tip="{Binding NextProblemTip}" AutomationProperties.Name="Next problem">
                                 <LucideIcon Kind="ChevronsDown" />
+                            </Button>
+                            <!-- Q56: a named wait timer that keeps running on other pages and chimes when it ends -->
+                            <Button Name="WaitTimerButton" Classes="Ghost IconButton" VerticalAlignment="Top"
+                                    ToolTip.Tip="Start a wait timer (a film developing, a chamber warming up); it keeps running when you leave this dialog"
+                                    AutomationProperties.Name="Wait timer">
+                                <LucideIcon Kind="Hourglass" />
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Width="{DynamicResource DialogWidthSm}">
+                                            <TextBlock Classes="FieldLabel" Text="Wait timer" />
+                                            <TextBox Text="{Binding WaitTimerName}" PlaceholderText="What for? (film development, warm-up)"
+                                                     AutomationProperties.Name="Timer name" />
+                                            <TextBox Text="{Binding WaitTimerLength}" PlaceholderText="How long? 5, 90 s, 1:30"
+                                                     AutomationProperties.Name="Timer length" />
+                                            <ItemsControl ItemsSource="{Binding WaitTimerPresets}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Button Classes="Outline" Content="{Binding}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:TestSessionEditorViewModel)DataContext).StartPresetWaitTimerCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="ErrorText" Text="{Binding WaitTimerProblem}"
+                                                       IsVisible="{Binding WaitTimerProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <Button Classes="Primary" Content="Start Timer" Command="{Binding StartWaitTimerCommand}" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <!-- Q49: read the entered values of this section aloud (Ctrl+R); needs the room voice from Sim Rad -->
+                            <Button Name="ReadBackButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding ReadBackCommand}"
+                                    ToolTip.Tip="Read the entered values of this section aloud (Ctrl+R); press again to stop" AutomationProperties.Name="Read back">
+                                <LucideIcon Kind="Volume2" />
+                            </Button>
+                            <!-- Q6: find a reading by test or field name (Ctrl+F) -->
+                            <Button Name="FindReadingButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenFindCommand}"
+                                    ToolTip.Tip="Find a reading by its test or field name (Ctrl+F)" AutomationProperties.Name="Find a reading">
+                                <LucideIcon Kind="Search" />
                             </Button>
                             <!-- TST.14: the test plan (unit, test equipment, typical time, tests to skip) -->
                             <Button Name="TestPlanButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenPlanCommand}"
@@ -983,6 +1029,27 @@
             </Grid>
         </StackPanel>
     </Grid>
+    </Border>
+    <!-- Q6: Find a reading (Ctrl+F). Type part of a test or field name; Enter jumps to the first match, Up and Down choose, Esc closes. -->
+    <Border Name="FindPanel" Classes="Panel" IsVisible="{Binding IsFindOpen}" HorizontalAlignment="Center" VerticalAlignment="Top"
+            Margin="{DynamicResource OverlayMargin}" Padding="{DynamicResource CardPadding}" Width="{DynamicResource DialogWidthSm}">
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBox Name="FindBox" Classes="Search" Text="{Binding FindText}" PlaceholderText="Find a reading: hvl, focal, kvp …"
+                     AutomationProperties.Name="Find a reading" KeyDown="OnFindKeyDown">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Classes="SearchIcon" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <TextBlock Classes="Hint" Text="{Binding FindCountText}" IsVisible="{Binding FindCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ListBox Name="FindList" ItemsSource="{Binding FindResults}" SelectedItem="{Binding SelectedFindResult}"
+                     IsVisible="{Binding FindResults.Count}" Tapped="OnFindListTapped" AutomationProperties.Name="Matching readings">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReadingFindResult">
+                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
     </Border>
     <!-- Focus mode with a step layout: the steps cover the dialog card (same size), which takes no input meanwhile -->
     <Panel IsVisible="{Binding ShowFocusSteps}">

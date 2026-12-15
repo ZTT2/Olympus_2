@@ -30,6 +30,16 @@ public partial class MainViewModel : PageViewModel
 
     [ObservableProperty] private ToastManager _toastManager;
 
+    /// <summary>The app-wide wait timers (Q56); their chips show over every page.</summary>
+    public Services.WaitTimers WaitTimers => Services.WaitTimers.Current;
+
+    /// <summary>The cross on a timer's chip.</summary>
+    [RelayCommand]
+    private void RemoveWaitTimer(Services.WaitTimer? timer)
+    {
+        if (timer is not null) WaitTimers.Remove(timer);
+    }
+
     
 
     public MainViewModel(PageFactory pageFactory) : this(pageFactory, TimeProvider.System, () => SimMedViewModel.AnyScenarioRunning) { }

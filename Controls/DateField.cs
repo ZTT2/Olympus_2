@@ -7,7 +7,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Olympus_2.Services;
 
 namespace Olympus_2.Controls;
 
@@ -28,7 +30,7 @@ public partial class DateField : TemplatedControl
     public const string DateFormat = "yyyy-MM-dd";
 
     /// <summary>The message shown when the typed text is not a date.</summary>
-    public const string NotADateMessage = "That is not a date. Type it as yyyy-mm-dd or pick it from the calendar.";
+    public const string NotADateMessage = "That is not a date. Type it as yyyy-mm-dd, or as fri, +2w or eom, or pick it from the calendar.";
 
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<DateField, string?>(nameof(Label));
@@ -45,6 +47,9 @@ public partial class DateField : TemplatedControl
     public static readonly StyledProperty<bool> IsReadOnlyProperty =
         AvaloniaProperty.Register<DateField, bool>(nameof(IsReadOnly));
 
+    public static readonly DirectProperty<DateField, string?> UnderstoodProperty =
+        AvaloniaProperty.RegisterDirect<DateField, string?>(nameof(Understood), f => f.Understood);
+
     public static readonly DirectProperty<DateField, string?> ShownErrorProperty =
         AvaloniaProperty.RegisterDirect<DateField, string?>(nameof(ShownError), f => f.ShownError);
 
@@ -52,6 +57,9 @@ public partial class DateField : TemplatedControl
     private TextBox? _textBox;
     private string? _typedError;
     private string? _shownError;
+    private string? _understood;
+    private bool _took;            // words were just taken: the picker may still report the words it read before, which is not an error
+    private DateTime? _candidate;   // the date the words typed so far mean, taken when the box is left or Enter is pressed
 
     /// <summary>The label above the box, e.g. "Exam date *" (with " *" when the date is required).</summary>
     public string? Label
@@ -93,6 +101,30 @@ public partial class DateField : TemplatedControl
     {
         get => _shownError;
         private set => SetAndRaise(ShownErrorProperty, ref _shownError, value);
+    }
+
+    /// <summary>
+    ///     Q2: the date the words typed in the box mean, shown under the box before it is left ("Friday 18 Dec 2026"); null when the box
+    ///     holds a complete date, nothing, or text that is not a date.
+    /// </summary>
+    public string? Understood
+    {
+        get => _understood;
+        private set => SetAndRaise(UnderstoodProperty, ref _understood, value);
+    }
+
+    /// <summary>The day the words count from; tests replace it.</summary>
+    internal static Func<DateTime> Today { get; set; } = () => DateTime.Today;
+
+    /// <summary>
+    ///     A date typed in the box: a complete yyyy-MM-dd date, else the words and offsets of <see cref="DateWords" /> (<c>fri</c>,
+    ///     <c>+2w</c>, <c>eom</c>, <c>3/1</c> in the day and month order of the computer's culture), else a date the culture reads.
+    /// </summary>
+    public static DateTime? ParseAny(string? text, DateTime today, CultureInfo culture)
+    {
+        if (ParseTyped(text) is { } iso) return iso;
+        if (DateWords.TryParse(text, today, culture, out var words)) return words;
+        return DateTime.TryParse(text, culture, DateTimeStyles.None, out var parsed) ? parsed.Date : null;
     }
 
     /// <summary>A complete typed date in <see cref="DateFormat" />, e.g. "2026-11-13"; null for anything else.</summary>
@@ -151,18 +183,66 @@ public partial class DateField : TemplatedControl
 
     private void SetTextBox(TextBox? textBox)
     {
-        if (_textBox is not null) _textBox.PropertyChanged -= OnTextBoxPropertyChanged;
+        if (_textBox is not null)
+        {
+            _textBox.PropertyChanged -= OnTextBoxPropertyChanged;
+            _textBox.LostFocus -= OnTextBoxLostFocus;
+            _textBox.RemoveHandler(KeyDownEvent, OnTextBoxKeyDown);
+        }
+
         _textBox = textBox;
-        if (_textBox is not null) _textBox.PropertyChanged += OnTextBoxPropertyChanged;
+        _candidate = null;
+        Understood = null;
+        if (_textBox is not null)
+        {
+            _textBox.PropertyChanged += OnTextBoxPropertyChanged;
+            // After the picker's own handler on the same box, so what was typed wins over the picker putting the old date back.
+            _textBox.LostFocus += OnTextBoxLostFocus;
+            _textBox.AddHandler(KeyDownEvent, OnTextBoxKeyDown, RoutingStrategies.Tunnel);
+        }
     }
 
     // A complete date typed into the box is taken at once; the picker itself only reads the text on Enter or when the
-    // box loses focus, which Ctrl+S (save) does not do.
+    // box loses focus, which Ctrl+S (save) does not do. Words and offsets (fri, +2w, eom, 3/1) are taken when the box is left or
+    // Enter is pressed, and the date they mean is shown under the box meanwhile (Q2).
     private void OnTextBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != TextBox.TextProperty || _picker is null || IsReadOnly) return;
-        if (ParseTyped(e.NewValue as string) is { } date && date != _picker.SelectedDate?.Date)
+        var typed = e.NewValue as string;
+        if (ParseTyped(typed) is { } date && date != _picker.SelectedDate?.Date)
             _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
+        // Only while the box has the focus: when it is left, the picker may put the old date back, and that is not typing.
+        if (_textBox is not { IsFocused: true }) return;
+        _took = false;
+        if (ParseTyped(typed) is null && !string.IsNullOrWhiteSpace(typed) &&
+            DateWords.TryParse(typed, Today(), CultureInfo.CurrentCulture, out var words))
+        {
+            _candidate = words;
+            Understood = "= " + DateWords.Describe(words, CultureInfo.CurrentCulture);
+        }
+        else
+        {
+            _candidate = null;
+            Understood = null;
+        }
+    }
+
+    private void OnTextBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Return) TakeCandidate();
+    }
+
+    private void OnTextBoxLostFocus(object? sender, RoutedEventArgs e) => TakeCandidate();
+
+    private void TakeCandidate()
+    {
+        if (_candidate is not { } date || _picker is null || IsReadOnly) return;
+        _candidate = null;
+        _took = true;
+        Understood = null;
+        if (date != _picker.SelectedDate?.Date) _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
+        _typedError = null;
+        UpdateShownError();
     }
 
     /// <summary>
@@ -180,8 +260,7 @@ public partial class DateField : TemplatedControl
             return true;
         }
 
-        var date = ParseTyped(text)
-                   ?? (DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var parsed) ? parsed.Date : (DateTime?)null);
+        var date = ParseAny(text, Today(), CultureInfo.CurrentCulture);
         if (date is null)
         {
             _typedError = NotADateMessage;
@@ -203,12 +282,14 @@ public partial class DateField : TemplatedControl
 
     private void OnDateValidationError(object? sender, CalendarDatePickerDateValidationErrorEventArgs e)
     {
+        if (_took) return;
         _typedError = NotADateMessage;
         UpdateShownError();
     }
 
     private void OnPickerGotFocus(object? sender, FocusChangedEventArgs e)
     {
+        _took = false;
         if (_typedError is null) return;
         _typedError = null;
         UpdateShownError();

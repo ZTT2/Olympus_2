@@ -103,6 +103,8 @@ public static class KeyboardShortcuts
             S(TestingDialog, "Save draft", "Ctrl+S"),
             S(TestingDialog, "Complete the test", "Ctrl+Enter"),
             S(TestingDialog, "Go to the next failed or unanswered test", "F8"),
+            S(TestingDialog, "Find a reading by its test or field name", "Ctrl+F"),
+            S(TestingDialog, "Read the entered values of the section aloud (again: stop)", "Ctrl+R"),
             S(TestingDialog, "Focus mode on or off (the dialog takes the whole screen)", "F11"),
             S(TestingDialog, "Leave focus mode, else close the dialog", "Esc"),
 

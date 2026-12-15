@@ -27,3 +27,5 @@ Data/*.db
 
 # Sync service deployment secrets (deploy/.env.example is the template)
 deploy/.env
+# Real server identifiers for deploy/aws.md (this repository is public)
+deploy/aws.local.md
