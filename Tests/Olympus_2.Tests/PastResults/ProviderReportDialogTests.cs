@@ -26,7 +26,13 @@ public class ProviderReportDialogTests
     };
 
     /// <summary>An invented provider's report as a PDF with a real table; with <paramref name="scan"/> the page is a picture only.</summary>
-    internal static byte[] Pdf(bool scan = false, string serial = "SN-1") => Document.Create(d => d.Page(page =>
+    internal static byte[] Pdf(bool scan = false, string serial = "SN-1")
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        return Make(scan, serial);
+    }
+
+    private static byte[] Make(bool scan, string serial) => Document.Create(d => d.Page(page =>
     {
         page.Size(PageSizes.Letter);
         page.Margin(40);

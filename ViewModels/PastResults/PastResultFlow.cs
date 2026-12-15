@@ -131,10 +131,13 @@ public sealed class PastResultFlow(DialogManager dialog, Action<string, string, 
         var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
         var records = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
         var units = records.Select(u => new PastUnit(u.Key,
-            string.Join(" · ", new[] { u.Value.SiteID is { } site ? sites.GetValueOrDefault(site) : null, Units.LabelWithSerial(u.Value), u.Value.Room }.Where(t => !string.IsNullOrWhiteSpace(t))),
+            string.Join(" · ", new[] { u.Value.SiteID is { } site ? sites.GetValueOrDefault(site) : null, Units.LabelWithSerial(u.Value), RoomText(u.Value.Room) }.Where(t => !string.IsNullOrWhiteSpace(t))),
             u.Value.SerialNumber, u.Value.LocalID, u.Value.Modality ?? string.Empty)).ToList();
         return new UnitList(units, records);
     }
+
+    /// <summary>"Room 3" for a room that is only a number; a named room as it is.</summary>
+    private static string? RoomText(string? room) => room.NullIfBlank() is { } text && !text.Any(char.IsLetter) ? $"Room {text.Trim()}" : room;
 
     /// <summary>Says that this same file was imported before, by its checksum.</summary>
     private static string? EarlierText(byte[] data)

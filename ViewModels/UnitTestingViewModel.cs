@@ -512,7 +512,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         InSuiteTests = suite is null ? tests : tests.Where(t => IsInSuite(suite, t.TestId)).ToList();
         NoLongerInSuiteTests = suite is null ? Array.Empty<TestAverage>() : tests.Where(t => !IsInSuite(suite, t.TestId)).ToList();
         var c = CultureInfo.CurrentCulture;
-        var sessions = results.Select(r => r.SessionId).Distinct().Count();
+        var sessions = results.Where(r => !r.IsImported).Select(r => r.SessionId).Distinct().Count();
         var last = results.Count == 0 ? (DateTime?)null : results.Max(r => r.Date);
         var latestSession = results.Where(r => r.Date == last).Select(r => r.SessionId).DefaultIfEmpty().Max();
         var latestResults = results.Where(r => r.SessionId == latestSession).ToList();
@@ -523,7 +523,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 ? "—"
                 : TestStatus.Overall(latestResults.Select(r => r.Status))),
             new StatTile("Latest within limits", Percent(TestStatistics.PassRate(latestResults)), "Most recent test"),
-            new StatTile("All-time within limits", Percent(TestStatistics.PassRate(results)), "Every completed test")
+            new StatTile("All-time within limits", Percent(TestStatistics.PassRate(results)), results.Any(r => r.IsImported) ? "Every test, imported too" : "Every completed test")
         };
 
         ChartTests = tests.Where(t => t.IsNumeric).ToList();

@@ -54,11 +54,17 @@
             <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="ROWS" />
             <ComboBox Grid.Column="1" AutomationProperties.Name="Rows shown" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
         </Grid>
-        <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="past:PastResultRow">
                     <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
-                        <Grid ColumnDefinitions="Auto,3*,2*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PastRowNumber" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PastRowState" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding Number}" ToolTip.Tip="The row or line in the source" />
                             <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                             <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />

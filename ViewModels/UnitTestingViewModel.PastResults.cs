@@ -39,9 +39,9 @@ public partial class UnitTestingViewModel
         if (CanImportPastResults && _unit is { } unit) PastResults.ShowImports(unit);
     }
 
-    /// <summary>"All years", or "All years, 3 imported" (tests from before Olympus count in the trends).</summary>
+    /// <summary>"All years", or "All years, and 3 imported" (tests from before Olympus count in the trends, not as completed tests).</summary>
     private static string ImportedCountText(IEnumerable<ResultPoint> results) =>
-        results.Where(r => r.IsImported).Select(r => r.SessionId).Distinct().Count() is > 0 and var n ? $"All years, {n} imported" : "All years";
+        results.Where(r => r.IsImported).Select(r => r.SessionId).Distinct().Count() is > 0 and var n ? $"All years, and {n} imported" : "All years";
 
     /// <summary>The marks of the imported points among <paramref name="points"/>, or null.</summary>
     private static string? ImportedTexts(IEnumerable<ResultPoint> points) =>

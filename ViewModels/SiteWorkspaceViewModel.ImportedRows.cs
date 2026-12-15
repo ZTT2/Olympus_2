@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -27,10 +28,10 @@ public sealed partial class SiteWorkspaceViewModel
             : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {LineOf(s)}",
                 new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), TestCell(s) }, TestActions(r, s)));
 
-    private static string LineOf(WorkspaceSession s) => s.Session.ImportedText is { } imported ? $"{s.Session.TestType} · {imported}" : SessionLine(s);
+    private static string LineOf(WorkspaceSession s) => s.Session.ImportedText is { } imported ? string.Join(" · ", new[] { s.Session.TestType, s.Count?.Text, imported }.Where(t => !string.IsNullOrWhiteSpace(t))) : SessionLine(s);
 
     private static WorkspaceCell TestCell(WorkspaceSession s) => !s.Session.IsImported ? ResultCell(s)
-        : WorkspaceCell.Badge(StatusBadgeCell.Neutral, s.Count is { } c ? $"Imported · {c.Text}" : TestSession.Imported);
+        : WorkspaceCell.Badge(StatusBadgeCell.Neutral, TestSession.Imported);   // short: the column grows to its widest badge
 
     private WorkspaceAction[] TestActions(WorkspaceRecordData r, WorkspaceSession s) => s.Session.IsImported ? ImportedActions(r, s, primary: false) : SessionActions(r, s);
 
@@ -73,10 +74,18 @@ public sealed partial class SiteWorkspaceViewModel
     private static string TestCountText(WorkspaceRecordData r) =>
         r.Sessions.Count.Plural("completed test") + (r.ImportedTests.Count == 0 ? string.Empty : $" · {r.ImportedTests.Count} imported");
 
-    /// <summary>The unit's past result actions of the ⋯ menu, for staff who may edit.</summary>
+    /// <summary>Hand Over Unit History… (Q99): reads the unit's history off the UI thread and opens the dialog.</summary>
+    private Task HandOver(Units unit) => TryAsync("Unit History", async () =>
+    {
+        var sources = await Loader.Heavy(() => Services.UnitHandoverData.Read(unit.id!.Value)) ?? throw new InvalidOperationException("The unit no longer exists.");
+        UnitHandoverViewModel.Show(Dialog, sources, (title, message) => NotifyUser(title, message));
+    }, failure: "Could not read the unit's history.");
+
+    /// <summary>The unit's handover and past result actions of the ⋯ menu, for staff who may edit.</summary>
     private IEnumerable<WorkspaceAction> PastResultActions(Units unit)
     {
         if (!PastResultFlow.Allowed) yield break;
+        yield return WorkspaceAction.Of("Hand Over Unit History…", () => _ = HandOver(unit));
         yield return WorkspaceAction.Of("Import Past Results…", () => _ = PastResults.ImportSpreadsheet(null, unit));
         yield return WorkspaceAction.Of("Import Provider Report…", () => PastResults.ImportReport(unit));
         yield return WorkspaceAction.Of("Past Result Imports…", () => PastResults.ShowImports(unit));

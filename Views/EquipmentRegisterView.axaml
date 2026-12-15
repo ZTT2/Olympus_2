@@ -51,6 +51,27 @@
                              PrimaryTip="Add a unit at the site the Site filter picks, or at the selected unit's site"
                              PrimaryCommand="{Binding AddUnitCommand}"
                              RefreshCommand="{Binding ReloadCommand}">
+            <!-- Results from before Olympus (Q37, Q38): rare, so in the ⋯ menu -->
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="Import Past Results…" IsVisible="{Binding CanEdit}" ToolTip.Tip="Add the past results of one or more units from a spreadsheet (Excel or CSV)"
+                          Command="{Binding ImportPastResultsCommand}" CommandParameter="{Binding #PageHeader}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FileInput" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Import Provider Report…" IsVisible="{Binding CanEdit}" ToolTip.Tip="Read the units, test dates and results from the PDF report of the company that tested them before"
+                          Command="{Binding ImportProviderReportCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FileText" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Past Result Imports…" IsVisible="{Binding CanEdit}" ToolTip.Tip="Every import: who, when, the source file, and Undo Import"
+                          Command="{Binding ShowPastResultImportsCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="RotateCcwClock" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                     <!-- View Options (EQM.01, EQM.02, EQM.09, EQM.14, EQM.15, EQM.07): kept with the saved view -->
@@ -117,23 +138,6 @@
                             <LucideIcon Kind="Upload" />
                             <TextBlock Text="Import Sites and Units" />
                         </StackPanel>
-                    </Button>
-                    <Button x:Name="PastResultsButton" Classes="Secondary" IsVisible="{Binding CanEdit}"
-                            ToolTip.Tip="Results from before Olympus: import them from a spreadsheet, or see and undo the imports">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="FileInput" />
-                            <TextBlock Text="Past Results" />
-                        </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                <MenuItem Header="Import Past Results…" ToolTip.Tip="Add the past results of one or more units from a spreadsheet (Excel or CSV)"
-                                          Command="{Binding ImportPastResultsCommand}" CommandParameter="{Binding #PastResultsButton}" />
-                                <MenuItem Header="Import Provider Report…" ToolTip.Tip="Read the units, test dates and results from the PDF report of the company that tested them before"
-                                          Command="{Binding ImportProviderReportCommand}" />
-                                <MenuItem Header="Past Result Imports…" ToolTip.Tip="Every import: who, when, the source file, and Undo Import"
-                                          Command="{Binding ShowPastResultImportsCommand}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
                     </Button>
                     <Button x:Name="ExportButton" Classes="Secondary"
                             ToolTip.Tip="Save the units shown (or the selected units) as a spreadsheet (CSV)"

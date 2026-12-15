@@ -24,7 +24,7 @@
                 <ItemsControl ItemsSource="{Binding Facts}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ImportedTestFact">
-                            <Grid ColumnDefinitions="*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapSm}">
+                            <Grid ColumnDefinitions="2*,5*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapSm}">
                                 <TextBlock Classes="Secondary" Text="{Binding Label}" />
                                 <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
                             </Grid>

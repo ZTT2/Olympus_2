@@ -27,6 +27,9 @@ public sealed class PastResultPlanner
     private readonly ILookup<string, PastUnit> _bySerial;
     private readonly ILookup<string, PastUnit> _byLocalId;
 
+    /// <summary>False when every line is of one unit: its name on each row says nothing.</summary>
+    private bool _namesUnit;
+
     /// <param name="fixedUnit">The unit the import was opened from: every line is its result; null reads the unit of each line.</param>
     public PastResultPlanner(IReadOnlyList<PastUnit> units, Func<int, PastSuite> suiteOf, Func<int, IReadOnlyList<PastStoredResult>> storedOf,
         PastUnit? fixedUnit, DateTime today)
@@ -55,6 +58,7 @@ public sealed class PastResultPlanner
 
     public PastResultPlan Plan(IReadOnlyList<PastResultLine> lines, PastResultChoices choices)
     {
+        _namesUnit = _fixedUnit is null && lines.Select(l => l.UnitId is { } id ? "#" + id.ToString(CultureInfo.InvariantCulture) : l.Unit.Norm()).Distinct(StringComparer.Ordinal).Skip(1).Any();
         var order = choices.DateOrder ?? PastResultText.ProvenOrder(lines.Select(l => l.Date));
         var questions = new Questions(choices);
         var rows = lines.Select(l => Check(l, order, questions)).ToList();
@@ -67,7 +71,8 @@ public sealed class PastResultPlanner
     private PastResultRow Check(PastResultLine line, PastDateOrder? order, Questions questions)
     {
         var dateText = line.Date.TextOr("no date");
-        var title = string.Join(" · ", new[] { _fixedUnit?.Label ?? line.Unit.TextOr("no unit"), dateText, line.Test.TextOr("no test") });
+        string TitleOf(string? unitText, string day, string testText) => string.Join(" · ", new[] { _namesUnit ? unitText : null, day, testText }.Where(t => t is not null));
+        var title = TitleOf(line.Unit.TextOr("no unit"), dateText, line.Test.TextOr("no test"));
         var detail = string.Join(" · ", new[] { Join(line.Value, line.ResultUnit), line.Status, line.Physicist }.Where(t => !string.IsNullOrWhiteSpace(t)));
         PastResultRow Row(PastRowState state, string reason, PastResultValue? value = null) => new(line.Row, state, title, detail, reason, value);
         PastResultRow Refuse(string reason) => Row(PastRowState.Refused, reason);
@@ -91,13 +96,13 @@ public sealed class PastResultPlanner
             if (unit is null)
             {
                 var answer = questions.Ask(PastQuestionKind.Unit, line.Unit.Norm(), line.Unit.Trim(), null, null);
-                if (answer is null) return Row(PastRowState.NeedsChoice, $"{ChooseText} the unit \"{line.Unit}\" is.");
+                if (answer is null) return Row(PastRowState.NeedsChoice, $"{ChooseText} which unit \"{line.Unit}\" is.");
                 if (answer.Value is null) return Row(PastRowState.LeftOut, string.Empty);
                 unit = _units.FirstOrDefault(u => u.Id.ToString(CultureInfo.InvariantCulture) == answer.Value);
                 if (unit is null) return Refuse("That unit no longer exists.");
             }
 
-            title = string.Join(" · ", new[] { unit.Label, dateText, line.Test.TextOr("no test") });
+            title = TitleOf(unit.Label, dateText, line.Test.TextOr("no test"));
         }
 
         var suite = SuiteOf(unit.Id);
@@ -108,7 +113,7 @@ public sealed class PastResultPlanner
         {
             var key = unit.Modality.Norm() + "|" + line.Test.Norm();
             var answer = questions.Ask(PastQuestionKind.Test, key, (line.Test ?? line.TestId)!.Trim(), unit.Modality, unit);
-            if (answer is null) return Row(PastRowState.NeedsChoice, $"{ChooseText} the test \"{line.Test}\" is.");
+            if (answer is null) return Row(PastRowState.NeedsChoice, $"{ChooseText} which test \"{line.Test}\" is.");
             if (answer.Value is null) return Row(PastRowState.LeftOut, string.Empty);
             test = suite.Tests.FirstOrDefault(t => ResolvedSuite.IdSet(t).Any(x => Same(x, answer.Value)));
             if (test is null) return Refuse("The chosen test is not in this unit's suite.");
@@ -116,7 +121,7 @@ public sealed class PastResultPlanner
             chosenName = $"Test as given: \"{line.Test!.Trim()}\".";
         }
 
-        title = string.Join(" · ", new[] { unit.Label, date.Day?.ToIsoDay() ?? dateText, test.Name });
+        title = TitleOf(unit.Label, date.Day?.ToIsoDay() ?? dateText, test.Name);
 
         var read = ReadResult(line, test, headerUnit, questions);
         if (read.Problem is { } problem) return Refuse(problem);
