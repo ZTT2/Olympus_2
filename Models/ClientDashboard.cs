@@ -10,8 +10,18 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Models;
 
 /// <summary>One unit on the Client Dashboard: its due item, its work state as a client reads it and what involves it.</summary>
-public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVisit, int OpenFollowUps)
+public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVisit, int OpenFollowUps, UnitDownStatus? Down = null)
 {
+    /// <summary>The site's own mark waits for the practice (Q76): "Reported down by the site" beside the state.</summary>
+    public bool HasDownMark => Down?.NeedsAnswer == true;
+    public string? DownText => HasDownMark ? Down!.State == UnitDownState.ReportedDown ? "Reported down" : "Reported back in use" : null;
+    public string DownTone => Down?.Tone ?? "Neutral";
+    public string? DownTip => Down?.Mark.Text;
+
+    /// <summary>The row's button: "Mark Back" for a unit that is down or out of service, else "Mark Down".</summary>
+    public bool MarksBack => UnitDownMarks.MarksBack(Unit, Down);
+    public string MarkText => MarksBack ? "Mark Back" : "Mark Down";
+
     public Units Unit => Due.Unit;
 
     /// <summary>The status pill: the work state in a client's words (<see cref="ClientDashboard.StateText"/>).</summary>
@@ -109,8 +119,17 @@ public sealed record ClientFollowUp(int Id, string TestName, string Severity, Da
 
 /// <summary>A signed test report of a client's unit, with when it was sent and acknowledged.</summary>
 public sealed record ClientReport(int SessionId, Units Unit, string SiteName, DateTime TestDate, string? OverallResult, DateTime? SentDate,
-    DateTime? AcknowledgedDate)
+    DateTime? AcknowledgedDate, VisitRating? Rating = null)
 {
+    /// <summary>The contact may rate the visit once its report is acknowledged, and change the rating for 7 days (Q48).</summary>
+    public bool CanRate => AcknowledgedDate is not null && Rating?.CanChange(DateTime.Now) != false;
+
+    /// <summary>The button: "Rate the Visit", or "Change Rating".</summary>
+    public string RateText => Rating is null ? "Rate the Visit" : "Change Rating";
+
+    /// <summary>" · You rated the visit 4 of 5", after the delivery text.</summary>
+    public string DeliveryAndRatingText => Rating is null ? DeliveryText : $"{DeliveryText} · You rated the visit {Rating.StarsText}";
+
     public string Title => Units.MakeModelLabel(Unit);
     public string Detail => $"Tested {TestDate.ToString("d", CultureInfo.CurrentCulture)} · {SiteName}";
     public string ResultText => string.IsNullOrWhiteSpace(OverallResult) ? "No result" : OverallResult;
@@ -231,11 +250,15 @@ public static class ClientDashboard
                 nextVisit.TryAdd(id, v.Day);
         var followUpCounts = followUps.GroupBy(f => f.Unit.id!.Value).ToDictionary(g => g.Key, g => g.Count());
 
+        var down = UnitDownMarks.Current();
         var rows = schedule.Select(item => new ClientUnitRow(item, work.GetValueOrDefault(item.Unit.id!.Value, WorkState.Done),
             nextVisit.TryGetValue(item.Unit.id!.Value, out var day) ? day : null,
-            followUpCounts.GetValueOrDefault(item.Unit.id!.Value))).ToList();
+            followUpCounts.GetValueOrDefault(item.Unit.id!.Value), down.GetValueOrDefault(item.Unit.id!.Value))).ToList();
         var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
-        var reports = Reports(sessions, unitsById, SiteOf, today);
+        // Q48: a client's own ratings on the reports of the visit they are about; staff read ratings on the site's Overview.
+        var ratings = ClientAccess.IsClient(viewer) ? VisitRatings.Visible(viewer).ToLookup(r => (r.SiteId, r.VisitDate.Date)) : null;
+        var reports = Reports(sessions, unitsById, SiteOf, today)
+            .Select(r => ratings?[(r.Unit.SiteID!.Value, r.TestDate.Date)].FirstOrDefault() is { } rating ? r with { Rating = rating } : r).ToList();
 
         return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope, viewer));
     }

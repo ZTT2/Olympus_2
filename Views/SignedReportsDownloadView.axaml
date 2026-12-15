@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SignedReportsDownloadView"
+             x:DataType="vm:SignedReportsDownloadViewModel"
+             controls:DialogKeys.SaveCommand="{Binding DownloadCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Download Signed Reports (Q78): the signed reports of a site for a year, or of one unit, as one ZIP. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Download Signed Reports" Lead="Every signed test report for a year, or for one unit, as PDF files in one ZIP file."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" IsEnabled="{Binding IsReady}">
+                <ComboBox x:Name="SiteBox" shadUi:ControlAssist.Label="Site" HorizontalAlignment="Stretch" IsVisible="{Binding HasSeveralSites}"
+                          ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}" />
+                <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox x:Name="UnitBox" Grid.Column="0" shadUi:ControlAssist.Label="Unit" HorizontalAlignment="Stretch" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding Unit}" />
+                    <ComboBox x:Name="YearBox" Grid.Column="1" shadUi:ControlAssist.Label="Year" HorizontalAlignment="Stretch" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" />
+                </Grid>
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding CountText}" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ProgressText}" IsVisible="{Binding IsWorking}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Download ZIP" PrimaryIcon="Download"
+                                   PrimaryCommand="{Binding DownloadCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

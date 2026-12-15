@@ -157,12 +157,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         ? $"Saved {result.Path}"
         : $"Saved {result.Path}. {result.LeftOut.Plural("file")} could not be made: the pack's index lists {(result.LeftOut == 1 ? "it" : "them")}.";
 
-    public static readonly FilePickerFileType ZipFile = new("ZIP archive")
-    {
-        Patterns = new[] { "*.zip" },
-        AppleUniformTypeIdentifiers = new[] { "public.zip-archive" },
-        MimeTypes = new[] { "application/zip" }
-    };
+    public static readonly FilePickerFileType ZipFile = ExportService.ZipFile;
 
     [RelayCommand]
     private void Cancel()

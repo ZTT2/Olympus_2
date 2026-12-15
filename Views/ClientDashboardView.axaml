@@ -70,6 +70,26 @@
                     </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <!-- What the site reports to its physicist (Q29, Q76), and its signed reports as a ZIP (Q78) -->
+                <MenuItem x:Name="UnitChangeItem" Header="{x:Static viewmodel:SiteReportDialogs.UnitChangeText}" IsEnabled="{Binding CanRespond}" ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="{Binding UnitChangeTip}" Command="{Binding ReportUnitChangeCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Replace" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="MarkUnitItem" Header="{Binding MarkUnitText}" IsEnabled="{Binding CanMarkUnit}" ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="{Binding MarkUnitTip}" Command="{Binding MarkUnitCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="PowerOff" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="DownloadReportsItem" Header="{x:Static viewmodel:SiteReportDialogs.DownloadText}" Command="{Binding DownloadReportsCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Download" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
         <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}">
@@ -139,7 +159,14 @@
                                              IsVisible="{Binding HasUnitRows}" controls:ListShortcuts.OpenCommand="{Binding OpenUnitCommand}">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="models:ClientUnitRow">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <!-- Q76: the site marks the unit down, or back in use -->
+                                                    <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" Content="{Binding MarkText}"
+                                                            AutomationProperties.Name="{Binding Title, StringFormat='Mark {0} as down or back in use'}" ToolTip.ShowOnDisabled="True"
+                                                            ToolTip.Tip="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).MarkUnitTip}"
+                                                            IsEnabled="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond}"
+                                                            Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).MarkUnitCommand}"
+                                                            CommandParameter="{Binding}" />
                                                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                         <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                                                         <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
@@ -149,6 +176,8 @@
                                                     <!-- CDB-07: the state in words, paired with a booked visit; the dates under them -->
                                                     <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                                                            <controls:StatusPill Tone="{Binding DownTone}" Text="{Binding DownText}" IsVisible="{Binding HasDownMark}"
+                                                                                 ToolTip.Tip="{Binding DownTip}" />
                                                             <controls:StatusPill Tone="{Binding StateTone}" Text="{Binding StateText}" />
                                                             <controls:StatusPill Tone="Info" Text="{Binding VisitText}" IsVisible="{Binding HasPlannedVisit}" />
                                                         </StackPanel>
@@ -279,8 +308,15 @@
                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                 <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                 <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
-                                                <TextBlock Classes="Caption" Text="{Binding DeliveryText}" />
+                                                <TextBlock Classes="Caption" Text="{Binding DeliveryAndRatingText}" />
                                             </StackPanel>
+                                            <!-- Q48: rate the visit once the report is acknowledged -->
+                                            <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="{Binding RateText}" IsVisible="{Binding CanRate}"
+                                                    ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding Title, StringFormat='Rate the visit for {0}'}"
+                                                    ToolTip.Tip="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).RateTip}"
+                                                    IsEnabled="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond}"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).RateVisitCommand}"
+                                                    CommandParameter="{Binding}" />
                                             <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding ResultTone}" Text="{Binding ResultText}" />
                                             <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="Acknowledge"
                                                     IsVisible="{Binding CanAcknowledge}" ToolTip.ShowOnDisabled="True"

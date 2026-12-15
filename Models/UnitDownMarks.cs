@@ -89,6 +89,14 @@ public static class UnitDownMarks
                                """);
     }
 
+    /// <summary>The next mark of a site on a unit: Back for one that is down or out of service, else Down.</summary>
+    public static bool MarksBack(Units unit, UnitDownStatus? down) => down?.State switch
+    {
+        UnitDownState.ReportedDown or UnitDownState.ConfirmedDown => true,
+        UnitDownState.ReportedBack => false,
+        _ => !UnitServiceStatus.IsInService(unit.ServiceStatus)
+    };
+
     private const string Columns = "ID, UnitID, Kind, Note, MarkedByUserID, MarkedByName, MarkedDate, ReceivedDate";
 
     private static UnitDownMark Read(SqliteDataReader r)
