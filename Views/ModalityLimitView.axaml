@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ModalityLimitView"
+             x:DataType="vm:ModalityLimitViewModel">
+    <!-- A client account's modalities (Q77): every one, or the ticked ones -->
+    <StackPanel Spacing="{DynamicResource SpaceXs}">
+        <Grid ColumnDefinitions="*,Auto">
+            <ToggleSwitch Grid.Column="0" IsChecked="{Binding IsLimited}" Content="Only some modalities" AutomationProperties.Name="Only some modalities" />
+            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" IsVisible="{Binding IsLimited}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsLimited}" AutomationProperties.Name="Modalities">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ModalityChoice">
+                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="{DynamicResource ListRowMargin}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !IsLimited}"
+                   Text="The contact sees every unit of its sites." />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsLimited}"
+                   Text="The contact sees only units of these modalities, with their reports, QC, follow-ups, visits and messages. Messages and visits for the whole site stay hidden. A change starts at the next sync." />
+    </StackPanel>
+</UserControl>

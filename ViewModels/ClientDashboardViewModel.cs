@@ -50,7 +50,7 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
         Filters.AddToggle(FollowUpChip, "Open follow-up", FilterChip.Warn);
         Filters.Changed += (_, _) => ShowUnits();
         _chartsTab = new LazyTab<IReadOnlyList<DashboardChart>>(Loading, "the charts",
-            () => ClientDashboard.LoadCharts(VisibleSites(), SelectedSite?.Id, DateTime.Today), Charts.Load);
+            () => ClientDashboard.LoadCharts(VisibleSites(), SelectedSite?.Id, DateTime.Today, PreviewAs?.User), Charts.Load);
         _tabs = new LazyTabs(null, null, null, null, null, _chartsTab);
         _ = new WeakThemeSubscription<ClientDashboardViewModel>(this, vm => vm.Charts.Redraw());
         Refresh();
@@ -229,7 +229,7 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
         {
             var account = preview ?? GlobalConfig.currentUser;
             var visible = ClientAccess.VisibleSiteIds(account);
-            return (Data: ClientDashboard.Load(visible, null, DateTime.Today), Previews: staff ? ReadPreviewChoices() : null,
+            return (Data: ClientDashboard.Load(visible, null, DateTime.Today, account), Previews: staff ? ReadPreviewChoices() : null,
                 QcToday: ReadQcToday(account, DateTime.Today));
         }, read =>
         {

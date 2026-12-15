@@ -155,7 +155,7 @@ public static partial class DoseReports
     ];
 
     /// <summary>The reports for the given sites, newest exam first. Null means every site.</summary>
-    public static List<DoseReport> ForSites(IReadOnlyCollection<int>? siteIds)
+    public static List<DoseReport> ForSites(IReadOnlyCollection<int>? siteIds, User? viewer = null)
     {
         if (siteIds is { Count: 0 }) return new List<DoseReport>();
         var filter = siteIds is null ? "" : $" WHERE SiteID IN ({string.Join(",", siteIds.Distinct())})";
@@ -164,7 +164,10 @@ public static partial class DoseReports
         foreach (var report in reports)
             report.UnitIds = Db.Query(connection, "SELECT UnitID FROM DoseReportUnits WHERE ReportID = $r ORDER BY UnitID",
                 r => r.Int(0) ?? 0, ("$r", report.Id));
-        return reports;
+        // Q77: a limited client account gets the reports whose units are all of its modalities.
+        return ClientAccess.AreaRowsOf(viewer ?? GlobalConfig.currentUser) is { } area
+            ? reports.Where(r => area.Shows(connection, "DoseReports", r.Id)).ToList()
+            : reports;
     }
 
     /// <summary>The reports of one patient (the same MRN, trimmed, letters without case) at one site, newest exam first (DOS.02).</summary>

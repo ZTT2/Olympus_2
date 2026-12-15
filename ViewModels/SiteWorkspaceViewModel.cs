@@ -534,7 +534,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     {
         DueState.Overdue or DueState.NeverTested => WorkspaceBadge.Of(StatusBadgeCell.Fail, due.StateText, go),
         DueState.DueSoon => WorkspaceBadge.Of(StatusBadgeCell.Warning, due.StateText, go),
-        DueState.NotScheduled => WorkspaceBadge.Of(StatusBadgeCell.Neutral, due.StateText, go),
+        DueState.NotScheduled or DueState.Paused => WorkspaceBadge.Of(StatusBadgeCell.Neutral, due.StateText, go),
         _ => WorkspaceBadge.Of(StatusBadgeCell.Neutral, "Due " + (due.NextDue?.ToIsoDay() ?? "—"), go)
     };
 

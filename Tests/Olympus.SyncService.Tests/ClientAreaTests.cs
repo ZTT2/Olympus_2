@@ -257,11 +257,51 @@ public sealed class ClientAreaTests : IDisposable
         Assert.Equal(ChangeStatus.Accepted, (await ct.PushOneAsync(Mark(NewUid(), _ct, me))).Status);
 
         var stored = Store.Find(me)!;
-        Forbidden(await ct.PushOneAsync(Up("Users", me, Row((ClientAreas.Column, null)), stored.Seq, Clock.At(1))));
+        Forbidden(await ct.PushOneAsync(Up("Users", me, Row((ClientAreas.Column, ClientArea.NoLimit)), stored.Seq, Clock.At(1))));
         Forbidden(await ct.PushOneAsync(Up("Users", me, Row((ClientAreas.Column, "[\"CT\",\"MRI\"]")), stored.Seq, Clock.At(1))));
         // Its name is its own to change, and an app from before the limit sends no such column: both keep the limit.
         Assert.Equal(ChangeStatus.Accepted, (await ct.PushOneAsync(Up("Users", me, Row(("FirstName", "Jo")), stored.Seq, Clock.At(2)))).Status);
         Assert.Contains("[\\u0022CT\\u0022]".Replace("\\u0022", "\\\""), Store.Find(me)!.Payload.Replace("\\u0022", "\\\""));
+    }
+
+    private string? LimitOf(string user) => SyncPayload.Row(JsonNode.Parse(Store.Find(user)!.Payload)!.AsObject())[ClientAreas.Column]?.GetValue<string>();
+
+    [Fact]
+    public async Task An_ordinary_edit_never_takes_a_limit_away()
+    {
+        await SetUpAsync();
+        var (_, me) = await ContactAsync("ct");
+        var before = Store.Find(me)!.Seq;
+        await _admin.PushOneAsync(Person(me, "ct", _site, "CT") with { BaseSeq = before, ChangedAt = Clock.At(1) });
+        var limited = Store.Find(me)!.Seq;
+
+        // Another administrator corrected the phone number offline, on the row from before the limit: the whole row, with a null.
+        PushChange Edit(string? area, long baseSeq, int minute, string phone)
+        {
+            var edit = Person(me, "ct", _site) with { BaseSeq = baseSeq, ChangedAt = Clock.At(minute) };
+            edit.Row![ClientAreas.Column] = area;
+            edit.Row["Phone"] = phone;
+            return edit;
+        }
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Edit(null, before, 5, "555-0101"))).Status);
+        Assert.Equal("[\"CT\"]", LimitOf(me));
+        Assert.Contains("555-0101", Store.Find(me)!.Payload);
+        Assert.True(Store.Find(me)!.Seq > limited);
+
+        // Also with a limit of its own from that old row, and with "All" from it: the set limit stays.
+        await _admin.PushOneAsync(Edit("[\"MRI\"]", before, 6, "555-0102"));
+        await _admin.PushOneAsync(Edit(ClientArea.NoLimit, before, 7, "555-0103"));
+        Assert.Equal("[\"CT\"]", LimitOf(me));
+
+        // On the current row a null still takes nothing away (an editor that does not show the limit); the sender gets the limit back.
+        var now = Store.Find(me)!.Seq;
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Edit(null, now, 8, "555-0103"))).Status);
+        Assert.Equal("[\"CT\"]", LimitOf(me));
+        Assert.True(Store.Find(me)!.Seq > now);
+
+        // Only "All" on the current row does.
+        await _admin.PushOneAsync(Edit(ClientArea.NoLimit, Store.Find(me)!.Seq, 9, "555-0103"));
+        Assert.Null(ClientArea.Parse(LimitOf(me)));
     }
 
     private static PushChange Mark(string uid, string unit, string by, string kind = SiteReportWrites.Down, string? note = "Tube fault") =>

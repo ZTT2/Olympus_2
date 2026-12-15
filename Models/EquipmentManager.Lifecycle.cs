@@ -21,10 +21,17 @@ public static partial class EquipmentManager
     public static void RetireUnit(int unitId, DateTime date, string? reason, int? replacedByUnitId)
     {
         ClientAccess.EnsureCanEdit();
-        var before = GetUnit(unitId) ?? throw new InvalidOperationException("That unit no longer exists.");
-        if (before.IsRetired) throw new InvalidOperationException("This unit is already retired.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        if (!RetireUnit(transaction, unitId, date, reason, replacedByUnitId)) throw new InvalidOperationException("This unit is already retired.");
+        transaction.Commit();
+    }
+
+    /// <summary>The same inside the caller's transaction (a site's reported unit change, Q29); false when the unit is already retired.</summary>
+    internal static bool RetireUnit(SqliteTransaction transaction, int unitId, DateTime date, string? reason, int? replacedByUnitId)
+    {
+        var before = UnitIn(transaction, unitId);
+        if (before.IsRetired) return false;
         CheckReplacement(transaction, before, replacedByUnitId);
         Db.Execute(transaction, """
                                 UPDATE Units
@@ -39,7 +46,26 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, reason.NullIfBlank()),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), UnitLabel(transaction, replacedByUnitId))
         });
-        transaction.Commit();
+        return true;
+    }
+
+    private static Units UnitIn(SqliteTransaction transaction, int unitId) =>
+        Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)).FirstOrDefault()
+        ?? throw new InvalidOperationException("That unit no longer exists.");
+
+    /// <summary>
+    /// Sets a unit In service or Out of service inside the caller's transaction (the answer to a site's down mark, Q76); false when nothing
+    /// changes or the unit is retired.
+    /// </summary>
+    internal static bool SetServiceStatus(SqliteTransaction transaction, int unitId, string status)
+    {
+        var before = UnitIn(transaction, unitId);
+        var stored = UnitServiceStatus.ToStored(status);
+        if (before.IsRetired || UnitServiceStatus.IsRetired(status) || UnitServiceStatus.ToStored(before.ServiceStatus) == stored) return false;
+        Db.Execute(transaction, "UPDATE Units SET ServiceStatus = $s WHERE ID = $id", ("$s", stored), ("$id", unitId));
+        AuditTrail.RecordChanges(transaction, UnitEntity, Text(unitId),
+            new (string, string?, string?)[] { ("ServiceStatus", UnitServiceStatus.ToStored(before.ServiceStatus), stored) });
+        return true;
     }
 
     /// <summary>Return to Service: the retired unit is in service again and its retired date, reason and replacement are cleared.</summary>

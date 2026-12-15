@@ -58,6 +58,8 @@ public partial class UserEditorViewModel : ViewModelBase
         _canEnterDailyQc = existing?.IsDailyQcTechnologist == true;
         _seniorReviewer = existing?.IsSeniorReviewer == true;
         _activeUntil = existing?.ActiveUntil;
+        ModalityLimit = new ModalityLimitViewModel(existing?.ClientModalities);
+        ModalityLimit.Changed += () => IsDirty = true;
         LoadSiteChoices(existing?.UserId);
         LoadSupervisorChoices(existing);
         LoadReleasePin(existing?.UserId);
@@ -67,6 +69,9 @@ public partial class UserEditorViewModel : ViewModelBase
 
     /// <summary>Set when the editor is shown in Administration's side sheet (ADM-02) instead of as a dialog.</summary>
     public SideSheetState<UserEditorViewModel>? Sheet { get; init; }
+
+    /// <summary>The modalities a client account sees at its sites (Q77).</summary>
+    public ModalityLimitViewModel ModalityLimit { get; }
 
     /// <summary>The account being edited; null for a new account.</summary>
     public User? Existing => _existing;
@@ -375,6 +380,12 @@ public partial class UserEditorViewModel : ViewModelBase
             return;
         }
 
+        if (IsClient && ModalityLimit.Problem is { } noModality)
+        {
+            ValidationMessage = noModality;
+            return;
+        }
+
         var user = _existing?.Clone() ?? new User();
         user.Username = Username?.Trim();
         user.FirstName = FirstName.NullIfBlank();
@@ -386,6 +397,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.OfficeNumber = Office.NullIfBlank();
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
         user.CanEnterDailyQc = IsClient && CanEnterDailyQc;
+        if (IsClient) user.ClientModalities = ModalityLimit.ToStored();
         user.SeniorReviewer = CanSignTests && SeniorReviewer;
         user.SupervisorId = IsTrainee ? SelectedSupervisor?.UserId : null;
         user.ActiveUntil = ActiveUntil?.Date;

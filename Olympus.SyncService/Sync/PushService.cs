@@ -183,6 +183,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
                              && !ConflictResolver.IsLocked(table, storedPayload!);
 
+            var kept = KeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq, w);
+
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
@@ -224,8 +226,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (table.Name == "RecordAttachments" && !resolution.Unchanged && OnTestSignedElsewhere(row))
                 return (Rejected(uid, ChangeReason.SignedConflict), false);
 
-            // Only the holders were missing: a new version all the same, or the computer that lacks them would never pull them again.
-            if (heldBefore && resolution.Unchanged) resolution = Resolution.Accept;
+            // Only the holders (or a kept column) were missing: a new version all the same, or the computer that lacks them would never pull them again.
+            if ((heldBefore || kept) && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)

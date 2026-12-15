@@ -58,6 +58,39 @@ public sealed class SiteReportWritesTests : IDisposable
 
     private static string? Text(JsonObject row, string column) => row[column]?.ToString();
 
+    // ------------------------------------------------------------------ an edit on an old row (Q76)
+
+    [Fact]
+    public async Task An_offline_edit_of_the_unit_does_not_undo_the_sites_mark_or_the_answer_to_it()
+    {
+        await SetUpAsync();
+        var old = Store.Find(_unit)!.Seq;
+        PushChange Edit(long baseSeq, int minute, string? status, string room)
+        {
+            var unit = Unit(_unit, _site, "SN-1", baseSeq, Clock.At(minute), room: room);
+            unit.Row!["ServiceStatus"] = status;
+            return unit;
+        }
+        PushChange Mark(string kind, string by, int minute) => Up("UnitDownMarks", NewUid(), Row(("UnitID", Link(_unit)), ("Kind", kind), ("Note", "No X-rays"),
+            ("MarkedByUserID", Link(by)), ("MarkedByName", "x"), ("MarkedDate", "2026-11-08 10:00:00"), ("ReceivedDate", null)), null, Clock.At(minute));
+
+        var down = Mark(SiteReportWrites.Down, _me, 1);
+        Accepted(await _client.PushOneAsync(down));
+        Accepted(await _admin.PushOneAsync(Edit(Store.Find(_unit)!.Seq, 2, "Out of service", "1")));
+        Accepted(await _pat.PushOneAsync(Mark(SiteReportWrites.Confirmed, _patUid, 2)));
+
+        // A room corrected offline, on the row from before all this: the room changes, the rest stays.
+        Accepted(await _admin.PushOneAsync(Edit(old, 5, null, "7")));
+        Assert.Equal(("7", "Out of service"), (Text(Stored(_unit), "Room"), Text(Stored(_unit), "ServiceStatus")));
+        Assert.False(Store.Find(down.Uid!)!.Deleted);
+
+        // Who saw the answer changes the status, and a retirement wins from any row.
+        Accepted(await _admin.PushOneAsync(Edit(Store.Find(_unit)!.Seq, 6, null, "7")));
+        Assert.Null(Text(Stored(_unit), "ServiceStatus"));
+        Accepted(await _admin.PushOneAsync(Edit(old, 7, "Retired", "7")));
+        Assert.Equal("Retired", Text(Stored(_unit), "ServiceStatus"));
+    }
+
     // ------------------------------------------------------------------ Q29
 
     private PushChange Change(string kind, string? unit = null, params (string Column, JsonNode? Value)[] more)

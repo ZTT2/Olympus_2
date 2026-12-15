@@ -18,7 +18,10 @@ public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVi
     public string StateText => ClientDashboard.StateText(Work, Due);
 
     /// <summary>The pill's tone (standard S5): overdue Bad, due soon Warn, up to date Ok, waiting on something Info.</summary>
-    public string StateTone => IsOverdue ? "Bad" : IsDueSoon ? "Warn" : Work == WorkState.Done ? "Ok" : "Info";
+    public string StateTone => IsOverdue ? "Bad" : IsDueSoon ? "Warn" : Work == WorkState.Done ? "Ok" : IsPaused ? "Neutral" : "Info";
+
+    /// <summary>The practice set the unit Out of service: its due date waits (Q76).</summary>
+    public bool IsPaused => Due.State == DueState.Paused;
 
     /// <summary>True when a planned visit covers the unit (CDB-07: an overdue unit that is already handled).</summary>
     public bool HasPlannedVisit => NextVisit is not null;
@@ -43,7 +46,9 @@ public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVi
     }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
     /// <summary>"Last tested 3/2/2026 · next due 3/2/2027", or "Never tested".</summary>
-    public string DueText => Due.LastTested is { } last
+    public string DueText => IsPaused
+        ? Due.PausedDue is { } was ? $"Out of service · the test due {was.ToString("d", CultureInfo.CurrentCulture)} waits" : "Out of service"
+        : Due.LastTested is { } last
         ? $"Last tested {last.ToString("d", CultureInfo.CurrentCulture)} · next due {Due.NextDueDisplay}"
         : Due.State == DueState.NotScheduled ? "Not tested yet" : "Never tested";
 }
@@ -188,15 +193,18 @@ public static class ClientDashboard
         WorkState.Done => "Up to date",
         WorkState.Overdue => due.StateText,
         WorkState.DueSoon => due.StateText,
+        WorkState.NotScheduled when due.State == DueState.Paused => UnitServiceStatus.OutOfService,
         _ => UnitWork.Text(state)
     };
 
     /// <summary>
     /// Reads the dashboard for the sites in <paramref name="visibleSiteIds"/> (null: every site, for administrators and
-    /// physicists checking what clients see), narrowed to <paramref name="siteId"/> when one is picked.
+    /// physicists checking what clients see), narrowed to <paramref name="siteId"/> when one is picked. A <paramref name="viewer"/> (the
+    /// signed-in account, or the one a preview shows) limited to some modalities gets its area only (Q77).
     /// </summary>
-    public static ClientDashboardData Load(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today)
+    public static ClientDashboardData Load(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today, User? viewer = null)
     {
+        viewer ??= GlobalConfig.currentUser;
         today = today.Date;
         var sites = EquipmentManager.GetSites()
             .Where(s => s.SiteID is { } id && (visibleSiteIds is null || visibleSiteIds.Contains(id)))
@@ -206,13 +214,13 @@ public static class ClientDashboard
         if (inScope.Count == 0) return ClientDashboardData.Empty with { Sites = sites };
 
         var siteNames = sites.ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
-        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s)).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s) && ClientAccess.InArea(viewer, u.Modality)).ToList();
         var unitsById = units.ToDictionary(u => u.id!.Value);
         string SiteOf(Units u) => u.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : string.Empty;
 
         var schedule = TestSchedule.GetSchedule(units.Where(u => !u.IsRetired), sites, today);   // retired units have no work to show
         var work = UnitWork.For(schedule);
-        var visits = Visits(unitsById, inScope, siteNames, today);
+        var visits = Visits(unitsById, inScope, siteNames, today, viewer);
         var followUps = FollowUps(unitsById, SiteOf);
         // Each unit's first planned visit (visits are in day order); a whole-site visit covers every unit of the site.
         var nextVisit = new Dictionary<int, DateTime>();
@@ -229,26 +237,27 @@ public static class ClientDashboard
         var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
         var reports = Reports(sessions, unitsById, SiteOf, today);
 
-        return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope));
+        return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope, viewer));
     }
 
     /// <summary>
     /// The At a glance charts for the same sites as <see cref="Load"/> (read only when that tab is opened, CDB-05).
     /// </summary>
-    public static IReadOnlyList<DashboardChart> LoadCharts(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today)
+    public static IReadOnlyList<DashboardChart> LoadCharts(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today, User? viewer = null)
     {
+        viewer ??= GlobalConfig.currentUser;
         today = today.Date;
         var inScope = EquipmentManager.GetSites()
             .Where(s => s.SiteID is { } id && (visibleSiteIds is null || visibleSiteIds.Contains(id)) && (siteId is null || id == siteId))
             .Select(s => s.SiteID!.Value).ToHashSet();
         if (inScope.Count == 0) return [];
-        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s)).ToList();
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s) && ClientAccess.InArea(viewer, u.Modality)).ToList();
         var unitsById = units.ToDictionary(u => u.id!.Value);
         var live = units.Where(u => !u.IsRetired).ToList();
         var schedule = TestSchedule.GetSchedule(live, EquipmentManager.GetSites().Where(s => s.SiteID is { } id && inScope.Contains(id)), today);
         var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
         var followUps = FollowUps(unitsById, _ => string.Empty);
-        var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
+        var doseReports = DoseReports.ForSites(inScope, viewer).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
         return Charts(live, schedule, sessions, followUps, doseReports, today);
     }
 
@@ -292,13 +301,16 @@ public static class ClientDashboard
     /// and site. Tasks linked only by name are not counted: on a client installation a task's name never arrives.
     /// </summary>
     private static List<PlannedVisit> Visits(IReadOnlyDictionary<int, Units> units, IReadOnlySet<int> sites,
-        IReadOnlyDictionary<int, string> siteNames, DateTime today)
+        IReadOnlyDictionary<int, string> siteNames, DateTime today, User? viewer)
     {
         var last = today.AddDays(VisitDays + 1);
+        var area = ClientAccess.AreaRowsOf(viewer);
         var tasks = Rows("CalendarTasks", c => Db.Query(c, Db.HasColumn(c, "CalendarTasks", "UnitID")
                 ? "SELECT StartAt, UnitID, SiteID, IsScheduled, IsCompleted, ID FROM CalendarTasks WHERE UnitID IS NOT NULL OR SiteID IS NOT NULL"
                 : "SELECT StartAt, NULL, NULL, 1, IsCompleted, ID FROM CalendarTasks WHERE 0 = 1",
             r => (Start: r.Date(0), Unit: r.Int(1), Site: r.Int(2), Scheduled: r.Bool(3) ?? true, Completed: r.Bool(4) ?? false, Id: r.Int(5) ?? 0)));
+        if (area is not null)   // Q77: a limited contact gets no visit to the whole site, as the sync service sends it none
+            tasks = Rows("CalendarTasks", c => tasks.Where(t => area.Shows(c, "CalendarTasks", t.Id)).ToList());
         var visits = new List<(DateTime Day, int Site, Units? Unit, int Task)>();
         foreach (var task in tasks)
         {

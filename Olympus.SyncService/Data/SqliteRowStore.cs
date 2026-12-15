@@ -468,7 +468,7 @@ public sealed class SqliteRowStore : IRowStore
 
         public void RequireAreaReset() =>
             FlagScopeReset("a.AccessLevel = $a AND a.UserUid IN (SELECT Uid FROM Rows WHERE TableName = 'Users' AND Deleted = 0 " +
-                           $"AND json_extract(Payload, '$.row.{ClientAreas.Column}') IS NOT NULL)");
+                           $"AND json_extract(Payload, '$.row.{ClientAreas.Column}') IS NOT NULL AND json_extract(Payload, '$.row.{ClientAreas.Column}') <> '{ClientArea.NoLimit}')");
 
         /// <summary>The account, for a computer that signs in later, and each of its computers: every one holds its own copy.</summary>
         private void FlagScopeReset(string where, params string[] args)

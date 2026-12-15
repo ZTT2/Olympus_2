@@ -171,13 +171,15 @@ public static class GlobalSearch
         if (GlobalConfig.currentUser is { IsTrainee: true }) return;
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "Conversations") || !Db.TableExists(connection, "Messages")) return;
-        var bodies = Db.Query(connection, "SELECT ConversationID, Body, SentByName, SentDate FROM Messages ORDER BY SentDate, ID",
-                r => (Conversation: r.Int(0) ?? 0, Body: r.Str(1), By: r.Str(2), At: r.Date(3)))
+        var area = ClientAccess.AreaRowsOf(GlobalConfig.currentUser);   // Q77: a limited client's conversations and messages
+        var bodies = Db.Query(connection, "SELECT ConversationID, Body, SentByName, SentDate, ID FROM Messages ORDER BY SentDate, ID",
+                r => (Conversation: r.Int(0) ?? 0, Body: r.Str(1), By: r.Str(2), At: r.Date(3), Id: r.Int(4)))
+            .Where(m => area is null || area.Shows(connection, "Messages", m.Id))
             .GroupBy(m => m.Conversation).ToDictionary(g => g.Key, g => g.ToList());
         var conversations = Db.Query(connection, "SELECT ID, CAST(SiteID AS INTEGER), Subject, Kind, RequestID, TestIssueID, StartedDate FROM Conversations",
             r => (Id: r.Int(0) ?? 0, Site: r.Int(1), Subject: r.Str(2), Kind: r.Str(3), Request: r.Int(4), Issue: r.Int(5), Started: r.Date(6)));
         foreach (var c in conversations
-                     .Where(c => inSite(c.Site))
+                     .Where(c => inSite(c.Site) && (area is null || area.Shows(connection, "Conversations", c.Id)))
                      .Select(c => (c, Messages: bodies.TryGetValue(c.Id, out var list) ? list : []))
                      .OrderByDescending(x => x.Messages.LastOrDefault().At ?? x.c.Started))
         {

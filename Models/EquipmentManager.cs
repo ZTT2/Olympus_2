@@ -160,6 +160,7 @@ public static partial class EquipmentManager
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Dosimetry.DoseNotificationLevels.DeleteForSite(transaction, id);   // its own dose notification levels (DOS.11)
         Documents.DocumentLibraryTables.DeleteForSite(transaction, id);   // the documents shared with it (RES.14)
+        VisitRatings.DeleteForSite(transaction, id);   // the ratings of its visits (Q48)
         TimeEntries.DeleteFor(transaction, "Sites", "ID = $id", ("$id", id));   // the header timer's time on it (SHL.13)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
@@ -171,14 +172,18 @@ public static partial class EquipmentManager
 
     // ------------------------------------------------------------------ units
 
-    public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit);
+    /// <summary>Every unit; for a signed-in client account that is limited to some modalities (Q77), its units only, here and below.</summary>
+    public static List<Units> GetUnits() => InArea(Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit));
 
     /// <summary>The units of one site (the QC page's site read asks the database for them, QC-09).</summary>
     public static List<Units> GetUnitsOfSite(int siteId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s", ReadUnit, ("$s", siteId));
+        InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s", ReadUnit, ("$s", siteId)));
 
     public static Units? GetUnit(int unitId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
+        InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId))) is [var u, ..] ? u : null;
+
+    private static List<Units> InArea(List<Units> units) =>
+        ClientAccess.AreaOf(GlobalConfig.currentUser) is { } area ? units.Where(u => area.Includes(u.Modality)).ToList() : units;
 
     private static Units ReadUnit(SqliteDataReader r) => new()
     {
@@ -365,6 +370,7 @@ public static partial class EquipmentManager
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         UnitNotes.DeleteFor(transaction, id);   // its pinned notes and comments (SWS.03)
+        UnitDownMarks.DeleteForUnit(transaction, id);   // the site's down marks (Q76)
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";

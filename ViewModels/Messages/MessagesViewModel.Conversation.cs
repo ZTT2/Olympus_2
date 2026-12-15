@@ -59,6 +59,7 @@ public sealed partial class MessagesViewModel
 
     private void ShowConversation()
     {
+        NotifyArea();
         var now = _now();
         if (Selected is { } row && _sources is { } s)
         {
@@ -444,6 +445,7 @@ public sealed partial class MessagesViewModel
     {
         NewSubject = string.Empty;
         NewBody = string.Empty;
+        NewArea = ConversationAreaChoice.WholeSite;
         NewSite = NewSiteOptions.FirstOrDefault(o => o.SiteId == SelectedSiteOption?.SiteId) ?? NewSiteOptions.FirstOrDefault();
         OnPropertyChanged(nameof(NewSiteOptions));
         IsComposingNew = true;
@@ -457,7 +459,8 @@ public sealed partial class MessagesViewModel
     {
         if (NewSite?.SiteId is not { } siteId) return;
         var id = 0;
-        if (!Try("New message", () => id = Conversations.StartAndSend(siteId, NewSubject, ClientWrites.MessageConversation, null, null, NewBody, null, null, _now()),
+        if (!Try("New message", () => id = Conversations.StartAndSend(siteId, NewSubject, ClientWrites.MessageConversation, null, null, NewBody, null, null, _now(),
+                    IsStaff ? NewArea.Modality : null),
                 "Your message was sent."))
             return;
         IsComposingNew = false;

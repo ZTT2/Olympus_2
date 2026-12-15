@@ -127,6 +127,9 @@ public sealed partial class InviteClientViewModel : ViewModelBase
     /// <summary>The account may enter Daily QC for its sites (a site technologist, D305).</summary>
     [ObservableProperty] private bool _canEnterDailyQc;
 
+    /// <summary>The modalities the contact sees at these sites (Q77).</summary>
+    public ModalityLimitViewModel ModalityLimit { get; } = new(null);
+
     public IReadOnlyList<User> Contacts { get; }
 
     /// <summary>The physicist named on the welcome sheet; null names nobody.</summary>
@@ -154,6 +157,7 @@ public sealed partial class InviteClientViewModel : ViewModelBase
         Step.Person when Username!.Trim().Contains(' ') => "Usernames can't contain spaces.",
         Step.Person when _usernames.Contains(Username!.Trim()) => $"The username \"{Username!.Trim()}\" is taken. Choose another.",
         Step.Sites when !Sites.Any(s => s.IsChosen) => "Tick at least one site.",
+        Step.Access => ModalityLimit.Problem,
         _ => null
     };
 
@@ -184,7 +188,8 @@ public sealed partial class InviteClientViewModel : ViewModelBase
         var user = new User
         {
             Username = Username!.Trim(), FirstName = FirstName.NullIfBlank(), LastName = LastName.NullIfBlank(), EMail = Email.NullIfBlank(),
-            PhoneNumber = Phone.NullIfBlank(), AccessLevel = AccessLevels.Client, CanEnterDailyQc = CanEnterDailyQc
+            PhoneNumber = Phone.NullIfBlank(), AccessLevel = AccessLevels.Client, CanEnterDailyQc = CanEnterDailyQc,
+            ClientModalities = ModalityLimit.ToStored()
         };
         var chosen = Sites.Where(s => s.IsChosen).ToList();
         var row = new AccountImportRow { RowNumber = 1, User = user, SiteIds = chosen.Select(s => s.SiteId).ToList() };

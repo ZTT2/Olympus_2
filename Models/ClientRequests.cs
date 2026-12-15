@@ -28,8 +28,13 @@ public sealed record ClientRequest(
     int? TaskId,
     string? AcknowledgedBy = null,
     DateTime? AcknowledgedDate = null,
-    int? TestIssueId = null)
+    int? TestIssueId = null,
+    ReportedUnit? NewUnit = null,
+    DateTime? EventDate = null)
 {
+    /// <summary>The site tells the practice that a unit was added, removed or replaced (Q29); no visit is asked for.</summary>
+    public bool IsUnitChange => SiteReportWrites.IsUnitChange(Kind);
+
     /// <summary>Open or Acknowledged: waiting for the practice to schedule or decline it (D309).</summary>
     public bool IsOpen => Status is ClientWrites.Open or ClientWrites.Acknowledged;
 
@@ -37,11 +42,11 @@ public sealed record ClientRequest(
     public bool IsAcknowledged => Status == ClientWrites.Acknowledged;
     public bool IsRetest => Kind == ClientRequests.Retest;
 
-    /// <summary>"Visit requested", "Retest requested".</summary>
-    public string Title => IsRetest ? "Retest requested" : "Visit requested";
+    /// <summary>"Visit requested", "Retest requested", "Unit added: GE Optima (CT)", "Unit removed".</summary>
+    public string Title => IsUnitChange ? NewUnit is { } unit ? $"{Kind}: {unit.Label}" : Kind : IsRetest ? "Retest requested" : "Visit requested";
 
     /// <summary>"Preferred 2026-12-14 to 2026-12-18", "No preferred dates".</summary>
-    public string PreferredText => (PreferredFrom, PreferredTo) switch
+    public string PreferredText => IsUnitChange ? EventDate is { } on ? $"On {on.ToIsoDay()}" : "No date" : (PreferredFrom, PreferredTo) switch
     {
         ({ } from, { } to) when to.Date != from.Date => $"Preferred {from.ToIsoDay()} to {to.ToIsoDay()}",
         ({ } from, _) => $"Preferred {from.ToIsoDay()}",
@@ -59,7 +64,7 @@ public sealed record ClientRequest(
 /// else. Administrators and physicists see the open requests in the Dashboard's Needs attention list and Schedule them (a
 /// calendar task is added and linked) or Decline them with a note. Every change is in the audit trail (entity ClientRequest).
 /// </summary>
-public static class ClientRequests
+public static partial class ClientRequests
 {
     public const string Visit = "Visit";
     public const string Retest = "Retest";
@@ -90,23 +95,31 @@ public static class ClientRequests
                                """);
         // Acknowledged (D309): the practice saw the request. A retest asked from a follow-up's conversation names it (option 12).
         Db.EnsureColumns(connection, "ClientRequests", ("AcknowledgedBy", "TEXT"), ("AcknowledgedDate", "TEXT"), ("TestIssueID", "INTEGER"));
+        // Q29: the unit the site reports as added (or as the replacement), and the day it happened.
+        Db.EnsureColumns(connection, "ClientRequests", ("Modality", "TEXT"), ("Make", "TEXT"), ("Model", "TEXT"), ("SerialNumber", "TEXT"), ("Room", "TEXT"),
+            ("EventDate", "TEXT"));
     }
 
     private const string Columns =
         "ID, SiteID, UnitID, Kind, PreferredFrom, PreferredTo, Note, Status, CreatedByUserID, CreatedByName, CreatedDate, DecisionNote, " +
-        "DecidedBy, DecidedDate, TaskID, AcknowledgedBy, AcknowledgedDate, TestIssueID";
+        "DecidedBy, DecidedDate, TaskID, AcknowledgedBy, AcknowledgedDate, TestIssueID, Modality, Make, Model, SerialNumber, Room, EventDate";
 
     private static ClientRequest Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2), r.Str(3) ?? Visit, r.Date(4), r.Date(5), r.Str(6), r.Str(7) ?? ClientWrites.Open, r.Int(8),
-        r.Str(9), r.Date(10) ?? DateTime.MinValue, r.Str(11), r.Str(12), r.Date(13), r.Int(14), r.Str(15), r.Date(16), r.Int(17));
+        r.Str(9), r.Date(10) ?? DateTime.MinValue, r.Str(11), r.Str(12), r.Date(13), r.Int(14), r.Str(15), r.Date(16), r.Int(17),
+        r.Str(18) is { } modality ? new ReportedUnit(modality, r.Str(19) ?? string.Empty, r.Str(20) ?? string.Empty, r.Str(21), r.Str(22)) : null, r.Date(23));
 
-    /// <summary>The requests of the given sites (every site when null), newest first; none when the table does not exist yet.</summary>
-    public static List<ClientRequest> ForSites(IReadOnlySet<int>? siteIds)
+    /// <summary>
+    /// The requests of the given sites (every site when null), newest first; none when the table does not exist yet. A
+    /// <paramref name="viewer"/> limited to some modalities (Q77) gets those of its area.
+    /// </summary>
+    public static List<ClientRequest> ForSites(IReadOnlySet<int>? siteIds, User? viewer = null)
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "ClientRequests")) return new List<ClientRequest>();
+        var area = ClientAccess.AreaRowsOf(viewer ?? GlobalConfig.currentUser);
         return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests ORDER BY CreatedDate DESC, ID DESC", Read)
-            .Where(r => siteIds is null || siteIds.Contains(r.SiteId)).ToList();
+            .Where(r => (siteIds is null || siteIds.Contains(r.SiteId)) && (area is null || area.Shows(connection, "ClientRequests", r.Id))).ToList();
     }
 
     /// <summary>Every open or acknowledged request, oldest first (the Dashboard's Needs attention list).</summary>
@@ -133,6 +146,7 @@ public static class ClientRequests
         if (kind == Retest && unitId is null) throw new ArgumentException("Choose the unit to retest.", nameof(unitId));
         if (unitId is not null && ClientAccess.SiteOfUnit(transaction, unitId) != siteId)
             throw new UnauthorizedAccessException(ClientAccess.OtherSiteMessage);
+        ClientAccess.EnsureInArea(transaction, user, unitId);
         if (testIssueId is { } issue)
         {
             if (kind != Retest) throw new ArgumentException("Only a retest is asked for a follow-up.", nameof(testIssueId));
@@ -192,6 +206,7 @@ public static class ClientRequests
         ClientAccess.EnsureCanEdit(actor);
         var request = Get(requestId) ?? throw new InvalidOperationException("That request no longer exists.");
         if (!request.IsOpen) throw new InvalidOperationException("Only an open request can be scheduled.");
+        if (request.IsUnitChange) throw new InvalidOperationException("A reported unit change is accepted, not scheduled.");
         var day = VisitDay(request, today);
         var unit = request.UnitId is { } unitId ? EquipmentManager.GetUnit(unitId) : null;
         var site = EquipmentManager.GetSites().FirstOrDefault(s => s.SiteID == request.SiteId);

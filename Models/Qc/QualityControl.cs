@@ -399,6 +399,7 @@ public static class QualityControl
         var technologist = ClientAccess.IsClient(GlobalConfig.currentUser)
             ? ClientAccess.EnsureClientOfSite(transaction, ClientAccess.SiteOfUnit(transaction, check.UnitId), technologist: true)
             : null;
+        if (technologist is not null) ClientAccess.EnsureInArea(transaction, technologist, check.UnitId);   // Q77
         var review = technologist is null ? null : ClientWrites.AwaitingReview;
         // A technologist's record names the signed-in account, as the sync service sets it (D305); staff may name who did it.
         var by = technologist?.DisplayName ?? (string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim());

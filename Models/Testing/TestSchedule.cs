@@ -23,7 +23,10 @@ public enum DueState
     UpToDate,
 
     /// <summary>The unit is retired: never due, like Not scheduled, but shown as Retired.</summary>
-    Retired
+    Retired,
+
+    /// <summary>Staff set the unit Out of service: its due date waits until it is in service again (Q76).</summary>
+    Paused
 }
 
 /// <summary>A unit's next test: when it was last tested, the interval that applies and when it is due.</summary>
@@ -49,6 +52,7 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
     {
         DueState.NotScheduled => "Not scheduled",
         DueState.Retired => "Retired",
+        DueState.Paused => PausedDue is { } was ? $"Paused, was due {was.ToString("d", C)}" : "Paused",
         DueState.NeverTested => "Never tested",
         DueState.Overdue => DaysUntilDue is { } d ? $"{(-d).Plural("day")} overdue" : "Overdue",
         DueState.DueSoon => DaysUntilDue switch { 0 => "Due today", { } d => $"Due in {d.Plural("day")}", _ => "Due soon" },
@@ -56,6 +60,9 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
     };
 
     public string IntervalText => TestSchedule.IntervalText(IntervalMonths) + (IsOverride ? " (this unit)" : SiteRule is { IntervalMonths: not null } ? " (site rule)" : "");
+
+    /// <summary>The due date that waits while the unit is out of service (<see cref="DueState.Paused"/>): an overdue test stays readable.</summary>
+    public DateTime? PausedDue { get; init; }
 
     /// <summary>The site's own test rule that applies to the unit (SWS.07; null when the unit's own interval or none applies).</summary>
     public SiteTestRule? SiteRule { get; init; }
@@ -252,12 +259,18 @@ public static class TestSchedule
         return due <= today.Date.AddDays(DueSoonDays) ? DueState.DueSoon : DueState.UpToDate;
     }
 
-    /// <summary>The unit's due item; a retired unit is never due (<see cref="DueState.Retired"/>, no next due date).</summary>
+    /// <summary>
+    /// The unit's due item; a retired unit is never due (<see cref="DueState.Retired"/>, no next due date), and the date of a unit that staff set
+    /// Out of service waits (<see cref="DueState.Paused"/>, Q76). A site's own mark that a unit is down changes nothing here.
+    /// </summary>
     public static DueItem Evaluate(Units unit, IReadOnlyDictionary<string, int> intervals, DateTime today, string? siteName = null)
     {
         var (months, isOverride) = IntervalFor(unit, intervals);
         var rule = isOverride ? null : (intervals as IntervalTable)?.RuleFor(unit);
         if (unit.IsRetired) return new DueItem(unit, siteName, months, isOverride, unit.LastTested, null, DueState.Retired, today.Date) { SiteRule = rule };
+        if (!unit.IsInService && months is > 0)
+            return new DueItem(unit, siteName, months, isOverride, unit.LastTested, null, DueState.Paused, today.Date)
+                { SiteRule = rule, PausedDue = NextDue(unit.LastTested, months) };
         return new DueItem(unit, siteName, months, isOverride, unit.LastTested, NextDue(unit.LastTested, months),
             StateOf(unit.LastTested, months, today), today.Date) { SiteRule = rule };
     }

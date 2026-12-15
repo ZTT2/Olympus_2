@@ -55,14 +55,14 @@ public sealed record MessageSources(
         var visible = ClientAccess.VisibleSiteIds(me);
         var sites = EquipmentManager.GetSites().Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)))
             .GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First());
-        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } site && sites.ContainsKey(site))
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } site && sites.ContainsKey(site) && ClientAccess.InArea(me, u.Modality))
             .GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
         // Told follow-ups of a test (not of a verification or a QC record): the ones a client account sees (option 12).
         var followUps = TestIssues.Get(includeResolved: true)
             .Where(i => i.NotifiedDate is not null && i.SessionId != 0 && units.ContainsKey(i.UnitId)).ToList();
         var followUpSites = followUps.ToDictionary(i => i.Id, i => units[i.UnitId].SiteID!.Value);
         var staff = ClientAccess.IsClient(me) ? [] : UserManager.GetUsers().Where(u => u.CanUsePhysicistApplications).ToList();
-        return new MessageSources(Conversations.Read(visible), ClientRequests.ForSites(visible), followUps, followUpSites, sites, units, me, staff,
+        return new MessageSources(Conversations.Read(visible, me), ClientRequests.ForSites(visible, me), followUps, followUpSites, sites, units, me, staff,
             MessageAnswerTime.Days(), me.UserId is { } id ? marks.Load(id) : null) { Cover = Models.Planning.WorkCoverStore.For(me, DateTime.Today) };
     }
 }

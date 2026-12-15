@@ -273,6 +273,12 @@
                             <ComboBox x:Name="NewSitePicker" AutomationProperties.Name="Site" ItemsSource="{Binding NewSiteOptions}" SelectedItem="{Binding NewSite}" MinWidth="{DynamicResource DashboardLegendMinWidth}" />
                             <TextBlock Classes="Caption" Text="Subject" />
                             <TextBox x:Name="NewSubjectBox" AutomationProperties.Name="Subject" Text="{Binding NewSubject}" MaxLength="200" PlaceholderText="For example: Room 2 door interlock" />
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{x:Static vm:MessagesViewModel.IsStaff}">
+                                <TextBlock Classes="Caption" Text="About" />
+                                <ComboBox x:Name="NewAreaPicker" AutomationProperties.Name="About" ItemsSource="{x:Static vm:MessagesViewModel.AreaChoices}" SelectedItem="{Binding NewArea}"
+                                          MinWidth="{DynamicResource DashboardLegendMinWidth}" ToolTip.Tip="{x:Static vm:MessagesViewModel.AreaHint}" />
+                                <TextBlock Classes="Caption" Text="{x:Static vm:MessagesViewModel.AreaHint}" TextWrapping="Wrap" />
+                            </StackPanel>
                             <TextBlock Classes="Caption" Text="Message" />
                             <TextBox x:Name="NewBodyBox" AutomationProperties.Name="Message" Text="{Binding NewBody}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      MaxLength="10000" />
@@ -292,6 +298,12 @@
                                         <controls:StatusPill Tone="{Binding StatusTone}" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
                                         <controls:StatusPill Tone="Info" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
                                         <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding AssigneeText}" />
+                                    </StackPanel>
+                                    <!-- What the conversation is about, for contacts limited to some modalities (Q77) -->
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsArea}">
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="About" />
+                                        <ComboBox x:Name="AreaPicker" AutomationProperties.Name="About" ItemsSource="{x:Static vm:MessagesViewModel.AreaChoices}"
+                                                  SelectedItem="{Binding SelectedArea}" ToolTip.Tip="{x:Static vm:MessagesViewModel.AreaHint}" />
                                     </StackPanel>
                                     <!-- Flag, mute and mark unread (MSG.12, MSG.13); a task or visit from it (MSG.03, MSG.05); the context rail (MSG.01) -->
                                     <WrapPanel>

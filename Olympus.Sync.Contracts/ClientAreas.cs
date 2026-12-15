@@ -6,7 +6,7 @@ namespace Olympus.Sync.Contracts;
 
 /// <summary>
 /// A client account's area (Q77): the modalities it may see at its sites. Stored by an administrator in
-/// <c>Users.ClientModalities</c> as a JSON list of modality names; null means every modality.
+/// <c>Users.ClientModalities</c> as a JSON list of modality names; null (never set) and <see cref="NoLimit"/> mean every modality.
 /// </summary>
 public sealed class ClientArea
 {
@@ -16,10 +16,16 @@ public sealed class ClientArea
 
     public IReadOnlyCollection<string> Modalities => _modalities;
 
+    /// <summary>
+    /// Stored when an administrator takes a limit away. A null does not do that: a whole row with nulls comes from any ordinary edit of an
+    /// account, and the service then keeps the limit.
+    /// </summary>
+    public const string NoLimit = "All";
+
     /// <summary>The area of a stored value: null for no limit. A value that can't be read, or names nothing known, allows nothing.</summary>
     public static ClientArea? Parse(string? stored)
     {
-        if (string.IsNullOrWhiteSpace(stored)) return null;
+        if (string.IsNullOrWhiteSpace(stored) || stored == NoLimit) return null;
         try
         {
             var names = JsonSerializer.Deserialize<string[]>(stored) ?? [];
@@ -39,11 +45,11 @@ public sealed class ClientArea
         _ => new ClientArea([])
     };
 
-    /// <summary>What to store for these modalities: null (every modality) for none, else the JSON list in the fixed order.</summary>
-    public static string? Store(IEnumerable<string> modalities)
+    /// <summary>What to store for these modalities: <see cref="NoLimit"/> (every modality) for none, else the JSON list in the fixed order.</summary>
+    public static string Store(IEnumerable<string> modalities)
     {
         var names = modalities.Select(ModalityNames.Canonical).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        return names.Count == 0 ? null : JsonSerializer.Serialize(ModalityNames.All.Where(names.Contains).ToArray());
+        return names.Count == 0 ? NoLimit : JsonSerializer.Serialize(ModalityNames.All.Where(names.Contains).ToArray());
     }
 
     /// <summary>
