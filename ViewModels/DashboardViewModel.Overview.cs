@@ -64,7 +64,11 @@ public sealed record SiteAttentionRow(SiteAttention Site, int ClientRequests)
 public sealed record ChartMark(string Chart, string Name, string ValueText, IReadOnlyList<BarPart> Parts, double Maximum, bool CanOpen,
     DateTime? Day = null)
 {
-    public string AccessibleName => $"{Name}: {ValueText}" + (CanOpen ? ". Opens the list." : string.Empty);
+    public string AccessibleName => $"{Name}: {ValueText}" + (CanOpen ? ". Opens the list." : string.Empty) + (IsShaded ? "\n" + DaysText : string.Empty);
+
+    /// <summary>The public holidays and time off in a horizon week (Q14), one to a line; the column is shaded when there are any.</summary>
+    public string DaysText { get; init; } = string.Empty;
+    public bool IsShaded => DaysText.Length > 0;
 
     /// <summary>A column's short label: a week's day number (its month is on <see cref="MonthLabel"/>), else up to 6 letters.</summary>
     public string ShortName => Chart == "Horizon" && Day is { } d ? d.Day.ToString(CultureInfo.CurrentCulture)
@@ -302,6 +306,7 @@ public partial class DashboardViewModel
         OnPropertyChanged(nameof(HasMoreSites));
         OnPropertyChanged(nameof(ViewAllSitesText));
         LoadCapacity();
+        LoadHorizonDays();
         ShowNextActions();
     }
 

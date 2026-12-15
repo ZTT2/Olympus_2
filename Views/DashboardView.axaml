@@ -37,7 +37,7 @@
 
         <!-- One column of a column chart (months, weeks): the bar and a short label below; the value is in its tooltip and name -->
         <DataTemplate x:Key="MarkColumnTemplate" x:DataType="viewmodel:ChartMark">
-            <Button Classes="Ghost StretchRow Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
+            <Button Classes="Ghost StretchRow Mark" Classes.Shaded="{Binding IsShaded}" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
                     AutomationProperties.Name="{Binding AccessibleName}"
                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
                     CommandParameter="{Binding}">

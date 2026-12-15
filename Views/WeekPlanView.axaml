@@ -3,6 +3,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:planning="clr-namespace:Olympus_2.Views.Planning"
              x:Class="Olympus_2.Views.WeekPlanView"
              x:DataType="vm:WeekPlanViewModel"
              controls:DialogKeys.SaveCommand="{Binding CreateTasksCommand}"
@@ -39,7 +40,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:WeekPlanDay">
                         <TextBlock Classes="Hint" Text="{Binding Text}" Classes.ErrorText="{Binding IsOverLimit}"
-                                   ToolTip.Tip="Planned time on this day" />
+                                   ToolTip.Tip="{Binding Tip}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -71,6 +72,7 @@
                 </StackPanel>
             </ScrollViewer>
 
+            <planning:BookingWarningsView DataContext="{Binding Booking}" />
             <TextBlock Classes="Hint" Text="{Binding Summary}" IsVisible="{Binding HasSites}" />
             <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

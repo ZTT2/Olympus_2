@@ -21,6 +21,14 @@ public sealed record PlanningDays(IReadOnlyDictionary<DateTime, string> Holidays
 
     public IReadOnlyList<string> AwayOn(DateTime day) => TimeOff.Where(t => t.Covers(day)).Select(t => t.Person).Distinct().ToList();
 
+    /// <summary>The time off as load items, for the team's capacity and a person's planned hours.</summary>
+    public IEnumerable<LoadItem> AsAway() => TimeOff.Select(t => new LoadItem(t.UserId, t.Person, t.From.Date, t.To.Date.AddDays(1), 0, IsAway: true));
+
+    /// <summary>The holidays and time off of some days, one to a line: "Fri 25 Dec: Christmas Day", "Dana Reyes is away Mon 21 Dec – Wed 23 Dec".</summary>
+    public string TextBetween(DateTime from, DateTime to) => string.Join("\n", Holidays.Where(h => h.Key >= from.Date && h.Key <= to.Date).OrderBy(h => h.Key)
+        .Select(h => $"{PlanningText.Day(h.Key)}: {h.Value}")
+        .Concat(TimeOff.Where(t => t.From.Date <= to.Date && t.To.Date >= from.Date).Select(t => $"{t.Person} is away {t.DaysText}").Distinct()));
+
     public bool IsAway(int userId, DateTime day) => TimeOff.Any(t => t.UserId == userId && t.Covers(day));
 
     /// <summary>"Christmas Day" and "Away: Dana Reyes, Lee Cho" on one line; null for an ordinary day. The text of a shaded day.</summary>
@@ -66,11 +74,19 @@ public sealed record Booking(int? UserId, string? UserName, int? SiteId, IReadOn
     public static Booking Of(CalendarTask task, DateTime start, DateTime end) =>
         new(task.AssignedUserId > 0 ? task.AssignedUserId : null, task.AssignedUserName, task.WorkSiteId,
             task.VisitUnitIds is { Count: > 0 } units ? units : task.UnitId is { } unit ? new[] { unit } : Array.Empty<int>(),
-            start, end, IsWholeDays(start, end), IsSiteWorkKind(task.Kind));
+            start, end, IsWholeDays(start, end), IsSiteWorkTask(task.Kind, task.Name));
 
     public static bool IsWholeDays(DateTime start, DateTime end) => start.TimeOfDay == TimeSpan.Zero && end.TimeOfDay == TimeSpan.Zero;
 
     public static bool IsSiteWorkKind(TaskKind kind) => kind is TaskKind.Visit or TaskKind.Retest or TaskKind.TestDue;
+
+    /// <summary>Site work by its kind, or a plain task that Plan Week or Schedule made for a visit or a test that is due (known by its name).</summary>
+    public static bool IsSiteWorkTask(TaskKind kind, string? name) => IsSiteWorkKind(kind) || kind == TaskKind.Task && name is not null
+        && (name.StartsWith(Testing.WeekPlanner.SiteTaskPrefix, StringComparison.Ordinal) || name.StartsWith(Testing.DueItem.TaskNamePrefix, StringComparison.Ordinal));
+
+    /// <summary>An all-day visit to a site by a person.</summary>
+    public static Booking Visit(User person, int? siteId, IReadOnlyList<int> unitIds, DateTime day) =>
+        new(person.UserId, person.DisplayName, siteId, unitIds, day.Date, day.Date.AddDays(1), true, true);
 }
 
 public enum BookingWarningKind

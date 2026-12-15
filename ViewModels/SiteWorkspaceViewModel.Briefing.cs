@@ -56,7 +56,9 @@ public sealed partial class SiteWorkspaceViewModel
         var user = GlobalConfig.currentUser?.UserId;
         RegisterIdeaDialogs();
         Dialog.CreateDialog(new VisitPlannerViewModel(Dialog, r.Site.Name.TextOr("Site"), units, first,
-                (modalities, day) => VisitPackingList.Summary(VisitPackingList.Read(modalities, day, user))))
+                (modalities, day) => VisitPackingList.Summary(VisitPackingList.Read(modalities, day, user)),
+                (unitIds, day) => GlobalConfig.currentUser is { } person
+                    ? Models.Planning.BookingWarnings.Text(Planning.BookingGuard.Read(new[] { Models.Planning.Booking.Visit(person, r.Site.SiteID, unitIds, day) })) : string.Empty))
             .Dismissible()
             .Show();
     }, failure: "Could not plan the visit days.");

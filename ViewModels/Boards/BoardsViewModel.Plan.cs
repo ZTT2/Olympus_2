@@ -82,7 +82,15 @@ public partial class BoardsViewModel
     private void DuplicateCard(BoardCardViewModel? card) => CopyCard(card, 0);
 
     [RelayCommand]
-    private void CopyCardToNextWeek(BoardCardViewModel? card) => CopyCard(card, 7);
+    private void CopyCardToNextWeek(BoardCardViewModel? card)
+    {
+        if (card?.Tag is CalendarTask { IsScheduled: true } task)
+            BookTask(task, task.StartAt.AddDays(7), task.EndAt.AddDays(7), () =>
+            {
+                CopyCard(card, 7);
+                return true;
+            });
+    }
 
     private void CopyCard(BoardCardViewModel? card, int days)
     {

@@ -37,7 +37,11 @@ public sealed partial class VisitPlanRow : ObservableObject
 }
 
 /// <summary>A day of the visit planner: its date, units, hours (amber over the hours per day) and the kit to pack that day.</summary>
-public sealed record VisitPlanDay(string DayText, string Summary, string Packing, bool IsOver);
+public sealed record VisitPlanDay(string DayText, string Summary, string Packing, bool IsOver, string Warning = "")
+{
+    /// <summary>A public holiday, time off, or a day or unit that is closed (Q14, Q35): shaded, and said in words.</summary>
+    public bool IsShaded => Warning.Length > 0;
+}
 
 /// <summary>
 /// Plan Visit Days… on a site (SWS.16): the due units split over up to five working days by hours per day, each with its room window
@@ -50,11 +54,13 @@ public sealed partial class VisitPlannerViewModel : ViewModelBase
     private readonly string _site;
     private readonly IReadOnlyList<PlanUnit> _units;
     private readonly Func<IReadOnlyList<string?>, DateTime, string> _packing;
+    private readonly Func<IReadOnlyList<int>, DateTime, string>? _warnings;
     private bool _building;
 
     public VisitPlannerViewModel(DialogManager? dialog, string site, IReadOnlyList<PlanUnit> units, DateTime firstDay,
-        Func<IReadOnlyList<string?>, DateTime, string> packing)
+        Func<IReadOnlyList<string?>, DateTime, string> packing, Func<IReadOnlyList<int>, DateTime, string>? warnings = null)
     {
+        _warnings = warnings;
         _dialog = dialog;
         _site = site;
         _units = units;
@@ -108,7 +114,8 @@ public sealed partial class VisitPlannerViewModel : ViewModelBase
             var mine = Rows.Where(r => r.DayIndex == i).Select(r => r.Unit).ToList();
             var hours = mine.Sum(u => u.Hours);
             var packing = mine.Count == 0 ? "Nothing to pack" : _packing(mine.Select(u => u.Modality).Distinct().ToList(), Dates[i]);
-            Days.Add(new VisitPlanDay(DayText(Dates[i]), $"{mine.Count} units · {VisitDayPlan.HoursText(hours)}", packing, hours > HoursPerDay));
+            Days.Add(new VisitPlanDay(DayText(Dates[i]), $"{mine.Count} units · {VisitDayPlan.HoursText(hours)}", packing, hours > HoursPerDay,
+                _warnings?.Invoke(mine.Select(u => u.UnitId).ToList(), Dates[i]) ?? string.Empty));
         }
     }
 

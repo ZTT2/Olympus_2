@@ -32,6 +32,9 @@
         <Style Selector="Border.TimelineDay.Weekend">
             <Setter Property="Background" Value="{DynamicResource GhostHoverColor}" />
         </Style>
+        <Style Selector="Border.TimelineDay.Holiday">
+            <Setter Property="Background" Value="{DynamicResource WarningColor20}" />
+        </Style>
         <Style Selector="Border.TimelineGrip">
             <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
             <Setter Property="Background" Value="Transparent" />
@@ -66,7 +69,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="boards:TimelineDayCell">
                                 <Border Width="{Binding Width}" BorderThickness="1,0,0,1" BorderBrush="{DynamicResource BorderColor}"
-                                        Classes="TimelineDay" Classes.Weekend="{Binding IsWeekend}">
+                                        Classes="TimelineDay" Classes.Weekend="{Binding IsWeekend}" Classes.Holiday="{Binding IsHoliday}" ToolTip.Tip="{Binding Tip}">
                                     <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Text}"
                                                Classes.Today="{Binding IsToday}">
                                         <TextBlock.Styles>
@@ -96,7 +99,7 @@
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="boards:TimelineShade">
-                                                        <Rectangle Width="{Binding Width}" Height="{Binding Height}" Fill="{DynamicResource WarningColor20}" ToolTip.Tip="Away" />
+                                                        <Rectangle Width="{Binding Width}" Height="{Binding Height}" Fill="{DynamicResource WarningColor20}" ToolTip.Tip="{Binding Tip}" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                                 <ItemsControl.Styles>

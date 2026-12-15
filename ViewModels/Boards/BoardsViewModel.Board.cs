@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
+using Olympus_2.Models.Planning;
 
 namespace Olympus_2.ViewModels.Boards;
 
@@ -139,7 +140,7 @@ public partial class BoardsViewModel
     /// A card dropped into another person's lane (Group by person): the task is given to that person (administrators; a
     /// physicist's own tasks only stay theirs). Null when the drop is not a change of lane, else whether it was done.
     /// </summary>
-    private bool? MoveToPersonLane(CalendarTask task, BoardColumnViewModel column)
+    private bool? MoveToPersonLane(CalendarTask task, BoardColumnViewModel column, Action again)
     {
         if (GroupBy != GroupPerson || column.Lane?.Tag is not int userId || userId == task.AssignedUserId) return null;
         if (!IsAdmin)
@@ -149,6 +150,18 @@ public partial class BoardsViewModel
         }
 
         var copy = new CalendarTask(task) { AssignedUserId = userId, AssignedUserName = column.Lane.Title };
+        if (task.IsScheduled && !ReferenceEquals(_confirmedLaneMove, task) && Planning.BookingGuard.Read(new[] { Booking.Of(copy, task.StartAt, task.EndAt) }).Any(w => w.Kind == BookingWarningKind.Away))
+        {
+            BookTask(copy, task.StartAt, task.EndAt, () =>
+            {
+                _confirmedLaneMove = task;
+                again();
+                _confirmedLaneMove = null;
+                return true;
+            });
+            return false;   // the card stays where it is until Book Anyway
+        }
+
         if (!Try("Boards", () => CalendarTaskRepository.SaveTask(copy, [], [], CurrentUser), failure: "Could not change the assignee.")) return false;
         task.AssignedUserId = userId;
         task.AssignedUserName = column.Lane.Title;

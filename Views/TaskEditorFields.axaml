@@ -8,6 +8,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:records="clr-namespace:Olympus_2.Models.Records"
              xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
+             xmlns:planningViews="clr-namespace:Olympus_2.Views.Planning"
              mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="900"
              controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.TaskEditorFields"
@@ -82,6 +83,9 @@
                           AutomationProperties.Name="End time" />
             </Grid>
         </Border>
+
+        <!-- Booking warnings (Q14, Q35): a holiday, time off, the site's hours and closed days; they never stop a second Save -->
+        <planningViews:BookingWarningsView DataContext="{Binding Booking}" />
 
         <StackPanel Spacing="{DynamicResource SpaceXs}">
             <ComboBox ItemsSource="{Binding Users}"

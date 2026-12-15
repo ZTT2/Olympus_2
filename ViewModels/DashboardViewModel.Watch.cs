@@ -8,6 +8,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dashboard;
+using Olympus_2.Models.Planning;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 
@@ -359,7 +360,8 @@ public partial class DashboardViewModel
         {
             var physicists = HorizonCapacity.Physicists(CalendarTaskRepository.GetUsers(), inputs.Schedule.Select(d => d.Unit.Owner));
             var away = HorizonCapacity.ReadAway(weeks[0].WeekStart, weeks[^1].WeekStart.AddDays(6));
-            return HorizonCapacity.Build(weeks, physicists, away, hours);
+            var days = PlanningDays.Read(weeks[0].WeekStart, weeks[^1].WeekStart.AddDays(6));
+            return HorizonCapacity.Build(weeks, physicists, away.Concat(days.AsAway()), hours, days.Holidays.Keys.ToHashSet());
         }, ApplyCapacity);
     }
 

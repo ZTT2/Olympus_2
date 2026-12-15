@@ -121,6 +121,14 @@ public partial class BoardsViewModel
     private bool PlanTrayItem(TrayItem item, int columnId, DateTime? day)
     {
         if (!ClientAccess.CanEdit(CurrentUser)) return false;
+        if (day is not { } wanted) return PutTrayItem(item, columnId, null);
+        var booked = item.Task ?? TrayDraft(item, wanted);
+        var (from, to) = item.Task is { } undated ? BoardRules.MoveToDay(false, undated.StartAt, undated.EndAt, wanted) : (booked.StartAt, booked.EndAt);
+        return BookTask(booked, from, to, () => PutTrayItem(item, columnId, wanted));
+    }
+
+    private bool PutTrayItem(TrayItem item, int columnId, DateTime? day)
+    {
         if (item.Task is { } task)
         {
             if (day is not { } date) return false;

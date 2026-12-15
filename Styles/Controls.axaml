@@ -2114,6 +2114,13 @@
         <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
         <Setter Property="MinHeight" Value="{DynamicResource BoardDayMinHeight}" />
     </Style>
+    <!-- A public holiday, or a day somebody is away (Q14): a Boards day, a planned day, a week of the horizon -->
+    <Style Selector="Border.BoardDay.Shaded, Border.Panel.Shaded">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+    </Style>
+    <Style Selector="Button.Mark.Shaded">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+    </Style>
     <Style Selector="Border.BoardDay.Today">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
