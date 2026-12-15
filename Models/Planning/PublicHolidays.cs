@@ -17,9 +17,10 @@ public sealed record LoadedHoliday(DateTime Day, string Name, IReadOnlyList<stri
 
 /// <summary>
 /// The practice's public holidays (table <c>PublicHolidays</c>, synced, staff only, written by administrators only): loaded for the
-/// practice's region by <c>HolidayService</c> and kept here, so they work offline, or typed by hand. A loaded holiday's Uid is computed
-/// from its region, day and name: two computers that load the same year make one row. A loaded holiday that an administrator removes is
-/// kept with IsOff, so the next load does not bring it back; an edited one keeps its Uid, so the next load does not add it again.
+/// practice's region by <c>HolidayService</c> and kept here, so they work offline, or typed by hand. Region, day and name are the natural
+/// key: of two computers that load the same year, the second one's rows go when they sync. A loaded holiday that an administrator
+/// removes is kept with IsOff, so the next load does not bring it back; one that is edited is kept the same way, and the edit is a row
+/// of its own.
 /// </summary>
 public static partial class PublicHolidays
 {
@@ -112,8 +113,6 @@ public static partial class PublicHolidays
         loaded.Where(h => h.IsPublic && (h.Counties is null || h.Counties.Contains(region, StringComparer.OrdinalIgnoreCase)))
             .DistinctBy(h => (h.Day.Date, h.Name.Trim().ToUpperInvariant())).ToList();
 
-    /// <summary>The Uid of a loaded holiday: the same on every computer.</summary>
-    public static string UidOf(string region, DateTime day, string name) => SyncUid.Deterministic(Table, $"{region}|{day.ToIsoDay()}|{name.Trim().ToLowerInvariant()}");
 
     /// <summary>Adds the loaded holidays this database does not know yet, in one transaction; nothing that is there changes. Returns how many were added.</summary>
     public static int Store(string region, IEnumerable<LoadedHoliday> loaded)
@@ -127,10 +126,10 @@ public static partial class PublicHolidays
             var name = h.Name.Trim();
             if (name.Length is 0 or > MaxNameLength) continue;
             added += Db.Execute(transaction, """
-                                             INSERT INTO PublicHolidays (Day, Name, Region, Source, IsOff, Uid)
-                                             SELECT $d, $n, $r, $s, 0, $uid
-                                             WHERE NOT EXISTS (SELECT 1 FROM PublicHolidays WHERE Uid = $uid OR (Region = $r AND Day = $d AND Name = $n))
-                                             """, ("$d", h.Day.ToIsoDay()), ("$n", name), ("$r", region), ("$s", Nager), ("$uid", UidOf(region, h.Day, name)));
+                                             INSERT INTO PublicHolidays (Day, Name, Region, Source, IsOff)
+                                             SELECT $d, $n, $r, $s, 0
+                                             WHERE NOT EXISTS (SELECT 1 FROM PublicHolidays WHERE Region = $r AND Day = $d AND Name = $n COLLATE NOCASE)
+                                             """, ("$d", h.Day.ToIsoDay()), ("$n", name), ("$r", region), ("$s", Nager));
         }
 
         if (added > 0) AuditTrail.Record(transaction, Entity, "Settings", AuditTrail.Changed, "Loaded", null, $"{added.Plural("public holiday")} for {region}");
@@ -152,7 +151,8 @@ public static partial class PublicHolidays
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var text = name.Trim();
-        var old = Db.Query(transaction, "SELECT Day, Name, Region FROM PublicHolidays WHERE ID = $id", r => (Day: r.Str(0), Name: r.Str(1), Region: r.Str(2)), ("$id", id));
+        var old = Db.Query(transaction, "SELECT Day, Name, Region, Source FROM PublicHolidays WHERE ID = $id",
+            r => (Day: r.Str(0), Name: r.Str(1), Region: r.Str(2), Source: r.Str(3)), ("$id", id));
         if (id != 0 && old.Count == 0) throw new InvalidOperationException("That holiday no longer exists.");
         var region = id == 0 ? string.Empty : old[0].Region ?? string.Empty;
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM PublicHolidays WHERE ID <> $id AND Region = $r AND Day = $d AND Name = $n COLLATE NOCASE",
@@ -166,7 +166,14 @@ public static partial class PublicHolidays
         }
         else
         {
-            Db.Execute(transaction, "UPDATE PublicHolidays SET Day = $d, Name = $n WHERE ID = $id", ("$d", day.ToIsoDay()), ("$n", text), ("$id", id));
+            if (old[0].Source == Nager && (old[0].Day != day.ToIsoDay() || old[0].Name != text))
+            {
+                // The loaded day stays, switched off: the next load finds it and does not add it again.
+                Db.Execute(transaction, "UPDATE PublicHolidays SET IsOff = 1 WHERE ID = $id", ("$id", id));
+                id = (int)Db.Insert(transaction, "INSERT INTO PublicHolidays (Day, Name, Region, Source, IsOff) VALUES ($d, $n, $r, $s, 0)",
+                    ("$d", day.ToIsoDay()), ("$n", text), ("$r", region), ("$s", Manual));
+            }
+            else Db.Execute(transaction, "UPDATE PublicHolidays SET Day = $d, Name = $n WHERE ID = $id", ("$d", day.ToIsoDay()), ("$n", text), ("$id", id));
             AuditTrail.RecordChanges(transaction, Entity, Key(id), new (string, string?, string?)[] { ("Holiday", $"{old[0].Day} {old[0].Name}", $"{day.ToIsoDay()} {text}") });
         }
 

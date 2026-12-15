@@ -109,6 +109,7 @@ public class TimeOffAndCoverTests
         var july = PublicHolidays.All(new DateTime(2026, 7, 1), new DateTime(2026, 7, 31)).Single();
         PublicHolidays.Save(july.Id, new DateTime(2026, 7, 3), "Independence Day (observed)");
         Assert.Equal(0, await service.LoadAsync(Monday, false, TestContext.Current.CancellationToken));   // nothing comes back
+        Assert.True(PublicHolidays.All(new DateTime(2026, 7, 4), new DateTime(2026, 7, 4)).Single().IsOff);   // the loaded day is kept, switched off
         Assert.Equal("Independence Day (observed)", Assert.Single(PublicHolidays.Between(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31))).Value);
         PublicHolidays.Restore(columbus.Id);
         Assert.Equal(2, PublicHolidays.Between(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)).Count);
@@ -124,6 +125,27 @@ public class TimeOffAndCoverTests
         Assert.ThrowsAny<Exception>(() => PublicHolidays.Save(0, Monday, "Mine"));
         Assert.ThrowsAny<Exception>(() => PublicHolidays.SaveSettings(true, "US"));
         Assert.ThrowsAny<Exception>(() => PublicHolidays.Store("US", []));
+    }
+
+    /// <summary>The answer is limited: one megabyte, the year that was asked for, and 100 days.</summary>
+    [Fact]
+    public async Task A_holiday_answer_is_kept_within_limits()
+    {
+        string Day(DateTime d, int n) => $"{{\"date\":\"{d:yyyy-MM-dd}\",\"name\":\"Day {n}\",\"counties\":null,\"types\":[\"Public\"]}}";
+        var many = "[" + string.Join(',', Enumerable.Range(0, 300).Select(i => Day(new DateTime(2026, 1, 1).AddDays(i), i))) + "," + Day(new DateTime(2031, 1, 1), 999) + "]";
+        var year = await new HolidayService(new FakeWeb(_ => many)).GetAsync(2026, "US", TestContext.Current.CancellationToken);
+        Assert.Equal(HolidayService.MaxDays, year.Count);
+        Assert.All(year, h => Assert.Equal(2026, h.Day.Year));
+        Assert.Empty(await new HolidayService(new FakeWeb(_ => many)).GetAsync(2027, "US", TestContext.Current.CancellationToken));
+
+        var huge = "[" + Day(new DateTime(2026, 1, 1), 1) + new string(' ', HolidayService.MaxBytes) + "]";
+        await Assert.ThrowsAsync<HttpRequestException>(() => new HolidayService(new FakeWeb(_ => huge)).GetAsync(2026, "US", TestContext.Current.CancellationToken));
+        using var db = TestDatabase.Create(includeSuites: true);
+        var admin = Admin;
+        GlobalConfig.currentUser = admin;
+        PublicHolidays.SaveSettings(true, "US");
+        await new HolidayService(new FakeWeb(_ => huge)).LoadMissingQuietlyAsync(admin, Monday);   // quiet
+        Assert.Equal(0, Db.CountRows("PublicHolidays"));
     }
 
     [Fact]

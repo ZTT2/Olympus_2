@@ -165,22 +165,69 @@ public sealed class PlanningWritesTests : IDisposable
         Forbidden(await _phys.PushOneAsync(Del("PublicHolidays", day.Uid, day.Seq, at: Clock.At(2))));
         Forbidden(await _trainee.PushOneAsync(Holiday(NewUid(), "x")));
         Forbidden(await _client.PushOneAsync(Holiday(NewUid(), "x")));
-        foreach (var key in new[] { "PublicHolidaysEnabled", "PublicHolidayRegion" })
+    }
+
+    [Theory]
+    [InlineData("PublicHolidaysEnabled")]
+    [InlineData("PublicHolidayRegion")]
+    [InlineData("VisitForecastEnabled")]
+    public async Task The_planning_settings_are_written_by_administrators_only(string key)
+    {
+        await SetUpAsync();
+        var uid = SyncUid.Deterministic("AppSettings", key);
+        foreach (var who in new[] { _phys, _trainee, _client }) Forbidden(await who.PushOneAsync(Up("AppSettings", uid, Row(("Value", "1")))));
+        var on = await _admin.PushOneAsync(Up("AppSettings", uid, Row(("Value", "1"))));
+        Accepted(on);
+        foreach (var who in new[] { _phys, _trainee, _client })
         {
-            var uid = SyncUid.Deterministic("AppSettings", key);
-            Forbidden(await _phys.PushOneAsync(Up("AppSettings", uid, Row(("Value", "1")))));
-            Accepted(await _admin.PushOneAsync(Up("AppSettings", uid, Row(("Value", "1")))));
+            Forbidden(await who.PushOneAsync(Up("AppSettings", uid, Row(("Value", "0")), on.Seq, Clock.At(1))));
+            Forbidden(await who.PushOneAsync(Del("AppSettings", uid, on.Seq, at: Clock.At(2))));
         }
+    }
+
+    /// <summary>A keyed setting's Uid can be computed by anybody: a row of another table may not take it before the setting is first saved.</summary>
+    [Fact]
+    public async Task No_other_row_takes_the_uid_of_a_setting()
+    {
+        await SetUpAsync();
+        foreach (var key in SyncSchema.Find("AppSettings")!.SyncedKeys!)
+        {
+            var taken = await _phys.PushOneAsync(Off(SyncUid.Deterministic("AppSettings", key), _physUid));
+            Assert.Equal((ChangeStatus.Rejected, ChangeReason.Invalid), (taken.Status, taken.Reason));
+        }
+
+        Accepted(await _admin.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", "VisitForecastEnabled"), Row(("Value", "1")))));
     }
 
     [Fact]
     public async Task Two_computers_that_load_the_same_holiday_make_one_row()
     {
         await SetUpAsync();
-        var uid = SyncUid.Deterministic("PublicHolidays", "US|2026-12-25|christmas day");
-        Accepted(await _admin.PushOneAsync(Holiday(uid, "Christmas Day")));
-        Accepted(await _admin.PushOneAsync(Holiday(uid, "Christmas Day", at: 1)));
+        var first = await _admin.PushOneAsync(Holiday(NewUid(), "Christmas Day"));
+        Accepted(first);
+        var second = await _admin.PushOneAsync(Holiday(NewUid(), " christmas day", at: 1));
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.Duplicate, first.Uid), (second.Status, second.Reason, second.OtherUid));
         Assert.Single((await _phys.PullAllAsync()).Where(c => c.Table == "PublicHolidays" && c.Op == SyncOp.Upsert).DistinctBy(c => c.Uid));
+    }
+
+    /// <summary>The planning tables are staff only: a trainee or client account pulls none of their rows, its own included.</summary>
+    [Fact]
+    public async Task A_trainee_or_client_pulls_no_planning_row_not_even_its_own()
+    {
+        await SetUpAsync();
+        var leave = await _admin.PushOneAsync(Off(NewUid(), _traineeUid));
+        var note = await _admin.PushOneAsync(Note(NewUid(), leave.Uid, _traineeUid, "Exam week"));
+        var theirs = await _other.PushOneAsync(Off(NewUid(), _otherUid));
+        var theirNote = await _other.PushOneAsync(Note(NewUid(), theirs.Uid, _otherUid, "Moving house"));
+        var cover = await _other.PushOneAsync(Cover(NewUid(), _otherUid, _physUid));
+        foreach (var r in new[] { leave, note, theirs, theirNote, cover }) Accepted(r);
+        // The physicist becomes a client account: the rows are still theirs, and still staff only.
+        var user = User(_otherUid, "other", AccessLevel.Client) with { BaseSeq = (await _admin.PullAllAsync()).Last(c => c.Uid == _otherUid).Seq, ChangedAt = Clock.At(1) };
+        Accepted(await _admin.PushOneAsync(user));
+        var demoted = new SyncDriver(_s, await _s.SignInAsync("other", device: "other PC 2"));
+        var uids = new[] { leave.Uid, note.Uid, theirs.Uid, theirNote.Uid, cover.Uid };
+        foreach (var who in new[] { _trainee, demoted })
+            Assert.DoesNotContain(await who.PullAllAsync(), c => uids.Contains(c.Uid));
     }
 
     [Fact]

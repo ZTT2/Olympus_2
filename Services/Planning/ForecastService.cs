@@ -24,6 +24,9 @@ public sealed class ForecastService
     public const string Host = "api.weather.gov", UserAgent = "Olympus desktop app";
     public const string Attribution = "Source: US National Weather Service (weather.gov)";
 
+    /// <summary>The largest answer that is read (1 MB).</summary>
+    public const int MaxBytes = 1024 * 1024;
+
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(6), KeepGrid = TimeSpan.FromDays(1), KeepForecast = TimeSpan.FromHours(3),
         KeepAlerts = TimeSpan.FromMinutes(30), KeepFailure = TimeSpan.FromMinutes(10);
 
@@ -41,7 +44,7 @@ public sealed class ForecastService
             ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })   // a redirect is checked here first
             : new HttpClient(handler, disposeHandler: false);
         _http.Timeout = Timeout;
-        _http.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+        _http.MaxResponseContentBufferSize = MaxBytes;
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/geo+json"));
         _clock = clock ?? TimeProvider.System;

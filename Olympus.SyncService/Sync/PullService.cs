@@ -20,9 +20,12 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
-    public PullResponse Pull(Account account, long after, int? limit)
+    /// <param name="table">Only this table's records (a computer whose account changed reads one table again); the cursor moves as for all.</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null)
     {
         var response = ReadPage(account, after, limit, out var scope);
+        if (table is not null)
+            return response with { Changes = response.Changes.Where(c => string.Equals(c.Table, table, StringComparison.OrdinalIgnoreCase)).ToList() };
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);

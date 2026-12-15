@@ -668,8 +668,8 @@ public static class SyncSchema
             Root("TimeOffNotes", B, "ID# TimeOffID>TimeOff UserID>?Users Body", natural: new[] { "TimeOffID" }, owner: "UserID", privateRows: "1 = 1", administratorsReadPrivate: true,
                 note: "Q14: the optional note of a time off, in a table of its own because only its owner and administrators may read it: the service gives it to nobody else."),
             Root("PublicHolidays", B, "ID# Day Name Region Source IsOff", natural: new[] { "Region", "Day", "Name" },
-                note: "Q14: the practice's public holidays: loaded from Nager.Date for a region (Source Nager, a Uid computed from region, day and name, so two computers that load a year " +
-                      "make one row) or entered by an administrator (Source Manual, Region empty). IsOff = 1 keeps a removed holiday out, so loading again does not bring it back. " +
+                note: "Q14: the practice's public holidays: loaded from Nager.Date for a region (Source Nager; two computers that load a year make one row by the natural key, and the copy " +
+                      "refused as a duplicate goes) or entered by an administrator (Source Manual). IsOff = 1 keeps a removed or edited loaded holiday out, so loading again does not bring it back. " +
                       "Administrator-only writes (AdministratorTables); staff read them."),
             Root("WorkCover", B, "ID# AwayUserID>?Users CoverUserID>?Users FromDate ToDate CreatedDate", owner: "AwayUserID",
                 note: "Q16: one staff account covers for another from FromDate to ToDate. Read when lists are built; no record changes its owner and no access right comes with it. " +

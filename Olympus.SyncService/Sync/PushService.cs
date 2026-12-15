@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
@@ -97,6 +98,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
     private static ChangeResult Invalid(PushChange change) => new(change.Uid ?? "", ChangeStatus.Rejected, Reason: ChangeReason.Invalid);
 
+    /// <summary>The computed Uids of every synced setting, made once when the service starts.</summary>
+    private static readonly FrozenSet<string> SettingUids =
+        (SyncSchema.Find("AppSettings")?.SyncedKeys ?? []).Select(k => SyncUid.Deterministic("AppSettings", k)).ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>One batch's work inside the write transaction.</summary>
     private sealed class Run(IRowWriter w, AuthContext auth, PushRequest request, DateTimeOffset now)
     {
@@ -131,6 +136,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
+            // A setting's Uid is computed from its key, so anybody knows it: no row of another table takes it first (Q14).
+            if (table.Name != "AppSettings" && SettingUids.Contains(uid)) return (Rejected(uid, ChangeReason.Invalid), false);
             // A file inside the row (a calendar attachment) is capped (§9 item 5, D203); bigger files go by hash as blobs.
             if (SyncPayload.LargestBlobBytes(change.Row, change.Children) > SyncPayload.MaxBlobColumnBytes)
                 return (Rejected(uid, ChangeReason.TooLarge), false);

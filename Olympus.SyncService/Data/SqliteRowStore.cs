@@ -156,7 +156,9 @@ public sealed class SqliteRowStore : IRowStore
             condition += $" OR ({alias}TableName = 'RecordComments' AND {alias}Uid IN (SELECT a.Uid FROM CommentMarks a" +
                          " JOIN CommentMarks q ON q.ItemUid = a.ItemUid AND q.Role = 3 AND q.FirstSeq < a.FirstSeq" +
                          " JOIN Rows qr ON qr.Uid = q.Uid AND qr.OwnerUid = $scopeOwner WHERE a.Role IN (1, 2)))";
-        return condition + ")";
+        condition += ")";
+        if (scope.StaffOnlyTables.Count > 0) condition += $" AND {alias}TableName NOT IN ({List(command, "so", scope.StaffOnlyTables)})";
+        return condition;
     }
 
     /// <summary>The scope's read tables as a parameter list, or NULL.</summary>
@@ -223,6 +225,16 @@ public sealed class SqliteRowStore : IRowStore
         }
 
         public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
+
+        public RowHead? FindHead(string uid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT TableName, OwnerUid, Deleted FROM Rows WHERE Uid = $a";
+            command.Parameters.AddWithValue("$a", uid);
+            using var reader = command.ExecuteReader();
+            return reader.Read() ? new RowHead(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt64(2) != 0) : null;
+        }
 
         public void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes)
         {

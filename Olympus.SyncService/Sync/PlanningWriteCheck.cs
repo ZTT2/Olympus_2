@@ -39,7 +39,7 @@ public static class PlanningWriteCheck
         if (LevelOf(rows, owner) is not { } level || level == AccessLevel.Client) return false;
         if (Is(table, TimeOffNotes))
             return Text(row, "Body") is { Length: > 0 and <= MaxNoteLength }
-                   && SyncPayload.LinkUid(row, "TimeOffID") is { } parent && rows.Find(parent) is { Deleted: false } leave
+                   && SyncPayload.LinkUid(row, "TimeOffID") is { } parent && rows.FindHead(parent) is { Deleted: false } leave
                    && Is(leave.Table, TimeOff) && leave.OwnerUid == owner;
         if (!DaysInOrder(row)) return false;
         if (Is(table, TimeOff)) return true;
@@ -53,7 +53,8 @@ public static class PlanningWriteCheck
         || (AccessLevel.IsStaff(account.AccessLevel) && account.UserUid is { } me && stored.OwnerUid == me);
 
     private static string? LevelOf(IRowWriter rows, string userUid) =>
-        rows.Find(userUid) is { Deleted: false, Table: "Users" } user
+        // The link is the pushing account's own text: the (much larger) payload is read only when it names a live account.
+        rows.FindHead(userUid) is { Deleted: false, Table: "Users" } && rows.Find(userUid) is { } user
             ? AccessLevel.FromPayload(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())["AccessLevel"])
             : null;
 

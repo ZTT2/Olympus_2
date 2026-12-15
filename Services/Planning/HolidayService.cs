@@ -20,10 +20,17 @@ public sealed class HolidayService
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
 
+    /// <summary>The largest answer that is read (1 MB), and the most days kept of a year.</summary>
+    public const int MaxBytes = 1024 * 1024, MaxDays = 100;
+
     private readonly HttpClient _http;
 
     /// <param name="handler">For tests: answers instead of the network.</param>
-    public HolidayService(HttpMessageHandler? handler = null) => _http = OsmHttp.Create(handler, Timeout);
+    public HolidayService(HttpMessageHandler? handler = null)
+    {
+        _http = OsmHttp.Create(handler, Timeout);
+        _http.MaxResponseContentBufferSize = MaxBytes;
+    }
 
     private static HolidayService _app = new();
 
@@ -70,9 +77,12 @@ public sealed class HolidayService
             ? v.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).ToList()
             : null;
 
-    /// <summary>The year's holidays of a country. Throws <see cref="HttpRequestException"/> or a timeout when the service can't be reached.</summary>
+    /// <summary>
+    /// The year's holidays of a country, at most <see cref="MaxDays"/> and none of another year. Throws <see cref="HttpRequestException"/>
+    /// or a timeout when the service can't be reached or its answer is larger than <see cref="MaxBytes"/>.
+    /// </summary>
     public async Task<List<LoadedHoliday>> GetAsync(int year, string country, CancellationToken ct = default) =>
-        Parse(await _http.GetStringAsync(UrlFor(year, country), ct).ConfigureAwait(false));
+        Parse(await _http.GetStringAsync(UrlFor(year, country), ct).ConfigureAwait(false)).Where(h => h.Day.Year == year).Take(MaxDays).ToList();
 
     /// <summary>Loads this year and next year for the practice's region. Returns how many were added. Throws when the service can't be reached.</summary>
     public async Task<int> LoadAsync(DateTime today, bool onlyMissing, CancellationToken ct = default)
@@ -91,7 +101,7 @@ public sealed class HolidayService
 
     /// <summary>
     /// The quiet yearly load: on an administrator's computer, when the setting is on and a year is missing. Offline or refused, it does
-    /// nothing and tries again at the next start. Two computers may both run it: the rows' Uids are computed, so they make one set.
+    /// nothing and tries again at the next start. Two computers may both run it: the natural key leaves one set when they sync.
     /// </summary>
     public async Task LoadMissingQuietlyAsync(User? user, DateTime today)
     {

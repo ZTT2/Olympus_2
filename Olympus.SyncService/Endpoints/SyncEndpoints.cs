@@ -283,9 +283,9 @@ public static partial class SyncEndpoints
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);
 
-        app.MapGet("/sync/pull", (long? after, int? limit, HttpContext context, PullService pull) =>
+        app.MapGet("/sync/pull", (long? after, int? limit, string? table, HttpContext context, PullService pull) =>
         {
-            var page = pull.Pull(context.Auth()!.Account, after ?? 0, limit);
+            var page = pull.Pull(context.Auth()!.Account, after ?? 0, limit, table);
             context.SetLogDetail(page.Changes.Select(c => c.Table), page.Changes.Count);
             return Results.Ok(page);
         }).AddEndpointFilter(SignedIn);
