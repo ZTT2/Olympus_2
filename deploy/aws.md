@@ -36,6 +36,9 @@ Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of
 
 ## Updating the service
 
+The GitHub repository is private since 2026-12-15, so `git pull` here needs read access to it on the VM (for example a
+read-only deploy key for this repository). Without it the pull fails; the running service is not affected.
+
 ```bash
 cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --build
 ```

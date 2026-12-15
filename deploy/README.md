@@ -34,6 +34,9 @@ how to reach it. On Azure instead: `azure.md` gives every step below as Cloud Sh
 
 ## First deployment
 
+The GitHub repository is private: `git clone` and `git pull` on the VM need read access to it (for example a read-only
+deploy key for this repository).
+
 ```bash
 # on the VM, as a user in the docker group
 sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git

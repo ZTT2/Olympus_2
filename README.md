@@ -146,6 +146,8 @@ several.
 
 ### Build and run
 
+The repository is private, so cloning needs a GitHub account with access to it.
+
 ```bash
 git clone https://github.com/ZTT2/Olympus_2.git
 cd Olympus_2
@@ -244,6 +246,8 @@ regulations, manufacturer instructions or independent verification. Review calcu
 measurements, protocols and reports before relying on them clinically or for compliance.
 
 ## Data and notices
+
+The repository is private and has no licence.
 
 Third-party data, models and libraries are listed with their licences in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The real-anatomy phantoms come from the
