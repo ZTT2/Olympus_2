@@ -56,8 +56,14 @@ public sealed record EquipmentRegisterRow(Units Unit, int SiteId, string SiteNam
     /// <summary>The status pill's tone (Ok, Warn, Bad or Neutral).</summary>
     public string StatusTone => Due is null ? UnitStatusWord.Tone.Neutral : UnitStatusWord.Of(Unit, Due).Tone;
 
-    /// <summary>The exact due text for the pill's tooltip ("12 days overdue").</summary>
-    public string? StatusTip => Due?.StateText;
+    /// <summary>The unit's down mark while it waits for an answer (Q76).</summary>
+    public UnitDownStatus? Down { get; init; }
+
+    /// <summary>The exact due text for the pill's tooltip ("12 days overdue"), and the site's down mark.</summary>
+    public string? StatusTip => Down is null ? Due?.StateText : Due is null ? Down.Mark.Text : Due.StateText + Environment.NewLine + Down.Mark.Text;
+
+    /// <summary>The second pill of the Status column: "Reported down", "Reported back".</summary>
+    public string? DownText => Down?.State switch { UnitDownState.ReportedDown => "Reported down", UnitDownState.ReportedBack => "Reported back", _ => null };
 
     /// <summary>Overdue or never tested, in service and not retired.</summary>
     public bool IsOverdue => StatusWord is UnitStatusWord.Overdue or UnitStatusWord.NeverTested;

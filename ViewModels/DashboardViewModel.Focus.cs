@@ -164,6 +164,7 @@ public partial class DashboardViewModel
             if (item.Request is { } r)
                 list.Add(Models.Dashboard.NextActions.ClientRequest(r.Id, r.Title, inputs.Data.Sites.FirstOrDefault(s => s.SiteID == r.SiteId)?.Name ?? "A site",
                     Math.Max(0, (today - r.CreatedDate.Date).Days), r.SiteId));
+        list.AddRange(DownMarkActions(today));
         foreach (var check in VisitPlanning.Upcoming)
         foreach (var line in check.Lines.Where(l => l.IsProblem))
             list.Add(Models.Dashboard.NextActions.Readiness(check.Visit, line, today));
@@ -217,8 +218,11 @@ public partial class DashboardViewModel
         var workspace = SiteWorkspaceNavigator.IsAvailable;
         switch (action.Kind)
         {
-            case NextActionKind.ClientRequest when action.SiteId is { } site && workspace:
-                SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(site, WorkspaceTabKind.Visits) with { ReturnLabel = ReturnLabel });
+            case NextActionKind.ClientRequest when _requestItems.FirstOrDefault(r => r.Request?.Id == action.Id) is { } request && workspace:
+                OpenClientRequest(request);
+                break;
+            case NextActionKind.UnitDown when DownMarkRows.FirstOrDefault(r => r.Status.Mark.Id == action.Id) is { } mark:
+                AnswerDownMark(mark);
                 break;
             case NextActionKind.Review or NextActionKind.ReportToSign or NextActionKind.StaleDraft when action is { Id: { } session, UnitId: { } unit }:
                 if (action.SiteId is { } s && workspace)

@@ -72,6 +72,7 @@ public sealed partial class ClientReportViewerViewModel
                 {
                     UnitDownState.ReportedDown => "Reported down",
                     UnitDownState.ReportedBack => "Reported back",
+                    UnitDownState.None => "Answered",
                     _ => "Down"
                 }, down.Mark.Text + "." + (down.NeedsAnswer ? " Your physicist has not answered yet." + (down.State == UnitDownState.ReportedDown ? " The next test stays due until then." : "") : ""),
                 IsClient && UnitDownMarks.MarksBack(unit, down) ? "Mark Back in Use" : null, MarkUnitCommand, null);
@@ -89,5 +90,5 @@ public sealed partial class ClientReportViewerViewModel
 
     private UnitSummaryLine PausedLine(DueItem due, UnitDownStatus? down) => new("Neutral", "Out of service",
         due.PausedDue is { } was ? $"The test that was due on {was.ToString("d", CultureInfo.CurrentCulture)} waits while the unit is out of service." : "This unit is out of service.",
-        IsClient && down is null ? "Mark Back in Use" : null, MarkUnitCommand, null);
+        IsClient && down is null or { State: UnitDownState.None } ? "Mark Back in Use" : null, MarkUnitCommand, null);
 }

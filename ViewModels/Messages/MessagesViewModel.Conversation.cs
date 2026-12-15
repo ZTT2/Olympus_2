@@ -77,7 +77,7 @@ public sealed partial class MessagesViewModel
                  {
                      nameof(HasSelection), nameof(CanEmailDraft), nameof(EmailsContacts), nameof(Bubbles), nameof(HasBubbles), nameof(SelectedTitle), nameof(SelectedSubline), nameof(RequestText),
                      nameof(HasRequest), nameof(RequestNote), nameof(HasRequestNote), nameof(RequestDecision), nameof(HasRequestDecision),
-                     nameof(CanAcknowledge), nameof(CanSchedule), nameof(CanDecline), nameof(CanWithdraw), nameof(CanWrite), nameof(ComposerHint),
+                     nameof(CanAcknowledge), nameof(CanSchedule), nameof(CanAccept), nameof(CanDecline), nameof(CanWithdraw), nameof(CanWrite), nameof(ComposerHint),
                      nameof(QuickReplies), nameof(HasQuickReplies), nameof(HasCaseSteps), nameof(CanAnswerFollowUp), nameof(CanRequestRetest),
                      nameof(CanResolve), nameof(AssigneeText), nameof(CanAssignToMe), nameof(CanUnassign), nameof(WaitingText), nameof(HasWaiting),
                      nameof(StatusText), nameof(StatusTone), nameof(HasStatus), nameof(CanWriteStaffNote), nameof(LinkedTaskText), nameof(HasLinkedTask),
@@ -146,7 +146,7 @@ public sealed partial class MessagesViewModel
 
     public bool HasRequest => Request is not null;
 
-    public string RequestText => Request is { } r ? $"{r.Title} · {r.PreferredText} · asked by {r.CreatedByName ?? "the site"} on {ConversationRow.Day(r.CreatedDate)}" : "";
+    public string RequestText => Request is { } r ? $"{r.Title}{(r.NewUnit is { } unit ? " · " + unit.Detail : "")} · {r.PreferredText} · {(r.IsUnitChange ? "reported" : "asked")} by {r.CreatedByName ?? "the site"} on {ConversationRow.Day(r.CreatedDate)}" : "";
 
     public string? RequestNote => Request?.Note.NullIfBlank();
     public bool HasRequestNote => RequestNote is not null;
@@ -155,6 +155,7 @@ public sealed partial class MessagesViewModel
     {
         { Status: ClientWrites.Acknowledged } r => $"Acknowledged by {r.AcknowledgedBy} on {Day(r.AcknowledgedDate)}",
         { Status: ClientWrites.Scheduled } r => $"Scheduled by {r.DecidedBy} on {Day(r.DecidedDate)}",
+        { Status: SiteReportWrites.Accepted } r => $"Accepted by {r.DecidedBy} on {Day(r.DecidedDate)}: the unit register follows the report",
         { Status: ClientWrites.Declined } r => $"Declined by {r.DecidedBy}: {r.DecisionNote}",
         { Status: ClientWrites.Withdrawn } => "Withdrawn by the site",
         _ => null
@@ -165,7 +166,10 @@ public sealed partial class MessagesViewModel
     private static string Day(DateTime? day) => day is { } d ? ConversationRow.Day(d) : "?";
 
     public bool CanAcknowledge => IsStaff && Request?.Status == ClientWrites.Open;
-    public bool CanSchedule => IsStaff && Request?.IsOpen == true;
+    public bool CanSchedule => IsStaff && Request is { IsOpen: true, IsUnitChange: false };
+
+    /// <summary>Accept a unit change that the site reported (Q29).</summary>
+    public bool CanAccept => IsStaff && SiteReportAnswers.CanAnswer && Request is { IsOpen: true, IsUnitChange: true };
     public bool CanDecline => IsStaff && Request?.IsOpen == true;
     public bool CanWithdraw => IsClient && Request is { IsOpen: true } r && r.CreatedByUserId == GlobalConfig.currentUser?.UserId;
 
@@ -174,6 +178,12 @@ public sealed partial class MessagesViewModel
     {
         if (Request is not { } r || GlobalConfig.currentUser is not { } me) return;
         if (Try("Acknowledge", () => ClientRequests.Acknowledge(r.Id, me, _now()), "The site sees that you saw the request.")) Reload();
+    }
+
+    [RelayCommand]
+    private void AcceptUnitChange()
+    {
+        if (CanAccept && Request is { } r) SiteReportAnswers.Accept(new SiteReportHost(Dialog, Try, NotifyUser, () => Reload()), r);
     }
 
     private readonly Planning.BookingCheck _scheduleCheck = new();

@@ -185,6 +185,8 @@
                 <MenuItem x:Name="ScheduleMileageItem" Header="Schedule Mileage Export…" Command="{Binding ScheduleMileageCommand}" IsVisible="{Binding CanExportBilling}" />
                 <MenuItem Header="Physicist Workload…" Command="{Binding ShowWorkloadCommand}" IsVisible="{Binding CanShowWorkload}"
                           ToolTip.Tip="Units and due dates per primary physicist, with Reassign" />
+                <MenuItem x:Name="VisitRatingsItem" Header="Visit Ratings…" Command="{Binding ShowVisitRatingsCommand}" IsVisible="{Binding CanShowVisitRatings}"
+                          ToolTip.Tip="What your sites' contacts said about the visits" />
             </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
@@ -802,40 +804,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Client requests (DSH-07): a row opens its site's Visits; Schedule and Decline stay on the right-click menu -->
-                    <Border Classes="Panel" IsVisible="{Binding HasClientRequests}">
-                        <StackPanel>
-                            <Border Classes="PanelBar">
-                                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Client requests" />
-                            </Border>
-                            <ItemsControl ItemsSource="{Binding ClientRequestRows}" Margin="{DynamicResource SectionPadding}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="viewmodel:WorkItem">
-                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding Title}"
-                                                ToolTip.Tip="Open in Site Workspace: the site's Visits (right-click to Schedule or Decline)"
-                                                Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenClientRequestCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Button.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Schedule" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleClientRequestCommand}"
-                                                              CommandParameter="{Binding}" />
-                                                    <MenuItem Header="Decline…" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DeclineClientRequestCommand}"
-                                                              CommandParameter="{Binding}" />
-                                                </ContextMenu>
-                                            </Button.ContextMenu>
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
-                                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
-                                                </StackPanel>
-                                                <controls:StatusPill Grid.Column="1" Tone="Info" Text="{Binding StateText}" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
+                    <dashboardViews:ClientRequestsCard />
                 </StackPanel>
             </Grid>
         </StackPanel>

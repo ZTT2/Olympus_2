@@ -72,6 +72,9 @@ public static class UnitDownMarks
 {
     private const string Entity = "UnitDownMark";
 
+    /// <summary>The site reads the practice's answer to its mark for this many days.</summary>
+    public const int AnswerDays = 14;
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
@@ -105,8 +108,11 @@ public static class UnitDownMarks
         return new UnitDownMark(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? SiteReportWrites.NotDown, r.Str(3), r.Int(4), r.Str(5), marked, VisitAnswers.Local(r.Date(7)) ?? marked);
     }
 
-    /// <summary>Every unit with a mark that still says something: reported down, confirmed down, or reported back.</summary>
-    public static Dictionary<int, UnitDownStatus> Current()
+    /// <summary>
+    /// Every unit with a mark that still says something: reported down, confirmed down, or reported back; with <paramref name="answeredSince"/> the
+    /// marks answered since then too (state None), so the site reads the practice's answer.
+    /// </summary>
+    public static Dictionary<int, UnitDownStatus> Current(DateTime? answeredSince = null)
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "UnitDownMarks")) return new Dictionary<int, UnitDownStatus>();
@@ -118,7 +124,7 @@ public static class UnitDownMarks
             .GroupBy(m => m.UnitId)
             .Select(g => Newest(g))
             .Select(m => new UnitDownStatus(StateOf(m.Kind, inService[m.UnitId]), m))
-            .Where(s => s.State != UnitDownState.None)
+            .Where(s => s.State != UnitDownState.None || (answeredSince is { } since && s.Mark.MarkedDate >= since && s.Mark.Kind is SiteReportWrites.NotDown or SiteReportWrites.Returned))
             .ToDictionary(s => s.Mark.UnitId);
     }
 

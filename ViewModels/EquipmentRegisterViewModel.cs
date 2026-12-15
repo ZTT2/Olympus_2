@@ -155,11 +155,21 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
             Services.LogService.Warn("Could not read who the account covers for", e);   // the register shows without the marks
         }
 
+        IReadOnlyDictionary<int, UnitDownStatus> down = new Dictionary<int, UnitDownStatus>();
+        try
+        {
+            down = UnitDownMarks.Current();   // Q76
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Services.LogService.Warn("Could not read the units that their sites marked down", e);
+        }
+
         _all = units.Where(u => u.id is not null && u.SiteID is { } id && siteNames.ContainsKey(id))
             .Select(u => new EquipmentRegisterRow(u, u.SiteID!.Value, siteNames[u.SiteID!.Value],
                 intervals is null ? null : TestSchedule.Evaluate(u, intervals, today),
                 followUps is null ? null : followUps.GetValueOrDefault(u.id!.Value))
-                { CoveredBy = cover.Covers(u.Owner) ? GlobalConfig.currentUser?.DisplayName : null })
+                { CoveredBy = cover.Covers(u.Owner) ? GlobalConfig.currentUser?.DisplayName : null, Down = down.GetValueOrDefault(u.id!.Value) })
             .ToList();
         _siteIds = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var (id, name) in siteNames.OrderBy(p => p.Key))

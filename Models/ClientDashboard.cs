@@ -250,7 +250,7 @@ public static class ClientDashboard
                 nextVisit.TryAdd(id, v.Day);
         var followUpCounts = followUps.GroupBy(f => f.Unit.id!.Value).ToDictionary(g => g.Key, g => g.Count());
 
-        var down = UnitDownMarks.Current();
+        var down = UnitDownMarks.Current(answeredSince: today.AddDays(-UnitDownMarks.AnswerDays));
         var rows = schedule.Select(item => new ClientUnitRow(item, work.GetValueOrDefault(item.Unit.id!.Value, WorkState.Done),
             nextVisit.TryGetValue(item.Unit.id!.Value, out var day) ? day : null,
             followUpCounts.GetValueOrDefault(item.Unit.id!.Value), down.GetValueOrDefault(item.Unit.id!.Value))).ToList();

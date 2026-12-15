@@ -102,6 +102,9 @@ public sealed record WorkspaceRecordData(
     /// <summary>The record's imported tests (Q37), newest first: shown on the Tests tab and the timeline, never counted as completed tests.</summary>
     public IReadOnlyList<WorkspaceSession> ImportedTests { get; init; } = Array.Empty<WorkspaceSession>();
 
+    /// <summary>What the site reported: down marks, unit changes, visit ratings (Q29, Q48, Q76).</summary>
+    public SiteReportData SiteReports { get; init; } = SiteReportData.Empty;
+
     public IEnumerable<TestIssue> OpenFollowUps => FollowUps.Where(i => i.IsOpen);
     public Units? UnitById(int id) => Units.FirstOrDefault(u => u.Unit.id == id)?.Unit;
 }
@@ -212,6 +215,7 @@ public static class SiteWorkspaceData
             PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,
+            SiteReports = SiteReportData.Read(siteId, unitsById.Keys, unit?.id),
             ImportedTests = imported.Select(Counted).ToList()
         };
     }

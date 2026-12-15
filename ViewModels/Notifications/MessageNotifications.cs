@@ -42,7 +42,7 @@ public static class MessageNotifications
                 if (!sources.IsClient && routed && request.Status == ClientWrites.Open)
                     yield return new NotificationItem(NotificationKind.ClientRequest, $"request:{request.Id}:{request.Status}", request.Title, detail,
                         "Not acknowledged", false, request.CreatedDate, destination);
-                if (sources.IsClient && request.Status is ClientWrites.Acknowledged or ClientWrites.Scheduled or ClientWrites.Declined
+                if (sources.IsClient && request.Status is ClientWrites.Acknowledged or ClientWrites.Scheduled or ClientWrites.Declined or SiteReportWrites.Accepted
                     && (request.DecidedDate ?? request.AcknowledgedDate) is { } changed && changed.Date >= now.Date.AddDays(-ClientDecisionDays))
                     yield return new NotificationItem(NotificationKind.ClientRequest, $"request:{request.Id}:{request.Status}", request.Title, detail,
                         request.Status, request.Status == ClientWrites.Declined, changed, destination);

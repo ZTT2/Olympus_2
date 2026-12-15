@@ -40,6 +40,10 @@ public sealed record MessageSources(
     public bool IsForMe(ConversationEntry entry) =>
         IsClient || ConversationList.IsForStaff(entry.AssignedUserId, Sites.GetValueOrDefault(entry.SiteId)?.Owner, Me, Staff) || CoverMarkOf(entry) is not null;
 
+    /// <summary>The same routing for something about a site that is no conversation (a unit its site marked down, Q76).</summary>
+    public bool IsForMe(int siteId) => !IsClient
+        && (ConversationList.IsForStaff(null, Sites.GetValueOrDefault(siteId)?.Owner, Me, Staff) || Cover.MarkFor(Sites.GetValueOrDefault(siteId)?.Owner) is not null);
+
     /// <summary>The colleagues the account covers for (Q16).</summary>
     public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
 

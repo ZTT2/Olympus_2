@@ -393,6 +393,8 @@
                                                     IsVisible="{Binding CanAcknowledge}" ToolTip.Tip="Tell the site you saw the request and will plan it" />
                                             <Button x:Name="ScheduleButton" Classes="Secondary" Content="Schedule" Command="{Binding ScheduleCommand}"
                                                     IsVisible="{Binding CanSchedule}" ToolTip.Tip="Add a calendar task for the visit or retest" />
+                                            <Button x:Name="AcceptButton" Classes="Secondary" Content="Accept" Command="{Binding AcceptUnitChangeCommand}"
+                                                    IsVisible="{Binding CanAccept}" ToolTip.Tip="Change the unit register as the site reported" />
                                             <Button x:Name="DeclineButton" Classes="Secondary" Content="Decline…" Command="{Binding StartDeclineCommand}"
                                                     IsVisible="{Binding CanDecline}" ToolTip.Tip="Decline with a reason the site sees" />
                                             <Button x:Name="WithdrawButton" Classes="Secondary" Content="Withdraw" Command="{Binding WithdrawCommand}"

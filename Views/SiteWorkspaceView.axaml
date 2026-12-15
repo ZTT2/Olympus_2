@@ -460,6 +460,7 @@
                 <!-- From Boards (BRD-04): the task this hand-off came from, ticked done here -->
                 <controls:Banner x:Name="FromBoardsBand" Tone="Info" Text="{Binding FromBoardsText}"
                                  ActionText="{Binding FromBoardsAction}" ActionCommand="{Binding MarkBoardTaskDoneCommand}" />
+                <views:SiteReportBanners x:Name="SiteReports" />
                 <!-- Pinned notes (SWS.03): a unit's short warnings for whoever tests it next -->
                 <ItemsControl ItemsSource="{Binding PinnedNoteRows}" IsVisible="{Binding HasPinnedNotes}">
                     <ItemsControl.ItemsPanel>
