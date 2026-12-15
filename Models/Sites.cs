@@ -72,4 +72,4 @@ public class Sites
         ArchivedReason = other.ArchivedReason;
         HealthSystemID = other.HealthSystemID;
     }
-}
+}

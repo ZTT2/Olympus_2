@@ -319,4 +319,4 @@ public partial class App : Application
         // The DICOM listener (DCM.19) binds its port only when Settings › DICOM Listener turns it on; off by default.
         Dispatcher.UIThread.Post(() => Task.Run(Services.Dicom.DicomListener.StartAtStartup), DispatcherPriority.Background);
     }
-}
+}

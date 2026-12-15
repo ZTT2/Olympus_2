@@ -178,4 +178,4 @@ public class Units
         var name = string.Join(" ", new[] { unit.Make, unit.Model }.Where(s => !string.IsNullOrWhiteSpace(s)));
         return string.IsNullOrWhiteSpace(name) ? unit.Modality ?? "Unit" : name;
     }
-}
+}

@@ -29,4 +29,4 @@ public enum ApplicationPageNames
     DailyQc,
     Messages,
     HealthSystems
-}
+}
