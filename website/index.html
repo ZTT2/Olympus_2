@@ -1,0 +1,347 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="favicon.svg"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Olympus · QA software for medical physicists</title><meta name="description" content="Olympus keeps every client site and imaging unit in one place, runs each test against its limits, and gets the report signed on site. Desktop app for Windows and macOS, or open it online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Inter+Tight:wght@500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"><style>body{margin:0;background:#0c0c0d}
+*{box-sizing:border-box}
+a{color:#9db3f7;text-decoration:none}a:hover{color:#c3d1fa}
+.o-page{font-family:Inter,system-ui,sans-serif;background:#0c0c0d;color:#ededed;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.o-wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.o-display{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+.o-eyebrow{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#2bb3a6}
+.o-muted{color:#a3a3a8}
+.o-dim{color:#8b8b91}
+
+/* nav */
+.o-nav{position:sticky;top:0;z-index:5;background:rgba(12,12,13,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1f1f22}
+.o-nav-in{display:flex;align-items:center;justify-content:space-between;gap:24px;height:68px}
+.o-brand{display:flex;align-items:center;gap:12px;color:#ededed}
+.o-brand:hover{color:#ededed}
+.o-brand-name{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-size:17px;letter-spacing:.16em}
+.o-links{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:500}
+.o-links a{color:#a3a3a8}.o-links a:hover{color:#ededed}
+.o-actions{display:flex;align-items:center;gap:10px}
+
+/* buttons */
+.o-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border-radius:10px;font-weight:600;font-size:15px;line-height:1;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.o-btn-primary{background:#ededed;color:#111112}.o-btn-primary:hover{background:#ffffff;color:#111112}
+.o-btn-ghost{border:1px solid #38383d;color:#ededed}.o-btn-ghost:hover{border-color:#5a5a61;color:#ffffff;background:#151516}
+.o-btn-sm{min-height:40px;padding:0 16px;font-size:14px}
+.o-btn svg{flex:none}
+
+/* hero */
+.o-hero{position:relative;overflow:hidden;border-bottom:1px solid #1f1f22}
+.o-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:64px;align-items:center;padding:96px 32px 112px}
+.o-hero h1{margin:20px 0 0;font-size:64px;line-height:1.04;letter-spacing:-.022em;font-weight:600}
+.o-hero h1 em{font-style:normal;color:#2bb3a6}
+.o-lede{margin:24px 0 0;font-size:19px;line-height:1.6;color:#b4b4b9;max-width:520px}
+.o-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
+.o-hero-note{margin-top:20px;font-size:14px;color:#8b8b91}
+.o-line{white-space:nowrap}
+.o-glow{position:absolute;right:-10%;top:10%;width:70%;height:80%;background:radial-gradient(closest-side,rgba(43,179,166,.10),rgba(43,179,166,0));pointer-events:none}
+.o-horizon{position:absolute;left:0;right:0;bottom:0;width:100%;height:260px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+
+/* app window */
+.o-win{border:1px solid #2c2c30;border-radius:14px;background:#151516;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02)}
+.o-win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #232326;background:#111112;font-size:12px;color:#8b8b91}
+.o-dot{width:10px;height:10px;border-radius:999px;background:#2e2e32}
+.o-win-body{display:flex;min-height:380px}
+.o-side{width:156px;flex:none;background:#111112;border-right:1px solid #232326;padding:14px 0;font-size:12.5px;color:#a3a3a8;display:flex;flex-direction:column;gap:1px}
+.o-side div{padding:7px 16px}
+.o-side .on{color:#ededed;background:#1c1c1f;box-shadow:inset 2px 0 0 #9db3f7;font-weight:500}
+.o-main{flex:1;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px}
+.o-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.o-stat{border:1px solid #232326;border-radius:10px;padding:10px 12px;background:#131314}
+.o-stat b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em;color:#ededed}
+.o-stat span{font-size:11.5px;color:#8b8b91}
+.o-table{border:1px solid #232326;border-radius:10px;overflow:hidden;font-size:12.5px}
+.o-row{display:grid;grid-template-columns:1.5fr 1fr .9fr;padding:9px 12px;border-top:1px solid #232326;align-items:center}
+.o-row:first-child{border-top:0;background:#1a1a1c;color:#8b8b91;font-weight:600;font-size:11.5px}
+.o-pill{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 9px;border-radius:999px;font-weight:600;font-size:11.5px}
+.o-pass{background:rgba(62,155,106,.18);color:#6fd09b}
+.o-warn{background:rgba(201,138,30,.18);color:#f2bb5c}
+.o-fail{background:rgba(224,104,106,.18);color:#f58a8c}
+
+.o-band{background:#0f0f10}
+.o-summit::after{content:"";position:absolute;inset:0;border-radius:999px;border:2px solid #2bb3a6;animation:o-ring 3s ease-out infinite}
+@keyframes o-ring{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(3.4);opacity:0}}
+@keyframes o-glow{0%,100%{box-shadow:0 0 0 6px rgba(43,179,166,.12),0 0 24px rgba(43,179,166,.45)}50%{box-shadow:0 0 0 7px rgba(43,179,166,.2),0 0 40px rgba(43,179,166,.75)}}
+@media (prefers-reduced-motion:reduce){.o-summit,.o-summit::after{animation:none}}
+/* modalities */
+.o-mods{border-bottom:1px solid #1f1f22;background:#0e0e0f}
+.o-wrap.o-mods-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;padding-top:26px;padding-bottom:26px;font-size:14px}
+.o-mods ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 28px;font-weight:500;color:#cfcfd3;font-size:15px}
+
+/* sections */
+.o-sec{padding:96px 0;border-bottom:1px solid #1f1f22}
+.o-sec-head{max-width:820px}
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+.o-sec-head h2{margin:16px 0 0;font-size:44px;line-height:1.1;letter-spacing:-.02em;font-weight:600}
+.o-sec-head p{margin:18px 0 0;max-width:620px;font-size:18px;color:#a3a3a8}
+
+/* pillars */
+.o-pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:56px}
+.o-pillar{border:1px solid #232326;border-radius:16px;background:#111112;padding:28px;display:flex;flex-direction:column;gap:14px}
+.o-pillar h3{margin:0;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.o-pillar p{margin:0;color:#a3a3a8;font-size:15px}
+.o-pillar ul{list-style:none;margin:6px 0 0;padding:16px 0 0;border-top:1px solid #232326;display:flex;flex-direction:column;gap:10px;font-size:14.5px;color:#cfcfd3}
+.o-pillar li{display:flex;gap:10px;align-items:flex-start}
+.o-pillar li svg{margin-top:4px;flex:none;color:#2bb3a6}
+.o-num{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:#8b8b91}
+
+/* access */
+.o-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:56px}
+.o-card{border:1px solid #232326;border-radius:16px;background:#111112;padding:32px;display:flex;flex-direction:column;gap:16px}
+.o-card h3{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em}
+.o-card p{margin:0;color:#a3a3a8}
+.o-card .o-cta{margin-top:auto;padding-top:8px}
+.o-url{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:#cfcfd3;background:#18181a;border:1px solid #29292c;border-radius:8px;padding:8px 12px;width:fit-content}
+.o-icon{width:44px;height:44px;border-radius:12px;border:1px solid #2c2c30;display:flex;align-items:center;justify-content:center;color:#ededed;background:#151516}
+
+/* sign bar */
+.o-sign{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid rgba(43,179,166,.35);background:rgba(43,179,166,.07);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.o-sign b{font-weight:600}
+.o-sign-btn{white-space:nowrap;background:#2bb3a6;color:#06201d;font-weight:600;border-radius:7px;padding:5px 11px;font-size:12px}
+.o-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;color:#cfcfd3}
+.o-facts li{display:flex;gap:10px;align-items:flex-start}
+.o-facts li svg{margin-top:4px;flex:none;color:#2bb3a6}
+/* roles */
+.o-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:56px;border-top:1px solid #2c2c30}
+.o-role{padding:28px 32px 0 0;display:flex;flex-direction:column;gap:10px}
+.o-role+.o-role{padding-left:32px;border-left:1px solid #1f1f22}
+.o-role h3{margin:4px 0 0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.o-role p{margin:0;color:#a3a3a8;font-size:15px}
+.o-role a{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-top:6px}
+/* final */
+.o-final{position:relative;overflow:hidden;padding:128px 0 300px;text-align:center}
+.o-summit{animation:o-glow 3s ease-in-out infinite;position:absolute;left:50%;bottom:174px;width:12px;height:12px;margin-left:-6px;border-radius:999px;background:#2bb3a6;box-shadow:0 0 0 6px rgba(43,179,166,.15),0 0 32px rgba(43,179,166,.6)}
+.o-final .o-wrap{position:relative}
+.o-final h2{margin:20px auto 0;font-size:52px;line-height:1.05;letter-spacing:-.03em;font-weight:600;max-width:760px}
+.o-final p{margin:18px auto 0;max-width:560px;font-size:18px;color:#a3a3a8}
+.o-final .o-cta{justify-content:center}
+
+.o-textlink{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+/* footer */
+.o-foot-base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:48px;padding-top:24px;border-top:1px solid #1f1f22;font-size:13px}
+.o-foot-base a{color:#8b8b91;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}.o-foot-base a:hover{color:#ededed}
+.o-foot{border-top:1px solid #1f1f22;padding:56px 0 40px;font-size:14px;color:#8b8b91}
+.o-foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px}
+.o-foot-cols{display:flex;gap:64px;flex-wrap:wrap}
+.o-foot-col{display:flex;flex-direction:column;gap:10px}
+.o-foot-col b{color:#ededed;font-weight:600;font-size:13px}
+.o-foot-col a{color:#a3a3a8}.o-foot-col a:hover{color:#ededed}
+
+@media (max-width:960px){
+.o-wrap.o-hero-in{grid-template-columns:minmax(0,1fr);padding:56px 24px 72px;gap:48px}
+.o-hero h1{font-size:46px}
+.o-pillars,.o-access,.o-roles{grid-template-columns:minmax(0,1fr)}
+.o-role+.o-role{padding-left:0;border-left:0;border-top:1px solid #1f1f22;margin-top:28px}
+.o-links{display:none}
+.o-sec{padding:80px 0}
+.o-sec-head h2,.o-final h2{font-size:34px}
+.o-wrap{padding:0 24px}
+}
+@media (max-width:420px){.o-hero h1{font-size:35px !important}}
+@media (max-width:560px){
+.o-side{display:none}
+.o-wide{display:none}
+.o-actions{gap:8px}
+.o-hero .o-cta .o-btn{flex:1 1 100%}
+.o-line{white-space:normal}
+.o-hero h1{font-size:40px}
+.o-wide2{display:none}
+}
+</style></head><body><div class="o-page">
+
+<header class="o-nav">
+<div class="o-wrap o-nav-in">
+<a href="#top" class="o-brand" aria-label="Olympus home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 216 216"><g transform="translate(-12 -12)"><path d="M30.0 160.0 L32.5 160.0 L35.0 160.0 L37.5 160.0 L40.0 160.0 L42.5 159.9 L45.0 159.9 L47.5 159.8 L50.0 159.7 L52.5 159.6 L55.0 159.3 L57.5 159.0 L60.0 158.6 L62.5 158.1 L65.0 157.3 L67.5 156.3 L70.0 154.9 L72.5 153.2 L75.0 151.1 L77.5 148.4 L80.0 145.2 L82.5 141.3 L85.0 136.8 L87.5 131.7 L90.0 125.9 L92.5 119.5 L95.0 112.7 L97.5 105.5 L100.0 98.2 L102.5 90.9 L105.0 83.9 L107.5 77.4 L110.0 71.7 L112.5 66.9 L115.0 63.4 L117.5 61.2 L120.0 60.5 L122.5 61.2 L125.0 63.4 L127.5 66.9 L130.0 71.7 L132.5 77.4 L135.0 83.9 L137.5 90.9 L140.0 98.2 L142.5 105.5 L145.0 112.7 L147.5 119.5 L150.0 125.9 L152.5 131.7 L155.0 136.8 L157.5 141.3 L160.0 145.2 L162.5 148.4 L165.0 151.1 L167.5 153.2 L170.0 154.9 L172.5 156.3 L175.0 157.3 L177.5 158.1 L180.0 158.6 L182.5 159.0 L185.0 159.3 L187.5 159.6 L190.0 159.7 L192.5 159.8 L195.0 159.9 L197.5 159.9 L200.0 160.0 L202.5 160.0 L205.0 160.0 L207.5 160.0 L210.0 160.0" fill="none" stroke="#2BB3A6" stroke-width="20"/><circle cx="120" cy="120" r="96" fill="none" stroke="#EDEDED" stroke-width="24"/></g></svg><span class="o-brand-name">OLYMPUS</span></a>
+<nav aria-label="Main" class="o-links">
+<a href="#what">What it does</a>
+<a href="#access">Desktop and online</a>
+<a href="#who">Who it's for</a>
+</nav>
+<div class="o-actions">
+<a class="o-btn o-btn-ghost o-btn-sm" href="https://sync.olympusmedicalphysics.com/app"><span>Sign in<span class="o-wide"> online</span></span></a>
+<a class="o-btn o-btn-primary o-btn-sm" href="#access">Download</a>
+</div>
+</div>
+</header>
+
+<section id="top" class="o-hero">
+<div class="o-glow" aria-hidden="true"></div>
+<div class="o-wrap o-hero-in">
+<div>
+<div class="o-eyebrow">QA software for medical physicists</div>
+<h1 class="o-display"><span class="o-line">From phantom scan</span> <span class="o-line">to <em>signed report.</em></span></h1>
+<p class="o-lede">Olympus keeps all your sites, units and test results in one place. It checks every reading against its limit as you enter it, so the report is ready to sign before you leave.</p>
+<div class="o-cta">
+<a class="o-btn o-btn-primary" href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-win-Setup.exe"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></svg>Download for Windows</a>
+<a class="o-btn o-btn-ghost" href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-osx-Setup.pkg"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>Download for macOS</a>
+</div>
+<p class="o-hero-note">Prefer the browser? <a class="o-textlink" href="https://sync.olympusmedicalphysics.com/app">Open Olympus online<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></p>
+</div>
+
+<div class="o-win" role="img" aria-label="The Olympus Site Workspace, showing one client site's units and their latest test results">
+<div class="o-win-bar"><span class="o-dot"></span><span class="o-dot"></span><span class="o-dot"></span><span style="margin-left:10px">Olympus · Site Workspace</span></div>
+<div class="o-win-body">
+<div class="o-side">
+<div>Dashboard</div>
+<div class="on">Site Workspace</div>
+<div>Boards</div>
+<div>Daily QC</div>
+<div>Shielding</div>
+<div>Dosimetry</div>
+<div>DICOM Viewer</div>
+<div>Reports</div>
+</div>
+<div class="o-main">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<div><div style="font-size:17px;font-weight:600">Riverside Imaging Centre</div><div style="font-size:12px;color:#8b8b91">Sample site · 6 units</div></div>
+<span style="font-size:12px;color:#cfcfd3;border:1px solid #333337;border-radius:8px;padding:5px 10px">Plan visit</span>
+</div>
+<div class="o-stats">
+<div class="o-stat"><span>Due soon</span><b>3</b></div>
+<div class="o-stat"><span>Follow-ups</span><b>1</b></div>
+<div class="o-stat"><span>Daily QC</span><b>96%</b></div>
+</div>
+<div class="o-table">
+<div class="o-row"><span>Unit</span><span>Last test</span><span>Result</span></div>
+<div class="o-row"><span>CT 1 · 128-slice</span><span class="o-dim">12 Nov</span><span class="o-pill o-pass">Pass</span></div>
+<div class="o-row"><span>Mammography 2</span><span class="o-dim">3 Oct</span><span class="o-pill o-warn">Warning</span></div>
+<div class="o-row"><span>MRI 1.5T</span><span class="o-dim">28 Aug</span><span class="o-pill o-fail">Fail</span></div>
+<div class="o-row"><span>Fluoroscopy C-arm</span><span class="o-dim">19 Nov</span><span class="o-pill o-pass">Pass</span></div>
+</div>
+<div class="o-sign"><span><b>CT 1 annual survey</b><span class="o-dim o-wide2"> · report ready</span></span><span class="o-sign-btn">Sign report</span></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="o-mods" aria-label="Equipment covered">
+<div class="o-wrap o-mods-in">
+<span class="o-eyebrow" style="color:#8b8b91">Tests for</span>
+<ul><li>CT</li><li>Mammography</li><li>MRI</li><li>Radiography</li><li>Fluoroscopy</li><li>Nuclear medicine</li><li>Ultrasound</li></ul>
+</div>
+</section>
+
+<section id="what" class="o-sec">
+<div class="o-wrap">
+<div class="o-sec-head">
+<div class="o-eyebrow">What Olympus does</div>
+<h2 class="o-display">Plan the visit. Run the tests. Sign the report.</h2>
+<p>No more digging through spreadsheets and old PDFs for last year's numbers. Every site and every unit has one home, with its full history.</p>
+</div>
+<div class="o-pillars">
+<div class="o-pillar">
+<span class="o-num">01 · Plan</span>
+<h3>See what's due</h3>
+<p>Your sites, units, contacts and test history, all in one view.</p>
+<ul>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>A workspace for every site</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Due dates and follow-ups at a glance</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Daily and weekly QC, with missed checks flagged</li>
+</ul>
+</div>
+<div class="o-pillar">
+<span class="o-num">02 · Test</span>
+<h3>Test on site</h3>
+<p>Step-by-step tests that tell you pass or fail as soon as you enter a reading.</p>
+<ul>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Your own test suites and formulas</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>ACR phantom analysis and a DICOM viewer</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Shielding and dose calculations</li>
+</ul>
+</div>
+<div class="o-pillar">
+<span class="o-num">03 · Report</span>
+<h3>Sign and share</h3>
+<p>Reports in your practice's own layout. Any later change is logged.</p>
+<ul>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sign reports on the spot</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Failed tests turn into follow-ups</li>
+<li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Clients check their results online</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section id="access" class="o-sec o-band">
+<div class="o-wrap">
+<div class="o-sec-head">
+<div class="o-eyebrow">Desktop and online</div>
+<h2 class="o-display">Use it on your laptop or in a browser.</h2>
+<p>It's the same data either way. Test in a basement with no signal, then pick up where you left off on any computer.</p>
+</div>
+<div class="o-access">
+<div class="o-card">
+<div class="o-icon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>
+<h3>Desktop app</h3>
+<p>Everything a physicist needs, installed on your own machine.</p>
+<ul class="o-facts"><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Works offline</li><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Syncs when you're back online</li><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Updates automatically</li></ul>
+<div class="o-cta">
+<a class="o-btn o-btn-primary" href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-win-Setup.exe"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></svg>Download for Windows</a>
+<a class="o-btn o-btn-ghost" href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-osx-Setup.pkg"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>Download for macOS</a>
+</div>
+</div>
+<div class="o-card">
+<div class="o-icon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
+<h3>Olympus online</h3>
+<p>Nothing to install. Just sign in.</p>
+<ul class="o-facts"><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Same sites and results as the desktop app</li><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Clients can check their own results</li><li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Use the account your practice set up</li></ul>
+<span class="o-url">sync.olympusmedicalphysics.com/app</span>
+<div class="o-cta">
+<a class="o-btn o-btn-primary" href="https://sync.olympusmedicalphysics.com/app">Open Olympus online<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="who" class="o-sec">
+<div class="o-wrap">
+<div class="o-sec-head">
+<div class="o-eyebrow">Who it's for</div>
+<h2 class="o-display">Made for the whole practice, and your clients.</h2>
+<p>Each person sees what they need, and nothing they shouldn't.</p>
+</div>
+<div class="o-roles">
+<div class="o-role"><span class="o-num">Physicists</span><h3>Test and sign</h3><p>Plan your visits, run the tests and sign reports on site.</p><a href="#access">Get the desktop app<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+<div class="o-role"><span class="o-num">Practice administrators</span><h3>Run the practice</h3><p>Set up client sites, staff accounts, test suites and report templates.</p><a href="#access">Get the desktop app<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+<div class="o-role"><span class="o-num">Clients</span><h3>See your own results</h3><p>Sign in to see what was tested, what passed and what's due next.</p><a href="https://sync.olympusmedicalphysics.com/app">Client sign-in<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+</div>
+</div>
+</section>
+
+<section class="o-final">
+<svg class="o-horizon" aria-hidden="true" viewBox="0 0 1600 260" preserveAspectRatio="none"><path d="M0.0 230.0 L10.0 230.0 L20.0 230.0 L30.0 230.0 L40.0 230.0 L50.0 230.0 L60.0 230.0 L70.0 230.0 L80.0 230.0 L90.0 230.0 L100.0 230.0 L110.0 230.0 L120.0 230.0 L130.0 230.0 L140.0 230.0 L150.0 230.0 L160.0 230.0 L170.0 230.0 L180.0 230.0 L190.0 230.0 L200.0 230.0 L210.0 230.0 L220.0 230.0 L230.0 230.0 L240.0 230.0 L250.0 230.0 L260.0 230.0 L270.0 230.0 L280.0 230.0 L290.0 230.0 L300.0 230.0 L310.0 230.0 L320.0 230.0 L330.0 230.0 L340.0 230.0 L350.0 230.0 L360.0 230.0 L370.0 230.0 L380.0 230.0 L390.0 230.0 L400.0 230.0 L410.0 230.0 L420.0 230.0 L430.0 230.0 L440.0 230.0 L450.0 230.0 L460.0 230.0 L470.0 230.0 L480.0 230.0 L490.0 230.0 L500.0 230.0 L510.0 230.0 L520.0 229.9 L530.0 229.9 L540.0 229.8 L550.0 229.7 L560.0 229.6 L570.0 229.3 L580.0 228.9 L590.0 228.3 L600.0 227.5 L610.0 226.2 L620.0 224.5 L630.0 222.1 L640.0 219.0 L650.0 214.9 L660.0 209.7 L670.0 203.3 L680.0 195.5 L690.0 186.4 L700.0 175.9 L710.0 164.4 L720.0 151.9 L730.0 139.0 L740.0 126.1 L750.0 113.8 L760.0 102.6 L770.0 93.2 L780.0 86.0 L790.0 81.5 L800.0 80.0 L810.0 81.5 L820.0 86.0 L830.0 93.2 L840.0 102.6 L850.0 113.8 L860.0 126.1 L870.0 139.0 L880.0 151.9 L890.0 164.4 L900.0 175.9 L910.0 186.4 L920.0 195.5 L930.0 203.3 L940.0 209.7 L950.0 214.9 L960.0 219.0 L970.0 222.1 L980.0 224.5 L990.0 226.2 L1000.0 227.5 L1010.0 228.3 L1020.0 228.9 L1030.0 229.3 L1040.0 229.6 L1050.0 229.7 L1060.0 229.8 L1070.0 229.9 L1080.0 229.9 L1090.0 230.0 L1100.0 230.0 L1110.0 230.0 L1120.0 230.0 L1130.0 230.0 L1140.0 230.0 L1150.0 230.0 L1160.0 230.0 L1170.0 230.0 L1180.0 230.0 L1190.0 230.0 L1200.0 230.0 L1210.0 230.0 L1220.0 230.0 L1230.0 230.0 L1240.0 230.0 L1250.0 230.0 L1260.0 230.0 L1270.0 230.0 L1280.0 230.0 L1290.0 230.0 L1300.0 230.0 L1310.0 230.0 L1320.0 230.0 L1330.0 230.0 L1340.0 230.0 L1350.0 230.0 L1360.0 230.0 L1370.0 230.0 L1380.0 230.0 L1390.0 230.0 L1400.0 230.0 L1410.0 230.0 L1420.0 230.0 L1430.0 230.0 L1440.0 230.0 L1450.0 230.0 L1460.0 230.0 L1470.0 230.0 L1480.0 230.0 L1490.0 230.0 L1500.0 230.0 L1510.0 230.0 L1520.0 230.0 L1530.0 230.0 L1540.0 230.0 L1550.0 230.0 L1560.0 230.0 L1570.0 230.0 L1580.0 230.0 L1590.0 230.0 L1600.0 230.0" fill="none" stroke="#2bb3a6" stroke-opacity=".5" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+<span class="o-summit" aria-hidden="true"></span>
+<div class="o-wrap">
+<div class="o-eyebrow">Get started</div>
+<h2 class="o-display">Ready for your next survey?</h2>
+<p>Download the app, or sign in online with your practice account.</p>
+<div class="o-cta">
+<a class="o-btn o-btn-primary" href="#access">Download Olympus</a>
+<a class="o-btn o-btn-ghost" href="https://sync.olympusmedicalphysics.com/app">Open Olympus online<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+</div>
+</div>
+</section>
+
+<footer class="o-foot">
+<div class="o-wrap o-foot-in">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:320px">
+<a href="#top" class="o-brand" aria-label="Olympus home"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 216 216"><g transform="translate(-12 -12)"><path d="M30.0 160.0 L32.5 160.0 L35.0 160.0 L37.5 160.0 L40.0 160.0 L42.5 159.9 L45.0 159.9 L47.5 159.8 L50.0 159.7 L52.5 159.6 L55.0 159.3 L57.5 159.0 L60.0 158.6 L62.5 158.1 L65.0 157.3 L67.5 156.3 L70.0 154.9 L72.5 153.2 L75.0 151.1 L77.5 148.4 L80.0 145.2 L82.5 141.3 L85.0 136.8 L87.5 131.7 L90.0 125.9 L92.5 119.5 L95.0 112.7 L97.5 105.5 L100.0 98.2 L102.5 90.9 L105.0 83.9 L107.5 77.4 L110.0 71.7 L112.5 66.9 L115.0 63.4 L117.5 61.2 L120.0 60.5 L122.5 61.2 L125.0 63.4 L127.5 66.9 L130.0 71.7 L132.5 77.4 L135.0 83.9 L137.5 90.9 L140.0 98.2 L142.5 105.5 L145.0 112.7 L147.5 119.5 L150.0 125.9 L152.5 131.7 L155.0 136.8 L157.5 141.3 L160.0 145.2 L162.5 148.4 L165.0 151.1 L167.5 153.2 L170.0 154.9 L172.5 156.3 L175.0 157.3 L177.5 158.1 L180.0 158.6 L182.5 159.0 L185.0 159.3 L187.5 159.6 L190.0 159.7 L192.5 159.8 L195.0 159.9 L197.5 159.9 L200.0 160.0 L202.5 160.0 L205.0 160.0 L207.5 160.0 L210.0 160.0" fill="none" stroke="#2BB3A6" stroke-width="20"/><circle cx="120" cy="120" r="96" fill="none" stroke="#EDEDED" stroke-width="24"/></g></svg><span class="o-brand-name">OLYMPUS</span></a>
+<span>Medical Physics Solutions</span>
+</div>
+<div class="o-foot-cols">
+<div class="o-foot-col"><b>Use Olympus</b><a href="https://sync.olympusmedicalphysics.com/app">Open online</a><a href="https://sync.olympusmedicalphysics.com/app">Client sign-in</a><a href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-win-Setup.exe">Download for Windows</a><a href="https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-osx-Setup.pkg">Download for macOS</a></div>
+<div class="o-foot-col"><b>Learn</b><a href="#what">What it does</a><a href="#access">Desktop and online</a><a href="#who">Who it's for</a></div>
+
+</div>
+</div>
+<div class="o-wrap o-foot-base"><span>© 2026 Olympus · Medical Physics Solutions</span><a href="https://sync.olympusmedicalphysics.com/app">sync.olympusmedicalphysics.com/app</a></div>
+</footer>
+
+</div>
+</body></html>

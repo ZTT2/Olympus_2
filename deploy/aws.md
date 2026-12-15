@@ -75,6 +75,31 @@ Follow it with `sudo journalctl -u olympus-redeploy -n 30 --no-pager` in the sam
 
 The image also builds the browser client and the service serves it at `https://sync.olympusmedicalphysics.com/app/`, on the API's own origin, so it needs no `Sync__BrowserOrigins` and no other new setting. The first build after this change takes a few minutes more (the WebAssembly publish).
 
+## Website
+
+The marketing site is a static site on S3. It does not use the sync VM. Files: `website/` in this repository.
+
+| Item | Name / value | Notes |
+|---|---|---|
+| Site bucket | `olympusmedicalphysics.com`, us-east-2, website hosting, index document `index.html` | public read of its objects only (bucket policy; ACLs stay blocked): put nothing private in it |
+| Redirect bucket | `www.olympusmedicalphysics.com`, us-east-2 | empty; redirects every request to `https://olympusmedicalphysics.com` |
+
+**To update it:** change `website/index.html`, then run
+`powershell -NoProfile -ExecutionPolicy Bypass -File website/deploy.ps1`. Browsers see the change within about 5 minutes.
+The download buttons point at `Olympus-win-Setup.exe` and `Olympus-osx-Setup.pkg` on the update feed, which each release
+replaces, so a release needs no change to the site.
+
+**DNS (Cloudflare), both proxied** (S3 finds the bucket by host name, so the bucket names must equal the host names):
+
+| Type | Name | Target |
+|---|---|---|
+| CNAME | `@` | `olympusmedicalphysics.com.s3-website.us-east-2.amazonaws.com` |
+| CNAME | `www` | `www.olympusmedicalphysics.com.s3-website.us-east-2.amazonaws.com` |
+
+An S3 website endpoint speaks HTTP only, so these two host names need the SSL/TLS mode **Flexible**. If the zone is on
+Full or Full (strict), set it with a Configuration Rule for the two host names; leave the zone mode alone. The `sync`
+record stays **DNS only**.
+
 ## Before real patient data (not needed for the pilot)
 
 1. AWS Settings › upgrade the project from the Free plan to the paid plan.
