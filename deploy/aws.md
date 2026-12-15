@@ -32,6 +32,25 @@ the Session Manager plugin: `aws ssm start-session --target <instance-id> --prof
 
 Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of `~/olympus/deploy`.
 
+### One command without a browser (from the practice's PC)
+
+Since 2026-12-15 AWS refuses **Run Command** on this VM: `aws ssm send-command` is accepted, then ends with `AccessDenied`.
+The cause is not known; restarting `amazon-ssm-agent` did not help. Session Manager works, so use it instead. It needs the
+plugin: `winget install --id Amazon.SessionManagerPlugin --exact`, then a new PowerShell window. A read-only check (Windows
+PowerShell):
+
+```powershell
+$json = Join-Path $env:TEMP 'olympus-session.json'
+@'
+{"command":["sh -c \"cd /opt/olympus && sudo git fetch --dry-run && sudo docker ps; echo result=$?\""]}
+'@ | Set-Content $json -Encoding ascii
+aws ssm start-session --target <instance-id> --profile olympus --region us-east-2 --document-name AWS-StartNonInteractiveCommand --parameters "file://$json"
+Remove-Item $json
+```
+
+- Keep the `sh -c`: AWS starts one program, not a shell.
+- Read `result=`, not the exit code of `aws`: that is 0 even when the command on the VM failed.
+
 ## The set-up secret
 
 `SYNC_SETUP_SECRET` was made on the VM and is only in `.env`. To read it (once, for *Set Up Server* in the app):
@@ -43,6 +62,16 @@ Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of
 ```bash
 cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --build
 ```
+
+From the practice's PC, put this in the JSON of *One command without a browser* (above). It runs the update as a job on the VM,
+so a lost session does not stop the build. **Not used for a real update yet**; check it the first time.
+
+```json
+{"command":["sudo systemd-run --unit=olympus-redeploy --collect /bin/sh -c \"cd /opt/olympus && git pull --ff-only && cd deploy && docker compose up -d --build; echo result=$?\""]}
+```
+
+Follow it with `sudo journalctl -u olympus-redeploy -n 30 --no-pager` in the same way until it shows `result=0`, then check
+`/health` and `/app/`.
 
 The image also builds the browser client and the service serves it at `https://sync.olympusmedicalphysics.com/app/`, on the API's own origin, so it needs no `Sync__BrowserOrigins` and no other new setting. The first build after this change takes a few minutes more (the WebAssembly publish).
 
