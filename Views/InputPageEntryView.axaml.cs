@@ -80,6 +80,7 @@ public partial class InputPageEntryView : UserControl
     public InputPageEntryView()
     {
         InitializeComponent();
+        HookBlock();
         AddHandler(KeyDownEvent, OnCellKeyDown, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnCellTextInput, RoutingStrategies.Tunnel);
         AddHandler(LostFocusEvent, OnCellLostFocus, RoutingStrategies.Bubble);

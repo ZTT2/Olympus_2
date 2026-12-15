@@ -71,7 +71,7 @@
                         </Grid>
                         <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
                             <ListBox x:Name="UnitsList" Classes="QcLensList Zebra" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-                                     Background="Transparent" AutomationProperties.Name="Units" controls:ListTools.Source="{Binding UnitsList}"
+                                     Background="Transparent" AutomationProperties.Name="Units" controls:ListTools.Source="{Binding UnitsList}" controls:ListBlockSelect.StatsBar="{Binding #UnitsStats}"
                                      controls:ListContextMenu.SelectsRow="True"
                                      DoubleTapped="OnUnitsDoubleTapped">
                                 <ListBox.ContextMenu>
@@ -106,6 +106,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </controls:Skeleton>
+                        <controls:ListStatsBar Grid.Row="1" x:Name="UnitsStats" />
                         <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoUnits}" Icon="Monitor" Title="No units yet"
                                              Hint="Add sites and units in the Equipment Manager to record their QC." />
                         <controls:EmptyState Grid.Row="1" IsVisible="{Binding NoUnitsMatch}" Icon="Search" Title="No units match the filters"
