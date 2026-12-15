@@ -23,6 +23,26 @@ public static partial class TestIssues
     /// <summary>The unit a follow-up belongs to: of its test, its shielding verification or its QC value, else the unit it was raised on.</summary>
     internal const string UnitOfIssue = "COALESCE(s.UnitID, v.UnitID, q.UnitID, i.UnitID)";
 
+    /// <summary>
+    /// The unit's follow-ups, resolved ones too, that name the same unit as the test session <paramref name="sessionId"/>: the report of a test
+    /// does not count those of a duplicate that was merged (<see cref="RecordedPlaces"/>).
+    /// </summary>
+    internal static List<TestIssue> OfSameUnit(int? unitId, int? sessionId)
+    {
+        var all = Get(unitId, includeResolved: true);
+        if (sessionId is null) return all;
+        string Named(string table, string alias) => RecordedPlaces.NamedUid(table, alias, "UnitID", "Units");
+        var same = Db.Query($"""
+                             SELECT i.ID FROM TestIssues i
+                             LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
+                             LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
+                             LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
+                             WHERE {UnitOfIssue} = $u AND COALESCE({Named("TestSessions", "s")}, {Named("ShieldingVerifications", "v")}, {Named("QcRecords", "q")}, {Named("TestIssues", "i")})
+                                 IS (SELECT {Named("TestSessions", "t")} FROM TestSessions t WHERE t.ID = $s)
+                             """, r => r.GetInt32(0), ("$u", unitId), ("$s", sessionId)).ToHashSet();
+        return all.Where(i => same.Contains(i.Id)).ToList();
+    }
+
     private static void EnsureSharedFindingColumns(SqliteConnection connection) =>
         Db.EnsureColumns(connection, "TestIssues", ("UnitID", "INTEGER"), ("FindingKey", "TEXT"));
 

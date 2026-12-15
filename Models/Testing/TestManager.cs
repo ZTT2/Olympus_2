@@ -205,14 +205,15 @@ public static partial class TestManager
     /// <summary>
     /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
     /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff; when the test being edited
-    /// is signed, only one it was signed with (<see cref="ShownTo"/>).
+    /// is signed, only one it was signed with (<see cref="ShownTo"/>). With <paramref name="sameUnit"/> (a report) only tests that name
+    /// the same unit themselves count, not those of a duplicate that was merged (<see cref="RecordedPlaces"/>).
     /// </summary>
-    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore)
+    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore, bool sameUnit = false)
     {
         var id = Db.Query($"""
                           SELECT ID FROM TestSessions
                           WHERE UnitID = $u AND {StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
-                            AND {ShownTo("TestSessions", "$x")}
+                            AND {ShownTo("TestSessions", "$x")}{(sameUnit && excludeSessionId is not null ? $" AND {RecordedPlaces.SameUnit("TestSessions", "$x")}" : "")}
                           ORDER BY TestDate DESC, ID DESC LIMIT 1
                           """,
             r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", EndOf(onOrBefore))).FirstOrDefault();
@@ -687,10 +688,11 @@ public static partial class TestManager
     /// (<see cref="TestResult.LeftOutByRules"/>) is not one of them. With <paramref name="shownTo"/>, the id of a test, only what that
     /// test is compared with (<see cref="ShownTo"/>): the trend of its report.
     /// </summary>
-    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, int? shownTo = null)
+    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, int? shownTo = null, bool sameUnit = false)
     {
         if (unitIds is { Count: 0 }) return new List<ResultPoint>();
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
+        if (sameUnit && shownTo is not null) filter += $" AND {RecordedPlaces.SameUnit("s", "$shown")}";
         return Db.Query($"""
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax, {ImportMarkColumns}

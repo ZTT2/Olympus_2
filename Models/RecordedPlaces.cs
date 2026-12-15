@@ -5,15 +5,29 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Models;
 
 /// <summary>
-/// The unit and site a signed test names (Q72). A test of a duplicate that was merged is read under the kept record everywhere, but
-/// its report is the document that was signed: it keeps naming the unit and the site it was signed for.
+/// The unit and site a test names itself (Q72). A test of a duplicate that was merged is read under the kept record everywhere, but
+/// its report is the document that was signed: it names the unit and the site it was made for, and its previous values, trend, counts
+/// and contact come from the records that name the same ones. A merge and its undo so change no report, and a draft's report is the
+/// one that is signed.
 /// </summary>
 public static class RecordedPlaces
 {
+    /// <summary>
+    /// The SQL text of the Uid that a record names in a link column: the one remembered when a merge moved the link here, else that of the
+    /// linked row. <paramref name="alias"/> is the record's table name or alias in the query.
+    /// </summary>
+    internal static string NamedUid(string table, string alias, string column, string target) =>
+        $"COALESCE((SELECT named.OriginalUid FROM SyncMergedLinks named WHERE named.TableName = '{table}' AND named.RowUid = {alias}.Uid AND named.ColumnName = '{column}'), " +
+        $"(SELECT linked.Uid FROM {target} linked WHERE linked.ID = CAST({alias}.{column} AS INTEGER)))";
+
+    /// <summary>The SQL condition that the test session <paramref name="alias"/> names the same unit as the one of <paramref name="parameter"/>.</summary>
+    internal static string SameUnit(string alias, string parameter) =>
+        $"{NamedUid("TestSessions", alias, "UnitID", "Units")} IS (SELECT {NamedUid("TestSessions", "same", "UnitID", "Units")} FROM TestSessions same WHERE same.ID = {parameter})";
+
     /// <summary>The site and unit to print for <paramref name="session"/>: those given, or the merged records its own link names.</summary>
     public static (Sites Site, Units Unit) For(TestSession session, Sites site, Units unit)
     {
-        if (!session.IsSigned || session.Id is not { } id) return (site, unit);
+        if (session.Id is not { } id) return (site, unit);
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "SyncMergedLinks")) return (site, unit);
         var recordedUnit = Named(connection, "Units", "TestSessions", "UnitID", id) is { } unitId && unitId != unit.id ? EquipmentManager.GetUnit(unitId) : null;

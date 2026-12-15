@@ -91,6 +91,13 @@ public static class SiteContacts
                  WHERE SiteID = $s ORDER BY IsPrimary DESC, Name COLLATE NOCASE
                  """, Read, ("$s", siteId));
 
+    /// <summary>The contacts that name the site themselves, for a report: not those of a duplicate that was merged into it (<see cref="RecordedPlaces"/>).</summary>
+    internal static List<SiteContact> NamingSite(int siteId) =>
+        Db.Query($"""
+                  SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary, Receives FROM SiteContacts c
+                  WHERE {RecordedPlaces.NamedUid("SiteContacts", "c", "SiteID", "Sites")} IS (SELECT Uid FROM Sites WHERE ID = $s) ORDER BY IsPrimary DESC, Name COLLATE NOCASE
+                  """, Read, ("$s", siteId));
+
     private static SiteContact Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), SiteId = r.Int(1) ?? 0, Name = r.Str(2) ?? string.Empty, Role = r.Str(3), Phone = r.Str(4),
