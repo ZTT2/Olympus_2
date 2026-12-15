@@ -71,6 +71,7 @@ public sealed class HistoryInOutScreenshotTests
                 Assert.Null(report.ValidationMessage);
                 report.Sections[0].Lines[0].IsConfirmed = true;
                 Shoot(new ImportProviderReportView { DataContext = report }, folder, "Q38-draft", theme, 1400, 900);
+                Shoot(new ImportProviderReportView { DataContext = report }, folder, "Q38-draft-end", theme, 1400, 900, toEnd: true);
                 report.Sections[0].ConfirmMatchedCommand.Execute(null);
                 report.Sections[0].Lines[3].IsConfirmed = true;
                 await report.NextCommand.ExecuteAsync(null);
@@ -117,11 +118,17 @@ public sealed class HistoryInOutScreenshotTests
         }
     }
 
-    private static void Shoot(Control control, string folder, string name, string theme, double width, double height)
+    private static void Shoot(Control control, string folder, string name, string theme, double width, double height, bool toEnd = false)
     {
         var window = new Window { Width = width, Height = height, Content = control };
         window.Show();
         Settle();
+        if (toEnd)
+        {
+            foreach (var scroll in window.GetVisualDescendants().OfType<ScrollViewer>()) scroll.ScrollToEnd();
+            Settle();
+        }
+
         Save(window, folder, name, theme);
     }
 
