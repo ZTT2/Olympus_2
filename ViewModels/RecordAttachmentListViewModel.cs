@@ -102,6 +102,14 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
         if (paths.Count > 0) await AttachAsync(paths);
     }
 
+    /// <summary>Q5: an image pasted from the clipboard becomes a file of the record shown.</summary>
+    [RelayCommand]
+    private async Task PasteImage(PastedImage? image)
+    {
+        if (image is null || !CanEdit || _recordId is null) return;
+        await AttachAsync([image.WriteTemporaryFile()]);
+    }
+
     /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown.</summary>
     public async Task AttachAsync(IReadOnlyList<string> paths)
     {

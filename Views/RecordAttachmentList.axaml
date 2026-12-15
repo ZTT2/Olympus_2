@@ -7,6 +7,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="300"
              x:DataType="vm:RecordAttachmentListViewModel"
+             controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.RecordAttachmentList">
     <!-- The photos and files of one record (shared block 1): Attach Files…, Open, Remove. Any page can place it. -->
     <StackPanel Spacing="{DynamicResource SpaceSm}">

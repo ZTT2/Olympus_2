@@ -6,6 +6,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.SiteDocumentEditorView"
              x:DataType="vm:SiteDocumentEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"

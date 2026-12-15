@@ -6,6 +6,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="vm:FollowUpsViewModel"
+             controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.FollowUpSheetView">
     <!-- The follow-up side sheet's body (FUP-05): pills and the hand-offs, key figures, the fields Save keeps (Severity, Responsible with
          the recent names, Site told with Today), service call and site response, artifact records, history. Shared so the Site

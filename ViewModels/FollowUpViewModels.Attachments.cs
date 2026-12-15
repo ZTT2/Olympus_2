@@ -61,6 +61,14 @@ public partial class FollowUpsViewModel : IDragFileSource
         if (paths.Count > 0) await AttachFilesAsync(row, paths);
     }
 
+    /// <summary>Q5: an image pasted from the clipboard becomes a file of the selected follow-up.</summary>
+    [RelayCommand]
+    private async Task PasteImage(PastedImage? image)
+    {
+        if (image is null || Selected is not { } row || !CanEdit) return;
+        await AttachFilesAsync(row, [image.WriteTemporaryFile()]);
+    }
+
     /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up.</summary>
     public async Task AttachFilesAsync(IssueRow row, System.Collections.Generic.IReadOnlyList<string> paths)
     {

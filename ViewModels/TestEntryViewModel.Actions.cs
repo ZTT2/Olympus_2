@@ -212,6 +212,13 @@ public partial class TestEntryViewModel
         if (paths.Count > 0) _owner.AddTestPhotos(this, paths);
     }
 
+    /// <summary>Q5: an image pasted into this test's notes becomes a photo of the test (the same path as Add Photo).</summary>
+    [RelayCommand]
+    private void PasteImage(PastedImage? image)
+    {
+        if (image is not null && CanAddPhoto) _owner.AddTestPhotos(this, [image.WriteTemporaryFile()]);
+    }
+
     /// <summary>Opens a photo in the app the computer uses for it.</summary>
     [RelayCommand]
     private Task OpenPhoto(TestPhotoItem? photo) => _owner.OpenTestPhoto(photo?.File);
