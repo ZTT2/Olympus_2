@@ -22,6 +22,9 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>The test-suite upgrade banner (failure, postponed or fallback).</summary>
     public SuiteSeedBannerViewModel SeedBanner { get; } = new();
 
+    /// <summary>The practice notice bar (Q83): read at each sign-in and after sync runs.</summary>
+    public PracticeNoticeBannerViewModel NoticeBanner { get; } = new();
+
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
@@ -504,6 +507,7 @@ public partial class HomeViewModel : PageViewModel
         Jobs?.Refresh();
         // The bell reads at a sign-in's first page; then when opened, on its timer and after sync runs (SHL-03).
         _ = NotificationCentre?.RefreshForSignInAsync();
+        NoticeBanner.Refresh();
     }
 
     private void OnSimulationPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

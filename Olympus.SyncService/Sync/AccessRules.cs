@@ -55,6 +55,8 @@ public static class AccessRules
         if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload, rows);
         // The CBT library's saved items and text versions (D321): own saved items only, a trainee's too (D338); a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
+        // An account's own reminders, watches and queued sends (QoL B1): only its own rows, administrators included.
+        if (OwnRowsWriteCheck.Covers(table.Name)) return OwnRowsWriteCheck.Allows(account, merged, stored, storedPayload);
         // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
         if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
@@ -106,6 +108,8 @@ public static class AccessRules
             return RecordCommentWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (CbtWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return CbtWriteCheck.MayDelete(account, table, stored, rows, deletedWith);
+        if (OwnRowsWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return OwnRowsWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (account.AccessLevel == AccessLevel.Administrator) return true;

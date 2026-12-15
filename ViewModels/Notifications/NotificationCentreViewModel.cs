@@ -289,6 +289,13 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         state.Read = NotificationReads.MarkRead(state.Read, row.Item.Key, _items);
         _store.Save(userId, state);
         ApplyRows(state);
+        // Q8: opening a reminder finishes it; it leaves the bell at the next read
+        if (row.Item.Key.StartsWith("reminder:", StringComparison.Ordinal)
+            && int.TryParse(row.Item.Key["reminder:".Length..], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var reminderId))
+        {
+            Models.Reminders.Done(userId, reminderId);
+            _ = RefreshAsync();
+        }
         if (row.Item.Destination is { } destination) OpenRequested?.Invoke(destination);
         else SyncStatusRequested?.Invoke();
     }

@@ -38,6 +38,9 @@ public sealed class NotificationUserState
 
     /// <summary>Snoozed notices (Q9): out of the bell, its count and the toasts until their time or until they change.</summary>
     public List<SnoozeMark> Snoozed { get; set; } = new();
+
+    /// <summary>The practice notices (by Uid) this account pressed Got it on (Q83).</summary>
+    public List<string> DismissedNotices { get; set; } = new();
 }
 
 /// <summary>

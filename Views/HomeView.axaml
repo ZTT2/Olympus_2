@@ -721,6 +721,7 @@
             <StackPanel Grid.Row="1">
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                 <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
+                <views:PracticeNoticeBanner DataContext="{Binding NoticeBanner}" />
             </StackPanel>
 
             <!-- At sign-in the shell draws first and the start page loads after the first frame (SHL-02): a skeleton until then -->

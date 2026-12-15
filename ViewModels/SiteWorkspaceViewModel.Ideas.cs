@@ -350,11 +350,15 @@ public sealed partial class SiteWorkspaceViewModel
     {
         yield return WorkspaceAction.Of("Copy Summary", () => CopySummary(r, unit));
         if (ClientAccess.CanEdit(GlobalConfig.currentUser)) yield return WorkspaceAction.Of("Pin Note…", () => PinNote(unit));
+        if (RemindMeAction(ReminderKind.Unit, "Units", unit.id, Units.MakeModelLabel(unit)) is { } remind) yield return remind;
+        if (WatchAction(unit.id, null, "Unit") is { } watch) yield return watch;
     }
 
     /// <summary>The extra ⋯ menu actions of a site's record.</summary>
     private IEnumerable<WorkspaceAction> SiteIdeaActions(WorkspaceRecordData r)
     {
+        if (RemindMeAction(ReminderKind.Site, "Sites", r.Site.SiteID, r.Site.Name ?? "Site") is { } remind) yield return remind;
+        if (WatchAction(null, r.Site.SiteID, "Site") is { } watch) yield return watch;
         if (CanStartTest)
         {
             yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));

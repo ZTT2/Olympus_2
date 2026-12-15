@@ -9,6 +9,9 @@ namespace Olympus_2.Models.Audit;
 /// <summary>A record whose changes a <see cref="ChangeFeed"/> reads: its audit entity and id ("Unit", "12").</summary>
 public sealed record ChangeFeedRecord(string Entity, string EntityId, string Label);
 
+/// <summary>One audit entry as written: who did what to which record (its entity kind and local id).</summary>
+public sealed record ChangeFeedEntry(DateTime At, string UserName, string Entity, string EntityId, string Action, string? Field, string? OldValue, string? NewValue);
+
 /// <summary>One change for a reader: when, who, which record (its label) and what ("Room: 3 → 4").</summary>
 public sealed record ChangeFeedLine(DateTime At, string UserName, string Record, string What)
 {
@@ -52,6 +55,23 @@ public static class ChangeFeed
         }
 
         return lines.OrderByDescending(l => l.At).Take(limit).ToList();
+    }
+
+    /// <summary>
+    /// The raw entries of the given entity kinds between the two times (UTC), newest first (Watch, Q22: the watcher works out which are
+    /// about its units and sites). Only reads.
+    /// </summary>
+    public static IReadOnlyList<ChangeFeedEntry> Entries(IReadOnlyCollection<string> entities, DateTime fromUtc, int limit = 1000)
+    {
+        var from = fromUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+        var all = new List<ChangeFeedEntry>();
+        foreach (var entity in entities)
+            all.AddRange(Db.Query("""
+                                  SELECT At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
+                                  FROM AuditLog WHERE Entity = $e AND At >= $from ORDER BY ID DESC LIMIT $n
+                                  """, r => new ChangeFeedEntry(r.Date(0) ?? DateTime.MinValue, r.Str(1) ?? "", r.Str(2) ?? "", r.Str(3) ?? "",
+                    r.Str(4) ?? "", r.Str(5), r.Str(6), r.Str(7)), ("$e", entity), ("$from", from), ("$n", limit)));
+        return all.OrderByDescending(e => e.At).ToList();
     }
 
     /// <summary>"Room: 3 → 4", "Created", "Deleted: Unit".</summary>

@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:mt="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
@@ -13,6 +14,7 @@
          once. Test intervals and dose notification levels are tables whose fields save when left or on Enter, with Undo. -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <views:PracticeNoticeCard DataContext="{Binding PracticeNoticeEditor}" />
             <Border Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
