@@ -13,9 +13,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 |---|---|---|---|
 | A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | merged 2.90.0 (c6f13a43), D348 |
 | A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | merged 2.90.1 (33b1bad9), D349 |
-| A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | building |
+| A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | merged 2.90.2 (84ff65a2), D350 and D351 |
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | building |
-| B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | todo |
+| B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | building |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
@@ -33,7 +33,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q2 | S | Type dates in plain words | Every date field takes `tue`, `next fri`, `+2w`, `eom`, `3/1` and shows the date it understood before you leave the field | Typing needs the full date. Also today, tomorrow, yesterday, eoy, -3d, +1m, +1y | merged (2.90.0, c6f13a43) |
 | Q3 | S | Copy any list as a table | Select rows in any list, Ctrl+C: pastes into Excel as cells and into Outlook as a formatted table, with column headers | Lists export CSV only. Put HTML and tab-separated text on the clipboard; say "Copied 3 rows with headers" | merged (2.90.1, 33b1bad9) |
 | Q4 | S | Selection statistics bar | Click or drag over numbers in any grid (Data Entry, QC, Performance): a bar shows count, mean, SD, CV, min, max; click a figure to copy it | Nothing like it. Mock-up also shows Range | merged (2.90.1, 33b1bad9) |
-| Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | todo |
+| Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | merged (2.90.2, 84ff65a2) |
 | Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | merged (2.90.0, c6f13a43) |
 | Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | merged (2.90.0, c6f13a43) |
 | Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | todo |
@@ -44,15 +44,15 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q14 | M | Time off and public holidays in planning | Physicists mark leave; public holidays load for the region; Boards, the 12-week horizon and Plan Visit shade those days and warn before you book | Closed days exist for a unit's QC only | todo |
 | Q15 | S-M | Reschedule a whole day | Pick the day, a new date or a colleague; every visit and task moves together; one drafted message per affected site | Cards move one at a time | todo |
 | Q16 | M | Cover for a colleague | While Sam is away, Pat gets Sam's sites, due units, follow-ups and notices for those dates; work is credited correctly; hands back on the return date | Tasks can be reassigned one by one | todo |
-| Q17 | S | Export file names and folders by rule | One pattern such as `{Site}_{Unit}_{Test}_{Date}.pdf` and a folder per site; every PDF and export lands named and filed, with no Save As dialog | Exports ask each time. Settings › Exports with an example line; off until a folder is set | todo |
-| Q18 | S | Drag files out of Olympus | Drag a report, attachment or photo onto an Outlook message, Teams chat or the desktop | Files can be dropped in, not dragged out | todo |
+| Q17 | S | Export file names and folders by rule | One pattern such as `{Site}_{Unit}_{Test}_{Date}.pdf` and a folder per site; every PDF and export lands named and filed, with no Save As dialog | Exports ask each time. Settings › Exports with an example line; off until a folder is set | merged (2.90.2, 84ff65a2) |
+| Q18 | S | Drag files out of Olympus | Drag a report, attachment or photo onto an Outlook message, Teams chat or the desktop | Files can be dropped in, not dragged out | merged (2.90.2, 84ff65a2) |
 | Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | todo |
-| Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | todo |
+| Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | merged (2.90.2, 84ff65a2) |
 | Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | todo |
 | Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | todo |
 | Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | todo |
 | Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | todo |
-| Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | todo |
+| Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | merged (2.90.2, 84ff65a2) |
 | Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | todo |
 | Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | todo |
 | Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | todo |
@@ -62,7 +62,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
 | Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | todo |
 | Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | todo |
-| Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | todo |
+| Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
 | Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
 | Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | todo |
 | Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | todo |
@@ -81,8 +81,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q54 | S | Print any list as you see it | Ctrl+P prints or saves a PDF of the list with its filters, sort and columns, and a title | Lists export CSV. Subtitle: rows, sort | merged (2.90.1, 33b1bad9) |
 | Q56 | S | Wait timers with alerts | Named countdown from a test; keeps going across pages; chimes when done | The test timer records time spent | merged (2.90.0, c6f13a43) |
 | Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | merged (2.90.0, c6f13a43) |
-| Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | todo |
-| Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | todo |
+| Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | merged (2.90.2, 84ff65a2) |
+| Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | merged (2.90.2, 84ff65a2) |
 | Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | todo |
 | Q65 | S | Visit reminder with a prep list | Two days before a visit the site gets a reminder with what to have ready; confirm in one click | Arrival notice and VisitAnswers (D325) exist: extend | todo |
 | Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | todo |
@@ -102,7 +102,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q86 | M | Switch between practices | Two practices on one computer, switch from the account menu, data kept apart | One install, one data folder | todo |
 | Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | todo |
 | Q88 | M | Digitally signed PDFs | Signed reports carry a certificate signature from a user-supplied certificate | Drawn signature and QR verify. Settings field for a PFX file | todo |
-| Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | todo |
+| Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | merged (2.90.2, 84ff65a2) |
 | Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | todo |
 | Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | todo |
 | Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | todo |
@@ -130,6 +130,11 @@ One line per choice: `Q<n>: choice (why)`.
 - Q52: sort levels are not saved with a view (views never saved the sort).
 - Q53: the filter acts at once; ticking every value removes it.
 - Q4, Q51: in Data Entry tables a block is picked by click, Shift+click or drag. The bar is also on Performance, the QC units list, Units and Test Equipment. Not on the QC day grid (marks only, no numbers) and the Performance tiles.
+- Q17: filing by pattern is off until a base folder is set in Settings, Exports. Shift opens Save As. If the folder cannot be reached, Olympus asks for a place.
+- Q20: the marked photo is a new file and the original is kept; on a test, draft tests only.
+- Q25: spell check uses the Windows English dictionary plus physics terms, sites, units and Resources names. On a Mac it is off and Settings says so.
+- Q60: no term hints in the report preview, because that preview is a picture.
+- Q89: the password option is in the email window and in the Saved message after a PDF export; the locked copy is a second file.
 
 ## Sync server redeploy
 
