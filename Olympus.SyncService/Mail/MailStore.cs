@@ -16,7 +16,7 @@ public sealed record OutboxItem(long Id, string MessageUid, int Attempts);
 public sealed class MailStore
 {
     public const string KindMessage = "Message", KindNotice = "Notice", KindTest = "Test", KindReply = "Reply", KindHeldPosted = "Held posted",
-        KindHeldDiscarded = "Held discarded", KindSettings = "Settings", KindAddressCode = "Address code", KindAddressConfirmed = "Address confirmed";
+        KindHeldDiscarded = "Held discarded", KindSettings = "Settings", KindScheduled = "Scheduled", KindAddressCode = "Address code", KindAddressConfirmed = "Address confirmed";
 
     /// <summary>Held emails kept at most, and for how long; read Message-IDs are kept as long.</summary>
     public const int MaxHeld = 500, HeldDays = 90;

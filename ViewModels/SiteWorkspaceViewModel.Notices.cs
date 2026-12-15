@@ -33,7 +33,11 @@ public sealed partial class SiteWorkspaceViewModel
                 ReloadRecord();
                 NotifyUser("Watch", on ? $"No longer watching this {what.ToLowerInvariant()}" : $"Watching this {what.ToLowerInvariant()}: changes by others come to the bell");
             }
-            catch (Exception e) when (e is UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+            catch (UnauthorizedAccessException)
+            {
+                NotifyUser("Watch", "Could not change the watch.", false);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
             {
                 NotifyUser("Watch", "Could not change the watch.", false);
             }

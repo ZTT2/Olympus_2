@@ -104,6 +104,7 @@ builder.Services.AddSingleton<MailSettingsStore>();
 builder.Services.AddSingleton<MailStore>();
 builder.Services.AddSingleton<IMailTransport, MailKitTransport>();
 builder.Services.AddSingleton<MailBridgeService>();
+builder.Services.AddSingleton<ScheduledSendService>();
 builder.Services.AddSingleton<MailJob>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MailJob>());
 

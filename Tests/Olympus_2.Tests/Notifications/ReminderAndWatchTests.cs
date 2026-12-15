@@ -23,6 +23,15 @@ public class ReminderAndWatchTests
     }
 
     [Fact]
+    public void A_day_typed_as_an_ISO_date_or_in_plain_words_gives_eight_in_the_morning()
+    {
+        var now = new DateTime(2026, 12, 8, 9, 30, 0);
+        Assert.Equal(new DateTime(2026, 12, 20, 8, 0, 0), Reminders.ParseDay("2026-12-20", now));
+        Assert.Equal(new DateTime(2026, 12, 9, 8, 0, 0), Reminders.ParseDay("tomorrow", now));
+        Assert.Null(Reminders.ParseDay("not a date", now));
+    }
+
+    [Fact]
     public void A_reminder_is_own_rows_only_comes_due_at_its_time_and_opens_its_record()
     {
         using var db = TestDatabase.Create();

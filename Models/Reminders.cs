@@ -77,8 +77,13 @@ public static class Reminders
     }
 
     /// <summary>A typed date ("fri", "in 3 days", "2026-12-20") at 08:00, or null when it is not a date (the plain-word dates of <see cref="DateWords"/>).</summary>
-    public static DateTime? ParseDay(string? text, DateTime now) =>
-        DateWords.TryParse(text, now, CultureInfo.CurrentCulture, out var day) ? day.Date + TimeSpan.FromHours(8) : null;
+    public static DateTime? ParseDay(string? text, DateTime now) => ParseDate(text, now) is { } day ? day + TimeSpan.FromHours(8) : null;
+
+    /// <summary>A day typed as 2026-12-20 or in plain words (<see cref="DateWords"/>), without a time; null when it is not a date.</summary>
+    public static DateTime? ParseDate(string? text, DateTime now) =>
+        DateTime.TryParseExact(text?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso) ? iso.Date
+        : DateWords.TryParse(text, now, CultureInfo.CurrentCulture, out var day) ? day.Date
+        : null;
 
     /// <summary>What problem stops a reminder with this text and time, or null.</summary>
     public static string? Problem(string? text, DateTime? dueLocal, DateTime now) =>

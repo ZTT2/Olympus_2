@@ -329,6 +329,30 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
         return MailOutcome.Ok;
     }
 
+    // ------------------------------------------------------------------ send later (Q34)
+
+    /// <summary>
+    /// Emails a scheduled email to its typed addresses, each once (the row's Uid is the reference, so a pass that stops halfway never
+    /// repeats an address). Waiting when no mail server is set or the hourly limit is reached.
+    /// </summary>
+    public async Task<ScheduledMailOutcome> SendScheduledAsync(string senderName, string reference, IReadOnlyList<string> addresses, string subject, string body,
+        CancellationToken cancel)
+    {
+        var config = settings.Load();
+        if (!config.Sends) return ScheduledMailOutcome.Waiting;
+        var text = body.TrimEnd() + $"\n\n-- \nSent from Olympus by {senderName}.";
+        var failed = false;
+        foreach (var address in addresses)
+        {
+            if (store.WasSent(MailStore.KindScheduled, reference, address)) continue;
+            var result = await SendOneAsync(config, new OutgoingMail(address, null, subject, text, null), MailStore.KindScheduled, null, senderName, reference, null, cancel).ConfigureAwait(false);
+            if (result == SendResult.Limited) return ScheduledMailOutcome.Waiting;
+            if (result != SendResult.Sent) failed = true;
+        }
+
+        return failed ? ScheduledMailOutcome.Failed : ScheduledMailOutcome.Sent;
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private sealed record Contact(string Address, string? Name, bool ReceivesMessages);

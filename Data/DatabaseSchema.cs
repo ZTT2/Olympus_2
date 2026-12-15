@@ -198,6 +198,7 @@ public static class DatabaseSchema
         AccountPreferences.CreateTables();   // roaming appearance and work defaults (SET.17, SET.09)
         Reminders.CreateTables();   // Remind me (Q8)
         PracticeNotices.CreateTables();   // the practice notice bar (Q83)
+        ScheduledSends.CreateTables();   // Send later (Q34)
         Watches.CreateTables();   // Watch a unit or site (Q22)
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
