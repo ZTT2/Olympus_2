@@ -90,5 +90,6 @@ public partial class TestSessionEditorViewModel
         OnPropertyChanged(nameof(CorrectionSummary));
         OnPropertyChanged(nameof(HasCorrectionSummary));
         foreach (var input in Tests.SelectMany(t => t.Inputs)) input.RefreshCorrection();
+        RefreshUncertainty();
     }
 }

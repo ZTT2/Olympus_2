@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.UnitFeaturesList"
+             x:DataType="vm:UnitFeaturesViewModel">
+    <!-- Q11: what the unit has; a test that needs a feature it lacks is Not applicable with the reason -->
+    <StackPanel Classes="StackXs">
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasRows}" Text="Nothing to tick for this modality." />
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UnitFeatureRow">
+                    <!-- The lines that can be long sit outside the check box: its content is measured with no width limit, so they would not wrap -->
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <CheckBox Grid.Column="0" IsChecked="{Binding Has}" AutomationProperties.Name="{Binding Label}">
+                            <TextBlock Classes="Body" Text="{Binding Label}" />
+                        </CheckBox>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Hint" Margin="{DynamicResource IndentLg}" TextWrapping="Wrap" Text="{Binding Effect}" />
+                        <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="Callout Warning"
+                                IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Warning}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Top" Text="{Binding Source}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

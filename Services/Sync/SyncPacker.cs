@@ -38,8 +38,11 @@ internal static class SyncPacker
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
-        int catalogueVersion = SyncSchema.Version, string? account = null)
+        int catalogueVersion = SyncSchema.Version, string? account = null, int? pulledWith = null)
     {
+        // An app updated since its last full pull (§6.6): what it holds is as complete as that older catalogue. A change that waited past
+        // that pull keeps the version in its outbox row (OlderData.PulledEverything), because the pull left the changed record as it was.
+        var olderData = pulledWith < catalogueVersion ? pulledWith : null;
         // A trainee's CBT questions, private notes and saved items go like any change: the service takes its own (D338).
         // A client account's audit entries stay on its computer: the service takes the audit trail from staff only, so they are not
         // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
@@ -48,9 +51,9 @@ internal static class SyncPacker
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
-                "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
+                "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, DataVersion, HiddenFrom FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
-                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4)), ("$a", account))
+                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4), DataVersion: r.IsDBNull(5) ? (int?)null : r.GetInt32(5), HiddenFrom: r.Str(6)), ("$a", account))
             .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
@@ -112,8 +115,12 @@ internal static class SyncPacker
 
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
-            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, ClientRow(table, payload, asClient && p.BaseSeq is not null),
-                SyncPayload.Children(payload)?.DeepClone().AsObject()));
+            var dataVersion = p.DataVersion ?? olderData;
+            PassedRows.LeaveOutHidden(transaction, table, p.Uid, payload, p.HiddenFrom, dataVersion, account);
+            var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
+            if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
+            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,
+                SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
             sentUids.Add(p.Uid);
         }

@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Olympus_2.Models.Shielding;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>The calculators of the drawer (Q12), built from <see cref="PhysicsCalculator"/>.</summary>
+public static class PhysicsCalculators
+{
+    public static IReadOnlyList<CalculatorViewModel> Create() =>
+        [InverseSquare(), Decay(), HalfValueLayer(), Exposure(), CtdiAndDlp(), Magnification(), SignalToNoise()];
+
+    private static CalculatorAnswer Need(string what) => CalculatorAnswer.Waiting(what);
+
+    private static CalculatorAnswer Answer(params CalculatorResult?[] results) => new(results.OfType<CalculatorResult>().ToList());
+
+    private static CalculatorResult? Result(string label, double? value, string? unit = null) =>
+        value is { } v ? CalculatorResult.Of(label, v, unit) : null;
+
+    private static CalculatorViewModel InverseSquare() => new("Inverse square", "Reading × (distance ÷ new distance)²",
+    [
+        new CalculatorField("Reading"), new CalculatorField("Measured at", "cm"), new CalculatorField("Wanted at", "cm", "100")
+    ], f => f[0].Number is { } reading && f[1].Number is { } from && f[2].Number is { } to
+        ? PhysicsCalculator.InverseSquare(reading, from, to) is { } v ? Answer(Result("At the wanted distance", v)) : Need("Both distances must be greater than zero.")
+        : Need("Enter the reading and both distances."));
+
+    private static CalculatorViewModel Decay()
+    {
+        var now = DateTime.Now;
+        return new CalculatorViewModel("Decay", "Activity × ½^(time ÷ half-life)",
+        [
+            new CalculatorField("Radionuclide") { Options = RadionuclideDataService.Names, Text = RadionuclideDataService.Names.FirstOrDefault(n => n == "Tc-99m") ?? RadionuclideDataService.Names.FirstOrDefault() },
+            new CalculatorField("Activity"), new CalculatorField("Activity unit") { Options = ActivityUnits.All, Text = ActivityUnits.All[0] },
+            new CalculatorField("Calibrated on") { IsDate = true, Date = now.Date },
+            new CalculatorField("Calibrated at") { AllowsText = true, Hint = "e.g. 07:30" },
+            new CalculatorField("Wanted on") { IsDate = true, Date = now.Date },
+            new CalculatorField("Wanted at", text: now.ToString("HH:mm", CultureInfo.InvariantCulture)) { AllowsText = true, Hint = "e.g. 13:00" }
+        ], f =>
+        {
+            if (RadionuclideDataService.Get(f[0].Text) is not { } nuclide) return Need("Choose the radionuclide.");
+            if (f[1].Number is not { } activity) return Need("Enter the activity.");
+            if (f[3].Date is not { } fromDay || f[5].Date is not { } toDay) return Need("Enter both days.");
+            if (Time(f[4].Text) is not { } from || Time(f[6].Text) is not { } to) return Need("Enter both times as hours and minutes, e.g. 07:30.");
+            var decayed = nuclide.ActivityAt(activity, fromDay.Date + from, toDay.Date + to);
+            return Answer(Result("Activity then", decayed, f[2].Text), Result("Share left", activity == 0 ? null : decayed / activity * 100, "%"));
+        });
+    }
+
+    private static TimeSpan? Time(string? text) =>
+        TimeSpan.TryParseExact(text?.Trim(), [@"h\:mm", @"hh\:mm", @"hmm", @"hhmm"], CultureInfo.InvariantCulture, out var time) && time < TimeSpan.FromDays(1) ? time : null;
+
+    private static CalculatorViewModel HalfValueLayer()
+    {
+        static CalculatorField Row(string? thickness = null) => new("Filter", "mm Al", thickness) { SecondCaption = "Reading" };
+        return new CalculatorViewModel("HVL from attenuation readings", "Where the reading falls to half, between the two nearest filters (log scale)",
+            [Row("0"), Row(), Row()], f =>
+            {
+                var rows = f.Where(r => r.Number is not null && r.SecondNumber is not null).Select(r => new AttenuationReading(r.Number!.Value, r.SecondNumber!.Value)).ToList();
+                var (layers, problem) = PhysicsCalculator.HalfValueLayer(rows);
+                return layers is null
+                    ? Need(problem!)
+                    : Answer(Result("HVL", layers.First, "mm Al"), Result("Second HVL", layers.Second, "mm Al"), Result("Homogeneity", layers.Homogeneity));
+            }, () => Row());
+    }
+
+    private static readonly IReadOnlyList<string> ExposureUnits = ["R", "mR", "µR"];
+
+    private static CalculatorViewModel Exposure() => new("R to mGy", "1 R = 8.76 mGy air kerma",
+    [
+        new CalculatorField("Exposure"), new CalculatorField("Exposure unit") { Options = ExposureUnits, Text = "mR" },
+        new CalculatorField("Air kerma", "mGy") { Hint = "Or type mGy to get R" }
+    ], f =>
+    {
+        var scale = f[1].Text switch { "R" => 1d, "µR" => 1e-6, _ => 1e-3 };
+        if (f[0].Number is { } exposure)
+        {
+            var kerma = exposure * scale * Radionuclide.RoentgenToMilligray;
+            return Answer(Result("Air kerma", kerma, "mGy"), Result("Air kerma in µGy", kerma * 1000, "µGy"));
+        }
+
+        return f[2].Number is { } mGy ? Answer(Result("Exposure", mGy / Radionuclide.RoentgenToMilligray / scale, f[1].Text)) : Need("Enter the exposure, or the air kerma.");
+    });
+
+    private static CalculatorViewModel CtdiAndDlp() => new("CTDIw and DLP", "CTDIw = ⅓ centre + ⅔ mean edge · CTDIvol = CTDIw ÷ pitch · DLP = CTDIvol × length",
+    [
+        new CalculatorField("Centre", "mGy"), new CalculatorField("Edge 12 o'clock", "mGy"), new CalculatorField("Edge 3 o'clock", "mGy"),
+        new CalculatorField("Edge 6 o'clock", "mGy"), new CalculatorField("Edge 9 o'clock", "mGy"), new CalculatorField("Pitch", text: "1"),
+        new CalculatorField("Scan length", "cm")
+    ], f =>
+    {
+        var edges = f.Skip(1).Take(4).Select(e => e.Number).OfType<double>().ToList();
+        if (f[0].Number is not { } center || PhysicsCalculator.CtdiW(center, edges) is not { } ctdiW) return Need("Enter the centre and at least one edge reading.");
+        double? vol = f[5].Number is { } pitch ? PhysicsCalculator.CtdiVol(ctdiW, pitch) : null;
+        return Answer(Result("CTDIw", ctdiW, "mGy"), Result("CTDIvol", vol, "mGy"), Result("DLP", f[6].Number is { } length and > 0 ? vol * length : null, "mGy·cm"));
+    });
+
+    private static CalculatorViewModel Magnification() => new("Magnification", "Source to image ÷ source to object",
+    [
+        new CalculatorField("Source to image", "cm"), new CalculatorField("Source to object", "cm"), new CalculatorField("Size on the image", "mm") { Hint = "Optional: gives the true size" }
+    ], f =>
+    {
+        if (f[0].Number is not { } image || f[1].Number is not { } obj) return Need("Enter both distances.");
+        return PhysicsCalculator.Magnification(image, obj) is { } m
+            ? Answer(Result("Magnification", m), Result("True size", f[2].Number / m, "mm"))
+            : Need("The object must be between the source and the image.");
+    });
+
+    private static CalculatorViewModel SignalToNoise() => new("SNR", "SNR = mean ÷ SD · CNR = |mean − background| ÷ SD",
+    [
+        new CalculatorField("Signal mean"), new CalculatorField("Standard deviation"), new CalculatorField("Background mean") { Hint = "Optional: gives the CNR" }
+    ], f =>
+    {
+        if (f[0].Number is not { } mean || f[1].Number is not { } sd) return Need("Enter the mean and the standard deviation.");
+        return PhysicsCalculator.SignalToNoise(mean, sd) is { } snr
+            ? Answer(Result("SNR", snr), Result("CNR", f[2].Number is { } background ? PhysicsCalculator.ContrastToNoise(mean, background, sd) : null))
+            : Need("The standard deviation must be greater than zero.");
+    });
+}

@@ -156,6 +156,13 @@ public partial class TestSessionEditorViewModel
         _pageTimer?.Stop();
         if (!_pagePending) return;
         _pagePending = false;
+        EvaluateAll();
+        if (HasMissingFeatures) RefreshMissingFeatures();   // the readings of a test that does not apply may have gone or come
+    }
+
+    /// <summary>Works out every test again, in dependency order, from what is entered now.</summary>
+    private void EvaluateAll()
+    {
         RebuildPageSlots();
         if (_graph is not null) foreach (var id in _graph.Order.Concat(_graph.Unordered)) EvaluateSuiteEntry(id);
         UpdatePageDisplay(); UpdateSummary();
@@ -175,6 +182,7 @@ public partial class TestSessionEditorViewModel
         foreach (var entry in Tests)
             foreach (var page in entry.Pages) page.Mark(entry.SuiteResult?.Error);
         RefreshCardData(changedTests);
+        RefreshUncertainty(changedTests);
         if (InputPages.Count == 0 && Tests.All(t => string.IsNullOrWhiteSpace(t.SuiteTest?.Applies))) return;
         SetSuiteNotices(_staticSuiteNotices.Split('\n').Concat(Tests.Select(t => t.SuiteResult?.Notice ?? string.Empty)));
     }

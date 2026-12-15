@@ -28,6 +28,8 @@ public partial class RecordCalibrationViewModel : ViewModelBase
         _calibrationDate = Today;
         _calibrationDue = Today.AddYears(1);
         _calibratedBy = instrument.CalibratedBy;
+        _uncertaintyLines = CalibrationUncertainty.Of(instrument).Lines;
+        _coverageText = instrument.UncertaintyCoverage?.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
         // Back from the lab (TEQ.02): recording the calibration marks it returned, and the turnaround is the days it was away.
         _markReturned = instrument.IsAtLab;
         if (instrument.LabSentDate is { } sent && Today >= sent.Date)
@@ -41,6 +43,12 @@ public partial class RecordCalibrationViewModel : ViewModelBase
 
     /// <summary>The certificate's calibration factor or coefficient (TEQ.04 charts it; it becomes the instrument's coefficient).</summary>
     [ObservableProperty] private string? _factorText;
+
+    /// <summary>The certificate's uncertainty, one quantity per line ("kVp 1.5 %"; Q40): starts with the instrument's, changed when the new certificate differs.</summary>
+    [ObservableProperty] private string? _uncertaintyLines;
+
+    /// <summary>The coverage factor k of the certificate (empty = 2).</summary>
+    [ObservableProperty] private string? _coverageText;
 
     /// <summary>What the calibration cost (TEQ.11).</summary>
     [ObservableProperty] private string? _costText;
@@ -114,7 +122,8 @@ public partial class RecordCalibrationViewModel : ViewModelBase
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(CalibrationDate) or nameof(CalibrationDue) or nameof(CalibratedBy) or nameof(CertificateNumber)
-            or nameof(Notes) or nameof(CertificateFile) or nameof(FactorText) or nameof(CostText) or nameof(TurnaroundText))
+            or nameof(Notes) or nameof(CertificateFile) or nameof(FactorText) or nameof(CostText) or nameof(TurnaroundText)
+            or nameof(UncertaintyLines) or nameof(CoverageText))
             IsDirty = true;
     }
 
@@ -168,12 +177,23 @@ public partial class RecordCalibrationViewModel : ViewModelBase
             else ValidationMessage = "Enter the lab turnaround as whole days.";
         }
 
+        double? coverage = null;
+        var (uncertainties, uncertaintyProblem) = CalibrationUncertainty.ReadLines(UncertaintyLines);
+        ValidationMessage ??= uncertaintyProblem;
+        if (ValidationMessage is null && !string.IsNullOrWhiteSpace(CoverageText))
+        {
+            if (InstrumentEditorViewModel.TryParseNumber(CoverageText, out var k)) coverage = k;
+            else ValidationMessage = "Enter the coverage factor k as a number.";
+        }
+
         if (ValidationMessage is not null) return;
         var calibration = new InstrumentCalibration
         {
             InstrumentId = id, CalibrationDate = date.Date, CalibrationDue = CalibrationDue?.Date, CalibratedBy = CalibratedBy,
             CertificateNumber = CertificateNumber, Notes = Notes, CalibrationFactor = factor, Cost = cost is { } money ? (decimal)money : null,
-            TurnaroundDays = turnaround is { } days ? (int)days : null
+            TurnaroundDays = turnaround is { } days ? (int)days : null,
+            Uncertainty = new CalibrationUncertainty(uncertainties, CalibrationUncertainty.DefaultCoverage).ToStored(),
+            UncertaintyCoverage = uncertainties.Count == 0 ? null : coverage
         };
         InstrumentCalibration? stored = null;
         ValidationMessage = Attempt(() => stored = InstrumentCalibrations.Record(calibration, CertificateFile, MarkReturned && IsAtLab),

@@ -51,7 +51,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>The preview of what the report would fill (also called by tests with a report built in memory).</summary>
     internal DoseReportImportViewModel DoseReportPreview(RdsrStudy study, string fileName)
     {
-        var targets = Tests.Where(t => t.CanEdit && !t.NotPerformed)
+        var targets = Tests.Where(t => t.CanEdit && t.TakesReadings)
             .SelectMany(t => t.Inputs.SelectMany(i => i.Readings.Select(r => new DoseReportTarget(r,
                 new PrefillTarget($"{t.Definition.Id}/{i.Input.Id}/{r.Index}",
                     i.IsMultiReading ? $"{t.Name} · {i.Label} {r.Index}" : $"{t.Name} · {i.Label}",

@@ -83,6 +83,8 @@ public static class UnitTimeline
     {
         ["ReferenceModel"] = "Reference model changed",
         ["SoftwareVersion"] = "Software version changed",
+        ["DetectorSerial"] = "Detector changed",
+        ["TubeSerial"] = "X-ray tube changed",
         ["TestIntervalMonths"] = "Test interval changed",
         ["Site"] = "Moved to another site",
     };

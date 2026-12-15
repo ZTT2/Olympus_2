@@ -28,7 +28,7 @@ public sealed partial class SignCheckViewModel : ViewModelBase
         _dialog = dialog;
         _signAnyway = signAnyway;
         Summary = summary;
-        Items = items.Select(i => new SignCheckRow(i, goToTest is null ? null : () =>
+        Items = items.Select(i => new SignCheckRow(i, goToTest is null || i.IsPhotos ? null : () =>
         {
             Close();
             goToTest(i.TestId);
@@ -48,7 +48,7 @@ public sealed partial class SignCheckViewModel : ViewModelBase
         _dialog = dialog;
         _signAnyway = signAnyway;
         Summary = summary;
-        _sessions = groups.Count(g => g.Items.Count > 0);
+        _sessions = groups.Count(g => g.Items.Any(i => !i.IsPhotos));
         Items = groups.SelectMany(g => g.Items.Select((i, n) => new SignCheckRow(i, null, n == 0 ? g.Heading : null))).ToList();
     }
 
@@ -58,9 +58,22 @@ public sealed partial class SignCheckViewModel : ViewModelBase
     public string Summary { get; }
 
     /// <summary>The lead of the dialog: how many tests to look at.</summary>
-    public string Lead => _sessions is { } sessions
-        ? $"{Items.Count.Plural("test")} in {sessions.Plural("test session")} may need a note before the records are locked. Go back to add one, or sign them all as they are."
-        : $"{Items.Count.Plural("test")} may need a note before the record is locked. Go back to add one, or sign as it is.";
+    public string Lead
+    {
+        get
+        {
+            var photos = Items.Any(i => i.Item.IsPhotos);
+            var tests = Items.Count(i => !i.Item.IsPhotos);
+            if (tests == 0)
+                return _sessions is null
+                    ? "This test has photos that are not sent yet. Go back to send them first, or sign as it is."
+                    : "There are photos that are not sent yet. Go back to send them first, or sign them all as they are.";
+            var lead = _sessions is { } sessions
+                ? $"{tests.Plural("test")} in {sessions.Plural("test session")} may need a note before the records are locked. Go back to add one, or sign them all as they are."
+                : $"{tests.Plural("test")} may need a note before the record is locked. Go back to add one, or sign as it is.";
+            return photos ? lead + " Some photos are not sent yet." : lead;
+        }
+    }
 
     public IReadOnlyList<SignCheckRow> Items { get; }
 

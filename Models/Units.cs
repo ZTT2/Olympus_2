@@ -44,6 +44,15 @@ public class Units
     /// <summary>The unit's software version as the console shows it.</summary>
     public string? SoftwareVersion { get; set; }
 
+    /// <summary>The image detector's serial number (Q13); null when not recorded.</summary>
+    public string? DetectorSerial { get; set; }
+
+    /// <summary>The X-ray tube's serial number (Q13); null when not recorded.</summary>
+    public string? TubeSerial { get; set; }
+
+    /// <summary>What this unit has or lacks, as ticked (<see cref="Testing.UnitFeatures"/>, "aec=no;dualFocus=yes"); null when never answered.</summary>
+    public string? Features { get; set; }
+
     /// <summary>Where the room is on the site: building, floor or wing (the room itself is <see cref="Room"/>).</summary>
     public string? Location { get; set; }
 
@@ -107,6 +116,9 @@ public class Units
         InstallDate = other.InstallDate;
         AcceptanceTestDate = other.AcceptanceTestDate;
         SoftwareVersion = other.SoftwareVersion;
+        DetectorSerial = other.DetectorSerial;
+        TubeSerial = other.TubeSerial;
+        Features = other.Features;
         Location = other.Location;
         ServiceContact = other.ServiceContact;
         ServiceContract = other.ServiceContract;
@@ -128,6 +140,7 @@ public class Units
         Make = source.Make,
         Model = source.Model,
         ReferenceModelID = source.ReferenceModelID,
+        Features = source.Features,
         TestIntervalMonths = source.TestIntervalMonths
     };
 

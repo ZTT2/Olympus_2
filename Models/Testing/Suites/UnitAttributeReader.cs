@@ -62,7 +62,7 @@ public static class UnitAttributeReader
             ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID)), StringComparer.Ordinal);
         foreach (var (key, value) in FleetAverages.For(unit)) values[key] = value;
         foreach (var (key, value) in ForEachExpander.HybridValues(unit)) values[key] = value;
-        return values;
+        return UnitFeatures.Overlay(values, unit);   // what the unit itself has or lacks (Q11) wins over its model
     }
 
     /// <summary>The attribute keys a suite of this modality may read, with their labels and kinds.</summary>
@@ -105,6 +105,7 @@ public static class UnitAttributeReader
             snapshot[key] = ToNode(values.TryGetValue(key, out var attribute) ? attribute.Value : null);
         }
 
+        UnitFeatures.WriteTo(snapshot, values);
         return snapshot.Count == 0 ? null : snapshot.ToJsonString();
     }
 
@@ -177,6 +178,7 @@ public static class UnitAttributeReader
             {
                 if (property.Name.StartsWith('@'))
                 {
+                    if (property.Name == UnitFeatures.SnapshotProperty) UnitFeatures.ReadFrom(property.Value, values);
                     ReadForEach(property, modality, values);
                     continue;
                 }

@@ -18,6 +18,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Starts tracking once the dialog's values are loaded: what it opened with is not a step.</summary>
     private void InitEditHistory()
     {
+        InitUncertainty();
         if (IsReadOnly) return;
         History.Track(this, nameof(SessionNotes), nameof(Physicist), nameof(TestDateText), nameof(TestType), nameof(AmendmentReason));
         TestEditHistory.ForEach(Tests, entry =>

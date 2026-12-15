@@ -468,6 +468,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         HeaderBadges = BuildHeaderBadges(record).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).Concat(OfflinePackBadges(record)).ToList();
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
+        _ = PartNotice.LoadAsync(record.Unit);   // Q13
         BuildActions(record);
         PinnedNoteRows = BuildPinnedNoteRows(record);
         Lifecycle = BuildLifecycle(record);

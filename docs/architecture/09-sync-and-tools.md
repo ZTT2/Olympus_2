@@ -132,6 +132,7 @@ The shared sync catalogue (design OLY-19): every table and every column classifi
 | `SyncSchema.Tables` / `Find` | `table` | list / TableDef? | All tables; case-insensitive lookup. |
 | `SyncSchema.IsLocalTable` | `table` | bool | Starts with "Sync" and is not catalogued. |
 | `SyncSchema.MinimumPushVersion` | `table` | int | The lowest catalogue version an installation may push an aggregate with (1 unless raised: 5 for `ImageSeries`, 9 for `Releases`). |
+| `NewerColumns.LeaveOutUnknown` | table, row, pulledWith | - | Takes the empty values of columns newer than the last full pull out of a row to send; add a line for every new column of an existing table. |
 | `SyncSchema.ChildrenOf` | `table` | IReadOnlyList<TableDef> | The aggregate children of a root, in catalogue order. |
 | `SyncSchema.UidTables` | - | IEnumerable<TableDef> | Record roots that get a Uid column added at migration (those that did not have one before sync). |
 | `SyncSchema.AuditEntityTable` | `entity` | string? | Table an `AuditLog.Entity` name points at (for example TestSession to TestSessions, TestIssue to TestIssues), or null. |

@@ -22,6 +22,9 @@ public sealed record FocusedReading(TestSessionEditorViewModel Session, ReadingV
     public bool CanFill => !Session.IsClosed && Session.CanEdit &&
                            (Reading is { } r ? r.CanEdit && r.Input.IsNumeric : Cell is { IsReading: true, CanEdit: true });
 
+    /// <summary>The measurement unit of the reading, or null.</summary>
+    public string? Unit => Reading is { } r ? r.Input.Unit : Cell?.Unit;
+
     /// <summary>
     /// Where the value goes, for the viewer's tooltip and status: "CT number accuracy › Water, reading 2" for a reading box,
     /// "Kilovoltage › Readings row 3 › kVp" for a table cell, "Kilovoltage › Set kVp" for a page cell.
@@ -91,16 +94,16 @@ public sealed class FocusedReadingService
 
     /// <summary>
     /// Enters <paramref name="value"/> in the focused reading, notes <paramref name="source"/> in the dialog's message
-    /// ("From DICOM: …"), then moves on to the next reading as Enter does, so the next send fills that one. Null when
+    /// ("From DICOM: …", or <paramref name="origin"/> for another sender), then moves on to the next reading as Enter does, so the next send fills that one. Null when
     /// nothing is focused or the reading can't take a value.
     /// </summary>
-    public ReadingSent? Send(double value, string source)
+    public ReadingSent? Send(double value, string source, string origin = "From DICOM")
     {
         if (Current is not { CanFill: true } target) return null;
         var text = value.ToString(CultureInfo.CurrentCulture);
         target.Fill(text);
         var next = target.Session.NextAfter(target);
-        target.Session.InfoMessage = $"Entered {text} in {target.Description}. From DICOM: {source}";
+        target.Session.InfoMessage = $"Entered {text} in {target.Description}. {origin}: {source}";
         Focus(next);
         var sent = new ReadingSent(text, target, next);
         target.Session.OnReadingSent(sent);

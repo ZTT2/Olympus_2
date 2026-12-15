@@ -133,7 +133,7 @@ public static class SeriesSaver
 
     private sealed record WrittenFile(int Index, string Name, string Sha256, long Size, int FrameCount);
 
-    private sealed record Staged(List<WrittenFile> Files, string? SeriesDescription, IReadOnlyList<string> LeftoverHits);
+    private sealed record Staged(List<WrittenFile> Files, string? SeriesDescription, IReadOnlyList<string> LeftoverHits, DeviceParts? Parts);
 
     public static async Task<SaveSeriesResult> SaveAsync(SaveSeriesRequest r, IProgress<int>? filesDone, CancellationToken ct, DateTime? now = null)
     {
@@ -170,6 +170,7 @@ public static class SeriesSaver
                 SizeBytes = staged.Files.Sum(f => f.Size), Folder = folder, Anonymised = true, BlackedOut = r.Blackout is not null,
                 SourceUidHash = hash, TestSessionId = r.TestSessionId, TestIssueId = r.TestIssueId, QcRecordId = r.QcRecordId,
                 Description = r.Description, Notes = r.Notes,
+                SoftwareVersion = staged.Parts?.SoftwareVersion, DetectorSerial = staged.Parts?.DetectorSerial, TubeSerial = staged.Parts?.TubeSerial,
             };
             var files = staged.Files
                 .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size, f.FrameCount))
@@ -245,12 +246,14 @@ public static class SeriesSaver
         var anonymiser = new DicomAnonymiser(r.Kind == SeriesKinds.Artifact ? DicomAnonymiser.ArtifactName : DicomAnonymiser.TestSeriesName);
         var written = new List<WrittenFile>();
         string? description = null;
+        DeviceParts? parts = null;
         var frame = 0;
         for (var i = 0; i < r.Series.Slices.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
             var header = r.Series.Slices[i];
             var source = DicomFile.Open(header.FilePath, FileReadOption.ReadAll).Dataset;
+            if (i == 0 && !r.MadeByOlympus && r.Kind != SeriesKinds.Artifact) parts = DevicePartTags.Read(source, DevicePartTags.For(header.Manufacturer, DevicePartTags.Load()));   // Q13: before the private fields go
             var ds = r.Blackout is { } plan ? DicomBlackout.Apply(source, frame, plan) : source;
             var anonymised = anonymiser.Anonymise(ds);
             if (i == 0) description = anonymised.TryGetString(DicomTag.SeriesDescription, out var d) ? d : null;
@@ -263,7 +266,7 @@ public static class SeriesSaver
             frame += Math.Max(1, header.FrameCount);
             filesDone?.Report(i + 1);
         }
-        return new Staged(written, description, anonymiser.LeftoverHits.ToList());
+        return new Staged(written, description, anonymiser.LeftoverHits.ToList(), parts);
     }
 
 }

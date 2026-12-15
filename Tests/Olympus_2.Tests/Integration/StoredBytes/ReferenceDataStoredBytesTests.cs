@@ -80,6 +80,9 @@ public class ReferenceDataStoredBytesTests
         ReplacedByUnitID=null:NULL
         WarrantyEndDate=null:NULL
         ServiceContractEndDate=null:NULL
+        Features=null:NULL
+        DetectorSerial=null:NULL
+        TubeSerial=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

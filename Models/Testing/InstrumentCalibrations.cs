@@ -32,6 +32,11 @@ public sealed record InstrumentCalibration
     /// <summary>The calibration factor or coefficient the certificate gives (TEQ.04: charted over the calibrations); null when not recorded.</summary>
     public double? CalibrationFactor { get; init; }
 
+    /// <summary>The certificate's uncertainty by quantity as stored (Q40, <see cref="CalibrationUncertainty"/>) and its coverage factor; null when not recorded.</summary>
+    public string? Uncertainty { get; init; }
+
+    public double? UncertaintyCoverage { get; init; }
+
     /// <summary>What the calibration cost (TEQ.11), in the practice's currency.</summary>
     public decimal? Cost { get; init; }
 
@@ -60,6 +65,7 @@ public sealed record InstrumentCalibration
             var parts = new[] { CalibratedBy, string.IsNullOrWhiteSpace(CertificateNumber) ? null : "Cert " + CertificateNumber }
                 .Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
             if (CalibrationFactor is { } f) parts.Add("Factor " + InstrumentCorrections.FormatFactor(f));
+            if (CalibrationUncertainty.Parse(Uncertainty, UncertaintyCoverage) is { HasAny: true } uncertainty) parts.Add("± " + uncertainty.Summary);
             if (Cost is { } cost) parts.Add(cost.ToString("C", System.Globalization.CultureInfo.CurrentCulture));
             if (TurnaroundDays is { } days) parts.Add(days.Plural("day") + " at the lab");
             return parts.Count == 0 ? "No laboratory recorded" : string.Join(" · ", parts);
@@ -107,23 +113,27 @@ public static class InstrumentCalibrations
                                """);
         // Calibration factor, cost and lab turnaround (TEQ.04, TEQ.11).
         Db.EnsureColumns(connection, "InstrumentCalibrations", ("CalibrationFactor", "REAL"), ("Cost", "REAL"), ("TurnaroundDays", "INTEGER"));
+        // The certificate's uncertainty (Q40).
+        Db.EnsureColumns(connection, "InstrumentCalibrations", ("CalibrationUncertainty", "TEXT"), ("UncertaintyCoverage", "REAL"));
     }
 
     private static InstrumentCalibration Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), InstrumentId = r.Int(1) ?? 0, CalibrationDate = r.Date(2) ?? DateTime.MinValue, CalibrationDue = r.Date(3),
         CalibratedBy = r.Str(4), CertificateNumber = r.Str(5), FilePath = r.Str(6), Notes = r.Str(7), RecordedBy = r.Str(8),
-        CalibrationFactor = r.Real(9), Cost = r.Real(10) is { } cost ? (decimal)cost : null, TurnaroundDays = r.Int(11)
+        CalibrationFactor = r.Real(9), Cost = r.Real(10) is { } cost ? (decimal)cost : null, TurnaroundDays = r.Int(11),
+        Uncertainty = r.Str(12), UncertaintyCoverage = r.Real(13)
     };
 
     private const string Columns =
-        "ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy, CalibrationFactor, Cost, TurnaroundDays";
+        "ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy, CalibrationFactor, Cost, TurnaroundDays, " +
+        "CalibrationUncertainty, UncertaintyCoverage";
 
     /// <summary>The instrument's recorded calibrations, newest first.</summary>
     public static List<InstrumentCalibration> Of(int instrumentId) =>
         Db.Query("""
                  SELECT ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy,
-                     CalibrationFactor, Cost, TurnaroundDays
+                     CalibrationFactor, Cost, TurnaroundDays, CalibrationUncertainty, UncertaintyCoverage
                  FROM InstrumentCalibrations WHERE InstrumentID = $id ORDER BY CalibrationDate DESC, ID DESC
                  """, Read, ("$id", instrumentId));
 
@@ -186,6 +196,7 @@ public static class InstrumentCalibrations
         if (calibration.CalibrationDue is { } due && due.Date < calibration.CalibrationDate.Date)
             return "The calibration due date is before the calibration date.";
         if (calibration.CalibrationFactor is { } f && f <= 0) return "The calibration factor must be greater than zero.";
+        if (calibration.UncertaintyCoverage is { } k && k is < 1 or > 4) return "The coverage factor k must be from 1 to 4.";
         if (calibration.Cost is { } cost && cost < 0) return "The cost can't be negative.";
         if (calibration.TurnaroundDays is { } days && days is < 0 or > 365) return "The lab turnaround must be from 0 to 365 days.";
         return null;
@@ -231,10 +242,11 @@ public static class InstrumentCalibrations
                              ?? throw new InvalidOperationException("This instrument no longer exists, so the calibration was not recorded.");
             var id = (int)Db.Insert(transaction, """
                                     INSERT INTO InstrumentCalibrations (InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber,
-                                        FilePath, Notes, RecordedBy, CreatedDate, CalibrationFactor, Cost, TurnaroundDays)
-                                    VALUES ($instrument, $date, $due, $by, $cert, $path, $notes, $recorded, $created, $factor, $cost, $turnaround)
+                                        FilePath, Notes, RecordedBy, CreatedDate, CalibrationFactor, Cost, TurnaroundDays, CalibrationUncertainty, UncertaintyCoverage)
+                                    VALUES ($instrument, $date, $due, $by, $cert, $path, $notes, $recorded, $created, $factor, $cost, $turnaround, $unc, $unck)
                                     """,
                 ("$factor", stored.CalibrationFactor), ("$cost", stored.Cost is { } c ? (double)c : null), ("$turnaround", stored.TurnaroundDays),
+                ("$unc", stored.Uncertainty.NullIfBlank()), ("$unck", stored.UncertaintyCoverage),
                 ("$instrument", stored.InstrumentId), ("$date", stored.CalibrationDate.Date), ("$due", stored.CalibrationDue?.Date),
                 ("$by", stored.CalibratedBy), ("$cert", stored.CertificateNumber), ("$path", stored.FilePath), ("$notes", stored.Notes),
                 ("$recorded", stored.RecordedBy), ("$created", DateTime.UtcNow));
@@ -251,6 +263,13 @@ public static class InstrumentCalibrations
             {
                 // The certificate's factor becomes the instrument's calibration coefficient (TEQ.03).
                 if (stored.CalibrationFactor is { } factor) instrument.CalibrationCoefficient = factor;
+                // Q40: the new certificate's uncertainty; one that states none keeps what the instrument has.
+                if (stored.Uncertainty.NullIfBlank() is { } uncertainty)
+                {
+                    instrument.CalibrationUncertainty = uncertainty;
+                    instrument.UncertaintyCoverage = stored.UncertaintyCoverage;
+                }
+
                 instrument.CalibrationDate = stored.CalibrationDate.Date;
                 instrument.CalibrationDue = stored.CalibrationDue?.Date;
                 instrument.CalibratedBy = stored.CalibratedBy;

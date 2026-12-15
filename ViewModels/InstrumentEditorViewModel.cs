@@ -62,7 +62,9 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         _constancyReferenceText = NumberText(existing.ConstancyReference);
         _constancyUnit = existing.ConstancyUnit;
         _constancyToleranceText = NumberText(existing.ConstancyTolerance);
-        _showCorrections = InstrumentCorrectionFactors.Of(existing).HasAny || CalibratedRange.Of(existing).HasAny;
+        _uncertaintyLines = CalibrationUncertainty.Of(existing).Lines;
+        _coverageText = NumberText(existing.UncertaintyCoverage);
+        _showCorrections = InstrumentCorrectionFactors.Of(existing).HasAny || _uncertaintyLines.Length > 0 || CalibratedRange.Of(existing).HasAny;
 
         _nuclide = existing.Nuclide;
         _activityText = NumberText(existing.Activity);
@@ -275,6 +277,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         // A field that is not a number names itself; the ranges and units are checked by InstrumentManager.FieldProblem.
         if (!Optional(LeadDaysText, "the lab turnaround (days)", out var lead)
             || !Optional(CoefficientText, "the calibration coefficient", out var coefficient)
+            || !Optional(CoverageText, "the coverage factor k", out var coverage)
             || !Optional(ReferenceTemperatureText, "the reference temperature", out var referenceTemperature)
             || !Optional(ReferencePressureText, "the reference pressure", out var referencePressure)
             || !Optional(KvpMinText, "the lowest calibrated voltage", out var kvpMin)
@@ -295,6 +298,13 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         if (qualityProblem is not null)
         {
             ValidationMessage = qualityProblem;
+            return;
+        }
+
+        var (uncertainties, uncertaintyProblem) = CalibrationUncertainty.ReadLines(UncertaintyLines);
+        if (uncertaintyProblem is not null)
+        {
+            ValidationMessage = uncertaintyProblem;
             return;
         }
 
@@ -323,6 +333,8 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         instrument.ReferenceTemperature = referenceTemperature;
         instrument.ReferencePressure = referencePressure;
         instrument.QualityFactors = InstrumentCorrections.FormatQualityFactors(qualityFactors);
+        instrument.CalibrationUncertainty = new CalibrationUncertainty(uncertainties, CalibrationUncertainty.DefaultCoverage).ToStored();
+        instrument.UncertaintyCoverage = uncertainties.Count == 0 ? null : coverage;
         instrument.CalibratedKvpMin = kvpMin;
         instrument.CalibratedKvpMax = kvpMax;
         instrument.CalibratedRateMin = rateMin;
@@ -371,6 +383,12 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
     [ObservableProperty] private bool _isDirty;
 
+    /// <summary>The certificate's uncertainty, one quantity per line ("kVp 1.5 %"; Q40).</summary>
+    [ObservableProperty] private string? _uncertaintyLines;
+
+    /// <summary>The coverage factor k the certificate states it for (empty = 2).</summary>
+    [ObservableProperty] private string? _coverageText;
+
     private static readonly HashSet<string> EditableFields =
     [
         nameof(Name), nameof(Category), nameof(Make), nameof(Model), nameof(SerialNumber), nameof(CalibrationDate),
@@ -379,7 +397,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
         nameof(LeadDaysText), nameof(Partner), nameof(CoefficientText), nameof(CoefficientUnit), nameof(ReferenceTemperatureText),
         nameof(ReferencePressureText), nameof(QualityFactorsText), nameof(KvpMinText), nameof(KvpMaxText), nameof(RateMinText),
         nameof(RateMaxText), nameof(RateUnit), nameof(BeamQualities), nameof(ExemptActivityText), nameof(ConstancyReferenceText),
-        nameof(ConstancyUnit), nameof(ConstancyToleranceText)
+        nameof(ConstancyUnit), nameof(ConstancyToleranceText), nameof(UncertaintyLines), nameof(CoverageText)
     ];
 
     /// <summary>An optional number field: empty is null; anything else must read as a number (else the message names the field).</summary>

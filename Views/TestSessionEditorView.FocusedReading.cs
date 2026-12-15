@@ -15,6 +15,8 @@ public partial class TestSessionEditorView
     private void OnFieldGotFocus(object? sender, FocusChangedEventArgs e)
     {
         if (_viewModel is not { } vm || e.Source is not Control source) return;
+        // Q19: a test's notes and buttons count as working on it too.
+        vm.TestWorkedOn(source.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<TestEntryViewModel>().FirstOrDefault());
         foreach (var control in source.GetSelfAndVisualAncestors().OfType<Control>())
         {
             switch (control.DataContext)
