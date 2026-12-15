@@ -43,20 +43,31 @@ public static class TextShortcutsBehavior
             box.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
             box.RemoveHandler(InputElement.TextInputEvent, OnTextInput);
             box.LostFocus -= OnLostFocus;
+            box.TextChanged -= OnTextChanged;
             if (e.NewValue is not true) return;
             box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
             box.AddHandler(InputElement.TextInputEvent, OnTextInput, RoutingStrategies.Tunnel);
             box.LostFocus += OnLostFocus;
+            box.TextChanged += OnTextChanged;
         });
     }
 
     private static bool Active(TextBox box) =>
         UiScaleService.Settings.Writing?.TextShortcuts != false && !box.IsReadOnly && box.PasswordChar == '\0' && box.AcceptsReturn && WritingAids.IsProse(box);
 
+    /// <summary>The list follows the text, not the keys: a key arrives before its letter does, and dictated text has no key.</summary>
+    private static void OnTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is TextBox box && Active(box)) box.Dispatcher.Post(() => ShowMatches(box), Avalonia.Threading.DispatcherPriority.Input);
+    }
+
     private static void OnLostFocus(object? sender, RoutedEventArgs e)
     {
         if (sender is TextBox box && States.TryGetValue(box, out var s)) Close(s);
     }
+
+    /// <summary>True while the list of matches is open (tests).</summary>
+    internal static bool ListIsOpen(TextBox box) => States.TryGetValue(box, out var s) && s.Popup is { IsOpen: true };
 
     private static void Close(State s)
     {

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Threading;
 using Olympus_2.Controls;
 using Olympus_2.Services;
 using Window = Avalonia.Controls.Window;
@@ -21,7 +21,7 @@ public class SpellCheckBehaviorTests
     }
 
     [AvaloniaFact]
-    public void A_multi_line_box_is_checked_after_typing_and_the_box_stays_usable()
+    public async Task A_multi_line_box_is_checked_after_typing_and_the_box_stays_usable()
     {
         SpellCheck.Engine = new Fake();
         var box = new TextBox { AcceptsReturn = true, Width = 400, Height = 100, Text = "Teh dose and recieve" };
@@ -33,10 +33,25 @@ public class SpellCheckBehaviorTests
             box.Focus();
             box.CaretIndex = box.Text!.Length;
             window.KeyTextInput(" more");
-            for (var i = 0; i < 30; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(50); }
+            for (var i = 0; i < 100 && SpellCheckBehavior.MarksOf(box).Count == 0; i++) await Task.Delay(50);   // awaiting lets the timer run
             Assert.Equal("Teh dose and recieve more", box.Text);
-            Assert.Equal(2, SpellCheck.Find(box.Text).Count);
+            Assert.Equal(["Teh", "recieve"], SpellCheckBehavior.MarksOf(box).Select(m => m.Word));
+            Assert.InRange(SpellCheckBehavior.ChecksOf(box), 1, 2);   // once when shown, once after the pause; not once per key
         }
         finally { window.Close(); SpellCheck.ResetForTests(); }
+    }
+
+    [AvaloniaFact]
+    public void The_dictionary_of_this_computer_answers_off_the_UI_thread()
+    {
+        SpellCheck.ResetForTests();
+        SpellCheck.NameSource = () => [];
+        try
+        {
+            if (SpellCheck.Engine is null) Assert.Skip("This computer has no English dictionary.");
+            var found = Task.Run(() => SpellCheck.Find("The chamber wass checked")).GetAwaiter().GetResult();
+            Assert.Equal("wass", Assert.Single(found).Word);
+        }
+        finally { SpellCheck.ResetForTests(); }
     }
 }

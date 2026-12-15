@@ -120,11 +120,15 @@ public static class TermHints
             AdornerLayer.SetAdornedElement(s.Underline, t);
             layer.Children.Add(s.Underline);
             s.Layer = layer;
-            t.PropertyChanged += (_, args) =>
-            {
-                if (args.Property == TextBlock.TextProperty || args.Property == TextBlock.ForegroundProperty) s.Underline?.InvalidateVisual();
-            };
+            t.PropertyChanged -= OnTextBlockChanged;
+            t.PropertyChanged += OnTextBlockChanged;
         }
+    }
+
+    private static void OnTextBlockChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (sender is TextBlock t && (args.Property == TextBlock.TextProperty || args.Property == TextBlock.ForegroundProperty)
+            && States.TryGetValue(t, out var s)) s.Underline?.InvalidateVisual();
     }
 
     private static IReadOnlyList<TermHit> Hits(TextBlock t, State s)
@@ -201,16 +205,18 @@ public static class TermHints
     private static void ScheduleClose(TextBlock t, State s)
     {
         if (s.Popup is not { IsOpen: true }) return;
-        s.Timer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
-        s.Timer.Stop();
-        s.Timer.Tick -= Tick;
-        void Tick(object? sender, EventArgs args)
+        if (s.Timer is null)
         {
-            s.Timer!.Stop();
-            if (t.IsPointerOver || s.Popup?.Child?.IsPointerOver == true) return;
-            Close(s);
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (t.IsPointerOver || s.Popup?.Child?.IsPointerOver == true) return;
+                Close(s);
+            };
+            s.Timer = timer;
         }
-        s.Timer.Tick += Tick;
+        s.Timer.Stop();
         s.Timer.Start();
     }
 

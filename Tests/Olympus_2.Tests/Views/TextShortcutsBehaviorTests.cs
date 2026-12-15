@@ -42,7 +42,9 @@ public class TextShortcutsBehaviorTests
         {
             Type(window, ";nsf");
             Assert.Equal(";nsf", box.Text);
+            Assert.True(TextShortcutsBehavior.ListIsOpen(box));
             Type(window, " ");
+            Assert.False(TextShortcutsBehavior.ListIsOpen(box));
             Assert.Equal("No significant findings; all tests within limits. ", box.Text);
             window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, null);
             Dispatcher.UIThread.RunJobs();

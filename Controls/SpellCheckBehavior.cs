@@ -37,9 +37,16 @@ public static class SpellCheckBehavior
         public Overlay? Overlay { get; set; }
         public AdornerLayer? Layer { get; set; }
         public int Version { get; set; }
+        public int Checks { get; set; }
     }
 
     private static readonly ConditionalWeakTable<TextBox, State> States = new();
+
+    /// <summary>The words marked in the box now (tests).</summary>
+    internal static IReadOnlyList<Misspelling> MarksOf(TextBox box) => States.TryGetValue(box, out var s) ? s.Marks : [];
+
+    /// <summary>How many times the box's text was checked (tests).</summary>
+    internal static int ChecksOf(TextBox box) => States.TryGetValue(box, out var s) ? s.Checks : 0;
 
     static SpellCheckBehavior()
     {
@@ -49,11 +56,13 @@ public static class SpellCheckBehavior
             box.AttachedToVisualTree -= OnAttached;
             box.DetachedFromVisualTree -= OnDetached;
             box.RemoveHandler(Control.ContextRequestedEvent, OnContextRequested);
+            box.RemoveHandler(ScrollViewer.ScrollChangedEvent, OnScrolled);
             if (e.NewValue is not true) { Release(box); return; }   // a style that lets go of the box does so before it detaches
             box.TextChanged += OnTextChanged;
             box.AttachedToVisualTree += OnAttached;
             box.DetachedFromVisualTree += OnDetached;
             box.AddHandler(Control.ContextRequestedEvent, OnContextRequested, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            box.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrolled);
             if (TopLevel.GetTopLevel(box) is not null) Start(box);
         });
     }
@@ -71,6 +80,12 @@ public static class SpellCheckBehavior
         if (sender is TextBox box) Release(box);
     }
 
+    /// <summary>The marks are drawn where the words are now, so they are drawn again when the text scrolls inside the box.</summary>
+    private static void OnScrolled(object? sender, ScrollChangedEventArgs e)
+    {
+        if (sender is TextBox box && States.TryGetValue(box, out var s) && s.Marks.Count > 0) s.Overlay?.InvalidateVisual();
+    }
+
     private static void Release(TextBox box)
     {
         if (!States.TryGetValue(box, out var s)) return;
@@ -85,7 +100,7 @@ public static class SpellCheckBehavior
         var s = States.GetOrCreateValue(box);
         if (s.Overlay is null && AdornerLayer.GetAdornerLayer(box) is { } layer)
         {
-            s.Overlay = new Overlay(box, () => s.Marks) { IsHitTestVisible = false };
+            s.Overlay = new Overlay(box, () => s.Marks) { IsHitTestVisible = false, ClipToBounds = true };
             AdornerLayer.SetAdornedElement(s.Overlay, box);
             layer.Children.Add(s.Overlay);
             s.Layer = layer;
@@ -103,18 +118,16 @@ public static class SpellCheckBehavior
 
     private static void Schedule(TextBox box, State s, TimeSpan delay)
     {
-        s.Timer ??= new DispatcherTimer();
+        if (s.Timer is null)
+        {
+            // One handler for the life of the timer: one added per key press would run as many checks at each pause.
+            var timer = new DispatcherTimer();
+            timer.Tick += (_, _) => { timer.Stop(); Check(box, s); };
+            s.Timer = timer;
+        }
         s.Timer.Stop();
         s.Timer.Interval = delay;
-        s.Timer.Tick -= Tick;
-        s.Timer.Tick += Tick;
         s.Timer.Start();
-
-        void Tick(object? sender, EventArgs args)
-        {
-            s.Timer!.Stop();
-            Check(box, s);
-        }
     }
 
     private static void Check(TextBox box, State s)
@@ -122,11 +135,14 @@ public static class SpellCheckBehavior
         if (!Active(box)) { if (s.Marks.Count > 0) { s.Marks = []; s.Overlay?.InvalidateVisual(); } return; }
         var text = box.Text;
         var version = ++s.Version;
+        s.Checks++;
         Task.Run(() => SpellCheck.Find(text)).ContinueWith(t =>
         {
-            if (t.IsFaulted || version != s.Version || !string.Equals(box.Text, text, StringComparison.Ordinal)) return;
+            if (t.IsFaulted) return;
             Dispatcher.UIThread.Post(() =>
             {
+                // The box may be read on the UI thread only, so the "is this still the text" check is here.
+                if (version != s.Version || !string.Equals(box.Text, text, StringComparison.Ordinal)) return;
                 s.Marks = t.Result;
                 s.Overlay?.InvalidateVisual();
             });
@@ -139,7 +155,8 @@ public static class SpellCheckBehavior
         {
             var list = marks();
             if (list.Count == 0 || Presenter(box) is not { } presenter) return;
-            var pen = new Pen(Brushes.IndianRed, 1);
+            var brush = box.TryFindResource("ErrorColor", box.ActualThemeVariant, out var found) && found is IBrush b ? b : Brushes.IndianRed;
+            var pen = new Pen(brush, 1);
             foreach (var mark in list)
             {
                 foreach (var rect in presenter.TextLayout.HitTestTextRange(mark.Start, mark.Length))
@@ -198,7 +215,9 @@ public static class SpellCheckBehavior
         var text = box.Text ?? "";
         if (mark.Start + mark.Length > text.Length || text.Substring(mark.Start, mark.Length) != mark.Word) return;
         if (char.IsUpper(mark.Word[0]) && suggestion.Length > 0) suggestion = char.ToUpperInvariant(suggestion[0]) + suggestion[1..];
-        box.Text = text[..mark.Start] + suggestion + text[(mark.Start + mark.Length)..];
+        box.SelectionStart = mark.Start;   // typed over the selection, so the box keeps its own undo history
+        box.SelectionEnd = mark.Start + mark.Length;
+        box.SelectedText = suggestion;
         box.CaretIndex = mark.Start + suggestion.Length;
     }
 }

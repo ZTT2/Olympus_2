@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -42,16 +45,23 @@ public class WritingAidsScreenshotTests
         return folder;
     }
 
-    private static void Save(Control content, ThemeVariant theme, string file, double width = 1100, double height = 700, Action<Window>? before = null)
+    private static async Task Save(Control content, ThemeVariant theme, string file, double width = 1100, double height = 700, Action<Window>? before = null)
     {
         var window = new Window { Width = width, Height = height, Content = content, RequestedThemeVariant = theme };
         window.Show();
         for (var i = 0; i < 4; i++) Dispatcher.UIThread.RunJobs();
         before?.Invoke(window);
-        for (var i = 0; i < 15; i++) { Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(100); }
+        for (var i = 0; i < 15; i++) await Task.Delay(100);
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         frame!.Save(Path.Combine(Folder()!, file), new PngBitmapEncoderOptions());
+        var number = 0;
+        foreach (var popup in window.GetLogicalDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Where(p => p.IsOpen).ToList())
+        {
+            if (popup.Child is null || TopLevel.GetTopLevel(popup.Child) is not { } surface || ReferenceEquals(surface, window)) continue;
+            using var shot = surface.CaptureRenderedFrame();
+            shot?.Save(Path.Combine(Folder()!, $"{Path.GetFileNameWithoutExtension(file)}-popup{++number}.png"), new PngBitmapEncoderOptions());
+        }
         window.Close();
     }
 
@@ -81,7 +91,7 @@ public class WritingAidsScreenshotTests
     [AvaloniaTheory]
     [InlineData("light")]
     [InlineData("dark")]
-    public void Screenshots_of_the_writing_aids(string themeName)
+    public async Task Screenshots_of_the_writing_aids(string themeName)
     {
         if (Folder() is null) Assert.Skip("Set OLYMPUS_UI_SHOTS to an output folder to take the screenshots.");
         var theme = themeName == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -97,12 +107,12 @@ public class WritingAidsScreenshotTests
             // Spell check: the underline, then the menu on the marked word.
             var box = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(40), Height = 120, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
             SpellCheckBehavior.SetIsEnabled(box, true);
-            Save(new StackPanel { Children = { box } }, theme, $"spellcheck-underline-{themeName}.png", 600, 260, w => { box.Focus(); w.KeyTextInput("The chek wass passed before service."); RunSpellCheckNow(box); });
+            await Save(new StackPanel { Children = { box } }, theme, $"spellcheck-underline-{themeName}.png", 600, 260, w => { box.Focus(); w.KeyTextInput("The chek wass passed before service."); RunSpellCheckNow(box); });
 
             // The ;nsf popup.
             var notes = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(40), Height = 120, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
             TextShortcutsBehavior.SetIsEnabled(notes, true);
-            Save(new StackPanel { Children = { notes } }, theme, $"shortcut-popup-{themeName}.png", 700, 320, w =>
+            await Save(new StackPanel { Children = { notes } }, theme, $"shortcut-popup-{themeName}.png", 700, 320, w =>
             {
                 notes.Focus();
                 w.KeyTextInput(";ns");
@@ -111,18 +121,18 @@ public class WritingAidsScreenshotTests
             // A term in a guide.
             var term = new TextBlock { Text = "Check the kerma and the half-value layer before the exposure.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(40) };
             TermHints.SetIsEnabled(term, true);
-            Save(new StackPanel { Children = { term } }, theme, $"term-hint-{themeName}.png", 700, 200);
+            await Save(new StackPanel { Children = { term } }, theme, $"term-hint-{themeName}.png", 700, 200, w => { term.Focus(); w.KeyPress(Avalonia.Input.Key.F1, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.F1, null); });
 
             // Settings > Exports.
             using (var settings = new SettingsViewModel())
             {
                 settings.ShowSection(SettingsViewModel.ExportsSection);
-                Save(new SettingsView { DataContext = settings }, theme, $"settings-exports-{themeName}.png", 1300, 850);
+                await Save(new SettingsView { DataContext = settings }, theme, $"settings-exports-{themeName}.png", 1300, 850);
             }
 
             // The mark-up window.
             var markup = new KeyImageMarkupViewModel(new DialogManager(), Png(), MarkupMarks.Empty, "Plate.png") { Title = "Mark up photo" };
-            Save(new KeyImageMarkupView { DataContext = markup }, theme, $"markup-window-{themeName}.png", 1300, 850);
+            await Save(new KeyImageMarkupView { DataContext = markup }, theme, $"markup-window-{themeName}.png", 1300, 850);
 
             // The Add Site duplicate notice.
             using var db = TestDatabase.Create();
@@ -133,7 +143,7 @@ public class WritingAidsScreenshotTests
                 FacilityName = "Harbor Health", Name = "Harbour Clinic", Al1 = existing.AddressLine1, City = "Anchorage", State = "Alaska", Zip = existing.ZIP, Shortcode = "HC"
             };
             add.SaveCommand.Execute(null);
-            Save(new SiteEditorView { DataContext = add }, theme, $"add-site-duplicate-{themeName}.png", 1100, 1000);
+            await Save(new SiteEditorView { DataContext = add }, theme, $"add-site-duplicate-{themeName}.png", 1100, 1000);
         }
         finally
         {
