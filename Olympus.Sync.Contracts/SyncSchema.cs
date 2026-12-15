@@ -662,9 +662,10 @@ public static class SyncSchema
             Root("Watches", B, "ID# UserID>Users UnitID>?Units SiteID>?Sites CreatedAt", owner: "UserID", privateRows: "1 = 1",
                 note: "Q22: Watch a unit or site. A watch of the owning staff account on one unit or one site; the notices are worked out on its computer from the audit trail. " +
                       "Own rows only, like Reminders (OwnRowsWriteCheck); never read by a client account."),
-            Root("ScheduledSends", B, "ID# UserID>Users Kind SendAt ConversationID>?Conversations Subject Body Recipients State SentAt Problem CreatedAt", owner: "UserID", privateRows: "1 = 1",
+            Root("ScheduledSends", B, "ID# UserID>Users Kind SendAt ConversationID>?Conversations Subject Body Recipients State SentAt Problem CreatedAt AttachmentName AttachmentSize AttachmentSha256 AttachmentData", owner: "UserID", privateRows: "1 = 1",
                 note: "Q34/Q80: Send later. A staff account's queued send: Kind Message (a practice message in ConversationID) or Email (typed Recipients, Subject, Body), SendAt in UTC, State Queued, Sent, Failed or Cancelled. " +
                       "The sync service sends it at SendAt even when the sender's computer is off, checks the sender's access again then, and marks the row; a computer without a service sends a Message at its next start after SendAt. " +
+                      "An Email may carry one PDF or CSV inside the row (AttachmentName, AttachmentSize, AttachmentSha256, AttachmentData, at most 10 MB; the service checks the name, type, size and checksum, holds the row until the file is there, fails it after 24 hours without it, and empties AttachmentData once the row is Sent, Failed or Cancelled). " +
                       "Own rows only (OwnRowsWriteCheck); never read by a client account."),
             Root("AccountPreferences", B, "ID# UserID>Users Appearance WorkDefaults ModifiedAt", natural: new[] { "UserID" }, owner: "UserID",
                 note: "One row per account (UserID unique; its Uid is deterministic by the account's Uid): Appearance is the JSON of the account's " +

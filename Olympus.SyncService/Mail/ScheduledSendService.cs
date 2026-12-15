@@ -86,6 +86,7 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
         string subject;
         string body;
         List<string> addresses = [];
+        MailAttachment? attachment = null;
         string posted;
         // One transaction: judge the row again, then (a message) post and mark it Sent, or (an email) mark it Sending.
         using (var w = rows.BeginWrite())
@@ -118,6 +119,21 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
                     if (addresses.Count == 0) return Commit(w, stored, row, Failed, "There is no valid address to send to.", now);
                     if (addresses.FirstOrDefault(a => !AllowedRecipient(a)) is { } refused)
                         return Commit(w, stored, row, Failed, $"{refused} is not a staff address, a site contact or an address an administrator approved.", now);
+                    if (ScheduledAttachments.NameOf(row) is { } fileName)
+                    {
+                        if (ScheduledAttachments.DataOf(row) is not { } data)
+                        {
+                            // Held: the file is not there (yet). A row that waited a day for it fails, so the email never goes without its file.
+                            return DateTimeOffset.TryParse(Text(row, "SendAt"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var due) && now - due >= ScheduledAttachments.WaitForFile
+                                ? Commit(w, stored, row, Failed, "The file never arrived within 24 hours. The email was not sent.", now)
+                                : 0;
+                        }
+
+                        if (ScheduledAttachments.Check(fileName, ScheduledAttachments.SizeOf(row), ScheduledAttachments.HashOf(row), data) is { } bad)
+                            return Commit(w, stored, row, Failed, bad + " The email was not sent.", now);
+                        attachment = new MailAttachment(Path.GetFileName(fileName.Trim()), ScheduledAttachments.ContentType(fileName)!, data);
+                    }
+
                     Mark(w, stored, row, Sending, null, now);
                     w.Commit();
                     break;
@@ -127,7 +143,7 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
         }
 
         // The email goes out outside the transaction; the row says Sending, which no push can change.
-        var outcome = await mail.SendScheduledAsync(account, name, uid, addresses, subject, body, cancel).ConfigureAwait(false);
+        var outcome = await mail.SendScheduledAsync(account, name, uid, addresses, subject, body, cancel, attachment).ConfigureAwait(false);
         if (outcome == ScheduledMailOutcome.Waiting)
         {
             // No mail server or a limit: back to Queued for the next pass, only if the row is still the one marked Sending.
@@ -216,6 +232,7 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
         changed["State"] = state;
         changed["SentAt"] = state == Sent ? now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture) : null;
         changed["Problem"] = problem;
+        if (state is not (Queued or Sending) && changed.ContainsKey(ScheduledAttachments.DataColumn)) changed[ScheduledAttachments.DataColumn] = null;   // the file is cleared once the row is finished
         var payload = SyncPayload.Compose(table, changed, null);
         w.AddHistory(stored, "send-later", now);
         w.Put(stored with { Seq = w.AllocateSeq(), PayloadHash = SyncPayload.Hash(payload), Payload = SyncPayload.Canonical(payload), ChangedAt = now, DeviceChangedAt = now,

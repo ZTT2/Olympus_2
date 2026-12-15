@@ -336,7 +336,7 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
     /// repeats an address). Waiting when no mail server is set or the hourly limit is reached.
     /// </summary>
     public async Task<ScheduledMailOutcome> SendScheduledAsync(string account, string senderName, string reference, IReadOnlyList<string> addresses, string subject,
-        string body, CancellationToken cancel)
+        string body, CancellationToken cancel, MailAttachment? attachment = null)
     {
         var config = settings.Load();
         if (!config.Sends) return ScheduledMailOutcome.Waiting;
@@ -345,7 +345,7 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
         foreach (var address in addresses)
         {
             if (store.WasSent(MailStore.KindScheduled, reference, address)) continue;
-            var result = await SendOneAsync(config, new OutgoingMail(address, null, subject, text, null), MailStore.KindScheduled, null, account, reference,
+            var result = await SendOneAsync(config, new OutgoingMail(address, null, subject, text, null, false, attachment), MailStore.KindScheduled, null, account, reference,
                 () => store.SentByAccountSince(MailStore.KindScheduled, account, Now.AddHours(-1)) < MailBridge.ScheduledPerAccountPerHour
                       && store.ScheduledSince(Now.AddHours(-1)) < Math.Max(5, config.MaxPerHour / 4), cancel).ConfigureAwait(false);
             if (result == SendResult.Limited) return ScheduledMailOutcome.Waiting;

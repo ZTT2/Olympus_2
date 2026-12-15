@@ -44,6 +44,7 @@ public static class OwnRowsWriteCheck
         var state = Text(row, "State");
         if (stored is { Deleted: false } && storedPayload is not null && Text(SyncPayload.Row(storedPayload), "State") != "Queued") return false;
         if (Text(row, "Body") is { Length: > ClientWrites.MaxBodyLength }) return false;
+        if (AttachmentProblem(row, state) is not null) return false;
         if (state == "Cancelled") return stored is { Deleted: false };
         if (state != "Queued" || Text(row, "SentAt") is not null || Text(row, "Problem") is not null) return false;
         if (Text(row, "Kind") != "Email" || rows is null) return true;
@@ -51,6 +52,19 @@ public static class OwnRowsWriteCheck
             && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "Kind") == "Email"
             && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "State") == "Queued");
         return queued < MailBridge.MaxQueuedEmailsPerAccount;
+    }
+
+    /// <summary>Why the row's file is refused: a file only on an Email, a plain .pdf or .csv name, a sound file of its size and checksum, and no file left in a Cancelled row.</summary>
+    public static string? AttachmentProblem(JsonObject row, string? state)
+    {
+        var name = ScheduledAttachments.NameOf(row);
+        var data = ScheduledAttachments.DataOf(row);
+        if (row[ScheduledAttachments.DataColumn] is not null && data is null) return "The file is not a file value.";
+        if (name is null) return data is null && row[ScheduledAttachments.SizeColumn] is null && row[ScheduledAttachments.HashColumn] is null ? null : "A file needs a name.";
+        if (Text(row, "Kind") != "Email") return "Only an email carries a file.";
+        if (ScheduledAttachments.CheckName(name) is { } bad) return bad;
+        if (state == "Cancelled") return data is null ? null : "A cancelled send keeps no file.";
+        return data is null ? null : ScheduledAttachments.Check(name, ScheduledAttachments.SizeOf(row), ScheduledAttachments.HashOf(row), data);
     }
 
     private static string? Text(JsonObject row, string column) =>

@@ -71,7 +71,10 @@ public sealed record MailConfig(
 /// One email the service sends: to one address, plain text, with the address a reply goes to. <see cref="Automatic"/> (a notice, a
 /// test, a confirmation code) carries <c>Auto-Submitted: auto-generated</c>, so an out-of-office does not answer it.
 /// </summary>
-public sealed record OutgoingMail(string To, string? ToName, string Subject, string Body, string? ReplyTo, bool Automatic = false);
+public sealed record OutgoingMail(string To, string? ToName, string Subject, string Body, string? ReplyTo, bool Automatic = false, MailAttachment? Attachment = null);
+
+/// <summary>The one file an email carries (a scheduled export, Q80): a plain file name, its content type (application/pdf or text/csv) and the bytes.</summary>
+public sealed record MailAttachment(string FileName, string ContentType, byte[] Data);
 
 /// <summary>
 /// One email read from the reply mailbox: who sent it, the addresses it was sent to (where the reply code is), the subject and
