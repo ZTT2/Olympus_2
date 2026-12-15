@@ -1,0 +1,124 @@
+# QoL rounds two and three: 85 picked items (ADD-019)
+
+Zack picked these on 2026-12-15 (project chat: "Build these Olympus QoL ideas"). Mock-ups of every item:
+https://claude.ai/artifact/HdGBPCVnaT81sFtN5K7kLd (the number in the artifact is the Q number).
+Workers follow [BRIEF.md](BRIEF.md). The lead keeps this file current after every merge.
+
+**Status values:** todo · building (branch) · merged (version, hash) · partial (what is left) · skipped (why).
+The **Today** part says what the app had on 2.88.2; check the code again before you build.
+
+## Groups and status
+
+| Group | Branch | Items | Status |
+|---|---|---|---|
+| A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | todo |
+| A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | todo |
+| A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | todo |
+| B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | todo |
+| B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | todo |
+| C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
+| C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
+| D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
+| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 Q91 | todo |
+| D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
+| D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | todo |
+| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
+| E2 Signed PDFs, links and web portal | claude/qol-e2-portal | Q87 Q88 Q100 | todo |
+
+## Items
+
+| Id | Size | Item | What to build | Today (2.88.2) and mock-up notes | Status |
+|---|---|---|---|---|---|
+| Q1 | S | Maths inside number fields | Type `=12.4*1.013` or `(12.4+12.6+12.5)/3` in any reading; the field keeps the answer, with the sum shown beneath | Numeric fields accept only a number. Mock-up: the typed sum stays in the tooltip | todo |
+| Q2 | S | Type dates in plain words | Every date field takes `tue`, `next fri`, `+2w`, `eom`, `3/1` and shows the date it understood before you leave the field | Typing needs the full date. Also today, tomorrow, yesterday, eoy, -3d, +1m, +1y | todo |
+| Q3 | S | Copy any list as a table | Select rows in any list, Ctrl+C: pastes into Excel as cells and into Outlook as a formatted table, with column headers | Lists export CSV only. Put HTML and tab-separated text on the clipboard; say "Copied 3 rows with headers" | todo |
+| Q4 | S | Selection statistics bar | Click or drag over numbers in any grid (Data Entry, QC, Performance): a bar shows count, mean, SD, CV, min, max; click a figure to copy it | Nothing like it. Mock-up also shows Range | todo |
+| Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | todo |
+| Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | todo |
+| Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | todo |
+| Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | todo |
+| Q9 | S | Snooze a notice | Every bell item gets Snooze: until tomorrow, until Monday 08:00, or until it changes; it leaves the count and returns on time | Notices can be read or cleared; quiet hours exist | todo |
+| Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | todo |
+| Q12 | M | Physics calculators drawer | Inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification, SNR; the answer drops into the focused reading | No general calculator. Button: "Put in focused reading" | todo |
+| Q13 | S-M | Spot a software or part change from the images | When a linked series shows a new software version, detector or tube serial, say so on the unit, update the field, ask if a post-service test is due | Software version is a typed field. Buttons: Update unit, Plan post-service test | todo |
+| Q14 | M | Time off and public holidays in planning | Physicists mark leave; public holidays load for the region; Boards, the 12-week horizon and Plan Visit shade those days and warn before you book | Closed days exist for a unit's QC only | todo |
+| Q15 | S-M | Reschedule a whole day | Pick the day, a new date or a colleague; every visit and task moves together; one drafted message per affected site | Cards move one at a time | todo |
+| Q16 | M | Cover for a colleague | While Sam is away, Pat gets Sam's sites, due units, follow-ups and notices for those dates; work is credited correctly; hands back on the return date | Tasks can be reassigned one by one | todo |
+| Q17 | S | Export file names and folders by rule | One pattern such as `{Site}_{Unit}_{Test}_{Date}.pdf` and a folder per site; every PDF and export lands named and filed, with no Save As dialog | Exports ask each time. Settings › Exports with an example line; off until a folder is set | todo |
+| Q18 | S | Drag files out of Olympus | Drag a report, attachment or photo onto an Outlook message, Teams chat or the desktop | Files can be dropped in, not dragged out | todo |
+| Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | todo |
+| Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | todo |
+| Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | todo |
+| Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | todo |
+| Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | todo |
+| Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | todo |
+| Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | todo |
+| Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | todo |
+| Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | todo |
+| Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | todo |
+| Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | todo |
+| Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | todo |
+| Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
+| Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
+| Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | todo |
+| Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | todo |
+| Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | todo |
+| Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
+| Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | todo |
+| Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | todo |
+| Q41 | M | Physicist credentials and CE | Board certification, state registrations and licences with expiry, CE credits counting CBT completions; warns 90 days ahead; admins see the team | Nothing tracks the people | todo |
+| Q42 | M | Lead apron inventory and checks | A site's aprons, thyroid shields and gloves with IDs, yearly visual and fluoro checks, photos, pass or reject; the site gets a reject list | Only PPE text in site access notes | todo |
+| Q43 | M | Manufacturer safety notices on units | Enter a recall or notice by make, model and software; list affected units on all sites; track the action to close each | Software versions are stored, not linked to notices | todo |
+| Q45 | M | Staff dosimetry badge results | Import a site's badge vendor report each quarter through a column mapper; check against investigation levels; flag anyone over for the RSO | Staff badge doses are not covered. Confidential: staff only, never to clients | todo |
+| Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | todo |
+| Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | todo |
+| Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | todo |
+| Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | todo |
+| Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
+| Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | todo |
+| Q52 | S | Sort by several columns | Shift+click a second header to sort within the first | One column at a time. Mock-up: 1 and 2 on the headers | todo |
+| Q53 | S-M | Filter from the column header | Click a header for its values with tick boxes and counts | Filter bar has search and chips | todo |
+| Q54 | S | Print any list as you see it | Ctrl+P prints or saves a PDF of the list with its filters, sort and columns, and a title | Lists export CSV. Subtitle: rows, sort | todo |
+| Q56 | S | Wait timers with alerts | Named countdown from a test; keeps going across pages; chimes when done | The test timer records time spent | todo |
+| Q57 | S | Ask for another exposure when repeats scatter | When repeats spread more than the test allows, say so at once and offer a spare reading row | Pass or fail shows afterwards | todo |
+| Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | todo |
+| Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | todo |
+| Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | todo |
+| Q65 | S | Visit reminder with a prep list | Two days before a visit the site gets a reminder with what to have ready; confirm in one click | Arrival notice and VisitAnswers (D325) exist: extend | todo |
+| Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | todo |
+| Q67 | S | Weather warning on visit days | Visits in the next three days show the site's forecast; warning for snow, ice or storms with a link to Reschedule | Open-Meteo, behind a setting, quiet offline | todo |
+| Q69 | S | Hand a draft test to a colleague | Hand a draft over with a note; it moves to their open drafts | A draft stays with whoever started it | todo |
+| Q70 | S | Tags on units and sites | Free coloured tags, searchable in Ctrl+K, usable as a filter chip anywhere | RecordTags (block 3) exists: reuse | todo |
+| Q72 | M | Merge duplicate sites or units | Pick two records; show what each holds; keep both histories under one; fix every link | Reference models can be merged (RES.08) | todo |
+| Q73 | S | Replace a contact everywhere | Name the replacement once; every site, notice rule, report recipient and open thread moves | Contacts are edited site by site | todo |
+| Q75 | S-M | Archive a client who has left | Set a whole site aside: leaves every list, count and due date, keeps its history, searchable and restorable | Units retire one by one | todo |
+| Q76 | S-M | Clients flag a unit as down | The site marks a unit down or back with a reason; the physicist sees it, due dates pause, a retest is suggested on return | Staff set Out of service | todo |
+| Q77 | S-M | Client contacts see only their area | Limit a client account to certain modalities at the same site | A client sees every unit at its sites. The service must enforce it | todo |
+| Q78 | S | Clients download a year's reports | Every signed report for a year, or one unit, as one ZIP | One report at a time | todo |
+| Q80 | S-M | Schedule any export by email | Any list or report export runs on a schedule and emails itself | Only digests are scheduled | todo |
+| Q83 | S | Practice-wide notice banner | An admin posts one line every staff member sees at the top until dismissed | Team channels only. Button: Got it | todo |
+| Q84 | S-M | Wall display mode | Due this week, overdue, today's visits, team whereabouts; refreshes itself; no one signed in at the keyboard | The Dashboard locks when idle. Leaving it needs a sign-in | todo |
+| Q85 | S-M | Taskbar jump list and a global capture key | Recent units and New follow-up on the taskbar right-click; Win+Alt+O opens Quick capture | Quick capture works inside the app only. Quiet on macOS | todo |
+| Q86 | M | Switch between practices | Two practices on one computer, switch from the account menu, data kept apart | One install, one data folder | todo |
+| Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | todo |
+| Q88 | M | Digitally signed PDFs | Signed reports carry a certificate signature from a user-supplied certificate | Drawn signature and QR verify. Settings field for a PFX file | todo |
+| Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | todo |
+| Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | todo |
+| Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | todo |
+| Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | todo |
+| Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | todo |
+| Q94 | M | Capital planning report for clients | Per site: each unit's age, end-of-support date, failure trend, replace-by year, as a PDF | Install dates and fleet analytics exist | todo |
+| Q95 | M | Standard revision alerts | Mark a cited standard as revised; every suite and limit citing it is flagged for review | DocumentCitations (block 23) and SupersededByID exist | todo |
+| Q96 | M | Regulator inspection log | Each inspection: date, inspector, citations, response due, proof sent; open citations show in Needs attention | Regulatory clock tracks deadlines only | todo |
+| Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | todo |
+| Q98 | M | Residency logbook | For trainees, every test drafted and signed off counts by modality and type, with hours | Trainees draft and get signed off; nothing totals them | todo |
+| Q99 | S-M | Hand over a unit's full history | Tests, reports, follow-ups, service and an images list for one unit as one ZIP | Fleet export and site packs exist | todo |
+| Q100 | L | Client portal on the web | Clients see units, reports, follow-ups and QC in a browser through the sync server | D341 has a browser client at /app with /client/* endpoints: extend | todo |
+
+## Choices made while building
+
+One line per choice: `Q<n>: choice (why)`.
+
+## Leftovers
+
+- Mac release: run `Packaging/release.sh` on Zack's Mac.
