@@ -172,4 +172,8 @@ public class ReadingEntryTests
         Assert.Equal(-3, exponent);
         Assert.False(MeasurementUnits.TryDescribe("bananas", out _, out _));
     }
+
+    [Fact]
+    public void A_very_long_sum_is_refused_not_run_out_of_stack() =>
+        Assert.Equal(ReadingEntryKind.Refused, ReadingEntry.Read("=" + new string('(', 200_000), "mGy", null, En).Kind);
 }

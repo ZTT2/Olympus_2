@@ -10,6 +10,9 @@ namespace Olympus_2.Services;
 /// </summary>
 public static class ReadingExpression
 {
+    /// <summary>Longest sum read (a pasted wall of brackets must not run the parser out of stack).</summary>
+    private const int MaxLength = 500;
+
     /// <summary>The characters a sum is made of (digits, the operators, brackets, separators, spaces).</summary>
     public static bool HasOnlySumCharacters(string text)
     {
@@ -24,6 +27,7 @@ public static class ReadingExpression
         value = 0;
         error = "";
         if (string.IsNullOrWhiteSpace(text)) { error = "Nothing to work out."; return false; }
+        if (text.Length > MaxLength) { error = "That sum is too long."; return false; }
         if (!HasOnlySumCharacters(text)) { error = "A sum can only use numbers, + - * / ^ and brackets."; return false; }
         var parser = new Parser(text.Trim(), culture);
         try
