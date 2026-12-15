@@ -18,7 +18,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | merged 2.92.0 (36a645c3), D354 to D356 |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | merged 2.93.0 (3cb676c3), D357 and D358 |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | merged 2.94.0 (04266f94), D359 and D360 |
-| D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
+| D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | merged 2.95.0 (ed326f41), D361 and D362 |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | todo |
@@ -51,13 +51,13 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | merged (2.93.0, 3cb676c3) |
 | Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | merged (2.91.0, 59ef8520) |
 | Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | todo |
-| Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | todo |
+| Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | merged (2.95.0, ed326f41) |
 | Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | merged (2.90.2, 84ff65a2) |
-| Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | todo |
-| Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | todo |
+| Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | merged (2.95.0, ed326f41) |
+| Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | merged (2.95.0, ed326f41) |
 | Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | todo |
 | Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | todo |
-| Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | todo |
+| Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | merged (2.95.0, ed326f41) |
 | Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
 | Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
 | Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | merged (2.91.0, 59ef8520) |
@@ -88,10 +88,10 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | merged (2.92.0, 36a645c3) |
 | Q67 | S | Weather warning on visit days | Visits in the next three days show the site's forecast; warning for snow, ice or storms with a link to Reschedule | Open-Meteo, behind a setting, quiet offline | merged (2.92.0, 36a645c3) |
 | Q69 | S | Hand a draft test to a colleague | Hand a draft over with a note; it moves to their open drafts | A draft stays with whoever started it | merged (2.92.0, 36a645c3) |
-| Q70 | S | Tags on units and sites | Free coloured tags, searchable in Ctrl+K, usable as a filter chip anywhere | RecordTags (block 3) exists: reuse | todo |
-| Q72 | M | Merge duplicate sites or units | Pick two records; show what each holds; keep both histories under one; fix every link | Reference models can be merged (RES.08) | todo |
-| Q73 | S | Replace a contact everywhere | Name the replacement once; every site, notice rule, report recipient and open thread moves | Contacts are edited site by site | todo |
-| Q75 | S-M | Archive a client who has left | Set a whole site aside: leaves every list, count and due date, keeps its history, searchable and restorable | Units retire one by one | todo |
+| Q70 | S | Tags on units and sites | Free coloured tags, searchable in Ctrl+K, usable as a filter chip anywhere | RecordTags (block 3) exists: reuse | merged (2.95.0, ed326f41) |
+| Q72 | M | Merge duplicate sites or units | Pick two records; show what each holds; keep both histories under one; fix every link | Reference models can be merged (RES.08) | merged (2.95.0, ed326f41) |
+| Q73 | S | Replace a contact everywhere | Name the replacement once; every site, notice rule, report recipient and open thread moves | Contacts are edited site by site | merged (2.95.0, ed326f41) |
+| Q75 | S-M | Archive a client who has left | Set a whole site aside: leaves every list, count and due date, keeps its history, searchable and restorable | Units retire one by one | merged (2.95.0, ed326f41) |
 | Q76 | S-M | Clients flag a unit as down | The site marks a unit down or back with a reason; the physicist sees it, due dates pause, a retest is suggested on return | Staff set Out of service | todo |
 | Q77 | S-M | Client contacts see only their area | Limit a client account to certain modalities at the same site | A client sees every unit at its sites. The service must enforce it | todo |
 | Q78 | S | Clients download a year's reports | Every signed report for a year, or one unit, as one ZIP | One report at a time | todo |
@@ -159,6 +159,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q99: attached report files and the text on how each follow-up was closed stay out until ticked. Image list: test series only.
 - Older apps: the service keeps imported tests back from a pull below catalogue 68.
 - Rollback caution: after the first import, a server build older than 2.94.0 would give imported tests to older apps, which can sign them. Restore the backup from before the update, or set Sync:MinimumAppVersion to 2.94.0 first.
+- Q31: one level in 2.95.0 (a health system holds sites). Groups inside groups follow in 2.96.0, with the page renamed to Site Groups.
+- Q72: a merge with a client account on one of the two sites is administrator-only. Units at different sites cannot be merged. A report compares only with earlier tests of the same record, so no signed report changes.
+- Q72: after a kept unit moves to another site, Undo leaves the duplicate at the new site.
+- Q72, accepted: if one person undoes a site merge offline while another merges units over those two sites, the duplicate can stay at the kept site until somebody moves it.
+- Q24: shown once per account and computer; a new account gets no card.
+- Q26: not printed on real label stock yet.
 
 ## Sync server redeploy
 
