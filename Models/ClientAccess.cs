@@ -62,8 +62,10 @@ public static class ClientAccess
     internal static void SetSites(SqliteTransaction transaction, int userId, IEnumerable<int> siteIds)
     {
         var before = SiteNames(transaction, userId);
+        var wanted = siteIds.ToHashSet();
+        wanted.UnionWith(MergedLinks.MergedSitesOf(transaction, Db.Query(transaction, "SELECT SiteID FROM ClientSites WHERE UserID = $user", r => r.GetInt32(0), ("$user", userId)), wanted));
         Db.Execute(transaction, "DELETE FROM ClientSites WHERE UserID = $user", ("$user", userId));
-        foreach (var siteId in siteIds.Distinct())
+        foreach (var siteId in wanted)
             Db.Execute(transaction, "INSERT INTO ClientSites (UserID, SiteID) VALUES ($user, $site)", ("$user", userId), ("$site", siteId));
         AuditTrail.RecordChanges(transaction, "User", userId.ToString(CultureInfo.InvariantCulture),
             new (string, string?, string?)[] { ("ClientSites", before, SiteNames(transaction, userId)) });

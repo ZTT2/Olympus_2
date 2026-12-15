@@ -111,6 +111,13 @@ public static class MergedLinks
     private static int? IdOf(SqliteTransaction transaction, string table, string uid) =>
         Db.Query(transaction, $"SELECT ID FROM {table} WHERE {SyncSchema.UidColumn} = $u", r => (int?)r.GetInt32(0), ("$u", uid)).FirstOrDefault();
 
+    /// <summary>
+    /// The sites of <paramref name="listed"/> that were merged into one of <paramref name="wanted"/>. A dialog shows only the kept site, so a Save that
+    /// replaces a list of sites (a client account's, a shared document's) keeps these too: an undo of the merge finds them there.
+    /// </summary>
+    public static IReadOnlyList<int> MergedSitesOf(SqliteTransaction transaction, IEnumerable<int> listed, IReadOnlyCollection<int> wanted) =>
+        listed.Where(id => !wanted.Contains(id) && wanted.Contains(Resolve(transaction, "Sites", id))).ToList();
+
     // ------------------------------------------------------------------ moving
 
     /// <summary>
@@ -161,6 +168,20 @@ public static class MergedLinks
         finally
         {
             if (applying) Db.Execute(transaction, "DELETE FROM SyncApplying");
+        }
+    }
+
+    /// <summary>Runs <paramref name="work"/> with the change triggers on, inside a transaction that tracks nothing else (the engine's): what it writes is sent.</summary>
+    public static void Tracked(SqliteTransaction transaction, Action work)
+    {
+        var applying = Db.Execute(transaction, "DELETE FROM SyncApplying") > 0;
+        try
+        {
+            work();
+        }
+        finally
+        {
+            if (applying) Db.Execute(transaction, "INSERT INTO SyncApplying (Id) VALUES (1)");
         }
     }
 

@@ -89,9 +89,29 @@ public static partial class RecordMerges
         {
             var modalities = Db.Query(transaction, "SELECT DISTINCT LOWER(TRIM(Modality)) FROM Units WHERE ID IN ($a, $b)", r => r.Str(0), ("$a", keptId), ("$b", otherId));
             if (modalities.Count > 1) throw new InvalidOperationException("Only units of the same modality can be merged: their tests are not the same tests.");
+            // The client accounts of one site would see the tests of the other (D361); the sync service refuses it too.
+            if (SiteOf(transaction, keptId) != SiteOf(transaction, otherId))
+                throw new InvalidOperationException("These units are at different sites. Move one of them to the other's site, or merge the two sites, then merge the units.");
         }
+        else if (ClientRefusal(transaction, keptId, otherId) is { } refusal) throw new InvalidOperationException(refusal);
         else if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID IN ($a, $b) AND ArchivedDate IS NOT NULL", ("$a", keptId), ("$b", otherId)) > 0)
             throw new InvalidOperationException("One of these sites is archived. Restore it first, then merge.");
+    }
+
+    /// <summary>
+    /// Why the signed-in account may not merge these sites or undo their merge, or null: with a client account at one of them, or at one merged
+    /// into them, it changes what that account sees, so only an administrator does it (D361). The sync service has the same rule.
+    /// </summary>
+    private static string? ClientRefusal(SqliteTransaction transaction, int siteId, int otherId)
+    {
+        if (GlobalConfig.currentUser is not { IsAdministrator: false }) return null;
+        return Db.ScalarLong(transaction, $"""
+                                           WITH RECURSIVE m(ID) AS (SELECT ID FROM Sites WHERE ID IN ($a, $b) UNION SELECT s.ID FROM Sites s JOIN m ON s.MergedIntoID = m.ID)
+                                           SELECT COUNT(*) FROM ClientSites c JOIN Users u ON u.ID = c.UserID
+                                           WHERE c.SiteID IN (SELECT ID FROM m) AND u.AccessLevel NOT IN ({AccessLevels.Administrator}, {AccessLevels.Physicist})
+                                           """, ("$a", siteId), ("$b", otherId)) > 0
+            ? "A client account is assigned to one of these sites, so only an administrator can merge them or undo the merge."
+            : null;
     }
 
     private static MergeSide Side(SqliteTransaction transaction, MergeKind kind, int id)
@@ -158,8 +178,6 @@ public static partial class RecordMerges
             if (accounts > 0)
                 list.Add($"{accounts.Plural("client account")} can see only one of these sites now. After the merge the account sees the units and reports of both.");
         }
-        else if (SiteOf(transaction, keptId) != SiteOf(transaction, otherId))
-            list.Add("The two units are at different sites. After the merge, client accounts of the kept unit's site see the tests of both.");
 
         return list;
     }
@@ -204,8 +222,6 @@ public static partial class RecordMerges
 
         SetFields(transaction, kind, keptId, changes);
         foreach (var (card, mine, theirs) in cards) SetCard(transaction, card, keptId, mine, theirs);
-        if (kind == MergeKind.Unit && SiteOf(transaction, keptId) is { } site && SiteOf(transaction, otherId) != site)
-            ClinicalProtocols.MoveUnitToSite(transaction, otherId, site);   // a unit's own protocols belong to its site's library
         Settle(transaction);
         // A duplicate the sync service refused is settled by the merge: both are sent again, and the conflict goes from the list.
         Db.Execute(transaction, $"UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = '{table}' AND State = 'Blocked' AND BlockReason = 'duplicate' AND RowUid IN ($a, $b)",
@@ -279,7 +295,28 @@ public static partial class RecordMerges
         var kept = Db.Query(transaction, $"SELECT k.ID, k.MergedIntoID FROM {table} m JOIN {table} k ON k.ID = m.MergedIntoID WHERE m.ID = $id",
             r => (Id: r.GetInt32(0), Merged: r.Int(1)), ("$id", mergedId));
         if (kept.Count == 0) return "This record is not merged.";
-        return kept[0].Merged is null ? null : $"{NameOf(transaction, kind, kept[0].Id)} was merged into another {Word(kind)} since. Undo that merge first.";
+        if (kept[0].Merged is not null) return $"{NameOf(transaction, kind, kept[0].Id)} was merged into another {Word(kind)} since. Undo that merge first.";
+        return kind == MergeKind.Unit ? null : ClientRefusal(transaction, kept[0].Id, mergedId) ?? UnitsAcross(transaction, mergedId);
+    }
+
+    /// <summary>A unit of the duplicate site that is merged with a unit of the other one: apart, each site would show the other's tests.</summary>
+    private static string? UnitsAcross(SqliteTransaction transaction, int mergedSiteId)
+    {
+        string AtIt(string unit) => $"({RecordedPlaces.NamedUid("Units", unit, "SiteID", "Sites")} IN (SELECT s.Uid FROM Sites s WHERE s.ID IN (SELECT ID FROM d)))";
+        var across = Db.Query(transaction, $"""
+                                            WITH RECURSIVE d(ID) AS (SELECT $id UNION SELECT s.ID FROM Sites s JOIN d ON s.MergedIntoID = d.ID)
+                                            SELECT u.ID FROM Units u JOIN Units k ON k.ID = u.MergedIntoID WHERE {AtIt("u")} <> {AtIt("k")} LIMIT 1
+                                            """, r => r.GetInt32(0), ("$id", mergedSiteId));
+        return across.Count == 0 ? null : $"A unit of one site is merged into a unit of the other one. Undo the merge of {NameOf(transaction, MergeKind.Unit, across[0])} first.";
+    }
+
+    /// <summary>The site to use where a setting on this computer names one: the site it was merged into, or itself.</summary>
+    public static int? KeptSite(int? siteId)
+    {
+        if (siteId is not { } id) return null;
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        return MergedLinks.Resolve(transaction, "Sites", id);
     }
 
     /// <summary>The tests started under the kept record after the merge: they name it, so they stay there on Undo. 0 for none.</summary>
@@ -324,23 +361,35 @@ public static partial class RecordMerges
         transaction.Commit();
     }
 
-    private static void PutValuesBack(SqliteTransaction transaction, MergeKind kind, int keptId, JsonObject? values)
+    /// <summary>The values of a merge on the kept record, for one the sync service refused: as before it, or <paramref name="again"/> as the merge set them.</summary>
+    internal static void PutValues(SqliteTransaction transaction, MergeKind kind, string keptUid, string? mergedValues, bool again)
     {
+        if (Db.Query(transaction, $"SELECT ID FROM {Table(kind)} WHERE Uid = $u", r => r.Int(0), ("$u", keptUid)).FirstOrDefault() is { } id)
+            PutValuesBack(transaction, kind, id, Parse(mergedValues), again);
+    }
+
+    /// <summary>The duplicate is a record of its own again; only for one the sync service never held, whose merge it refused.</summary>
+    internal static void Separate(SqliteTransaction transaction, MergeKind kind, string uid) =>
+        Db.Execute(transaction, $"UPDATE {Table(kind)} SET MergedIntoID = NULL, MergedDate = NULL, MergedBy = NULL, MergedValues = NULL WHERE Uid = $u", ("$u", uid));
+
+    private static void PutValuesBack(SqliteTransaction transaction, MergeKind kind, int keptId, JsonObject? values, bool again = false)
+    {
+        var (to, from) = again ? (1, 0) : (0, 1);
         var now = Row(transaction, Table(kind), "ID", keptId)!;
         var changes = new List<FieldChange>();
         foreach (var field in Fields(kind))
         {
             if (values?["fields"]?[field.Column] is not JsonArray { Count: 2 } pair) continue;
             var current = now.GetValueOrDefault(field.Column);
-            var before = Restored(transaction, field.Column, pair[0]);
-            if (Same(current, Restored(transaction, field.Column, pair[1])) && !Same(current, before)) changes.Add(new FieldChange(field, current, before));
+            var before = Restored(transaction, field.Column, pair[to]);
+            if (Same(current, Restored(transaction, field.Column, pair[from])) && !Same(current, before)) changes.Add(new FieldChange(field, current, before));
         }
 
         SetFields(transaction, kind, keptId, changes);
         foreach (var entry in (values?["cards"] as JsonArray ?? []).OfType<JsonObject>())
         {
             if (SiteCards.FirstOrDefault(c => c.Table == entry["table"]?.GetValue<string>()) is not { } card
-                || entry["before"] is not JsonObject before || entry["after"] is not JsonObject after
+                || entry[again ? "after" : "before"] is not JsonObject before || entry[again ? "before" : "after"] is not JsonObject after
                 || Row(transaction, card.Table, "Uid", entry["uid"]?.GetValue<string>()) is not { } mine) continue;
             if (card.Values.All(v => Same(mine.GetValueOrDefault(v), Value(after[v])))) SetCard(transaction, card, keptId, mine, card.Values.ToDictionary(v => v, v => Value(before[v])));
         }

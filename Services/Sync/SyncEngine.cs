@@ -330,6 +330,7 @@ public static class SyncEngine
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            var merges = new MergeRefusals(transaction);
             foreach (var result in response.Results)
             {
                 if (deletes.TryGetValue(result.Uid, out var marker))
@@ -377,6 +378,7 @@ public static class SyncEngine
                 }
             }
 
+            merges.SendKeptAgain();
             SyncStore.SetState(transaction, PendingBatchKey, null);
 
             // §8.4 on the deleting installation: an accepted delete keeps its marker until the pull passes it; a refused group
@@ -429,8 +431,15 @@ public static class SyncEngine
 
             void Handle(ChangeResult result, string tableName, TableDef table, PackedChange sent, bool moved)
             {
+                var merge = merges.TakeBack(tableName, result, sent.Payload, moved);   // a refused merge or undo (D361)
                 switch (result.Status)
                 {
+                    case ChangeStatus.Rejected when merge && (moved || result.Payload is null):   // sent again in this run
+                        lost++;
+                        if (moved && result.Seq is { } held) Rebase(transaction, tableName, result.Uid, held);
+                        else if (!moved) AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, null, result.Seq, null);
+                        break;
+
                     case ChangeStatus.Accepted when result.Seq is null:
                         break;   // a malformed answer: the change stays pending
 

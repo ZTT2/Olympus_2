@@ -213,7 +213,7 @@ public partial class UserEditorViewModel : ViewModelBase
 
     private void LoadSiteChoices(int? userId)
     {
-        _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetSites(),
+        _ = Loading.Run("the sites", () => (Assigned: ClientAccess.GetSiteIds(userId), Sites: EquipmentManager.GetAllSites(),
             Sources: UserManager.GetUsers()
                 .Where(u => u.AccessLevel == AccessLevels.Client && u.UserId is { } id && id != userId)
                 .Select(u => new SiteSourceChoice(u.UserId!.Value, u.DisplayName, ClientAccess.GetSiteIds(u.UserId).ToHashSet()))
@@ -223,7 +223,8 @@ public partial class UserEditorViewModel : ViewModelBase
             SiteSourceChoices.ReplaceAll(data.Sources);
             OnPropertyChanged(nameof(HasSiteSourceChoices));
             SiteChoices.ReplaceAll(data.Sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Where(s => s.SiteID is not null)
+                // An archived site stays in the list of an account that has it: Save writes the whole list.
+                .Where(s => s.SiteID is { } id && (!s.IsArchived || data.Assigned.Contains(id)))
                 .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value))));
             foreach (var choice in SiteChoices) choice.PropertyChanged += OnSiteChoiceChanged;
             FilterSites();

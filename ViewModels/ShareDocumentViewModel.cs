@@ -30,9 +30,10 @@ public sealed partial class ShareDocumentViewModel : ViewModelBase
     {
         _dialog = dialog;
         _document = document;
-        Sites = sites.Where(s => s.SiteID is not null)
+        // An archived site stays in the list of a document that is shared with it: Save writes the whole list.
+        Sites = sites.Where(s => s.SiteID is { } id && (!s.IsArchived || shared.Contains(id)))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(s => new ShareSiteChoice(s.SiteID!.Value, s.Name ?? "(no name)", shared.Contains(s.SiteID!.Value))).ToList();
+            .Select(s => new ShareSiteChoice(s.SiteID!.Value, (s.Name ?? "(no name)") + (s.IsArchived ? " (archived)" : ""), shared.Contains(s.SiteID!.Value))).ToList();
     }
 
     public string DialogTitle => "Share with Sites";

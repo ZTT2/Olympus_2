@@ -48,13 +48,14 @@ public static partial class ExportSchedules
     {
         var letterhead = PracticeBrandManager.LoadLetterhead();
         var today = now.Date;
-        if (SiteArchive.IsArchived(schedule.SiteId))
+        var ownSite = RecordMerges.KeptSite(schedule.SiteId);   // the site it names may be merged into another one since (Q72)
+        if (SiteArchive.IsArchived(ownSite))
             throw new ArgumentException("The site is archived, so its report is not made. Restore the site or choose another one.");
         switch (schedule.Source)
         {
             case ExportSource.SiteAnnualSummary:
             {
-                var siteId = schedule.SiteId ?? throw new ArgumentException("The site is not set.");
+                var siteId = ownSite ?? throw new ArgumentException("The site is not set.");
                 var period = AnnualPeriod.LastTwelveMonths(today);
                 var data = AnnualSiteSummaryData.Read(siteId, period, now) ?? throw new ArgumentException("The site no longer exists.");
                 var site = EquipmentManager.GetSite(siteId)!;
@@ -62,7 +63,7 @@ public static partial class ExportSchedules
             }
             case ExportSource.DoseYearSummary:
             {
-                var siteId = schedule.SiteId ?? throw new ArgumentException("The site is not set.");
+                var siteId = ownSite ?? throw new ArgumentException("The site is not set.");
                 var site = EquipmentManager.GetSite(siteId) ?? throw new ArgumentException("The site no longer exists.");
                 var year = today.AddMonths(-1).Year;   // a run in January sums up the year that ended
                 var summary = DoseYearSummaryService.Build(site.Name ?? "Site", year, DoseDisplays(siteId, site.Name));
@@ -72,7 +73,7 @@ public static partial class ExportSchedules
             case ExportSource.QcWeeklyDigest:
             {
                 var week = QcWeeklyDigest.LastWeek(today);
-                var digests = QcWeeklyDigest.Read(week, today, schedule.SiteId);
+                var digests = QcWeeklyDigest.Read(week, today, ownSite);
                 if (digests.Count == 0) throw new ArgumentException("No site has QC checks for last week.");
                 var name = digests.Count == 1 ? digests[0].SiteName : "All sites";
                 return new ExportFile(QcDigestPdfService.FileName(name, week), QcDigestPdfService.GeneratePdf(digests), $"Weekly QC digest of {name}",
