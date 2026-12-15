@@ -143,6 +143,8 @@ Sign-in back-off (A09-02) through the endpoints, with the manual clock: 429 and 
 
 ### ServiceFixture.cs
 
+`ServiceFixture.cs` and `SyncDriver.cs` are also compiled into `Tests/Olympus.Browser.Tests` (`ClientSessionTests`).
+
 `Tests/Olympus.SyncService.Tests/ServiceFixture.cs` · 154 lines
 
 Shared infrastructure for the sync service tests; no test methods.

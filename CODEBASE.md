@@ -112,8 +112,10 @@ Olympus_2/
 ├── Packaging/                Publish scripts (publish.sh / publish.ps1)
 ├── Olympus.Simulation/       Phantom-simulation library (geometry, materials, cross-sections, phantoms, raster; no Avalonia, SQLite or fo-dicom)
 ├── Olympus.Simulation.Gpu/   WebGPU backend for the simulation library (Phase 7)
+├── Olympus.Browser/          Browser client: the client pages as a WebAssembly app, served by the sync service at /app/ (README there)
 ├── tools/XsecGen/            Builds Olympus.Simulation/Resources/xcom.bin from NIST XCOM (not part of the app)
 ├── Tests/Olympus.Simulation.Tests/  Simulation library tests (fast; physics checks are explicit)
+├── Tests/Olympus.Browser.Tests/  Browser client tests (headless pages, session against the in-process service)
 └── Tests/Olympus_2.Tests/    Unit and integration tests
 ```
 

@@ -24,8 +24,8 @@
 
 - Before real patient data: AWS paid plan and the AWS BAA in AWS Artifact (`deploy/aws.md`). Optional: S3 Object Lock for the access-log exports (needs a new bucket with Object Lock on); the sidecar
   copies everything to one container today.
-- Stage 7 (web portal) and 3c/3d (`multi-user-sync-plan.md` §5). The browser client spike lives on the local branch
-  `claude/web-client-spike` (not pushed); its rule-off change is already on master through D334.
+- Stage 7 (web portal) and 3c/3d (`multi-user-sync-plan.md` §5). The browser client is `Olympus.Browser`
+  (D363); its batches are ADD-020 in `docs/backlog.md`.
 
 ## Rules that cost time before
 

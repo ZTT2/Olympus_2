@@ -196,6 +196,22 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: large
 - Notes: workers follow ideas-build/qol/BRIEF.md. Archive this entry when all groups are merged.
 
+### ADD-020 · Browser client: the client pages as a real app (6 batches)
+- Kind: ADD
+- Status: in-progress
+- Priority: P2
+- Area: Accounts and access
+- Where: `Olympus.Browser`, served at `/app/` by the sync service
+- Expected: The browser client becomes a real app (Zack, 2026-12-15: "go" to batch 1)
+- Evidence: D341, D342, D363
+- Acceptance: all six batches are merged and the server runs them
+- Size: large
+- Notes: Batch 1 done (D363): own project, navigation, in-memory session with idle sign-out, loading, empty and problem states, phone layout.
+  Batch 2: planned visits and follow-ups on the dashboard, real unit pages. Batch 3: reports, through the desktop uploading the sent PDF.
+  Batch 4: client actions (start a conversation, answer a visit or follow-up, requests). Batch 5: Daily QC. Batch 6: hardening (screen readers,
+  password managers and dictation, which the canvas does not pass on; first-load size; real phones; try the sign-out again when the
+  service could not be reached). Batches 2 to 6 wait for Zack's go.
+
 ### ADD-017 · Sim Physics: simulated machine faults and the image artifacts they cause
 - Kind: ADD
 - Status: open

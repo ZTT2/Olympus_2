@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Olympus.Browser.ViewModels"
+             x:Class="Olympus.Browser.Views.UnitRowView"
+             x:DataType="vm:UnitRow">
+    <!-- One unit in a list: its name and details, when it is due, and its status pill. Pressing it opens the unit. -->
+    <Button Classes="Row" Command="{Binding Open}" AutomationProperties.Name="{Binding Title}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="RowTitle" Text="{Binding Title}" />
+                <TextBlock Classes="Caption" Text="{Binding Details}" />
+                <TextBlock Classes="Caption" Text="{Binding Status.Detail}" />
+            </StackPanel>
+            <Border Grid.Column="1" Classes="Pill" Classes.Bad="{Binding Status.IsBad}" Classes.Warn="{Binding Status.IsWarn}" Classes.Ok="{Binding Status.IsOk}">
+                <TextBlock Text="{Binding Status.Word}" />
+            </Border>
+        </Grid>
+    </Button>
+</UserControl>

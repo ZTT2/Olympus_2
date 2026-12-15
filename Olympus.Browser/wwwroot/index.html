@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Olympus</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+        /* The desktop app's window, text and accent colours (Styles/Theme.axaml), shown until the app itself draws. */
+        :root { color-scheme: light dark; --window: #f3f6f6; --text: #56676b; --accent: #0d7a6e; }
+        @media (prefers-color-scheme: dark) { :root { --window: #0e1416; --text: #9aaaad; --accent: #45c7b5; } }
+        html, body, #out { margin: 0; height: 100%; width: 100%; overflow: hidden; background: var(--window); }
+        .avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 16px; padding: 24px; box-sizing: border-box; text-align: center; background: var(--window); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+        .avalonia-splash strong { color: var(--accent); font-size: 24px; }
+        .avalonia-splash.splash-close { display: none; }
+    </style>
+</head>
+<body>
+    <div id="out">
+        <div class="avalonia-splash">
+            <strong>Olympus</strong>
+            <span id="start-text" role="status">Loading Olympus… The first visit can take a minute.</span>
+        </div>
+    </div>
+    <noscript>Olympus needs JavaScript. Turn it on in your browser, then reload this page.</noscript>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

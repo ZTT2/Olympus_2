@@ -1,0 +1,167 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        The browser client's look, from the desktop app's tokens. ShellView sets two width classes on itself: Compact under 1000 px
+        and Narrow (phones) under 700 px; every responsive rule is at the end of this file.
+    -->
+    <Styles.Resources>
+        <!-- A button that is a whole row or a navigation entry: ShadUI's button theme centres its content and fixes its height. -->
+        <ControlTheme x:Key="RowButtonTheme" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#Face">
+                <Setter Property="Background" Value="{DynamicResource GhostColor}" />
+            </Style>
+            <Style Selector="^.Selected /template/ Border#Face">
+                <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+            </Style>
+            <Style Selector="^:focus-visible /template/ Border#Face">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!-- ===== Text ===== -->
+    <Style Selector="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector="TextBlock.PageTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.CardTitle">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.RowTitle">
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.Caption">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.Message">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="22" />
+    </Style>
+
+    <!-- ===== Surfaces ===== -->
+    <Style Selector="Border.Panel">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="Border.Banner">
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="Border.Banner.Bad"><Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" /></Style>
+    <Style Selector="Border.Banner.Bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" /></Style>
+    <Style Selector="Border.Banner.Info"><Setter Property="Background" Value="{DynamicResource InfoBackgroundColor}" /></Style>
+    <Style Selector="Border.Banner.Info TextBlock"><Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" /></Style>
+    <Style Selector="Border.Banner.Warn"><Setter Property="Background" Value="{DynamicResource WarningBackgroundColor}" /></Style>
+    <Style Selector="Border.Banner.Warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" /></Style>
+
+    <!-- ===== Pills: the desktop's status pill ===== -->
+    <Style Selector="Border.Pill">
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="Border.Pill TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.Pill.Ok"><Setter Property="Background" Value="{DynamicResource SuccessBackgroundColor}" /></Style>
+    <Style Selector="Border.Pill.Ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" /></Style>
+    <Style Selector="Border.Pill.Warn"><Setter Property="Background" Value="{DynamicResource WarningBackgroundColor}" /></Style>
+    <Style Selector="Border.Pill.Warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" /></Style>
+    <Style Selector="Border.Pill.Bad"><Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" /></Style>
+    <Style Selector="Border.Pill.Bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" /></Style>
+    <Style Selector="Border.Pill.New"><Setter Property="Background" Value="{DynamicResource PrimaryColor}" /></Style>
+    <Style Selector="Border.Pill.New TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" /></Style>
+
+    <!-- ===== Buttons and boxes ===== -->
+    <Style Selector="Button.Row">
+        <Setter Property="Theme" Value="{StaticResource RowButtonTheme}" />
+    </Style>
+    <Style Selector="Button.Navigation">
+        <Setter Property="Theme" Value="{StaticResource RowButtonTheme}" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Button.Navigation.Selected TextBlock.NavigationLabel">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Button.Primary, Button.Outline, Button.Ghost">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="MinHeight" Value="{DynamicResource InputMinHeight}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- ===== Messages ===== -->
+    <Style Selector="Border.Bubble">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Margin" Value="0,0,48,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.Bubble.Mine">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="Margin" Value="48,0,0,0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
+    <!-- ===== Widths ===== -->
+    <Style Selector="Border.PageArea"><Setter Property="Padding" Value="28,20,28,0" /></Style>
+    <Style Selector="UniformGrid.Cards"><Setter Property="Columns" Value="2" /></Style>
+    <Style Selector=":is(UserControl).Compact UniformGrid.Cards"><Setter Property="Columns" Value="1" /></Style>
+    <Style Selector="Border.ConversationList"><Setter Property="Width" Value="360" /><Setter Property="Margin" Value="0,0,16,0" /></Style>
+    <Style Selector=":is(UserControl).Compact Border.ConversationList"><Setter Property="Width" Value="250" /></Style>
+    <Style Selector=":is(Control).PhoneOnly"><Setter Property="IsVisible" Value="False" /></Style>
+
+    <Style Selector=":is(UserControl).Narrow :is(Control).PhoneOnly"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector=":is(UserControl).Narrow :is(Control).WideOnly"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).Narrow Border.PageArea"><Setter Property="Padding" Value="12,12,12,0" /></Style>
+    <Style Selector=":is(UserControl).Narrow Border.Panel"><Setter Property="Padding" Value="14" /></Style>
+    <Style Selector=":is(UserControl).Narrow TextBlock.PageTitle"><Setter Property="FontSize" Value="20" /></Style>
+    <Style Selector=":is(UserControl).Narrow Button.Navigation"><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+    <!-- Messages on a phone: the list or the open conversation, never both -->
+    <Style Selector=":is(UserControl).Narrow Border.ConversationList"><Setter Property="Width" Value="NaN" /><Setter Property="Margin" Value="0" /></Style>
+    <Style Selector=":is(UserControl).Narrow Border.ConversationList.HasOpen"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).Narrow Border.Thread.HasNone"><Setter Property="IsVisible" Value="False" /></Style>
+</Styles>

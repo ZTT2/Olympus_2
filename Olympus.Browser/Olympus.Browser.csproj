@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+    <!--
+        The browser client (architecture.md D341, D363): the client pages as an Avalonia WebAssembly app. The sync service serves the
+        Release publish of this project at /app/. Publishing needs the wasm-tools workload; a plain build of the solution does not.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0-browser</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Olympus.Browser</RootNamespace>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <PublishTrimmed>true</PublishTrimmed>
+        <TrimMode>full</TrimMode>
+        <WasmEnableCompression>true</WasmEnableCompression>
+        <CompressionEnabled>true</CompressionEnabled>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Browser" />
+        <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="ShadUI" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- The wire types the desktop app and the sync service share (ClientDashboardResponse). -->
+        <ProjectReference Include="..\Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
+    </ItemGroup>
+    <!-- The desktop app's own colours, fonts and logos, linked so the two never drift apart. -->
+    <Import Project="SharedLook.props" />
+</Project>
