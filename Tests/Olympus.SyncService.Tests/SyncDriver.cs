@@ -18,6 +18,9 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
 
     public int CatalogueVersion { get; set; } = SyncSchema.Version;
 
+    /// <summary>False: a pull names no catalogue version, as every app before catalogue 68.</summary>
+    public bool PullNamesCatalogue { get; set; } = true;
+
     public string NextBatchId() => $"{session.DeviceUid}:{++_batch}";
 
     public Task<HttpResponseMessage> PushRawAsync(string batchId, params PushChange[] changes) =>
@@ -37,7 +40,8 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
 
     public async Task<PullResponse> PullAsync(long after = 0, int? limit = null, string? table = null)
     {
-        var response = await service.GetAsync($"/sync/pull?after={after}" + (limit is null ? "" : $"&limit={limit}") + (table is null ? "" : $"&table={table}"), session);
+        var response = await service.GetAsync($"/sync/pull?after={after}" + (limit is null ? "" : $"&limit={limit}") + (table is null ? "" : $"&table={table}")
+                                              + (PullNamesCatalogue ? $"&catalogue={CatalogueVersion}" : ""), session);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PullResponse>(Json))!;
     }

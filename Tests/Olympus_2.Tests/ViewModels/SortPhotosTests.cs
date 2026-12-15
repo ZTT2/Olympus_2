@@ -96,6 +96,21 @@ public class SortPhotosTests
         Assert.Null(PhotoDrop.Accepted([], takesFolders: true));
     }
 
+    /// <summary>An imported past result (Q37) is not signed, but nothing may be added to it: it is no place for a photo.</summary>
+    [Fact]
+    public void An_imported_test_is_no_place_for_a_photo()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        PastResults.PastResultImportsTests.SignIn(1);
+        Olympus_2.Models.Testing.PastResults.PastResultImports.Import(PastResults.PastResultImportsTests.Plan(unit, "2021-04-03"), PastResults.PastResultImportsTests.Source());
+        var imported = Assert.Single(TestManager.GetSessions(unit.id!.Value)).Id!.Value;
+        Assert.Empty(VisitTests.Read(site.SiteID!.Value, new DateTime(2021, 4, 3)).Tests);
+        Assert.Throws<InvalidOperationException>(() => VisitPhotos.File([new(new VisitTest(imported, "CT 1", "kvp_acc", "kVp accuracy", false), "a.jpg", [1])], DateTime.UtcNow));
+        Assert.Empty(RecordAttachments.For("TestSessions", imported));
+        Assert.Empty(TestIssues.Get(unit.id, includeResolved: true));   // and none of its results is a finding to share with other units
+    }
+
     // ------------------------------------------------------------------ which test was open
 
     private static readonly VisitTest Kvp = new(1, "CT 1", "kvp", "kVp accuracy", false);

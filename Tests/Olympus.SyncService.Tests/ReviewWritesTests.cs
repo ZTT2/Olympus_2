@@ -58,6 +58,19 @@ public sealed class ReviewWritesTests : IDisposable
     private static void Accepted(ChangeResult result) => Assert.Equal(ChangeStatus.Accepted, result.Status);
 
     [Fact]
+    public async Task An_imported_test_is_never_reviewed()
+    {
+        await SetUpAsync();
+        var (author, a) = await PhysicistAsync("author");
+        var (_, p) = await PhysicistAsync("peer");
+        var imported = NewUid();
+        Accepted(await author.PushOneAsync(Up("TestSessions", imported, Row(("UnitID", Link(_unit)), ("TestDate", "2021-04-03"), ("Status", "Imported"), ("Version", 1),
+            ("ImportedDate", "2026-11-08 12:00:00"), ("ImportedByUserID", Link(a)), ("ImportedBy", "author")))));
+        Forbidden(await author.PushOneAsync(Review(imported, a, p)));
+        Forbidden(await _admin.PushOneAsync(Review(imported, _adminUid, p)));
+    }
+
+    [Fact]
     public async Task A_physicist_asks_another_and_only_the_one_asked_decides_the_newest_open_request()
     {
         await SetUpAsync();

@@ -20,7 +20,7 @@ public partial class UnitTestingViewModel
             .WithTrimmedText("Physicist", s => s.Physicist, TrimmedGridColumns.Share());
         // Result and Signed are chips (Status is folded into Result as a Draft chip); Retest and Report stay narrow text columns.
         AddChipColumn(source, "Result", ResultCell, s => s.Status == TestSession.Draft ? TestSession.Draft : s.OverallResult);
-        AddChipColumn(source, "Signed", SignedCell, s => s.IsSigned ? s.SignedBy : string.Empty);
+        AddChipColumn(source, "Signed", SignedCell, s => s.IsImported ? TestSession.Imported : s.IsSigned ? s.SignedBy : string.Empty);
         source
             .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })
             .WithTrimmedText("Review", s => s.ReviewDisplay, TrimmedGridColumns.Share())
@@ -35,6 +35,8 @@ public partial class UnitTestingViewModel
     public static Control ResultChip(TestSession session)
     {
         if (session.Status == TestSession.Draft) return StatusBadgeCell.Create(TestSession.Draft, StatusBadgeCell.Neutral);
+        // An imported test has an overall result only when its source gave one (Q37).
+        if (session.IsImported && string.IsNullOrWhiteSpace(session.OverallResult)) return StatusBadgeCell.Create("Not given", StatusBadgeCell.Neutral);
         return StatusBadgeCell.Create(session.OverallResult, session.OverallResult switch
         {
             TestStatus.Pass => StatusBadgeCell.Pass,
@@ -43,9 +45,16 @@ public partial class UnitTestingViewModel
         });
     }
 
-    /// <summary>The Signed cell: the signer's name (with the amendment version once amended), or a warning chip while unsigned.</summary>
+    /// <summary>The Signed cell: the signer's name (with the amendment version once amended), a warning chip while unsigned, or who imported it (Q37).</summary>
     public static Control SignedCell(TestSession session)
     {
+        if (session.ImportedText is { } imported)
+        {
+            var chip = StatusBadgeCell.Create(TestSession.Imported, StatusBadgeCell.Neutral);
+            ToolTip.SetTip(chip, imported + ". Not done or signed in Olympus.");
+            return chip;
+        }
+
         if (!session.IsSigned) return StatusBadgeCell.Create("Not signed", StatusBadgeCell.Warning);
         return new TextBlock
         {

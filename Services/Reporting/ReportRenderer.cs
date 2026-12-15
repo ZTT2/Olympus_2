@@ -681,14 +681,14 @@ public static class ReportRenderer
         {
             if (renderer is null) throw new InvalidOperationException($"Unknown block type \"{block.Type}\".");
             // A failure here is not caught: the whole render falls back to the probing pass, which draws the failed-block box.
-            renderer.Compose(container, block, context);
+            ImportedMarks.Compose(container, renderer, block, context);
             return;
         }
 
         var failure = Probe(renderer, block, context);
         if (failure is null)
         {
-            renderer!.Compose(container, block, context);
+            ImportedMarks.Compose(container, renderer!, block, context);
             return;
         }
 

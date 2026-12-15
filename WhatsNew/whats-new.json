@@ -77,6 +77,14 @@
     ]
   },
   {
+    "version": "2.94.0",
+    "items": [
+      { "page": "EquipmentManager", "title": "Import past results", "text": "Bring in results from before Olympus from a spreadsheet. They show in the trends, marked as imported, and can be undone." },
+      { "page": "EquipmentManager", "title": "Import a provider's report", "text": "Read the PDF report of the company that tested the units before. You check each value before it is saved." },
+      { "page": "SiteWorkspace", "title": "Hand over a unit's history", "text": "Make one ZIP of a unit's reports and records for its next owner. The dialog says what stays out." }
+    ]
+  },
+  {
     "version": "2.95.0",
     "items": [
       { "page": "HealthSystems", "title": "Health systems", "text": "Group sites under the organisation that owns them and see how much of it is up to date on one page." },

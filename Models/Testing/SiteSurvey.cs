@@ -52,7 +52,7 @@ public static class SiteSurvey
         var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null).ToDictionary(u => u.id!.Value);
         var due = TestSchedule.GetSchedule(units.Values.ToList(), new[] { site }, day).ToDictionary(d => d.Unit.id!.Value);
         var plan = SiteVisit.Plan(siteId, day).Select(p => p.Unit.id!.Value).ToList();
-        var sessions = units.Keys.ToDictionary(id => id, TestManager.GetSessions);
+        var sessions = units.Keys.ToDictionary(id => id, id => TestManager.GetSessions(id).Where(s => !s.IsImported).ToList());
 
         var ids = order.Where(units.ContainsKey).Distinct().ToList();
         ids.AddRange(plan.Where(id => !ids.Contains(id)));
@@ -78,7 +78,7 @@ public static class SiteSurvey
     /// </summary>
     public static (SurveyUnitState State, TestSession? Session) StateOf(IEnumerable<TestSession> sessions, DateTime day, bool skipped)
     {
-        var list = sessions.OrderByDescending(s => s.TestDate).ThenByDescending(s => s.Id ?? 0).ToList();
+        var list = sessions.Where(s => !s.IsImported).OrderByDescending(s => s.TestDate).ThenByDescending(s => s.Id ?? 0).ToList();
         if (list.FirstOrDefault(s => s.IsComplete && s.TestDate.Date == day.Date) is { } done)
             return (done.IsSigned ? SurveyUnitState.Signed : SurveyUnitState.Completed, done);
         var draft = list.FirstOrDefault(s => !s.IsComplete);

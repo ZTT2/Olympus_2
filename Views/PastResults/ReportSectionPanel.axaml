@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.PastResults.ReportSectionPanel"
+             x:DataType="vm:ReportSectionRow">
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="UNIT AND TEST DATE" />
+                    <Border Grid.Column="1" Classes="StatusBadge" Classes.Pass="{Binding IsMatched}" Classes.Warn="{Binding IsCheck}">
+                        <TextBlock Text="{Binding StateText}" />
+                    </Border>
+                </Grid>
+                <Grid ColumnDefinitions="3*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Secondary" Text="Unit" />
+                        <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose the unit" AutomationProperties.Name="Unit" ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="past:PastUnit">
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Secondary" Text="Test date" />
+                        <TextBox MaxLength="40" Text="{Binding DateText}" AutomationProperties.Name="Test date" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Secondary" Text="Physicist (optional)" />
+                        <TextBox MaxLength="80" Text="{Binding Physicist}" AutomationProperties.Name="Physicist" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Secondary" Text="Overall (optional)" />
+                        <TextBox MaxLength="60" Text="{Binding Overall}" AutomationProperties.Name="Overall result" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasChecks}" Text="{Binding ChecksText}" />
+                <CheckBox Content="The unit and the test date are right" IsChecked="{Binding IsConfirmed}" />
+            </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="RESULTS" />
+            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding LinesText}" />
+            <Button Grid.Column="2" Classes="Outline" Content="Add Line" Command="{Binding AddLineCommand}" ToolTip.Tip="Type a result that was not found" />
+            <Button Grid.Column="3" Classes="Outline" Content="Confirm All Matched" Command="{Binding ConfirmMatchedCommand}"
+                    ToolTip.Tip="Confirm every line marked Matched. Compare them with the report first." />
+        </Grid>
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ItemsControl ItemsSource="{Binding ShownLines}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReportLineRow">
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <CheckBox VerticalAlignment="Center" Content="Confirm" IsChecked="{Binding IsConfirmed}" />
+                                <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding SourceText}" />
+                                <Border Grid.Column="2" VerticalAlignment="Center" Classes="StatusBadge" Classes.Pass="{Binding IsMatched}" Classes.Warn="{Binding IsCheck}">
+                                    <TextBlock Text="{Binding StateText}" />
+                                </Border>
+                            </Grid>
+                            <Grid ColumnDefinitions="3*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose the test" AutomationProperties.Name="Test" ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTest}" />
+                                <TextBox Grid.Column="1" PlaceholderText="Value" MaxLength="40" Text="{Binding Value}" AutomationProperties.Name="Value" ToolTip.Tip="Value" />
+                                <TextBox Grid.Column="2" PlaceholderText="Unit" MaxLength="20" Text="{Binding UnitText}" AutomationProperties.Name="Unit of the value" ToolTip.Tip="Unit of the value" />
+                                <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" PlaceholderText="Result" AutomationProperties.Name="Pass or fail"
+                                          ItemsSource="{x:Static vm:ReportLineRow.Statuses}" SelectedItem="{Binding Status}" />
+                                <TextBox Grid.Column="4" PlaceholderText="Lower limit" MaxLength="40" Text="{Binding LimitMin}" AutomationProperties.Name="Lower limit" ToolTip.Tip="Lower limit" />
+                                <TextBox Grid.Column="5" PlaceholderText="Upper limit" MaxLength="40" Text="{Binding LimitMax}" AutomationProperties.Name="Upper limit" ToolTip.Tip="Upper limit" />
+                            </Grid>
+                            <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasChecks}" Text="{Binding ChecksText}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="Outline" HorizontalAlignment="Center" Content="{Binding MoreText}" IsVisible="{Binding HasMore}" Command="{Binding ShowMoreCommand}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OtherText}" IsVisible="{Binding OtherText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

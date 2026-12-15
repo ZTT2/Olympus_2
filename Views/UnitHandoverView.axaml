@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.UnitHandoverView"
+             x:DataType="vm:UnitHandoverViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Hand Over Unit History (Q99): what goes in, the attached reports to choose, and what is left out -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Hand Over Unit History" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="GroupLabel" Text="IN THE FILE" />
+                        <ItemsControl ItemsSource="{Binding Contents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapSm}">
+                                        <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="GroupLabel" Text="LEFT OUT" />
+                        <ItemsControl ItemsSource="{Binding LeftOut}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapSm}">
+                                        <LucideIcon Kind="X" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsEnabled="{Binding CanChoose}">
+                    <TextBlock Classes="GroupLabel" Text="FOLLOW-UPS" />
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                        <CheckBox IsChecked="{Binding IncludeResolutions}" AutomationProperties.Name="How each follow-up was closed (free text)">
+                            <StackPanel>
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="How each follow-up was closed (free text)" />
+                                <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="It goes in as it was typed. Look for prices, names and internal notes first." />
+                            </StackPanel>
+                        </CheckBox>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasAttachedReports}" IsEnabled="{Binding CanChoose}">
+                    <TextBlock Classes="GroupLabel" Text="ATTACHED REPORTS" />
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding AttachedText}" />
+                    <ItemsControl ItemsSource="{Binding AttachedReports}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:HandoverReportRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <CheckBox IsChecked="{Binding IsIncluded}" IsEnabled="{Binding CanInclude}" AutomationProperties.Name="{Binding Title}">
+                                        <StackPanel>
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                           Text="The test reports are the client copies, with the notes the client copy prints. Service descriptions go in as they were typed. Check them first if people write prices or names there." />
+                <TextBlock Classes="Hint" Text="{Binding ProgressText}" TextWrapping="Wrap" IsVisible="{Binding ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelCommand="{Binding CancelCommand}" PrimaryText="Save ZIP…" PrimaryIcon="FileDown" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

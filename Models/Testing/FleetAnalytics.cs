@@ -118,9 +118,9 @@ public static class FleetAnalytics
             known.Count == 0 ? null : known.Average().ToString("0.#", C), known.Count == 0 ? null : "years on average", "No units.");
     }
 
-    /// <summary>Reads every test session's unit, date, physicist and overall result.</summary>
+    /// <summary>Reads every test session's unit, date, physicist and overall result; imported tests were not done by this practice and are left out.</summary>
     public static IReadOnlyList<FleetSession> LoadSessions() =>
-        Db.Query("SELECT UnitID, TestDate, Physicist, OverallResult FROM TestSessions WHERE UnitID IS NOT NULL",
+        Db.Query("SELECT UnitID, TestDate, Physicist, OverallResult FROM TestSessions WHERE UnitID IS NOT NULL AND Status <> 'Imported'",
                 r => (Unit: r.GetInt32(0), Date: r.Date(1), Physicist: r.Str(2), Result: r.Str(3)))
             .Where(x => x.Date is not null)
             .Select(x => new FleetSession(x.Unit, x.Date!.Value, x.Physicist, x.Result)).ToList();

@@ -109,6 +109,9 @@ public sealed record WorkspaceRecordData(
     /// <summary>Each unit's pass-rate trend over its last tests, by unit ID (SWS.10).</summary>
     public IReadOnlyDictionary<int, UnitTrend> Trends { get; init; } = new Dictionary<int, UnitTrend>();
 
+    /// <summary>The record's imported tests (Q37), newest first: shown on the Tests tab and the timeline, never counted as completed tests.</summary>
+    public IReadOnlyList<WorkspaceSession> ImportedTests { get; init; } = Array.Empty<WorkspaceSession>();
+
     public IEnumerable<TestIssue> OpenFollowUps => FollowUps.Where(i => i.IsOpen);
     public Units? UnitById(int id) => Units.FirstOrDefault(u => u.Unit.id == id)?.Unit;
 }
@@ -153,21 +156,22 @@ public static class SiteWorkspaceData
         // A site's record reads each kind once for the whole site, not once per unit (SWS-07).
         var unitsById = scope.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
         var from = unit is null ? today.Date.AddYears(-SiteTestYears) : DateTime.MinValue;
-        var allSessions = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
+        var stored = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
             .Where(s => unitsById.ContainsKey(s.UnitId))
             .Select(s => (Session: s, Unit: unitsById[s.UnitId]))
-            .Where(x => x.Session.IsComplete)
+            .Where(x => x.Session.IsComplete || (x.Session.IsImported && !ClientAccess.IsClient(GlobalConfig.currentUser)))
             .OrderByDescending(x => x.Session.TestDate).ThenByDescending(x => x.Session.Id)
             .ToList();
+        var allSessions = stored.Where(x => x.Session.IsComplete).ToList();
+        var imported = stored.Where(x => x.Session.IsImported && x.Session.TestDate >= from).ToList();
         var sessions = allSessions.Where(x => x.Session.TestDate >= from).ToList();
         // The Units tab's trend (SWS.10): each unit's last tests, older than the two years too.
-        var trendSessions = allSessions.GroupBy(x => x.Unit.id!.Value).SelectMany(g => g.Take(UnitTrends.Points)).ToList();
-        var counts = SessionResultCounts.For(sessions.Concat(trendSessions).Select(x => x.Session.Id!.Value).Distinct().ToList());
+        var trendSessions = stored.GroupBy(x => x.Unit.id!.Value).SelectMany(g => g.Take(UnitTrends.Points)).ToList();
+        var counts = SessionResultCounts.For(sessions.Concat(imported).Concat(trendSessions).Select(x => x.Session.Id!.Value).Distinct().ToList());
         var trends = UnitTrends.Build(trendSessions.Select(x => (x.Unit.id!.Value, x.Session.TestDate,
-            counts.TryGetValue(x.Session.Id!.Value, out var tc) ? tc : null)));
-        var workspaceSessions = sessions
-            .Select(x => new WorkspaceSession(x.Session, x.Unit, counts.TryGetValue(x.Session.Id!.Value, out var c) ? c : null))
-            .ToList();
+            counts.TryGetValue(x.Session.Id!.Value, out var tc) ? tc : null, x.Session.IsImported)));
+        WorkspaceSession Counted((TestSession Session, Units Unit) x) => new(x.Session, x.Unit, counts.TryGetValue(x.Session.Id!.Value, out var c) ? c : null);
+        var workspaceSessions = sessions.Select(Counted).ToList();
 
         var followUps = (unit is null ? TestIssues.ForSite(siteId) : TestIssues.Get(unit.id, includeResolved: true))
             .Where(i => unitsById.ContainsKey(i.UnitId)).ToList();
@@ -221,6 +225,7 @@ public static class SiteWorkspaceData
             PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,
+            ImportedTests = imported.Select(Counted).ToList(),
             HealthSystemName = site.HealthSystemID is { } system && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystems.Get(system)?.Name : null,
             Tags = ReadTags(siteId, unitId)
         };

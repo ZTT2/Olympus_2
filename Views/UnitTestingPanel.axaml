@@ -164,6 +164,28 @@
                                         <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <Separator IsVisible="{Binding CanImportPastResults}" />
+                                <MenuItem x:Name="ImportPastResultsItem" Header="Import Past Results…" IsVisible="{Binding CanImportPastResults}"
+                                          ToolTip.Tip="Add this unit's results from before Olympus from a spreadsheet (Excel or CSV)"
+                                          Command="{Binding ImportPastResultsCommand}" CommandParameter="{Binding #TestMoreButton}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="FileInput" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Import Provider Report…" IsVisible="{Binding CanImportPastResults}"
+                                          ToolTip.Tip="Read this unit's test dates and results from the PDF report of the company that tested it before"
+                                          Command="{Binding ImportProviderReportCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="FileText" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Past Result Imports…" IsVisible="{Binding CanImportPastResults}"
+                                          ToolTip.Tip="The imports with a test of this unit: who, when, the source file, and Undo Import"
+                                          Command="{Binding ShowPastResultImportsCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="RotateCcwClock" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <Separator IsVisible="{Binding CanManage}" />
                                 <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanDeleteSession}"
                                           ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" ToolTip.ShowOnDisabled="True"
@@ -298,6 +320,14 @@
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="Plus" />
                     <TextBlock Text="New Test" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="ImportPastResultsButton" Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanImportPastResults}"
+                    ToolTip.Tip="Add this unit's results from before Olympus from a spreadsheet (Excel or CSV)"
+                    Command="{Binding ImportPastResultsCommand}" CommandParameter="{Binding $self}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FileInput" />
+                    <TextBlock Text="Import Past Results" />
                 </StackPanel>
             </Button>
         </StackPanel>

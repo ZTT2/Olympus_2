@@ -144,6 +144,11 @@ public static class UnitTimeline
             }
         }
 
+        // Imported tests (Q37) were not done in Olympus: they are never the first or the acceptance test, and each says who imported it.
+        foreach (var s in h.Sessions.Where(s => s.IsImported))
+            events.Add(new TimelineEvent(s.TestDate, TimelineStep.Tested, $"Imported test · {s.TestType}",
+                Join(h.SessionCounts is not null && h.SessionCounts.TryGetValue(s.Id ?? 0, out var counted) ? counted : s.OverallResult, s.ImportedText), TimelineTarget.Session, s.Id ?? 0));
+
         foreach (var i in h.FollowUps)
         {
             events.Add(new TimelineEvent(i.OpenedDate, TimelineStep.FollowUpOpened, "Follow-up opened · " + i.TestName, i.Severity,

@@ -22,7 +22,7 @@ public sealed class WhatsNewTests
     public void The_text_covers_every_version_from_2_90_and_each_entry_has_a_page_it_opens()
     {
         var versions = WhatsNew.All.Select(v => v.Version.ToString(3)).ToList();
-        foreach (var version in new[] { "2.90.0", "2.90.1", "2.90.2", "2.91.0", "2.92.0", "2.93.0" }) Assert.Contains(version, versions);
+        foreach (var version in new[] { "2.90.0", "2.90.1", "2.90.2", "2.91.0", "2.92.0", "2.93.0", "2.94.0" }) Assert.Contains(version, versions);
         Assert.All(WhatsNew.All.SelectMany(v => v.Items), i =>
         {
             Assert.Contains(SearchActions.Pages, p => p.Page == i.Page);

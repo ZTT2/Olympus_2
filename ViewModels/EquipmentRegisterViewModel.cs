@@ -402,6 +402,22 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     [RelayCommand]
     private Task Import(Control? anchor) => CanEdit ? _host.ImportSitesAndUnits(anchor) : Task.CompletedTask;
 
+    /// <summary>Import Past Results… (Q37): results from before Olympus of many units, from one spreadsheet.</summary>
+    [RelayCommand]
+    private Task ImportPastResults(Control? anchor) => CanEdit ? _host.ImportPastResults(anchor) : Task.CompletedTask;
+
+    [RelayCommand]
+    private void ImportProviderReport()
+    {
+        if (CanEdit) _host.ImportProviderReport();
+    }
+
+    [RelayCommand]
+    private void ShowPastResultImports()
+    {
+        if (CanEdit) _host.ShowPastResultImports();
+    }
+
     /// <summary>Export: the selected units with two or more selected, otherwise the units the filters show.</summary>
     [RelayCommand]
     private Task Export(Control? anchor) => _host.ExportUnits(anchor, ExportRows().Select(r => r.Unit).ToList());

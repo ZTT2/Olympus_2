@@ -58,6 +58,9 @@ public static partial class RecordMerges
     private static string Word(MergeKind kind) => kind == MergeKind.Site ? "site" : "unit";
     private static string Text(int id) => id.ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>One moment of the database for a read; nothing is written in it.</summary>
+    private static SqliteTransaction Reading(SqliteConnection connection) => connection.BeginTransaction(deferred: true);
+
     // ------------------------------------------------------------------ preview
 
     /// <summary>What each record holds and where they differ; throws <see cref="InvalidOperationException"/> when the two can't be merged.</summary>
@@ -65,7 +68,7 @@ public static partial class RecordMerges
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction(deferred: true);   // one moment of the database; nothing is written
+        using var transaction = Reading(connection);
         EnsureMergeable(transaction, kind, keptId, otherId);
         var kept = Side(transaction, kind, keptId);
         var other = Side(transaction, kind, otherId);
@@ -256,7 +259,7 @@ public static partial class RecordMerges
     public static List<MergedRecord> MergedInto(MergeKind kind, int keptId)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction(deferred: true);
+        using var transaction = Reading(connection);
         return Db.Query(transaction, $"SELECT ID, MergedDate, MergedBy FROM {Table(kind)} WHERE MergedIntoID = $id ORDER BY MergedDate DESC, ID DESC",
                 r => (Id: r.GetInt32(0), Date: r.Date(1), By: r.Str(2)), ("$id", keptId))
             .Select(m => new MergedRecord(kind, m.Id, NameOf(transaction, kind, m.Id) ?? Entity(kind), m.Date, m.By)).ToList();
@@ -266,7 +269,7 @@ public static partial class RecordMerges
     public static string? UndoRefusal(MergeKind kind, int mergedId)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction(deferred: true);
+        using var transaction = Reading(connection);
         return UndoRefusal(transaction, kind, mergedId);
     }
 
@@ -283,7 +286,7 @@ public static partial class RecordMerges
     public static int TestsSinceMerge(MergeKind kind, int mergedId)
     {
         using var connection = Db.Open();
-        using var transaction = connection.BeginTransaction(deferred: true);
+        using var transaction = Reading(connection);
         var row = Db.Query(transaction, $"SELECT MergedIntoID, MergedDate FROM {Table(kind)} WHERE ID = $id", r => (Kept: r.Int(0), At: r.Date(1)), ("$id", mergedId)).FirstOrDefault();
         if (row.Kept is not { } kept || row.At is not { } at) return 0;
         return Db.Query(transaction, $"""

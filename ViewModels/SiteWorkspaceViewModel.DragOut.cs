@@ -25,7 +25,7 @@ public sealed partial class SiteWorkspaceViewModel : IDragFileSource
     private Task<DragFile?> Source(WorkspaceRow row)
     {
         if (_record is not { } r || !row.IsRecord) return Task.FromResult<DragFile?>(null);
-        if (r.Sessions.FirstOrDefault(s => SessionKey(s) == row.Key) is { } session)
+        if (r.Sessions.Concat(r.ImportedTests).FirstOrDefault(s => SessionKey(s) == row.Key) is { } session)
             return _prepared.Get(row.Key, () => ReportPdf(r.Site, session));
         if (r.Documents.FirstOrDefault(d => DocumentKey(d) == row.Key) is { } document)
             return FileOf(document.ResolvedFile, document.Title);

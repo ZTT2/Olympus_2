@@ -576,6 +576,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             if (!unit.IsRetired)
                 actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
             actions.AddRange(UnitTools(record, unit));
+            actions.AddRange(PastResultActions(unit));
             actions.AddRange(UnitIdeaActions(record, unit));
             MoreActions = actions;
             return;

@@ -321,6 +321,12 @@ public static partial class ImageSeriesManager
     private static bool IsSignedSession(SqliteTransaction tx, int? sessionId) =>
         sessionId is { } id && Db.Query(tx, "SELECT SignedDate FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault() is { Length: > 0 };
 
+    /// <summary>An imported test (Q37) stays as it was imported: images of today are no part of it.</summary>
+    private static void RefuseImportedTest(SqliteTransaction tx, int? sessionId)
+    {
+        if (sessionId is { } id && TestManager.IsImported(tx, id)) throw new InvalidOperationException("That test was imported from before Olympus. It can't have images.");
+    }
+
     private static bool IsLinkedToSignedSession(SqliteConnection c, int seriesId) =>
         IsSignedSession(c, Db.Query(c, "SELECT TestSessionID FROM ImageSeries WHERE ID = $id", r => r.Int(0), ("$id", seriesId)).FirstOrDefault());
 
@@ -349,6 +355,7 @@ public static partial class ImageSeriesManager
         if (s.IsBaseline && s.Kind != SeriesKinds.Test) throw new InvalidOperationException(OnlyTestSeriesBaseline);   // the rule SetBaseline applies
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
+        RefuseImportedTest(tx, s.TestSessionId);
         var signed = IsSignedSession(tx, s.TestSessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
         var now = DateTime.UtcNow;
@@ -432,6 +439,7 @@ public static partial class ImageSeriesManager
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var before = Existing(tx, id);
+        RefuseImportedTest(tx, sessionId);
         var signed = IsSignedSession(tx, before.TestSessionId) || IsSignedSession(tx, sessionId);
         if (signed && string.IsNullOrWhiteSpace(amendmentReason)) throw new InvalidOperationException(SignedLinkMessage);
         var oldTests = string.Join(", ", Db.Query(tx, "SELECT TestID FROM ImageSeriesTests WHERE ImageSeriesID = $id ORDER BY TestID", r => r.Str(0), ("$id", id)));

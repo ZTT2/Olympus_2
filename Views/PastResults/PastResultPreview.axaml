@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.PastResults"
+             xmlns:past="clr-namespace:Olympus_2.Models.Testing.PastResults"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:parts="clr-namespace:Olympus_2.Views.PastResults"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.PastResults.PastResultPreview"
+             x:DataType="vm:PastResultPreviewViewModel">
+    <!-- The Preview step of Import Past Results (Q37) and Import Provider Report (Q38): the open choices, then every row with its state -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" />
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasChoices}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="CHOICES" />
+                <Button Grid.Column="1" Classes="Outline" Content="Leave Out the Rest" IsVisible="{Binding HasOpenQuestions}" Command="{Binding LeaveOutTheRestCommand}"
+                        ToolTip.Tip="Leave out the rows of every choice you have not answered" />
+            </Grid>
+            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding AsksDateOrder}">
+                <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="Some dates can be two days. Which number comes first?" />
+                    <ComboBox x:Name="DateOrderBox" Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="Choose" AutomationProperties.Name="Date order"
+                              ItemsSource="{Binding DateOrders}" SelectedItem="{Binding SelectedDateOrder}" />
+                </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Questions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PastQuestionRow">
+                        <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                            <Grid ColumnDefinitions="3*,Auto,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                                <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding RowsText}" />
+                                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" PlaceholderText="Choose"
+                                          AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding TestsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="GroupLabel" Text="IMPORTED TESTS IT ADDS" />
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TestsText}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="ROWS" />
+            <ComboBox Grid.Column="1" AutomationProperties.Name="Rows shown" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="past:PastResultRow">
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                        <Grid RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PastRowNumber" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="PastRowState" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding Number}" ToolTip.Tip="The row or line in the source" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                            <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                            <Border Grid.Column="3" VerticalAlignment="Center" Classes="StatusBadge" Classes.Pass="{Binding IsReady}" Classes.Fail="{Binding IsRefused}" Classes.Warn="{Binding NeedsChoice}">
+                                <TextBlock Text="{Binding StateText}" />
+                            </Border>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="Secondary" Classes.ErrorText="{Binding IsRefused}" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasReason}" Text="{Binding Reason}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Caption" Text="{Binding MoreText}" IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

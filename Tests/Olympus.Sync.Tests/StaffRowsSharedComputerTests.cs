@@ -16,7 +16,7 @@ namespace Olympus.Sync.Tests;
 /// </summary>
 public sealed class StaffRowsSharedComputerTests
 {
-    private static async Task UseAsync(SyncHarness h, Installation at, string username, int level)
+    internal static async Task UseAsync(SyncHarness h, Installation at, string username, int level)
     {
         at.Context = at.Context with { Account = username, LocalAccessLevel = level };
         await h.SignInAsync(at, username);
@@ -25,7 +25,7 @@ public sealed class StaffRowsSharedComputerTests
     }
 
     /// <summary>An office computer (the administrator) and one that pat, dana and the guests share; the guests may read site North only.</summary>
-    private static async Task<(Installation Office, Installation Shared, User Admin)> TwoComputersAsync(SyncHarness h, int guestLevel)
+    internal static async Task<(Installation Office, Installation Shared, User Admin)> TwoComputersAsync(SyncHarness h, int guestLevel)
     {
         var office = await h.AddAsync("Office");
         WithSettings(office);

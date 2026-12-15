@@ -10,9 +10,13 @@ internal static class OlderData
     /// <summary>The catalogue whose app keeps the result values that the service guards (<c>NewerResultValues</c>).</summary>
     private const int TakenSince = 67;
 
-    /// <summary>The catalogue version of the last full pull; null before the first one.</summary>
+    /// <summary>
+    /// The catalogue version of the last full pull, or of the first one while it runs; null before the first one. 0 (older than any) when an
+    /// app from before version 68 stopped in its first pull: it wrote that version down only at the end.
+    /// </summary>
     public static int? PulledWith(SyncContext context) =>
-        int.TryParse(SyncEngine.GetState(context, SyncEngine.CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+        int.TryParse(SyncEngine.GetState(context, SyncEngine.CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v
+        : SyncEngine.GetState(context, SyncEngine.LastPulledSeqKey) is null or "0" ? null : 0;
 
     /// <summary>
     /// The full pull after an update is done. A record with a change still waiting (a missing unit or file, another account's change) was
@@ -38,11 +42,13 @@ internal static class OlderData
         if (context.CatalogueVersion < TakenSince) return;
         using var connection = Db.Open(context.ConnectionString);
         using var transaction = Db.BeginWrite(connection);
-        // One that a person took off the list (Keep) stays held; an edit of the test sends it (the outbox trigger).
+        // One that a person took off the list (Keep) stays held; an edit of the test sends it (the outbox trigger). A signed test goes anyway:
+        // nobody edits it again, so it would stay here for ever.
         Db.Execute(transaction, """
                                 UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL
                                 WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r
-                                  AND COALESCE((SELECT MIN(c.Dismissed) FROM SyncConflicts c WHERE c.TableName = 'TestSessions' AND c.RowUid = SyncOutbox.RowUid AND c.Reason = $r), 0) = 0
+                                  AND (COALESCE((SELECT MIN(c.Dismissed) FROM SyncConflicts c WHERE c.TableName = 'TestSessions' AND c.RowUid = SyncOutbox.RowUid AND c.Reason = $r), 0) = 0
+                                       OR EXISTS (SELECT 1 FROM TestSessions s WHERE s.Uid = SyncOutbox.RowUid AND s.SignedDate IS NOT NULL))
                                 """, ("$r", ChangeReason.UpgradeRequired));
         Db.Execute(transaction, """
                                 DELETE FROM SyncConflicts WHERE TableName = 'TestSessions' AND Reason = $r

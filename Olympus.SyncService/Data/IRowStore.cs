@@ -158,6 +158,12 @@ public interface IRowWriter : IDisposable
     IReadOnlyList<StoredRow> LiveReferrers(string uid, IReadOnlyList<RequiredLink> links);
 
     /// <summary>A live record of <paramref name="table"/> with the natural key, other than <paramref name="exceptUid"/>.</summary>
+    /// <summary>
+    /// The Uids of the live rows of <paramref name="table"/> whose <paramref name="column"/> (of the row, or of a row of its aggregate
+    /// child <paramref name="childTable"/>) names one of <paramref name="uids"/>, as a link or as plain text. No payload leaves the store.
+    /// </summary>
+    IReadOnlyList<string> LiveNaming(string table, string? childTable, string column, IReadOnlyCollection<string> uids);
+
     StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid);
 
     /// <summary>

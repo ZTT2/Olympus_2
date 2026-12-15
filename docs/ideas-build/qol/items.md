@@ -17,7 +17,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | merged 2.91.0 (59ef8520), D352 and D353 |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | merged 2.92.0 (36a645c3), D354 to D356 |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | merged 2.93.0 (3cb676c3), D357 and D358 |
-| C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
+| C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | merged 2.94.0 (04266f94), D359 and D360 |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
@@ -63,8 +63,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | merged (2.91.0, 59ef8520) |
 | Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | merged (2.92.0, 36a645c3) |
 | Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
-| Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
-| Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | todo |
+| Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | merged (2.94.0, 04266f94) |
+| Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | merged (2.94.0, 04266f94) |
 | Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | merged (2.93.0, 3cb676c3) |
 | Q41 | M | Physicist credentials and CE | Board certification, state registrations and licences with expiry, CE credits counting CBT completions; warns 90 days ahead; admins see the team | Nothing tracks the people | todo |
 | Q42 | M | Lead apron inventory and checks | A site's aprons, thyroid shields and gloves with IDs, yearly visual and fluoro checks, photos, pass or reject; the site gets a reject list | Only PPE text in site access notes | todo |
@@ -112,7 +112,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q96 | M | Regulator inspection log | Each inspection: date, inspector, citations, response due, proof sent; open citations show in Needs attention | Regulatory clock tracks deadlines only | todo |
 | Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | todo |
 | Q98 | M | Residency logbook | For trainees, every test drafted and signed off counts by modality and type, with hours | Trainees draft and get signed off; nothing totals them | todo |
-| Q99 | S-M | Hand over a unit's full history | Tests, reports, follow-ups, service and an images list for one unit as one ZIP | Fleet export and site packs exist | todo |
+| Q99 | S-M | Hand over a unit's full history | Tests, reports, follow-ups, service and an images list for one unit as one ZIP | Fleet export and site packs exist | merged (2.94.0, 04266f94) |
 | Q100 | L | Client portal on the web | Clients see units, reports, follow-ups and QC in a browser through the sync server | D341 has a browser client at /app with /client/* endpoints: extend | todo |
 
 ## Choices made while building
@@ -153,6 +153,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q40: uncertainty shows when a ticked instrument has a calibration uncertainty. Marginal is a label only: a Fail stays Fail.
 - Older apps: MinimumAppVersion is not raised, because the Mac app is released by hand. The service refuses only a change that would remove stored uncertainty or feature reasons.
 - Shared computer: the first staff run after a client or trainee pulls everything once, before it sends (D357). Accepted: a hidden row that staff removed in that state can come back.
+- Q37, Q38: past results are not signed sessions, as the row says, but locked tests with the status Imported: they feed trends and previous values and never look like a test signed in Olympus.
+- Q37: a signed report keeps the imported tests that it was compared with at signing; a later import does not change it. Undo of an import is all or nothing, by the importer or an administrator, until something depends on it.
+- Q38: rules only, no AI and no network. Tried only on invented reports.
+- Q99: attached report files and the text on how each follow-up was closed stay out until ticked. Image list: test series only.
+- Older apps: the service keeps imported tests back from a pull below catalogue 68.
+- Rollback caution: after the first import, a server build older than 2.94.0 would give imported tests to older apps, which can sign them. Restore the backup from before the update, or set Sync:MinimumAppVersion to 2.94.0 first.
 
 ## Sync server redeploy
 

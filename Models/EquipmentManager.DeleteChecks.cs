@@ -86,6 +86,9 @@ public static partial class EquipmentManager
                 "so the unit can't be deleted.");
         }
 
+        if (Testing.TestManager.CountImported(transaction, id) is > 0 and var imported)
+            throw new InvalidOperationException($"This unit ({label}) has {imported.Plural("imported test")}. Undo the import first (Tests tab, Past Result Imports), then delete the unit.");
+
         if (Testing.TestManager.CountNewerRules(transaction, id) is > 0 and var newer)
             throw new InvalidOperationException(
                 $"This unit ({label}) has {newer.Plural("test")} saved by a newer Olympus with newer formula rules. " +

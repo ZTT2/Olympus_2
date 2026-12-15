@@ -713,18 +713,35 @@
                                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
-                                            <!-- The row's own buttons (a test: Open Test, View Report) -->
-                                            <ItemsControl Grid.Column="3" ItemsSource="{Binding RowActions}" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center"
-                                                          Width="{Binding $parent[ListBox].((vm:SiteWorkspaceViewModel)DataContext).RowActionsWidth, FallbackValue=0}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:WorkspaceAction">
-                                                        <Button Classes="Outline" Content="{Binding Label}" Command="{Binding Command}" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                            <!-- The row's own buttons (a test: Open Test, View Report); one menu button when the list is narrow -->
+                                            <Panel Grid.Column="3" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center"
+                                                   Width="{Binding $parent[ListBox].((vm:SiteWorkspaceViewModel)DataContext).RowActionsWidth, FallbackValue=0}">
+                                                <ItemsControl ItemsSource="{Binding RowActions}"
+                                                              IsVisible="{Binding !$parent[ListBox].((vm:SiteWorkspaceViewModel)DataContext).RowActionsInMenu, FallbackValue=True}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:WorkspaceAction">
+                                                            <Button Classes="Outline" Content="{Binding Label}" Command="{Binding Command}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions"
+                                                        IsVisible="{Binding $parent[ListBox].((vm:SiteWorkspaceViewModel)DataContext).RowActionsInMenu, FallbackValue=False}">
+                                                    <LucideIcon Kind="Ellipsis" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding RowActions}">
+                                                            <MenuFlyout.ItemContainerTheme>
+                                                                <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:WorkspaceAction">
+                                                                    <Setter Property="Header" Value="{Binding Label}" />
+                                                                    <Setter Property="Command" Value="{Binding Command}" />
+                                                                </ControlTheme>
+                                                            </MenuFlyout.ItemContainerTheme>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </Panel>
                                         </Grid>
                                         </Panel>
                                     </DataTemplate>

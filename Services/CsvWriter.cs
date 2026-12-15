@@ -72,13 +72,16 @@ public static class CsvWriter
             u.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)
         }));
 
-    /// <summary>Completed results, one row per result, for the given units (or all when null).</summary>
+    /// <summary>
+    /// Stored results, one row per result, for the given units (or all when null). The last column says which were imported from before
+    /// Olympus, by whom and when (Q37); it is empty for a test done in Olympus.
+    /// </summary>
     public static string Results(IReadOnlyCollection<int>? unitIds) => Build(
-        new[] { "Unit ID", "Session ID", "Test date", "Test ID", "Test name", "Section", "Method", "Value", "Unit", "Status", "Limit min", "Limit max" },
+        new[] { "Unit ID", "Session ID", "Test date", "Test ID", "Test name", "Section", "Method", "Value", "Unit", "Status", "Limit min", "Limit max", "Imported" },
         TestManager.GetResults(unitIds).Select(p => new string?[]
         {
             p.UnitId.ToString(CultureInfo.InvariantCulture), p.SessionId.ToString(CultureInfo.InvariantCulture),
             p.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), p.TestId, p.TestName, p.Section, p.Method,
-            Number(p.Value, p.Decimals), p.Unit, p.Status, Number(p.LimitMin, p.Decimals), Number(p.LimitMax, p.Decimals)
+            Number(p.Value, p.Decimals), p.Unit, p.Status, Number(p.LimitMin, p.Decimals), Number(p.LimitMax, p.Decimals), p.ImportedText
         }));
 }
