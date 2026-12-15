@@ -194,7 +194,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                 break;
             case BoardTabKind.MyTasks:
                 IsBoardLoading = true;
-                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now)), Pending: PendingSync.Load()), read =>
+                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetMyAndCoveredTasks(user, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);

@@ -27,7 +27,7 @@ public static class AdministratorTables
     public static FrozenSet<string> SettingKeys { get; } =
         new[]
         {
-            "PublicHolidaysEnabled", "PublicHolidayRegion",   // Q14
+            "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",   // Q14, Q67
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.ToFrozenSet(StringComparer.Ordinal);

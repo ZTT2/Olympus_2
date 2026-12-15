@@ -384,7 +384,7 @@
                                                 <TextBlock Grid.Column="0" Classes="Secondary" TextWrapping="Wrap" Text="{Binding Title}" />
                                                 <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Top" Text="{Binding CountText}" />
                                             </Grid>
-                                            <TextBlock Classes="Caption" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Text="{Binding ShadeText}"
+                                            <TextBlock Classes="Caption" TextWrapping="WrapWithOverflow" MaxLines="3" TextTrimming="CharacterEllipsis" Text="{Binding ShadeText}"
                                                        Foreground="{DynamicResource WarningForegroundColor}" IsVisible="{Binding IsShaded}" ToolTip.Tip="{Binding ShadeTip}" />
                                             <ItemsControl ItemsSource="{Binding Chips}">
                                                 <ItemsControl.ItemTemplate>

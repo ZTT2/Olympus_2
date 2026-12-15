@@ -259,6 +259,7 @@
             <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                 <!-- Do next, Next visit and Visit readiness (DSH.06, DSH.01, DSH.02) -->
+                <dashboardViews:DashboardPlanningPanels />
                 <dashboardViews:DashboardFocusPanels />
                 <!-- Sites needing attention (DSH-06, DSH-07, DSH-26): one row per site, most urgent first; a row opens the site -->
                 <Border Classes="Panel">
@@ -290,6 +291,7 @@
                                             <controls:MiniBar Grid.Column="1" Height="{DynamicResource DashboardBarHeight}" VerticalAlignment="Center"
                                                               Parts="{Binding Parts}" />
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <controls:StatusPill Tone="Info" Text="{Binding CoverText}" IsVisible="{Binding IsCover}" />
                                                 <controls:StatusPill Tone="Info" Text="{Binding FollowUpsText}" IsVisible="{Binding HasFollowUps}" />
                                                 <controls:StatusPill Tone="Warn" Text="{Binding DocumentsText}" IsVisible="{Binding HasDocuments}" />
                                                 <controls:StatusPill Tone="Info" Text="{Binding RequestsText}" IsVisible="{Binding HasRequests}" />

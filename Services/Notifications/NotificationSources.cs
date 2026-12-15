@@ -31,6 +31,12 @@ public sealed record NotificationSources(
     /// <summary>Answers to the account's questions on CBT items (CBT.11): comments by others after its own, on the same item.</summary>
     public IReadOnlyList<Models.Records.RecordComment> CbtAnswers { get; init; } = Array.Empty<Models.Records.RecordComment>();
 
+    /// <summary>The colleagues the account covers for (Q16): what is theirs is marked, and their tasks and mentions are listed too.</summary>
+    public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
+
+    /// <summary>Comments that mention a covered colleague.</summary>
+    public IReadOnlyList<ViewModels.Notifications.CoveredMention> CoveredMentions { get; init; } = Array.Empty<ViewModels.Notifications.CoveredMention>();
+
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
 
@@ -86,13 +92,14 @@ public sealed record NotificationSources(
         var today = now.Date;
         var units = EquipmentManager.GetUnits();
         var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);
+        var cover = Models.Planning.WorkCoverStore.For(UserManager.GetUser(userId), today);
         return new NotificationSources(
             schedule,
             InstrumentManager.GetCalibrationsDue(today),
             TestIssues.Get(),
             units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value),
             SiteDocumentManager.GetExpiring(today),
-            CalendarTaskRepository.GetTasksAssignedTo(userId, now),
+            CalendarTaskRepository.GetTasksAssignedTo(userId, now).Concat(CalendarTaskRepository.CoveredTasks(cover, now)).ToList(),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
             Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays))
@@ -102,6 +109,7 @@ public sealed record NotificationSources(
             CbtAnswers = UserManager.GetUser(userId) is { } asker
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
+            Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0

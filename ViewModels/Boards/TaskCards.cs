@@ -66,6 +66,7 @@ public static class TaskCards
     public static IReadOnlyList<CardPill> Pills(CalendarTask task, TaskCardPlan? plan)
     {
         var pills = new List<CardPill>();
+        if (task.CoverMark is { } cover) pills.Add(new CardPill(cover, "Info", $"{cover}: {task.AssignedUserName} is away. The task stays assigned to them."));
         if (task.BlockedText is { } blocked) pills.Add(new CardPill(BlockedReasons.Text(task.BlockedReason!, null), "Bad", blocked));
         var labels = plan?.LabelsOf(task.BoardId) ?? TaskLabels.StarterLabels;
         pills.AddRange(task.LabelNames.Select(name => new CardPill(name, TagPalette.ToneOf(labels, name), "Label")));

@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.Dashboard.DashboardPlanningPanels"
+             x:DataType="viewmodel:DashboardViewModel">
+    <!-- The Dashboard's planning cards (QoL B2): cover (Q16), wrap up the visit day (Q63), the weather on the next visits (Q67).
+         Each hides when it has nothing to show. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <Border x:Name="CoverNote" Classes="Callout" IsVisible="{Binding CoverSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding CoverSummary}" />
+        </Border>
+
+        <Border x:Name="WrapUpPanel" Classes="Panel" IsVisible="{Binding HasWrapUp}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Wrap up the visit day" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding WrapUpTitle}" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding WrapUp.Lines, FallbackValue={x:Null}}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="planning:WrapUpLine">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="{Binding ActionText}"
+                                        AutomationProperties.Name="{Binding AccessibleName}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenWrapUpLineCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="ForecastPanel" Classes="Panel" IsVisible="{Binding HasForecasts}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Weather for your visits" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ForecastAttribution}" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Forecasts}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodel:VisitForecastRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding PillText}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding WhenText}" /><Run Text=" · " /><Run Text="{Binding Visit.SiteText}" />
+                                    </TextBlock>
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="Reschedule Day…" IsVisible="{Binding OffersReschedule}"
+                                        AutomationProperties.Name="{Binding RescheduleName}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).RescheduleVisitDayCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

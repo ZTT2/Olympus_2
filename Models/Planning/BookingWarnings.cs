@@ -95,7 +95,10 @@ public enum BookingWarningKind
     Away,
     SiteClosed,
     SiteHours,
-    UnitClosed
+    UnitClosed,
+
+    /// <summary>The check itself failed.</summary>
+    NotChecked
 }
 
 public sealed record BookingWarning(BookingWarningKind Kind, DateTime Day, string Text);

@@ -20,6 +20,9 @@ public sealed record PlanChoice<T>(T Value, string Label)
 public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet<int> ScheduledUnitIds, IReadOnlySet<string> OpenTaskNames,
     IReadOnlyList<User> Physicists, User Viewer, DateTime Today)
 {
+    /// <summary>The colleagues the viewer covers for today (Q16): their units are planned with the viewer's own, on the viewer's tasks.</summary>
+    public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
+
     /// <summary>
     /// Reads what Plan Week needs: the units in use and their schedule, the units already on the calendar, and the physicists:
     /// the viewer, and for an administrator every account named as a unit's Primary physicist. Boards opens Plan Week with it.
@@ -32,7 +35,10 @@ public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet
         if (viewer.IsAdministrator)
             physicists.AddRange(CalendarTaskRepository.GetUsers()
                 .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
-        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today);
+        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today)
+        {
+            Cover = Models.Planning.WorkCoverStore.For(viewer, today)
+        };
     }
 }
 
@@ -51,6 +57,10 @@ public partial class WeekPlanSiteRow : ObservableObject
 
     public WeekPlanSite Site { get; }
     public IReadOnlyList<PlanChoice<DateTime?>> Days { get; }
+
+    /// <summary>"Cover for Dana Reyes" when a unit here is a covered colleague's (Q16), else null.</summary>
+    public string? CoverText { get; init; }
+    public bool IsCover => CoverText is not null;
 
     [ObservableProperty] private bool _isIncluded = true;
     [ObservableProperty] private PlanChoice<DateTime?> _selectedDay;
@@ -151,11 +161,14 @@ public partial class WeekPlanViewModel : ViewModelBase
         var physicist = Physicist?.Value;
         var units = physicist is null
             ? new List<DueItem>()
-            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist)).ToList();
+            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist) || physicist.UserId == _input.Viewer.UserId && _input.Cover.Covers(i.Unit.Owner)).ToList();
         var plan = WeekPlanner.Plan(units, Week.Value, _input.Today, Window.Value, Limit.Value,
             i => i.Unit.id is { } id && _input.ScheduledUnitIds.Contains(id) || _input.OpenTaskNames.Contains(i.TaskName));
         _building = true;
-        Sites.ReplaceAll(plan.Select(e => new WeekPlanSiteRow(e.Site, dayChoices, e.Day, Recount)));
+        Sites.ReplaceAll(plan.Select(e => new WeekPlanSiteRow(e.Site, dayChoices, e.Day, Recount)
+        {
+            CoverText = e.Site.Units.Select(u => _input.Cover.MarkFor(u.Unit.Owner)).FirstOrDefault(m => m is not null)
+        }));
         _building = false;
         OnPropertyChanged(nameof(HasSites));
         OnPropertyChanged(nameof(EmptyText));

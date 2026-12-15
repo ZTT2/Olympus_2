@@ -104,7 +104,7 @@
                                     CommandParameter="{Binding Visit}">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Visit.SiteName}" />
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Visit.SiteText}" />
                                         <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Word}" />
                                     </Grid>
                                     <ItemsControl ItemsSource="{Binding Lines}">

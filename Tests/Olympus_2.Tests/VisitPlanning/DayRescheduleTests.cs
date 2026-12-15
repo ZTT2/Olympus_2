@@ -164,6 +164,11 @@ public class DayRescheduleTests
         check.Show([Booking.Visit(dana, null, [], Friday)]);
         Assert.False(check.Stops());   // the same warning was read before
 
+        Db.Execute("ALTER TABLE TimeOff RENAME COLUMN FromDate TO Broken");   // a check that fails is not "nothing in the way"
+        check.Show([Booking.Visit(dana, null, [], Thursday)]);
+        Assert.Equal(BookingWarningKind.NotChecked, Assert.Single(check.Warnings).Kind);
+        Assert.True(check.Stops());
+
         static void PublicHolidaysSave(DateTime day)
         {
             var before = GlobalConfig.currentUser;

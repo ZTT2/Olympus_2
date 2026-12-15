@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Planning"
+             x:Class="Olympus_2.Views.Planning.VisitMileageView"
+             x:DataType="vm:VisitMileageViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Visit Mileage (Q63): the visit travel of one site and day, opened from the wrap-up card -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Visit Mileage" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox x:Name="MilesBox" shadUi:ControlAssist.Label="Miles driven" Text="{Binding Miles}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Travel time" PlaceholderText="1:30 or 90 (minutes)" Text="{Binding TravelTime}" />
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="Travel notes" PlaceholderText="Flight, ferry, rental car, lodging…" AcceptsReturn="True"
+                         TextWrapping="Wrap" Text="{Binding Notes}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Travel" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

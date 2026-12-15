@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Planning;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 
@@ -47,6 +48,9 @@ public sealed record DashboardTile(string Key, string Label, int? Count, string 
 /// <summary>One row of "Sites needing attention" (DSH-06): the site, its stacked due-state bar and its pills.</summary>
 public sealed record SiteAttentionRow(SiteAttention Site, int ClientRequests)
 {
+    /// <summary>"Cover for Dana Reyes" when the site, or a unit there, is a covered colleague's (Q16).</summary>
+    public string? CoverText { get; init; }
+    public bool IsCover => CoverText is not null;
     public IReadOnlyList<BarPart> Parts { get; } =
         [new(Site.Overdue, "Bad"), new(Site.DueSoon, "Warn"), new(Site.UpToDate, "Ok")];
 
@@ -135,7 +139,10 @@ public partial class DashboardViewModel
 {
     /// <summary>What one refresh read (DSH-21): kept so a scope change re-counts without reading again.</summary>
     private sealed record OverviewInputs(SitesAndUnits Data, List<DueItem> Schedule, List<TestIssue> Issues,
-        List<ExpiringSiteDocument> Documents, (int Due, int Missed, int Failed) Qc, DateTime Today);
+        List<ExpiringSiteDocument> Documents, (int Due, int Missed, int Failed) Qc, DateTime Today)
+    {
+        public CoverSet Cover { get; init; } = CoverSet.None;
+    }
 
     private OverviewInputs? _inputs;
     private string? _pendingScope;
@@ -234,14 +241,17 @@ public partial class DashboardViewModel
     /// The one read of a refresh (DSH-21): sites and units once, then the schedule, open follow-ups, expiring documents and QC
     /// from that snapshot. The old worklist fields are filled from it and rebuilt once (DSH-25); the charts follow (DSH-22).
     /// </summary>
-    private void LoadOverview() =>
+    private void LoadOverview()
+    {
+        var user = CurrentUser;
         _ = Loading.Run(OverviewLoad, () =>
         {
             var today = DateTime.Today;
             var data = SitesAndUnits.Read();
             return new OverviewInputs(data, TestSchedule.GetSchedule(data.Units, data.Sites, today), TestIssues.Get(),
-                SiteDocumentManager.GetExpiring(today), Olympus_2.Models.Qc.QualityControl.Summary(today), today);
+                SiteDocumentManager.GetExpiring(today), Olympus_2.Models.Qc.QualityControl.Summary(today), today) { Cover = WorkCoverStore.For(user, today) };
         }, ApplyOverviewInputs);
+    }
 
     private void ApplyOverviewInputs(OverviewInputs inputs)
     {
@@ -258,7 +268,7 @@ public partial class DashboardViewModel
         var physicists = inputs.Schedule.Select(i => i.Unit.Owner?.Trim()).Where(o => !string.IsNullOrEmpty(o)).Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(o => o, StringComparer.CurrentCultureIgnoreCase).Select(o => DashboardScope.Of(o!));
         var scopes = new List<DashboardScope> { DashboardScope.AllSites };
-        if (!string.IsNullOrWhiteSpace(me)) scopes.Add(DashboardScope.MyUnits(me));
+        if (!string.IsNullOrWhiteSpace(me)) scopes.Add(DashboardScope.MyUnits(me) with { Covered = string.Join("\n", inputs.Cover.Names) });
         scopes.AddRange(physicists);
         var wanted = _pendingScope ?? SelectedScope.Label;
         _pendingScope = null;
@@ -348,7 +358,7 @@ public partial class DashboardViewModel
     private void ShowSiteRows()
     {
         var requests = _requestItems.Where(r => r.Request is not null).GroupBy(r => r.Request!.SiteId).ToDictionary(g => g.Key, g => g.Count());
-        var rows = (Overview?.SitesNeedingAttention ?? []).Select(s => new SiteAttentionRow(s, requests.GetValueOrDefault(s.SiteId)));
+        var rows = (Overview?.SitesNeedingAttention ?? []).Select(s => new SiteAttentionRow(s, requests.GetValueOrDefault(s.SiteId)) { CoverText = CoverOf(s.SiteId) });
         SiteRows = (ShowAllSites ? rows : rows.Take(TopSites)).ToList();
         OnPropertyChanged(nameof(HasMoreSites));
     }

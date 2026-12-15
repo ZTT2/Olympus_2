@@ -45,6 +45,7 @@ public static class NotificationBuilder
         }));
         items.AddRange(Tasks(sources, now));
         items.AddRange(Mentions(sources));
+        items.AddRange(NotificationCover.MentionItems(sources));
         items.AddRange(CbtAnswers(sources));
         items.AddRange(sources.QcFailures.Select(f =>
         {
@@ -85,7 +86,7 @@ public static class NotificationBuilder
                 : (NotificationKind?)null;
             if (kind is null) continue;
             var row = WorkItem.For(due);
-            yield return new NotificationItem(kind.Value, $"unit:{kind}:{due.Unit.id}:{Day(due.NextDue)}", row.Title, row.Detail,
+            yield return new NotificationItem(kind.Value, $"unit:{kind}:{due.Unit.id}:{Day(due.NextDue)}", row.Title, NotificationCover.Mark(row.Detail, sources.Cover.MarkFor(due.Unit.Owner)),
                 row.StateText, row.IsFail, due.NextDue ?? today, UnitDestination(due.Unit));
         }
     }
@@ -103,7 +104,7 @@ public static class NotificationBuilder
                 : row.Destination;
             yield return new NotificationItem(NotificationKind.FollowUp,
                 $"followup:{issue.Id}:{(escalation.SiteNotTold ? "nottold" : "")}{(escalation.CriticalOpenTooLong ? "critical" : "")}",
-                row.Title, row.Detail, row.StateText, true, issue.OpenedDate, destination);
+                row.Title, NotificationCover.Mark(row.Detail, sources.Cover.MarkFor(unit?.Owner)), row.StateText, true, issue.OpenedDate, destination);
         }
     }
 
@@ -124,7 +125,7 @@ public static class NotificationBuilder
         {
             var overdue = task.EndAt < now;
             var when = task.StartAt.Date == now.Date ? "Today" : task.StartAt.ToString("d", CultureInfo.CurrentCulture);
-            var detail = string.Join(" · ", new[] { when, task.ScheduleText, task.LinkText }.Where(p => !string.IsNullOrWhiteSpace(p)));
+            var detail = string.Join(" · ", new[] { task.CoverMark, when, task.ScheduleText, task.LinkText }.Where(p => !string.IsNullOrWhiteSpace(p)));
             yield return new NotificationItem(NotificationKind.Task, $"task:{task.Id}:{Day(task.EndAt)}:{(overdue ? "overdue" : "today")}",
                 task.Name, detail, overdue ? "Overdue" : "Due today", overdue, task.EndAt,
                 new DashboardDestination(ApplicationPageNames.Dashboard));

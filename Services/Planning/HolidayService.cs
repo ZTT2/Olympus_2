@@ -25,8 +25,14 @@ public sealed class HolidayService
     /// <param name="handler">For tests: answers instead of the network.</param>
     public HolidayService(HttpMessageHandler? handler = null) => _http = OsmHttp.Create(handler, Timeout);
 
-    private static readonly Lazy<HolidayService> App = new(() => new HolidayService());
-    public static HolidayService ForApp() => App.Value;
+    private static HolidayService _app = new();
+
+    /// <summary>The app's service; tests that turn loading on put their own here, so that no test uses the network.</summary>
+    public static HolidayService ForApp
+    {
+        get => _app;
+        internal set => _app = value;
+    }
 
     public static string UrlFor(int year, string country) =>
         $"https://date.nager.at/api/v3/PublicHolidays/{year.ToString(CultureInfo.InvariantCulture)}/{Uri.EscapeDataString(country)}";

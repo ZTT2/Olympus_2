@@ -392,5 +392,6 @@ public partial class DashboardViewModel
         LoadRegulatoryClock(inputs);
         LoadVisitPlanning(inputs);
         LoadMyDay(inputs);
+        LoadPlanningCards();
     }
 }

@@ -26,7 +26,7 @@ public sealed partial class BookingCheck : ObservableObject
     /// <summary>One warning to a line.</summary>
     public string Text => BookingWarnings.Text(Warnings);
 
-    /// <summary>Checks the bookings now; none clears the warnings. A read that fails shows none (and is logged): the save itself reports it.</summary>
+    /// <summary>Checks the bookings now; none clears the warnings. A read that fails is a warning of its own.</summary>
     public void Show(IReadOnlyList<Booking> bookings) => Warnings = BookingGuard.Read(bookings);
 
     /// <summary>Warnings that were there when the form opened need no second press: the booking is not new.</summary>
@@ -50,11 +50,22 @@ public static class BookingGuard
         {
             return BookingWarnings.For(bookings).SelectMany(w => w).DistinctBy(w => w.Text).ToList();
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        catch (Microsoft.Data.Sqlite.SqliteException e)
         {
-            LogService.Warn("Could not check a booking", e);
-            return Array.Empty<BookingWarning>();
+            return NotChecked(bookings, e);
         }
+        catch (InvalidOperationException e)
+        {
+            return NotChecked(bookings, e);
+        }
+    }
+
+    /// <summary>A check that failed is a warning of its own: the person must not take silence for "nothing is in the way".</summary>
+    private static IReadOnlyList<BookingWarning> NotChecked(IReadOnlyList<Booking> bookings, Exception e)
+    {
+        LogService.Warn("Could not check a booking", e);
+        return bookings.Count == 0 ? Array.Empty<BookingWarning>()
+            : new[] { new BookingWarning(BookingWarningKind.NotChecked, bookings[0].Start.Date, "The holidays, time off and site hours of this day could not be checked.") };
     }
 
     /// <summary>
