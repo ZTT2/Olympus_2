@@ -180,6 +180,8 @@ public sealed class SqliteRowStore : IRowStore
                          " JOIN CommentMarks q ON q.ItemUid = a.ItemUid AND q.Role = 3 AND q.FirstSeq < a.FirstSeq" +
                          " JOIN Rows qr ON qr.Uid = q.Uid AND qr.OwnerUid = $scopeOwner WHERE a.Role IN (1, 2)))";
         condition += ")";
+        // Only the settings on the client list; the others stay with staff.
+        condition += $" AND ({alias}TableName <> '{AppSettingScope.Table}' OR {alias}Uid IN ({List(command, "cs", AppSettingScope.ClientUids)}))";
         if (scope.StaffOnlyTables.Count > 0) condition += $" AND {alias}TableName NOT IN ({List(command, "so", scope.StaffOnlyTables)})";
         return condition;
     }

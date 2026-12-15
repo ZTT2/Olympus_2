@@ -185,6 +185,30 @@ public sealed class PlanningWritesTests : IDisposable
         }
     }
 
+    /// <summary>A client or trainee pulls only the settings on the client list; the rest of the practice's settings stay with staff.</summary>
+    [Fact]
+    public async Task A_client_pulls_only_the_settings_on_the_client_list()
+    {
+        await SetUpAsync();
+        var keys = SyncSchema.Find("AppSettings")!.SyncedKeys!;
+        foreach (var key in keys) Accepted(await _admin.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", key), Row(("Value", "1")))));
+
+        async Task<string[]> Pulled(SyncDriver who, string? table)
+        {
+            var uids = (await who.PullAsync(0, null, table)).Changes.Where(c => c.Table == "AppSettings").Select(c => c.Uid).ToHashSet(StringComparer.Ordinal);
+            return keys.Where(k => uids.Contains(SyncUid.Deterministic("AppSettings", k))).Order(StringComparer.Ordinal).ToArray();
+        }
+
+        foreach (var table in new[] { null, "AppSettings" })
+        {
+            foreach (var who in new[] { _client, _trainee }) Assert.Equal(AppSettingScope.ClientKeys.Order(StringComparer.Ordinal), await Pulled(who, table));
+            Assert.Equal(keys.Order(StringComparer.Ordinal), await Pulled(_phys, table));
+        }
+
+        Assert.DoesNotContain("CalendarGoogleClientSecret", await Pulled(_client, null));
+        Assert.Subset(keys.ToHashSet(), AppSettingScope.ClientKeys.ToHashSet());
+    }
+
     /// <summary>A keyed setting's Uid can be computed by anybody: a row of another table may not take it before the setting is first saved.</summary>
     [Fact]
     public async Task No_other_row_takes_the_uid_of_a_setting()
