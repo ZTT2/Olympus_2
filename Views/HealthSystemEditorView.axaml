@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.HealthSystemEditorView"
+             x:DataType="vm:HealthSystemEditorViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Add / Edit Health System (Q31): name, note, the sites that belong to it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBox shadUi:ControlAssist.Label="Name" MaxLength="120" Text="{Binding Name}" />
+                <TextBox shadUi:ControlAssist.Label="Notes (optional)" MaxLength="500" Text="{Binding Notes}" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="SectionLabel" Text="SITES" />
+                    <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding CountText}" />
+                </Grid>
+                <TextBox AutomationProperties.Name="Filter by site" PlaceholderText="Filter by site" Text="{Binding Filter}" />
+                <ItemsControl ItemsSource="{Binding Sites}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HealthSystemSiteChoice">
+                            <CheckBox IsChecked="{Binding IsMember}" IsVisible="{Binding IsShown}" Margin="{DynamicResource StackGapSm}">
+                                <StackPanel>
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

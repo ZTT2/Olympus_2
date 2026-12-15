@@ -44,9 +44,9 @@ public static class QcMissedStreaks
     {
         var day = today.Date;
         var from = day.AddDays(-3 * MaxDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var checks = Db.Query("""
+        var checks = Db.Query($"""
                               SELECT c.ID, c.UnitID, c.Name, c.CreatedDate, c.WorkingDays FROM QcChecks c JOIN Units u ON u.ID = c.UnitID
-                              WHERE c.Active = 1 AND c.Frequency = 'Daily' AND u.RetiredDate IS NULL
+                              WHERE c.Active = 1 AND c.Frequency = 'Daily' AND u.RetiredDate IS NULL AND {LiveRecords.Unit("u")}
                               """,
             r => new QcCheck
             {

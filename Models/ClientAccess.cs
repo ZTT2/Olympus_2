@@ -180,6 +180,7 @@ public static class ClientAccess
         if (siteId is null || Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ClientSites WHERE UserID = $u AND SiteID = $s",
                 ("$u", userId), ("$s", siteId)) == 0)
             throw new UnauthorizedAccessException(OtherSiteMessage);
+        SiteArchive.EnsureInUse(transaction, siteId);
         return user;
     }
 

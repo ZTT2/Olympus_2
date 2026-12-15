@@ -71,6 +71,7 @@ public class AccessGateTests
         ("Dosimetry", ApplicationPageNames.Dosimetry, h => h.GoToDosimetryCommand),
         ("DicomViewer", ApplicationPageNames.DicomViewer, h => h.GoToDicomViewerCommand),
         ("FollowUps", ApplicationPageNames.FollowUps, h => h.GoToFollowUpsCommand),
+        ("HealthSystems", ApplicationPageNames.HealthSystems, h => h.GoToHealthSystemsCommand),
         ("Resource", ApplicationPageNames.Resource, h => h.GoToResourcesCommand)
     ];
 

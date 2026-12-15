@@ -44,7 +44,7 @@ public static class OpenDrafts
                          FROM TestSessions s
                          JOIN Units u ON u.ID = s.UnitID
                          LEFT JOIN Sites si ON si.ID = u.SiteID
-                         WHERE s.Status = $draft AND TRIM(s.Physicist) = $name COLLATE NOCASE
+                         WHERE s.Status = $draft AND {LiveRecords.Unit("u")} AND TRIM(s.Physicist) = $name COLLATE NOCASE
                          ORDER BY s.TestDate DESC, s.ID DESC
                          """,
             r => new OpenDraft(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2),

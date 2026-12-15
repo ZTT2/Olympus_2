@@ -24,7 +24,7 @@ public static partial class EquipmentManager
         using var transaction = Db.BeginWrite(connection);
         var siteOwner = Db.Query(transaction, "SELECT Owner FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", siteId));
         if (siteOwner.Count == 0) throw new InvalidOperationException("That site no longer exists.");
-        var units = Db.Query(transaction, "SELECT ID, Owner FROM Units WHERE SiteID = $id ORDER BY ID",
+        var units = Db.Query(transaction, "SELECT ID, Owner FROM Units WHERE SiteID = $id AND MergedIntoID IS NULL ORDER BY ID",
                 r => (Id: r.GetInt32(0), Owner: r.Str(1)), ("$id", siteId))
             .Where(u => u.Owner != owner).ToList();
         foreach (var (id, before) in units)

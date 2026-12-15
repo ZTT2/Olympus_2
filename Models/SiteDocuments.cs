@@ -175,10 +175,10 @@ public static class SiteDocumentManager
     /// <paramref name="today"/>, soonest expiry first (the Dashboard's Needs attention).
     /// </summary>
     public static List<ExpiringSiteDocument> GetExpiring(DateTime today) =>
-        Db.Query("""
+        Db.Query($"""
                  SELECT d.ID, d.SiteID, d.Title, d.DocumentType, d.DocumentDate, d.FilePath, d.Notes, d.AddedBy, d.AddedDate, d.ExpiryDate, s.SiteName
                  FROM SiteDocuments d JOIN Sites s ON s.ID = d.SiteID
-                 WHERE d.ExpiryDate IS NOT NULL AND d.ExpiryDate <> ''
+                 WHERE d.ExpiryDate IS NOT NULL AND d.ExpiryDate <> '' AND {LiveRecords.Site("s")}
                  """, r => new ExpiringSiteDocument(Read(r), r.Str(10) ?? "Site", today.Date))
             .Where(d => SiteDocumentExpiry.NeedsAttention(d.Document.ExpiryDate, today))
             .OrderBy(d => d.Document.ExpiryDate)

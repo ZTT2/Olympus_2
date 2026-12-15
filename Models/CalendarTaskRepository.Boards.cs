@@ -140,11 +140,11 @@ public static partial class CalendarTaskRepository
 
     /// <summary>Every task on a board that is not archived, in card order. Physicists see all of a shared board's tasks.</summary>
     public static List<CalendarTask> GetBoardTasks(int boardId, DateTime now) =>
-        QueryTasks($"WHERE t.BoardID = $board AND NOT {ArchivedSql} ORDER BY t.CardOrder, t.ID", ("$board", boardId), ("$now", Iso(now)));
+        QueryTasks($"WHERE t.BoardID = $board AND {InUseSql} AND NOT {ArchivedSql} ORDER BY t.CardOrder, t.ID", ("$board", boardId), ("$now", Iso(now)));
 
     /// <summary>One account's tasks on every open board that are not archived (the My tasks tab).</summary>
     public static List<CalendarTask> GetTasksAssignedTo(int userId, DateTime now) =>
-        QueryTasks($"WHERE t.AssignedUserID = $user AND COALESCE(b.IsClosed, 0) = 0 AND NOT {ArchivedSql} ORDER BY t.CardOrder, t.ID",
+        QueryTasks($"WHERE t.AssignedUserID = $user AND COALESCE(b.IsClosed, 0) = 0 AND {InUseSql} AND NOT {ArchivedSql} ORDER BY t.CardOrder, t.ID",
             ("$user", userId), ("$now", Iso(now)));
 
     /// <summary>The most archived tasks <see cref="GetArchivedTasks"/> returns unless asked for fewer or more.</summary>
@@ -173,12 +173,12 @@ public static partial class CalendarTaskRepository
 
     /// <summary>Open tasks with no date that the viewer would see on the calendar if they had one.</summary>
     public static int CountUnscheduled(User viewer) =>
-        (int)Db.Query("SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)",
+        (int)Db.Query($"SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND {InUseSql} AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)",
             r => r.GetInt64(0), ("$viewerId", ViewerFilter(viewer))).FirstOrDefault();
 
     /// <summary>Finished tasks an administrator has not approved yet (the sidebar's Boards count, SHL.07).</summary>
     public static int CountAwaitingApproval() =>
-        (int)Db.Query("SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsCompleted = 1 AND t.IsApproved = 0", r => r.GetInt64(0)).FirstOrDefault();
+        (int)Db.Query($"SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsCompleted = 1 AND t.IsApproved = 0 AND {InUseSql}", r => r.GetInt64(0)).FirstOrDefault();
 
     /// <summary>The tasks linked to a unit that are not archived, in card order.</summary>
     public static List<CalendarTask> GetTasksForUnit(int unitId, DateTime now) =>
@@ -186,7 +186,7 @@ public static partial class CalendarTaskRepository
 
     /// <summary>Every open task that is linked to a unit, earliest first (the unit pipeline shows a unit's first).</summary>
     public static List<CalendarTask> GetOpenUnitTasks() =>
-        QueryTasks("WHERE t.UnitID IS NOT NULL AND t.IsCompleted = 0 ORDER BY t.IsScheduled DESC, t.StartAt, t.ID");
+        QueryTasks($"WHERE t.UnitID IS NOT NULL AND t.IsCompleted = 0 AND {InUseSql} ORDER BY t.IsScheduled DESC, t.StartAt, t.ID");
 
     /// <summary>The units that have an open task linked to them.</summary>
     public static HashSet<int> OpenTaskUnitIds()

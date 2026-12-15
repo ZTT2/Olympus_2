@@ -28,6 +28,13 @@ public sealed class SitesAndUnits
     /// <summary>Reads both tables once (call off the UI thread).</summary>
     public static SitesAndUnits Read() => new(EquipmentManager.GetSites(), EquipmentManager.GetUnits());
 
+    /// <summary>Reads the archived sites and their units (Q75), which every other read leaves out.</summary>
+    public static SitesAndUnits ReadArchived()
+    {
+        var (sites, units) = SiteArchive.ReadArchived();
+        return new SitesAndUnits(sites, units);
+    }
+
     public IReadOnlyList<Sites> Sites { get; }
 
     public IReadOnlyList<Units> Units { get; }

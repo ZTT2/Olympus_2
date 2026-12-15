@@ -115,6 +115,8 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
                 case KindMessage:
                     if (SyncPayload.LinkUid(row, "ConversationID") is not { } conversationUid || w.Find(conversationUid) is not { Table: "Conversations", Deleted: false })
                         return Commit(w, stored, row, Failed, "The conversation is gone.", now);
+                    if (ArchivedSites.Is(w.Find, w.Find(conversationUid)!.SiteUid))
+                        return Commit(w, stored, row, Failed, "The site is archived. The message was not sent.", now);
                     // A random Uid: the post and the Sent mark are one transaction, so a stop can never post it twice, and no one can claim the Uid first.
                     var posted = SyncUid.New();
                     PostMessage(w, posted, conversationUid, body, owner, name, now);

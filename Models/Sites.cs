@@ -24,6 +24,22 @@ public class Sites
     /// <summary>True when the site has both coordinates (it can be shown on the Site Map).</summary>
     public bool HasLocation => Latitude is not null && Longitude is not null;
 
+    /// <summary>The site this duplicate was merged into (Q72); null for a site of its own.</summary>
+    public int? MergedIntoID { get; set; }
+
+    public System.DateTime? MergedDate { get; set; }
+
+    /// <summary>When the client was archived (Q75); null while it is in use.</summary>
+    public System.DateTime? ArchivedDate { get; set; }
+
+    public string? ArchivedBy { get; set; }
+    public string? ArchivedReason { get; set; }
+
+    /// <summary>The parent organisation the site belongs to (<see cref="HealthSystems"/>, Q31); null for none.</summary>
+    public int? HealthSystemID { get; set; }
+
+    public bool IsArchived => ArchivedDate is not null;
+
     /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
     public Sites Clone()
     {
@@ -49,5 +65,11 @@ public class Sites
         Owner = other.Owner;
         Latitude = other.Latitude;
         Longitude = other.Longitude;
+        MergedIntoID = other.MergedIntoID;
+        MergedDate = other.MergedDate;
+        ArchivedDate = other.ArchivedDate;
+        ArchivedBy = other.ArchivedBy;
+        ArchivedReason = other.ArchivedReason;
+        HealthSystemID = other.HealthSystemID;
     }
-}
+}

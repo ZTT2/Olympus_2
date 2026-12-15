@@ -54,6 +54,7 @@ public sealed partial class SiteSurveyViewModel
         Choices.ReplaceAll(rows);
         OnPropertyChanged(nameof(ChosenText));
         IsChoosing = true;
+        ReadUnitInventory();
     }
 
     private void OnChoiceChanged(object? sender, PropertyChangedEventArgs e)

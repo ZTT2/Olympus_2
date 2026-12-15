@@ -136,6 +136,7 @@ public static class SyncStore
             PRIMARY KEY (TableName, RowUid, ColumnName))
         """,
         "CREATE INDEX IF NOT EXISTS IX_SyncUnresolvedLinks_Target ON SyncUnresolvedLinks (TargetTable, TargetUid)",
+        MergedLinks.CreateTableSql,   // links of a merged site or unit, moved to the record it was merged into (Q72)
         // This installation's lost or rejected changes with the losing payload (§6.2, §8.6), for the conflicts list (3b).
         """
         CREATE TABLE IF NOT EXISTS SyncConflicts (

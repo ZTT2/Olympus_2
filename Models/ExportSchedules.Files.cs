@@ -48,6 +48,8 @@ public static partial class ExportSchedules
     {
         var letterhead = PracticeBrandManager.LoadLetterhead();
         var today = now.Date;
+        if (SiteArchive.IsArchived(schedule.SiteId))
+            throw new ArgumentException("The site is archived, so its report is not made. Restore the site or choose another one.");
         switch (schedule.Source)
         {
             case ExportSource.SiteAnnualSummary:

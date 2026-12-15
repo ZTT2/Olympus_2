@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.SurveyLabelsView"
+             x:DataType="vm:SurveyLabelsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Survey Labels (Q26): the units with their last signed test, then the sheet or label printer -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Survey Labels" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,140" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox shadUi:ControlAssist.Label="Labels" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SurveyLabelsViewModel.Stocks}" SelectedItem="{Binding Stock}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="services:LabelStock">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <NumericUpDown Grid.Column="1" shadUi:ControlAssist.Label="Start at label" IsVisible="{Binding IsSheet}" Value="{Binding First}" Minimum="1"
+                                   Maximum="{Binding Stock.PerPage}" Increment="1" FormatString="0"
+                                   ToolTip.Tip="For a sheet that is used in part: count from the top left, across and then down" />
+                </Grid>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding StockText}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SurveyLabelRow">
+                            <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding HasLabel}" Margin="{DynamicResource StackGapSm}" AutomationProperties.Name="{Binding Name}">
+                                <StackPanel>
+                                    <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasRemark}" Foreground="{DynamicResource WarningColor}" Text="{Binding Remark}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrintText}" PrimaryIcon="Printer" PrimaryCommand="{Binding PrintCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

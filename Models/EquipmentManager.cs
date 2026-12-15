@@ -19,19 +19,24 @@ public static partial class EquipmentManager
     internal const string DefaultAdminPassword = "Admin";
 
     private const string SiteColumns =
-        "ID, FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner, Latitude, Longitude";
+        "ID, FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner, Latitude, Longitude, " +
+        "MergedIntoID, MergedDate, ArchivedDate, ArchivedBy, ArchivedReason, HealthSystemID";
 
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
         "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, " +
         "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, " +
-        "RetiredDate, RetiredReason, ReplacedByUnitID, WarrantyEndDate, ServiceContractEndDate";
+        "RetiredDate, RetiredReason, ReplacedByUnitID, WarrantyEndDate, ServiceContractEndDate, MergedIntoID, MergedDate";
 
     private static string? Day(System.DateTime? date) => date?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ sites
 
-    public static List<Sites> GetSites() => Db.Query($"SELECT {SiteColumns} FROM Sites", ReadSite);
+    /// <summary>The sites in use: not archived (Q75) and not merged into another (Q72). Every list, count and picker reads these.</summary>
+    public static List<Sites> GetSites() => Db.Query($"SELECT {SiteColumns} FROM Sites WHERE {LiveRecords.Site("Sites")}", ReadSite);
+
+    /// <summary>The sites in use and the archived ones (never a merged duplicate): for search, restore and what checks every name.</summary>
+    public static List<Sites> GetAllSites() => Db.Query($"SELECT {SiteColumns} FROM Sites WHERE MergedIntoID IS NULL", ReadSite);
 
     public static Sites? GetSite(int siteId) =>
         Db.Query($"SELECT {SiteColumns} FROM Sites WHERE ID = $id", ReadSite, ("$id", siteId)) is [var s, ..] ? s : null;
@@ -40,7 +45,9 @@ public static partial class EquipmentManager
     {
         SiteID = r.Int(0), FacilityName = r.Str(1), Name = r.Str(2), AddressLine1 = r.Str(3), AddressLine2 = r.Str(4),
         City = r.Str(5), State = r.Str(6), ZIP = r.Str(7), PhotoPath = r.Str(8), Shortcode = r.Str(9),
-        CurrentTestStatus = r.Str(10), Owner = r.Str(11), Latitude = r.Real(12), Longitude = r.Real(13)
+        CurrentTestStatus = r.Str(10), Owner = r.Str(11), Latitude = r.Real(12), Longitude = r.Real(13),
+        MergedIntoID = r.Int(14), MergedDate = r.Date(15), ArchivedDate = r.Date(16), ArchivedBy = r.Str(17), ArchivedReason = r.Str(18),
+        HealthSystemID = r.Int(19)
     };
 
     private static (string, object?)[] SiteParameters(Sites s) =>
@@ -70,7 +77,7 @@ public static partial class EquipmentManager
         var id = Db.Insert(transaction, """
                                            INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner, Latitude, Longitude)
                                            SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner, $Latitude, $Longitude
-                                           WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name)
+                                           WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name AND MergedIntoID IS NULL)
                                            """, SiteParameters(site));
         var added = id > 0;   // 0: a row of that name was already there, nothing inserted
         if (added)
@@ -91,7 +98,7 @@ public static partial class EquipmentManager
             : null;
         var parameters = SiteParameters(site);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $sid AND SiteName IS NOT $name", parameters) > 0
-            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE SiteName = $name AND ID <> $sid", parameters) > 0)
+            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE SiteName = $name AND ID <> $sid AND MergedIntoID IS NULL", parameters) > 0)
             return false;
         Db.Execute(transaction, """
                                 UPDATE Sites
@@ -161,6 +168,7 @@ public static partial class EquipmentManager
         Dosimetry.DoseNotificationLevels.DeleteForSite(transaction, id);   // its own dose notification levels (DOS.11)
         Documents.DocumentLibraryTables.DeleteForSite(transaction, id);   // the documents shared with it (RES.14)
         TimeEntries.DeleteFor(transaction, "Sites", "ID = $id", ("$id", id));   // the header timer's time on it (SHL.13)
+        Records.RecordTags.DeleteAll(transaction, Records.SiteUnitTags.SiteEntity, id);   // its tags (Q70)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
@@ -171,11 +179,15 @@ public static partial class EquipmentManager
 
     // ------------------------------------------------------------------ units
 
-    public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit);
+    /// <summary>The units in use: of a site that is not archived (Q75), and not merged into another (Q72); retired units are among them.</summary>
+    public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units WHERE {LiveRecords.Unit("Units")}", ReadUnit);
 
-    /// <summary>The units of one site (the QC page's site read asks the database for them, QC-09).</summary>
+    /// <summary><see cref="GetUnits"/> and the units of archived sites (never a merged duplicate).</summary>
+    public static List<Units> GetAllUnits() => Db.Query($"SELECT {UnitColumns} FROM Units WHERE MergedIntoID IS NULL", ReadUnit);
+
+    /// <summary>The units of one site, an archived one too (the QC page's site read asks the database for them, QC-09).</summary>
     public static List<Units> GetUnitsOfSite(int siteId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s", ReadUnit, ("$s", siteId));
+        Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s AND MergedIntoID IS NULL", ReadUnit, ("$s", siteId));
 
     public static Units? GetUnit(int unitId) =>
         Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
@@ -189,7 +201,7 @@ public static partial class EquipmentManager
         ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
         SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24),
         RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27),
-        WarrantyEndDate = r.Date(28), ServiceContractEndDate = r.Date(29)
+        WarrantyEndDate = r.Date(28), ServiceContractEndDate = r.Date(29), MergedIntoID = r.Int(30), MergedDate = r.Date(31)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>
@@ -228,7 +240,7 @@ public static partial class EquipmentManager
         var id = Db.Insert(transaction, """
                                            INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, WarrantyEndDate, ServiceContractEndDate)
                                            SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract, $WarrantyEndDate, $ServiceContractEndDate
-                                           WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
+                                           WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber AND MergedIntoID IS NULL)
                                            """, UnitParameters(unit));
         var added = id > 0;   // 0: a unit with that serial number was already there, nothing inserted
         if (added)
@@ -249,7 +261,7 @@ public static partial class EquipmentManager
             : null;
         var parameters = UnitParameters(unit);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $ID AND SerialNumber IS NOT $SerialNumber", parameters) > 0
-            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID", parameters) > 0)
+            && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID AND MergedIntoID IS NULL", parameters) > 0)
             return false;
         Db.Execute(transaction, """
                                 UPDATE Units
@@ -358,6 +370,7 @@ public static partial class EquipmentManager
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         UnitNotes.DeleteFor(transaction, id);   // its pinned notes and comments (SWS.03)
+        Records.RecordTags.DeleteAll(transaction, Records.SiteUnitTags.UnitEntity, id);   // its tags (Q70)
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";

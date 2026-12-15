@@ -45,13 +45,17 @@ internal static class SyncPacker
         // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
         if (AccessLevelOf(transaction, account) == AccessLevels.Client) KeepClientAuditHere(transaction, account!);
 
+        var merged = Db.Query(transaction, "SELECT Uid FROM Sites WHERE MergedIntoID IS NOT NULL UNION SELECT Uid FROM Units WHERE MergedIntoID IS NOT NULL",
+            r => r.Str(0)).ToHashSet(StringComparer.Ordinal);
+
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
                 "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
                     BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4)), ("$a", account))
-            .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
+            // A duplicate that was merged goes before other sites or units: it gives up its name or serial number first (Q72).
+            .OrderBy(p => RankOf(p.Table)).ThenBy(p => merged.Contains(p.Uid) ? 0 : 1).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
         var translator = new SyncTranslator(transaction, assetsRoot);

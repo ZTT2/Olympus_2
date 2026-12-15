@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.MergeRecordsView"
+             x:DataType="vm:MergeRecordsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Merge Duplicate Site / Unit (Q72): pick the other record, what each holds, the value of each field that differs, confirm -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding OtherLabel}" IsVisible="{Binding HasCandidates}"
+                          ItemsSource="{Binding Candidates}" SelectedItem="{Binding Other}" PlaceholderText="{Binding OtherPlaceholder}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:MergeCandidate">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Classes="Caption" Text="{Binding Caption}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="Caption" Text="{Binding NoCandidatesText}" IsVisible="{Binding !HasCandidates}" />
+
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasPreview}">
+                    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Grid.Column="0" Classes="Panel Padded">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="SectionLabel" Text="{Binding KeptRow.Role, FallbackValue=''}" />
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding KeptRow.Name, FallbackValue=''}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding KeptRow.Detail, FallbackValue=''}" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding KeptRow.Holds, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding SwapCommand}"
+                                ToolTip.Tip="Keep the other record instead">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ArrowLeftRight" />
+                                <TextBlock Text="Swap" />
+                            </StackPanel>
+                        </Button>
+                        <Border Grid.Column="2" Classes="Panel Padded">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="SectionLabel" Text="{Binding OtherRow.Role, FallbackValue=''}" />
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding OtherRow.Name, FallbackValue=''}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OtherRow.Detail, FallbackValue=''}" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OtherRow.Holds, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasChoices}">
+                        <TextBlock Classes="SectionLabel" Text="VALUES THAT DIFFER" />
+                        <Grid ColumnDefinitions="150,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="1" Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding KeptHeader}" />
+                            <TextBlock Grid.Column="2" Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding OtherHeader}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Choices}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MergeChoiceRow">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <Rectangle Classes="HDivider" />
+                                        <Grid ColumnDefinitions="150,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
+                                            <RadioButton Grid.Column="1" GroupName="{Binding GroupName}" IsChecked="{Binding TakesKept}">
+                                                <TextBlock TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" Text="{Binding KeptText}" />
+                                            </RadioButton>
+                                            <RadioButton Grid.Column="2" GroupName="{Binding GroupName}" IsChecked="{Binding TakesOther}">
+                                                <TextBlock TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" Text="{Binding OtherText}" />
+                                            </RadioButton>
+                                            <RadioButton Grid.Row="1" Grid.Column="1" GroupName="{Binding GroupName}" IsChecked="{Binding TakesBoth}"
+                                                         Content="Keep both" IsVisible="{Binding CanTakeBoth}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Margin="{DynamicResource StackGapSm}" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Classes="Callout Warning" IsVisible="{Binding IsConfirming}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasMerged}">
+                    <TextBlock Classes="SectionLabel" Text="MERGED INTO THIS RECORD BEFORE" />
+                    <ItemsControl ItemsSource="{Binding Merged}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MergedRecordRow">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel>
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Refusal}"
+                                                       IsVisible="{Binding Refusal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Undo Merge"
+                                                Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding !IsConfirming}" />
+                                    </Grid>
+                                    <Border Classes="Callout" IsVisible="{Binding IsConfirming}">
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Button Content="Undo Merge" Command="{Binding ConfirmUndoCommand}" />
+                                                <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelUndoCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Merge" PrimaryCommand="{Binding MergeCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

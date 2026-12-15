@@ -122,13 +122,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
+        private bool InThisPush(string uid) => (request.Changes ?? []).Any(c => c.Uid == uid && c.Op == SyncOp.Upsert);
+
+        /// <summary>The records this push merges another one into: one of them may be new and come after its duplicate (Q72).</summary>
+        private HashSet<string> MergedInThisPush => _mergedInThisPush ??= (request.Changes ?? [])
+            .Where(c => MergedRecords.Covers(c.Table ?? "") && c.Row is not null).Select(c => MergedRecords.TargetOf(c.Row!)).OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+        private HashSet<string>? _mergedInThisPush;
+
         /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
         {
-            string? SiteOf(string column) =>
-                SyncPayload.LinkUid(row, column) is { } parentUid && w.Find(parentUid) is { } parent
-                    ? SyncPayload.LinkUid(SyncPayload.Row(Parse(parent.Payload)), "SiteID")
-                    : null;
+            string? SiteOf(string column) => SyncPayload.LinkUid(row, column) is { } parentUid ? w.Find(parentUid)?.SiteUid : null;
             var unitSite = SiteOf("UnitID");
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
@@ -184,6 +189,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (parent.Deleted && (change.InsertOnly || SkipOnDeletedParent.Contains(table.Name))) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: ChangeReason.ParentDeleted), false);
                 if (parent.Deleted) deletedParents.Add(parent);
             }
+
+            if (MergedRecords.Problem(w, table, uid, row, InThisPush) is { } mergeProblem)
+                return mergeProblem == ChangeReason.MissingParent
+                    ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: mergeProblem, OtherUid: MergedRecords.TargetOf(row)), false)
+                    // The service's version goes back, so the computer that sent the merge does not keep one nobody else has (Q72).
+                    : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, mergeProblem, storedPayload) : Rejected(uid, mergeProblem), false);
+            if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is { } mergedInto && w.Find(mergedInto) is { Deleted: true } gone) deletedParents.Add(gone);
 
             if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
@@ -323,7 +335,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).
             var stillLinked = false;
             foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
-                foreach (var referrer in w.LiveReferrers(member.Uid, SyncSchema.RequiredLinksTo(member.Table.Name)))
+                foreach (var referrer in w.LiveReferrers(member.Uid, [.. SyncSchema.RequiredLinksTo(member.Table.Name), .. MergedRecords.LinksTo(member.Table.Name)]))
                 {
                     if (inGroup.Contains(referrer.Uid) || visited.Contains(referrer.Uid)) continue;
                     judgeFirst(referrer.Uid);
@@ -438,9 +450,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     w.RequireScopeReset(written.Uid);
             }
 
-            if (before is not null && before.SiteUid != written.SiteUid)
+            if (MergedRecords.Covers(table.Name))
             {
-                w.MoveDescendants(written.Uid, written.SiteUid);   // a unit moved to another site takes its records with it (§6.5)
+                if (MergedRecords.Follow(w, written, before, uid => MergedInThisPush.Contains(uid))) w.RequireScopeReset(null);
+            }
+            else if (before is not null && before.SiteUid != written.SiteUid)
+            {
+                w.MoveDescendants(written.Uid, written.SiteUid);
                 w.RequireScopeReset(null);
             }
 

@@ -130,10 +130,15 @@ public static class DatabaseSchema
                 ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
             // EQM.13: the warranty and service contract end dates (staff only in sync).
             Db.EnsureColumns(connection, "Units", ("WarrantyEndDate", "DATETIME"), ("ServiceContractEndDate", "DATETIME"));
+            // Q72: a duplicate merged into another unit.
+            Db.EnsureColumns(connection, "Units", ("MergedIntoID", "INTEGER"), ("MergedDate", "TEXT"), ("MergedBy", "TEXT"), ("MergedValues", "TEXT"));
             Db.Execute(connection, IndexesSql);
 
             // 2.61: a site's coordinates for the Site Map (degrees, WGS 84; synced like the other Sites columns).
             Db.EnsureColumns(connection, "Sites", ("Latitude", "REAL"), ("Longitude", "REAL"));
+            // Q72, Q75, Q31: a merged site, an archived site (an archived client) and the health system a site belongs to.
+            Db.EnsureColumns(connection, "Sites", ("MergedIntoID", "INTEGER"), ("MergedDate", "TEXT"), ("MergedBy", "TEXT"), ("MergedValues", "TEXT"),
+                ("ArchivedDate", "TEXT"), ("ArchivedBy", "TEXT"), ("ArchivedReason", "TEXT"), ("HealthSystemID", "INTEGER"));
 
             // A client account marked as a site technologist enters Daily QC for its sites (D305; administrators set it).
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
@@ -154,6 +159,7 @@ public static class DatabaseSchema
 
         AuditTrail.CreateTables();
         using (var historyConnection = Db.Open()) SignInHistory.CreateTables(historyConnection);   // ADM.09, local only
+        HealthSystems.CreateTables();   // the parent organisation of sites (Q31)
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         SiteDocumentManager.CreateTables();
@@ -210,6 +216,7 @@ public static class DatabaseSchema
 
         // Last step of the schema: the Uid of every record table, then the data fixes that depend on it.
         SyncStore.EnsureSchema();
+        RecordMerges.SettleAll();   // a save made from a page that was open during a merge may still name the duplicate (Q72)
 
         using (var connection = Db.Open())
             Db.Execute(connection, HotPathIndexesSql);

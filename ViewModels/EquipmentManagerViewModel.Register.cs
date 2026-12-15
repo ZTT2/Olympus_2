@@ -124,6 +124,16 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
 
     void IEquipmentRegisterHost.MoveUnit(EquipmentRegisterRow row) => MoveUnit(row);
 
+    void IEquipmentRegisterHost.MergeUnit(EquipmentRegisterRow row)
+    {
+        if (IsReadOnly) return;
+        Try("Merge Duplicate Unit", () => MergeRecordsViewModel.OpenForUnit(Dialog, row.Unit, (message, _) =>
+        {
+            NotifyUser("Merge Duplicate Unit", message);
+            RefreshUnits();
+        }));
+    }
+
     void IEquipmentRegisterHost.CompareUnits(IReadOnlyList<EquipmentRegisterRow> rows) => CompareUnits(rows);
 
     Services.Maps.IMapTileSource IEquipmentRegisterHost.MapTiles => MapTiles;

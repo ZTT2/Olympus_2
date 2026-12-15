@@ -62,6 +62,7 @@ public static class SyncConflictActions
                     return ("The record it belongs to is no longer on this computer.", 0L);
                 SyncApplier.RecordUnresolved(transaction, translator, table, conflict.RowUid);
                 SyncApplier.RecomputeDerived(transaction, table, localId);
+                SyncApplier.SettleMerges(transaction);
                 SyncApplier.Queue(transaction, table.Name, conflict.RowUid, seq.Value);
                 Db.Execute(transaction, "UPDATE SyncConflicts SET Dismissed = 1 WHERE Uid = $u", ("$u", conflict.Uid));
                 return (null, Convert.ToInt64(localId, CultureInfo.InvariantCulture));

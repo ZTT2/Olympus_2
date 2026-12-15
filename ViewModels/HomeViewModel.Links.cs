@@ -43,6 +43,13 @@ public partial class HomeViewModel
     private static void WhenShown(System.Action step) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
 
+    /// <summary>Health Systems (Q31), physicists and administrators only.</summary>
+    [RelayCommand]
+    private void GoToHealthSystems()
+    {
+        if (CanOpenPhysicistApplications) Open(ApplicationPageNames.HealthSystems, "Health Systems");
+    }
+
     /// <summary>
     /// A scanned unit label's Record today's QC (QC.18): a site technologist lands on Daily QC with only that unit's checks and the
     /// cursor in the first value box; staff get the unit's QC tab in the Site Workspace.

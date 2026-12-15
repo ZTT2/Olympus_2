@@ -58,7 +58,7 @@ public static partial class CalendarTaskRepository
     /// own), oldest first: the Needs planning tray's Undated group (BRD-03).
     /// </summary>
     public static List<CalendarTask> GetUndatedTasks(User viewer) =>
-        QueryTasks("WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId) " +
+        QueryTasks($"WHERE {InUseSql} AND t.IsScheduled = 0 AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId) " +
                    // A task waiting on another that is not completed (BRD.13) is not ready to plan yet.
                    "AND NOT (t.WaitingOnTaskID IS NOT NULL AND COALESCE(wt.IsCompleted, 1) = 0) ORDER BY t.ID",
             ("$viewerId", ViewerFilter(viewer)));
@@ -73,8 +73,8 @@ public static partial class CalendarTaskRepository
         int Count(string sql, params (string Name, object? Value)[] parameters) =>
             (int)Db.Query(connection, sql, r => r.GetInt64(0), parameters).FirstOrDefault();
         return (
-            boardId is null ? 0 : Count("SELECT COUNT(*) FROM CalendarTasks t WHERE t.BoardID = $b AND t.IsCompleted = 0", ("$b", boardId)),
-            Count("SELECT COUNT(*) FROM CalendarTasks t LEFT JOIN TaskBoards b ON b.ID = t.BoardID WHERE t.AssignedUserID = $u AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0",
+            boardId is null ? 0 : Count($"SELECT COUNT(*) FROM CalendarTasks t WHERE t.BoardID = $b AND t.IsCompleted = 0 AND {InUseSql}", ("$b", boardId)),
+            Count($"SELECT COUNT(*) FROM CalendarTasks t LEFT JOIN TaskBoards b ON b.ID = t.BoardID WHERE t.AssignedUserID = $u AND t.IsCompleted = 0 AND {InUseSql} AND COALESCE(b.IsClosed, 0) = 0",
                 ("$u", userId)),
             Count($"SELECT COUNT(*) FROM CalendarTasks t LEFT JOIN TaskBoards b ON b.ID = t.BoardID WHERE {ArchivedSql}", ("$now", Iso(now))));
     }

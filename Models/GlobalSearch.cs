@@ -53,6 +53,9 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     /// <summary>A unit's next due date ("Due 2027-01-04"), under its pill; null for anything else.</summary>
     public string? DueText { get; init; }
 
+    /// <summary>A record of an archived site (Q75): only the archived: operator finds it.</summary>
+    public bool Archived { get; init; }
+
     public bool HasStatus => Status is not null;
     public bool IsOkTone => StatusTone == Testing.UnitStatusWord.Tone.Ok;
     public bool IsWarnTone => StatusTone == Testing.UnitStatusWord.Tone.Warn;
@@ -101,18 +104,21 @@ public static class GlobalSearch
         var visible = ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
         bool InSite(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
 
-        var sites = EquipmentManager.GetSites().Where(s => InSite(s.SiteID)).ToList();
+        // Archived sites (Q75) are in the index for the archived: operator; nothing else finds them.
+        var sites = EquipmentManager.GetAllSites().Where(s => InSite(s.SiteID)).ToList();
+        var tags = Records.TagIndex.Read();   // Q70: a tag finds its sites and units; empty for a client
+        var archived = sites.Where(s => s.IsArchived).Select(s => s.SiteID).ToHashSet();
         var siteNames = sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
         foreach (var site in sites)
             index.Entries.Add((new SearchHit(SearchHit.Site, site.Name ?? "(unnamed site)",
                     string.Join(", ", new[] { site.FacilityName, site.City, site.State }.Where(x => !string.IsNullOrWhiteSpace(x))),
-                    site.SiteID ?? 0, site.SiteID),
-                new[] { site.Name, site.Shortcode, site.FacilityName, site.City, site.State }.Select(Norm).ToArray()));
+                    site.SiteID ?? 0, site.SiteID) { Archived = site.IsArchived },
+                new[] { site.Name, site.Shortcode, site.FacilityName, site.City, site.State }.Concat(tags.OfSite(site.SiteID)).Select(Norm).ToArray()));
 
-        var units = EquipmentManager.GetUnits().Where(u => InSite(u.SiteID)).ToList();
+        var units = EquipmentManager.GetAllUnits().Where(u => InSite(u.SiteID)).ToList();
         var unitsById = new Dictionary<int, Units>();
         // Each unit's register status and next due date (SHL.09), from the same schedule as the register.
-        var due = TestSchedule.GetSchedule(units, sites, DateTime.Today).Where(d => d.Unit.id is not null)
+        var due = TestSchedule.GetSchedule(units.Where(u => !archived.Contains(u.SiteID)), sites, DateTime.Today).Where(d => d.Unit.id is not null)
             .GroupBy(d => d.Unit.id!.Value).ToDictionary(g => g.Key, g => g.First());
         foreach (var unit in units)
         {
@@ -125,13 +131,13 @@ public static class GlobalSearch
                     .Where(x => !string.IsNullOrWhiteSpace(x))),
                 unit.id ?? 0, unit.SiteID, unit.id)
             {
-                Status = status?.Item1, StatusTone = status?.Item2,
+                Archived = archived.Contains(unit.SiteID), Status = status?.Item1, StatusTone = status?.Item2,
                 DueText = next?.NextDue is { } d && unit is { IsRetired: false, IsInService: true } ? "Due " + d.ToIsoDay() : null
             };
             index.Entries.Add((unitHit,
                 new[] { unit.SerialNumber, unit.Make, unit.Model, unit.Room, unit.LocalID, unit.Modality, unit.Department, siteName }
-                    .Select(Norm).ToArray()));
-            index.Units.Add(new AskUnit(unitHit, unit.Modality, unit.Make, unit.Model));
+                    .Concat(tags.OfUnit(unit.id, unit.SiteID)).Select(Norm).ToArray()));
+            if (!unitHit.Archived) index.Units.Add(new AskUnit(unitHit, unit.Modality, unit.Make, unit.Model));
         }
 
         if (unitsById.Count > 0)
@@ -152,7 +158,7 @@ public static class GlobalSearch
                 var outcome = TestOutcome(s.Status, s.Result);
                 index.Entries.Add((new SearchHit(SearchHit.Test, $"{s.Type} · {date}",
                         $"{Units.MakeModelLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
-                        s.Id, unit.SiteID, unit.id) { Status = outcome.Word, StatusTone = outcome.Tone },
+                        s.Id, unit.SiteID, unit.id) { Archived = archived.Contains(unit.SiteID), Status = outcome.Word, StatusTone = outcome.Tone },
                     new[] { s.Type, date, s.Physicist, s.Status, s.Protocol, s.Result, unit.SerialNumber, unit.Make, unit.Model }
                         .Select(Norm).ToArray()));
             }
@@ -174,7 +180,7 @@ public static class GlobalSearch
         var bodies = Db.Query(connection, "SELECT ConversationID, Body, SentByName, SentDate FROM Messages ORDER BY SentDate, ID",
                 r => (Conversation: r.Int(0) ?? 0, Body: r.Str(1), By: r.Str(2), At: r.Date(3)))
             .GroupBy(m => m.Conversation).ToDictionary(g => g.Key, g => g.ToList());
-        var conversations = Db.Query(connection, "SELECT ID, CAST(SiteID AS INTEGER), Subject, Kind, RequestID, TestIssueID, StartedDate FROM Conversations",
+        var conversations = Db.Query(connection, "SELECT ID, CAST(SiteID AS INTEGER), Subject, Kind, RequestID, TestIssueID, StartedDate FROM Conversations WHERE " + LiveRecords.SiteId("SiteID"),
             r => (Id: r.Int(0) ?? 0, Site: r.Int(1), Subject: r.Str(2), Kind: r.Str(3), Request: r.Int(4), Issue: r.Int(5), Started: r.Date(6)));
         foreach (var c in conversations
                      .Where(c => inSite(c.Site))
@@ -203,6 +209,7 @@ public static class GlobalSearch
         if (q.IsEmpty) return new List<SearchHit>();
         var sites = SitesMatching(index, q.SiteWords);
         return index.Entries
+            .Where(e => e.Hit.Archived == q.Archived)
             .Where(e => q.Allows(e.Hit.Kind) && (sites is null || e.Hit.SiteId is { } site && sites.Contains(site)))
             .Where(e => q.Words.All(w => e.Fields.Any(f => f.Contains(w, StringComparison.Ordinal))))
             .Select(e => e.Hit)

@@ -31,7 +31,7 @@ public class HomeSidebarTests
     private static readonly (string Route, string Label)[] SidebarPages =
     [
         ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
-        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Health Systems"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
@@ -79,6 +79,7 @@ public class HomeSidebarTests
             (home.GoToSiteWorkspaceCommand, ApplicationPageNames.SiteWorkspace, "Site Workspace"),
             (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
             (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
+            (home.GoToHealthSystemsCommand, ApplicationPageNames.HealthSystems, "Health Systems"),
             (home.GoToTestEquipmentCommand, ApplicationPageNames.TestEquipment, "Test Equipment"),
             (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
             (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),

@@ -41,7 +41,10 @@ public static partial class EquipmentManager
     {
         var name = Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var n, ..] ? n : null;
         // Units.SiteID is a TEXT column: the cast counts a unit whatever text an older build or an import left in it.
+        EnsureHoldsNoMerge(transaction, "Sites", id, $"The site \"{name}\"");
         var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
+        if (units > 0 && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id AND MergedIntoID IS NULL", ("$id", id)) == 0)
+            throw new InvalidOperationException($"The site \"{name}\" holds a unit that was merged into another one. Undo that merge first, then delete the site.");
         var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
         var documents = SiteDocumentManager.CountForSite(transaction, id);
         if (units > 0 || reports > 0 || documents > 0)
@@ -57,9 +60,20 @@ public static partial class EquipmentManager
         return name;
     }
 
+    /// <summary>
+    /// Refuses the delete of a record that duplicates were merged into, or that is itself one (Q72): its records are those of two, and a
+    /// delete would take both along on one computer only.
+    /// </summary>
+    private static void EnsureHoldsNoMerge(SqliteTransaction transaction, string table, int id, string what)
+    {
+        if (Db.ScalarLong(transaction, $"SELECT COUNT(*) FROM {table} WHERE MergedIntoID = $id OR (ID = $id AND MergedIntoID IS NOT NULL)", ("$id", id)) > 0)
+            throw new InvalidOperationException($"{what} is part of a merge. Undo the merge first, then delete the record.");
+    }
+
     /// <summary>Refuses while the unit has signed tests or verifications, tests with newer rules, or locked designs (D127).</summary>
     private static void EnsureUnitDeletable(SqliteTransaction transaction, int id, string label)
     {
+        EnsureHoldsNoMerge(transaction, "Units", id, $"This unit ({label})");
         var signedSessions = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND SignedDate IS NOT NULL", ("$id", id));
         var signedVerifications = Shielding.ShieldingVerificationManager.CountSignedForUnit(transaction, id);
         if (signedSessions > 0 || signedVerifications > 0)

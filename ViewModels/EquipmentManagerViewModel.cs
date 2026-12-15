@@ -409,9 +409,10 @@ public partial class EquipmentManagerViewModel : PageViewModel
         {
             var visible = VisibleSiteIds();
             bool Show(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
+            var archived = SiteArchive.ForClient(visible);   // a client can still open the reports of its archived sites (Q75)
             return (Visible: visible,
-                Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).ToList(),
-                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList(),
+                Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).Concat(archived.Sites).ToList(),
+                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).Concat(archived.Units).ToList(),
                 Pending: _pendingSync.Load());
         }, loaded =>
         {

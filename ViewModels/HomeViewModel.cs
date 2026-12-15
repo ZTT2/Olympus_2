@@ -730,6 +730,7 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.DailyQc: GoToDailyQc(); break;
             case ApplicationPageNames.Messages: GoToMessages(); break;
             case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
+            case ApplicationPageNames.HealthSystems: GoToHealthSystems(); break;
             case ApplicationPageNames.TestEquipment: GoToTestEquipment(); break;
             case ApplicationPageNames.Shielding: GoToShielding(); break;
             case ApplicationPageNames.Dosimetry: GoToDosimetry(); break;

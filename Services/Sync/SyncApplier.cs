@@ -75,8 +75,18 @@ internal sealed class SyncApplier(SyncContext context)
         SyncStore.Untracked(connection, transaction =>
         {
             work(transaction);
+            SettleMerges(transaction);
             return 0;
         });
+    }
+
+    /// <summary>
+    /// After a write of pulled records: links to a merged site or unit move to the one it was merged into (Q72), so work another
+    /// computer saved under the duplicate stands under the kept record here; the tested status of those units is computed again.
+    /// </summary>
+    internal static void SettleMerges(SqliteTransaction transaction)
+    {
+        foreach (var unit in MergedLinks.Settle(transaction)) TestManager.UpdateUnitStatus(transaction, unit);
     }
 
     // ------------------------------------------------------------------ one pulled change
@@ -236,6 +246,7 @@ internal sealed class SyncApplier(SyncContext context)
     /// </summary>
     private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, long deleteSeq, Touched touched)
     {
+        MergedLinks.Release(transaction, table.Name, uid);   // records that name another unit stay with that one (Q72)
         if (translator.LocalId(table, uid) is { } localId)
         {
             var descendants = Descendants(transaction, translator, table, localId);
@@ -371,6 +382,7 @@ internal sealed class SyncApplier(SyncContext context)
             INSERT INTO SyncFileRemovals (LocalPath) SELECT DISTINCT LocalPath FROM SyncAttachments WHERE OwnerUid = $u
             ON CONFLICT (LocalPath) DO NOTHING
             """, ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncMergedLinks WHERE RowUid = $u", ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
     }

@@ -160,6 +160,14 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Health Systems" Route="HealthSystems" Command="{Binding GoToHealthSystemsCommand}"
+                                        ToolTip.Tip="Health Systems" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Building" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
                                         ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>

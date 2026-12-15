@@ -117,10 +117,11 @@ public static class ReportContextBuilder
         var user = GlobalConfig.currentUser;
         var accounts = Optional("the user accounts", UserManager.GetUsers) ?? new List<User>();
         var signer = session.IsSigned ? UserNamed(accounts, session.SignedBy) : null;
+        var (printedSite, printedUnit) = RecordedPlaces.For(session, site, unit);   // a signed test names the unit it was signed for (Q72)
         return new ReportContext
         {
-            Site = site,
-            Unit = unit,
+            Site = printedSite,
+            Unit = printedUnit,
             Session = session,
             Suite = suite,
             Protocol = Optional("the protocol", () => TestReportService.ProtocolFor(session)),
@@ -130,7 +131,7 @@ public static class ReportContextBuilder
             History = history,
             Pages = pages,
             KeyImages = keyImages,
-            UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(unit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
+            UnitAttributes = Optional("the unit attributes", () => UnitAttributesOf(printedUnit, session)) ?? new Dictionary<string, UnitAttributeValue>(),
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
             SignatureImage = signer is null ? null : Optional("the signature picture", () => UserSignatures.Default.Get(signer.UserId)),
             SignedEmail = signer?.EMail,

@@ -107,16 +107,16 @@ public static class WatchFeed
         switch (entity)
         {
             case "Unit":
-                return Db.Query("SELECT ID, SiteID, Make, Model FROM Units WHERE ID = $id",
+                return Db.Query($"SELECT ID, SiteID, Make, Model FROM Units WHERE ID = $id AND {LiveRecords.Unit("Units")}",
                     r => new WatchedPlace(r.GetInt32(0), r.Int(1), $"{r.Str(2)} {r.Str(3)}".Trim()), ("$id", n)).FirstOrDefault();
             case "TestSession":
-                return Db.Query("SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model FROM TestSessions s JOIN Units u ON u.ID = s.UnitID WHERE s.ID = $id",
+                return Db.Query($"SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model FROM TestSessions s JOIN Units u ON u.ID = s.UnitID WHERE s.ID = $id AND {LiveRecords.Unit("u")}",
                     r => new WatchedPlace(r.GetInt32(1), r.Int(2), $"{r.Str(3)} {r.Str(4)}".Trim(), SessionId: r.GetInt32(0)), ("$id", n)).FirstOrDefault();
             case "TestIssue":
-                return Db.Query("SELECT i.ID, s.UnitID, u.SiteID, u.Make, u.Model FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID JOIN Units u ON u.ID = s.UnitID WHERE i.ID = $id",
+                return Db.Query($"SELECT i.ID, s.UnitID, u.SiteID, u.Make, u.Model FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID JOIN Units u ON u.ID = s.UnitID WHERE i.ID = $id AND {LiveRecords.Unit("u")}",
                     r => new WatchedPlace(r.GetInt32(1), r.Int(2), $"{r.Str(3)} {r.Str(4)}".Trim(), IssueId: r.GetInt32(0)), ("$id", n)).FirstOrDefault();
             case "SiteDocument":
-                return Db.Query("SELECT ID, SiteID, Title FROM SiteDocuments WHERE ID = $id",
+                return Db.Query($"SELECT ID, SiteID, Title FROM SiteDocuments WHERE ID = $id AND {LiveRecords.SiteId("SiteID")}",
                     r => new WatchedPlace(null, r.GetInt32(1), r.Str(2) ?? "", DocumentId: r.GetInt32(0)), ("$id", n)).FirstOrDefault();
             default:
                 return null;

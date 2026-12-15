@@ -525,6 +525,8 @@ public static class SyncEngine
                         break;   // stays pending: its parent is in a later batch of this run
                 }
             }
+
+            if (lost > 0) SyncApplier.SettleMerges(transaction);   // a version put back names its own site and unit (Q72)
         });
         return (accepted, lost, progress);
     }

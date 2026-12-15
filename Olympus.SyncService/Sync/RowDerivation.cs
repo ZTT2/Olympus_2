@@ -15,9 +15,13 @@ public static class RowDerivation
     /// <c>SiteID</c>: the linked site; <c>ID</c>: the site itself). Alternatives are separated by <c>|</c>; the first that
     /// resolves wins. Null for a global table or when nothing resolves.
     /// </summary>
-    public static string? SiteUid(IRowWriter w, TableDef table, string uid, JsonObject row)
+    public static string? SiteUid(IRowWriter w, TableDef table, string uid, JsonObject row) => SiteUid(link => w.Find(link)?.SiteUid, table, uid, row);
+
+    /// <param name="siteOf">The site a linked record stands under now: a site merged into another one stands under that one (Q72).</param>
+    internal static string? SiteUid(Func<string, string?> siteOf, TableDef table, string uid, JsonObject row)
     {
         if (table.SitePath is null) return null;
+        if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is { } kept && kept != uid && siteOf(kept) is { } keptSite) return keptSite;
         foreach (var alternative in table.SitePath.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var first = alternative.Split('.')[0];
@@ -25,8 +29,8 @@ public static class RowDerivation
             var arrow = first.IndexOf('>');
             var link = SyncPayload.LinkUid(row, arrow < 0 ? first : first[..arrow]);
             if (link is null) continue;
+            if (siteOf(link) is { } site) return site;
             if (arrow < 0) return link;
-            if (w.Find(link)?.SiteUid is { } site) return site;
         }
         return null;
     }
@@ -44,6 +48,7 @@ public static class RowDerivation
     public static string? NaturalKey(TableDef table, JsonObject row)
     {
         if (table.NaturalKey is not { Count: > 0 } key) return null;
+        if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is not null) return null;   // a merged duplicate gives up its name (Q72)
         var parts = key.Select(column => row[column] switch
         {
             JsonValue v => v.ToString().Trim().ToLowerInvariant(),

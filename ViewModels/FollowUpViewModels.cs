@@ -373,6 +373,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
             }
 
             _all = loaded;
+            TagChip.Refresh();
             _loadedResolved = withResolved;
             IsLoaded = true;
             AfterRowsChanged(keep);
@@ -422,10 +423,14 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (keep is not null && Selected?.Issue.Id == keep) Edits = edits;
     }
 
+    /// <summary>The Tag chip (Q70).</summary>
+    private TagFilter TagChip => field ??= new TagFilter(Filters);
+
     /// <summary>The row passes the scope, the search and the chips other than Resolved (the timeline dims the others).</summary>
     private bool MatchesFilters(IssueRow row, FilterQuery query)
     {
         if (SelectedSite?.SiteId is { } site && row.SiteKey != site) return false;
+        if (!TagChip.Keep(query, row.SiteId, row.Issue.UnitId)) return false;
         if (query.IsOn(NotToldChip) && !row.IsSiteNotTold) return false;
         if (query.IsOn(EscalatedChip) && !row.IsEscalated) return false;
         if (query.IsOn(OldChip) && !row.IsOld) return false;

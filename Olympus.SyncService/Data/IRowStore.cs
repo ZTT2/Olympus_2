@@ -184,6 +184,12 @@ public interface IRowWriter : IDisposable
     /// <summary>Sets <c>SiteUid</c> on every descendant (by <c>ParentUid</c>) of the record, after the record moved site (§6.5).</summary>
     void MoveDescendants(string uid, string? siteUid);
 
+    /// <summary>The records under a site, live or deleted (a site was merged or a merge was undone, Q72).</summary>
+    IReadOnlyList<string> UidsOfSite(string siteUid);
+
+    /// <summary>Sets <c>SiteUid</c> on one record.</summary>
+    void SetSite(string uid, string siteUid);
+
     string? BatchResponse(string deviceUid, string batchId);
 
     void SaveBatch(string deviceUid, string batchId, string accountUid, string response, DateTimeOffset at);

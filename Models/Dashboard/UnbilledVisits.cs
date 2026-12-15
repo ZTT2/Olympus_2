@@ -71,10 +71,10 @@ public static class UnbilledVisits
     {
         var from = FromOf(today);
         using var connection = Db.Open();
-        var sessions = Db.Query(connection, """
+        var sessions = Db.Query(connection, $"""
                                             SELECT s.Uid, s.TestDate, CAST(u.SiteID AS INTEGER), si.SiteName
                                             FROM TestSessions s JOIN Units u ON u.ID = s.UnitID LEFT JOIN Sites si ON si.ID = CAST(u.SiteID AS INTEGER)
-                                            WHERE s.Status = $c AND s.TestDate >= $from AND u.SiteID IS NOT NULL
+                                            WHERE s.Status = $c AND s.TestDate >= $from AND u.SiteID IS NOT NULL AND {LiveRecords.Unit("u")}
                                             """,
             r => (Uid: r.Str(0), Day: r.Date(1), Site: r.Int(2), Name: r.Str(3)),
             ("$c", TestSession.Complete), ("$from", from.ToIsoDay())).Where(s => s.Day is not null && s.Site is not null).ToList();

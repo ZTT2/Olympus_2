@@ -24,7 +24,13 @@ public sealed partial class SiteWorkspaceViewModel
         yield return WorkspaceAction.Of("QR Labels…", () => _ = SaveLabels(record.AllSiteUnits.Where(u => !u.IsRetired)
             .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList(), site.Name ?? "Site"));
         yield return WorkspaceAction.Of("Export Test Results…", () => _ = ExportResults(record.AllSiteUnits, site.Name ?? "Site"));
-        if (ClientAccess.CanEdit(GlobalConfig.currentUser)) yield return WorkspaceAction.Of("Delete Site…", () => DeleteSite(site));
+        if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) yield break;
+        yield return WorkspaceAction.Of("Survey Labels…", () => ShowSurveyLabels(record.AllSiteUnits.Where(u => !u.IsRetired)
+            .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList(), site.Name ?? "Site"));
+        yield return WorkspaceAction.Of("Tags…", () => EditTags(site, null));
+        yield return WorkspaceAction.Of("Merge Duplicate Site…", () => MergeSite(site));
+        yield return WorkspaceAction.Of("Archive Site…", () => ArchiveSite(site));
+        yield return WorkspaceAction.Of("Delete Site…", () => DeleteSite(site));
     }
 
     /// <summary>The ⋯ menu's extra unit actions.</summary>
@@ -33,6 +39,10 @@ public sealed partial class SiteWorkspaceViewModel
         yield return WorkspaceAction.Of("Site Summary…", () => ShowSiteSummary(record, unit.Modality));
         yield return WorkspaceAction.Of("QR Label…", () => _ = SaveLabels(new[] { unit }, ExportService.UnitLabel(unit)));
         yield return WorkspaceAction.Of("Export Test Results…", () => _ = ExportResults(new[] { unit }, ExportService.UnitLabel(unit)));
+        if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) yield break;
+        yield return WorkspaceAction.Of("Survey Label…", () => ShowSurveyLabels(new[] { unit }, ExportService.UnitLabel(unit)));
+        yield return WorkspaceAction.Of("Tags…", () => EditTags(record.Site, unit));
+        yield return WorkspaceAction.Of("Merge Duplicate Unit…", () => MergeUnit(unit));
     }
 
     /// <summary>The summary of every unit of a modality at the site (the Equipment Manager's Site Summary).</summary>
@@ -48,6 +58,10 @@ public sealed partial class SiteWorkspaceViewModel
                 () => Task.Run(() => LabelSheetService.GeneratePdf(RecordLinks.UnitLabels(units))));
             if (saved is not null) NotifyUser("QR Labels", $"{units.Count.Plural("label")} saved: {saved}");
         }, failure: "Could not make the QR labels.");
+
+    /// <summary>The control room stickers of the units' last signed tests (Q26).</summary>
+    private void ShowSurveyLabels(IReadOnlyList<Units> units, string name) =>
+        Try("Survey Labels", () => SurveyLabelsViewModel.Open(Dialog, name, units), failure: "Could not read the signed tests.");
 
     /// <summary>Every completed result of the units, one row per result (CSV).</summary>
     private Task ExportResults(IReadOnlyList<Units> units, string name)

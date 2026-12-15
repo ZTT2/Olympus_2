@@ -117,7 +117,10 @@ public sealed record ClientReport(int SessionId, Units Unit, string SiteName, Da
     public string ResultTone => IsPass ? "Ok" : IsFail ? "Bad" : "Neutral";
 
     /// <summary>A sent report not acknowledged yet: a client account may acknowledge it (#18, D305).</summary>
-    public bool CanAcknowledge => SentDate is not null && AcknowledgedDate is null;
+    public bool CanAcknowledge => SentDate is not null && AcknowledgedDate is null && !IsArchived;
+
+    /// <summary>A report of an archived site (Q75): it can be read, not answered.</summary>
+    public bool IsArchived { get; init; }
 
     /// <summary>"Acknowledged 3/4/2026", "Sent 3/2/2026", or "Not sent yet".</summary>
     public string DeliveryText => AcknowledgedDate is { } ack ? $"Acknowledged {ack.ToString("d", CultureInfo.CurrentCulture)}"
@@ -134,6 +137,9 @@ public sealed record ClientDashboardData(
     IReadOnlyList<ClientReport> Reports,
     IReadOnlyList<ClientRequest>? Requests = null)
 {
+    /// <summary>The account's archived sites by name (Q75): only their signed reports are in the data.</summary>
+    public IReadOnlyList<string> ArchivedSites { get; init; } = [];
+
     public static readonly ClientDashboardData Empty = new([], [], [], [], []);
 
     /// <summary>
@@ -203,7 +209,10 @@ public static class ClientDashboard
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         var inScope = sites.Select(s => s.SiteID!.Value).Where(id => siteId is null || id == siteId).ToHashSet();
-        if (inScope.Count == 0) return ClientDashboardData.Empty with { Sites = sites };
+        var archived = SiteArchive.ForClient(visibleSiteIds);
+        var names = archived.Sites.Select(s => (s.Name ?? string.Empty)[..^SiteArchive.NameSuffix.Length]).ToList();
+        if (siteId is not null) archived.Units.RemoveAll(u => u.SiteID != siteId);
+        if (inScope.Count == 0 && archived.Units.Count == 0) return ClientDashboardData.Empty with { Sites = sites, ArchivedSites = names };
 
         var siteNames = sites.ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
         var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s)).ToList();
@@ -228,8 +237,15 @@ public static class ClientDashboard
             followUpCounts.GetValueOrDefault(item.Unit.id!.Value))).ToList();
         var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
         var reports = Reports(sessions, unitsById, SiteOf, today);
+        if (archived.Units.Count > 0)
+        {
+            var past = archived.Units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
+            var pastNames = archived.Sites.ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
+            reports = reports.Concat(Reports(CompleteSessions(past, DashboardCharts.FirstMonth(today)), past, u => pastNames.GetValueOrDefault(u.SiteID ?? 0, string.Empty), today)
+                .Select(r => r with { IsArchived = true })).OrderByDescending(r => r.TestDate).ThenByDescending(r => r.SessionId).ToList();
+        }
 
-        return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope));
+        return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope)) { ArchivedSites = names };
     }
 
     /// <summary>

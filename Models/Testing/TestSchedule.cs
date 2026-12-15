@@ -68,6 +68,9 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
             string.IsNullOrWhiteSpace(SiteRule.RequiredTests) ? null : "Required: " + SiteRule.RequiredTests.Trim()
         }.Where(s => s is not null));
 
+    /// <summary>The same unit with no due date: a unit of an archived site (Q75).</summary>
+    public DueItem NotDue() => State == DueState.Retired ? this : this with { NextDue = null, State = DueState.NotScheduled };
+
     public bool IsOverdue => State is DueState.Overdue or DueState.NeverTested;
     public bool IsDueSoon => State == DueState.DueSoon;
     public bool NeedsAttention => State is DueState.Overdue or DueState.NeverTested or DueState.DueSoon;

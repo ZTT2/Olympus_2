@@ -293,6 +293,7 @@ public static class TestManager
         // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
         // the audit's "before" values can't be outdated by another writer before this save writes.
         using var transaction = Db.BeginWrite(connection);
+        session.UnitId = MergedLinks.Resolve(transaction, "Units", session.UnitId);   // merged into another unit while the editor was open (Q72)
         var stored = session.Id is { } existingId ? GetSession(transaction, columns, existingId) : null;
         // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
         if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");

@@ -121,13 +121,29 @@ public sealed partial class SiteWorkspaceViewModel
         var isNew = editor.Selected?.Id is null;
         var menu = isNew || editor.IsReadOnly
             ? null
-            : new[] { WorkspaceAction.Of("Delete Contact…", () => ConfirmDeleteContact(editor)) };
+            : new[]
+            {
+                WorkspaceAction.Of("Replace Contact…", () => ReplaceContact(editor)),
+                WorkspaceAction.Of("Delete Contact…", () => ConfirmDeleteContact(editor))
+            };
         OpenSheet(new WorkspaceSheet(editor, isNew ? "Add Contact" : editor.Selected?.Name ?? "Contact", site.Name, editor.SaveText,
             editor.SaveCommand, editor.CloseCommand, WorkspaceSheet.ContactFields, () => editor.ValidationMessage, menu), () =>
         {
             ReloadRecord();
             NotifyUser("Contacts", isNew ? "Contact added" : "Contact saved");
         });
+    }
+
+    /// <summary>Replace Contact… (Q73): the person leaves; one dialog changes every place that names them.</summary>
+    private void ReplaceContact(SiteContactsViewModel editor)
+    {
+        if (editor.Selected is not { Id: not null } contact) return;
+        Try("Replace Contact", () => ReplaceContactViewModel.Open(Dialog, new ContactPerson(contact.Name, contact.Email, contact.Phone), message =>
+        {
+            Sheet.Close(saved: false);
+            ReloadRecord();
+            NotifyUser("Replace Contact", message);
+        }), failure: "Could not read where this contact is used.");
     }
 
     private void ConfirmDeleteContact(SiteContactsViewModel editor)

@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.ReplaceContactView"
+             x:DataType="vm:ReplaceContactViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Replace Contact (Q73): who takes over, then every place that changes -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="SectionLabel" Text="WHO TAKES OVER" />
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="A contact already in Olympus" IsVisible="{Binding HasPeople}"
+                              ItemsSource="{Binding People}" SelectedItem="{Binding Person}" PlaceholderText="Choose, or type a new person below">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:ContactPerson">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox shadUi:ControlAssist.Label="Name" MaxLength="120" Text="{Binding Name}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Email" MaxLength="254" Text="{Binding Email}" />
+                        <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Phone" MaxLength="60" Text="{Binding Phone}" />
+                    </Grid>
+                    <Border Classes="Callout" IsVisible="{Binding TrustNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TrustNote}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="SectionLabel" Text="WHAT CHANGES" />
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" />
+                    <ItemsControl ItemsSource="{Binding Places}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ContactPlaceRow">
+                                <CheckBox IsChecked="{Binding IsSelected}" Margin="{DynamicResource StackGapSm}">
+                                    <StackPanel>
+                                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ConversationNote}"
+                               IsVisible="{Binding ConversationNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OthersNote}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="UserRoundCheck" PrimaryCommand="{Binding ReplaceCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

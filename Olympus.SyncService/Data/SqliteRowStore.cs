@@ -367,6 +367,20 @@ public sealed class SqliteRowStore : IRowStore
                     UPDATE Rows SET SiteUid = $b WHERE Uid IN (SELECT Uid FROM Below)
                     """, uid, siteUid);
 
+        public IReadOnlyList<string> UidsOfSite(string siteUid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid FROM Rows WHERE SiteUid = $s";
+            command.Parameters.AddWithValue("$s", siteUid);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
+
+        public void SetSite(string uid, string siteUid) => Execute("UPDATE Rows SET SiteUid = $a WHERE Uid = $b", siteUid, uid);
+
         public string? BatchResponse(string deviceUid, string batchId) =>
             Scalar("SELECT Response FROM Batches WHERE DeviceUid = $a AND BatchId = $b", deviceUid, batchId) as string;
 
