@@ -1,14 +1,15 @@
 #:project ../../Olympus.Sync.Contracts/Olympus.Sync.Contracts.csproj
 #:property PublishAot=false
-// Seeds a local, empty sync service with demonstration data for the browser spike: an administrator, three sites, their
-// units and tests, and a client account that sees two of the sites. Spike only; never point it at a real service.
-// Usage: dotnet run --file spikes/SeedDemo/SeedDemo.cs --http://127.0.0.1:5090 <setup secret>
+// Seeds a local, empty sync service with demonstration data for a local look at the browser client: an administrator, three sites, their
+// units and tests, and a client account that sees two of the sites. Never point it at a real service.
+// Usage: dotnet run --file tools/SeedDemo/SeedDemo.cs -- http://127.0.0.1:5090 <setup secret>
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 
 var baseUrl = args.Length > 0 ? args[0] : "http://127.0.0.1:5090";
+if (!new Uri(baseUrl).IsLoopback) throw new ArgumentException("SeedDemo fills a service on this computer only: its passwords are in this file.");
 var secret = args.Length > 1 ? args[1] : throw new ArgumentException("Give the service's setup secret as the second argument.");
 const string AdminPassword = "demo-admin-pass";
 const string ClientPassword = "democlientpass";
@@ -89,7 +90,7 @@ Check(await http.PostAsJsonAsync($"/admin/accounts/{clientUser}/password", new {
 Check(await http.PostAsJsonAsync($"/admin/accounts/{newClientUser}/password", new { newPassword = "temporarypass" }), "newclient temporary password");
 http.DefaultRequestHeaders.Authorization = null;
 Check(await http.PostAsJsonAsync("/auth/password", new { username = "client", currentPassword = "temporary-pass", newPassword = ClientPassword }), "client password");
-Console.WriteLine($"Seeded {changes.Count} records. Sign in as client / {ClientPassword} (sees two of the three sites); newclient / temporarypass must choose a new password first.");
+Console.Out.WriteLine($"Seeded {changes.Count} records. Sign in as client / {ClientPassword} (sees two of the three sites); newclient / temporarypass must choose a new password first.");
 return 0;
 
 async Task<(string Token, string Device)> SignInAsync(string username, string password)

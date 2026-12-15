@@ -1,0 +1,31 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shad="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
+             x:Class="Olympus.Browser.App"
+             RequestedThemeVariant="Default">
+    <!-- Default: light or dark as the browser asks. The desktop app's tokens (Styles/Theme.axaml) hold both sets. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Theme.axaml" />
+                <ResourceInclude Source="/Styles/Sizes.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.DataTemplates>
+        <DataTemplate DataType="vm:SignInViewModel"><views:SignInView /></DataTemplate>
+        <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
+        <DataTemplate DataType="vm:UnitsViewModel"><views:UnitsView /></DataTemplate>
+        <DataTemplate DataType="vm:UnitDetailViewModel"><views:UnitDetailView /></DataTemplate>
+        <DataTemplate DataType="vm:MessagesViewModel"><views:MessagesView /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+        <shad:ShadTheme />
+        <StyleInclude Source="/Styles/Browser.axaml" />
+    </Application.Styles>
+</Application>

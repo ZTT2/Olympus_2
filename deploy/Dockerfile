@@ -10,10 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -
     && dotnet workload install wasm-tools
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
-COPY spikes/Directory.Packages.props spikes/
 COPY Olympus.Sync.Contracts/ Olympus.Sync.Contracts/
-COPY spikes/Olympus.Browser.Spike/ spikes/Olympus.Browser.Spike/
-RUN dotnet publish spikes/Olympus.Browser.Spike/Olympus.Browser.Spike.csproj -c Release -o /browser
+# The colours, fonts and logos are the desktop app's own files (Olympus.Browser/SharedLook.props).
+COPY Styles/Theme.axaml Styles/
+COPY Assets/Fonts/ Assets/Fonts/
+COPY Assets/Logos/ Assets/Logos/
+COPY Olympus.Browser/ Olympus.Browser/
+RUN dotnet publish Olympus.Browser/Olympus.Browser.csproj -c Release -o /browser
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
