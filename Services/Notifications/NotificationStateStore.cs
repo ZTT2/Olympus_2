@@ -35,6 +35,9 @@ public sealed class NotificationUserState
 
     /// <summary>Settings › Notifications › Quiet hours (SET.02): when new notices wait silently.</summary>
     public QuietHoursSetting QuietHours { get; set; } = new();
+
+    /// <summary>Snoozed notices (Q9): out of the bell, its count and the toasts until their time or until they change.</summary>
+    public List<SnoozeMark> Snoozed { get; set; } = new();
 }
 
 /// <summary>
@@ -61,4 +64,15 @@ public sealed class NotificationStateStore(Func<string> path) : AccountStateStor
 
     /// <summary>The store in the data folder in use (<see cref="GlobalConfig.appFolder"/>).</summary>
     public static NotificationStateStore Default { get; } = new(() => Path.Combine(GlobalConfig.appFolder, FileName));
+}
+
+/// <summary>
+/// A snoozed notice, kept per account beside its read marks (<see cref="NotificationUserState.Snoozed"/>). <see cref="UntilUtc"/> is
+/// set for the timed choices; <see cref="Fingerprint"/> always holds what the notice said when it was snoozed.
+/// </summary>
+public sealed class SnoozeMark
+{
+    public string Key { get; set; } = "";
+    public DateTime? UntilUtc { get; set; }
+    public string Fingerprint { get; set; } = "";
 }

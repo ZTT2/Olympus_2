@@ -37,6 +37,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     private NotificationSources? _sources;
     private IReadOnlyList<NotificationItem> _items = Array.Empty<NotificationItem>();
     private IReadOnlyList<NotificationItem> _all = Array.Empty<NotificationItem>();   // before the account's Show in bell choices
+    private IReadOnlyList<NotificationItem> _snoozedItems = Array.Empty<NotificationItem>();
     private int? _userId;
     private int _version;
     private IDraftTimer? _timer;
@@ -111,6 +112,21 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     /// <summary>Tooltip and screen-reader name of the bell, e.g. "Notifications: 3 unread".</summary>
     public string ButtonTip => IsQuiet ? "Notifications: quiet hours" : HasUnread ? $"Notifications: {UnreadCount} unread" : "Notifications";
+
+    /// <summary>"Snoozed (n)": how many notices are snoozed now (Q9).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SnoozedText), nameof(HasSnoozed))]
+    private int _snoozedCount;
+
+    /// <summary>The Snoozed list is open in the flyout.</summary>
+    [ObservableProperty] private bool _showsSnoozed;
+
+    public bool HasSnoozed => SnoozedCount > 0;
+
+    public string SnoozedText => $"Snoozed ({SnoozedCount})";
+
+    /// <summary>The snoozed notices with when each returns, and Wake.</summary>
+    public BulkObservableCollection<SnoozedRow> SnoozedRows { get; } = new();
 
     /// <summary>The flyout's groups, in <see cref="NotificationKind"/> order.</summary>
     public BulkObservableCollection<NotificationGroup> Groups { get; } = new();
@@ -277,6 +293,31 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         else SyncStatusRequested?.Invoke();
     }
 
+    /// <summary>Snooze on a row (Q9): the notice leaves the bell, its count and the toasts until its time or until it changes.</summary>
+    private void SnoozeRow(NotificationRow row, SnoozeUntil choice)
+    {
+        if (_userId is not { } userId || _sources is null) return;
+        var state = _store.Load(userId);
+        state.Snoozed = NotificationSnooze.Snooze(state.Snoozed, row.Item, choice, _now());
+        _store.Save(userId, state);
+        Rebuild(_now());
+    }
+
+    /// <summary>Wake on a snoozed row: the notice returns to the bell, unread.</summary>
+    private void Wake(NotificationItem item)
+    {
+        if (_userId is not { } userId || _sources is null) return;
+        var state = _store.Load(userId);
+        state.Snoozed.RemoveAll(m => m.Key == item.Key);
+        state.Read.RemoveAll(k => k == item.Key);
+        _store.Save(userId, state);
+        Rebuild(_now());
+    }
+
+    /// <summary>"Snoozed (n)" in the flyout: shows or hides the snoozed notices.</summary>
+    [RelayCommand]
+    private void ToggleSnoozed() => ShowsSnoozed = !ShowsSnoozed && SnoozedCount > 0;
+
     /// <summary>"See on Dashboard" at the flyout's foot (DSH-18): the Dashboard, whose tiles count the same things.</summary>
     [RelayCommand]
     private void SeeOnDashboard() => OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.Dashboard));
@@ -295,7 +336,17 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     private void Rebuild(DateTime now)
     {
         var state = _store.Load(_userId!.Value);
-        _all = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
+        var built = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
+        var split = NotificationSnooze.Split(built, state.Snoozed, now);
+        if (split.Marks.Count != state.Snoozed.Count || split.Woken.Count > 0)
+        {
+            // a snooze that ended or whose notice is gone: the mark goes, a woken notice is unread again (Q9)
+            state.Snoozed = split.Marks;
+            state.Read.RemoveAll(split.Woken.Contains);
+            _store.Save(_userId.Value, state);
+        }
+        _all = split.Visible;
+        _snoozedItems = split.Snoozed;
         _items = NotificationKinds.Keep(_all, state.HiddenFromBell);
         Sidebar = _showsSidebarCounts ? SidebarCounts.From(_all, _sources!.TasksAwaitingApproval) : SidebarCounts.None;
         ApplyRows(state);
@@ -303,7 +354,11 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     private void ApplyRows(NotificationUserState state)
     {
-        Groups.ReplaceAll(NotificationReads.Groups(_items, state.Read));
+        Groups.ReplaceAll(NotificationReads.Groups(_items, state.Read, SnoozeRow));
+        SnoozedRows.ReplaceAll(_snoozedItems.Select(i => new SnoozedRow(i,
+            NotificationSnooze.UntilText(state.Snoozed.FirstOrDefault(m => m.Key == i.Key)), Wake)));
+        SnoozedCount = _snoozedItems.Count;
+        if (SnoozedCount == 0) ShowsSnoozed = false;
         UnreadCount = NotificationReads.UnreadCount(_items, state.Read);
         HasItems = _items.Count > 0;
     }
@@ -329,6 +384,10 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _sources = null;
         _items = Array.Empty<NotificationItem>();
         _all = Array.Empty<NotificationItem>();
+        _snoozedItems = Array.Empty<NotificationItem>();
+        SnoozedRows.ReplaceAll(Array.Empty<SnoozedRow>());
+        SnoozedCount = 0;
+        ShowsSnoozed = false;
         _seen = null;
         _heldWhileQuiet = 0;
         IsQuiet = false;

@@ -31,11 +31,12 @@ public static class NotificationReads
         items.Select(i => i.Key).Distinct(StringComparer.Ordinal).ToList();
 
     /// <summary>The flyout's groups, in <see cref="NotificationKind"/> order, each row marked unread or not.</summary>
-    public static List<NotificationGroup> Groups(IEnumerable<NotificationItem> items, IReadOnlyCollection<string> read)
+    public static List<NotificationGroup> Groups(IEnumerable<NotificationItem> items, IReadOnlyCollection<string> read,
+        Action<NotificationRow, SnoozeUntil>? snoozer = null)
     {
         var set = read.ToHashSet(StringComparer.Ordinal);
         return items.GroupBy(i => i.Kind).OrderBy(g => g.Key)
-            .Select(g => new NotificationGroup(g.Key, g.Select(i => new NotificationRow(i, !set.Contains(i.Key))).ToList()))
+            .Select(g => new NotificationGroup(g.Key, g.Select(i => new NotificationRow(i, !set.Contains(i.Key), snoozer)).ToList()))
             .ToList();
     }
 }

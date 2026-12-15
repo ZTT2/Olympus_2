@@ -10,7 +10,7 @@
 
     <!-- The notification centre's flyout, opened by the header's bell: Mark all read, then the notifications grouped by kind
          (newest first in each group), each with its status chip, "New" while unread, and Open. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Notifications" />
             <Button x:Name="MarkAllReadButton" Grid.Column="1" Classes="Outline" Command="{Binding MarkAllReadCommand}"
@@ -54,10 +54,21 @@
                                                                    ToolTip.Tip="{Binding Detail}" />
                                                     </Grid>
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
-                                                        ToolTip.Tip="{Binding OpenTip}"
-                                                        Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
-                                                        CommandParameter="{Binding}" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                                    <Button Classes="Ghost WorkAction" Content="Snooze" ToolTip.Tip="Hide this notice for now: until tomorrow, until Monday 08:00, or until it changes">
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                <MenuItem Header="Until tomorrow 08:00" Command="{Binding SnoozeTomorrowCommand}" />
+                                                                <MenuItem Header="Until Monday 08:00" Command="{Binding SnoozeMondayCommand}" />
+                                                                <MenuItem Header="Until it changes" Command="{Binding SnoozeChangesCommand}" />
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                    <Button Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
+                                                            ToolTip.Tip="{Binding OpenTip}"
+                                                            Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -69,8 +80,30 @@
             </ItemsControl>
         </ScrollViewer>
 
+        <!-- Snoozed notices (Q9): the entry shows the count; the list wakes them -->
+        <StackPanel Grid.Row="3" Spacing="{DynamicResource SpaceSm}">
+            <Button x:Name="SnoozedButton" Classes="Link" HorizontalAlignment="Left" Content="{Binding SnoozedText}" IsVisible="{Binding HasSnoozed}"
+                    Command="{Binding ToggleSnoozedCommand}" ToolTip.Tip="Show the snoozed notices and wake them" />
+            <ItemsControl x:Name="SnoozedList" ItemsSource="{Binding SnoozedRows}" IsVisible="{Binding ShowsSnoozed}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SnoozedRow">
+                        <Border Classes="WorkRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding UntilText}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center" Content="Wake" Command="{Binding WakeCommand}"
+                                        ToolTip.Tip="Bring this notice back now" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
         <!-- The Dashboard counts the same things on its tiles (DSH-18) -->
-        <Button x:Name="SeeOnDashboardButton" Grid.Row="3" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
+        <Button x:Name="SeeOnDashboardButton" Grid.Row="4" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
                 IsVisible="{Binding ShowsDashboardLink}" Command="{Binding SeeOnDashboardCommand}" ToolTip.Tip="Open the Dashboard: overdue, due soon, follow-ups and calibrations at a glance" />
     </Grid>
 </UserControl>
