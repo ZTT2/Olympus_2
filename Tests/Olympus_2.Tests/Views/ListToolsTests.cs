@@ -313,4 +313,18 @@ public class ListToolsTests
         var text = await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(window.Clipboard!);
         Assert.Equal("Mean 20", text);
     }
+
+    [AvaloniaFact]
+    public void The_header_buttons_and_the_bar_have_names_for_screen_readers()
+    {
+        using var f = new Fixture();
+        var buttons = f.Grid.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("ListHeaderFilter")).ToList();
+        Assert.Equal(4, buttons.Count);
+        Assert.All(buttons, b => Assert.StartsWith("Filter ", Avalonia.Automation.AutomationProperties.GetName(b)));
+        Assert.True(buttons[0].Focusable);
+        var bar = new ListStatsBar();
+        bar.Show(["1", "2", "3"]);
+        Assert.False(string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(bar)));
+        Assert.All(bar.GetVisualDescendants().OfType<Button>(), b => Assert.StartsWith("Copy ", Avalonia.Automation.AutomationProperties.GetName(b)));
+    }
 }

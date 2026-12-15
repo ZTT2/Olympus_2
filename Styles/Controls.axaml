@@ -1274,6 +1274,22 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
+
+    <!-- The fill handle of a Data Entry cell (QOL Q51): a small square at the bottom right of the cell that has focus. -->
+    <Style Selector="Panel.FillHost > Border.FillHandle">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Cursor" Value="SizeAll" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel.FillHost:focus-within > Border.FillHandle">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+    </Style>
     <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
          (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
     <!-- A group header row ("MRI (6)"): one bar across every column. Declared before hover and selection so they win. -->

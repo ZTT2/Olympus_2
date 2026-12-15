@@ -138,6 +138,25 @@ public class InputPageEntryViewTests
         }
         finally { window.Close(); }
     }
+    [AvaloniaFact]
+    public void Ctrl_D_fills_the_cell_from_above_and_moves_down()
+    {
+        var vm = new InputPageViewModel(InputPageViewModelTests.Page());
+        var view = new InputPageEntryView { DataContext = vm };
+        var window = new Window { Width = 1000, Height = 1000, Content = view };
+        window.Show(); Dispatcher.UIThread.RunJobs();
+        try
+        {
+            vm.Tables[0].PasteText("10\n20", 1, 1);
+            Dispatcher.UIThread.RunJobs();
+            var third = vm.Tables[0].Rows[2].Cells[0];
+            view.FocusCell(third);
+            Key(view, third, Avalonia.Input.Key.D, KeyModifiers.Control);
+            Assert.Equal("30", vm.Tables[0].Stored(3, vm.Tables[0].Columns[0].Id));
+            Assert.Contains(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("FillHandle"));
+        }
+        finally { window.Close(); }
+    }
     private static void Key(InputPageEntryView view, PageCellViewModel cell, Key key, KeyModifiers modifiers = KeyModifiers.None)
     {
         var field = view.GetVisualDescendants().OfType<Control>().First(c => c is TextBox or ComboBox && ReferenceEquals(c.DataContext, cell) && c.IsEffectivelyVisible);

@@ -83,6 +83,7 @@ public partial class InputPageEntryView : UserControl
         AddHandler(KeyDownEvent, OnCellKeyDown, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnCellTextInput, RoutingStrategies.Tunnel);
         AddHandler(LostFocusEvent, OnCellLostFocus, RoutingStrategies.Bubble);
+        HookFill();
     }
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -202,6 +203,7 @@ public partial class InputPageEntryView : UserControl
             return;
         }
         if (control && e.Key == Key.Z) { page.Undo(); e.Handled = true; return; }
+        if (control && e.Key == Key.D && TryFillDown(page, table, key, cell)) { e.Handled = true; return; }
         if (e.Key == Key.Delete)
         {
             if (control && table is not null) table.ClearRow(key.Row!.Value); else cell.Clear();
