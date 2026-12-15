@@ -69,6 +69,9 @@ Rules for every worker:
 | 46 | Text shortcuts in multi-line boxes (;word) | QoL Q61 | QoL A3 | `ReportSnippets` | Services/TextShortcuts.cs, Controls/TextShortcutsBehavior.cs (global style on TextBox[AcceptsReturn=True]) |
 | 47 | Physics term hints on read-only text | QoL Q60 | QoL A3 | `CbtNavigator` | Glossary/PhysicsTerms.json, Services/PhysicsTerms.cs, Controls/TermHints.cs (IsEnabled) |
 | 48 | Spell check with a physics dictionary | QoL Q25 | QoL A3 | none | Services/SpellChecking.cs (SpellCheck, ISpellEngine), Controls/SpellCheckBehavior.cs, Glossary/SpellWords.txt |
+| 55 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
+| 56 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
+| 57 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
 
 ## Order changes made for reuse
 

@@ -1,9 +1,12 @@
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using LiveChartsCore.SkiaSharpView;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.PastResults;
 using Olympus_2.Services;
@@ -205,6 +208,50 @@ public class PastResultDialogTests
         var csv = CsvWriter.Results(new[] { unit.id.Value }).Split('\n');
         Assert.EndsWith("Imported", csv[0].Trim());
         Assert.Equal(3, csv.Count(l => l.Contains("Imported by Dr Test")));
+    }
+
+    [AvaloniaFact]
+    public async Task A_signed_tests_report_says_where_its_previous_values_come_from()
+    {
+        var (db, site, unit) = Practice();
+        using var _db = db;
+        await ImportAll(unit);
+        var current = TestManager.GetSession(TestingTestData.CompleteSession(unit, new DateTime(2025, 3, 4)).Id!.Value)!;
+        var layout = new ReportLayout
+        {
+            Body = { Reporting.ReportTestContext.Block("summaryTable", """{"columns":["test","result","previous"]}""") }
+        };
+        var context = await ReportContextBuilder.CreateAsync(site, unit, current, layout, TestContext.Current.CancellationToken);
+
+        var text = string.Join("\n", PdfText.PageTexts(ReportRenderer.Render(layout, context, new RenderOptions()))).ReplaceLineEndings(" ");
+
+        Assert.Contains("The previous values (2022-03-02) were not measured in Olympus. Imported by Dr Test on", text);
+    }
+
+    [AvaloniaFact]
+    public async Task The_chart_marks_the_imported_points_with_who_and_when()
+    {
+        var (db, site, unit) = Practice();
+        using var _db = db;
+        await ImportAll(unit);
+        TestingTestData.CompleteSession(unit, new DateTime(2025, 3, 4));
+        var tests = new UnitTestingViewModel(new DialogManager(), readOnly: false, (_, _, _) => { });
+        tests.Load(unit, site);
+        tests.ActiveTab = UnitTestingViewModel.PerformanceTab;
+        for (var i = 0; i < 50 && tests.ChartTests.Count == 0; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(40, TestContext.Current.CancellationToken);
+        }
+
+        tests.SelectedChartTest = tests.ChartTests.Single(t => t.TestName.StartsWith("kVp accuracy", StringComparison.Ordinal));
+
+        Assert.Contains(tests.HistoryKey, k => k.Name == "Imported, not done in Olympus");
+        var marks = Assert.IsType<LineSeries<double?>>(tests.HistorySeries.Single(s => s.Name == TestSession.Imported));
+        Assert.Equal(new double?[] { 2.1, 2.6, null }, marks.Values!);   // the test done in Olympus carries no mark
+        Assert.NotNull(marks.YToolTipLabelFormatter);
+        Assert.Equal("1", tests.PerformanceTiles[0].Value);
+        Assert.Contains("2 imported", tests.PerformanceTiles[0].Caption);
     }
 
     [AvaloniaFact]
