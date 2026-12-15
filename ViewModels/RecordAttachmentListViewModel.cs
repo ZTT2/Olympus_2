@@ -18,8 +18,20 @@ namespace Olympus_2.ViewModels;
 /// <c>Views/RecordAttachmentList</c>: Attach Files…, Open and Remove. The owner calls <see cref="ShowAsync"/> when its selection
 /// changes (D52: no reference to the owner). First user: Test Equipment (TEQ.17); the follow-up sheet keeps its own copy (FUP.12).
 /// </summary>
-public sealed partial class RecordAttachmentListViewModel : ViewModelBase
+public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDragFileSource
 {
+    /// <summary>Q18: a row dragged out of the list is the file itself (a read-only copy); the same read as Open.</summary>
+    public async Task<DragFile?> GetDragFileAsync(object? item)
+    {
+        if (item is not RecordAttachment file) return null;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is { } error)
+        {
+            Message = error;
+            return null;
+        }
+        return data is null ? null : new DragFile(file.FileName, data);
+    }
     private readonly string _table;
     private readonly Func<bool> _canEdit;
     private int? _recordId;

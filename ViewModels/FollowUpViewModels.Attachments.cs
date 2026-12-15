@@ -14,9 +14,18 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 // Photos and files on a follow-up (FUP.12): the shared RecordAttachments block, shown in the sheet.
-public partial class FollowUpsViewModel
+public partial class FollowUpsViewModel : IDragFileSource
 {
     private const string AttachmentTable = "TestIssues";
+
+    /// <summary>Q18: a photo or file dragged out of the follow-up sheet (a read-only copy; the same read as Open).</summary>
+    public async Task<DragFile?> GetDragFileAsync(object? item)
+    {
+        if (item is not RecordAttachment file) return null;
+        byte[]? data = null;
+        if (await AttemptAsync(async () => data = await Loader.Heavy(() => RecordAttachments.Data(file.Id))) is not null) return null;
+        return data is null ? null : new DragFile(file.FileName, data);
+    }
 
     public ObservableCollection<RecordAttachment> Attachments { get; } = new();
 

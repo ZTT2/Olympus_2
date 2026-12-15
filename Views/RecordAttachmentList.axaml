@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="300"
              x:DataType="vm:RecordAttachmentListViewModel"
              x:Class="Olympus_2.Views.RecordAttachmentList">
@@ -21,7 +22,9 @@
         <ItemsControl ItemsSource="{Binding Files}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:RecordAttachment">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}"
+                          Background="Transparent" controls:FileDragOut.Source="{Binding $parent[UserControl].DataContext}"
+                          ToolTip.Tip="Drag onto an email, a chat or the desktop to copy the file">
                         <LucideIcon Grid.Column="0" Kind="Image" VerticalAlignment="Center" IsVisible="{Binding IsImage}" />
                         <LucideIcon Grid.Column="0" Kind="File" VerticalAlignment="Center" IsVisible="{Binding !IsImage}" />
                         <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />

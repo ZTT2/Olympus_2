@@ -177,7 +177,9 @@
             <ItemsControl ItemsSource="{Binding Attachments}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:RecordAttachment">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}"
+                              Background="Transparent" controls:FileDragOut.Source="{Binding $parent[UserControl].DataContext}"
+                              ToolTip.Tip="Drag onto an email, a chat or the desktop to copy the file">
                             <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
                             <Button Grid.Column="1" Classes="Secondary" Content="Open"
                                     Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenAttachmentCommand}"
