@@ -31,8 +31,20 @@ public sealed partial class ResourceLibraryViewModel
     [NotifyPropertyChangedFor(nameof(HasModelFilter), nameof(HasSiteFilter))]
     private LibrarySiteOption? _selectedSite = AllSites;
 
-    /// <summary>"In use at my sites" or one site is chosen.</summary>
-    public bool HasSiteFilter => SelectedSite is { IsAll: false };
+    /// <summary>"In use at my sites", one site or a site group is chosen.</summary>
+    public bool HasSiteFilter => SelectedSite is { IsAll: false } || GroupChoice.IsActive;
+
+    /// <summary>The site group beside the Site drop-down: only the models in use at its sites, and only its sites in that drop-down.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
+    private void OnGroupChanged()
+    {
+        if (_buildingFilters) return;
+        OnPropertyChanged(nameof(HasSiteFilter));
+        OnPropertyChanged(nameof(HasModelFilter));
+        RebuildFilterOptions();
+        RefreshAfterFilter();
+    }
 
     // The sites each model is in use at, worked out once per load of the page's units (Usage is replaced on a reload).
     private ReferenceUsage? _sitesUsage;
@@ -58,8 +70,8 @@ public sealed partial class ResourceLibraryViewModel
         return sites;
     }
 
-    /// <summary>True when the model passes the Site filter.</summary>
-    private bool PassesSiteFilter(ReferenceModel model) => SelectedSite switch
+    /// <summary>True when the model passes the Site filter and is in use in the chosen site group.</summary>
+    private bool PassesSiteFilter(ReferenceModel model) => (!GroupChoice.IsActive || SitesOf(model).Any(s => GroupChoice.Keep(s))) && SelectedSite switch
     {
         { SiteId: { } site } => SitesOf(model).Contains(site),
         { AnySite: true } => SitesOf(model).Count > 0,
@@ -80,9 +92,9 @@ public sealed partial class ResourceLibraryViewModel
         var options = new List<LibrarySiteOption>
         {
             AllSites,
-            new(null, true, $"In use at my sites ({models.Count(m => SitesOf(m).Count > 0)})")
+            new(null, true, $"In use at my sites ({models.Count(m => SitesOf(m).Any(s => GroupChoice.Keep(s)))})")
         };
-        options.AddRange(siteNames.OrderBy(s => s.Value, StringComparer.CurrentCultureIgnoreCase)
+        options.AddRange(siteNames.Where(s => GroupChoice.Keep(s.Key)).OrderBy(s => s.Value, StringComparer.CurrentCultureIgnoreCase)
             .Select(s => new LibrarySiteOption(s.Key, false, $"At {s.Value} ({models.Count(m => SitesOf(m).Contains(s.Key))})")));
 
         var chosen = SelectedSite switch

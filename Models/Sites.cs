@@ -35,7 +35,7 @@ public class Sites
     public string? ArchivedBy { get; set; }
     public string? ArchivedReason { get; set; }
 
-    /// <summary>The parent organisation the site belongs to (<see cref="HealthSystems"/>, Q31); null for none.</summary>
+    /// <summary>The site group the site is in (<see cref="HealthSystems"/>, Q31); null for none.</summary>
     public int? HealthSystemID { get; set; }
 
     public bool IsArchived => ArchivedDate is not null;

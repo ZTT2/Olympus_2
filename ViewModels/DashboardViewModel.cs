@@ -119,6 +119,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     {
         RegisterExportDialogs();
         RegisterPlanningDialogs();
+        GroupChoice.Changed += OnGroupChanged;
         Loading.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(LoadState.Error)) ShowFailures();

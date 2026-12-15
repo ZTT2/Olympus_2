@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:planning="clr-namespace:Olympus_2.Views.Planning"
              x:Class="Olympus_2.Views.WeekPlanView"
@@ -30,6 +31,8 @@
                           ToolTip.Tip="The time on site a day holds at most"
                           ItemsSource="{Binding LimitChoices}" SelectedItem="{Binding Limit, Mode=TwoWay}" />
             </Grid>
+
+            <views:SiteGroupBox HorizontalAlignment="Left" DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
 
             <ItemsControl ItemsSource="{Binding Days}">
                 <ItemsControl.ItemsPanel>

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              x:Class="Olympus_2.Views.SiteMapView"
@@ -18,9 +19,12 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Filters -->
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <ComboBox Grid.Column="0" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Physicist"
-                              ItemsSource="{Binding PhysicistChoices}" SelectedItem="{Binding SelectedPhysicist, Mode=TwoWay}"
-                              ToolTip.Tip="Only the sites of this primary physicist" />
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Physicist"
+                                  ItemsSource="{Binding PhysicistChoices}" SelectedItem="{Binding SelectedPhysicist, Mode=TwoWay}"
+                                  ToolTip.Tip="Only the sites of this primary physicist" />
+                        <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
+                    </StackPanel>
                     <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="Due within 30 days" IsChecked="{Binding DueWithin30Days}"
                               ToolTip.Tip="Only sites with a unit overdue or due within 30 days" />
                     <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Summary}" />

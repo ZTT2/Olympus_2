@@ -96,5 +96,15 @@
       { "page": "SiteWorkspace", "title": "Replace a contact", "text": "When a person leaves, name the new one once and every site and notice rule changes." },
       { "page": "Dashboard", "title": "What's new", "text": "This list shows once after an update. Open it again from the account menu." }
     ]
+  },
+  {
+    "version": "2.96.0",
+    "items": [
+      { "page": "HealthSystems", "title": "Groups in groups", "text": "Health Systems is now Site Groups. Put regions in a health system and sites in regions, up to five levels." },
+      { "page": "HealthSystems", "title": "Totals at every level", "text": "Each group shows the units up to date, due and overdue and the open follow-ups of all its sites. The annual summary has a subtotal for each group." },
+      { "page": "HealthSystems", "title": "Many sites in one step", "text": "Search, tick the sites and assign them to a group together, here or from the Equipment Manager." },
+      { "page": "EquipmentManager", "title": "Filter by site group", "text": "Choose Site group on the Dashboard and in your lists to see one group only. Ctrl+K finds a group by its name." },
+      { "page": "QualityControl", "title": "Scheduled reports of a group", "text": "Schedule the weekly QC digest or the site summary for a site group. Each run takes the sites that are in it then." }
+    ]
   }
 ]

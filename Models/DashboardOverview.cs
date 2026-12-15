@@ -25,10 +25,15 @@ public sealed record DashboardScope(string Label, string? Physicist)
 
     public static DashboardScope Of(string physicist) => new(physicist, physicist);
 
-    public bool IsAll => Physicist is null;
+    /// <summary>The sites of the chosen site group and of the groups in it; null for no group.</summary>
+    public IReadOnlySet<int>? SiteIds { get; init; }
 
-    /// <summary>The unit counts in this scope: always for All sites, else when its Primary physicist is the scope's.</summary>
-    public bool Includes(Units unit) =>
+    public bool IsAll => Physicist is null && SiteIds is null;
+
+    /// <summary>The unit counts in this scope: always for All sites, else when its Primary physicist is the scope's and its site is in the chosen group.</summary>
+    public bool Includes(Units unit) => (SiteIds is null || unit.SiteID is { } site && SiteIds.Contains(site)) && OfPhysicist(unit);
+
+    private bool OfPhysicist(Units unit) =>
         Physicist is null || string.Equals(unit.Owner?.Trim(), Physicist.Trim(), StringComparison.OrdinalIgnoreCase)
         || Covered.Length > 0 && unit.Owner is { } owner && Covered.Split('\n').Contains(owner.Trim(), StringComparer.OrdinalIgnoreCase);
 
@@ -111,8 +116,8 @@ public sealed record DashboardOverview(
         var issues = openIssueUnits.Where(unitSite.ContainsKey).ToList();
         var issuesBySite = issues.GroupBy(u => unitSite[u]).Where(g => g.Key is not null).ToDictionary(g => g.Key!.Value, g => g.Count());
         var docsBySite = expiringDocumentSites.GroupBy(s => s).ToDictionary(g => g.Key, g => g.Count());
-        // A physicist's scope shows only the documents of sites where they have units.
-        var scopedSites = scope.IsAll ? null : unitSite.Values.Where(s => s is not null).Select(s => s!.Value).ToHashSet();
+        // A physicist's scope shows only the documents of sites where they have units; a site group's those of all its sites.
+        var scopedSites = scope.IsAll ? null : scope.Physicist is null ? scope.SiteIds : unitSite.Values.Where(s => s is not null).Select(s => s!.Value).ToHashSet();
 
         var siteRows = sites.Where(s => s.SiteID is not null && (scopedSites is null || scopedSites.Contains(s.SiteID.Value)))
             .Select(s =>
@@ -141,7 +146,7 @@ public sealed record DashboardOverview(
             .ToList();
 
         return new DashboardOverview(scheduled.Count, scheduled.Count(i => i.State == DueState.UpToDate), scheduled.Count(i => i.IsOverdue),
-            scheduled.Count(i => i.IsDueSoon), issues.Count, scope.IsAll ? sites.Count : scopedSites!.Count,
+            scheduled.Count(i => i.IsDueSoon), issues.Count, sites.Count(s => s.SiteID is { } id && (scopedSites is null || scopedSites.Contains(id))),
             siteRows, modalities, workload, BuildHorizon(scheduled, today));
     }
 

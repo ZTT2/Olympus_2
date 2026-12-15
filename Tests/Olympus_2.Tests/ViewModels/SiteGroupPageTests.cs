@@ -287,4 +287,59 @@ public sealed class SiteGroupPageTests : IDisposable
         choice.Use(HealthSystemTree.Read());
         Assert.False(choice.HasOptions);
     }
+
+    [AvaloniaFact]
+    public void The_editor_writes_only_what_the_user_changed()
+    {
+        var editor = new HealthSystemEditorViewModel(new DialogManager(), HealthSystems.Get(_s.EastRegion));
+        // A sync run brings a move, a note and another site while the dialog is open.
+        HealthSystems.Move(_s.EastRegion, _s.WestRegion);
+        HealthSystems.Assign([_s.Loose], _s.EastRegion);
+        HealthSystems.Assign([_s.East], _s.WestRegion);
+
+        editor.Name = "Eastern Region";
+        editor.SaveCommand.Execute(null);
+
+        Assert.Null(editor.ValidationMessage);
+        var tree = HealthSystemTree.Read();
+        Assert.Equal("Lakeside Health › West Region › Eastern Region", tree.Find(_s.EastRegion)!.Path);
+        Assert.Equal([_s.Loose], tree.OwnSites(_s.EastRegion));
+        Assert.Contains(_s.East, tree.OwnSites(_s.WestRegion));
+
+        // What the user does change counts.
+        var second = new HealthSystemEditorViewModel(new DialogManager(), HealthSystems.Get(_s.EastRegion));
+        second.Place = second.Places.Single(p => p.Id == _s.Health);
+        foreach (var site in second.Sites.All) site.IsTicked = site.SiteId == _s.North;
+        second.SaveCommand.Execute(null);
+        tree = HealthSystemTree.Read();
+        Assert.Equal("Lakeside Health › Eastern Region", tree.Find(_s.EastRegion)!.Path);
+        Assert.Equal([_s.North], tree.OwnSites(_s.EastRegion));
+    }
+
+    [AvaloniaFact]
+    public void The_tree_header_says_how_much_of_the_list_a_filter_shows()
+    {
+        var page = new SiteWorkspaceViewModel();
+        Assert.Equal("4 sites · 4 units", page.TreeSummary);
+        page.GroupChoice.Key = GroupSeed.KeyOf(_s.EastRegion);
+        Assert.Equal("1 of 4 sites · 1 of 4 units", page.TreeSummary);
+        page.GroupChoice.Clear();
+        page.StatusFilter = SiteWorkspaceViewModel.StatusOverdue;
+        Assert.Equal("1 of 4 sites · 1 of 4 units", page.TreeSummary);
+        page.ClearFilterCommand.Execute(null);
+        Assert.Equal("4 sites · 4 units", page.TreeSummary);
+    }
+
+    [AvaloniaFact]
+    public void The_roll_up_line_names_the_open_follow_ups()
+    {
+        Db.Execute("""
+            INSERT INTO TestSessions (UnitID, UnitType, TestDate, Status, OverallResult) VALUES ($u, 'CT', '2026-11-20', 'Complete', 'Fail');
+            INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate) VALUES (last_insert_rowid(), 'noise', 'Noise', 'Major', '2026-11-20')
+            """, ("$u", _s.EastUnit));
+        var page = new HealthSystemsViewModel();
+        page.Selected = page.Systems.Single(s => s.Name == "Lakeside Health");
+        Assert.Contains("1 open follow-up", page.OverallDetail);
+        Assert.Contains("1 open follow-up", page.Groups.Single(c => c.Name == "East Region").Detail);
+    }
 }

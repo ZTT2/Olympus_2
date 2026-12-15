@@ -87,6 +87,11 @@ public sealed class SiteGroupScreenshotTests
             HealthSystems.Save(null, "Mountain District", "Visits only from May to October", [Site("Lake Placid Clinic", "Lake Placid", 800, 10), Site("Tupper Lake Imaging", "Tupper Lake", 15)], north, "District");
             HealthSystems.Save(null, "South Region", null, [Site("Hudson Hospital", "Hudson", 10, 20, 30, 355), Site("Kingston Imaging", "Kingston", 45)], health, "Region");
             HealthSystems.Save(null, "Riverbend Network", null, [Site("Riverbend Clinic", "Troy", 30)], null, "Network");
+            // One failed test in the Mountain District: each level above it names the open follow-up.
+            Db.Execute("""
+                INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate)
+                SELECT s.ID, 'noise', 'Image noise', 'Major', $d FROM TestSessions s JOIN Units u ON u.ID = s.UnitID JOIN Sites t ON t.ID = u.SiteID WHERE t.SiteName = 'Lake Placid Clinic' ORDER BY s.ID LIMIT 1
+                """, ("$d", DateTime.Today.AddDays(-10).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
             for (var i = 1; i <= 9; i++) Site($"Harbor Dental {i}", "Buffalo", 50 + i);
 
             PageScreenshotTests.ApplyShotStyle();
@@ -124,6 +129,31 @@ public sealed class SiteGroupScreenshotTests
                 foreach (var column in register.Register!.Columns.Where(c => c.Key is "HealthSystem")) column.IsVisible = true;
                 register.Register.Filters.Chip(SiteGroupFilter.Key)!.Value = HealthSystemTree.Read().Find(north)!.Key;
                 Shoot(new EquipmentManagerView { DataContext = register }, folder, "Groups-register", theme, 1500, 900);
+
+                var dashboard = new DashboardViewModel();
+                dashboard.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new DashboardView { DataContext = dashboard }, folder, "Groups-dashboard", theme, 1700, 1000);
+                var messages = new Olympus_2.ViewModels.Messages.MessagesViewModel();
+                messages.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new Olympus_2.Views.Messages.MessagesView { DataContext = messages }, folder, "Groups-messages", theme, 1500, 900);
+                var library = new ResourceViewModel();
+                library.Library.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new ResourceView { DataContext = library }, folder, "Groups-library", theme, 1500, 900);
+                var plan = new WeekPlanViewModel(new DialogManager(), WeekPlanInput.Read(GlobalConfig.currentUser!, DateTime.Today));
+                plan.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new WeekPlanView { DataContext = plan }, folder, "Groups-plan-week", theme, 1100, 860);
+                var billing = new BillingExportViewModel(new DialogManager(), DateTime.Today);
+                billing.GroupChoice.Use(HealthSystemTree.Read());
+                billing.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new BillingExportView { DataContext = billing }, folder, "Groups-billing", theme, 900, 600);
+                var finding = new SharedFindingViewModel(new DialogManager(), SitesAndUnits.Read());
+                finding.GroupChoice.Use(HealthSystemTree.Read());
+                finding.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new SharedFindingView { DataContext = finding }, folder, "Groups-shared-finding", theme, 1100, 900);
+                var map = new SiteMapViewModel(new DialogManager(), GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), Olympus_2.Services.Maps.NoMapTiles.Instance,
+                    new Olympus_2.Services.Maps.Geocoder(Maps.FakeOsmServer.Offline()));
+                map.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
+                Shoot(new SiteMapView { DataContext = map }, folder, "Groups-site-map", theme, 1300, 900);
             }
 
             var pdf = HealthSystemSummary.Read(health, AnnualPeriod.LastTwelveMonths(DateTime.Today), DateTime.Now)!.ToPdf();

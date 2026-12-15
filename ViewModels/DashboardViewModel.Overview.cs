@@ -142,6 +142,7 @@ public partial class DashboardViewModel
         List<ExpiringSiteDocument> Documents, (int Due, int Missed, int Failed) Qc, DateTime Today)
     {
         public CoverSet Cover { get; init; } = CoverSet.None;
+        public HealthSystemTree Groups { get; init; } = HealthSystemTree.Empty;
     }
 
     private OverviewInputs? _inputs;
@@ -174,6 +175,18 @@ public partial class DashboardViewModel
         BuildOverview();
         LoadCharts();
     }
+
+    /// <summary>The site group beside the scope: it narrows what the scope counts.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
+    private void OnGroupChanged()
+    {
+        BuildOverview();
+        LoadCharts();
+    }
+
+    /// <summary>What the numbers, lists and charts count: the chosen scope, in the chosen site group.</summary>
+    private DashboardScope Scope => GroupChoice.Sites is { } sites ? SelectedScope with { SiteIds = sites } : SelectedScope;
 
     [ObservableProperty] private IReadOnlyList<DashboardTile> _tileRow = BlankTiles();
 
@@ -216,7 +229,7 @@ public partial class DashboardViewModel
         : [];
 
     /// <summary>No sites yet (DSH-30): one "Add your first site" card instead of zeros.</summary>
-    public bool IsFirstRun => Overview is { Sites: 0 };
+    public bool IsFirstRun => Overview is { Sites: 0 } && _inputs?.Data.Sites.Count is null or 0;
 
     /// <summary>Sites exist and nothing needs attention (DSH-30): said in the ok colour, unlike "no data yet".</summary>
     public bool IsAllClear => Overview is { Sites: > 0, SitesNeedingAttention.Count: 0 };
@@ -249,13 +262,14 @@ public partial class DashboardViewModel
             var today = DateTime.Today;
             var data = SitesAndUnits.Read();
             return new OverviewInputs(data, TestSchedule.GetSchedule(data.Units, data.Sites, today), TestIssues.Get(),
-                SiteDocumentManager.GetExpiring(today), Olympus_2.Models.Qc.QualityControl.Summary(today), today) { Cover = WorkCoverStore.For(user, today) };
+                SiteDocumentManager.GetExpiring(today), Olympus_2.Models.Qc.QualityControl.Summary(today), today) { Cover = WorkCoverStore.For(user, today), Groups = HealthSystemTree.Read() };
         }, ApplyOverviewInputs);
     }
 
     private void ApplyOverviewInputs(OverviewInputs inputs)
     {
         _inputs = inputs;
+        GroupChoice.Use(inputs.Groups);
         SiteCount = inputs.Data.Sites.Count;
         UnitCount = inputs.Data.Units.Count;
         LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
@@ -292,7 +306,7 @@ public partial class DashboardViewModel
     {
         if (_inputs is not { } inputs) return;
         Overview = DashboardOverview.Build(inputs.Schedule, inputs.Data.Sites, inputs.Issues.Where(i => i.IsOpen).Select(i => i.UnitId),
-            inputs.Documents.Select(d => d.Document.SiteId), SelectedScope, inputs.Today);
+            inputs.Documents.Select(d => d.Document.SiteId), Scope, inputs.Today);
         ShowSiteWaiting();
         ShowTiles();
         ShowSiteRows();
@@ -330,13 +344,13 @@ public partial class DashboardViewModel
         var s = o is null ? _snapshot : null;
         int? calibration = _calibrationsKnown ? ExpiredCalibrationCount : s?.Calibration;
         var today = DateTime.Today;
-        if (o is not null && SelectedScope.IsAll) KeepSnapshot(o, today);
+        if (o is not null && Scope.IsAll) KeepSnapshot(o, today);
         DashboardTile Tile(string key, string label, int? count, string word, string tone, string hint)
         {
             // A read that failed says so on its own tile (DSH-30); the other tiles stay live.
             var failed = key == "Calibration" ? CalibrationsFailed : OverviewFailed;
             var error = !failed ? null : key == "Calibration" ? "Couldn't load test equipment" : $"Couldn't load {label.ToLowerInvariant()}";
-            return SelectedScope.IsAll && count is { } n
+            return Scope.IsAll && count is { } n
                 ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today), error)
                 : new(key, label, count, word, tone, hint, Error: error);
         }
@@ -367,7 +381,7 @@ public partial class DashboardViewModel
     private void LoadCharts()
     {
         if (_inputs is not { } inputs) return;
-        var scope = SelectedScope;
+        var scope = Scope;
         var units = inputs.Data.Units.Where(scope.Includes).ToList();
         var hidden = _state.HiddenCards.ToHashSet();   // hidden cards are never computed (DSH-23, DSH-24)
         _ = Loading.RunHeavy(ChartsLoad,
@@ -382,7 +396,11 @@ public partial class DashboardViewModel
         SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(row.Site.SiteId, WorkspaceTabKind.Units) with { ReturnLabel = ReturnLabel });
     }
 
-    private string ReturnLabel => SelectedScope.IsAll ? "Dashboard" : $"Dashboard · {SelectedScope.Label}";
+    private string ReturnLabel => string.Join(" · ", new[] { "Dashboard", SelectedScope.IsAll ? null : SelectedScope.Label, GroupChoice.Chosen }.OfType<string>());
+
+    /// <summary>The Equipment Manager's list on <paramref name="view"/>, in the chosen site group as the number that was clicked.</summary>
+    private DashboardDestination Register(ListViewState view) =>
+        DashboardDestination.Lens(GroupChoice.IsActive ? view.With(SiteGroupFilter.Key, GroupChoice.Key) : view);
 
     /// <summary>A tile (DSH-05): the matching cross-site list with its filter set; nothing changes on the Dashboard.</summary>
     [RelayCommand]
@@ -391,10 +409,10 @@ public partial class DashboardViewModel
         switch (tile?.Key)
         {
             case "Overdue":
-                OpenRequested?.Invoke(DashboardDestination.Lens(new ListViewState().With(EquipmentRegisterViewModel.OverdueKey, true)));
+                OpenRequested?.Invoke(Register(new ListViewState().With(EquipmentRegisterViewModel.OverdueKey, true)));
                 break;
             case "DueSoon":
-                OpenRequested?.Invoke(DashboardDestination.Lens(new ListViewState().With("Sort", EquipmentRegisterViewModel.SortNextDue)));
+                OpenRequested?.Invoke(Register(new ListViewState().With("Sort", EquipmentRegisterViewModel.SortNextDue)));
                 break;
             case "FollowUps":
                 OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps));
@@ -426,7 +444,7 @@ public partial class DashboardViewModel
         switch (mark.Chart)
         {
             case "Modality" or DashboardCharts.ByModality or DashboardCharts.OverdueByModality:
-                OpenRequested?.Invoke(DashboardDestination.Lens(new ListViewState().With(EquipmentRegisterViewModel.ModalityKey, mark.Name)));
+                OpenRequested?.Invoke(Register(new ListViewState().With(EquipmentRegisterViewModel.ModalityKey, mark.Name)));
                 break;
             case "Workload":
                 SelectedScope = Scopes.FirstOrDefault(s => s.Physicist == mark.Name) ?? SelectedScope;

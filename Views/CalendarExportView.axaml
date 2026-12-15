@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.CalendarExportView"
              x:DataType="vm:CalendarExportViewModel"
@@ -18,6 +19,7 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Range"
                           ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange, Mode=TwoWay}" />
+                <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
                 <CheckBox IsChecked="{Binding OnlyMyTasks}" IsVisible="{Binding CanChooseOnlyMyTasks}"
                           Content="Only my tasks" />
                 <CheckBox IsChecked="{Binding IncludeDueUnits}"

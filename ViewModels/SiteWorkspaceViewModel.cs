@@ -161,7 +161,6 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             _treeIsArchived = read.Archived;
             UseTags(tree.Tags);
             GroupChoice.Use(tree.Groups);
-            TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
             var modalities = tree.Due.Select(d => GroupOf(d.Unit)).Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).Prepend(AllModalities).ToList();
             if (!modalities.SequenceEqual(ModalityOptions))
@@ -238,6 +237,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
         var hasUnitFilter = ModalityFilter != AllModalities || (StatusFilter != AllStatuses && !ShowsArchived);
         var expandAll = words.Length > 0 || hasUnitFilter || IsTagFiltered;
+        var (shownSites, shownUnits) = (0, 0);
         var nodes = new List<WorkspaceNode>();
         foreach (var site in tree.Sites)
         {
@@ -249,6 +249,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                                        && PassesUnitFilters(d) && PassesTag(siteId, d.Unit.id)).ToList();
             if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name) || !PassesTag(siteId, null))) continue;
 
+            shownSites++;
+            shownUnits += shown.Count;
             var expanded = expandAll || _expanded.Contains(siteId);
             var badges = AttentionBadges(all, includeDueSoon: false);
             nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
@@ -271,6 +273,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             }
         }
 
+        TreeSummary = expandAll || GroupChoice.IsActive ? $"{shownSites} of {tree.Sites.Count.Plural("site")} · {shownUnits} of {tree.Due.Count.Plural("unit")}"
+            : $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
         _rebuildingTree = true;
         try
         {

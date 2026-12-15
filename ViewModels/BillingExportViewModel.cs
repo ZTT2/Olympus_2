@@ -15,7 +15,15 @@ public sealed record MonthChoice(DateTime Month, string Label)
 }
 
 /// <summary>What the Billing Export dialog asked for: the months (first days) and whether only signed test sessions count.</summary>
-public sealed record BillingExportRequest(DateTime FirstMonth, DateTime LastMonth, bool SignedOnly);
+public sealed record BillingExportRequest(DateTime FirstMonth, DateTime LastMonth, bool SignedOnly)
+{
+    /// <summary>The sites of the chosen site group (<see cref="Group"/>) and of the groups in it; null for every site.</summary>
+    public IReadOnlySet<int>? SiteIds { get; init; }
+
+    public string? Group { get; init; }
+
+    public bool Holds(int? siteId) => SiteIds is null || siteId is { } id && SiteIds.Contains(id);
+}
 
 /// <summary>
 /// The Billing Export dialog: a range of months (last month by default) and Signed only (on by default). Export closes it with
@@ -65,6 +73,9 @@ public partial class BillingExportViewModel : ViewModelBase
     partial void OnFirstMonthChanged(MonthChoice? value) => ValidationMessage = null;
     partial void OnLastMonthChanged(MonthChoice? value) => ValidationMessage = null;
 
+    /// <summary>Exports only the sites of one site group, and of the groups in it.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
     public BillingExportRequest? Result { get; private set; }
 
     [RelayCommand]
@@ -83,7 +94,7 @@ public partial class BillingExportViewModel : ViewModelBase
             return;
         }
 
-        Result = new BillingExportRequest(first.Month, last.Month, SignedOnly);
+        Result = new BillingExportRequest(first.Month, last.Month, SignedOnly) { SiteIds = GroupChoice.Sites, Group = GroupChoice.Chosen };
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

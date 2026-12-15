@@ -201,7 +201,7 @@ public partial class DashboardViewModel
     private void ShowSiteWaiting()
     {
         if (_inputs is not { } inputs) return;
-        var scoped = inputs.Data.Units.Where(SelectedScope.Includes).Select(u => u.id).OfType<int>().ToHashSet();
+        var scoped = inputs.Data.Units.Where(Scope.Includes).Select(u => u.id).OfType<int>().ToHashSet();
         SiteWaiting = WaitingOnSites.Build(inputs.Issues.Where(i => scoped.Contains(i.UnitId)), inputs.Today);
     }
 
@@ -292,7 +292,7 @@ public partial class DashboardViewModel
 
     private void LoadRegulatoryClock(OverviewInputs inputs)
     {
-        var scope = SelectedScope;
+        var scope = Scope;
         _ = Loading.Run("the regulatory clock", () =>
         {
             var sites = inputs.Data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);

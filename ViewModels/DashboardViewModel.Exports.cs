@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -27,6 +28,7 @@ public partial class DashboardViewModel
     private void ExportCalendar()
     {
         var options = new CalendarExportViewModel(Dialog, IsAdmin);
+        options.GroupChoice.Use(Groups);
         Dialog.CreateDialog(options)
             .WithSuccessCallback(closed =>
             {
@@ -67,6 +69,7 @@ public partial class DashboardViewModel
     {
         if (!CanExportBilling) return;
         var request = new BillingExportViewModel(Dialog, DateTime.Today);
+        request.GroupChoice.Use(Groups);
         Dialog.CreateDialog(request)
             .WithSuccessCallback(closed =>
             {
@@ -76,15 +79,26 @@ public partial class DashboardViewModel
             .Show();
     }
 
+    internal static string BillingText(BillingExportRequest request) =>
+        BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly).Where(r => request.Holds(r.SiteId)).ToList());
+
+    internal static string MileageText(BillingExportRequest request, double? rate) =>
+        MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth).Where(r => request.Holds(r.SiteId)).ToList(), rate);
+
+    /// <summary>The site groups as the Dashboard read them, for a dialog.</summary>
+    private HealthSystemTree Groups => _inputs?.Groups ?? HealthSystemTree.Empty;
+
     private Task SaveBillingAsync(BillingExportRequest request) =>
         TryAsync("Billing Export", async () =>
         {
-            var saved = await ExportService.SaveAsync(null, "Billing Export", BillingCsv.FileName(request.FirstMonth, request.LastMonth),
+            var saved = await ExportService.SaveAsync(null, "Billing Export", BillingCsv.FileName(request.FirstMonth, request.LastMonth, request.Group),
                 ExportService.CsvFile,
-                () => Task.Run(() => BillingCsv.Bytes(BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly)))));
+                () => Task.Run(() => BillingCsv.Bytes(BillingText(request))));
             if (saved is null) return;
             NotifyUser("Billing Export", $"Saved {saved}");
-            // The Unbilled visits tile counts the months a saved export covered (DSH.13); kept on this computer only.
+            // The Unbilled visits tile counts the months a saved export covered (DSH.13); kept on this computer only. One site
+            // group's file does not cover a month: the other sites are still to bill.
+            if (request.SiteIds is not null) return;
             BillingExportLog.Default.Record(request.FirstMonth, request.LastMonth, request.SignedOnly, DateTime.Now);
             LoadUnbilled();
         }, failure: "Could not export the billing file.");
@@ -95,6 +109,7 @@ public partial class DashboardViewModel
     {
         if (!CanExportBilling) return;
         var request = new BillingExportViewModel(Dialog, DateTime.Today, mileage: true);
+        request.GroupChoice.Use(Groups);
         Dialog.CreateDialog(request)
             .WithSuccessCallback(closed =>
             {
@@ -107,10 +122,9 @@ public partial class DashboardViewModel
     private Task SaveMileageAsync(BillingExportRequest request) =>
         TryAsync("Mileage Export", async () =>
         {
-            var saved = await ExportService.SaveAsync(null, "Mileage Export", MileageCsv.FileName(request.FirstMonth, request.LastMonth),
+            var saved = await ExportService.SaveAsync(null, "Mileage Export", MileageCsv.FileName(request.FirstMonth, request.LastMonth, request.Group),
                 ExportService.CsvFile,
-                () => Task.Run(() => BillingCsv.Bytes(MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth),
-                Models.AccountPreferences.Work().MileageRate))));   // the exporting account's mileage rate (SET.09)
+                () => Task.Run(() => BillingCsv.Bytes(MileageText(request, Models.AccountPreferences.Work().MileageRate))));   // the exporting account's mileage rate (SET.09)
             if (saved is not null) NotifyUser("Mileage Export", $"Saved {saved}");
         }, failure: "Could not export the mileage file.");
 }

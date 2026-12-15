@@ -66,6 +66,7 @@ public sealed partial class TryDraftViewModel : ViewModelBase
     private readonly DialogManager? _dialog;
     private readonly Action<bool>? _close;
     private readonly List<TryDraftUnitRow> _all = new();
+    private readonly SiteGroupFilter _groups;
     private string _barSearch = string.Empty;
 
     /// <summary>Creates the picker as a dialog for a draft's working definition and the suite's modality.</summary>
@@ -107,6 +108,8 @@ public sealed partial class TryDraftViewModel : ViewModelBase
             return byDate != 0 ? byDate : string.Compare(a.SearchText, b.SearchText, StringComparison.OrdinalIgnoreCase);
         });
         Filters.AddChoice(SiteKey, "Site", _all.Select(r => r.Site).Where(n => n.Length > 0).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
+        _groups = new SiteGroupFilter(Filters);
+        _groups.Refresh();
         Filters.Changed += (_, _) =>
         {
             // The bar's search drives SearchText only when it changed, so a chip change keeps a search typed elsewhere.
@@ -132,7 +135,7 @@ public sealed partial class TryDraftViewModel : ViewModelBase
     public FilterBarState Filters { get; } = new();
 
     /// <summary>The scope the list shows: "All sites" or the chosen site.</summary>
-    public string ScopeText => Filters.ValueOf(SiteKey) is { Length: > 0 } site ? site : "All sites";
+    public string ScopeText => Filters.ValueOf(SiteKey) is { Length: > 0 } site ? site : _groups.Chosen ?? "All sites";
 
     /// <summary>The line under the heading: what a trial run is.</summary>
     public string Description =>
@@ -176,7 +179,8 @@ public sealed partial class TryDraftViewModel : ViewModelBase
         var keep = SelectedRow;
         Rows.Clear();
         var site = Filters.ValueOf(SiteKey);
-        foreach (var row in _all.Where(r => (string.IsNullOrEmpty(site) || r.Site == site)
+        var query = Filters.Query;
+        foreach (var row in _all.Where(r => (string.IsNullOrEmpty(site) || r.Site == site) && _groups.Keep(query, r.Unit.SiteID)
                      && words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) Rows.Add(row);
         SelectedRow = keep is not null && Rows.Contains(keep) ? keep : null;
         OnPropertyChanged(nameof(IsEmpty));

@@ -20,7 +20,8 @@ public partial class ResourceViewModel : IListViewPage
             .With("Tab", SelectedTab?.Name)
             .With("Scope", Library.Scope.ToString())
             .With("Search", Library.SearchText)
-            .With("Site", site is { AnySite: true } ? "mine" : site?.SiteId is { } id ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : "all");
+            .With("Site", site is { AnySite: true } ? "mine" : site?.SiteId is { } id ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : "all")
+            .With(SiteGroupFilter.Key, Library.GroupChoice.Key);
     }
 
     public void ApplyListView(ListViewState state)
@@ -29,6 +30,7 @@ public partial class ResourceViewModel : IListViewPage
         if (state.Text("Tab") is { } tabName && Tabs.FirstOrDefault(t => t.Name == tabName) is { } tab) SelectedTab = tab;
         if (Enum.TryParse<LibraryScope>(state.Text("Scope"), out var scope) && Enum.IsDefined(scope)) Library.Scope = scope;
         if (state.Text("Search") is { } search) Library.SearchText = search;
+        if (state.Text(SiteGroupFilter.Key) is { } group) Library.GroupChoice.Key = group;
         var site = state.Text("Site") switch
         {
             "all" => ResourceLibraryViewModel.AllSites,

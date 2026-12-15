@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.SharedFindingView"
              x:DataType="vm:SharedFindingViewModel"
@@ -28,6 +29,7 @@
                     <Button Grid.Column="1" Classes="Ghost" Content="Tick All Shown" Command="{Binding TickShownCommand}" />
                     <Button Grid.Column="2" Classes="Ghost" Content="Clear" Command="{Binding ClearTicksCommand}" />
                 </Grid>
+                <views:SiteGroupBox HorizontalAlignment="Left" DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                     <TextBox Grid.Column="0" PlaceholderText="Search units" AutomationProperties.Name="Search units" Text="{Binding Search}" />
                     <ComboBox Grid.Column="1" AutomationProperties.Name="Site" MinWidth="{DynamicResource ComboMinWidth}"
