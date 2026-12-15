@@ -70,6 +70,24 @@ public sealed partial class ExportScheduleSettingsViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(OutsideWarning), nameof(HasOutsideWarning))]
     private string? _recipientsText;
 
+    [ObservableProperty] private ExportChoice<string>? _picked;
+
+    /// <summary>Staff and site contacts with an address, to add to the recipients with one click (typed addresses still work).</summary>
+    public ExportChoice<string>[] People { get; } = ExportSchedules.PickableRecipients().Select(p => new ExportChoice<string>(p.Address, $"{p.Label} · {p.Address}")).ToArray();
+
+    /// <summary>The sentence the card keeps under its title: the schedule runs only while Olympus is open on this computer.</summary>
+    public string OpenOnly => "A schedule runs only while Olympus is open on this computer. If it was closed at the time, the export runs once at the next start (not once per missed day). The list goes as text in the email: a file attachment is not possible yet.";
+
+    [RelayCommand]
+    private void AddPicked()
+    {
+        if (Picked is null) return;
+        var all = ExportSchedules.ParseAddresses(RecipientsText);
+        if (!all.Contains(Picked.Value, StringComparer.OrdinalIgnoreCase)) all.Add(Picked.Value);
+        RecipientsText = string.Join(", ", all);
+        Picked = null;
+    }
+
     [ObservableProperty] private bool _confirmOutside;
     [ObservableProperty] private string? _message;
 

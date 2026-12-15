@@ -11,6 +11,7 @@
     <StackPanel x:Name="ExportSchedulePanel" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanChange}">
         <TextBlock Classes="SectionLabel" Text="SCHEDULED EXPORTS (THIS COMPUTER)" />
         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding WhereItRuns}" />
+        <TextBlock x:Name="ExportOpenOnly" Classes="Caption" TextWrapping="Wrap" Text="{Binding OpenOnly}" />
         <TextBlock Classes="Hint" Text="No export is scheduled." IsVisible="{Binding IsEmpty}" />
         <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
@@ -33,6 +34,10 @@
             <ComboBox x:Name="ExportSourceBox" shadUi:ControlAssist.Label="Export" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="200" />
             <ComboBox x:Name="ExportFrequencyBox" shadUi:ControlAssist.Label="How often" ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}" MinWidth="220" />
             <TextBox x:Name="ExportTimeBox" shadUi:ControlAssist.Label="Time" Width="100" Text="{Binding TimeText}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <ComboBox x:Name="ExportPeopleBox" shadUi:ControlAssist.Label="Add a staff member or site contact" ItemsSource="{Binding People}" SelectedItem="{Binding Picked}" MinWidth="420" />
+            <Button x:Name="ExportAddPersonButton" Classes="Outline" VerticalAlignment="Bottom" Content="Add" Command="{Binding AddPickedCommand}" />
         </StackPanel>
         <TextBox x:Name="ExportRecipientsBox" shadUi:ControlAssist.Label="Send to (typed addresses)" Text="{Binding RecipientsText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
         <Border Classes="Callout Warning" IsVisible="{Binding HasOutsideWarning}">

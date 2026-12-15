@@ -18,7 +18,9 @@ public enum ExportSource
 {
     Billing,
     Mileage,
-    OpenFollowUps
+    OpenFollowUps,
+    Units,
+    DueTests
 }
 
 /// <summary>How often a scheduled export runs (Q80).</summary>
@@ -48,6 +50,13 @@ public sealed class ExportSchedule
     public string? LastPeriod { get; set; }
 
     public string? LastProblem { get; set; }
+
+    /// <summary>The list's own words as it was shown when scheduled: its search text, column filters ("Status: Overdue, Due soon") and sort levels ("Site|asc"). Applied again to the rows read fresh at each run; never the old rows.</summary>
+    public string? Search { get; set; }
+
+    public List<string> ColumnFilters { get; set; } = [];
+
+    public List<string> Sort { get; set; } = [];
 }
 
 /// <summary>The schedules of one account (file <c>export-schedules.json</c>; on this computer, never synced).</summary>
@@ -70,7 +79,7 @@ public sealed class ExportScheduleStore(Func<string> path) : AccountStateStore<E
 /// The table is in the body as text, cut at <see cref="MaxBody"/> characters. Recipients are typed addresses; an address that is
 /// not an account or a site contact of the practice is named in a warning first, since the export holds client data.
 /// </summary>
-public static class ExportSchedules
+public static partial class ExportSchedules
 {
     /// <summary>The most characters of an export sent in one email.</summary>
     public const int MaxBody = 20000;
@@ -81,6 +90,8 @@ public static class ExportSchedules
     {
         ExportSource.Billing => "Billing (last month)",
         ExportSource.Mileage => "Mileage (last month)",
+        ExportSource.Units => "Units",
+        ExportSource.DueTests => "Tests due and overdue",
         _ => "Open follow-ups"
     };
 
@@ -180,6 +191,10 @@ public static class ExportSchedules
                 return FromCsv("Billing " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), table);
             case ExportSource.Mileage:
                 return FromCsv("Mileage " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), MileageCsv.Build(MileageCsv.Read(lastMonth, lastMonth)));
+            case ExportSource.Units:
+                return UnitsList();
+            case ExportSource.DueTests:
+                return DueList(now);
             default:
                 var rows = Db.Query("""
                                     SELECT COALESCE(st.SiteName, ''), TRIM(COALESCE(u.Make, '') || ' ' || COALESCE(u.Model, '')), i.TestName, i.Severity, i.OpenedDate, COALESCE(i.Responsible, '')
@@ -240,7 +255,7 @@ public static class ExportSchedules
         if (!ScheduledSends.HasService()) return "Email needs a sync service with a mail server. Nothing was sent.";
         try
         {
-            var list = Build(schedule.Source, now);
+            var list = Refine(Build(schedule.Source, now), schedule);
             ScheduledSends.AddEmail($"Olympus: {list.Title}", Body(list, now), schedule.Recipients, now.AddMinutes(1), now);
             return null;
         }
@@ -258,7 +273,8 @@ public static class ExportSchedules
         var queued = 0;
         foreach (var schedule in state.Schedules.Where(s => IsDue(s, now)))
         {
-            var problem = Run(schedule, now);
+            var problem = AccessProblem(userId, schedule.Source) ?? Run(schedule, now);
+            if (problem is not null && schedule.LastProblem != problem) UserNotices.Warn("Scheduled export", $"{SourceLabel(schedule.Source)} was skipped: {problem}");
             schedule.LastProblem = problem;
             if (problem is null)
             {

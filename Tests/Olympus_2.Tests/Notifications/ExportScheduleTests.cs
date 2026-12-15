@@ -121,4 +121,79 @@ public class ExportScheduleTests
         Assert.Contains("cut here", body);
         Assert.Equal(["a", "b, c", "d\"e"], ExportSchedules.SplitCsv("a,\"b, c\",\"d\"\"e\""));
     }
+
+    private static ListSnapshot Shown(string title, params string[] filters) =>
+        new(title, ["Site", "Unit"], []) { Filters = filters, Sort = [new ListSortLevel("Unit", true)] };
+
+    [Fact]
+    public void Schedule_this_list_keeps_the_words_refuses_patient_data_and_unknown_lists_and_needs_an_address()
+    {
+        var store = NewStore();
+        var user = new User { UserId = 7, AccessLevel = AccessLevels.Physicist, EMail = "me@practice.test" };
+
+        Assert.Equal(ExportSchedules.PatientDataRefusal, ExportSchedules.AddFromList(Shown("Dose studies"), user, store));
+        Assert.Contains("cannot be scheduled yet", ExportSchedules.AddFromList(Shown("Reference models"), user, store));
+        Assert.Contains("email address", ExportSchedules.AddFromList(Shown("Units"), new User { UserId = 8, AccessLevel = AccessLevels.Physicist }, store));
+        Assert.Empty(store.Load(7).Schedules);
+
+        Assert.StartsWith("Scheduled Units", ExportSchedules.AddFromList(Shown("Units", "Search: MRI", "Modality: CT, MR"), user, store));
+        var saved = Assert.Single(store.Load(7).Schedules);
+        Assert.Equal(ExportSource.Units, saved.Source);
+        Assert.Equal("MRI", saved.Search);
+        Assert.Equal(["Modality: CT, MR"], saved.ColumnFilters);
+        Assert.Equal(["Unit|desc"], saved.Sort);
+        Assert.Equal(["me@practice.test"], saved.Recipients);
+    }
+
+    [Fact]
+    public void Each_run_reads_fresh_rows_and_applies_the_saved_search_filter_and_sort_to_them()
+    {
+        var fresh = new ListSnapshot("Units", ["Site", "Unit", "Modality"],
+        [
+            ["North", "Siemens 1", "CT"], ["North", "GE 2", "MR"], ["South", "Philips 3", "CT"], ["South", "Hologic 4", "MG"]
+        ]);
+        var schedule = new ExportSchedule { Source = ExportSource.Units, Search = "o", ColumnFilters = ["Modality: CT, MG"], Sort = ["Unit|desc"] };
+        var refined = ExportSchedules.Refine(fresh, schedule);
+        // "o" matches North, South and Hologic; MR is filtered out; sorted by unit, Z to A.
+        Assert.Equal(["Siemens 1", "Philips 3", "Hologic 4"], refined.Rows.Select(r => r[1]));
+        Assert.Equal(4, fresh.Rows.Count);   // the fresh list itself is not changed
+    }
+
+    [Fact]
+    public void A_run_is_skipped_with_a_notice_when_the_account_is_not_signed_in_is_not_active_or_lost_the_right()
+    {
+        using var db = TestDatabase.Create();
+        var store = NewStore();
+        var staff = TestUsers.AddAccount("sched-phys", AccessLevels.Physicist);
+        var notices = new List<string>();
+        void Raised(string title, string message) => notices.Add(title + ": " + message);
+        Olympus_2.Services.UserNotices.Raised += Raised;
+        var previous = ScheduledSends.HasService;
+        ScheduledSends.HasService = () => true;
+        try
+        {
+            store.Save(staff.UserId!.Value, new ExportScheduleState { Schedules = [new ExportSchedule { Source = ExportSource.Units, Recipients = ["a@b.test"], Frequency = ExportFrequency.Daily }] });
+            var now = new DateTime(2026, 12, 9, 12, 0, 0);
+
+            GlobalConfig.currentUser = null;   // not the account signed in
+            Assert.Equal(0, ExportSchedules.RunDue(staff.UserId.Value, now, store));
+            Assert.Contains(notices, n => n.Contains("not the one signed in"));
+            Assert.Null(store.Load(staff.UserId.Value).Schedules[0].LastPeriod);   // still due: not marked as run
+
+            staff.SuspendedDate = now.AddDays(-1);   // inactive
+            GlobalConfig.currentUser = staff;
+            Assert.Equal(0, ExportSchedules.RunDue(staff.UserId.Value, now, store));
+            Assert.Contains(notices, n => n.Contains("not active"));
+
+            staff.SuspendedDate = null;   // active again: it runs once, not once per missed day
+            Assert.Equal(1, ExportSchedules.RunDue(staff.UserId.Value, now.AddDays(4), store));
+            Assert.Equal(0, ExportSchedules.RunDue(staff.UserId.Value, now.AddDays(4).AddHours(1), store));
+        }
+        finally
+        {
+            Olympus_2.Services.UserNotices.Raised -= Raised;
+            ScheduledSends.HasService = previous;
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

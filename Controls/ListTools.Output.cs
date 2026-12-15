@@ -72,3 +72,13 @@ public sealed partial class ListTools
     /// <summary>Ctrl+P: saves the list as shown (all shown rows) as a PDF on the practice letterhead.</summary>
     internal static Task PrintAsync(TreeDataGrid grid) => PrintAsync(grid, Snapshot(grid, selectedOnly: false, out _));
 }
+
+public sealed partial class ListTools
+{
+    /// <summary>Ctrl+Shift+E: schedules the list as shown (QoL Q80): its words, not its rows; each run reads the rows again.</summary>
+    internal static void ScheduleList(ListSnapshot? list)
+    {
+        if (list is null) return;
+        UserNotices.Info("Schedule this list", ExportSchedules.AddFromList(list, GlobalConfig.currentUser));
+    }
+}
