@@ -106,6 +106,10 @@ public sealed class SqliteRowStore : IRowStore
     }
 
     /// <summary>Reads some columns of the rows with <c>json_extract</c> (the one place a payload is read in SQL: a few short values, never a file).</summary>
+    /// <summary>The live files on the records <c>$b</c> (a JSON array of Uids), found in an index: a file's payload holds the file itself and is never read for this.</summary>
+    public const string AttachedTo =
+        "SELECT Uid FROM Rows INDEXED BY IX_Rows_AttachedTo WHERE TableName = 'RecordAttachments' AND Deleted = 0 AND json_extract(Payload, '$.row.EntityUid') IN (SELECT value FROM json_each($b))";
+
     private static IReadOnlyList<RowStub> Stubs(SqliteConnection connection, SqliteTransaction? transaction, string where, string[] columns, params object?[] args)
     {
         if (columns.Any(c => c.Length == 0 || !c.All(char.IsAsciiLetterOrDigit))) throw new ArgumentException("A column name is letters and digits only.", nameof(columns));
@@ -325,7 +329,7 @@ public sealed class SqliteRowStore : IRowStore
                 $"COALESCE(json_extract({json}, '{path}.{key}.uid'), json_extract({json}, '{path}.{key}')) IN (SELECT value FROM json_each($b))";
             using var command = _connection.CreateCommand();
             command.Transaction = _transaction;
-            command.CommandText = "SELECT Uid FROM Rows WHERE TableName = $a AND Deleted = 0 AND " + (childTable is null
+            command.CommandText = table == "RecordAttachments" && childTable is null && column == "EntityUid" ? AttachedTo : "SELECT Uid FROM Rows WHERE TableName = $a AND Deleted = 0 AND " + (childTable is null
                 ? Names("Payload", "$.row")
                 : $"EXISTS (SELECT 1 FROM json_each(Payload, '$.children.{JsonKey(childTable)}') AS k WHERE {Names("k.value", "$")})");
             command.Parameters.AddWithValue("$a", table);

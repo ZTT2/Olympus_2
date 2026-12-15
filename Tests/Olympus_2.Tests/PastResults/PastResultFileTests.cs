@@ -20,7 +20,9 @@ public class PastResultFileTests
         """;
 
     /// <summary>A workbook of one or more sheets, each given as its sheetData rows.</summary>
-    internal static byte[] Workbook(string shared, string? workbookPr, params (string Name, string Rows)[] sheets)
+    internal static byte[] Workbook(string shared, string? workbookPr, params (string Name, string Rows)[] sheets) => Styled(Styles, shared, workbookPr, sheets);
+
+    private static byte[] Styled(string styles, string shared, string? workbookPr, params (string Name, string Rows)[] sheets)
     {
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
@@ -36,7 +38,7 @@ public class PastResultFileTests
                                    string.Concat(sheets.Select((s, i) => $"<sheet name=\"{s.Name}\" sheetId=\"{i + 1}\" r:id=\"rId{i + 1}\"/>")) + "</sheets></workbook>");
             Add("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
                                               string.Concat(sheets.Select((_, i) => $"<Relationship Id=\"rId{i + 1}\" Target=\"worksheets/sheet{i + 1}.xml\"/>")) + "</Relationships>");
-            Add("xl/styles.xml", Styles);
+            Add("xl/styles.xml", styles);
             Add("xl/sharedStrings.xml", $"<sst xmlns=\"{main}\">{shared}</sst>");
             for (var i = 0; i < sheets.Length; i++) Add($"xl/worksheets/sheet{i + 1}.xml", $"<worksheet xmlns=\"{main}\"><sheetData>{sheets[i].Rows}</sheetData></worksheet>");
         }
@@ -115,6 +117,17 @@ public class PastResultFileTests
         (string, string)[] Sheets(int count) => Enumerable.Range(0, count).Select(i => ($"S{i}", rows)).ToArray();
         Assert.Equal(50, PastResultFile.Read("a.xlsx", Workbook("", null, Sheets(50))).Count);
         Assert.Contains("more than 50 sheets", Assert.Throws<InvalidOperationException>(() => PastResultFile.Read("a.xlsx", Workbook("", null, Sheets(51)))).Message);
+    }
+
+    [Theory]
+    [InlineData(255, "2021-03-04")]
+    [InlineData(256, "44259")]   // longer than Excel allows: not read as a format at all
+    public void A_number_format_that_is_too_long_counts_as_plain(int length, string expected)
+    {
+        var styles = Styles.Replace("[$-409]d\\-mmm\\-yy;@", "d".PadRight(length, '['), StringComparison.Ordinal);
+        Assert.NotEqual(Styles, styles);
+        var data = Styled(styles, "", null, ("S", "<row><c t=\"str\"><v>Date</v></c><c t=\"str\"><v>X</v></c></row><row><c s=\"3\"><v>44259</v></c></row>"));
+        Assert.Equal(expected, PastResultFile.Read("a.xlsx", data)[0].Table.Rows[0][0]);
     }
 
     [Fact]

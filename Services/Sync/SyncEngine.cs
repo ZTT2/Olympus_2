@@ -577,13 +577,15 @@ public static class SyncEngine
         // A newer catalogue than the last pull's (§6.6): the tables it adds were skipped by earlier pulls, whose cursor has moved
         // past them, so this pull starts from 0. Records this installation already holds unchanged hash the same: nothing echoes.
         var pulledWith = int.TryParse(GetState(context, CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (int?)null;
-        if (from is null && pulledWith is { } older && older < context.CatalogueVersion)
+        // So does one whose first pull stopped on the way: which catalogue it began with is not known (the app may have been updated since).
+        var saved = long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
+        if (from is null && (pulledWith is { } older ? older < context.CatalogueVersion : saved > 0))
         {
-            context.Log.Info($"Catalogue {older} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");
+            context.Log.Info($"Catalogue {pulledWith?.ToString(CultureInfo.InvariantCulture) ?? "unknown"} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");
             from = 0;
         }
 
-        var after = from ?? long.Parse(GetState(context, LastPulledSeqKey) ?? "0", CultureInfo.InvariantCulture);
+        var after = from ?? saved;
         while (true)
         {
             cancel.ThrowIfCancellationRequested();
@@ -666,6 +668,7 @@ public static class SyncEngine
             using (var transaction = Db.BeginWrite(connection))
             {
                 SyncStore.SetState(transaction, LastPulledSeqKey, done.Seq.ToString(CultureInfo.InvariantCulture));
+                SyncStore.SetState(transaction, CatalogueVersionKey, context.CatalogueVersion.ToString(CultureInfo.InvariantCulture));   // else its next pull starts from 0
                 if (!string.IsNullOrEmpty(done.RestoreId)) SyncStore.SetState(transaction, RestoreIdKey, done.RestoreId);
                 if (!string.IsNullOrEmpty(done.ServiceId)) SyncStore.SetState(transaction, ServiceIdKey, done.ServiceId);
                 SyncStore.SetState(transaction, FoundingKey, null);

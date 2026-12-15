@@ -174,6 +174,52 @@ public sealed class PastResultWritesTests : IDisposable
 
     // ------------------------------------------------------------------ an app from before imported tests
 
+    [Fact]
+    public async Task A_physicist_without_Delete_Tests_gets_the_import_back_and_no_other_record_with_it()
+    {
+        await SetUpAsync();
+        var rows = await ImportOfTwoAsync();
+        var user = _s.Get<IRowStore>().Find(_physUid)!;
+        var denied = User(_physUid, "phys", AccessLevel.Physicist) with { BaseSeq = user.Seq, ChangedAt = Clock.At(1) };
+        denied.Row![PermissionOverrides.Column] = "-DeleteTests";
+        Accepted(await _admin.PushOneAsync(denied));
+
+        var undo = rows.Values.Select(r => r.Uid == rows["import"].Uid ? r : r with { ParentUid = rows["import"].Uid }).ToArray();
+        var refused = await _phys.PushAsync(undo);
+        Assert.All(refused.Results, r => Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (r.Status, r.Reason)));
+        Assert.All(refused.Results, r => Assert.NotNull(r.Payload));   // the computer that tried puts every row back
+        Assert.All(rows.Values, r => Assert.False(_s.Get<IRowStore>().Find(r.Uid!)!.Deleted));
+
+        // The answer is no way to read another record: one in the group that is no part of an import, or an account that never had it.
+        var mixed = await _phys.PushAsync([.. undo, Del("Users", _adminUid, 1, at: Clock.At(6)) with { ParentUid = rows["import"].Uid }]);
+        Assert.All(mixed.Results, r => Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (r.Status, r.Reason)));
+        Assert.All(mixed.Results, r => Assert.True(r.Payload is null && r.Restored is null));
+        foreach (var driver in new[] { _trainee, _client })
+            Assert.All((await driver.PushAsync(undo)).Results, r => Assert.True(r.Reason == ChangeReason.Forbidden && r.Payload is null && r.Restored is null));
+    }
+
+    [Fact]
+    public async Task What_is_attached_to_a_test_is_found_without_reading_any_file()
+    {
+        await SetUpAsync();
+        var test = await _phys.PushOneAsync(Test(NewUid(), _physUid));
+        var file = NewUid();
+        Accepted(await _phys.PushOneAsync(FileOn(file, "TestSessions", test.Uid)));
+        Accepted(await _phys.PushOneAsync(FileOn(NewUid(), "Units", _unit)));
+        using (var writer = _s.Get<IRowStore>().BeginWrite())
+            Assert.Equal([file], writer.LiveNaming("RecordAttachments", null, "EntityUid", [test.Uid]));
+
+        using var connection = _s.Get<SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "EXPLAIN QUERY PLAN " + SqliteRowStore.AttachedTo;
+        command.Parameters.AddWithValue("$b", "[\"x\"]");
+        var plan = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) plan.Add(reader.GetString(3));
+        Assert.Contains(plan, p => p.Contains("SEARCH Rows USING") && p.Contains("IX_Rows_AttachedTo"));
+        Assert.DoesNotContain(plan, p => p.StartsWith("SCAN Rows", StringComparison.Ordinal));
+    }
+
     private static PushChange Comment(string uid, string user, string session) =>
         Up("RecordComments", uid, Row(("Entity", "TestSession"), ("EntityID", "1"), ("EntityUid", session), ("Kind", "Comment"), ("UserID", Link(user)), ("CreatedAt", When(0)), ("Body", "From the old binder")));
 

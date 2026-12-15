@@ -51,6 +51,10 @@ public sealed class PastResultDeletes(Account account, IRowWriter rows)
         return left.Any(t => !deletedWith.Contains(t)) ? ChangeReason.StillLinked : null;
     }
 
+    /// <summary>True for a part of an import: its record, one of its tests or its source file.</summary>
+    public static bool Covers(StoredRow row) =>
+        Is(row.Table, Imports) || IsImportedTest(row) || (Is(row.Table, PastResultWriteCheck.Files) && OnImport(JsonNode.Parse(row.Payload)!.AsObject()));
+
     private IReadOnlyList<string> TestsOf(string import) => rows.LiveNaming(Sessions, null, ImportColumn, [import]);
 
     /// <param name="key">The import, or the test itself when it names none.</param>

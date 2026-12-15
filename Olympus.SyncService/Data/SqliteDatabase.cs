@@ -189,6 +189,8 @@ public sealed class SqliteDatabase
         CREATE INDEX IF NOT EXISTS IX_Rows_DeleteGroup ON Rows (DeleteGroup);
         CREATE INDEX IF NOT EXISTS IX_Rows_VisibleVia ON Rows (VisibleVia);
         CREATE INDEX IF NOT EXISTS IX_Rows_OwnerUid ON Rows (OwnerUid);
+        -- The record each live file is on (SqliteRowStore.AttachedTo): the payload holds the file, so it is never scanned for this.
+        CREATE INDEX IF NOT EXISTS IX_Rows_AttachedTo ON Rows (json_extract(Payload, '$.row.EntityUid')) WHERE TableName = 'RecordAttachments' AND Deleted = 0;
         CREATE TABLE IF NOT EXISTS ClientWriteLog (
             ChangedBy TEXT NOT NULL,
             TableName TEXT NOT NULL,

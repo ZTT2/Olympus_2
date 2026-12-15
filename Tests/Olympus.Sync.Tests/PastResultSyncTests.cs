@@ -90,6 +90,31 @@ public sealed class PastResultSyncTests
     }
 
     [Fact]
+    public async Task An_app_updated_in_the_middle_of_its_first_pull_gets_the_imported_tests()
+    {
+        using var h = new SyncHarness();
+        var (a, b, _, pat) = await TwoAsync(h);
+        Import(h, b, pat, "2021-04-03", "2022-04-03");
+        await h.SyncAsync(b);
+        var current = a.Context;
+        a.Context = current with { CatalogueVersion = 67 };
+        await h.SyncAsync(a);
+        Assert.Equal(0, Imported(a));
+        // As a first pull that stopped after its last page here: the cursor is saved, the catalogue it pulled with is not yet.
+        using (var connection = Db.Open(a.Context.ConnectionString))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "DELETE FROM SyncState WHERE Key = 'CatalogueVersion'";
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+
+        a.Context = current;
+        await h.SyncAsync(a);
+        Assert.Equal(2, Imported(a));
+        Projection.AssertConverged(a, b, Tables);
+    }
+
+    [Fact]
     public async Task An_undo_goes_to_every_computer_as_one_and_leaves_nothing_behind()
     {
         using var h = new SyncHarness();

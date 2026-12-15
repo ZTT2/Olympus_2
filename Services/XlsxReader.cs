@@ -29,6 +29,9 @@ public static partial class XlsxReader
     private const long MaxWorkbookBytes = 160L * 1024 * 1024;
 
     public const int MaxCellText = 2000;
+
+    /// <summary>The longest number format Excel takes; a longer code in a file is not looked at.</summary>
+    private const int MaxFormatCode = 255;
     private const int MaxSharedTexts = 500_000;
 
     /// <summary>The most sheets one workbook may have; a larger one is refused, not cut.</summary>
@@ -271,6 +274,7 @@ public static partial class XlsxReader
     {
         if (codes.TryGetValue(id, out var code))
         {
+            if (code.Length > MaxFormatCode) return CellFormat.Plain;
             var plain = QuotedOrBracketed().Replace(code, string.Empty);
             if (plain.Contains('%')) return CellFormat.Percent;
             // A day needs a year or a day letter; a time alone (h:mm) is not a date.

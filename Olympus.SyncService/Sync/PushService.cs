@@ -292,6 +292,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             Action<string> judgeFirst)
         {
             var members = new List<DeleteMember>();
+            var forbidden = false;
             var deletedWith = markers.Select(m => m.Change.Uid!).ToHashSet(StringComparer.Ordinal);
             foreach (var (_, change) in markers.OrderBy(m => m.Change.Uid == topUid ? 0 : 1))
             {
@@ -304,8 +305,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false } && RecordCommentWriteCheck.EntityOf(stored) is { } entity
                     && !(w.Find(entity) is { } record && PastResultWriteCheck.IsImportedTest(record)))
                     judgeFirst(entity);
-                if (!AccessRules.CanDelete(auth.Account, table, stored, deletedWith, w))
-                    return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
+                if (!forbidden && !AccessRules.CanDelete(auth.Account, table, stored, deletedWith, w))
+                {
+                    // An undo of imported past results comes back on the computer that tried (Q37), so it gets the full answer below. Only to
+                    // staff, who pull these rows, and only when the group is nothing else: the answer is no way to read another record.
+                    forbidden = AccessLevel.IsStaff(auth.Account.AccessLevel) && markers.All(m => w.Find(m.Change.Uid!) is { } row && PastResultDeletes.Covers(row));
+                    if (!forbidden) return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
+                }
                 if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.UpgradeRequired))).ToList();
                 members.Add(new DeleteMember(table, change.Uid!, change.BaseSeq, stored is null ? null : Record(stored)));
@@ -345,6 +351,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 resolution = Resolution.Reject(ChangeReason.StillLinked);
             // Refused here and not earlier, so the answer brings the import back on the computer that deleted it.
             if (importRefusal is not null) resolution = Resolution.Reject(importRefusal);
+            if (forbidden) resolution = Resolution.Reject(ChangeReason.Forbidden);
             var byUid = markers.ToDictionary(m => m.Change.Uid!, StringComparer.Ordinal);
             var results = new List<(int, ChangeResult)>();
             if (resolution.Status == ChangeStatus.Accepted)
