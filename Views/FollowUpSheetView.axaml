@@ -266,7 +266,7 @@
                     <DataTemplate x:DataType="img:ImageSeries">
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" controls:TermHints.IsEnabled="True" />
                                 <TextBlock Classes="Caption">
                                     <TextBlock.Text>
                                         <MultiBinding StringFormat="{}{0} · {1} images">

@@ -46,13 +46,13 @@
                         <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number, StringFormat='{}{0}.'}" />
                         <StackPanel Grid.Column="1" Classes="StackXs">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" controls:TermHints.IsEnabled="True" />
                                 <Button Classes="Ghost" Padding="{DynamicResource BadgePadding}" Height="NaN" VerticalAlignment="Center"
                                         IsVisible="{Binding HasImages}" Content="{Binding ImageChipText}"
                                         ToolTip.Tip="Open the image series linked to this test"
                                         Command="{Binding OpenImagesCommand}" />
                             </StackPanel>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" controls:TermHints.IsEnabled="True" />
                             <!-- CBT.12: the CBT items to read before this test. -->
                             <ItemsControl ItemsSource="{Binding ReadFirst}" IsVisible="{Binding HasReadFirst}">
                                 <ItemsControl.ItemsPanel>
