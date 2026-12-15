@@ -200,7 +200,7 @@
 
             <!-- ================= Site document ================= -->
             <DataTemplate DataType="vm:SiteDocumentEditorViewModel">
-                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceLg}" controls:PasteImage.Command="{Binding PasteImageCommand}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="SectionLabel" Text="FILE" />
                         <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">

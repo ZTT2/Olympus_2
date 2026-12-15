@@ -673,7 +673,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
             // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
             var saved = await ExportService.SaveAsync(anchor, "Export test report",
                 TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                () => CreateExportPdfAsync(session));
+                () => CreateExportPdfAsync(session), ExportContext.For(Site, Unit, session.TestType, session.TestDate, "Report"));
             if (saved is not null) ValidationMessage = $"Report saved: {saved}";
         }, "Could not create the report.");
         if (failed is not null) ValidationMessage = failed;

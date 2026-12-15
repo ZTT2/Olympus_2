@@ -29,7 +29,7 @@ public partial class TestEquipmentViewModel
         _logTab = new LazyTab<List<InstrumentLogEntry>>(Loading, "the instrument log",
             () => _detailInstrument is { Id: { } id } ? InstrumentLog.Of(id) : new List<InstrumentLogEntry>(),
             ApplyLog);
-        Files = new RecordAttachmentListViewModel("TestInstruments", () => CanEdit);
+        Files = new RecordAttachmentListViewModel("TestInstruments", () => CanEdit) { Dialog = Dialog };
     }
 
     public LazyTab<List<InstrumentLogEntry>> LogTabState => _logTab;

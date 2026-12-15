@@ -558,7 +558,7 @@
                                     <ToggleButton x:Name="WriteStaffNoteButton" Classes="FilterChip" Content="Staff note" IsChecked="{Binding WritesStaffNote, Mode=OneWay}"
                                                   Command="{Binding WriteStaffNoteCommand}" ToolTip.Tip="A note only staff see, in this conversation; @name tells a colleague" />
                                 </StackPanel>
-                                <TextBox x:Name="DraftBox" AutomationProperties.Name="Message" Text="{Binding DraftText}" PlaceholderText="{Binding ComposerHint}" AcceptsReturn="True" TextWrapping="Wrap"
+                                <TextBox x:Name="DraftBox" controls:PasteImage.Command="{Binding PasteImageCommand}" AutomationProperties.Name="Message" Text="{Binding DraftText}" PlaceholderText="{Binding ComposerHint}" AcceptsReturn="True" TextWrapping="Wrap"
                                          MinHeight="{DynamicResource NotesMinHeight}" MaxLength="10000" />
                                 <!-- Slash shortcuts (MSG.11): /name picks a quick reply; Tab or Enter takes the first -->
                                 <ItemsControl x:Name="SlashMatchList" ItemsSource="{Binding SlashMatches}" IsVisible="{Binding HasSlashMatches}">

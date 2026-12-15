@@ -183,7 +183,7 @@
                     <ItemsControl ItemsSource="{Binding Lines}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
-                                <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" controls:TermHints.IsEnabled="True" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -643,7 +643,7 @@
                             </Border>
                             <ListBox x:Name="RowList" Grid.Row="2" BorderThickness="0" ClipToBounds="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                      AutomationProperties.Name="{Binding ListTitle}" IsVisible="{Binding ShowsListRows}"
-                                     controls:ListContextMenu.SelectsRow="True">
+                                     controls:ListContextMenu.SelectsRow="True" controls:FileDragOut.Source="{Binding}">
                                 <!-- A right click selects the row, then offers the actions of its details pane -->
                                 <ListBox.ContextMenu>
                                     <ContextMenu ItemsSource="{Binding Detail.Actions, FallbackValue={x:Null}}">

@@ -46,13 +46,13 @@
                         <TextBlock Grid.Column="0" Classes="Number" Text="{Binding Number, StringFormat='{}{0}.'}" />
                         <StackPanel Grid.Column="1" Classes="StackXs">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Name}" controls:TermHints.IsEnabled="True" />
                                 <Button Classes="Ghost" Padding="{DynamicResource BadgePadding}" Height="NaN" VerticalAlignment="Center"
                                         IsVisible="{Binding HasImages}" Content="{Binding ImageChipText}"
                                         ToolTip.Tip="Open the image series linked to this test"
                                         Command="{Binding OpenImagesCommand}" />
                             </StackPanel>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" controls:TermHints.IsEnabled="True" />
                             <!-- CBT.12: the CBT items to read before this test. -->
                             <ItemsControl ItemsSource="{Binding ReadFirst}" IsVisible="{Binding HasReadFirst}">
                                 <ItemsControl.ItemsPanel>
@@ -418,7 +418,7 @@
                 </Border>
 
                 <!-- TST.02: the test's photos and files; click to open -->
-                <ItemsControl Name="TestPhotoChips" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}">
+                <ItemsControl Name="TestPhotoChips" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}" controls:FileDragOut.Source="{Binding}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
@@ -431,6 +431,11 @@
                                         <LucideIcon Kind="Image" />
                                         <TextBlock Text="{Binding Name}" />
                                     </StackPanel>
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Mark up a copy of this photo" AutomationProperties.Name="Mark up photo"
+                                        IsVisible="{Binding CanMarkUp}" IsEnabled="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).CanAddPhoto}"
+                                        Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).MarkUpPhotoCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Pencil" />
                                 </Button>
                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Remove this photo" AutomationProperties.Name="Remove photo"
                                         IsVisible="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).CanAddPhoto}"
@@ -569,7 +574,7 @@
                 </Border>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AppliesNotice}"
                            IsVisible="{Binding AppliesNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBox Classes="VoiceNotes" PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True" IsVisible="{Binding ShowNotes}"
+                <TextBox Classes="VoiceNotes" controls:PasteImage.Command="{Binding PasteImageCommand}" PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True" IsVisible="{Binding ShowNotes}"
                          TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
             </StackPanel>
         </Border>

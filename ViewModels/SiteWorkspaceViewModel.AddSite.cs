@@ -21,7 +21,7 @@ public partial class SiteWorkspaceViewModel
     {
         if (!CanAddSite) return;
         var known = _tree?.Sites.Select(s => s.SiteID).ToHashSet() ?? new();
-        var editor = new SiteEditorViewModel(Dialog, null);
+        var editor = new SiteEditorViewModel(Dialog, null) { OpenExisting = id => Show(id) };
         Dialog.CreateDialog(editor)
             .Dismissible()
             .WithSuccessCallback(_ =>

@@ -311,6 +311,13 @@ public partial class ResourceEditorViewModel : ViewModelBase
 
     public ResourceItem? Result { get; private set; }
 
+    /// <summary>Q5: an image pasted from the clipboard is used as the file (a new file only).</summary>
+    [RelayCommand]
+    private void PasteImage(PastedImage? image)
+    {
+        if (image is not null) UseFile(image.WriteTemporaryFile());
+    }
+
     /// <summary>Uses a file chosen outside the picker (tests, drag and drop).</summary>
     public void UseFile(string path)
     {

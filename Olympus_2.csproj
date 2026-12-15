@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.90.1</Version>
+        <Version>2.90.2</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -32,6 +32,8 @@
         <!-- Report fonts that ship with Olympus (Montserrat, SIL OFL 1.1), registered by Services/Reporting/ReportFonts.cs. -->
         <EmbeddedResource Include="ReportFonts\*.ttf" LogicalName="ReportFonts.%(Filename)%(Extension)" />
         <EmbeddedResource Include="ReferenceModels\*.json" LogicalName="ReferenceModels.%(Filename)%(Extension)" />
+        <EmbeddedResource Include="Glossary\*.json" LogicalName="Glossary.%(Filename)%(Extension)" />
+        <EmbeddedResource Include="Glossary\*.txt" LogicalName="Glossary.%(Filename)%(Extension)" />
         <!-- Accreditation worksheets (DCM.20): the ACR CT and MRI data sheet field lists, data so a field can be corrected without code; requirement-sets.json is the SUI.04 requirement dataset. -->
         <EmbeddedResource Include="Accreditation\*.json" LogicalName="Accreditation.%(Filename)%(Extension)" />
         <!-- Demonstration Data: the practice readings and the facility and unit photos (made by DemoData/build-readings.py and make-photos.py). -->

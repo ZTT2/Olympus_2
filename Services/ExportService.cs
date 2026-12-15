@@ -71,7 +71,28 @@ public static class ExportService
     /// Returns the saved path (or file name when the platform gives no local path), or null when the
     /// user cancelled.
     /// </summary>
+    public static Task<string?> SaveAsync(Control? anchor, string title, string suggestedName,
+        FilePickerFileType type, Func<Task<byte[]>> produce) => SaveAsync(anchor, title, suggestedName, type, produce, null);
+
+    /// <summary>As above, with what the export is about for the Settings › Exports patterns (Q17).</summary>
     public static async Task<string?> SaveAsync(Control? anchor, string title, string suggestedName,
+        FilePickerFileType type, Func<Task<byte[]>> produce, ExportContext? context)
+    {
+        // Q17: with Settings › Exports on, a PDF, CSV or ZIP is filed by the pattern and no dialog opens (Shift held: Save As).
+        if (ExportFiling.Plan(suggestedName, context) is not null)
+        {
+            var content = await produce();
+            if (await ExportFiling.TryFileAsync(suggestedName, context, content) is { } filed) return filed;
+            return await SaveWithDialogAsync(anchor, title, suggestedName, type, content);
+        }
+        return await SaveWithDialogAsync(anchor, title, suggestedName, type, produce);
+    }
+
+    private static async Task<string?> SaveWithDialogAsync(Control? anchor, string title, string suggestedName,
+        FilePickerFileType type, byte[] content) =>
+        await SaveWithDialogAsync(anchor, title, suggestedName, type, () => Task.FromResult(content));
+
+    private static async Task<string?> SaveWithDialogAsync(Control? anchor, string title, string suggestedName,
         FilePickerFileType type, Func<Task<byte[]>> produce)
     {
         // Menus open in their own popup, so a command from one may have no anchor: use the main window then.

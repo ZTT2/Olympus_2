@@ -42,6 +42,34 @@ public static class TestPhotos
     public static bool Belongs(string storedName, string testId) =>
         string.Equals(TestIdOf(storedName), KeyOf(testId), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Ends the name of a marked copy the user did not pick for the report ("Plate-marked (not in report).png").</summary>
+    public const string NotInReport = " (not in report)";
+
+    private static readonly System.Text.RegularExpressions.Regex MarkedStem =
+        new(@"^(?<original>.+)-marked(?: \(\d+\))?(?<off> \(not in report\))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>The name a marked copy is saved under: plain when it is picked for the report, with <see cref="NotInReport"/> when it is not.</summary>
+    public static string MarkedCopyName(string markedName, bool inReport) =>
+        inReport ? markedName : Path.GetFileNameWithoutExtension(markedName) + NotInReport + Path.GetExtension(markedName);
+
+    /// <summary>
+    /// The pictures of a test that print in its report (Q20): every picture, except that a marked copy the user picked prints where its
+    /// original would (the original is kept but left out of the report) and a marked copy the user did not pick is left out.
+    /// </summary>
+    public static IReadOnlyList<RecordAttachment> PrintedPhotos(IEnumerable<RecordAttachment> files)
+    {
+        var pictures = files.Where(f => f.IsImage).ToList();
+        string Stem(RecordAttachment f) => Path.GetFileNameWithoutExtension(DisplayName(f.FileName));
+        var picked = pictures.Select(f => (File: f, Match: MarkedStem.Match(Stem(f)))).Where(x => x.Match.Success && !x.Match.Groups["off"].Success).ToList();
+        var replaced = picked.Select(x => x.Match.Groups["original"].Value.ToLowerInvariant()).ToHashSet();
+        return pictures.Where(f =>
+        {
+            var match = MarkedStem.Match(Stem(f));
+            if (match.Success) return !match.Groups["off"].Success;                     // a marked copy prints only when picked
+            return !replaced.Contains(Stem(f).ToLowerInvariant());                      // an original with a picked copy does not
+        }).ToList();
+    }
+
     /// <summary>The photos and files of a saved session, by <see cref="KeyOf"/> of the test id (files of the whole session left out).</summary>
     public static Dictionary<string, List<RecordAttachment>> For(int sessionId)
     {

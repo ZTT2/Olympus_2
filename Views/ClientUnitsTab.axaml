@@ -138,7 +138,7 @@
                                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                                 <controls:Skeleton Grid.Row="1" IsActive="{Binding Loading.IsLoading}" Rows="3">
                                     <TreeDataGrid Source="{Binding ReportSource}" controls:ListTools.Title="Reports" SelectionMode="Row"
-                                                  controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}" />
+                                                  controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}" controls:FileDragOut.Source="{Binding}" />
                                 </controls:Skeleton>
                                 <controls:EmptyState Grid.Row="1" Icon="FileText" Title="No reports yet">
                                     <controls:EmptyState.IsVisible>

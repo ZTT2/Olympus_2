@@ -481,7 +481,9 @@ public partial class QualityControlViewModel : PageViewModel
     {
         DueSheet.Close(saved: false);   // one sheet at a time
         CheckSheet.Close(saved: false);
-        CheckSheet.Open(new QcCheckEditorViewModel(check) { Sheet = CheckSheet }, (_, saved) =>
+        var editor = new QcCheckEditorViewModel(check) { Sheet = CheckSheet };
+        editor.Photos.Dialog = Dialog;   // Q20: Mark up on a check's photos opens over the page
+        CheckSheet.Open(editor, (_, saved) =>
         {
             if (saved) LoadUnits();
         });
