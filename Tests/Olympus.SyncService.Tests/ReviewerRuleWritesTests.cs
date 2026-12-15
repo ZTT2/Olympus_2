@@ -284,10 +284,10 @@ public sealed class ReviewerRuleWritesTests : IDisposable
         var (_, o) = await AccountAsync("other");
         var session = await SessionOfAsync(a);
 
-        // Another physicist asks the author about the author's own test: the author still doesn't decide it.
-        var request = await peer.PushOneAsync(Review(session, p, a));
-        Accepted(request);
-        Forbidden(await author.PushOneAsync(Review(session, p, a, ReviewWrites.Approved, request.Uid, decided: "2026-11-08T10:30:00Z")));
+        // Another physicist asks the author about the author's own test: refused, and the author doesn't decide one either.
+        Forbidden(await peer.PushOneAsync(Review(session, p, a)));
+        Assert.NotNull(ReviewWrites.Problem(Review(session, p, a, ReviewWrites.Approved, "r1", decided: "2026-11-08T10:30:00Z").Row!, a,
+            [("r1", Review(session, p, a).Row!)], DateTimeOffset.Parse("2026-11-08T12:00:00Z"), new ReviewFacts { Session = new ReviewSession(a, "Complete", false, false) }));
 
         var others = await SessionOfAsync(o);
         var fair = await peer.PushOneAsync(Review(others, p, a));

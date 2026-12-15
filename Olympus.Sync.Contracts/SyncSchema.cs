@@ -302,11 +302,13 @@ public static class SyncSchema
                 "ID# UnitID>Units UnitType ProtocolName ProtocolVersion TestDate TestType Physicist Status OverallResult Notes " +
                 "CreatedDate ModifiedDate Version SignedBy SignedCredentials SignedDate RetestOfSessionID>?TestSessions " +
                 "SuiteVersionID>?TestSuiteVersions ReleaseID>?Releases OverrideMake OverrideModel AssignmentSource ReportTemplate UnitAttributes TemplateVersionID>?ReportTemplateVersions " +
-                "FormulaRules CreatedByUserID>?Users RoomConditions",
+                "FormulaRules CreatedByUserID>?Users RoomConditions DraftHolders",
                 site: "UnitID>Units.SiteID", lockPredicate: "SignedDate IS NOT NULL", version: "Version", refuseLockedDelete: true,
                 clientRows: "Status = 'Complete'",
                 note: "FormulaRules (D139) is the formula rules the test session was saved with: NULL the original rules, 2 the revised ones. " +
-                      "CreatedByUserID is the account that started it (D306): a trainee changes only its own."),
+                      "CreatedByUserID is the account that started it (D306): a trainee changes only its own. " +
+                      "DraftHolders (Q69) is the Uids of the accounts that held the draft: none of them reviews the test, and the list only grows.",
+                clientHidden: new() { ["DraftHolders"] = null }),
             Child("TestResults", "TestSessions", "SessionID",
                 "ID# SessionID>TestSessions TestID TestName Section Method ResultValue ResultUnit Decimals Status LimitMin LimitMax " +
                 "Notes InputData SortOrder", sortKey: "SortOrder"),

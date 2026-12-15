@@ -61,6 +61,9 @@ public static class AccessRules
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
         if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
+        // Q69: whoever takes a colleague's test session over, or gives it back, is named among its holders; administrators too.
+        if (string.Equals(table.Name, DraftHolders.Table, StringComparison.OrdinalIgnoreCase) && storedPayload is not null && rows is not null
+            && ReviewWriteCheck.TakesOverUnnamed(account, merged, storedPayload, rows)) return false;
         // An administrator's review rows are checked like anyone's (D326): a request only in its own name, a
         // self-approval only under the reviewer rule Self-approval, a decision only on a request asked of it and, under Senior
         // reviewers, only as a senior reviewer.

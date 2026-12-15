@@ -109,6 +109,9 @@ public static class TestReviews
     public const string RuleKey = "PeerReviewRequired";
 
     public const string SelfReviewMessage = "You can't review your own test. Ask another physicist.";
+
+    /// <summary>Q69: the account started the test, held its draft at some time, or is named on it now.</summary>
+    public const string HolderReviewMessage = "This physicist worked on the test, so they can't review it. Ask another physicist.";
     public const string NotReviewerMessage = "This review was asked of another physicist.";
     public const string NothingWaitingMessage = "No review is waiting for this test.";
     public const string ReturnNeedsCommentMessage = "Say what the author should look at.";
@@ -286,6 +289,15 @@ public static class TestReviews
                                 ? u.UserId == author.SupervisorId
                                 : (rule != ReviewerRule.SeniorReviewers || u.IsSeniorReviewer) && Permissions.Has(u, Permission.ReviewTests)))
             .ToList();
+
+    /// <summary>The reviewers for a stored test: never an account that started it, held its draft or is named on it (Q69).</summary>
+    public static List<User> Reviewers(int sessionId, ReviewerRule rule, User author, IEnumerable<User> accounts)
+    {
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        var workedOn = DraftHandover.WorkedOn(transaction, sessionId);
+        return Reviewers(rule, author, accounts).Where(u => !workedOn.Contains(u.UserId!.Value)).ToList();
+    }
 
     /// <summary>
     /// True when the signed-in <paramref name="author"/> may approve the stored session itself now (Request Review…'s Approve it
@@ -501,6 +513,7 @@ public static class TestReviews
         if (!requester.IsTrainee && ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsSeniorReviewer(transaction, reviewerId))
             throw new InvalidOperationException(NotSeniorReviewerMessage + " Choose a senior reviewer.");
         SessionIn(transaction, sessionId);
+        if (DraftHandover.WorkedOn(transaction, sessionId).Contains(reviewerId)) throw new InvalidOperationException(HolderReviewMessage);
         // Never older than the session's newest review row (clocks of two installations differ): the newest row is this request.
         if (StandingOf(ForSession(transaction, sessionId)).Latest?.When is { } last && last > now) now = last;
         Db.Insert(transaction, """
@@ -531,8 +544,9 @@ public static class TestReviews
         if (StandingOf(ForSession(transaction, sessionId)).Latest is not { IsRequested: true } request)
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
-        // The account that started the test never decides its review (D326), whoever asked for it.
+        // The account that started the test never decides its review (D326), whoever asked for it; nor one that held its draft (Q69).
         if (TestManager.CreatorOf(transaction, sessionId) == me) throw new InvalidOperationException(SelfReviewMessage);
+        if (DraftHandover.WorkedOn(transaction, sessionId).Contains(me)) throw new InvalidOperationException(HolderReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
         if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
             throw new UnauthorizedAccessException(NotSeniorReviewerMessage);

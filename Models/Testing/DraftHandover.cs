@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Records;
@@ -45,10 +47,12 @@ public static class DraftHandover
         if (!IsDraft(stored.Status, stored.Signed)) throw new InvalidOperationException(NotDraft);
         if (!IsHolder(stored.Physicist, actor)) throw new UnauthorizedAccessException(NotHolder);
         var to = Db.Query(transaction, "SELECT FirstName, LastName, Username FROM Users WHERE ID = $id AND (AccessLevel IS NULL OR AccessLevel < 2) AND SuspendedDate IS NULL",
-                     r => Olympus.Sync.Contracts.ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$id", toUserId)).FirstOrDefault()
+                     r => ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$id", toUserId)).FirstOrDefault()
                  ?? throw new InvalidOperationException("Choose a colleague with a staff account.");
         var from = stored.Physicist.TextOr("(nobody)").Trim();
         if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException($"{to} has this draft already.");
+        // Everyone who held the draft, before its name changes: none of them reviews it (D306).
+        AddHolders(transaction, sessionId, AccountsNamed(transaction, from).Append(AccountUid(transaction, toUserId)));
         var modified = Write(transaction, sessionId, to);
         AuditTrail.Record(transaction, "TestSession", Key(sessionId), AuditTrail.Changed, AuditField, from, to);
         var text = $"@{to} {from} handed this draft over to you." + (note.NullIfBlank() is { } n ? $" {n}" : string.Empty);
@@ -70,6 +74,42 @@ public static class DraftHandover
         AuditTrail.Record(transaction, "TestSession", Key(handed.SessionId), AuditTrail.Changed, AuditField, handed.To, handed.From);
         Db.Execute(transaction, "DELETE FROM RecordComments WHERE ID = $id AND UserID = $u", ("$id", handed.CommentId), ("$u", actor.UserId));
         transaction.Commit();
+    }
+
+    /// <summary>The Uids of the accounts whose display name is one of <paramref name="names"/> (the name on a test is text).</summary>
+    internal static List<string?> AccountsNamed(Microsoft.Data.Sqlite.SqliteTransaction transaction, params string?[] names) =>
+        Db.Query(transaction, "SELECT FirstName, LastName, Username, Uid FROM Users",
+                r => (Name: ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), Uid: r.Str(3)))
+            .Where(u => names.Any(n => DraftHolders.SameName(n, u.Name))).Select(u => u.Uid).ToList();
+
+    private static string? AccountUid(Microsoft.Data.Sqlite.SqliteTransaction transaction, int userId) =>
+        Db.Query(transaction, "SELECT Uid FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId)).FirstOrDefault();
+
+    /// <summary>Adds accounts to the session's holders (<see cref="DraftHolders"/>); none is ever taken off, Undo included.</summary>
+    internal static void AddHolders(Microsoft.Data.Sqlite.SqliteTransaction transaction, int sessionId, IEnumerable<string?> uids)
+    {
+        var stored = HoldersOf(transaction, sessionId);
+        var all = DraftHolders.With(stored, uids);
+        if (all != stored)
+            Db.Execute(transaction, $"UPDATE TestSessions SET {DraftHolders.Column} = $h WHERE ID = $id", ("$h", all), ("$id", sessionId));
+    }
+
+    private static string? HoldersOf(Microsoft.Data.Sqlite.SqliteTransaction transaction, int sessionId) =>
+        Db.Query(transaction, $"SELECT {DraftHolders.Column} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault();
+
+    /// <summary>
+    /// The accounts that are not independent of the test, so they never review it (D306): the one that started it, everyone who held
+    /// its draft and the one named on it now. The sync service checks the same (<see cref="ReviewFacts.WorkedOn"/>).
+    /// </summary>
+    internal static HashSet<int> WorkedOn(Microsoft.Data.Sqlite.SqliteTransaction transaction, int sessionId)
+    {
+        var holders = DraftHolders.Parse(HoldersOf(transaction, sessionId));
+        var name = Read(transaction, sessionId).Physicist;
+        var ids = Db.Query(transaction, "SELECT ID, Uid, FirstName, LastName, Username FROM Users",
+                r => (Id: r.GetInt32(0), Uid: r.Str(1), Name: ClientWrites.DisplayName(r.Str(2), r.Str(3), r.Str(4))))
+            .Where(u => holders.Contains(u.Uid, StringComparer.Ordinal) || DraftHolders.SameName(name, u.Name)).Select(u => u.Id).ToHashSet();
+        if (TestManager.CreatorOf(transaction, sessionId) is { } creator) ids.Add(creator);
+        return ids;
     }
 
     private sealed record Stored(string? Physicist, string? Status, bool Signed, string? Modified);

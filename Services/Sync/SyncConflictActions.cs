@@ -53,6 +53,10 @@ public static class SyncConflictActions
                 if (seq is null) return ("The sync service has no version of this record to replace yet.", 0L);
 
                 var payload = JsonNode.Parse(conflict.LocalPayload!)!.AsObject();
+                // Q69: an older version never takes a holder of the draft away (the sync service would refuse it).
+                if (table.Name == DraftHolders.Table && translator.Read(table, conflict.RowUid) is { } kept
+                    && DraftHolders.With(null, DraftHolders.Of(SyncPayload.Row(kept)).Concat(DraftHolders.Of(SyncPayload.Row(payload)))) is { } holders)
+                    SyncPayload.Row(payload)[DraftHolders.Column] = holders;
                 if (translator.Write(table, conflict.RowUid, SyncPayload.Row(payload), SyncPayload.Children(payload), out var localId)
                     == WriteOutcome.MissingParent)
                     return ("The record it belongs to is no longer on this computer.", 0L);

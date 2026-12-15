@@ -169,6 +169,15 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
                 stored is null ? null : new StoredRecord(stored.Seq, stored.Deleted, stored.ChangedAt, storedPayload!, stored.PayloadHash));
 
+            // The holders of a draft only grow (Q69). A change that knows them and removes one is refused, an administrator's too; one
+            // made before the handover arrived loses, so its computer gets the service's version and keeps its own in the conflicts.
+            if (table.Name == DraftHolders.Table && storedPayload is not null && resolution is { Status: ChangeStatus.Accepted, Unchanged: false }
+                && DraftHolders.Removes(row, SyncPayload.Row(storedPayload)))
+            {
+                if (stored!.Deleted || change.BaseSeq == stored.Seq) return (Rejected(uid, ChangeReason.Forbidden), false);
+                resolution = Resolution.Lose;
+            }
+
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)
                 return (new ChangeResult(uid, ChangeStatus.Accepted, stored!.Seq), true);

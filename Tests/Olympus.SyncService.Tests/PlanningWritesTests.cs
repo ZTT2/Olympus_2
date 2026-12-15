@@ -206,6 +206,7 @@ public sealed class PlanningWritesTests : IDisposable
         {
             var change = TestSession(uid, unit, signedDate is null ? "Draft" : "Complete", signedDate, baseSeq: baseSeq, at: Clock.At(at));
             change.Row!["Physicist"] = physicist;
+            if (physicist == "other") change.Row!["DraftHolders"] = $"{_physUid} {_otherUid}";
             return change;
         }
 

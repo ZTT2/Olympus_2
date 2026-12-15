@@ -141,7 +141,7 @@ public partial class UnitTestingViewModel
         if (Attempt(() =>
                 {
                     rule = TestReviews.ReadReviewerRule();
-                    reviewers = TestReviews.Reviewers(rule, author, UserManager.GetUsers());
+                    reviewers = TestReviews.Reviewers(id, rule, author, UserManager.GetUsers());
                     canSelfApprove = TestReviews.CanSelfApprove(id, author);
                 },
                 "Could not read the physicists' accounts.") is { } problem)
