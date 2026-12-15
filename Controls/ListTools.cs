@@ -107,8 +107,8 @@ public sealed partial class ListTools : AvaloniaObject
     private static void OnScheduleKey(object? sender, KeyEventArgs e)
     {
         if (e.Handled || e.Key != Key.E || e.KeyModifiers != (KeyModifiers.Control | KeyModifiers.Shift) || e.Source is TextBox) return;
-        if (sender is TreeDataGrid grid) { e.Handled = true; ScheduleList(Snapshot(grid, selectedOnly: false, out _)); }
-        else if (sender is Control control) { e.Handled = true; ScheduleList(SnapshotOf(control, selectedOnly: false)); }
+        if (sender is TreeDataGrid grid) { e.Handled = true; ScheduleList(Snapshot(grid, selectedOnly: false, out _), grid); }
+        else if (sender is Control control) { e.Handled = true; ScheduleList(SnapshotOf(control, selectedOnly: false), control); }
     }
 
     private static void OnPointerPressed(object? sender, PointerPressedEventArgs e)

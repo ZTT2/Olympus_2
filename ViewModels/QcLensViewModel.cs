@@ -35,6 +35,9 @@ public interface IQcLensHost
 
     /// <summary>QC.12: saves last week's digest as a PDF: every site, or the one site given.</summary>
     void SaveWeeklyDigest(int? siteId) { }
+
+    /// <summary>Schedule this report…: the dialog for the weekly digest of the site given (null: every site).</summary>
+    void ScheduleWeeklyDigest(int? siteId, string? siteName) { }
 }
 
 /// <summary>
@@ -300,6 +303,14 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SaveWeeklyDigest() =>
         _host.SaveWeeklyDigest(Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase))?.SiteId : null);
+
+    /// <summary>Schedule Weekly Digest…: the same digest, emailed by a schedule.</summary>
+    [RelayCommand]
+    private void ScheduleWeeklyDigest()
+    {
+        var row = Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase)) : null;
+        _host.ScheduleWeeklyDigest(row?.SiteId, row?.SiteName);
+    }
 
     [RelayCommand]
     private void ClearFilters() => Filters.ClearAll();

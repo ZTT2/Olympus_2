@@ -19,6 +19,12 @@ public sealed partial class SiteWorkspaceViewModel
         });
     }
 
+    /// <summary>"Schedule Site Summary…": the site summary PDF of this site, emailed on a schedule (Q80).</summary>
+    private void ScheduleSiteSummary(Sites site)
+    {
+        if (ScheduleExportViewModel.OpenForReport(Dialog, ExportSource.SiteAnnualSummary, site.SiteID, site.Name) is { } problem) NotifyUser("Schedule this report", problem, false);
+    }
+
     /// <summary>"Watch Unit" or "Stop Watching Unit" (the same for a site): a notice when someone else signs a test, opens a follow-up, changes the status or adds a document.</summary>
     private WorkspaceAction? WatchAction(int? unitId, int? siteId, string what)
     {

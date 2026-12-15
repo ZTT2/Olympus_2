@@ -190,6 +190,19 @@ public partial class DosimetryViewModel
     /// <summary>The summary is of one site: the scope must be a site.</summary>
     public bool CanYearSummary => SelectedSite is not null;
 
+    /// <summary>Schedule This Report… in the Year Summary flyout: the year summary of the chosen site, emailed on a schedule (no patient data in it).</summary>
+    [RelayCommand]
+    private void ScheduleYearSummary()
+    {
+        if (SelectedSite is not { } site)
+        {
+            NotifyUser("Dosimetry", "Choose a site first: the summary is of one site.", success: false);
+            return;
+        }
+
+        if (ScheduleExportViewModel.OpenForReport(Dialog, Models.ExportSource.DoseYearSummary, site.SiteID, site.Name) is { } problem) NotifyUser("Dosimetry", problem, success: false);
+    }
+
     /// <summary>Year Summary PDF…: the site's reports of the year chosen, per exam type: count, median level quantity, above a level, notified.</summary>
     [RelayCommand]
     private async Task SaveYearSummary(Control? anchor)

@@ -23,6 +23,10 @@ public static partial class ExportSchedules
     public static ExportSource? SourceForTitle(string title)
     {
         var t = title.Trim();
+        if (t.Equals("Sites", StringComparison.OrdinalIgnoreCase)) return ExportSource.Sites;
+        if (t.Equals("Equipment Register", StringComparison.OrdinalIgnoreCase)) return ExportSource.EquipmentRegister;
+        if (t.StartsWith("Test equipment", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Calibration", StringComparison.OrdinalIgnoreCase)) return ExportSource.CalibrationDue;
+        if (t.StartsWith("QC status", StringComparison.OrdinalIgnoreCase)) return ExportSource.QcStatus;
         if (t.StartsWith("Billing", StringComparison.OrdinalIgnoreCase)) return ExportSource.Billing;
         if (t.StartsWith("Mileage", StringComparison.OrdinalIgnoreCase)) return ExportSource.Mileage;
         if (t.Equals("Units", StringComparison.OrdinalIgnoreCase)) return ExportSource.Units;
@@ -39,6 +43,7 @@ public static partial class ExportSchedules
         if (!user.CanSignIn(DateTime.Today)) return "this account is not active.";
         if (!user.CanUsePhysicistApplications) return "this account no longer has the right to this list.";
         if (source is ExportSource.Billing && !Permissions.Has(user, Permission.ExportBilling)) return "this account no longer has the right to export billing.";
+        if (source is ExportSource.CalibrationDue or ExportSource.QcStatus or ExportSource.Sites && ClientAccess.IsClient(user)) return "this account no longer has the right to this list.";
         return null;
     }
 
@@ -81,25 +86,21 @@ public static partial class ExportSchedules
         list.Filters.FirstOrDefault(f => f.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase)) is { } s ? s["Search: ".Length..] : null;
 
     /// <summary>
-    /// Ctrl+Shift+E on a list: schedules it (monthly, first Monday 08:00, to the account's own address) with its filters and sort
-    /// as words. Returns the sentence to show. Refuses a list with patient data, a list no export reads, and an account with no address.
+    /// A schedule for the list as shown (Ctrl+Shift+E, or "Schedule this list…"): its filters and sort as words, to the account's own address,
+    /// monthly on the first Monday at 08:00. Nothing is saved: the dialog does that when the user presses Save. Returns the problem when the list
+    /// cannot be scheduled (patient data, no export reads it, a client account), else null.
     /// </summary>
-    public static string AddFromList(ListSnapshot list, User? user, ExportScheduleStore? store = null)
+    public static string? DraftFromList(ListSnapshot list, User? user, out ExportSchedule? draft)
     {
-        if (user?.UserId is not { } id) return "Sign in to schedule a list.";
+        draft = null;
+        if (user is null || ClientAccess.IsClient(user) || !user.CanUsePhysicistApplications) return "Sign in with a staff account to schedule a list.";
         if (HasPatientData(list.Title)) return PatientDataRefusal;
-        if (SourceForTitle(list.Title) is not { } source) return $"\"{list.Title}\" cannot be scheduled yet. Billing, mileage, units, follow-ups and tests due can.";
-        var address = user.EMail?.Trim();
-        if (string.IsNullOrEmpty(address)) return "Add your email address in Settings first: the list is sent to it.";
-        store ??= ExportScheduleStore.Default;
-        var state = store.Load(id);
-        var schedule = new ExportSchedule { Source = source, Recipients = [address], Search = SearchOf(list) };
-        schedule.ColumnFilters.AddRange(list.Filters.Where(f => !f.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase)));
-        schedule.Sort.AddRange(list.Sort.Select(s => $"{s.Column}|{(s.Descending ? "desc" : "asc")}"));
-        if (Problem(schedule, state.Schedules.Count) is { } problem) return problem;
-        state.Schedules.Add(schedule);
-        store.Save(id, state);
-        return $"Scheduled {SourceLabel(source)}: first Monday of each month at 08:00, to {address}. Change it in Settings.";
+        if (SourceForTitle(list.Title) is not { } source) return $"\"{list.Title}\" cannot be scheduled yet. Billing, mileage, sites, units, the equipment register, follow-ups, tests due, QC status and test equipment can.";
+        draft = new ExportSchedule { Source = source, ListName = list.Title, Search = SearchOf(list) };
+        if (user.EMail?.Trim() is { Length: > 0 } address) draft.Recipients.Add(address);
+        draft.ColumnFilters.AddRange(list.Filters.Where(f => !f.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase)));
+        draft.Sort.AddRange(list.Sort.Select(s => $"{s.Column}|{(s.Descending ? "desc" : "asc")}"));
+        return null;
     }
 
     private static ListSnapshot UnitsList()

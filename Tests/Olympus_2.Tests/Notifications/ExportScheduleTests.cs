@@ -78,7 +78,7 @@ public class ExportScheduleTests
     }
 
     [Fact]
-    public void Addresses_outside_the_practice_are_named_in_a_warning_and_the_form_wants_a_tick()
+    public void The_dialog_saves_only_on_Save_and_wants_a_tick_for_addresses_outside_the_practice()
     {
         var practice = new[] { "dana@practice.test", "rae@site-a.test" };
         Assert.Null(ExportSchedules.OutsideWarning(["dana@practice.test", "RAE@site-a.test"], practice));
@@ -91,20 +91,29 @@ public class ExportScheduleTests
         GlobalConfig.currentUser = TestUsers.AddAccount("export-phys2", AccessLevels.Physicist);
         try
         {
-            var vm = new Olympus_2.ViewModels.ExportScheduleSettingsViewModel(NewStore(), () => new DateTime(2026, 12, 9, 9, 0, 0), () => true, () => GlobalConfig.currentUser.UserId, () => practice)
-            {
-                RecipientsText = "someone@elsewhere.test"
-            };
-            vm.AddCommand.Execute(null);
-            Assert.Empty(vm.Rows);
-            Assert.Contains("Tick the box", vm.Message);
-            vm.ConfirmOutside = true;
-            vm.AddCommand.Execute(null);
-            Assert.Single(vm.Rows);
-            Assert.Contains("when Olympus is open", vm.Message);
+            var store = NewStore();
+            var userId = GlobalConfig.currentUser.UserId!.Value;
+            var vm = new Olympus_2.ViewModels.ScheduleExportViewModel(new ShadUI.DialogManager(), new ExportSchedule { Source = ExportSource.Units, ListName = "Units" }, true,
+                store: store, userId: () => userId, practiceAddresses: () => practice, sites: []);
+            Assert.Empty(store.Load(userId).Schedules);   // opening the dialog makes no schedule
+            vm.RecipientsText = "someone@elsewhere.test";
+            vm.SaveCommand.Execute(null);
+            Assert.Contains("Tick the box", vm.ValidationMessage);
+            Assert.Empty(store.Load(userId).Schedules);
             vm.RecipientsText = "not-an-address";
-            vm.AddCommand.Execute(null);
-            Assert.Contains("not an email address", vm.Message);
+            vm.SaveCommand.Execute(null);
+            Assert.Contains("not an email address", vm.ValidationMessage);
+            vm.RecipientsText = "someone@elsewhere.test";
+            vm.ConfirmOutside = true;
+            vm.Format = vm.Formats[1];
+            vm.Frequency = vm.Frequencies[1];
+            vm.Weekday = vm.Weekdays.Single(d => d.Value == DayOfWeek.Friday);
+            vm.SaveCommand.Execute(null);
+            var saved = Assert.Single(store.Load(userId).Schedules);
+            Assert.Equal(ExportFormat.Csv, saved.Format);
+            Assert.Equal(ExportFrequency.Weekly, saved.Frequency);
+            Assert.Equal(DayOfWeek.Friday, saved.Weekday);
+            Assert.Equal("Every Friday at 08:00", ExportSchedules.When(saved) + " at " + saved.TimeOfDay);
         }
         finally
         {
@@ -113,12 +122,24 @@ public class ExportScheduleTests
     }
 
     [Fact]
-    public void A_long_export_is_cut_with_a_note_and_csv_cells_keep_their_commas()
+    public void Weekly_and_monthly_schedules_follow_the_chosen_weekday_and_date()
     {
-        var rows = Enumerable.Range(0, 2000).Select(i => (IReadOnlyList<string>)[$"Site {i}", "A long unit name that fills the line a little more each time", "x"]).ToList();
-        var body = ExportSchedules.Body(new ListSnapshot("Big", ["Site", "Unit", "Test"], rows), new DateTime(2026, 12, 9));
-        Assert.True(body.Length < ExportSchedules.MaxBody + 100);
-        Assert.Contains("cut here", body);
+        var friday = new ExportSchedule { Frequency = ExportFrequency.Weekly, Weekday = DayOfWeek.Friday, TimeOfDay = "09:00" };
+        Assert.False(ExportSchedules.IsDue(friday, new DateTime(2026, 12, 10, 12, 0, 0)));   // Thursday
+        Assert.True(ExportSchedules.IsDue(friday, new DateTime(2026, 12, 11, 9, 0, 0)));   // Friday 11 Dec
+        var firstThursday = new ExportSchedule { Frequency = ExportFrequency.MonthlyFirstMonday, Weekday = DayOfWeek.Thursday, TimeOfDay = "08:00" };
+        Assert.Equal(new DateTime(2026, 12, 3, 8, 0, 0), ExportSchedules.DueMoment(firstThursday, new DateTime(2026, 12, 20)));
+        var onDate = new ExportSchedule { Frequency = ExportFrequency.MonthlyOnDate, MonthDay = 15, TimeOfDay = "08:00" };
+        Assert.False(ExportSchedules.IsDue(onDate, new DateTime(2026, 12, 14, 23, 0, 0)));
+        Assert.True(ExportSchedules.IsDue(onDate, new DateTime(2026, 12, 15, 8, 0, 0)));
+        Assert.Equal("On day 15 of each month", ExportSchedules.When(onDate));
+    }
+
+    [Fact]
+    public void A_csv_keeps_the_commas_and_quotes_of_its_cells()
+    {
+        var csv = System.Text.Encoding.UTF8.GetString(ExportSchedules.Csv(new ListSnapshot("T", ["Site", "Unit"], [["North, Clinic", "He said \"hi\""]])));
+        Assert.Equal("Site,Unit\r\n\"North, Clinic\",\"He said \"\"hi\"\"\"\r\n", csv);
         Assert.Equal(["a", "b, c", "d\"e"], ExportSchedules.SplitCsv("a,\"b, c\",\"d\"\"e\""));
     }
 
@@ -126,23 +147,24 @@ public class ExportScheduleTests
         new(title, ["Site", "Unit"], []) { Filters = filters, Sort = [new ListSortLevel("Unit", true)] };
 
     [Fact]
-    public void Schedule_this_list_keeps_the_words_refuses_patient_data_and_unknown_lists_and_needs_an_address()
+    public void Schedule_this_list_keeps_the_words_refuses_patient_data_and_unknown_lists_and_saves_nothing_itself()
     {
-        var store = NewStore();
         var user = new User { UserId = 7, AccessLevel = AccessLevels.Physicist, EMail = "me@practice.test" };
 
-        Assert.Equal(ExportSchedules.PatientDataRefusal, ExportSchedules.AddFromList(Shown("Dose studies"), user, store));
-        Assert.Contains("cannot be scheduled yet", ExportSchedules.AddFromList(Shown("Reference models"), user, store));
-        Assert.Contains("email address", ExportSchedules.AddFromList(Shown("Units"), new User { UserId = 8, AccessLevel = AccessLevels.Physicist }, store));
-        Assert.Empty(store.Load(7).Schedules);
+        Assert.Equal(ExportSchedules.PatientDataRefusal, ExportSchedules.DraftFromList(Shown("Dose studies"), user, out _));
+        Assert.Contains("cannot be scheduled yet", ExportSchedules.DraftFromList(Shown("Reference models"), user, out _));
+        Assert.Contains("staff account", ExportSchedules.DraftFromList(Shown("Units"), new User { UserId = 9, AccessLevel = AccessLevels.Client }, out _));
+        Assert.Contains("Sites", ExportSchedules.SourceLabel(ExportSchedules.SourceForTitle("Sites")!.Value));
+        Assert.Equal(ExportSource.EquipmentRegister, ExportSchedules.SourceForTitle("Equipment Register"));
+        Assert.Equal(ExportSource.CalibrationDue, ExportSchedules.SourceForTitle("Test equipment with calibration due"));
+        Assert.Equal(ExportSource.QcStatus, ExportSchedules.SourceForTitle("QC status"));
 
-        Assert.StartsWith("Scheduled Units", ExportSchedules.AddFromList(Shown("Units", "Search: MRI", "Modality: CT, MR"), user, store));
-        var saved = Assert.Single(store.Load(7).Schedules);
-        Assert.Equal(ExportSource.Units, saved.Source);
-        Assert.Equal("MRI", saved.Search);
-        Assert.Equal(["Modality: CT, MR"], saved.ColumnFilters);
-        Assert.Equal(["Unit|desc"], saved.Sort);
-        Assert.Equal(["me@practice.test"], saved.Recipients);
+        Assert.Null(ExportSchedules.DraftFromList(Shown("Units", "Search: MRI", "Modality: CT, MR"), user, out var draft));
+        Assert.Equal(ExportSource.Units, draft!.Source);
+        Assert.Equal("MRI", draft.Search);
+        Assert.Equal(["Modality: CT, MR"], draft.ColumnFilters);
+        Assert.Equal(["Unit|desc"], draft.Sort);
+        Assert.Equal(["me@practice.test"], draft.Recipients);
     }
 
     [Fact]

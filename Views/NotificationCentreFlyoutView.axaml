@@ -10,8 +10,9 @@
 
     <!-- The notification centre's flyout, opened by the header's bell: Mark all read, then the notifications grouped by kind
          (newest first in each group), each with its status chip, "New" while unread, and Open. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+    <!-- A stack, not rows: a hidden part (nothing to say, no snoozed notices) leaves no gap under the title. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Notifications" />
             <Button x:Name="MarkAllReadButton" Grid.Column="1" Classes="Outline" Command="{Binding MarkAllReadCommand}"
                     IsEnabled="{Binding HasUnread}" ToolTip.Tip="Mark every notification listed now as read">
@@ -22,10 +23,10 @@
             </Button>
         </Grid>
 
-        <TextBlock x:Name="NothingText" Grid.Row="1" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasItems}"
+        <TextBlock x:Name="NothingText" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasItems}"
                    Text="Nothing needs your attention: no units due this week, calibrations due, escalated follow-ups, expiring site documents, tasks due today, QC out of limit or sync conflicts." />
 
-        <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+        <ScrollViewer MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
                       IsVisible="{Binding HasItems}">
             <ItemsControl x:Name="NotificationGroups" ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
@@ -38,24 +39,24 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:NotificationRow">
                                         <Border Classes="WorkRow" AutomationProperties.Name="{Binding AccessibleName}">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <!-- Title on its own line so it trims instead of running under the button; the status pill (S5, DSH-18: words, never colour alone) leads the detail line -->
-                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                <!-- The text has the whole width: the title and the detail wrap, so a unit and a whole site name stay readable at any text size.
+                                                     The status pill (S5, DSH-18: words, never colour alone) leads the detail line; the actions sit on their own line below. -->
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                        <Border Classes="StatusBadge Info" VerticalAlignment="Center" IsVisible="{Binding IsUnread}">
+                                                        <Border Classes="StatusBadge Info" VerticalAlignment="Top" IsVisible="{Binding IsUnread}">
                                                             <TextBlock Text="New" />
                                                         </Border>
-                                                        <TextBlock Grid.Column="1" Classes="ItemTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                                                   Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                                        <TextBlock Grid.Column="1" Classes="ItemTitle" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Title}" />
                                                     </Grid>
                                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Classes="Hint" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Detail}"
-                                                                   ToolTip.Tip="{Binding Detail}" />
+                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Top" />
+                                                        <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Detail}" />
                                                     </Grid>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                                                    <Button Classes="Ghost WorkAction" Content="Snooze" ToolTip.Tip="Hide this notice for now: until tomorrow, until Monday 08:00, or until it changes">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Ghost WorkAction" Content="Snooze" AutomationProperties.Name="Snooze this notice"
+                                                            ToolTip.Tip="Hide this notice for now: until tomorrow, until Monday 08:00, or until it changes">
                                                         <Button.Flyout>
                                                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                                                 <MenuItem Header="Until tomorrow 08:00" Command="{Binding SnoozeTomorrowCommand}" />
@@ -64,12 +65,12 @@
                                                             </MenuFlyout>
                                                         </Button.Flyout>
                                                     </Button>
-                                                    <Button Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
+                                                    <Button Classes="Outline WorkAction" Content="{Binding OpenText}" AutomationProperties.Name="{Binding OpenTip}"
                                                             ToolTip.Tip="{Binding OpenTip}"
                                                             Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
                                                             CommandParameter="{Binding}" />
                                                 </StackPanel>
-                                            </Grid>
+                                            </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -80,8 +81,9 @@
             </ItemsControl>
         </ScrollViewer>
 
+
         <!-- Snoozed notices (Q9): the entry shows the count; the list wakes them -->
-        <StackPanel Grid.Row="3" Spacing="{DynamicResource SpaceSm}">
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
             <Button x:Name="SnoozedButton" Classes="Link" HorizontalAlignment="Left" Content="{Binding SnoozedText}" IsVisible="{Binding HasSnoozed}"
                     Command="{Binding ToggleSnoozedCommand}" ToolTip.Tip="Show the snoozed notices and wake them" />
             <ItemsControl x:Name="SnoozedList" ItemsSource="{Binding SnoozedRows}" IsVisible="{Binding ShowsSnoozed}">
@@ -90,8 +92,8 @@
                         <Border Classes="WorkRow">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
-                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding UntilText}" />
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UntilText}" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center" Content="Wake" Command="{Binding WakeCommand}"
                                         ToolTip.Tip="Bring this notice back now" />
@@ -103,7 +105,7 @@
         </StackPanel>
 
         <!-- The Dashboard counts the same things on its tiles (DSH-18) -->
-        <Button x:Name="SeeOnDashboardButton" Grid.Row="4" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
+        <Button x:Name="SeeOnDashboardButton" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
                 IsVisible="{Binding ShowsDashboardLink}" Command="{Binding SeeOnDashboardCommand}" ToolTip.Tip="Open the Dashboard: overdue, due soon, follow-ups and calibrations at a glance" />
-    </Grid>
+    </StackPanel>
 </UserControl>

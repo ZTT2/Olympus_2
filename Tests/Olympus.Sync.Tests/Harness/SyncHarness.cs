@@ -106,7 +106,11 @@ public sealed class SyncHarness : IDisposable
         new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
         {
             foreach (var (key, value) in _settings) builder.UseSetting(key, value);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Time));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Time);
+                services.AddSingleton<Olympus.SyncService.Mail.IMailTransport>(Mail);   // no real email, ever
+            });
         });
 
     /// <summary>
@@ -223,6 +227,9 @@ public sealed class SyncHarness : IDisposable
 
     public string Root { get; }
     public HarnessTime Time { get; } = new();
+
+    /// <summary>The service's mail transport: records each email instead of sending it.</summary>
+    public HarnessMailTransport Mail { get; } = new();
     public IReadOnlyList<Installation> Installations => _installations;
 
     /// <summary>A service resource (the row store, accounts) for assertions.</summary>
@@ -425,4 +432,24 @@ public enum Fault
     None,
     BeforeSend,
     AfterResponse
+}
+
+/// <summary>The harness service's mail transport: keeps what would have been sent, so a test sees the email without any server.</summary>
+public sealed class HarnessMailTransport : Olympus.SyncService.Mail.IMailTransport
+{
+    private readonly Lock _gate = new();
+    private readonly List<Olympus.SyncService.Mail.OutgoingMail> _sent = [];
+
+    public IReadOnlyList<Olympus.SyncService.Mail.OutgoingMail> Sent
+    {
+        get { lock (_gate) return _sent.ToList(); }
+    }
+
+    public Task SendAsync(Olympus.SyncService.Mail.MailConfig config, Olympus.SyncService.Mail.OutgoingMail mail, CancellationToken cancel)
+    {
+        lock (_gate) _sent.Add(mail);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> ReceiveAsync(Olympus.SyncService.Mail.MailConfig config, int max, Action<Olympus.SyncService.Mail.IncomingMail> handle, CancellationToken cancel) => Task.FromResult(0);
 }

@@ -20,7 +20,22 @@ public enum ExportSource
     Mileage,
     OpenFollowUps,
     Units,
-    DueTests
+    DueTests,
+    Sites,
+    EquipmentRegister,
+    CalibrationDue,
+    QcStatus,
+    // Reports (a PDF of one site, or of all sites): they need only a site and a period.
+    SiteAnnualSummary,
+    DoseYearSummary,
+    QcWeeklyDigest
+}
+
+/// <summary>The file a scheduled export sends (Q80): a list as PDF or CSV, a report as PDF.</summary>
+public enum ExportFormat
+{
+    Pdf,
+    Csv
 }
 
 /// <summary>How often a scheduled export runs (Q80).</summary>
@@ -28,7 +43,8 @@ public enum ExportFrequency
 {
     Daily,
     Weekly,
-    MonthlyFirstMonday
+    MonthlyFirstMonday,
+    MonthlyOnDate
 }
 
 /// <summary>One scheduled export of an account on this computer (Q80).</summary>
@@ -40,6 +56,22 @@ public sealed class ExportSchedule
 
     /// <summary>The time of day, "HH:mm" local.</summary>
     public string TimeOfDay { get; set; } = "08:00";
+
+    /// <summary>The day of the week of a weekly schedule, and of the first-weekday monthly one (Monday by default).</summary>
+    public DayOfWeek Weekday { get; set; } = DayOfWeek.Monday;
+
+    /// <summary>The day of the month (1 to 28) of a schedule that runs on a date.</summary>
+    public int MonthDay { get; set; } = 1;
+
+    public ExportFormat Format { get; set; } = ExportFormat.Pdf;
+
+    /// <summary>The site a report is of (null: every site, for the weekly QC digest), and its name as it was when scheduled.</summary>
+    public int? SiteId { get; set; }
+
+    public string? SiteName { get; set; }
+
+    /// <summary>The list's name as it was shown when scheduled (a list the page names, such as "Units"); empty for a report.</summary>
+    public string? ListName { get; set; }
 
     /// <summary>The typed addresses, each one email address.</summary>
     public List<string> Recipients { get; set; } = [];
@@ -74,16 +106,12 @@ public sealed class ExportScheduleStore(Func<string> path) : AccountStateStore<E
 
 /// <summary>
 /// Schedule any export by email (Q80). An export needs the app's data, so it runs in Olympus, on the computer that made the
-/// schedule, when Olympus is open at or after the time, and once for each period (a day, a week starting Monday, or the month's
-/// first Monday). It is then queued as an email (Send later, Q34) for the sync service, which needs a mail server to send it.
-/// The table is in the body as text, cut at <see cref="MaxBody"/> characters. Recipients are typed addresses; an address that is
+/// schedule, when Olympus is open at or after the time, and once for each period (a day, a week, or a month). The file (a PDF or CSV,
+/// made from the data as it is then) is queued as an email (Send later, Q34) for the sync service, which needs a mail server to send it. Recipients are typed addresses; an address that is
 /// not an account or a site contact of the practice is named in a warning first, since the export holds client data.
 /// </summary>
 public static partial class ExportSchedules
 {
-    /// <summary>The most characters of an export sent in one email (under the 10,000 a message may carry, with its heading).</summary>
-    public const int MaxBody = 9500;
-
     public const int MaxSchedules = 20;
 
     public static string SourceLabel(ExportSource source) => source switch
@@ -92,14 +120,37 @@ public static partial class ExportSchedules
         ExportSource.Mileage => "Mileage (last month)",
         ExportSource.Units => "Units",
         ExportSource.DueTests => "Tests due and overdue",
+        ExportSource.Sites => "Sites",
+        ExportSource.EquipmentRegister => "Equipment Register",
+        ExportSource.CalibrationDue => "Test equipment with calibration due",
+        ExportSource.QcStatus => "QC status",
+        ExportSource.SiteAnnualSummary => "Site summary",
+        ExportSource.DoseYearSummary => "Dose year summary",
+        ExportSource.QcWeeklyDigest => "Weekly QC digest",
         _ => "Open follow-ups"
     };
+
+    /// <summary>True for an export that is a report (a PDF of one site), false for a list.</summary>
+    public static bool IsReport(ExportSource source) => source is ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary or ExportSource.QcWeeklyDigest;
+
+    /// <summary>True for a report that is of one site (the weekly QC digest may be of every site).</summary>
+    public static bool NeedsSite(ExportSource source) => source is ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary;
 
     public static string FrequencyLabel(ExportFrequency frequency) => frequency switch
     {
         ExportFrequency.Daily => "Every day",
-        ExportFrequency.Weekly => "Every Monday",
-        _ => "First Monday of the month"
+        ExportFrequency.Weekly => "Every week",
+        ExportFrequency.MonthlyOnDate => "Every month on a date",
+        _ => "Every month on the first weekday"
+    };
+
+    /// <summary>The schedule in words: "Every Monday", "The first Friday of the month", "On the 5th of each month", "Every day".</summary>
+    public static string When(ExportSchedule s) => s.Frequency switch
+    {
+        ExportFrequency.Daily => "Every day",
+        ExportFrequency.Weekly => $"Every {s.Weekday}",
+        ExportFrequency.MonthlyOnDate => $"On day {s.MonthDay} of each month",
+        _ => $"The first {s.Weekday} of each month"
     };
 
     /// <summary>What the dialog says before the user saves, so the schedule is not a surprise.</summary>
@@ -116,6 +167,13 @@ public static partial class ExportSchedules
         return first.AddDays((DayOfWeek.Monday - first.DayOfWeek + 7) % 7);
     }
 
+    /// <summary>The first <paramref name="weekday"/> of the month of <paramref name="day"/>.</summary>
+    public static DateTime FirstWeekday(DateTime day, DayOfWeek weekday)
+    {
+        var first = new DateTime(day.Year, day.Month, 1);
+        return first.AddDays(((int)weekday - (int)first.DayOfWeek + 7) % 7);
+    }
+
     /// <summary>The moment this period's run is due (local).</summary>
     public static DateTime DueMoment(ExportSchedule schedule, DateTime now)
     {
@@ -123,8 +181,9 @@ public static partial class ExportSchedules
         var day = schedule.Frequency switch
         {
             ExportFrequency.Daily => now.Date,
-            ExportFrequency.Weekly => now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7)),
-            _ => FirstMonday(now)
+            ExportFrequency.Weekly => now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7) + (((int)schedule.Weekday + 6) % 7)),
+            ExportFrequency.MonthlyOnDate => new DateTime(now.Year, now.Month, Math.Min(Math.Clamp(schedule.MonthDay, 1, 28), DateTime.DaysInMonth(now.Year, now.Month))),
+            _ => FirstWeekday(now, schedule.Weekday)
         };
         return day + time;
     }
@@ -146,6 +205,9 @@ public static partial class ExportSchedules
     {
         if (existing >= MaxSchedules) return $"Keep to {MaxSchedules} schedules.";
         if (!TimeSpan.TryParseExact(schedule.TimeOfDay, @"hh\:mm", CultureInfo.InvariantCulture, out var t) || t >= TimeSpan.FromDays(1)) return "Type the time as 08:00.";
+        if (IsReport(schedule.Source) && schedule.Format == ExportFormat.Csv) return "A report is sent as a PDF.";
+        if (NeedsSite(schedule.Source) && schedule.SiteId is null) return "Choose the site the report is of.";
+        if (schedule.Frequency == ExportFrequency.MonthlyOnDate && schedule.MonthDay is < 1 or > 28) return "Choose a day of the month from 1 to 28.";
         if (schedule.Recipients.Count == 0) return "Type at least one email address.";
         return schedule.Recipients.FirstOrDefault(a => !Olympus.Sync.Contracts.MailBridge.IsAddress(a)) is { } bad ? $"\"{bad}\" is not an email address." : null;
     }
@@ -195,6 +257,16 @@ public static partial class ExportSchedules
                 return UnitsList();
             case ExportSource.DueTests:
                 return DueList(now);
+            case ExportSource.Sites:
+                return SitesList();
+            case ExportSource.EquipmentRegister:
+                return RegisterList(now);
+            case ExportSource.CalibrationDue:
+                return CalibrationList(now);
+            case ExportSource.QcStatus:
+                return QcStatusList(now);
+            case ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary or ExportSource.QcWeeklyDigest:
+                throw new ArgumentException("A report is a PDF, not a list.");
             default:
                 var rows = Db.Query("""
                                     SELECT COALESCE(st.SiteName, ''), TRIM(COALESCE(u.Make, '') || ' ' || COALESCE(u.Model, '')), i.TestName, i.Severity, i.OpenedDate, COALESCE(i.Responsible, '')
@@ -236,16 +308,6 @@ public static partial class ExportSchedules
         return cells;
     }
 
-    /// <summary>The email's body: the list as tab-separated text, cut at <see cref="MaxBody"/> characters with a note.</summary>
-    public static string Body(ListSnapshot list, DateTime now)
-    {
-        var text = new StringBuilder();
-        text.Append(list.Title).Append(" · ").Append(list.RowCountText).Append(" · made ").Append(now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).Append("\n\n");
-        text.Append(ListClipboardText.Tsv(list).Replace("\r\n", "\n"));
-        if (text.Length <= MaxBody) return text.ToString();
-        return text.ToString(0, MaxBody) + "\n… (cut here: open Olympus for the whole list)";
-    }
-
     /// <summary>
     /// Runs one schedule now: builds the list and queues it as an email (Send later). Returns null when queued, else the sentence to
     /// show. Needs a sync service; without one nothing is queued and the schedule is not marked as run.
@@ -255,8 +317,8 @@ public static partial class ExportSchedules
         if (!ScheduledSends.HasService()) return "Email needs a sync service with a mail server. Nothing was sent.";
         try
         {
-            var list = Refine(Build(schedule.Source, now), schedule);
-            ScheduledSends.AddEmail($"Olympus: {list.Title}", Body(list, now), schedule.Recipients, now.AddMinutes(1), now);
+            var file = MakeFile(schedule, now);
+            ScheduledSends.AddEmail($"Olympus: {file.Title}", Body(file, now), schedule.Recipients, now.AddMinutes(1), now, (file.FileName, file.Data));
             return null;
         }
         catch (Exception e) when (e is SqliteException or UnauthorizedAccessException or ArgumentException or IOException)

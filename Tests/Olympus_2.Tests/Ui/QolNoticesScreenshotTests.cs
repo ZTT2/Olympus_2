@@ -96,16 +96,26 @@ public sealed class QolNoticesScreenshotTests
                 new ExportSchedule { Source = ExportSource.Units, Frequency = ExportFrequency.MonthlyFirstMonday, Recipients = ["dana@practice.test", "rae@site-a.test"], Search = "MRI", LastPeriod = "2026-12" },
                 new ExportSchedule { Source = ExportSource.DueTests, Frequency = ExportFrequency.Weekly, Recipients = ["dana@practice.test"], Active = false, LastProblem = "this account is not active." }] });
             var centre = new NotificationCentreViewModel(() => admin, () => 0, new NotificationStateStore(() => Path.Combine(Path.GetTempPath(), "olympus-shots", Guid.NewGuid().ToString("N"), NotificationStateStore.FileName)),
-                () => Olympus_2.Tests.Notifications.NotificationBuilderTests.Now, _ => System.Threading.Tasks.Task.FromResult(Olympus_2.Tests.Notifications.NotificationBuilderTests.Sources(schedule: [Due(1, Olympus_2.Models.Testing.DueState.Overdue, -3), Due(2, Olympus_2.Models.Testing.DueState.DueSoon, 4)])));
+                () => Olympus_2.Tests.Notifications.NotificationBuilderTests.Now, _ => System.Threading.Tasks.Task.FromResult(Olympus_2.Tests.Notifications.NotificationBuilderTests.Sources(schedule: [Due(1, Olympus_2.Models.Testing.DueState.Overdue, -3), Due(2, Olympus_2.Models.Testing.DueState.DueSoon, 4)]) with
+                    {
+                        Watched = [new Olympus_2.Models.WatchChange("watch:unit:1", "Siemens Ysio, Room 3 at North Regional Imaging Clinic", "Rae Okafor signed the annual test for the unit you watch",
+                            "Signed", Olympus_2.Tests.Notifications.NotificationBuilderTests.Now.AddHours(-3), null)]
+                    }));
             centre.RefreshAsync().GetAwaiter().GetResult();
             PageScreenshotTests.ApplyShotStyle();
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 ThemeService.Apply(theme);
                 Shoot(new ScheduledSendsView { DataContext = new ScheduledSendsViewModel(new DialogManager()) }, folder, "Notices-scheduled-list", theme);
-                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(store, () => new DateTime(2026, 12, 9, 9, 0, 0), () => true, () => admin.UserId, () => ["dana@practice.test"]) } }, folder, "Notices-export-card", theme, 1000, 1000);
-                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new StackPanel { Spacing = 24, Children = { new VisitReminderCard { DataContext = new VisitReminderSettingsViewModel() }, new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(store, () => new DateTime(2026, 12, 9, 9, 0, 0), () => true, () => admin.UserId, () => ["dana@practice.test"]) } } } },
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(new DialogManager(), store, () => admin.UserId) } }, folder, "Notices-export-card", theme, 1000, 1000);
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new StackPanel { Spacing = 24, Children = { new VisitReminderCard { DataContext = new VisitReminderSettingsViewModel() }, new ExportScheduleCard { DataContext = new ExportScheduleSettingsViewModel(new DialogManager(), store, () => admin.UserId) } } } },
                     folder, "Notices-settings-cards", theme, 1000, 1400);
+                var draft = new ExportSchedule { Source = ExportSource.Units, ListName = "Units", Search = "MRI", ColumnFilters = ["Modality: CT, MR"], Recipients = ["dana@practice.test"] };
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new ScheduleExportView { DataContext = new ScheduleExportViewModel(new DialogManager(), draft, true, store: store, userId: () => admin.UserId,
+                    practiceAddresses: () => ["dana@practice.test"], sites: []) } }, folder, "Notices-schedule-dialog", theme, 900, 1000);
+                var report = new ExportSchedule { Source = ExportSource.SiteAnnualSummary, SiteId = 1, SiteName = "North Clinic", Frequency = ExportFrequency.MonthlyOnDate, MonthDay = 5, Recipients = ["dana@practice.test", "boss@elsewhere.test"] };
+                Shoot(new Border { Padding = new Avalonia.Thickness(24), Child = new ScheduleExportView { DataContext = new ScheduleExportViewModel(new DialogManager(), report, true, store: store, userId: () => admin.UserId,
+                    practiceAddresses: () => ["dana@practice.test"], sites: [new Olympus_2.Models.Sites { SiteID = 1, Name = "North Clinic" }]) } }, folder, "Notices-schedule-report-dialog", theme, 900, 1100);
                 Shoot(new Border { Padding = new Avalonia.Thickness(16), Child = new NotificationCentreFlyoutView { DataContext = centre } }, folder, "Notices-bell", theme, 760, 760);
             }
         }

@@ -72,6 +72,8 @@ public static class ScheduledSends
                                   CreatedAt  TEXT NOT NULL);
                               CREATE INDEX IF NOT EXISTS IX_ScheduledSends_User ON ScheduledSends(UserID, State);
                               """);
+        // Q80: the one PDF or CSV an email carries, inside its row (checked on the service; emptied once the email is out).
+        Db.EnsureColumns(connection, "ScheduledSends", ("AttachmentName", "TEXT"), ("AttachmentSize", "INTEGER"), ("AttachmentSha256", "TEXT"), ("AttachmentData", "BLOB"));
     }
 
     /// <summary>What the dialog tells the sender before they confirm, for the two ways a send goes out.</summary>
@@ -108,21 +110,23 @@ public static class ScheduledSends
         Add(KindMessage, conversationId, "", body, "", sendAtLocal, nowLocal);
 
     /// <summary>Queues an email to typed addresses (it needs the service); the export schedules of Q80 use it.</summary>
-    public static int AddEmail(string subject, string body, IEnumerable<string> addresses, DateTime sendAtLocal, DateTime? nowLocal = null) =>
-        Add(KindEmail, null, subject, body, string.Join("; ", addresses), sendAtLocal, nowLocal);
+    public static int AddEmail(string subject, string body, IEnumerable<string> addresses, DateTime sendAtLocal, DateTime? nowLocal = null, (string Name, byte[] Data)? file = null) =>
+        Add(KindEmail, null, subject, body, string.Join("; ", addresses), sendAtLocal, nowLocal, file);
 
-    private static int Add(string kind, int? conversationId, string subject, string body, string recipients, DateTime sendAtLocal, DateTime? nowLocal)
+    private static int Add(string kind, int? conversationId, string subject, string body, string recipients, DateTime sendAtLocal, DateTime? nowLocal, (string Name, byte[] Data)? file = null)
     {
         var user = GlobalConfig.currentUser;
         if (user is null || ClientAccess.IsClient(user) || !user.CanUsePhysicistApplications) throw new UnauthorizedAccessException("Only a staff account can send later.");
         if (Problem(body, sendAtLocal, nowLocal ?? DateTime.Now) is { } problem) throw new ArgumentException(problem);
+        if (file is { } attached && Olympus.Sync.Contracts.ScheduledAttachments.Check(attached.Name, attached.Data.Length, Olympus.Sync.Contracts.ScheduledAttachments.Sha256(attached.Data), attached.Data) is { } fileProblem)
+            throw new ArgumentException(fileProblem);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         Db.Execute(tx, """
-                       INSERT INTO ScheduledSends (UserID, Kind, SendAt, ConversationID, Subject, Body, Recipients, State, CreatedAt)
-                       VALUES ($u, $k, $at, $c, $s, $b, $r, 'Queued', $now)
+                       INSERT INTO ScheduledSends (UserID, Kind, SendAt, ConversationID, Subject, Body, Recipients, State, CreatedAt, AttachmentName, AttachmentSize, AttachmentSha256, AttachmentData)
+                       VALUES ($u, $k, $at, $c, $s, $b, $r, 'Queued', $now, $an, $az, $ah, $ad)
                        """, ("$u", user.UserId), ("$k", kind), ("$at", Iso(sendAtLocal.ToUniversalTime())), ("$c", conversationId), ("$s", subject.Trim()), ("$b", body.Trim()),
-            ("$r", recipients), ("$now", Iso(DateTime.UtcNow)));
+            ("$r", recipients), ("$now", Iso(DateTime.UtcNow)), ("$an", file?.Name), ("$az", file?.Data.Length), ("$ah", file is { } f ? Olympus.Sync.Contracts.ScheduledAttachments.Sha256(f.Data) : null), ("$ad", file?.Data));
         var id = Db.Query(tx, "SELECT last_insert_rowid()", r => r.GetInt32(0)).First();
         tx.Commit();
         return id;
@@ -166,7 +170,7 @@ public static class ScheduledSends
 
     /// <summary>Cancels a queued send; it never goes out.</summary>
     public static void Cancel(int userId, int id) =>
-        Db.Execute("UPDATE ScheduledSends SET State = 'Cancelled' WHERE ID = $id AND UserID = $u AND State = 'Queued'", ("$id", id), ("$u", userId));
+        Db.Execute("UPDATE ScheduledSends SET State = 'Cancelled', AttachmentData = NULL WHERE ID = $id AND UserID = $u AND State = 'Queued'", ("$id", id), ("$u", userId));
 
     /// <summary>Makes a queued send due now: the service (or this computer at its next check) sends it.</summary>
     public static void SendNow(int userId, int id, DateTime? nowLocal = null) =>
