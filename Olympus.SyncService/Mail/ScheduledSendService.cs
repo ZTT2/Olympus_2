@@ -60,6 +60,7 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
             return (Failed, "The sender's account can no longer send.");
         var body = Text(row, "Body") ?? "";
         if (body.Trim().Length == 0) return (Failed, "There is nothing to send.");
+        if (body.Length > MaxBodyLength) return (Failed, "The text is too long to send.");
         switch (Text(row, "Kind"))
         {
             case KindMessage:
@@ -88,6 +89,9 @@ public sealed class ScheduledSendService(IRowStore rows, AccountStore accounts, 
 
     /// <summary>Most addresses one scheduled email goes to.</summary>
     public const int MaxRecipients = 25;
+
+    /// <summary>The longest text one scheduled send carries.</summary>
+    public const int MaxBodyLength = 50000;
 
     private string PostMessage(string conversationUid, string body, string ownerUid, string senderName, DateTimeOffset now)
     {

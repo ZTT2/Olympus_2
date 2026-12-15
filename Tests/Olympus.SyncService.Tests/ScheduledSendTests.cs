@@ -92,6 +92,26 @@ public sealed class ScheduledSendTests : IDisposable
     }
 
     [Fact]
+    public async Task A_queued_send_is_written_only_by_its_own_account_and_never_read_by_another_account_or_a_client()
+    {
+        var (admin, phys) = await SetUpAsync();
+        _s.AddAccount("client", AccessLevel.Client);
+        var clientUid = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(User(clientUid, "client", AccessLevel.Client))).Status);
+        var client = new SyncDriver(_s, await _s.SignInAsync("client", device: "client PC"));
+        var uid = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await phys.PushOneAsync(Queue(uid, _physUid, "Message", "2026-12-16T09:00:00Z", "Mine", _conversation))).Status);
+
+        // Another account (an administrator too) can not queue in the physicist's name, change its row or read it.
+        var spoof = await admin.PushOneAsync(Queue(NewUid(), _physUid, "Message", "2026-12-16T09:00:00Z", "As someone else", _conversation));
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (spoof.Status, spoof.Reason));
+        Assert.DoesNotContain(await admin.PullAllAsync(), c => c.Uid == uid && c.Op == SyncOp.Upsert);
+        Assert.DoesNotContain(await client.PullAllAsync(), c => c.Uid == uid && c.Op == SyncOp.Upsert);
+        var asClient = await client.PushOneAsync(Queue(NewUid(), clientUid, "Message", "2026-12-16T09:00:00Z", "From a client", _conversation));
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (asClient.Status, asClient.Reason));
+    }
+
+    [Fact]
     public async Task A_sender_who_lost_access_sends_nothing_and_the_row_says_why()
     {
         var (admin, phys) = await SetUpAsync();
