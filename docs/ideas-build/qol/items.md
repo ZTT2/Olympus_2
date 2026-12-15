@@ -14,9 +14,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | merged 2.90.0 (c6f13a43), D348 |
 | A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | merged 2.90.1 (33b1bad9), D349 |
 | A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | merged 2.90.2 (84ff65a2), D350 and D351 |
-| B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | building |
+| B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | merged 2.91.0 (59ef8520), D352 and D353 |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | building |
-| C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
+| C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | building |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
@@ -36,8 +36,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q5 | S | Paste a screenshot straight in | Ctrl+V an image into test notes, follow-ups, messages and documents; attached and shown in place | Photos come from a file or the phone; the clipboard path is missing | merged (2.90.2, 84ff65a2) |
 | Q6 | S | Find a field in the testing dialog | Ctrl+F, type `hvl` or `focal`, jump to that reading in whichever section it lives | Jump to next failed or empty exists. Mock-up: match count, results as "Section › Field", Enter jumps | merged (2.90.0, c6f13a43) |
 | Q7 | S-M | Readings that know their units | Type `850 mR` into a mGy field, `300 µGy`, `14 in`, `2 R/min`: converts, keeps what was typed in a tooltip, and asks when a value looks like the wrong unit (about 8.7 or 1000 times last year) | Fields have one fixed unit; the 10 % change flag does not offer the fix | merged (2.90.0, c6f13a43) |
-| Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | todo |
-| Q9 | S | Snooze a notice | Every bell item gets Snooze: until tomorrow, until Monday 08:00, or until it changes; it leaves the count and returns on time | Notices can be read or cleared; quiet hours exist | todo |
+| Q8 | S | Remind me on any record | Right-click any unit, test, follow-up or document: Remind me… Tomorrow, Next week or a date, with a line of text; it comes back in the bell and opens the record | Only a waiting follow-up has a remind date | merged (2.91.0, 59ef8520) |
+| Q9 | S | Snooze a notice | Every bell item gets Snooze: until tomorrow, until Monday 08:00, or until it changes; it leaves the count and returns on time | Notices can be read or cleared; quiet hours exist | merged (2.91.0, 59ef8520) |
 | Q11 | M | Unit features hide tests that don't apply | Tick what a unit has (AEC, tomosynthesis, dual focal spot, DAP meter); tests for missing features are Not applicable with the reason, no note needed | Overrides exist per make and model, not per unit. Mock-up: "N/A · no dual focal spot" | todo |
 | Q12 | M | Physics calculators drawer | Inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification, SNR; the answer drops into the focused reading | No general calculator. Button: "Put in focused reading" | todo |
 | Q13 | S-M | Spot a software or part change from the images | When a linked series shows a new software version, detector or tube serial, say so on the unit, update the field, ask if a post-service test is due | Software version is a typed field. Buttons: Update unit, Plan post-service test | todo |
@@ -49,7 +49,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q19 | S-M | Sort a visit's photos by when they were taken | Drop the day's photos on the visit; read each time taken before EXIF is stripped; file under the test open then; check and confirm | Photos attach one test at a time. Mock-up: groups by time span and test, "No test open" group to place | todo |
 | Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | merged (2.90.2, 84ff65a2) |
 | Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | todo |
-| Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | todo |
+| Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | merged (2.91.0, 59ef8520) |
 | Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | todo |
 | Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | todo |
 | Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | merged (2.90.2, 84ff65a2) |
@@ -60,7 +60,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | todo |
 | Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
 | Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
-| Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | todo |
+| Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | merged (2.91.0, 59ef8520) |
 | Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | todo |
 | Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
 | Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | todo |
@@ -84,7 +84,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q60 | S | Hover a term to see what it means | Hover AGD, CTDIw, kerma or any glossary term in a test, report or guide: short definition and a link to its CBT section | No definitions on hover | merged (2.90.2, 84ff65a2) |
 | Q61 | S | Text shortcuts in every box | `;nsf` becomes "No significant findings; all tests within limits."; personal and practice-shared | Messages have slash shortcuts (QuickReplies); reports have snippets | merged (2.90.2, 84ff65a2) |
 | Q63 | S | End-of-day wrap-up | One card at the end of a visit day: unsigned tests, photos not filed, follow-ups not told to the site, instruments still booked, mileage not entered | My day plans the morning only | todo |
-| Q65 | S | Visit reminder with a prep list | Two days before a visit the site gets a reminder with what to have ready; confirm in one click | Arrival notice and VisitAnswers (D325) exist: extend | todo |
+| Q65 | S | Visit reminder with a prep list | Two days before a visit the site gets a reminder with what to have ready; confirm in one click | Arrival notice and VisitAnswers (D325) exist: extend | merged (2.91.0, 59ef8520) |
 | Q66 | S | Open directions to the site | Directions on the visit and site: Google Maps, Apple Maps, Waze, or the paired phone | Site Map plans routes only | todo |
 | Q67 | S | Weather warning on visit days | Visits in the next three days show the site's forecast; warning for snow, ice or storms with a link to Reschedule | Open-Meteo, behind a setting, quiet offline | todo |
 | Q69 | S | Hand a draft test to a colleague | Hand a draft over with a note; it moves to their open drafts | A draft stays with whoever started it | todo |
@@ -95,9 +95,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q76 | S-M | Clients flag a unit as down | The site marks a unit down or back with a reason; the physicist sees it, due dates pause, a retest is suggested on return | Staff set Out of service | todo |
 | Q77 | S-M | Client contacts see only their area | Limit a client account to certain modalities at the same site | A client sees every unit at its sites. The service must enforce it | todo |
 | Q78 | S | Clients download a year's reports | Every signed report for a year, or one unit, as one ZIP | One report at a time | todo |
-| Q80 | S-M | Schedule any export by email | Any list or report export runs on a schedule and emails itself | Only digests are scheduled | todo |
-| Q83 | S | Practice-wide notice banner | An admin posts one line every staff member sees at the top until dismissed | Team channels only. Button: Got it | todo |
-| Q84 | S-M | Wall display mode | Due this week, overdue, today's visits, team whereabouts; refreshes itself; no one signed in at the keyboard | The Dashboard locks when idle. Leaving it needs a sign-in | todo |
+| Q80 | S-M | Schedule any export by email | Any list or report export runs on a schedule and emails itself | Only digests are scheduled | merged (2.91.0, 59ef8520) |
+| Q83 | S | Practice-wide notice banner | An admin posts one line every staff member sees at the top until dismissed | Team channels only. Button: Got it | merged (2.91.0, 59ef8520) |
+| Q84 | S-M | Wall display mode | Due this week, overdue, today's visits, team whereabouts; refreshes itself; no one signed in at the keyboard | The Dashboard locks when idle. Leaving it needs a sign-in | merged (2.91.0, 59ef8520) |
 | Q85 | S-M | Taskbar jump list and a global capture key | Recent units and New follow-up on the taskbar right-click; Win+Alt+O opens Quick capture | Quick capture works inside the app only. Quiet on macOS | todo |
 | Q86 | M | Switch between practices | Two practices on one computer, switch from the account menu, data kept apart | One install, one data folder | todo |
 | Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | todo |
@@ -135,6 +135,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q25: spell check uses the Windows English dictionary plus physics terms, sites, units and Resources names. On a Mac it is off and Settings says so.
 - Q60: no term hints in the report preview, because that preview is a picture.
 - Q89: the password option is in the email window and in the Saved message after a PDF export; the locked copy is a second file.
+- Q34, Q80: scheduled email goes only to staff addresses confirmed by code, site contacts that an administrator saved, and addresses or domains on the administrator list (empty at first). 20 an hour per account; an email that cannot go waits 7 days, then Failed.
+- Q65: visit reminders are off by default and go out from the app, so one staff computer must be open in the two days before the visit.
+- Q80: runs on the computer that made the schedule, when Olympus is open; a missed run goes once at the next start. Lists: Sites, Units, Equipment Register, test equipment, follow-ups, tests due, QC status, Billing, Mileage. Reports: site summary, dose year summary, weekly QC digest. Lists with patient data are refused.
+- Q84: opening the wall display locks the main window; leaving it needs a sign-in.
+- Later (security review, low): a refused push of an email with a file keeps a copy in the service table Batches; a queued send that is named in the same delete as its account stays Queued in the deleted row.
+- Open: the sync container has no route to the internet (docker-compose.yml), so the service cannot send any email until Zack allows that.
 
 ## Sync server redeploy
 
