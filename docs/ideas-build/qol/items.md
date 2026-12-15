@@ -23,7 +23,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | todo |
 | E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
-| E2 Signed PDFs, links and web portal | claude/qol-e2-portal | Q87 Q88 Q91 Q100 | todo |
+| E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | todo |
 
 ## Items
 
@@ -113,7 +113,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | todo |
 | Q98 | M | Residency logbook | For trainees, every test drafted and signed off counts by modality and type, with hours | Trainees draft and get signed off; nothing totals them | todo |
 | Q99 | S-M | Hand over a unit's full history | Tests, reports, follow-ups, service and an images list for one unit as one ZIP | Fleet export and site packs exist | merged (2.94.0, 04266f94) |
-| Q100 | L | Client portal on the web | Clients see units, reports, follow-ups and QC in a browser through the sync server | D341 has a browser client at /app with /client/* endpoints: extend | todo |
+| Q100 | L | Client portal on the web | Clients see units, reports, follow-ups and QC in a browser through the sync server | D341 has a browser client at /app with /client/* endpoints: extend | covered by the browser client project |
 
 ## Choices made while building
 
