@@ -336,6 +336,40 @@
                                     ToolTip.Tip="{Binding NextProblemTip}" AutomationProperties.Name="Next problem">
                                 <LucideIcon Kind="ChevronsDown" />
                             </Button>
+                            <!-- Q56: a named wait timer that keeps running on other pages and chimes when it ends -->
+                            <Button Name="WaitTimerButton" Classes="Ghost IconButton" VerticalAlignment="Top"
+                                    ToolTip.Tip="Start a wait timer (a film developing, a chamber warming up); it keeps running when you leave this dialog"
+                                    AutomationProperties.Name="Wait timer">
+                                <LucideIcon Kind="Hourglass" />
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" Width="{DynamicResource DialogWidthSm}">
+                                            <TextBlock Classes="FieldLabel" Text="Wait timer" />
+                                            <TextBox Text="{Binding WaitTimerName}" PlaceholderText="What for? (film development, warm-up)"
+                                                     AutomationProperties.Name="Timer name" />
+                                            <TextBox Text="{Binding WaitTimerLength}" PlaceholderText="How long? 5, 90 s, 1:30"
+                                                     AutomationProperties.Name="Timer length" />
+                                            <ItemsControl ItemsSource="{Binding WaitTimerPresets}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Button Classes="Outline" Content="{Binding}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:TestSessionEditorViewModel)DataContext).StartPresetWaitTimerCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="ErrorText" Text="{Binding WaitTimerProblem}"
+                                                       IsVisible="{Binding WaitTimerProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <Button Classes="Primary" Content="Start Timer" Command="{Binding StartWaitTimerCommand}" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                             <!-- Q6: find a reading by test or field name (Ctrl+F) -->
                             <Button Name="FindReadingButton" Classes="Ghost IconButton" VerticalAlignment="Top" Command="{Binding OpenFindCommand}"
                                     ToolTip.Tip="Find a reading by its test or field name (Ctrl+F)" AutomationProperties.Name="Find a reading">

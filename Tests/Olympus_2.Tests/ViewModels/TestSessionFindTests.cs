@@ -101,4 +101,27 @@ public class TestSessionFindTests
             Assert.Equal("", editor.FindText);
         }
     }
+
+    [AvaloniaFact]
+    public void The_dialog_starts_a_wait_timer_in_the_app_wide_service()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = Open(site, unit);
+            var before = Olympus_2.Services.WaitTimers.Current.Timers.Count;
+            editor.WaitTimerName = "Film development";
+            editor.WaitTimerLength = "oops";
+            editor.StartWaitTimerCommand.Execute(null);
+            Assert.NotEqual("", editor.WaitTimerProblem);
+            Assert.Equal(before, Olympus_2.Services.WaitTimers.Current.Timers.Count);
+
+            editor.StartPresetWaitTimerCommand.Execute("2 min");
+            var started = Olympus_2.Services.WaitTimers.Current.Timers.Last();
+            Assert.Equal("Film development", started.Name);
+            Assert.Equal(TimeSpan.FromMinutes(2), started.Total);
+            Assert.Equal("", editor.WaitTimerProblem);
+            Olympus_2.Services.WaitTimers.Current.Remove(started);   // leave the shared service as found
+        }
+    }
 }
