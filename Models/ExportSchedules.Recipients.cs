@@ -15,6 +15,10 @@ public static partial class ExportSchedules
     public static List<string> StaffAddresses() =>
         UserManager.GetUsers().Select(u => u.EMail?.Trim()).OfType<string>().Where(e => e.Length > 0).ToList();
 
+    /// <summary>The addresses of the accounts that may see site groups: administrators and physicists.</summary>
+    public static List<string> GroupReaders() =>
+        UserManager.GetUsers().Where(ClientAccess.CanEdit).Select(u => u.EMail?.Trim()).OfType<string>().Where(e => e.Length > 0).ToList();
+
     /// <summary>The email addresses of the site contacts.</summary>
     public static List<string> ContactAddresses()
     {

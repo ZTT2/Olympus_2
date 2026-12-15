@@ -51,8 +51,19 @@ public static partial class ExportSchedules
         var ownSite = RecordMerges.KeptSite(schedule.SiteId);   // the site it names may be merged into another one since (Q72)
         if (SiteArchive.IsArchived(ownSite))
             throw new ArgumentException("The site is archived, so its report is not made. Restore the site or choose another one.");
+        var tree = TakesGroup(schedule.Source) && schedule.GroupKey is not null ? HealthSystemTree.Read() : HealthSystemTree.Empty;
+        var group = tree.FindKey(schedule.GroupKey);
+        // Never the report of every site instead.
+        if (TakesGroup(schedule.Source) && schedule.GroupKey is not null && group is null) throw new ArgumentException("The site group no longer exists. Choose another one.");
         switch (schedule.Source)
         {
+            case ExportSource.SiteAnnualSummary when group is not null:
+            {
+                var period = AnnualPeriod.LastTwelveMonths(today);
+                var data = HealthSystemSummary.Read(group.System.Id, period, now) ?? throw new ArgumentException("The site group no longer exists. Choose another one.");
+                if (data.Sites.Count == 0) throw new ArgumentException("The site group has no site in use.");
+                return new ExportFile(HealthSystemSummary.DefaultFileName(group.System, period), data.ToPdf(), $"Site group summary of {group.System.Name}", period.Label);
+            }
             case ExportSource.SiteAnnualSummary:
             {
                 var siteId = ownSite ?? throw new ArgumentException("The site is not set.");
@@ -73,9 +84,9 @@ public static partial class ExportSchedules
             case ExportSource.QcWeeklyDigest:
             {
                 var week = QcWeeklyDigest.LastWeek(today);
-                var digests = QcWeeklyDigest.Read(week, today, ownSite);
+                var digests = QcWeeklyDigest.Read(week, today, ownSite, group is null ? null : tree.SitesBelow(group.System.Id));
                 if (digests.Count == 0) throw new ArgumentException("No site has QC checks for last week.");
-                var name = digests.Count == 1 ? digests[0].SiteName : "All sites";
+                var name = group?.System.Name ?? (digests.Count == 1 ? digests[0].SiteName : "All sites");
                 return new ExportFile(QcDigestPdfService.FileName(name, week), QcDigestPdfService.GeneratePdf(digests), $"Weekly QC digest of {name}",
                     "week of " + week.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             }
