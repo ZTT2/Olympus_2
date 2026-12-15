@@ -16,7 +16,7 @@ public partial class HomeViewModel
     public PracticeNoticeBannerViewModel NoticeBanner { get; } = new();
 
     /// <summary>
-    /// The checks that follow a sign-in or a page change: the practice notice bar, and (once per run and account) the send-later items
+    /// The checks that follow a sign-in or a page change: the practice notice bar, and (once per run and account) the visit reminders that are due (Q65) and the send-later items
     /// that came due while Olympus was closed, on a computer with no sync service (Q34).
     /// </summary>
     private void RefreshSignInExtras()
@@ -27,7 +27,9 @@ public partial class HomeViewModel
             {
                 try
                 {
-                    Models.ScheduledSends.RunDueOnce(sender, DateTime.Now);
+                    if (!Models.ScheduledSends.FirstCheck(sender)) return;
+                    Models.ScheduledSends.RunDue(sender, DateTime.Now);
+                    Models.VisitReminders.SendDue(DateTime.Now);
                 }
                 catch (Microsoft.Data.Sqlite.SqliteException)
                 {

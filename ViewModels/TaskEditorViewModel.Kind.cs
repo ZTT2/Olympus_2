@@ -49,7 +49,7 @@ public partial class TaskEditorViewModel
     public IReadOnlyList<TaskKindChoice> KindChoices { get; } = TaskKinds.All.Select(k => new TaskKindChoice(k, TaskKinds.Text(k))).ToList();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsVisit), nameof(KindHint))]
+    [NotifyPropertyChangedFor(nameof(IsVisit), nameof(KindHint), nameof(CanEditPrepList))]
     private TaskKindChoice? _selectedKind;
 
     public TaskKind Kind => SelectedKind?.Kind ?? TaskKind.Task;

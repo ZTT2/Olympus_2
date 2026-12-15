@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:VisitReminderSettingsViewModel"
+             x:Class="Olympus_2.Views.VisitReminderCard">
+    <!-- Visit reminders (Q65): off by default; it writes to the client's site. -->
+    <StackPanel x:Name="VisitReminderPanel" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanChange}">
+        <TextBlock Classes="SectionLabel" Text="VISIT REMINDERS (YOUR PRACTICE)" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Two days before a planned visit, the site gets a message with what to have ready and can confirm in one click. It goes to the site's contacts who receive Messages. Off until you turn it on, because it writes to your clients. Olympus sends it when it is open on a computer of your practice." />
+        <ToggleSwitch x:Name="VisitReminderSwitch" IsChecked="{Binding IsOn}" OnContent="Send visit reminders" OffContent="Do not send visit reminders" />
+        <TextBox x:Name="VisitReminderPrep" shadUi:ControlAssist.Label="What to have ready (the practice's list, one line each)" Text="{Binding PrepText}"
+                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Button x:Name="VisitReminderSave" Classes="Primary" Content="Save" Command="{Binding SaveCommand}" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Message}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

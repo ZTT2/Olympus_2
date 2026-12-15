@@ -156,14 +156,12 @@ public static class ScheduledSends
     private static readonly HashSet<int> CheckedAtStart = [];
 
     /// <summary>The first check after an account signs in on this computer (once per run): sends what is due when there is no service.</summary>
-    public static int RunDueOnce(int userId, DateTime nowLocal)
-    {
-        lock (CheckedAtStart)
-        {
-            if (!CheckedAtStart.Add(userId)) return 0;
-        }
+    public static int RunDueOnce(int userId, DateTime nowLocal) => FirstCheck(userId) ? RunDue(userId, nowLocal) : 0;
 
-        return RunDue(userId, nowLocal);
+    /// <summary>True the first time it is asked for this account in this run (the start-up checks then run once).</summary>
+    public static bool FirstCheck(int userId)
+    {
+        lock (CheckedAtStart) return CheckedAtStart.Add(userId);
     }
 
     /// <summary>

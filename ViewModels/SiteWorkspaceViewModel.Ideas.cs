@@ -368,6 +368,11 @@ public sealed partial class SiteWorkspaceViewModel
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
         {
             yield return WorkspaceAction.Of("Access and Rules…", () => EditAccess(r));
+            if (r.Site.SiteID is { } prepSite)
+                yield return WorkspaceAction.Of("Visit Prep List…", () =>
+                {
+                    if (PrepListViewModel.Open(Dialog, VisitReminders.ScopeSite, prepSite, r.Site.Name ?? "Site") is { } problem) NotifyUser("Prep list", problem, false);
+                });
             yield return WorkspaceAction.Of("Test Intervals and Rules…", () => EditTestRules(r));
             if (SiteDocumentReminders.Due(r.Documents, r.Today).Count > 0)
                 yield return WorkspaceAction.Of("Add Expiry Reminders", () => AddExpiryReminders(r));

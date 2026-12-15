@@ -17,3 +17,18 @@ public partial class TaskEditorViewModel
         if (problem is not null) ErrorMessage = problem;
     }
 }
+
+// Visit prep list (Q65) on a saved planned visit: the dialog of the site's and the visit's own list.
+public partial class TaskEditorViewModel
+{
+    /// <summary>A saved visit with a site, and a staff account that can edit: Visit Prep List… is offered.</summary>
+    public bool CanEditPrepList => !IsNew && IsVisit && _task.SiteId is not null && ClientAccess.CanEdit(GlobalConfig.currentUser);
+
+    [RelayCommand(CanExecute = nameof(CanEditPrepList))]
+    private void EditPrepList()
+    {
+        if (_task.SiteId is null) return;
+        var problem = PrepListViewModel.Open(_dialogManager, VisitReminders.ScopeVisit, _task.Id, _task.Name ?? "Visit");
+        if (problem is not null) ErrorMessage = problem;
+    }
+}
