@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="700"
              x:Class="Olympus_2.Views.SiteEditorView"
              x:DataType="viewmodel:SiteEditorViewModel"
@@ -18,6 +19,37 @@
                                        CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
                 <!-- This site changed on another computer while open (3b W6) -->
                 <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+                <!-- Q36: sites that look like this one; never blocks -->
+                <Border Classes="Callout" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasDuplicateMatches}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding DuplicateTitle}" />
+                        <ItemsControl ItemsSource="{Binding DuplicateMatches}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:SiteMatch">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Site.Name}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap">
+                                                <TextBlock.Text>
+                                                    <MultiBinding StringFormat="{}{0}: {1}, {2}">
+                                                        <Binding Path="Reason" />
+                                                        <Binding Path="Site.AddressLine1" />
+                                                        <Binding Path="Site.City" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Outline" Content="Open it"
+                                                Command="{Binding $parent[UserControl].((viewmodel:SiteEditorViewModel)DataContext).OpenMatchCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="Outline" HorizontalAlignment="Left" Content="Add anyway"
+                                IsVisible="{Binding CanAddAnyway}" Command="{Binding AddAnywayCommand}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </shadUi:Card.Header>
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -112,14 +113,63 @@ public partial class SiteEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _shortcodeError;
 
     partial void OnFacilityNameChanged(string? value) => FacilityNameError = null;
-    partial void OnNameChanged(string? value) => NameError = null;
-    partial void OnAl1Changed(string? value) => Al1Error = null;
+    partial void OnNameChanged(string? value) { NameError = null; ClearMatches(); }
+    partial void OnAl1Changed(string? value) { Al1Error = null; ClearMatches(); }
     partial void OnCityChanged(string? value) => CityError = null;
     partial void OnStateChanged(string? value) => StateError = null;
-    partial void OnZipChanged(string? value) => ZipError = null;
+    partial void OnZipChanged(string? value) { ZipError = null; ClearMatches(); }
     partial void OnShortcodeChanged(string? value) => ShortcodeError = null;
 
     public string[] StateOptions => UsStates.All;
+
+    private bool _addAnyway;
+
+    // A lookup that fails must not stop the save: the save reports its own failure.
+    private IReadOnlyList<SiteMatch> FindMatches()
+    {
+        try { return SiteDuplicates.Find(Name, Al1, Zip, EquipmentManager.GetSites()); }
+        catch (Exception) { return Array.Empty<SiteMatch>(); }
+    }
+
+    /// <summary>Existing sites that look like the one being added (Q36); empty when there are none or the user chose Add anyway.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDuplicateMatches), nameof(CanAddAnyway), nameof(DuplicateTitle))]
+    private IReadOnlyList<SiteMatch> _duplicateMatches = Array.Empty<SiteMatch>();
+
+    public bool HasDuplicateMatches => DuplicateMatches.Count > 0;
+
+    /// <summary>A site with exactly the same name cannot be added (the name is unique), so Add anyway is hidden then.</summary>
+    public bool CanAddAnyway => !DuplicateMatches.Any(m => m.SameName);
+
+    public string DuplicateTitle => DuplicateMatches.Count == 1 ? "This looks like a site you already have" : "These look like sites you already have";
+
+    /// <summary>Set by the Site Workspace: close the dialog and open this existing site (Open it).</summary>
+    public Action<int>? OpenExisting { get; set; }
+
+    private void ClearMatches()
+    {
+        if (DuplicateMatches.Count > 0) DuplicateMatches = Array.Empty<SiteMatch>();
+        _addAnyway = false;
+    }
+
+    /// <summary>Open it: leave this dialog and show the matching site.</summary>
+    [RelayCommand]
+    private void OpenMatch(SiteMatch? match)
+    {
+        if (match?.Site.SiteID is not { } id) return;
+        ChangedBanner.Dispose();
+        _dialog.Close(this);
+        OpenExisting?.Invoke(id);
+    }
+
+    /// <summary>Add anyway: save the new site as typed.</summary>
+    [RelayCommand]
+    private void AddAnyway()
+    {
+        _addAnyway = true;
+        DuplicateMatches = Array.Empty<SiteMatch>();
+        Save();
+    }
 
     public bool isPhoto => Photo != null;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
@@ -148,6 +198,18 @@ public partial class SiteEditorViewModel : ViewModelBase
         {
             ValidationMessage = Location.LatitudeError ?? Location.LongitudeError;
             return;
+        }
+
+        // Q36: a new site that looks like one already there is shown first; Add anyway goes on, it never blocks.
+        if (IsNew && !_addAnyway)
+        {
+            var matches = FindMatches();
+            if (matches.Count > 0)
+            {
+                DuplicateMatches = matches;
+                if (matches.FirstOrDefault(m => m.SameName) is { } same) ValidationMessage = NameError = $"A site named {same.Site.Name} already exists.";   // the name is unique: it cannot be added anyway
+                return;
+            }
         }
 
         // Work on a copy: the site in the list changes only after the save succeeded.
