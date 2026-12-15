@@ -32,6 +32,25 @@ the Session Manager plugin: `aws ssm start-session --target <instance-id> --prof
 
 Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of `~/olympus/deploy`.
 
+### One command without a browser (from the practice's PC)
+
+Since 2026-12-15 AWS refuses **Run Command** on this VM: `aws ssm send-command` is accepted, then ends with `AccessDenied`.
+The cause is not known; restarting `amazon-ssm-agent` did not help. Session Manager works, so use it instead. It needs the
+plugin: `winget install --id Amazon.SessionManagerPlugin --exact`, then a new PowerShell window. A read-only check (Windows
+PowerShell):
+
+```powershell
+$json = Join-Path $env:TEMP 'olympus-session.json'
+@'
+{"command":["sh -c \"cd /opt/olympus && sudo git fetch --dry-run && sudo docker ps; echo result=$?\""]}
+'@ | Set-Content $json -Encoding ascii
+aws ssm start-session --target <instance-id> --profile olympus --region us-east-2 --document-name AWS-StartNonInteractiveCommand --parameters "file://$json"
+Remove-Item $json
+```
+
+- Keep the `sh -c`: AWS starts one program, not a shell.
+- Read `result=`, not the exit code of `aws`: that is 0 even when the command on the VM failed.
+
 ## The set-up secret
 
 `SYNC_SETUP_SECRET` was made on the VM and is only in `.env`. To read it (once, for *Set Up Server* in the app):
@@ -44,7 +63,42 @@ Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of
 cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --build
 ```
 
+From the practice's PC, put this in the JSON of *One command without a browser* (above). It runs the update as a job on the VM,
+so a lost session does not stop the build. **Not used for a real update yet**; check it the first time.
+
+```json
+{"command":["sudo systemd-run --unit=olympus-redeploy --collect /bin/sh -c \"cd /opt/olympus && git pull --ff-only && cd deploy && docker compose up -d --build; echo result=$?\""]}
+```
+
+Follow it with `sudo journalctl -u olympus-redeploy -n 30 --no-pager` in the same way until it shows `result=0`, then check
+`/health` and `/app/`.
+
 The image also builds the browser client and the service serves it at `https://sync.olympusmedicalphysics.com/app/`, on the API's own origin, so it needs no `Sync__BrowserOrigins` and no other new setting. The first build after this change takes a few minutes more (the WebAssembly publish).
+
+## Website
+
+The marketing site is a static site on S3. It does not use the sync VM. Files: `website/` in this repository.
+
+| Item | Name / value | Notes |
+|---|---|---|
+| Site bucket | `olympusmedicalphysics.com`, us-east-2, website hosting, index document `index.html` | public read of its objects only (bucket policy; ACLs stay blocked): put nothing private in it |
+| Redirect bucket | `www.olympusmedicalphysics.com`, us-east-2 | empty; redirects every request to `https://olympusmedicalphysics.com` |
+
+**To update it:** change `website/index.html`, then run
+`powershell -NoProfile -ExecutionPolicy Bypass -File website/deploy.ps1`. Browsers see the change within about 5 minutes.
+The download buttons point at `Olympus-win-Setup.exe` and `Olympus-osx-Setup.pkg` on the update feed, which each release
+replaces, so a release needs no change to the site.
+
+**DNS (Cloudflare), both proxied** (S3 finds the bucket by host name, so the bucket names must equal the host names):
+
+| Type | Name | Target |
+|---|---|---|
+| CNAME | `@` | `olympusmedicalphysics.com.s3-website.us-east-2.amazonaws.com` |
+| CNAME | `www` | `www.olympusmedicalphysics.com.s3-website.us-east-2.amazonaws.com` |
+
+An S3 website endpoint speaks HTTP only, so these two host names need the SSL/TLS mode **Flexible**. If the zone is on
+Full or Full (strict), set it with a Configuration Rule for the two host names; leave the zone mode alone. The `sync`
+record stays **DNS only**.
 
 ## Before real patient data (not needed for the pilot)
 
