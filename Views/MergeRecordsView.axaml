@@ -18,7 +18,7 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
-                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding OtherLabel}" IsVisible="{Binding HasCandidates}"
+                <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="The other record" shadUi:ControlAssist.Label="{Binding OtherLabel}" IsVisible="{Binding HasCandidates}"
                           ItemsSource="{Binding Candidates}" SelectedItem="{Binding Other}" PlaceholderText="{Binding OtherPlaceholder}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="models:MergeCandidate">

@@ -109,16 +109,9 @@ public sealed partial class SurveyLabelsViewModel : ViewModelBase
         if (labels.Count == 0) return;
         var (stock, first) = (Stock, (int)(First ?? 1));
         string? saved = null;
-        try
-        {
-            saved = await Save(anchor, LabelSheetService.SurveyFileName(_name), () => Task.Run(() => LabelSheetService.GenerateSurveyPdf(labels, stock, first)));
-        }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or QuestPDF.Drawing.Exceptions.DocumentLayoutException)
-        {
-            LogService.Error("Could not make the survey labels", e);
-            ValidationMessage = "Could not make the survey labels.";
-        }
-
+        ValidationMessage = await AttemptAsync(
+            async () => saved = await Save(anchor, LabelSheetService.SurveyFileName(_name), () => Task.Run(() => LabelSheetService.GenerateSurveyPdf(labels, stock, first))),
+            "Could not make the survey labels.");
         if (saved is null) return;
         if (_account is { } id) _store.Save(id, new LabelStockState { Stock = stock.Key });
         await OpenPdf(anchor, saved);
