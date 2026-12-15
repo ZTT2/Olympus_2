@@ -106,7 +106,7 @@ public sealed partial class MergeRecordsViewModel : ViewModelBase
 
     public string DialogTitle => Kind == MergeKind.Site ? "Merge Duplicate Site" : "Merge Duplicate Unit";
 
-    public string Subtitle => $"For a {Word} that is in Olympus twice. One {Word} stays, with the tests and records of both.";
+    public string Subtitle => $"For a {Word} that is in Olympus twice. One {Word} stays, with the tests and records of both." + (Kind == MergeKind.Unit ? " A report compares only with earlier tests of the same record." : "");
 
     public string OtherLabel => $"The other record of {RecordName}";
 

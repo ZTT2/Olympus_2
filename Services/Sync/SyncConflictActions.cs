@@ -69,6 +69,9 @@ public static class SyncConflictActions
                 if (table.Name == DraftHolders.Table && translator.Read(table, conflict.RowUid) is { } kept
                     && DraftHolders.With(null, DraftHolders.Of(SyncPayload.Row(kept)).Concat(DraftHolders.Of(SyncPayload.Row(payload)))) is { } holders)
                     SyncPayload.Row(payload)[DraftHolders.Column] = holders;
+                // The merge and the archive stay as they are here now (D361): the older version would undo them, or bring an undone one back.
+                if (RecordStates.Covers(table.Name) && translator.Read(table, conflict.RowUid) is { } current)
+                    foreach (var (_, columns) in RecordStates.All) RecordStates.Copy(columns, SyncPayload.Row(current), SyncPayload.Row(payload));
                 // Rows a push had to leave out go next to the ones the record has here now, not in place of them.
                 if (conflict.Reason == PassedRows.LeftOutReason && translator.Read(table, conflict.RowUid) is { } now)
                 {

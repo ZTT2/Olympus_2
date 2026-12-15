@@ -179,7 +179,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                              && !ConflictResolver.IsLocked(table, storedPayload!);
 
             // An edit made on an older version carries the merge and archive of that version: it neither undoes nor repeats them (Q72, Q75).
-            if (MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq) MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!));
+            // One that a person undid on that computer says so (D361).
+            var undone = MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq
+                ? MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!), change.Ended) : [];
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -258,6 +260,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (resolution.Status == ChangeStatus.Lost || resolution.Status == ChangeStatus.Rejected)
             {
                 var current = stored!;
+                // The values of the change lose against a newer edit, but that edit did not decide the merge or archive: the undo counts.
+                if (resolution.Status == ChangeStatus.Lost && undone.Count > 0 && !current.Deleted)
+                {
+                    var without = Parse(current.Payload);
+                    foreach (var columns in undone) RecordStates.Copy(columns, new JsonObject(), SyncPayload.Row(without));
+                    if (RowDerivation.NaturalKey(table, SyncPayload.Row(without)) is { } ownKey && w.LiveWithKey(table.Name, ownKey, uid) is { } holder)
+                        return (Rejected(uid, ChangeReason.Duplicate, otherUid: holder.Uid), false);
+                    w.AddHistory(current, "replaced", now);
+                    var apart = Write(table, uid, without, SyncPayload.Hash(without), current.ChangedAt, current.ChangedAt);
+                    if (!AfterWrite(table, apart, without, current)) return (Rejected(uid, ChangeReason.Invalid), false);
+                    current = apart;
+                }
                 if (resolution.Status == ChangeStatus.Lost || resolution.Reason is ChangeReason.SignedConflict or ChangeReason.AmendmentConflict)
                 {
                     var kind = resolution.Status == ChangeStatus.Lost ? "lost" : resolution.Reason!;

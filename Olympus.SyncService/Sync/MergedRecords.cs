@@ -34,25 +34,30 @@ internal static class MergedRecords
     public static string SiteOf(Func<string, StoredRow?> find, string siteUid) => find(siteUid)?.SiteUid ?? siteUid;
 
     /// <summary>
-    /// The columns that only a merge, an archive and their undo change, by the column that says when it was done. Every edit of a site or
-    /// unit carries them, so an edit saved on an older version would undo the merge or bring an undone one back.
-    /// </summary>
-    private static readonly (string When, string[] Columns)[] States =
-    [
-        ("MergedDate", [Column, "MergedDate", "MergedBy", "MergedValues"]), (ArchivedSites.Column, [ArchivedSites.Column, "ArchivedBy", "ArchivedReason"])
-    ];
-
-    /// <summary>
     /// For a change made on an older version than the stored one: the stored merge and the stored archive stay when the change has none,
-    /// and when it has one that the service held before and that is undone since. A merge or archive the service never held is a new one.
+    /// and when it has one that the service held before and that is undone since. A merge or archive the service never held is a new one,
+    /// and the stored one goes when <paramref name="ended"/> says that a person undid it. Returns the column lists of those that go.
     /// </summary>
-    public static void KeepStates(IRowWriter w, string uid, JsonObject row, JsonObject stored)
+    public static IReadOnlyList<IReadOnlyList<string>> KeepStates(IRowWriter w, string uid, JsonObject row, JsonObject stored, IReadOnlyList<EndedState>? ended)
     {
-        foreach (var (when, columns) in States)
+        var undone = new List<IReadOnlyList<string>>();
+        foreach (var (when, columns) in RecordStates.All)
         {
-            if (row[columns[0]] is not null && Text(row[when]) is { } at && at != Text(stored[when]) && !w.HadValue(uid, when, at)) continue;
-            foreach (var column in columns.Where(c => row.ContainsKey(c) || stored.ContainsKey(c))) row[column] = stored[column]?.DeepClone();
+            if (Text(row[when]) is { } at)
+            {
+                if (row[columns[0]] is not null && at != Text(stored[when]) && !w.HadValue(uid, when, at)) continue;
+            }
+            else if (Text(stored[when]) is { } held && ended?.Any(e => e.Column == when && e.Value == held) == true)
+            {
+                foreach (var column in columns.Where(row.ContainsKey)) row[column] = null;
+                undone.Add(columns);
+                continue;
+            }
+
+            RecordStates.Copy(columns, stored, row);
         }
+
+        return undone;
     }
 
     private static string? Text(JsonNode? value) => value is JsonValue v && v.TryGetValue<string>(out var text) && text.Length > 0 ? text : null;

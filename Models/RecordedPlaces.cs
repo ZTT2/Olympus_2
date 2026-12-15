@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models.Testing;
@@ -23,6 +24,15 @@ public static class RecordedPlaces
     /// <summary>The SQL condition that the test session <paramref name="alias"/> names the same unit as the one of <paramref name="parameter"/>.</summary>
     internal static string SameUnit(string alias, string parameter) =>
         $"{NamedUid("TestSessions", alias, "UnitID", "Units")} IS (SELECT {NamedUid("TestSessions", "same", "UnitID", "Units")} FROM TestSessions same WHERE same.ID = {parameter})";
+
+    /// <summary>The SQL condition that the test session <paramref name="alias"/> names the unit of <paramref name="parameter"/> itself: what a new test of it is compared with.</summary>
+    internal static string NamesUnit(string alias, string parameter) =>
+        $"{NamedUid("TestSessions", alias, "UnitID", "Units")} IS (SELECT own.Uid FROM Units own WHERE own.ID = {parameter})";
+
+    /// <summary>The test sessions of a unit that its report compares with: those that name the same unit as the test, or the unit itself for a new test.</summary>
+    internal static HashSet<int> ComparedWith(int unitId, int? sessionId) =>
+        Db.Query($"SELECT ID FROM TestSessions WHERE UnitID = $u AND {(sessionId is null ? NamesUnit("TestSessions", "$u") : SameUnit("TestSessions", "$x"))}",
+            r => r.GetInt32(0), ("$u", unitId), ("$x", sessionId)).ToHashSet();
 
     /// <summary>The site and unit to print for <paramref name="session"/>: those given, or the merged records its own link names.</summary>
     public static (Sites Site, Units Unit) For(TestSession session, Sites site, Units unit)

@@ -92,6 +92,7 @@ public static class SyncStore
         Db.Execute(connection, "DELETE FROM SyncApplying");
         Db.Execute(connection, "DELETE FROM SyncSession");   // nobody is signed in at start-up (a crash left the last one)
         SyncTriggers.Install(connection);
+        MergedLinks.EnsureEndedTriggers(connection);
         if (upgrading) Db.Execute(connection, $"PRAGMA user_version = {SchemaVersion.ToString(CultureInfo.InvariantCulture)}");
     }
 
@@ -141,6 +142,7 @@ public static class SyncStore
         """,
         "CREATE INDEX IF NOT EXISTS IX_SyncUnresolvedLinks_Target ON SyncUnresolvedLinks (TargetTable, TargetUid)",
         MergedLinks.CreateTableSql,   // links of a merged site or unit, moved to the record it was merged into (Q72)
+        MergedLinks.CreateEndedSql,   // merges and archives that were undone (D361)
         // This installation's lost or rejected changes with the losing payload (§6.2, §8.6), for the conflicts list (3b).
         """
         CREATE TABLE IF NOT EXISTS SyncConflicts (

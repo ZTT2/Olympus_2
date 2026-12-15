@@ -37,6 +37,37 @@ public static class MergedLinks
             KeptUid TEXT NOT NULL, PRIMARY KEY (TableName, RowUid, ColumnName, OriginalUid))
         """;
 
+    /// <summary>
+    /// The merges and archives of sites and units that ended here, undone on this computer or pulled, each by the value that said when it was
+    /// done. They are sent with the record (<see cref="EndedState"/>) and kept: after a restore of the service the undo is sent again.
+    /// </summary>
+    public const string CreateEndedSql =
+        """
+        CREATE TABLE IF NOT EXISTS SyncEndedStates (TableName TEXT NOT NULL, RowUid TEXT NOT NULL, ColumnName TEXT NOT NULL, Value TEXT NOT NULL,
+            PRIMARY KEY (TableName, RowUid, ColumnName, Value))
+        """;
+
+    /// <summary>Notes each state that ends, whoever writes it: the person's undo here or the applier with one made elsewhere.</summary>
+    public static void EnsureEndedTriggers(SqliteConnection connection)
+    {
+        foreach (var table in Mergeable)
+            foreach (var (when, _) in RecordStates.All.Where(s => Db.HasColumn(connection, table, s.When) && Db.HasColumn(connection, table, SyncSchema.UidColumn)))
+                Db.Execute(connection, $"""
+                                        CREATE TRIGGER IF NOT EXISTS ended_{table}_{when} AFTER UPDATE OF {when} ON {table}
+                                        WHEN OLD.{when} IS NOT NULL AND NEW.{when} IS NULL AND NEW.Uid IS NOT NULL
+                                        BEGIN INSERT OR IGNORE INTO SyncEndedStates (TableName, RowUid, ColumnName, Value) VALUES ('{table}', NEW.Uid, '{when}', OLD.{when}); END
+                                        """);
+    }
+
+    /// <summary>What a change of the record sends: the ended states of each kind it does not have now; null for none.</summary>
+    public static IReadOnlyList<EndedState>? EndedOf(SqliteTransaction transaction, string table, string uid, System.Text.Json.Nodes.JsonObject row)
+    {
+        if (!Mergeable.Contains(table) || !HasTable(transaction, "SyncEndedStates")) return null;
+        var ended = Db.Query(transaction, "SELECT ColumnName, Value FROM SyncEndedStates WHERE TableName = $t AND RowUid = $u ORDER BY ColumnName, Value",
+            r => new EndedState(r.GetString(0), r.GetString(1)), ("$t", table), ("$u", uid)).Where(e => row[e.Column] is null).ToList();
+        return ended.Count == 0 ? null : ended;
+    }
+
     /// <summary>The tables whose records can be merged.</summary>
     public static IReadOnlyList<string> Mergeable { get; } = ["Sites", "Units"];
 
@@ -105,7 +136,7 @@ public static class MergedLinks
         return ring.OrderBy(r => UidOf(transaction, table, r), StringComparer.Ordinal).First();
     }
 
-    private static string? UidOf(SqliteTransaction transaction, string table, int id) =>
+    internal static string? UidOf(SqliteTransaction transaction, string table, int id) =>
         Db.Query(transaction, $"SELECT {SyncSchema.UidColumn} FROM {table} WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();
 
     private static int? IdOf(SqliteTransaction transaction, string table, string uid) =>

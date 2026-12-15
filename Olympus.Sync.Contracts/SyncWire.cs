@@ -34,6 +34,7 @@ public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnl
 /// <see cref="ChangedAt"/> is already corrected by the clock offset from <c>hello</c> (§8.1).
 /// <see cref="DataVersion"/> is set when the record was changed before the app, updated since, pulled everything again: the catalogue
 /// version its data was pulled with, so the service can tell a value the earlier version dropped from one the user took away.
+/// <see cref="Ended"/> names the merges and archives of a site or unit that were undone (D361).
 /// </summary>
 public sealed record PushChange(
     string? Table,
@@ -45,7 +46,8 @@ public sealed record PushChange(
     JsonObject? Children = null,
     string? ParentUid = null,
     bool InsertOnly = false,
-    int? DataVersion = null);
+    int? DataVersion = null,
+    IReadOnlyList<EndedState>? Ended = null);
 
 /// <summary>Per-change answers (§6.2).</summary>
 public static class ChangeStatus

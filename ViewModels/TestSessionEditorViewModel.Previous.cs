@@ -26,8 +26,8 @@ public partial class TestSessionEditorViewModel
         try
         {
             // Only tests before this one (by date, then id): never one saved after it on the same day, such as its own retest.
-            latest = LatestResults.For(unitId, suite, existing?.Id, day);
-            return TestManager.GetPreviousCompleted(unitId, existing?.Id, day)?.Counted();
+            latest = LatestResults.For(unitId, suite, existing?.Id, day, sameUnit: true);
+            return TestManager.GetPreviousCompleted(unitId, existing?.Id, day, sameUnit: true)?.Counted();   // the test its report prints
         }
         catch (Exception e)
         {

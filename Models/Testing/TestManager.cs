@@ -205,15 +205,15 @@ public static partial class TestManager
     /// <summary>
     /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
     /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff; when the test being edited
-    /// is signed, only one it was signed with (<see cref="ShownTo"/>). With <paramref name="sameUnit"/> (a report) only tests that name
-    /// the same unit themselves count, not those of a duplicate that was merged (<see cref="RecordedPlaces"/>).
+    /// is signed, only one it was signed with (<see cref="ShownTo"/>). With <paramref name="sameUnit"/> (a report, the editor and the check before
+    /// signing) only tests that name the same unit themselves count, not those of a duplicate that was merged (<see cref="RecordedPlaces"/>).
     /// </summary>
     public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore, bool sameUnit = false)
     {
         var id = Db.Query($"""
                           SELECT ID FROM TestSessions
                           WHERE UnitID = $u AND {StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
-                            AND {ShownTo("TestSessions", "$x")}{(sameUnit && excludeSessionId is not null ? $" AND {RecordedPlaces.SameUnit("TestSessions", "$x")}" : "")}
+                            AND {ShownTo("TestSessions", "$x")}{(!sameUnit ? "" : excludeSessionId is null ? $" AND {RecordedPlaces.NamesUnit("TestSessions", "$u")}" : $" AND {RecordedPlaces.SameUnit("TestSessions", "$x")}")}
                           ORDER BY TestDate DESC, ID DESC LIMIT 1
                           """,
             r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", EndOf(onOrBefore))).FirstOrDefault();

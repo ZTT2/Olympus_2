@@ -75,7 +75,9 @@ The tests and records of both now stand under the kept record. Signed tests do n
 still saves under the old record shows under the kept one too. To undo, open the same dialog on the kept record and
 click **Undo Merge**.
 
-The report of a test prints the earlier values of the unit it was made for, not those of the other record. If another
+The report of a test compares only with earlier tests of the same record, not with those of the other one. The testing
+dialog shows the same Previous values. When you move the kept unit to another site, the other record goes with it; after
+Undo Merge it stays at the new site. If another
 computer changed one of the records first, the sync service can refuse a merge. Both records then come back as they were,
 and **Sync conflicts** says why.
 

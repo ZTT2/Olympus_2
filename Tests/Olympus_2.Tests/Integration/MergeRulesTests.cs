@@ -64,6 +64,7 @@ public sealed class MergeRulesTests : IDisposable
 
         var dialog = new MergeRecordsViewModel(new DialogManager(), MergeKind.Unit, kept, "CT-1",
             DuplicateRecords.Units(_ct1, EquipmentManager.GetUnits(), new Dictionary<int, string> { [North] = "North Clinic", [South] = "South Clinic" }));
+        Assert.Contains("A report compares only with earlier tests of the same record.", dialog.Subtitle);
         dialog.Other = dialog.Candidates.Single();
         Assert.False(dialog.HasPreview);
         Assert.Contains("Move", dialog.ValidationMessage);

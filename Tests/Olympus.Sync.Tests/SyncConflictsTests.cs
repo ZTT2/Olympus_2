@@ -99,6 +99,48 @@ public sealed class SyncConflictsTests
         Projection.AssertConverged(a, b, "Sites", "Units");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Use_This_Version_of_an_older_edit_undoes_no_merge_and_no_archive(bool merge)
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var (kept, other) = (AddSite(h, a, "North Clinic"), AddSite(h, a, "Old Clinic"));
+        await h.SyncAllAsync();
+        void EditCity(Installation at, string city) => h.As(at, () =>
+        {
+            var site = EquipmentManager.GetSites().Single(s => s.Name == "Old Clinic");
+            site.City = city;
+            Assert.True(EquipmentManager.EditSite(site));
+        });
+        EditCity(b, "from B");   // offline, before the merge or archive
+        await Later();
+        EditCity(a, "from A");
+        h.As(a, () =>
+        {
+            if (merge) RecordMerges.Merge(MergeKind.Site, kept, other, new Dictionary<string, MergeTake>());
+            else SiteArchive.Archive(other, "Closed", DateTime.Now);
+        });
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        var card = Card(b);
+        card.Load();
+        card.UseThisVersionCommand.Execute(Assert.Single(card.Rows));
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal("from B", Scalar(at, "SELECT City FROM Sites WHERE SiteName = 'Old Clinic'"));
+            Assert.Equal("1", Scalar(at, $"SELECT COUNT(*) FROM Sites WHERE SiteName = 'Old Clinic' AND {(merge ? "MergedIntoID IS NOT NULL AND MergedDate" : "ArchivedReason = 'Closed' AND ArchivedDate")} IS NOT NULL"));
+            Assert.Equal(["North Clinic"], h.As(at, () => EquipmentManager.GetSites()).Select(s => s.Name));
+            Assert.Equal("0", Scalar(at, "SELECT COUNT(*) FROM SyncEndedStates"));
+        }
+
+        Projection.AssertConverged(a, b, "Sites");
+    }
+
     [Fact]
     public async Task Use_This_Version_never_replaces_a_version_signed_on_another_computer()
     {

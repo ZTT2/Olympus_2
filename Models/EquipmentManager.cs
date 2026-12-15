@@ -283,6 +283,8 @@ public static partial class EquipmentManager
         {
             ClinicalProtocols.MoveUnitToSite(transaction, movedId, newSite);
             FloorMaps.FloorMapManager.DeleteForUnit(transaction, movedId);   // the old site's floor map no longer holds it
+            if (MergedLinks.UidOf(transaction, "Units", movedId) is { } movedUid) MergedLinks.Forget(transaction, "Units", movedUid, ["SiteID"]);
+            RecordMerges.MoveMergedUnits(transaction);   // the duplicates merged into it go along (D361)
         }
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]

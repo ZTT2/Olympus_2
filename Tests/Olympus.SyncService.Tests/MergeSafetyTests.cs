@@ -102,6 +102,71 @@ public sealed class MergeSafetyTests : IDisposable
         Assert.Equal(kept, Find(other).SiteUid);
     }
 
+    private static readonly EndedState MergeEnded = new("MergedDate", "2026-12-01T09:00:00Z"), ArchiveEnded = new("ArchivedDate", "2026-12-01T10:00:00Z");
+
+    [Theory]
+    [InlineData(true)]    // made on a version that somebody changed since
+    [InlineData(false)]   // sent again after a restore of the service: on no version
+    public async Task An_undo_and_a_restore_made_on_an_older_version_count_when_the_change_says_so(bool stale)
+    {
+        var admin = await AdminAsync();
+        var (kept, other) = await TwoSitesAsync(admin);
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", Find(other).Seq, 1, kept, "2026-12-01T09:00:00Z"));
+        await admin.PushOneAsync(SiteRow(kept, "North Clinic", Find(kept).Seq, 1, archivedAt: "2026-12-01T10:00:00Z"));
+        long? otherSeq = stale ? Find(other).Seq : null, keptSeq = stale ? Find(kept).Seq : null;
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", Find(other).Seq, 2, kept, "2026-12-01T09:00:00Z", city: "Juneau"));
+        await admin.PushOneAsync(SiteRow(kept, "North Clinic", Find(kept).Seq, 2, archivedAt: "2026-12-01T10:00:00Z", city: "Sitka"));
+
+        // Another merge or archive was undone there: this one stays.
+        Assert.Equal("accepted", Answer(await admin.PushOneAsync(SiteRow(other, "N. Clinic", otherSeq, 3) with { Ended = [MergeEnded with { Value = "2026-11-01T09:00:00Z" }, ArchiveEnded] })));
+        Assert.Equal(kept, Find(other).SiteUid);
+
+        Assert.Equal("accepted", Answer(await admin.PushOneAsync(SiteRow(other, "N. Clinic", otherSeq, 5) with { Ended = [MergeEnded] })));
+        Assert.Equal("accepted", Answer(await admin.PushOneAsync(SiteRow(kept, "North Clinic", keptSeq, 5) with { Ended = [ArchiveEnded] })));
+        Assert.Equal(other, Find(other).SiteUid);
+        Assert.DoesNotContain("Dr Ray", Find(other).Payload);
+        Assert.DoesNotContain("Dr Ray", Find(kept).Payload);
+    }
+
+    [Fact]
+    public async Task An_undo_counts_also_when_the_other_values_of_the_change_lose_against_a_newer_edit()
+    {
+        var admin = await AdminAsync();
+        var (kept, other) = await TwoSitesAsync(admin);
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", Find(other).Seq, 1, kept, "2026-12-01T09:00:00Z"));
+        var merged = Find(other).Seq;
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", merged, 9, kept, "2026-12-01T09:00:00Z", city: "Juneau"));
+
+        var answer = await admin.PushOneAsync(SiteRow(other, "N. Clinic", merged, 5, city: "Sitka") with { Ended = [MergeEnded] });
+
+        Assert.Equal(ChangeStatus.Lost, answer.Status);
+        Assert.Equal(Find(other).Seq, answer.Seq);   // the sender gets the version that counts now
+        Assert.Contains("Juneau", answer.Payload!.ToJsonString());
+        Assert.DoesNotContain("Dr Ray", answer.Payload.ToJsonString());
+        Assert.Equal(other, Find(other).SiteUid);
+        Assert.Contains("Juneau", Find(other).Payload);
+        Assert.Contains(await admin.PullAllAsync(), c => c.Uid == other && c.Seq == Find(other).Seq);
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(2)]   // loses against the newer edit
+    public async Task The_word_for_an_undo_opens_nothing_to_an_account_that_may_not_undo(int minute)
+    {
+        var admin = await AdminAsync();
+        var physicist = await AccountAsync(admin, "phys", AccessLevel.Physicist);
+        var (kept, other) = await TwoSitesAsync(admin);
+        var client = await AccountAsync(admin, "client", AccessLevel.Client, other);
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", Find(other).Seq, 1, kept, "2026-12-01T09:00:00Z"));
+        var merged = Find(other).Seq;
+        await admin.PushOneAsync(SiteRow(other, "N. Clinic", merged, 4, kept, "2026-12-01T09:00:00Z", city: "Juneau"));
+        foreach (var account in new[] { physicist, client })
+        {
+            Assert.Equal("rejected forbidden", Answer(await account.PushOneAsync(SiteRow(other, "N. Clinic", merged, minute) with { Ended = [MergeEnded] })));
+            Assert.Equal(kept, Find(other).SiteUid);
+        }
+    }
+
     // ------------------------------------------------------------------ units at different sites (finding 4)
 
     [Fact]

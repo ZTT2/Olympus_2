@@ -124,7 +124,7 @@ internal static class SyncPacker
             var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
             if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
             changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,
-                SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion));
+                SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion, Ended: MergedLinks.EndedOf(transaction, p.Table, p.Uid, row)));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
             sentUids.Add(p.Uid);
         }

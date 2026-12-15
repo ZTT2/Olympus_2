@@ -233,6 +233,125 @@ public sealed class RecordMergeSyncTests
         Assert.Equal(["N. Clinic"], h.As(client, () => EquipmentManager.GetSites()).Select(s => s.Name));
     }
 
+    /// <summary>Moves the unit to the site, as the edit dialog does.</summary>
+    private static void MoveUnit(SyncHarness h, Installation at, string unitUid, string siteUid) => h.As(at, () =>
+    {
+        var unit = EquipmentManager.GetUnit((int)Id(at, "Units", unitUid))!;
+        unit.SiteID = (int)Id(at, "Sites", siteUid);
+        Assert.True(EquipmentManager.EditUnit(unit));
+    });
+
+    [Fact]
+    public async Task The_clients_of_the_site_that_a_merged_unit_moves_to_get_the_tests_of_both()
+    {
+        using var h = new SyncHarness();
+        var (a, b, kept, other, keptTest, otherTest) = await TwoUnitsAsync(h);
+        var north = Fixtures.Scalar(a, "SELECT Uid FROM Sites")!;
+        var south = Fixtures.Uid(a, "Sites", h.AddSite(a, "South Clinic"));
+        foreach (var test in new[] { keptTest, otherTest }) h.EditSession(a, test, s => s.Status = TestSession.Complete);
+        Merge(h, a, MergeKind.Unit, kept, other);
+        await h.SyncAllAsync();
+        var ofNorth = await h.AddClientAsync(a, "North", "client1", (int)Id(a, "Sites", north));
+        var ofSouth = await h.AddClientAsync(a, "South", "client2", (int)Id(a, "Sites", south));
+        await h.SyncAllAsync();
+        Assert.Equal(2, Fixtures.Count(ofNorth, "SELECT COUNT(*) FROM TestSessions"));
+
+        MoveUnit(h, a, kept, south);
+        await h.SyncAllAsync();
+        await h.SyncAllAsync();
+
+        Assert.Equal(0, Fixtures.Count(ofSouth, "SELECT COUNT(*) FROM SyncInbox"));
+        Assert.Equal(["CT-1"], h.As(ofSouth, () => EquipmentManager.GetUnits()).Select(u => u.SerialNumber));
+        Assert.Equal(2, h.As(ofSouth, () => TestManager.GetSessions((int)Id(ofSouth, "Units", kept))).Count);
+        Assert.Equal(0, Fixtures.Count(ofNorth, "SELECT COUNT(*) FROM TestSessions"));
+        Assert.Equal(0, Fixtures.Count(ofNorth, "SELECT COUNT(*) FROM SyncInbox"));
+        Assert.Equal(1, Fixtures.Count(a, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Unit' AND Field = 'Site' AND EntityUid = $u", ("$u", other)));
+        Projection.AssertConverged(a, b, Compared);
+    }
+
+    [Fact]
+    public async Task A_move_made_before_that_computer_heard_of_the_merge_takes_the_duplicate_along_too()
+    {
+        using var h = new SyncHarness();
+        var (a, b, kept, other, _, _) = await TwoUnitsAsync(h);
+        var south = Fixtures.Uid(a, "Sites", h.AddSite(a, "South Clinic"));
+        await h.SyncAllAsync();
+        MoveUnit(h, b, kept, south);   // offline
+        Merge(h, a, MergeKind.Unit, kept, other);
+        await h.SyncAsync(a);
+        await h.SyncAllAsync();
+        await h.SyncAllAsync();
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal(2, Fixtures.Count(at, "SELECT COUNT(*) FROM Units WHERE SiteID = $s", ("$s", Id(at, "Sites", south))));
+            Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncOutbox"));
+        }
+
+        Projection.AssertConverged(a, b, Compared);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_undo_and_a_site_restore_made_after_the_backup_outlive_a_restore_of_the_service(bool editedElsewhere)
+    {
+        using var h = new SyncHarness();
+        var (a, b, kept, other, _, otherTest) = await TwoUnitsAsync(h);
+        var closed = Fixtures.Uid(a, "Sites", h.AddSite(a, "Closed Clinic"));
+        Merge(h, a, MergeKind.Unit, kept, other, new() { ["SerialNumber"] = MergeTake.Other });
+        h.As(a, () => SiteArchive.Archive((int)Id(a, "Sites", closed), "Closed", DateTime.Now));
+        await h.SyncAllAsync();
+        var backup = h.SnapshotService();
+        h.As(a, () => RecordMerges.Undo(MergeKind.Unit, (int)Id(a, "Units", other)));
+        h.As(a, () => SiteArchive.Restore((int)Id(a, "Sites", closed)));
+        await h.SyncAllAsync();
+        if (editedElsewhere)
+        {
+            MoveUnit(h, b, other, closed);
+            await h.SyncAllAsync();
+        }
+
+        h.RestoreService(backup);
+        await h.SyncAllAsync();
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal(["CT-01", "CT-1"], h.As(at, () => EquipmentManager.GetUnits()).Select(u => u.SerialNumber!).Order(StringComparer.Ordinal));
+            Assert.Equal(["Closed Clinic", "North Clinic"], h.As(at, () => EquipmentManager.GetSites()).Select(s => s.Name!).Order(StringComparer.Ordinal));
+            Assert.Equal(Id(at, "Units", other), UnitOf(at, otherTest));
+            Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncOutbox"));
+        }
+
+        Projection.AssertConverged(a, b, Compared);
+    }
+
+    [Fact]
+    public async Task An_undo_made_while_another_computer_edited_the_duplicate_is_not_lost()
+    {
+        using var h = new SyncHarness();
+        var (a, b, kept, other, _, otherTest) = await TwoUnitsAsync(h);
+        Merge(h, a, MergeKind.Unit, kept, other);
+        await h.SyncAllAsync();
+        h.As(a, () => RecordMerges.Undo(MergeKind.Unit, (int)Id(a, "Units", other)));   // offline
+        await Fixtures.Later();
+        h.As(b, () => Db.Execute("UPDATE Units SET Notes = 'a later edit' WHERE Uid = $u", ("$u", other)));
+        await h.SyncAsync(b);
+        await h.SyncAllAsync();
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal(2, h.As(at, () => EquipmentManager.GetUnits()).Count);
+            Assert.Equal("a later edit", Fixtures.Scalar(at, "SELECT Notes FROM Units WHERE Uid = $u", ("$u", other)));
+            Assert.Equal(Id(at, "Units", other), UnitOf(at, otherTest));
+        }
+
+        Projection.AssertConverged(a, b, Compared);
+    }
+
     [Fact]
     public async Task The_service_follows_the_merge_for_every_record_under_the_site_and_back()
     {

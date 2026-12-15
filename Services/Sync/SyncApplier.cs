@@ -102,6 +102,9 @@ internal sealed class SyncApplier(SyncContext context)
         {
             foreach (var unit in SettleMerges(transaction))
                 foreach (var uid in Db.Query(transaction, "SELECT Uid FROM Units WHERE ID = $id AND Uid IS NOT NULL", r => r.GetString(0), ("$id", unit))) touched.Add("Units", uid);
+            // A unit that another computer moved without its duplicates (an older app, or before it heard of the merge): staff send the repair.
+            if (context.LocalAccessLevel is Models.AccessLevels.Administrator or Models.AccessLevels.Physicist)
+                MergedLinks.Tracked(transaction, () => Models.RecordMerges.MoveMergedUnits(transaction));
             SyncStore.SetState(transaction, UnsettledKey, null);
             return 0;
         });

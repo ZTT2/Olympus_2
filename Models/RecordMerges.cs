@@ -235,6 +235,23 @@ public static partial class RecordMerges
     private static int? SiteOf(SqliteTransaction transaction, int unitId) =>
         Db.Query(transaction, "SELECT CAST(SiteID AS INTEGER) FROM Units WHERE ID = $id", r => r.Int(0), ("$id", unitId)).FirstOrDefault();
 
+    /// <summary>
+    /// Units merged into a unit that is at another site now go to that site too (D361), so the client accounts there get the row that its
+    /// earlier tests name. The caller's transaction tracks the change: it is sent.
+    /// </summary>
+    internal static void MoveMergedUnits(SqliteTransaction transaction)
+    {
+        foreach (var (id, uid, site) in Db.Query(transaction, "SELECT ID, Uid, CAST(SiteID AS INTEGER) FROM Units WHERE MergedIntoID IS NOT NULL",
+                     r => (r.GetInt32(0), r.Str(1), r.Int(2))))
+        {
+            var kept = MergedLinks.Resolve(transaction, "Units", id);
+            if (kept == id || SiteOf(transaction, kept) is not { } now || now == site) continue;
+            Db.Execute(transaction, "UPDATE Units SET SiteID = $s WHERE ID = $id", ("$s", now), ("$id", id));
+            if (uid is not null) MergedLinks.Forget(transaction, "Units", uid, ["SiteID"]);
+            AuditTrail.RecordChanges(transaction, "Unit", Text(id), [("Site", NameOf(transaction, MergeKind.Site, site ?? 0), NameOf(transaction, MergeKind.Site, now))]);
+        }
+    }
+
     private static void Settle(SqliteTransaction transaction)
     {
         foreach (var unit in MergedLinks.SettleUntracked(transaction)) TestManager.UpdateUnitStatus(transaction, unit);
