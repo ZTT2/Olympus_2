@@ -173,6 +173,20 @@ public static class MeasurementUnits
     public static string Refusal(string field, UnitCheck check, string fileUnit, string fieldUnit) =>
         $"{field}: {Reason(check, fileUnit, fieldUnit)}";
 
+    /// <summary>
+    /// The quantity and power of ten of a unit this class knows (mGy: "Gy", -3), after <see cref="Normalize"/>; false when the
+    /// unit is not known. The reading entry (Q7) uses it to convert a typed unit.
+    /// </summary>
+    public static bool TryDescribe(string? unit, out string quantity, out int exponent)
+    {
+        quantity = "";
+        exponent = 0;
+        if (Find(Normalize(unit)) is not { } known) return false;
+        quantity = known.Quantity;
+        exponent = known.Exponent;
+        return true;
+    }
+
     private static Known? Find(string unit)
     {
         if (unit.Length == 0) return null;

@@ -50,6 +50,10 @@ Rules for every worker:
 | 33 | Client-visible items and client writes (D305 allow-list; Zack approved) | QC.14, BRD.17, MSG.04, RES.14 | per area | `ClientAccess`, `SyncSchema` client filters | |
 | 34 | Claude assistant (Claude API client, key per computer, privacy scrub, rule fallback) | RES.06, SHL.20 (any later AI idea) | W6 AI (6) | `ClaudeSpecReader` (RES.06 first release), `IDeviceSecrets` | Services/Assistant/ClaudeClient.cs (ClaudeClient.AskAsync/Save/HasKey, ClaudeApiException; Store and Handler for tests), Services/Assistant/AssistantPrivacy.cs (Scrub), Services/Assistant/AskOlympusReader.cs (W6 AI) |
 | 35 | Screen recording to a local video (LibVLC) | SMD.17 | W6 devices | `VideoEngine` | Services/Recording/ScreenRecording.cs (IScreenRecorder, ScreenRecordingPlan, ScreenRegion), LibVlcScreenRecorder.cs |
+| 36 | Reading entry: sums, typed units and the wrong-unit question on any reading box | QoL Q1, Q7 (Data Entry, QC, testing dialog) | QoL A1 | `MeasurementUnits`, `TestFormat.TryParse`, `NumberText` | Services/ReadingEntry.cs (Read, Suspect), ReadingExpression.cs, IReadingEntrySource.cs; Controls/ReadingEntryBox.cs (style on TextBox.Reading/PageCell/QcValue) |
+| 37 | Dates in plain words in every date field | QoL Q2 | QoL A1 | `Controls/DateField` | Services/DateWords.cs; DateField.ParseAny/Understood |
+| 38 | App-wide wait timers with a shell chip, notice and chime | QoL Q56 (SMD, TST may start timers) | QoL A1 | `UserNotices`, `SimMedAlarmSound`, `WavPlayer` | Services/WaitTimers.cs (WaitTimers.Current, WaitDuration, WaitTimerChime) |
+| 39 | Read text aloud with the room voice (never downloads it) | QoL Q49 | QoL A1 | `KokoroScannerVoice`, `ScannerVoiceModel` | Services/ReadAloud.cs (ReadAloud.Current) |
 
 ## Order changes made for reuse
 

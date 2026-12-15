@@ -39,6 +39,7 @@ public partial class TestEntryViewModel : ObservableObject
         _notes = stored?.Notes;
         _notPerformed = notPerformed ?? (stored?.Status == TestStatus.NotPerformed);
         PreviousValue = previous?.ResultValue;
+        PreviousResult = previous;
         PreviousStatus = previous?.Status;
         LoadStoredExtras(stored);
 
@@ -58,6 +59,9 @@ public partial class TestEntryViewModel : ObservableObject
 
     /// <summary>This test's result at the previous completed test (null when there was none or it had no value).</summary>
     public double? PreviousValue { get; }
+
+    /// <summary>The previous completed result of this test itself (its readings), or null.</summary>
+    internal TestResult? PreviousResult { get; }
 
     public string? PreviousStatus { get; }
 
@@ -191,7 +195,7 @@ public partial class TestEntryViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
         nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText), nameof(ShowFindingPicker),
         nameof(ShowFailActions), nameof(AttemptsText), nameof(IsMarginal), nameof(MarginText), nameof(ShowRepeatMarginal),
-        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText))]
+        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText), nameof(ScatterTooWide), nameof(ScatterText), nameof(CanTakeAnotherReading))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
