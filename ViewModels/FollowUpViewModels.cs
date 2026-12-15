@@ -382,6 +382,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => g.First().ResponsibleText).Take(8));
         OnPropertyChanged(nameof(HasKnownResponsibles));
         LinkRootCauses();
+        CountSharedFindings();
         RebuildSiteOptions();
         ApplyFilter(keep, keepSelectedWhenHidden: true);
     }

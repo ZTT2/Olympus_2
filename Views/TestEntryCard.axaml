@@ -378,6 +378,13 @@
                             <TextBlock Text="Create Follow-up Now" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="OtherUnitsButton" Classes="Outline" Command="{Binding RaiseOnOtherUnitsCommand}"
+                            ToolTip.Tip="Raise this finding for the other units it touches too: one follow-up per unit">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Same on Other Units…" />
+                        </StackPanel>
+                    </Button>
                     <controls:StatusPill Tone="Info" Text="Follow-up opened" IsVisible="{Binding HasFollowUpNow}" VerticalAlignment="Center" />
                 </WrapPanel>
 

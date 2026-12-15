@@ -132,6 +132,8 @@
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem x:Name="RaiseForSeveralItem" Header="Raise for Several Units…" Command="{Binding RaiseForSeveralUnitsCommand}" IsVisible="{Binding CanEdit}"
+                          ToolTip.Tip="One finding, one follow-up for each unit it touches" />
                 <MenuItem x:Name="ScheduleFollowUpsItem" Header="Schedule This List…" Command="{Binding ScheduleListCommand}"
                           ToolTip.Tip="Email the open follow-ups as a PDF or CSV on a schedule" />
             </controls:PageHeader.MenuItems>
@@ -328,6 +330,7 @@
                                                 <controls:StatusPill IsVisible="{Binding IsReminderDue}" Tone="Info" Icon="Bell" Text="Check again" ToolTip.Tip="{Binding ReminderTip}" />
                                                 <controls:StatusPill IsVisible="{Binding HasRootCause}" Tone="Neutral" Icon="Link" Text="{Binding RootCauseText}" />
                                                 <controls:StatusPill IsVisible="{Binding HasLinked}" Tone="Neutral" Icon="Link" Text="{Binding LinkedText}" />
+                                                <controls:StatusPill IsVisible="{Binding HasSharedFinding}" Tone="Neutral" Icon="Layers" Text="{Binding SharedFindingText}" />
                                             </WrapPanel>
                                         </Grid>
                                         <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />

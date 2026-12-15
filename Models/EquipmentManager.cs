@@ -357,6 +357,7 @@ public static partial class EquipmentManager
         foreach (var sessionId in Db.Query(transaction, "SELECT ID FROM TestSessions WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
             Testing.TestManager.DeleteSession(transaction, sessionId);
         Qc.QualityControl.DeleteForUnit(transaction, id);
+        Testing.TestIssues.DeleteForUnit(transaction, id);   // follow-ups raised on the unit itself (Q21)
         foreach (var reportId in Db.Query(transaction, "SELECT ReportID FROM DoseReportUnits WHERE UnitID = $id", r => r.GetInt32(0), ("$id", id)))
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));

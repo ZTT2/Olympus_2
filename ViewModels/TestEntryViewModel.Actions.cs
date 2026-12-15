@@ -89,6 +89,13 @@ public partial class TestEntryViewModel
         if (_owner.OpenFollowUpNow(this)) HasFollowUpNow = true;
     }
 
+    /// <summary>*Same on Other Units…* (Q21): this finding for the other units it touches, one follow-up each.</summary>
+    [RelayCommand]
+    private void RaiseOnOtherUnits()
+    {
+        if (ShowFailActions) _owner.OpenSharedFinding(this);
+    }
+
     // ------------------------------------------------------------------ TST.05 review flag
 
     /// <summary>What to check later (glossary "Review flag"), or null. A flagged test blocks signing until the flag is cleared.</summary>

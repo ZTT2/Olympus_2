@@ -148,6 +148,32 @@
             </Grid>
         </StackPanel>
 
+        <!-- Q21: the same finding on other units; each follow-up is resolved on its own -->
+        <StackPanel x:Name="SheetSameFinding" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="OTHER UNITS" />
+            <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasSameFinding}" Text="{Binding SameFindingSummary}" />
+            <ItemsControl ItemsSource="{Binding SameFinding}" IsVisible="{Binding HasSameFinding}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SameFindingRow">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding UnitText}" />
+                            <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding State}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanChange}" Command="{Binding RaiseOnOtherUnitsCommand}"
+                    ToolTip.Tip="Raise this finding for the other units it touches: one follow-up per unit">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ClipboardPlus" />
+                    <TextBlock Text="Same on Other Units…" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
         <!-- FUP.16: the unit at a glance (UnitContext) -->
         <StackPanel x:Name="SheetUnitContext" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnitContext}">
             <TextBlock Classes="SectionLabel" Text="THIS UNIT" />
