@@ -151,6 +151,39 @@ public class UnitFeaturesTests
         }
     }
 
+    /// <summary>A reading typed on an input page counts like one typed on the card: a failure there is not hidden by an unticked feature.</summary>
+    [AvaloniaFact]
+    public void Readings_on_an_input_page_the_test_reads_need_the_note_too()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            unit.Features = "dualFocus=no";
+            var large = Test("b", "Large Focal Spot Resolution");
+            large.Inputs.Clear();
+            large.Formula = "{data.spot.width}";
+            var suite = Suite(Test("a", "CT Number"), large);
+            suite.Pages.Add(new SuitePage { Id = "spot", Name = "Focal spot", Cells = { new() { Id = "width", Label = "Width" }, new() { Id = "other", Label = "Not read by the test" } } });
+            var editor = Open(site, unit, suite);
+            editor.Tests[0].Inputs[0].Value = "1";
+            var page = Assert.Single(editor.InputPages);
+            page.Cells[1].Text = "5";
+            Assert.EndsWith("No note is needed.", editor.MissingFeatureSummary);
+
+            page.Cells[0].Text = "200";
+            var entry = editor.Tests[1];
+            Assert.Equal("no dual focal spot", entry.MissingFeature);
+            Assert.True(entry.IsShownInReview);
+            Assert.EndsWith("Large Focal Spot Resolution has readings: add a note that says why they don't count.", editor.MissingFeatureSummary);
+
+            editor.CompleteCommand.Execute(null);
+            var saved = TestManager.GetSession(TestManager.GetSessions(unit.id!.Value).Single().Id!.Value)!;
+            Assert.Equal(("b", SignCheck.UnusedReadingsText), Assert.Single(SignCheck.Find(saved, null).Select(i => (i.TestId, i.ProblemText))));
+            entry.Notes = "Measured on the wrong unit";
+            Assert.EndsWith("No note is needed.", editor.MissingFeatureSummary);
+        }
+    }
+
     [AvaloniaFact]
     public void The_unit_features_dialog_warns_before_a_change_hides_a_test_with_readings()
     {

@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,8 +12,7 @@ namespace Olympus_2.Services.Sync;
 /// computer that more than one account uses. The sync service gives such a row to its owner only, and answers another account's
 /// pull with a delete for it, so one account's run can remove the sent rows of the other, whose pull cursor has passed them long
 /// ago. So when the account or its level is another than the one the rows here were last pulled for, every table with private rows is
-/// pulled again from the start. A row not sent yet stays: it is the only copy. A staff account's first run after a
-/// client's or trainee's also pulls the settings and the tables that run passed without their rows (<see cref="AppSettingScope"/>).
+/// pulled again from the start. A row not sent yet stays: it is the only copy.
 /// </summary>
 internal static class PrivateRowReader
 {
@@ -25,13 +22,8 @@ internal static class PrivateRowReader
     /// <summary>The account and level the private rows here were last pulled for ("uid|Administrator").</summary>
     private const string ReaderKey = "PrivateRowsReader";
 
-    /// <summary>"1" while a client's or trainee's run may have passed rows only staff may read, and no staff run has pulled them since.</summary>
-    private const string StaffRowsPassedKey = "StaffRowsPassed";
-
     /// <summary>The levels that own private rows, as the service names them in its hello.</summary>
     private const string Administrator = "Administrator", Physicist = "Physicist", Trainee = "Trainee";
-
-    private static bool IsStaff(SyncHello hello) => hello.AccessLevel is Administrator or Physicist;
 
     private static string Reader(SyncHello hello) => $"{hello.UserUid}|{hello.AccessLevel}";
 
@@ -45,7 +37,6 @@ internal static class PrivateRowReader
     {
         var changed = SyncEngine.GetState(context, ReaderKey) != Reader(hello);
         if (changed) SyncEngine.SetState(context, ReaderKey, null);
-        if (!IsStaff(hello)) SyncEngine.SetState(context, StaffRowsPassedKey, "1");
         if (hello.AccessLevel == Administrator || SyncSchema.Find(NotesTable) is not { } table) return;
         applier.Run(transaction =>
         {
@@ -63,16 +54,12 @@ internal static class PrivateRowReader
         });
     }
 
-    /// <summary>After a run's pull: every table with private rows (and the staff-only ones another level's run passed) again, when the ones here were pulled for another account or level.</summary>
+    /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>
     public static async Task PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
     {
         var reader = Reader(hello);
         if (hello.AccessLevel is not (Administrator or Physicist or Trainee) || SyncEngine.GetState(context, ReaderKey) == reader) return;
-        var missed = IsStaff(hello) && SyncEngine.GetState(context, StaffRowsPassedKey) == "1";
-        HashSet<string> staffOnly = !missed ? [] : AppSettingScope.StaffOnlyTables.Append(AppSettingScope.Table).ToHashSet(StringComparer.Ordinal);
-        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null || staffOnly.Contains(t.Name)))
-            await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
-        if (missed) SyncEngine.SetState(context, StaffRowsPassedKey, null);
+        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
         SyncEngine.SetState(context, ReaderKey, reader);   // only now: a run that stopped half-way pulls them again
     }
 

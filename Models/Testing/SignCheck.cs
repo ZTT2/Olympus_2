@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Models.Testing.Suites.Formulas;
 
 namespace Olympus_2.Models.Testing;
 
@@ -13,6 +14,9 @@ public sealed record SignCheckItem(string TestId, string TestName, IReadOnlyList
 {
     /// <summary>The problems as one line ("Failed, with no note; changed +15% since the previous test, with no note").</summary>
     public string ProblemText => string.Join("; ", Problems);
+
+    /// <summary>The line is about the photos of the whole test session, not about one test (<see cref="SignCheck.UnsentPhotos"/>).</summary>
+    public bool IsPhotos { get; init; }
 }
 
 /// <summary>
@@ -46,9 +50,10 @@ public static partial class SignCheck
     /// A test's change flag in percent (<c>SuiteTest.ChangeFlagPercent</c>, by the session's test id); null, or a null answer,
     /// means the default 10 %.
     /// </param>
+    /// <param name="readsOf">The input page items a test reads (<c>PageReadAnalysis.ItemsByTest</c>); null: every entered cell of its pages counts.</param>
     public static IReadOnlyList<SignCheckItem> Find(TestSession session, TestSession? previous,
         Func<string, IReadOnlyList<string>>? idsOf = null, Func<string, IEnumerable<string>>? dependsOn = null,
-        Func<string, double?>? changeFlagOf = null)
+        Func<string, double?>? changeFlagOf = null, Func<string, IReadOnlyList<PageItemRead>?>? readsOf = null)
     {
         var results = session.CountedResults.ToList();
         var notPerformed = results.Where(r => r.Status == TestStatus.NotPerformed).Select(r => r.TestId)
@@ -68,7 +73,7 @@ public static partial class SignCheck
             if (!string.IsNullOrWhiteSpace(result.Notes)) continue;   // a note answers every question below
             if (result.MissingFeature is not null)   // Q11: the unit lacks the feature; the reason is on the result, unless something was measured
             {
-                if (result.HasReadings) items.Add(new SignCheckItem(result.TestId, result.TestName, [UnusedReadingsText]));
+                if (result.HasReadings || PageReadings.Entered(result.Inputs, readsOf?.Invoke(result.TestId))) items.Add(new SignCheckItem(result.TestId, result.TestName, [UnusedReadingsText]));
                 continue;
             }
             var problems = new List<string>();

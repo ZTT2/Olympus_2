@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 using ShadUI;
 
@@ -54,6 +55,7 @@ public partial class TestSessionEditorViewModel
     {
         OnPropertyChanged(nameof(HasMissingFeatures));
         OnPropertyChanged(nameof(MissingFeatureSummary));
+        foreach (var entry in MissingFeatureTests) entry.RefreshReviewFocus();
     }
 
     /// <summary>Unit Features…: the ticks of this unit, over the testing dialog.</summary>
@@ -129,8 +131,8 @@ public partial class TestEntryViewModel
 
     public bool IsFeatureMissing => MissingFeature is not null;
 
-    /// <summary>The test holds a reading or answer of its own.</summary>
-    internal bool HasReadings => TestResult.HasReading(Values());
+    /// <summary>The test holds a reading or answer of its own, or an input page has one that it reads.</summary>
+    internal bool HasReadings => TestResult.HasReading(Values()) || PageReadings.Entered(Values(), _owner.ItemsReadBy(this));
 
     /// <summary>It has readings that don't count because the unit lacks a feature, and no note says why (the check before signing asks for one).</summary>
     internal bool NeedsUnusedReadingsNote => IsFeatureMissing && HasReadings && string.IsNullOrWhiteSpace(Notes);

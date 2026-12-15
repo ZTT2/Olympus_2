@@ -1,11 +1,15 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Sync.Contracts;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Services.Sync;
 
 namespace Olympus_2.ViewModels;
@@ -15,9 +19,9 @@ namespace Olympus_2.ViewModels;
 /// kind (lost; rejected, still linked among them; could not be read; kept; kept, restored; kept, then deleted; too large), a
 /// physicist's own and an administrator's all (<see cref="SyncConflictList"/>). <i>Keep</i> dismisses any of them; <i>Use This
 /// Version</i> sends a lost change again (<see cref="SyncConflictActions.UseThisVersion"/>, after a yes); <i>Rename</i> renames a
-/// site or unit held back as a duplicate. Holds no reference to its page (D52): values and delegates come in.
+/// site or unit held back as a duplicate; <i>Save Photo</i> saves a photo that a signature kept off its test to a file. Holds no reference to its page (D52): values and delegates come in.
 /// </summary>
-public sealed partial class SyncConflictsViewModel : ObservableObject
+public sealed partial class SyncConflictsViewModel : ViewModelBase
 {
     private const string Title = "Sync conflicts";
     private readonly Action<string, string, bool> _notify;
@@ -75,6 +79,28 @@ public sealed partial class SyncConflictsViewModel : ObservableObject
         if (!SyncConflictList.Dismiss(_connectionString(), row.Entry.Uid))
             _notify(Title, "The conflict could not be removed from the list.", false);
         Changed();
+    }
+
+    /// <summary>Test seam: the save dialog (title, file name, type, bytes); the path, or null when the user cancelled.</summary>
+    internal Func<string, string, FilePickerFileType, Func<Task<byte[]>>, Task<string?>> SaveFile { get; set; } =
+        (title, name, type, bytes) => ExportService.SaveAsync(null, title, name, type, bytes);
+
+    /// <summary><i>Save Photo…</i>: the photo that a signed test did not take goes to a file, and then the conflict leaves the list.</summary>
+    [RelayCommand]
+    private async Task SavePhoto(SyncConflictRow? row)
+    {
+        if (row is not { CanSaveFile: true }) return;
+        string? saved = null;
+        var problem = await AttemptAsync(async () =>
+        {
+            if (SyncConflictActions.FileOf(_connectionString(), row.Entry) is not { } file) throw new InvalidOperationException("The photo is no longer on this computer.");
+            var type = new FilePickerFileType("Photo or file") { Patterns = ["*" + Path.GetExtension(file.Name)] };
+            saved = await SaveFile("Save Photo", file.Name, type, () => Task.FromResult(file.Data));
+        }, "The photo could not be saved.");
+        if (problem is not null) _notify(Title, problem, false);
+        if (saved is null || problem is not null) return;   // cancelled: it stays on the list
+        _notify(Title, $"Saved as {Path.GetFileName(saved)}.", true);
+        Keep(row);
     }
 
     /// <summary><i>Use This Version</i>: after a yes, this computer's version is put back and sent as the newest change.</summary>
@@ -155,7 +181,7 @@ public sealed partial class SyncConflictRow : ObservableObject
             ChangeReason.Duplicate => "Another record on the sync service already has this name. Rename it where it is edited, then sync.",
             ChangeReason.StillLinked => "Not deleted: another record still points to it.",
             ChangeReason.SignedConflict when Entry.TableName == "RecordAttachments" =>
-                "Not filed: another computer signed the test first. The photo is only on this computer; a signed test does not change.",
+                "Not filed: another computer signed the test first. The photo is only on this computer: save it to a file, or keep it here.",
             ChangeReason.SignedConflict => "It was signed on another computer, so this change was not taken.",
             ChangeReason.AmendmentConflict => "It was amended on another computer first, so this change was not taken.",
             ChangeReason.SignedDelete => "Not deleted: it holds a signed record.",
@@ -185,6 +211,8 @@ public sealed partial class SyncConflictRow : ObservableObject
     public bool CanUseThisVersion => SyncConflictActions.CanUseThisVersion(Entry);
 
     public bool CanRename => SyncConflictActions.CanRename(Entry);
+
+    public bool CanSaveFile => SyncConflictActions.CanSaveFile(Entry);
 
     /// <summary>The sync status flyout's Open (SHL-06): a site or unit, while the shell can open the Site Workspace.</summary>
     public bool CanOpen => SyncConflictRecord.CanOpen(Entry) && Services.SiteWorkspaceNavigator.IsAvailable;

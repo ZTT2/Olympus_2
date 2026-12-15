@@ -78,6 +78,55 @@ public sealed class OlderAppTests
     }
 
     [Fact]
+    public async Task A_signed_test_whose_answer_was_lost_before_the_update_arrives_after_it()
+    {
+        using var h = new SyncHarness();
+        var (a, b, uid) = await TwoComputersAsync(h);
+        await Later();
+        h.EditSession(b, uid, s => { s.Notes = "finished on the older app"; s.Results[0].Uncertainty = null; });
+        h.SignSession(b, uid, "Dr B");
+        b.Interceptor.Faults = (request, _) => request.RequestUri!.AbsolutePath == "/sync/push" ? Fault.AfterResponse : Fault.None;
+        await h.SyncAsync(b, expectSuccess: false);
+        b.Interceptor.Faults = null;
+
+        Update(b);
+        await h.SyncAsync(b);   // the old batch is sent again and refused again
+        await h.SyncAsync(b);
+        await h.SyncAsync(a);
+        Assert.Equal("finished on the older app|Dr B", Scalar(a, "SELECT Notes || '|' || SignedBy FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE RowUid = $u AND Dismissed = 0", ("$u", uid)));
+    }
+
+    /// <summary>A service that wants a still newer app: each run tries a held test once, and the list keeps one entry for it.</summary>
+    [Fact]
+    public async Task A_held_test_is_tried_once_a_run_and_listed_once()
+    {
+        using var h = new SyncHarness();
+        var (_, b, uid) = await TwoComputersAsync(h);
+        await Later();
+        h.EditSession(b, uid, s => { s.Notes = "on the older app"; s.Results[0].Uncertainty = null; });
+        await h.SyncAsync(b);
+        Update(b);
+        var pushes = 0;
+        b.Interceptor.Respond = request =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/sync/push") return null;
+            pushes++;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = System.Net.Http.Json.JsonContent.Create(new { batchId = "b", results = new[] { new { uid, status = ChangeStatus.Rejected, reason = ChangeReason.UpgradeRequired } } })
+            };
+        };
+        for (var run = 1; run <= 3; run++)
+        {
+            await h.SyncAsync(b);
+            Assert.Equal(run, pushes);
+            Assert.Equal(1, Count(b, "SELECT COUNT(*) FROM SyncConflicts WHERE RowUid = $u", ("$u", uid)));
+        }
+    }
+
+    [Fact]
     public async Task An_edit_of_the_older_app_that_was_never_sent_is_a_conflict_too_when_the_updated_app_sends_it()
     {
         using var h = new SyncHarness();
@@ -117,17 +166,39 @@ public sealed class OlderAppTests
         Assert.Equal("7|D-1", Scalar(a, "SELECT Room || '|' || COALESCE(DetectorSerial, '') FROM Units WHERE SerialNumber = 'SN-1'"));
     }
 
+    /// <summary>Signed on A while B, where <paramref name="sameAccount"/> or another physicist works, holds a photo of the test that was not sent.</summary>
+    private static async Task<(Installation A, Installation B, string Uid)> LatePhotoAsync(SyncHarness h, bool sameAccount)
+    {
+        var a = await h.AddAsync("A");
+        var uid = Uid(a, "TestSessions", h.AddSession(a, h.AddSiteAndUnit(a), "from A", TestSession.Complete, "kvp"));
+        h.As(a, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "X", AccessLevel = AccessLevels.Physicist }, "local-password-1", [], null, false));
+        await h.SyncAsync(a);
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        accounts.SetPassword(accounts.FindByUserUid(Scalar(a, "SELECT Uid FROM Users WHERE Username = 'pat'")!)!.AccountUid, PasswordHasher.Hash(ServicePassword, 1000));
+        var b = sameAccount ? await h.AddAsync("B") : await h.AddAsync("B", username: "pat", accessLevel: AccessLevels.Physicist);
+        await h.SyncAllAsync();
+        h.SignSession(a, uid, "Dr A");
+        h.As(b, () => RecordAttachments.Add("TestSessions", (int)Count(b, "SELECT ID FROM TestSessions WHERE Uid = $u", ("$u", uid)), "kvp~a.jpg", [1, 2, 3], DateTime.Now));
+        await h.SyncAsync(a);
+        return (a, b, uid);
+    }
+
+    [Fact]
+    public async Task A_late_photo_of_the_account_that_signed_arrives_from_its_other_computer()
+    {
+        using var h = new SyncHarness();
+        var (a, b, _) = await LatePhotoAsync(h, sameAccount: true);
+        await h.SyncAsync(b);
+        await h.SyncAllAsync();
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM RecordAttachments WHERE FileName = 'kvp~a.jpg'"));
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncConflicts"));
+    }
+
     [Fact]
     public async Task A_photo_filed_offline_on_a_test_signed_elsewhere_is_not_sent_and_the_conflict_says_so()
     {
         using var h = new SyncHarness();
-        var a = await h.AddAsync("A");
-        var b = await h.AddAsync("B");
-        var uid = Uid(a, "TestSessions", h.AddSession(a, h.AddSiteAndUnit(a), "from A", TestSession.Complete, "kvp"));
-        await h.SyncAllAsync();
-        h.SignSession(a, uid, "Dr A");
-        h.As(b, () => RecordAttachments.Add("TestSessions", (int)Count(b, "SELECT ID FROM TestSessions WHERE Uid = $u", ("$u", uid)), "kvp ~ a.jpg", [1, 2, 3], DateTime.Now));
-        await h.SyncAsync(a);
+        var (a, b, uid) = await LatePhotoAsync(h, sameAccount: false);
         await h.SyncAsync(b);
         await h.SyncAllAsync();
 
@@ -137,6 +208,21 @@ public sealed class OlderAppTests
         var row = Assert.Single(SyncConflictList.For(b.Context.ConnectionString, null, true).Select(e => new SyncConflictRow(e, TimeZoneInfo.Utc, false)));
         Assert.StartsWith("Photo or file", row.Title);
         Assert.StartsWith("Not filed: another computer signed the test first.", row.Explanation);
+
+        // The way out: the photo to a file, then off the list. A cancelled dialog leaves both as they were.
+        var card = new SyncConflictsViewModel((_, _, _) => { }, () => new User { Username = AdminUsername, AccessLevel = AccessLevels.Administrator },
+            () => b.Context.ConnectionString, () => b.Context.AssetsRoot, () => (_, _, _, yes) => yes());
+        card.Load();
+        card.SaveFile = (_, _, _, _) => Task.FromResult<string?>(null);
+        await card.SavePhotoCommand.ExecuteAsync(card.Rows.Single());
+        Assert.Single(card.Rows);
+        (string, byte[])? saved = null;
+        card.SaveFile = async (_, name, _, bytes) => { saved = (name, await bytes()); return "C:/photos/" + name; };
+        await card.SavePhotoCommand.ExecuteAsync(card.Rows.Single());
+        Assert.Equal("a.jpg", saved?.Item1);
+        Assert.Equal([1, 2, 3], saved!.Value.Item2);
+        Assert.Empty(card.Rows);
+        Assert.Equal(0, SyncConflictList.CountFor(b.Context.ConnectionString, null, true));
     }
 
     [Fact]

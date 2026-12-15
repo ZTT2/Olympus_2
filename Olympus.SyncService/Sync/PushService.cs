@@ -135,12 +135,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         /// <summary>
         /// The file belongs to a test session that another computer signed meanwhile (Q19): what was signed stays as it is. The computer
-        /// that signed sends its own photos after the test, so it is not asked.
+        /// that signed sends its own photos after the test, and the account that last changed the test may send its late ones from any
+        /// computer, so neither is asked.
         /// </summary>
         private bool OnTestSignedElsewhere(JsonObject attachment) =>
             attachment["EntityTable"] is JsonValue t && t.TryGetValue<string>(out var owner) && owner == "TestSessions"
             && attachment["EntityUid"] is JsonValue u && u.TryGetValue<string>(out var ownerUid)
-            && w.Find(ownerUid) is { Deleted: false } test && test.Table == owner && test.DeviceUid != auth.DeviceUid
+            && w.Find(ownerUid) is { Deleted: false } test && test.Table == owner && test.DeviceUid != auth.DeviceUid && test.ChangedBy != auth.Account.Username
             && ConflictResolver.IsLocked(SyncSchema.Find(owner)!, Parse(test.Payload));
 
         /// <summary>

@@ -157,6 +157,7 @@ public partial class TestSessionEditorViewModel
         if (!_pagePending) return;
         _pagePending = false;
         EvaluateAll();
+        if (HasMissingFeatures) RefreshMissingFeatures();   // the readings of a test that does not apply may have gone or come
     }
 
     /// <summary>Works out every test again, in dependency order, from what is entered now.</summary>

@@ -97,11 +97,13 @@ public static class SyncEngine
 
             // Before anything else of this run: the notes of leave the account now signed in may not read leave this computer.
             PrivateRowReader.Begin(context, applier, hello);
+            PassedRows.Begin(context, hello);
 
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
             OlderData.ReleaseHeldTests(context);
+            await PassedRows.PullAllAsync(context, hello, () => PullAllAsync(context, client, applier, cancel, from: 0)).ConfigureAwait(false);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.

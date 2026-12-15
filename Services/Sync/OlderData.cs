@@ -7,6 +7,9 @@ namespace Olympus_2.Services.Sync;
 /// <summary>The first runs after an update to a newer catalogue, while records changed before it wait to be sent (§6.6, Q11, Q40).</summary>
 internal static class OlderData
 {
+    /// <summary>The catalogue whose app keeps the result values that the service guards (<c>NewerResultValues</c>).</summary>
+    private const int TakenSince = 67;
+
     /// <summary>The catalogue version of the last full pull; null before the first one.</summary>
     public static int? PulledWith(SyncContext context) =>
         int.TryParse(SyncEngine.GetState(context, SyncEngine.CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
@@ -25,16 +28,18 @@ internal static class OlderData
     }
 
     /// <summary>
-    /// The first run after an update: the test sessions the older app was not allowed to send (it dropped result values it does not know,
-    /// Q11, Q40) go now. The service takes them as a conflict with its version (<see cref="PushChange.DataVersion"/>), so neither is lost.
+    /// The test sessions an older app was not allowed to send (it dropped result values it does not know, Q11, Q40) go now. The service
+    /// takes them as a conflict with its version (<see cref="PushChange.DataVersion"/>), so neither is lost. At every run, not only the first
+    /// after the update: a batch whose answer was lost is sent again as the older app made it, and refused then. Called once a run and before
+    /// the push, so a service that still refuses one is asked once a run, and the list keeps one entry for it.
     /// </summary>
     public static void ReleaseHeldTests(SyncContext context)
     {
-        if (!(PulledWith(context) < context.CatalogueVersion)) return;
+        if (context.CatalogueVersion < TakenSince) return;
         using var connection = Db.Open(context.ConnectionString);
         using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, """
-                                UPDATE SyncConflicts SET Dismissed = 1 WHERE TableName = 'TestSessions' AND Reason = $r
+                                DELETE FROM SyncConflicts WHERE TableName = 'TestSessions' AND Reason = $r
                                     AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r)
                                 """, ("$r", ChangeReason.UpgradeRequired));
         Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r",

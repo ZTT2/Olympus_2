@@ -28,6 +28,18 @@ public static class SyncConflictActions
     public static bool CanRename(SyncConflictEntry conflict) =>
         conflict.Kind == ChangeStatus.Rejected && conflict.Reason == ChangeReason.Duplicate && conflict.TableName is "Sites" or "Units";
 
+    /// <summary>A photo or file that another computer's signature kept off its test: it is only here, so it can be saved to a file.</summary>
+    public static bool CanSaveFile(SyncConflictEntry conflict) =>
+        conflict.Kind == ChangeStatus.Rejected && conflict.Reason == ChangeReason.SignedConflict && conflict.TableName == "RecordAttachments";
+
+    /// <summary>The name and bytes of the file <see cref="CanSaveFile"/> offers; null when it is no longer on this computer.</summary>
+    public static (string Name, byte[] Data)? FileOf(string connectionString, SyncConflictEntry conflict)
+    {
+        using var connection = Db.Open(connectionString);
+        return Db.Query(connection, "SELECT FileName, Data FROM RecordAttachments WHERE Uid = $u",
+            r => ((string, byte[])?)(Models.Testing.TestPhotos.DisplayName(r.GetString(0)).Trim(), (byte[])r.GetValue(1)), ("$u", conflict.RowUid)).FirstOrDefault();
+    }
+
     /// <summary>
     /// <i>Use this version</i>: writes <see cref="SyncConflictEntry.LocalPayload"/> over the record here (untracked, as the
     /// applier writes) and queues it on the service's current version, so the next push sends it as the newest change. Refused

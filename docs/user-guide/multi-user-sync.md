@@ -9,7 +9,7 @@ Several computers can share one set of records through a sync service. Each pers
 
 The sync status in the sidebar shows only while the signed-in account syncs on this computer.
 
-Each account's changes wait for that account's own sync. If several people share a computer, a change you make is sent the next time Olympus syncs while you are signed in, not when someone else is. So connect your own account on every computer you work on.
+Each account's changes wait for that account's own sync. If several people share a computer, a change you make is sent the next time Olympus syncs while you are signed in, not when someone else is. So connect your own account on every computer you work on. The first sync of a physicist or administrator after a client or trainee synced on the same computer takes longer: it brings every record again, once.
 
 ## Set up a new sync service
 
@@ -92,6 +92,7 @@ Sometimes a change you made here does not end up as the shared version. The **Sy
 What you can do with a row:
 
 - **Keep** takes the conflict off the list and leaves the record as it is here. It works for every kind.
+- **Save Photo…** (for a photo that was not filed because another computer signed the test first) saves the photo to a file and takes the row off the list. The signed test does not change.
 - **Use This Version** (for a lost change) puts your version back. Olympus asks "Use your version?"; confirm with **Use This Version**. The next sync sends it to every computer as the newest change, and the other computer's version is replaced. The record's history notes that you did. If the version kept everywhere is signed, Olympus says "The version kept everywhere is signed, so yours can't replace it. Amend the record instead."
 - **Rename** (for a site or unit held back as a duplicate) gives the record another name. Type it in **New site name** or **New serial number** and click **Rename**. The record is sent again at the next sync. If the duplicate is not one you can rename here, rename it where it is edited, then sync.
 

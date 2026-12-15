@@ -211,6 +211,15 @@
                                                     <TextBlock Text="Use This Version" />
                                                 </StackPanel>
                                             </Button>
+                                            <!-- A photo that another computer's signature kept off its test -->
+                                            <Button Classes="Outline" IsVisible="{Binding CanSaveFile}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:SyncConflictsViewModel)DataContext).SavePhotoCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Save the photo to a file and remove this from the list">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Download" />
+                                                    <TextBlock Text="Save Photo…" />
+                                                </StackPanel>
+                                            </Button>
                                             <Button Classes="Outline"
                                                     Command="{Binding $parent[ItemsControl].((vm:SyncConflictsViewModel)DataContext).KeepCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="Keep the record as it is here and remove this from the list">

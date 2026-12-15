@@ -35,8 +35,12 @@ public sealed class ClientScopes(IRowStore store)
         return new RowScope(AssignedSites(account), SiteTables, GlobalTables, me, TraineeReadTables, StaffAnswers: true) { StaffOnlyTables = StaffOnlyTables };
     }
 
-    /// <summary>Tables no client or trainee account pulls (<see cref="AppSettingScope.StaffOnlyTables"/>).</summary>
-    public static IReadOnlyList<string> StaffOnlyTables => AppSettingScope.StaffOnlyTables;
+    /// <summary>
+    /// The planning tables (Q14, Q16): leave, its note, public holidays and cover for a colleague are for staff accounts only, so a
+    /// trainee or client account pulls none of them, also not a row that names it as the owner.
+    /// </summary>
+    public static IReadOnlyList<string> StaffOnlyTables { get; } =
+        [PlanningWriteCheck.TimeOff, PlanningWriteCheck.TimeOffNotes, PlanningWriteCheck.WorkCover, "PublicHolidays"];
 
     /// <summary>The site Uids in the account's synced <c>ClientSites</c>; none before its <c>Users</c> record has synced.</summary>
     public IReadOnlyList<string> AssignedSites(Account account)

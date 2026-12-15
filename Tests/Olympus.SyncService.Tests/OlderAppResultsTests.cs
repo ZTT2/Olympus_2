@@ -92,7 +92,8 @@ public sealed class OlderAppResultsTests : IDisposable
     public async Task A_photo_filed_offline_does_not_reach_a_test_that_another_computer_signed()
     {
         await SetUpAsync();
-        var other = new SyncDriver(_s, await _s.SignInAsync("admin", device: "Laptop"));
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var other = new SyncDriver(_s, await _s.SignInAsync("phys", device: "Laptop"));
         var before = NewUid();
         var seq = (await _new.PushOneAsync(Test(_test, WithBoth, Lacking))).Seq!.Value;
         Assert.Equal(ChangeStatus.Accepted, (await other.PushOneAsync(Photo(before, _test))).Status);   // not signed yet
@@ -105,5 +106,8 @@ public sealed class OlderAppResultsTests : IDisposable
 
         // The computer that signed sends the photos it had before the signature, after the test itself.
         Assert.Equal(ChangeStatus.Accepted, (await _new.PushOneAsync(Photo(NewUid(), _test))).Status);
+        // So does another computer of the account that signed.
+        var laptop = new SyncDriver(_s, await _s.SignInAsync("admin", device: "Other PC"));
+        Assert.Equal(ChangeStatus.Accepted, (await laptop.PushOneAsync(Photo(NewUid(), _test))).Status);
     }
 }

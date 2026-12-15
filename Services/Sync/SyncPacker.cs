@@ -51,9 +51,9 @@ internal static class SyncPacker
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
-                "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, DataVersion FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
+                "SELECT TableName, RowUid, ChangedAt, LocalVersion, BaseSeq, DataVersion, HiddenFrom FROM SyncOutbox WHERE State = 'Pending'" + OwnRows(account),
                 r => (Table: r.GetString(0), Uid: r.GetString(1), ChangedAt: r.GetString(2), Version: r.GetInt64(3),
-                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4), DataVersion: r.IsDBNull(5) ? (int?)null : r.GetInt32(5)), ("$a", account))
+                    BaseSeq: r.IsDBNull(4) ? (long?)null : r.GetInt64(4), DataVersion: r.IsDBNull(5) ? (int?)null : r.GetInt32(5), HiddenFrom: r.Str(6)), ("$a", account))
             .OrderBy(p => RankOf(p.Table)).ThenBy(p => p.ChangedAt, StringComparer.Ordinal).ThenBy(p => p.Uid, StringComparer.Ordinal)
             .ToList();
 
@@ -115,8 +115,9 @@ internal static class SyncPacker
 
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
-            var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
             var dataVersion = p.DataVersion ?? olderData;
+            PassedRows.LeaveOutHidden(transaction, table, p.Uid, payload, p.HiddenFrom, dataVersion);
+            var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
             if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
             changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,
                 SyncPayload.Children(payload)?.DeepClone().AsObject(), DataVersion: dataVersion));

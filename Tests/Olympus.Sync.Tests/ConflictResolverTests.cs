@@ -301,6 +301,13 @@ public sealed class ConflictResolverTests
         Assert.Single(SyncPayload.Children(merged)!["ShieldingBarriers"]!.AsArray());
         var cleared = SyncPayload.Merge(Designs, stored, new JsonObject(), new JsonObject { ["ShieldingBarriers"] = new JsonArray() });
         Assert.Empty(SyncPayload.Children(cleared)!["ShieldingBarriers"]!.AsArray());
+
+        // A child table at a time: a change that sends the units only does not clear the notifications.
+        var reports = SyncSchema.Find("DoseReports")!;
+        var both = SyncPayload.Compose(reports, new JsonObject(), new JsonObject { ["DoseReportUnits"] = new JsonArray(new JsonObject()), ["DoseReportNotifications"] = new JsonArray(new JsonObject()) });
+        var units = SyncPayload.Merge(reports, both, new JsonObject(), new JsonObject { ["DoseReportUnits"] = new JsonArray() });
+        Assert.Empty(SyncPayload.Children(units)!["DoseReportUnits"]!.AsArray());
+        Assert.Single(SyncPayload.Children(units)!["DoseReportNotifications"]!.AsArray());
     }
 
     [Theory]

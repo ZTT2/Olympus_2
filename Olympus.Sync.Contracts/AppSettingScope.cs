@@ -19,10 +19,4 @@ public static class AppSettingScope
 
     /// <summary>The Uids of <see cref="ClientKeys"/>, as the service stores them.</summary>
     public static IReadOnlyList<string> ClientUids { get; } = [.. ClientKeys.Select(k => SyncUid.Deterministic(Table, k))];
-
-    /// <summary>
-    /// The planning tables (Q14, Q16): leave, its note, cover for a colleague and public holidays are for staff accounts only, so a
-    /// client or trainee account pulls none of them, also not a row that names it as the owner.
-    /// </summary>
-    public static IReadOnlyList<string> StaffOnlyTables { get; } = ["TimeOff", "TimeOffNotes", "WorkCover", "PublicHolidays"];
 }
