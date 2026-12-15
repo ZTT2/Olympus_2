@@ -58,6 +58,32 @@ public class DayRescheduleTests
         Assert.Equal((dana.UserId!.Value, Thursday.AddHours(13), Thursday.AddHours(14)), Place(call));
     }
 
+    /// <summary>A day given to a colleague (D85): the colleague gets one notice that names the tasks, and Undo takes it back.</summary>
+    [Fact]
+    public void The_colleague_who_gets_the_day_gets_one_notice()
+    {
+        using var db = TestDatabase.Create();
+        var (dana, lee, _, _, _) = Day(db);
+        string[] Notices(User who) => Olympus_2.ViewModels.Notifications.NotificationBuilder
+            .Build(Olympus_2.Services.Notifications.NotificationSources.Read(who.UserId!.Value, DateTime.Now), DateTime.Now)
+            .Where(n => n.Kind == Olympus_2.ViewModels.Notifications.NotificationKind.Mention).Select(n => n.Detail).ToArray();
+
+        DayReschedule.Apply(DayReschedule.Preview(dana, Thursday, Friday, dana), dana);
+        Assert.Empty(Notices(dana));   // the same person: nobody to tell
+        var plan = DayReschedule.Apply(DayReschedule.Preview(dana, Friday, Thursday, lee), dana);
+        var text = Assert.Single(Notices(lee));
+        Assert.Contains("Site visit, Call the vendor", text);
+        Assert.Contains("Thu 17 Dec", text);
+        Assert.DoesNotContain("dreyes", text);
+        Assert.Empty(Notices(dana));
+
+        DayReschedule.Undo(plan, dana);
+        Assert.Empty(Notices(lee));
+        GlobalConfig.currentUser = Admin;
+        DayReschedule.Apply(DayReschedule.Preview(dana, Friday, Friday, Admin), Admin);   // an administrator who takes the day over knows it
+        Assert.Empty(Notices(Admin));
+    }
+
     [Fact]
     public void A_task_that_changed_since_the_preview_stops_the_whole_move()
     {

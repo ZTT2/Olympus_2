@@ -1,6 +1,8 @@
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Boards;
 using Olympus_2.Models.Planning;
+using Olympus_2.Services.Sync;
 using Olympus.Sync.Tests.Harness;
 
 namespace Olympus.Sync.Tests;
@@ -174,6 +176,53 @@ public sealed class PlanningSyncTests
         await h.SyncAsync(b);
         Assert.Empty(Notes(b));
         Assert.Equal(1, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'TimeOffNotes' AND Deleted = 0"));
+    }
+
+    /// <summary>A day moved on two computers: the one whose move lost is told which visits stay elsewhere, until it is settled.</summary>
+    [Fact]
+    public async Task A_visit_of_a_moved_day_that_did_not_move_is_named_in_a_notice()
+    {
+        using var h = new SyncHarness();
+        var a = await FirstAsync(h);
+        var admin = Person(h, a, SyncHarness.AdminUsername);
+        var visit = h.As(a, () => CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Annual CT survey", Kind = TaskKind.Visit, StartAt = From.AddHours(9), EndAt = From.AddHours(12), AssignedUserId = admin.UserId!.Value, AssignedUserName = admin.DisplayName
+        }, [], [], admin), admin);
+        h.As(a, () => CalendarTaskRepository.SaveTask(new CalendarTask
+        {
+            Name = "Call the vendor", Kind = TaskKind.Task, StartAt = From.AddHours(13), EndAt = From.AddHours(14), AssignedUserId = admin.UserId!.Value, AssignedUserName = admin.DisplayName
+        }, [], [], admin), admin);
+        await h.SyncAsync(a);
+        var b = await h.AddAsync("B");
+        await h.SyncAsync(b);
+        var adminB = Person(h, b, SyncHarness.AdminUsername);
+        IReadOnlyList<LostMove> Lost(Installation at) => h.As(at, () => LostMoves.For(adminB), Person(h, at, SyncHarness.AdminUsername));
+
+        h.As(b, () => DayReschedule.Apply(DayReschedule.Preview(adminB, From, To, adminB), adminB), adminB);
+        Assert.Empty(Lost(b));
+        await Fixtures.Later();
+        h.As(a, () =>
+        {
+            var task = CalendarTaskRepository.GetTask(visit)!;
+            CalendarTaskRepository.MovePlaces([(new TaskPlace(visit, task.AssignedUserId, task.StartAt, task.EndAt),
+                new TaskPlace(visit, task.AssignedUserId, task.StartAt.AddDays(1), task.EndAt.AddDays(1)))], admin);
+        }, admin);
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+
+        var lost = Assert.Single(Lost(b));   // the call moved: only the visit is named
+        Assert.Equal(("Annual CT survey", From.AddDays(1).AddHours(9)), (lost.Name, lost.StartAt));
+        Assert.Empty(Lost(a));
+        var notice = Assert.Single(Olympus_2.ViewModels.Notifications.NotificationBuilder.Build(
+            Olympus_2.Services.Notifications.NotificationSources.Empty with { LostMoves = [lost] }, To));
+        Assert.Equal("1 visit did not move", notice.Title);
+        Assert.Contains("Annual CT survey", notice.Detail);
+        Assert.Contains("messages drafted for the sites may show the wrong date", notice.Detail);
+
+        // Moved again here: settled.
+        h.As(b, () => DayReschedule.Apply(DayReschedule.Preview(adminB, From.AddDays(1), To, adminB), adminB), adminB);
+        Assert.Empty(Lost(b));
     }
 
     [Fact]

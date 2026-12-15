@@ -19,9 +19,10 @@ public static partial class CalendarTaskRepository
     /// Moves each task from its first place to its second in one transaction: all of them or none. Refused when a task is no longer at its
     /// first place, is completed, or is not the account's to change. A physicist may give away only their own tasks; an administrator may move
     /// anyone's. Undo is the same call with the places swapped, which is why <paramref name="undo"/> lets the person who gave a day away
-    /// take it back.
+    /// take it back. <paramref name="also"/> runs in the same transaction, after the moves (the colleague's notice).
     /// </summary>
-    public static void MovePlaces(IReadOnlyList<(TaskPlace From, TaskPlace To)> moves, User actor, bool undo = false)
+    public static void MovePlaces(IReadOnlyList<(TaskPlace From, TaskPlace To)> moves, User actor, bool undo = false,
+        Action<Microsoft.Data.Sqlite.SqliteTransaction>? also = null)
     {
         if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
         using var connection = Db.Open();
@@ -52,6 +53,7 @@ public static partial class CalendarTaskRepository
             });
         }
 
+        also?.Invoke(transaction);
         transaction.Commit();
     }
 

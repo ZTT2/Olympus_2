@@ -43,6 +43,9 @@ public sealed record NotificationSources(
     /// <summary>Last week's QC digest of each site with checks (QC.12).</summary>
     public IReadOnlyList<QcWeeklyDigest> QcDigests { get; init; } = Array.Empty<QcWeeklyDigest>();
 
+    /// <summary>Visits and tasks moved here whose move lost against another computer's change (Q15).</summary>
+    public IReadOnlyList<Sync.LostMove> LostMoves { get; init; } = Array.Empty<Sync.LostMove>();
+
     private static (DateTime Week, DateTime ReadAt, IReadOnlyList<QcWeeklyDigest> Digests)? _digestCache;
 
     /// <summary>Last week's digests, read at most every 15 minutes (the week is over, so they rarely change).</summary>
@@ -110,6 +113,7 @@ public sealed record NotificationSources(
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
             Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
+            LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0

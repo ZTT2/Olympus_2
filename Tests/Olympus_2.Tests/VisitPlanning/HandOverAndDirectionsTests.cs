@@ -68,6 +68,34 @@ public class HandOverAndDirectionsTests
         Assert.Single(OpenDrafts.For(lee));
     }
 
+    /// <summary>A trainee's test goes to its supervisor for review, so its draft changes hands for nobody: not by an administrator, not by a supervisor named on it.</summary>
+    [Fact]
+    public void A_draft_that_a_trainee_started_is_not_handed_over()
+    {
+        using var db = TestDatabase.Create();
+        User dana = PlanningTestData.Account("dana", "Dana", "Reyes"), lee = PlanningTestData.Account("lee", "Lee", "Cho"),
+            tia = PlanningTestData.Account("tia", "Tia", "New", AccessLevels.Trainee);
+        var (_, unit) = db.AddSiteAndUnit();
+        GlobalConfig.currentUser = dana;
+        var session = new TestSession
+        {
+            UnitId = unit.id!.Value, UnitType = "X-Ray", TestDate = new DateTime(2026, 12, 14), TestType = TestSession.TestTypes[0], Physicist = dana.DisplayName, Status = TestSession.Draft
+        };
+        TestManager.SaveSession(session);
+        var id = session.Id!.Value;
+        Assert.Null(DraftHandover.Problem(TestManager.GetSession(id), dana));
+        Db.Execute("UPDATE TestSessions SET CreatedByUserID = $t WHERE ID = $id", ("$t", tia.UserId), ("$id", id));
+
+        foreach (var actor in new[] { dana, PlanningTestData.Admin })
+        {
+            GlobalConfig.currentUser = actor;
+            Assert.Equal(DraftHandover.TraineeDraft, DraftHandover.Problem(TestManager.GetSession(id), actor));
+            Assert.Equal(DraftHandover.TraineeDraft, Assert.Throws<InvalidOperationException>(() => DraftHandover.HandOver(id, lee.UserId!.Value, null, actor)).Message);
+        }
+
+        Assert.Equal(dana.DisplayName, TestManager.GetSession(id)!.Physicist);
+    }
+
     [Fact]
     public void Only_a_draft_its_holder_and_a_staff_colleague()
     {

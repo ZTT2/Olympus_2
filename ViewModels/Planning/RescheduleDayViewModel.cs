@@ -136,7 +136,7 @@ public sealed partial class RescheduleDayViewModel : ViewModelBase
     private void Move()
     {
         if (Plan is not { } plan) return;
-        ErrorMessage = Attempt(() => DayReschedule.Apply(plan, _actor), "Could not move the day.");
+        ErrorMessage = Attempt(() => plan = DayReschedule.Apply(plan, _actor), "Could not move the day.");
         if (ErrorMessage is not null) return;
         IReadOnlyList<LetterDraft> drafts = Array.Empty<LetterDraft>();
         var problem = Attempt(() => drafts = DayReschedule.Drafts(plan), "The day moved, but the messages could not be drafted.");

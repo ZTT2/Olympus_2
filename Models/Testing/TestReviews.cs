@@ -269,7 +269,7 @@ public static class TestReviews
             ("$today", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))) > 0;
 
     /// <summary>True when the account is a trainee (read in the transaction).</summary>
-    private static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
+    internal static bool IsTraineeAccount(SqliteTransaction transaction, int? userId) =>
         userId is not null && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE ID = $id AND AccessLevel = $trainee",
             ("$id", userId), ("$trainee", AccessLevels.Trainee)) > 0;
 

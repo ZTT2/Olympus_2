@@ -25,8 +25,12 @@ public partial class DashboardViewModel
         if (row is null) return;
         var actor = CurrentUser;
         HandOverDraftViewModel? dialog = null;
-        if (!Try("Hand Over Draft", () => dialog = new HandOverDraftViewModel(Dialog, row.Draft.SessionId, $"{row.Draft.UnitLabel} · {row.Draft.Detail}",
-                actor.DisplayName, CalendarTaskRepository.GetUsers(), actor), failure: "Could not read the staff list.") || dialog is null) return;
+        if (!Try("Hand Over Draft", () =>
+            {
+                if (DraftHandover.IsTraineesDraft(row.Draft.SessionId)) throw new System.InvalidOperationException(DraftHandover.TraineeDraft);
+                dialog = new HandOverDraftViewModel(Dialog, row.Draft.SessionId, $"{row.Draft.UnitLabel} · {row.Draft.Detail}", actor.DisplayName,
+                    CalendarTaskRepository.GetUsers(), actor);
+            }, failure: "Could not read the staff list.") || dialog is null) return;
         HandOverDraftViewModel.Show(Dialog, dialog, handed =>
         {
             LoadMyOpenDrafts();

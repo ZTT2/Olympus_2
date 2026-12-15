@@ -68,12 +68,24 @@ public static class NotificationBuilder
         items.AddRange(sources.QcDigests.Select(d => new NotificationItem(NotificationKind.QcWeeklyDigest,
             $"qcdigest:{d.SiteId}:{Day(d.WeekStart)}", $"Weekly QC digest · {d.SiteName}", d.Summary, "Ready to print",
             false, d.WeekEnd, new DashboardDestination(ApplicationPageNames.QualityControl))));
+        if (LostMoveNotice(sources.LostMoves, now) is { } lost) items.Add(lost);
         if (sources.SyncConflicts > 0)
             items.Add(new NotificationItem(NotificationKind.SyncConflict, $"sync:{sources.SyncConflicts}",
                 sources.SyncConflicts.Plural("sync conflict"), "Review them in the sync status at the foot of the sidebar",
                 "Needs review", false, now, null, sources.SyncConflicts));
 
         return items.OrderBy(i => i.Kind).ThenByDescending(i => i.When).ThenBy(i => i.Title, StringComparer.CurrentCulture).ToList();
+    }
+
+    /// <summary>One notice for every moved visit or task that another computer's change put elsewhere (Q15), with where each one is now.</summary>
+    private static NotificationItem? LostMoveNotice(IReadOnlyList<Services.Sync.LostMove> lost, DateTime now)
+    {
+        if (lost.Count == 0) return null;
+        var names = string.Join(", ", lost.Select(m => $"{m.Name} ({Models.Planning.PlanningText.Day(m.StartAt)}, {m.Person})"));
+        var what = lost.All(m => m.IsVisit) ? "visit" : "task";
+        return new NotificationItem(NotificationKind.SyncConflict, "lostmoves:" + string.Join(",", lost.Select(m => m.ConflictUid).Order(StringComparer.Ordinal)),
+            $"{lost.Count.Plural(what)} did not move", $"Another computer changed {(lost.Count == 1 ? "it" : "them")} later: {names}. The messages drafted for the sites may show the wrong date.",
+            "Check the date", true, now, new DashboardDestination(ApplicationPageNames.Boards));
     }
 
     /// <summary>Overdue (or never tested) units, and units due within <see cref="UnitDueDays"/> days; Open shows the unit's Test Results.</summary>

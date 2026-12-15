@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models.Boards;
+using Olympus_2.Models.Records;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 
@@ -23,6 +25,9 @@ public sealed record DayMove(CalendarTask Task, TaskPlace From, TaskPlace To, IR
 public sealed record DayReschedulePlan(DateTime FromDay, DateTime ToDay, string FromPerson, string ToPerson, bool ChangesPerson, IReadOnlyList<DayMove> Moves,
     IReadOnlyList<string> Staying)
 {
+    /// <summary>The comment that told a colleague about the day, once it is moved; Undo takes it back.</summary>
+    public long? NoticeId { get; init; }
+
     public int Clashes => Moves.Count(m => m.HasClashes);
     public bool ChangesDay => FromDay.Date != ToDay.Date;
 
@@ -77,10 +82,29 @@ public static class DayReschedule
     public static string TimeText(DateTime start, DateTime end) => Booking.IsWholeDays(start, end) ? "All day"
         : $"{start.ToString("HH:mm", CultureInfo.CurrentCulture)}–{end.ToString("HH:mm", CultureInfo.CurrentCulture)}";
 
-    public static void Apply(DayReschedulePlan plan, User actor) => CalendarTaskRepository.MovePlaces(plan.Moves.Select(m => (m.From, m.To)).ToList(), actor);
+    /// <summary>
+    /// Moves the day. A colleague who gets it is told in the notification centre, by one comment on the day's first task that names them
+    /// and every task. Returns the plan as Undo needs it.
+    /// </summary>
+    public static DayReschedulePlan Apply(DayReschedulePlan plan, User actor)
+    {
+        long? notice = null;
+        CalendarTaskRepository.MovePlaces(plan.Moves.Select(m => (m.From, m.To)).ToList(), actor, also: transaction =>
+        {
+            if (!plan.ChangesPerson || plan.Moves[0].To.UserId == actor.UserId) return;
+            var whose = plan.FromPerson == actor.DisplayName ? "" : $" from {plan.FromPerson}";
+            notice = RecordComments.Add(transaction, CalendarTaskRepository.Entity, plan.Moves[0].Task.Id, CommentKind.Comment,
+                $"@{plan.ToPerson} {plan.Moves.Count.Plural("task")}{whose} moved to you on {PlanningText.Day(plan.ToDay)}: {string.Join(", ", plan.Moves.Select(m => m.Name))}.", actor).Id;
+        });
+        return plan with { NoticeId = notice };
+    }
 
-    /// <summary>One undo for the whole day; refused when any of the tasks changed since.</summary>
-    public static void Undo(DayReschedulePlan plan, User actor) => CalendarTaskRepository.MovePlaces(plan.Moves.Select(m => (m.To, m.From)).ToList(), actor, undo: true);
+    /// <summary>One undo for the whole day, the colleague's notice included; refused when any of the tasks changed since.</summary>
+    public static void Undo(DayReschedulePlan plan, User actor) =>
+        CalendarTaskRepository.MovePlaces(plan.Moves.Select(m => (m.To, m.From)).ToList(), actor, undo: true, also: transaction =>
+        {
+            if (plan.NoticeId is { } id) Db.Execute(transaction, "DELETE FROM RecordComments WHERE ID = $id AND UserID = $u", ("$id", id), ("$u", actor.UserId));
+        });
 
     /// <summary>The draft message to a site about its moved visits. Names only the site's own work and the people by display name.</summary>
     public static LetterDraft Draft(DayReschedulePlan plan, int siteId, string siteName, SiteContact? contact)

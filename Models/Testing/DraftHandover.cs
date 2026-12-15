@@ -15,7 +15,7 @@ public sealed record HandedOverDraft(int SessionId, string From, string To, long
 /// <summary>
 /// Hands a Draft test session to a colleague with a note (Q69): the session's <c>Physicist</c>, which says whose draft it is
 /// (<see cref="OpenDrafts"/>), becomes the colleague, so it leaves one list and enters the other. The account that started the test
-/// (<c>CreatedByUserID</c>) and every reading stay as they are. A completed or signed test is never handed over. The note is a comment on
+/// (<c>CreatedByUserID</c>) and every reading stay as they are. A completed or signed test and a trainee's are never handed over. The note is a comment on
 /// the test that names the colleague, so the notification centre tells them; the audit trail names both people.
 /// </summary>
 public static class DraftHandover
@@ -24,13 +24,24 @@ public static class DraftHandover
     public const string NotDraft = "Only a draft can be handed over. This test is completed or signed.";
     public const string NotHolder = "You can hand over only your own drafts. An administrator can hand over a colleague's.";
 
-    /// <summary>Why <paramref name="actor"/> can't hand this test session over, or null.</summary>
+    public const string TraineeDraft = "A trainee started this test, so it stays with the trainee and goes to their supervisor for review.";
+
+    /// <summary>Why <paramref name="actor"/> can't hand this test session over, or null. Reads the database for a draft the account holds.</summary>
     public static string? Problem(TestSession? session, User? actor) =>
         session is null ? "That test no longer exists."
         : !ClientAccess.CanEdit(actor) ? "You can't change tests."
         : !IsDraft(session.Status, session.IsSigned) ? NotDraft
         : !IsHolder(session.Physicist, actor!) ? NotHolder
+        : session.Id is { } id && IsTraineesDraft(id) ? TraineeDraft
         : null;
+
+    /// <summary>A trainee started this test: its draft is not handed over.</summary>
+    public static bool IsTraineesDraft(int sessionId)
+    {
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction();
+        return TestReviews.IsTraineeAccount(transaction, TestManager.CreatorOf(transaction, sessionId));
+    }
 
     private static bool IsDraft(string? status, bool signed) => status == TestSession.Draft && !signed;
 
@@ -46,6 +57,7 @@ public static class DraftHandover
         var stored = Read(transaction, sessionId);
         if (!IsDraft(stored.Status, stored.Signed)) throw new InvalidOperationException(NotDraft);
         if (!IsHolder(stored.Physicist, actor)) throw new UnauthorizedAccessException(NotHolder);
+        if (TestReviews.IsTraineeAccount(transaction, TestManager.CreatorOf(transaction, sessionId))) throw new InvalidOperationException(TraineeDraft);
         var to = Db.Query(transaction, "SELECT FirstName, LastName, Username FROM Users WHERE ID = $id AND (AccessLevel IS NULL OR AccessLevel < 2) AND SuspendedDate IS NULL",
                      r => ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$id", toUserId)).FirstOrDefault()
                  ?? throw new InvalidOperationException("Choose a colleague with a staff account.");
