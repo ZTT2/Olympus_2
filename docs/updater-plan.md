@@ -60,16 +60,15 @@ Block Public Access keeps the two ACL settings on.
 
 ## Hosting
 
-The repository is private, so GitHub Releases is not used. The feed is on AWS, project Region us-east-2, CLI
+GitHub Releases is not used. The feed is on AWS, project Region us-east-2, CLI
 profile `olympus`.
 
-- **S3 bucket** `olympus-updates-369523796343` (us-east-2): versioned (old versions expire after 90 days), SSE-S3,
+- **S3 bucket** (us-east-2; its name is `$Bucket` in `Packaging/release.ps1`): versioned (old versions expire after 90 days), SSE-S3,
   HTTPS-only bucket policy. Only Zack's `olympus` profile writes. Made 2026-12-13.
 - **Planned: CloudFront** in front of a private bucket. AWS refused it on 2026-12-13 ("Your account must be verified
   before you can add new CloudFront resources": an AWS Support case). Until then the app reads the bucket's own HTTPS
   URL, which needs public read on objects (`s3:GetObject` only, no listing). Zack decides; see the status note.
-- The app's feed URL is the constant `AppUpdates.FeedUrl`
-  (`https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com`); the release scripts hold the same URL.
+- The app's feed URL is the constant `AppUpdates.FeedUrl`; the release scripts hold the same URL.
 - **Layout:** the bucket root holds what `vpk pack` writes: `releases.win.json`, `releases.osx.json`,
   `Olympus-<version>-full.nupkg`, `Olympus-<version>-delta.nupkg`, `Olympus-win-Setup.exe`,
   `Olympus-osx-Setup.pkg`, `Olympus-win-Portable.zip`, `assets.*.json`, `RELEASES`.

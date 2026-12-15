@@ -11,19 +11,19 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 
 | Group | Branch | Items | Status |
 |---|---|---|---|
-| A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | todo |
-| A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | todo |
+| A1 Readings and dates | claude/qol-a1-readings | Q1 Q2 Q6 Q7 Q49 Q56 Q57 | building |
+| A2 Lists and grids | claude/qol-a2-lists | Q3 Q4 Q51 Q52 Q53 Q54 | building |
 | A3 Text, photos and files | claude/qol-a3-text-files | Q5 Q17 Q18 Q20 Q25 Q36 Q60 Q61 Q89 | todo |
 | B1 Notices and sending | claude/qol-b1-notices | Q8 Q9 Q22 Q34 Q65 Q80 Q83 Q84 | todo |
 | B2 Planning | claude/qol-b2-planning | Q14 Q15 Q16 Q35 Q63 Q66 Q67 Q69 | todo |
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | todo |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | todo |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | todo |
-| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 Q91 | todo |
+| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | todo |
 | E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
-| E2 Signed PDFs, links and web portal | claude/qol-e2-portal | Q87 Q88 Q100 | todo |
+| E2 Signed PDFs, links and web portal | claude/qol-e2-portal | Q87 Q88 Q91 Q100 | todo |
 
 ## Items
 
@@ -118,6 +118,16 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 ## Choices made while building
 
 One line per choice: `Q<n>: choice (why)`.
+
+## Sync server redeploy
+
+Zack, 2026-12-15 ("Shouldn't you be the one to redeploy the server?"): the lead redeploys the live sync server.
+Steps: `deploy/aws.md` › Updating the service, through Systems Manager, on the existing VM and bucket only.
+Before: tag the running image for rollback and check that the Litestream backup is current. After: `/health`, `/app/`,
+and a sync from a test copy. On failure: go back to the tagged image and report it. Batch the redeploys; one at the end at the latest.
+
+| Date | Version | SyncSchema | Result |
+|---|---|---|---|
 
 ## Leftovers
 
