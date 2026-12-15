@@ -94,7 +94,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Summary))] private string? _timeText;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OutsideWarning), nameof(HasOutsideWarning))]
+    [NotifyPropertyChangedFor(nameof(OutsideWarning), nameof(HasOutsideWarning), nameof(RecipientNotes), nameof(HasRecipientNotes))]
     private string? _recipientsText;
 
     [ObservableProperty] private ExportChoice<string>? _picked;
@@ -108,6 +108,14 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     public bool ShowMonthDay => Frequency.Value == ExportFrequency.MonthlyOnDate;
     public string? OutsideWarning => ExportSchedules.OutsideWarning(ExportSchedules.ParseAddresses(RecipientsText), _practice());
     public bool HasOutsideWarning => OutsideWarning is not null;
+
+    /// <summary>The rule for who may be written to, in the same words the service applies, and what happens when no mail server works.</summary>
+    public string RecipientRule => Olympus.Sync.Contracts.MailBridge.RecipientRule + " " + Olympus.Sync.Contracts.MailBridge.WaitText;
+
+    /// <summary>One line per typed address: which part of the rule it depends on.</summary>
+    public string RecipientNotes => string.Join("\n", ExportSchedules.RecipientNotes(ExportSchedules.ParseAddresses(RecipientsText), ExportSchedules.StaffAddresses(), ExportSchedules.ContactAddresses()));
+
+    public bool HasRecipientNotes => ExportSchedules.ParseAddresses(RecipientsText).Count > 0;
 
     /// <summary>"Units as a PDF file, made again from the current data at each run…": what the email will carry.</summary>
     public string WhatIsSent => ExportSchedules.WhatIsSent(Build());

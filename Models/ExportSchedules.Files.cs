@@ -23,15 +23,12 @@ public static partial class ExportSchedules
 {
     public static string PracticeName() => PracticeBrandManager.LoadLetterhead().Name is { Length: > 0 } name ? name : "your practice";
 
-    /// <summary>The list as CSV (UTF-8, quoted where needed), one line per row, the header first.</summary>
-    public static byte[] Csv(ListSnapshot list)
-    {
-        static string Cell(string text) => text.IndexOfAny([',', '"', '\r', '\n']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
-        var text = new StringBuilder();
-        text.Append(string.Join(',', list.Headers.Select(Cell))).Append("\r\n");
-        foreach (var row in list.Rows) text.Append(string.Join(',', row.Select(Cell))).Append("\r\n");
-        return new UTF8Encoding(false).GetBytes(text.ToString());
-    }
+    /// <summary>
+    /// The list as CSV (UTF-8, quoted where needed), one line per row, the header first. It goes through <see cref="CsvWriter"/>, so text a spreadsheet could
+    /// run as a formula (a leading =, +, -, @) stays text. Billing and Mileage cells were guarded when their own CSV was made; a guarded cell starts with an
+    /// apostrophe and is not guarded again.
+    /// </summary>
+    public static byte[] Csv(ListSnapshot list) => new UTF8Encoding(false).GetBytes(CsvWriter.Build(list.Headers, list.Rows));
 
     /// <summary>The words that say what a run sends, for the dialog: "Units, as a PDF, for Practice, with today's rows."</summary>
     public static string WhatIsSent(ExportSchedule s)

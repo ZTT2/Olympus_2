@@ -145,6 +145,9 @@ public static class ConversationLinks
         // both send it write the same two records, which sync joins into one.
         var conversationUid = reminderKey is null ? null : SyncUid.Deterministic("Conversations", "visit-reminder:" + reminderKey);
         var messageUid = reminderKey is null ? null : SyncUid.Deterministic("Messages", "visit-reminder:" + reminderKey);
+        // A Uid someone else already holds (a client or an older record claimed it) is never shared: the reminder then takes a random one, so it still goes out.
+        if (conversationUid is not null && UidTaken(transaction, "Conversations", conversationUid)) conversationUid = SyncUid.New();
+        if (messageUid is not null && UidTaken(transaction, "Messages", messageUid)) messageUid = SyncUid.New();
         var conversationId = Db.Query(transaction, "SELECT ID FROM Conversations WHERE TaskID = $t AND SiteID = $s ORDER BY ID DESC LIMIT 1", r => r.Int(0),
             ("$t", taskId), ("$s", siteId)).FirstOrDefault();
         if (conversationId is null)
@@ -157,6 +160,9 @@ public static class ConversationLinks
         transaction.Commit();
         return conversationId.Value;
     }
+
+    private static bool UidTaken(SqliteTransaction transaction, string table, string uid) =>
+        (Db.Query(transaction, $"SELECT COUNT(*) FROM {table} WHERE Uid = $u", r => r.GetInt32(0), ("$u", uid)).FirstOrDefault()) > 0;
 
     /// <summary>The newest arrival notice of a task and the site's newest answer after it (null when none was sent; staff only).</summary>
     public static ArrivalNoticeState? ArrivalState(int taskId)

@@ -7,6 +7,7 @@ using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Boards;
 using Olympus_2.Models.Messages;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models;
 
@@ -179,18 +180,26 @@ public static class VisitReminders
         {
             foreach (var visit in Due(now))
             {
-                var units = unitNames?.Invoke(visit) ?? UnitNames(visit.TaskId);
-                var text = Text(visit.SiteName, visit.Start, units, PrepFor(visit.TaskId, visit.SiteId));
-                var day = visit.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                // The task's Uid and the day name the reminder: its message, its conversation and its marker get Uids worked out from them, and the notice and the
-                // marker are written in one transaction, so two computers that both send it write the same records (sync joins them) and never two.
-                var key = (Db.Query("SELECT Uid FROM CalendarTasks WHERE ID = $t", r => r.IsDBNull(0) ? null : r.GetString(0), ("$t", visit.TaskId)).FirstOrDefault() ?? visit.TaskId.ToString(CultureInfo.InvariantCulture)) + ":" + day;
-                ConversationLinks.SendArrivalNotice(visit.TaskId, visit.SiteId, $"Visit on {day}", text, now, key, transaction =>
-                    Db.Execute(transaction, """
-                               INSERT OR IGNORE INTO VisitReminders (Scope, TaskID, SiteID, Enabled, VisitDate, SentAt, Uid) VALUES ('Visit', $t, $s, 0, $d, $at, $uid)
-                               """, ("$t", visit.TaskId), ("$s", visit.SiteId), ("$d", day), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)),
-                        ("$uid", SyncUid.Deterministic("VisitReminders", key))));
-                sent++;
+                // Each visit on its own: one that cannot be written is logged and the others still go out (and are marked sent).
+                try
+                {
+                    var units = unitNames?.Invoke(visit) ?? UnitNames(visit.TaskId);
+                    var text = Text(visit.SiteName, visit.Start, units, PrepFor(visit.TaskId, visit.SiteId));
+                    var day = visit.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    // The task's Uid and the day name the reminder: its message, its conversation and its marker get Uids worked out from them, and the notice and the
+                    // marker are written in one transaction, so two computers that both send it write the same records (sync joins them) and never two.
+                    var key = (Db.Query("SELECT Uid FROM CalendarTasks WHERE ID = $t", r => r.IsDBNull(0) ? null : r.GetString(0), ("$t", visit.TaskId)).FirstOrDefault() ?? visit.TaskId.ToString(CultureInfo.InvariantCulture)) + ":" + day;
+                    ConversationLinks.SendArrivalNotice(visit.TaskId, visit.SiteId, $"Visit on {day}", text, now, key, transaction =>
+                        Db.Execute(transaction, """
+                                   INSERT OR IGNORE INTO VisitReminders (Scope, TaskID, SiteID, Enabled, VisitDate, SentAt, Uid) VALUES ('Visit', $t, $s, 0, $d, $at, $uid)
+                                   """, ("$t", visit.TaskId), ("$s", visit.SiteId), ("$d", day), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)),
+                            ("$uid", SyncUid.Deterministic("VisitReminders", key))));
+                    sent++;
+                }
+                catch (Exception e) when (e is SqliteException or InvalidOperationException or ArgumentException)
+                {
+                    LogService.Warn($"The visit reminder of task {visit.TaskId} could not be written.", e);
+                }
             }
         }
 

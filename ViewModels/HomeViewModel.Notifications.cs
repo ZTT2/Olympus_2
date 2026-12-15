@@ -25,17 +25,7 @@ public partial class HomeViewModel
         if (Data.GlobalConfig.currentUser is { UserId: { } sender })
             _ = System.Threading.Tasks.Task.Run(() =>
             {
-                try
-                {
-                    if (!Models.ScheduledSends.FirstCheck(sender)) return;
-                    Models.ScheduledSends.RunDue(sender, DateTime.Now);
-                    Models.VisitReminders.SendDue(DateTime.Now);
-                    Models.ExportSchedules.RunDue(sender, DateTime.Now);
-                }
-                catch (Microsoft.Data.Sqlite.SqliteException)
-                {
-                    // Tried again at the next start.
-                }
+                if (Models.ScheduledSends.FirstCheck(sender)) Models.QolStartupJobs.Run(sender, DateTime.Now);
             });
     }
 

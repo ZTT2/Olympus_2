@@ -51,6 +51,10 @@
                     </StackPanel>
                 </Border>
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock x:Name="ScheduleRecipientNotes" Classes="Hint" TextWrapping="Wrap" Text="{Binding RecipientNotes}" IsVisible="{Binding HasRecipientNotes}" />
+                    <TextBlock x:Name="ScheduleRecipientRule" Classes="Hint" TextWrapping="Wrap" Text="{Binding RecipientRule}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
                     <TextBlock x:Name="ScheduleSummary" Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WhereItRuns}" />
                 </StackPanel>

@@ -158,7 +158,7 @@ public static partial class ExportSchedules
         (hasService
             ? "It runs on this computer, when Olympus is open at or after the time, once for each period. The sync service then emails it. "
             : "A sync service with a mail server is needed to email it; until then nothing is sent. ")
-        + "If Olympus is closed at the time, it runs the next time you open it.";
+        + "If Olympus is closed at the time, it runs the next time you open it. " + Olympus.Sync.Contracts.MailBridge.WaitText;
 
     /// <summary>The first Monday of the month of <paramref name="day"/>.</summary>
     public static DateTime FirstMonday(DateTime day)
@@ -238,7 +238,7 @@ public static partial class ExportSchedules
     /// <summary>The warning the dialog shows for addresses outside the practice, or null when there are none.</summary>
     public static string? OutsideWarning(IEnumerable<string> recipients, IReadOnlyCollection<string> practiceAddresses) =>
         OutsideAddresses(recipients, practiceAddresses) is { Count: > 0 } outside
-            ? $"This export holds client data. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account or a site contact of your practice, so the sync service sends it only if an administrator approved the address (Administration > Multi-user sync > Mail); otherwise the send fails. Tick the box to try to send it there anyway."
+            ? $"This export holds client data. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account or a site contact of your practice, so the sync service sends it only if an administrator approved the address or its domain (Administration > Multi-user sync > Mail); otherwise the send fails. Tick the box to try to send it there anyway."
             : null;
 
     /// <summary>The export as a plain list for the last full month (or all open follow-ups).</summary>
@@ -333,9 +333,21 @@ public static partial class ExportSchedules
         store ??= ExportScheduleStore.Default;
         var state = store.Load(userId);
         var queued = 0;
-        foreach (var schedule in state.Schedules.Where(s => IsDue(s, now)))
+        foreach (var schedule in state.Schedules.Where(s => IsDue(s, now)).ToList())
         {
-            var problem = AccessProblem(userId, schedule.Source) ?? Run(schedule, now);
+            // Each schedule on its own: one that fails is noted and the others still run, and each is saved as soon as it ran, so a stop (or a failure of the
+            // next one) never makes a finished export run again at the next start.
+            string? problem;
+            try
+            {
+                problem = AccessProblem(userId, schedule.Source) ?? Run(schedule, now);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                LogService.Warn("A scheduled export failed.", e);
+                problem = "The export failed: " + e.Message;
+            }
+
             if (problem is not null && schedule.LastProblem != problem) UserNotices.Warn("Scheduled export", $"{SourceLabel(schedule.Source)} was skipped: {problem}");
             schedule.LastProblem = problem;
             if (problem is null)
@@ -343,9 +355,10 @@ public static partial class ExportSchedules
                 schedule.LastPeriod = PeriodKey(schedule, now);
                 queued++;
             }
+
+            store.Save(userId, state);
         }
 
-        if (state.Schedules.Any(s => s.LastProblem is not null || s.LastPeriod == PeriodKey(s, now))) store.Save(userId, state);
         return queued;
     }
 }

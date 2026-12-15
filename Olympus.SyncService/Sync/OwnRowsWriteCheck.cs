@@ -48,10 +48,10 @@ public static class OwnRowsWriteCheck
         if (state == "Cancelled") return stored is { Deleted: false };
         if (state != "Queued" || Text(row, "SentAt") is not null || Text(row, "Problem") is not null) return false;
         if (Text(row, "Kind") != "Email" || rows is null) return true;
-        var queued = rows.Children(me).Count(r => !r.Deleted && r.Uid != uid && string.Equals(r.Table, ScheduledSends, StringComparison.OrdinalIgnoreCase)
-            && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "Kind") == "Email"
-            && Text(SyncPayload.Row(System.Text.Json.Nodes.JsonNode.Parse(r.Payload)!.AsObject()), "State") == "Queued");
-        return queued < MailBridge.MaxQueuedEmailsPerAccount;
+        // Read in SQL (Kind, State and the file size only): no row of the account is loaded whole.
+        var queued = rows.ChildStubs(me, ScheduledSends, "Kind", "State", ScheduledAttachments.SizeColumn).Where(r => r.Uid != uid && r[0] == "Email" && r[1] == "Queued").ToList();
+        var bytes = queued.Sum(r => long.TryParse(r[2], System.Globalization.CultureInfo.InvariantCulture, out var size) ? size : 0) + (ScheduledAttachments.SizeOf(row) ?? 0);
+        return queued.Count < MailBridge.MaxQueuedEmailsPerAccount && bytes <= ScheduledAttachments.MaxQueuedBytesPerAccount;
     }
 
     /// <summary>Why the row's file is refused: a file only on an Email, a plain .pdf or .csv name, a sound file of its size and checksum, and no file left in a Cancelled row.</summary>
@@ -69,6 +69,17 @@ public static class OwnRowsWriteCheck
 
     private static string? Text(JsonObject row, string column) =>
         row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+
+    /// <summary>A queued send that goes with its deleted account is marked Cancelled (with no file) so it can never go out.</summary>
+    public static StoredRow CancelledWithAccount(StoredRow row)
+    {
+        if (!string.Equals(row.Table, ScheduledSends, StringComparison.OrdinalIgnoreCase) || JsonNode.Parse(row.Payload) is not JsonObject payload
+            || SyncPayload.Row(payload) is not { } fields || Text(fields, "State") is not ("Queued" or "Sending")) return row;
+        fields["State"] = "Cancelled";
+        fields["Problem"] = "Cancelled: its account was deleted.";
+        if (fields.ContainsKey(ScheduledAttachments.DataColumn)) fields[ScheduledAttachments.DataColumn] = null;
+        return row with { Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) };
+    }
 
     /// <summary>True when <paramref name="account"/> may delete the stored row: its own, or with its account.</summary>
     public static bool MayDelete(Account account, StoredRow stored, IRowWriter? rows, IReadOnlySet<string>? deletedWith)

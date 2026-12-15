@@ -80,6 +80,9 @@ public sealed partial class MultiUserSyncViewModel
     /// <summary>"Sends and receives email." / "Off: the app opens email drafts in the mail app instead."</summary>
     [ObservableProperty] private string _mailStatusText = string.Empty;
 
+    /// <summary>What Send later and the scheduled exports do when no mail server works, and who they may write to (the service applies the same rule).</summary>
+    public string MailScheduledText => MailBridge.WaitText + " " + MailBridge.RecipientRule;
+
     /// <summary>Why the last load, save or test failed; empty when it worked.</summary>
     [ObservableProperty] private string _mailProblem = string.Empty;
 

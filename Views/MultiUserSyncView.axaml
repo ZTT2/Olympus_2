@@ -290,6 +290,7 @@
                         <TextBlock Classes="Hint" TextWrapping="Wrap"
                                    Text="The sync service emails practice messages to site contacts who receive Messages, and notices people choose in Settings › Notifications. Replies come back from one mailbox. Without a mail server, Email Draft opens a draft in the mail app instead." />
                         <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding MailStatusText}" />
+                        <TextBlock x:Name="MailScheduledNote" Classes="Hint" TextWrapping="Wrap" Text="{Binding MailScheduledText}" />
                         <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding MailProblem}"
                                    IsVisible="{Binding MailProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 

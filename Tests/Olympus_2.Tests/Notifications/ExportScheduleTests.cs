@@ -218,4 +218,52 @@ public class ExportScheduleTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    [Fact]
+    public void A_cell_that_starts_with_equals_is_escaped()
+    {
+        var list = new ListSnapshot("Units", ["Name", "Note"], [["=HYPERLINK(\"http://evil\")", "-5"], ["a,b", "+1+1"]]);
+        var csv = System.Text.Encoding.UTF8.GetString(ExportSchedules.Csv(list));
+        Assert.Contains("'=HYPERLINK", csv);   // text a spreadsheet could run as a formula stays text
+        Assert.Contains(",-5", csv);   // a negative number stays a number
+        Assert.Contains("'+1+1", csv);
+        Assert.Contains("\"a,b\"", csv);
+        // A cell the Billing or Mileage file already guarded is not guarded twice.
+        var twice = System.Text.Encoding.UTF8.GetString(ExportSchedules.Csv(new ListSnapshot("Billing", ["Note"], [["'=1+1"]])));
+        Assert.DoesNotContain("''", twice);
+    }
+
+    [Fact]
+    public void One_failed_export_does_not_repeat_the_others()
+    {
+        using var db = TestDatabase.Create();
+        var staff = TestUsers.AddAccount("export-phys-2", AccessLevels.Physicist);
+        GlobalConfig.currentUser = staff;
+        var service = ScheduledSends.HasService;
+        try
+        {
+            var store = NewStore();
+            var userId = staff.UserId!.Value;
+            var state = new ExportScheduleState();
+            state.Schedules.Add(new ExportSchedule { Source = ExportSource.OpenFollowUps, Frequency = ExportFrequency.Daily, TimeOfDay = "08:00", Recipients = ["boss@practice.test"] });
+            state.Schedules.Add(new ExportSchedule { Source = ExportSource.OpenFollowUps, Frequency = ExportFrequency.Daily, TimeOfDay = "08:00", Recipients = ["second@practice.test"] });
+            store.Save(userId, state);
+            var calls = 0;
+            ScheduledSends.HasService = () => ++calls == 1 ? true : throw new InvalidOperationException("The disk went away.");
+            var now = new DateTime(2026, 12, 9, 9, 0, 0);
+
+            Assert.Equal(1, ExportSchedules.RunDue(userId, now, store));   // the second one failed; the first was queued
+            var saved = store.Load(userId).Schedules;
+            Assert.Equal(ExportSchedules.PeriodKey(saved[0], now), saved[0].LastPeriod);   // saved at once, so it is not queued again
+            Assert.NotNull(saved[1].LastProblem);
+            ScheduledSends.HasService = () => true;
+            Assert.Equal(1, ExportSchedules.RunDue(userId, now.AddHours(1), store));   // only the failed one runs again
+            Assert.Equal(2, ScheduledSends.Queue(userId).Count);
+        }
+        finally
+        {
+            ScheduledSends.HasService = service;
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

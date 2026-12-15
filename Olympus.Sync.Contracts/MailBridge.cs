@@ -119,6 +119,12 @@ public static partial class MailBridge
     /// <summary>Scheduled emails (Send later, Q34, Q80): the most one account sends in an hour, the most it keeps queued, and the part of the hourly limit all scheduled mail may use together (the rest is left to client messages and address codes).</summary>
     public const int ScheduledPerAccountPerHour = 20, MaxQueuedEmailsPerAccount = 10;
 
+    /// <summary>The rule for who a scheduled email may go to, in words (the service applies it; the app shows it). Three ways in, nothing else.</summary>
+    public const string RecipientRule = "A scheduled email goes only to (1) the address a staff account confirmed by a code in Settings, (2) an address or domain on the administrator's approved list, or (3) a site contact an administrator added or last changed.";
+
+    /// <summary>How long an email waits when no mail server works (or the hour's limit is used up) before it is marked Failed.</summary>
+    public const string WaitText = "With no working mail server the email waits, and is marked Failed after 7 days.";
+
     /// <summary>True when <paramref name="address"/> is on the administrator's approved list: a whole address (one per entry) or a domain written <c>@practice.org</c> or <c>practice.org</c>.</summary>
     public static bool IsListed(string address, string? list)
     {

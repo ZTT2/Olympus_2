@@ -331,6 +331,23 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
 
     // ------------------------------------------------------------------ send later (Q34)
 
+    /// <summary>Whether a scheduled email can go out now, decided before its row is marked Sending: a server, and room in all three limits for every address still to go.</summary>
+    public ScheduledRoom RoomFor(string account, string reference, IReadOnlyList<string> addresses)
+    {
+        var config = settings.Load();
+        if (!config.Sends) return ScheduledRoom.NoServer;
+        var unsent = addresses.Count(a => !store.WasSent(MailStore.KindScheduled, reference, a));
+        var share = Math.Max(5, config.MaxPerHour / 4);
+        if (unsent > Math.Min(MailBridge.ScheduledPerAccountPerHour, Math.Min(share, config.MaxPerHour))) return ScheduledRoom.NeverFits;
+        var since = Now.AddHours(-1);
+        var room = Math.Min(MailBridge.ScheduledPerAccountPerHour - store.SentByAccountSince(MailStore.KindScheduled, account, since),
+            Math.Min(share - store.ScheduledSince(since), config.MaxPerHour - store.SentSince(since)));
+        return unsent <= room ? ScheduledRoom.Yes : ScheduledRoom.NoRoomNow;
+    }
+
+    /// <summary>The accounts that confirmed this address by a code (the rule for who a scheduled email may go to, part 1).</summary>
+    public IReadOnlyList<string> AccountsConfirmedFor(string address) => store.AccountsConfirmedFor(address);
+
     /// <summary>
     /// Emails a scheduled email to its typed addresses, each once (the row's Uid is the reference, so a pass that stops halfway never
     /// repeats an address). Waiting when no mail server is set or the hourly limit is reached.

@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
@@ -132,5 +133,49 @@ public class VisitReminderTests
         Assert.Equal(first, second);   // the same Uids on both: sync joins them into one message, one conversation and one marker
         Assert.Equal(1, first.Messages);
         Assert.Equal(1, first.Markers);
+    }
+
+    [Fact]
+    public void A_taken_uid_does_not_stop_other_reminders_or_exports()
+    {
+        using var db = TestDatabase.Create();
+        var day = Now.Date.AddDays(2);
+        var (admin, site, first) = Seed(db, day.AddHours(9));
+        var second = CalendarTaskRepository.SaveTask(new CalendarTask { Name = "Visit North again", Kind = TaskKind.Visit, SiteId = site, IsScheduled = true, StartAt = day.AddHours(13),
+            EndAt = day.AddHours(15), AssignedUserId = admin.UserId!.Value, AssignedUserName = admin.Username ?? "", CreatedByUserId = admin.UserId!.Value }, [], [], admin);
+        var service = ScheduledSends.HasService;
+        var path = Path.Combine(Path.GetTempPath(), "olympus-export-tests", Guid.NewGuid().ToString("N"), ExportScheduleStore.FileName);
+        var exports = new ExportScheduleStore(() => path);
+        try
+        {
+            VisitReminders.SetPractice(true, ["Rooms free"]);
+            ScheduledSends.HasService = () => true;
+            var state = new ExportScheduleState();
+            state.Schedules.Add(new ExportSchedule { Source = ExportSource.OpenFollowUps, Frequency = ExportFrequency.Daily, TimeOfDay = "08:00", Recipients = ["boss@practice.test"] });
+            exports.Save(admin.UserId!.Value, state);
+
+            // A message of another conversation already holds the Uid the first visit's reminder would take.
+            var key = Db.Query("SELECT Uid FROM CalendarTasks WHERE ID = $t", r => r.GetString(0), ("$t", first)).Single() + ":" + day.ToString("yyyy-MM-dd");
+            using (var connection = Db.Open())
+            using (var transaction = Db.BeginWrite(connection))
+            {
+                var other = Conversations.StartIn(transaction, site, "Something else", Now, null);
+                Conversations.SendIn(transaction, other, "A message that is no arrival notice", Now, null, SyncUid.Deterministic("Messages", "visit-reminder:" + key));
+                transaction.Commit();
+            }
+
+            var problems = new List<string>();
+            QolStartupJobs.Run(admin.UserId!.Value, Now, (what, _) => problems.Add(what), exports);
+
+            Assert.NotNull(ConversationLinks.ArrivalState(first));    // the visit with the taken Uid is still reminded, under a random Uid
+            Assert.NotNull(ConversationLinks.ArrivalState(second));   // the other visit is reminded
+            Assert.Single(ScheduledSends.Queue(admin.UserId!.Value));   // the export was queued
+            Assert.Equal(1, Db.Query("SELECT COUNT(*) FROM Messages WHERE Body = 'A message that is no arrival notice'", r => r.GetInt32(0)).Single());   // the other message is untouched
+        }
+        finally
+        {
+            ScheduledSends.HasService = service;
+            GlobalConfig.currentUser = null;
+        }
     }
 }

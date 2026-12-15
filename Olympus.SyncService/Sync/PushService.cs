@@ -335,7 +335,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     foreach (var child in withAccount.Where(c => w.Find(c.Uid) is { Deleted: false }))
                     {
                         w.AddHistory(child, "deleted", now);
-                        w.Put(child with { Seq = w.AllocateSeq(), Deleted = true, DeleteGroup = deleteGroup, ClientVisible = false, ChangedAt = now, DeviceChangedAt = now,
+                        w.Put(OwnRowsWriteCheck.CancelledWithAccount(child) with { Seq = w.AllocateSeq(), Deleted = true, DeleteGroup = deleteGroup, ClientVisible = false, ChangedAt = now, DeviceChangedAt = now,
                             ChangedBy = auth.Account.Username, DeviceUid = auth.DeviceUid }, null);
                     }
 

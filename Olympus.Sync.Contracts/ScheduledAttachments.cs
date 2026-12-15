@@ -17,6 +17,24 @@ public static class ScheduledAttachments
     /// <summary>How long a row waits for a file that has not arrived before it is marked Failed.</summary>
     public static readonly TimeSpan WaitForFile = TimeSpan.FromHours(24);
 
+    /// <summary>How long an email waits for a mail server or room in the hour before it is marked Failed.</summary>
+    public static readonly TimeSpan WaitForMail = TimeSpan.FromDays(7);
+
+    /// <summary>The most file bytes one account keeps queued in all its emails together (the live service holds a row in memory while it sends).</summary>
+    public const long MaxQueuedBytesPerAccount = 20L * 1024 * 1024;
+
+    /// <summary>
+    /// A stored copy of a <c>ScheduledSends</c> payload without the file bytes (history, conflicts and deleted rows keep the name, size and checksum only).
+    /// Another table's payload, or one with no file, is returned as it is.
+    /// </summary>
+    public static string WithoutData(string payload)
+    {
+        if (!payload.Contains(DataColumn, StringComparison.Ordinal) || JsonNode.Parse(payload) is not JsonObject root || root["row"] is not JsonObject row
+            || row[DataColumn] is null) return payload;
+        row[DataColumn] = null;
+        return SyncPayload.Canonical(root);
+    }
+
     /// <summary>The content type of a plain file name's extension; null when it is not a PDF or a CSV.</summary>
     public static string? ContentType(string? fileName)
     {

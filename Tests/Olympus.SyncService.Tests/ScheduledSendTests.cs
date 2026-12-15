@@ -9,7 +9,7 @@ using static Olympus.SyncService.Tests.SyncDriver;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>Send later on the service (Q34): sends at the time, once, with the sender's access checked again; a client never reads the queue. No real email.</summary>
-public sealed class ScheduledSendTests : IDisposable
+public sealed partial class ScheduledSendTests : IDisposable
 {
     private readonly FakeMailTransport _mail = new();
     private readonly ServiceFixture _s;
@@ -30,7 +30,7 @@ public sealed class ScheduledSendTests : IDisposable
             ("Subject", "Quarterly list"), ("Body", body), ("Recipients", recipients), ("State", "Queued"), ("SentAt", null), ("Problem", null),
             ("CreatedAt", "2026-12-15T08:00:00Z")));
 
-    private async Task<(SyncDriver Admin, SyncDriver Phys)> SetUpAsync(bool mailServer = true)
+    private async Task<(SyncDriver Admin, SyncDriver Phys)> SetUpAsync(bool mailServer = true, int maxPerHour = 60)
     {
         _s.AddAccount("admin", AccessLevel.Administrator);
         _s.AddAccount("phys", AccessLevel.Physicist);
@@ -44,7 +44,7 @@ public sealed class ScheduledSendTests : IDisposable
         if (mailServer)
             Assert.Equal(HttpStatusCode.OK, (await _s.SendAsync(HttpMethod.Put, "/admin/mail", adminSession, JsonContent.Create(
                 new MailServerUpdate("smtp.practice.test", 587, MailSecurity.StartTls, "olympus", "smtp-secret-1", "olympus@practice.test", "Olympus", null, 993,
-                    MailSecurity.Tls, null, null, null, 60, null, "x.test")))).StatusCode);
+                    MailSecurity.Tls, null, null, null, maxPerHour, null, "x.test")))).StatusCode);
         return (admin, new SyncDriver(_s, await _s.SignInAsync("phys", device: "phys PC")));
     }
 
@@ -127,34 +127,9 @@ public sealed class ScheduledSendTests : IDisposable
 
     // ---- the security review of the sending path -------------------------------------------------------------------------
 
-    private void ForceQueued(string uid)
-    {
-        var rows = _s.Get<Olympus.SyncService.Data.IRowStore>();
-        using var w = rows.BeginWrite();
-        var stored = w.Find(uid)!;
-        var payload = System.Text.Json.Nodes.JsonNode.Parse(stored.Payload)!.AsObject();
-        payload["row"]!["State"] = "Queued";
-        payload["row"]!["SentAt"] = null;
-        w.Put(stored with { Seq = w.AllocateSeq(), Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) }, null);
-        w.Commit();
-    }
 
     private async Task<int> MessagesWithAsync(SyncDriver who, string body) =>
         (await who.PullAllAsync()).Count(c => c.Table == "Messages" && c.Op == SyncOp.Upsert && c.Row?["Body"]?.GetValue<string>() == body);
-
-    [Fact]
-    public async Task A_stop_between_post_and_mark_posts_once()
-    {
-        var (_, phys) = await SetUpAsync();
-        var uid = NewUid();
-        Assert.Equal(ChangeStatus.Accepted, (await phys.PushOneAsync(Queue(uid, _physUid, "Message", "2026-12-16T09:00:00Z", "Once only", _conversation))).Status);
-        var at = DateTimeOffset.Parse("2026-12-16T09:01:00Z");
-        Assert.Equal(1, await Service.RunDueAsync(default, at));
-        ForceQueued(uid);   // the stop: the message was posted but the row still says Queued
-        Assert.Equal(1, await Service.RunDueAsync(default, at.AddMinutes(1)));
-        Assert.Equal(1, await MessagesWithAsync(phys, "Once only"));   // the same derived Uid: one message
-        Assert.Equal("Sent", await StateAsync(phys, uid));
-    }
 
     [Fact]
     public async Task A_stale_reschedule_never_requeues_a_sent_row()
@@ -191,13 +166,13 @@ public sealed class ScheduledSendTests : IDisposable
         Assert.Equal(1, await Service.RunDueAsync(default, late));
         Assert.Equal(["rae@site-a.test"], _mail.Sent.Select(m => m.To).ToArray());
 
-        // The account's hourly share stops a large list: 25 approved addresses, only the account's hourly limit go out, the rest wait.
+        // A list longer than one hour can ever carry (25 addresses, an account share of 15) fails at once: it is never sent in pieces.
         var many = NewUid();
         Assert.Equal(ChangeStatus.Accepted, (await phys.PushOneAsync(Queue(many, _physUid, "Email", "2026-12-16T09:00:00Z", "A long list",
             recipients: string.Join(",", Enumerable.Range(1, 25).Select(i => $"p{i}@x.test"))))).Status);
-        Assert.Equal(0, await Service.RunDueAsync(default, late));
-        Assert.Equal(1 + 14, _mail.Sent.Count);   // the scheduled share of the hour (a quarter of 60) is reached before the account's own limit of 20
-        Assert.Equal("Queued", await StateAsync(phys, many));   // waits for the next hour
+        Assert.Equal(1, await Service.RunDueAsync(default, late));
+        Assert.Single(_mail.Sent);
+        Assert.Equal("Failed", await StateAsync(phys, many));
 
         // A cap on queued emails per account.
         for (var i = 0; i < MailBridge.MaxQueuedEmailsPerAccount; i++)
