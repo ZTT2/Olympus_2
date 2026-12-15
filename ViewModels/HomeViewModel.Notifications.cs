@@ -30,6 +30,7 @@ public partial class HomeViewModel
                     if (!Models.ScheduledSends.FirstCheck(sender)) return;
                     Models.ScheduledSends.RunDue(sender, DateTime.Now);
                     Models.VisitReminders.SendDue(DateTime.Now);
+                    Models.ExportSchedules.RunDue(sender, DateTime.Now);
                 }
                 catch (Microsoft.Data.Sqlite.SqliteException)
                 {

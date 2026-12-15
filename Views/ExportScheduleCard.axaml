@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d"
+             x:DataType="vm:ExportScheduleSettingsViewModel"
+             x:Class="Olympus_2.Views.ExportScheduleCard">
+    <!-- Scheduled exports (Q80): a list or report export that emails itself; runs in Olympus on this computer. -->
+    <StackPanel x:Name="ExportSchedulePanel" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanChange}">
+        <TextBlock Classes="SectionLabel" Text="SCHEDULED EXPORTS (THIS COMPUTER)" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding WhereItRuns}" />
+        <TextBlock Classes="Hint" Text="No export is scheduled." IsVisible="{Binding IsEmpty}" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExportScheduleRow">
+                    <Border Classes="Callout" Margin="0,0,0,8">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Title}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding To}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding State}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Outline" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
+                                <Button Classes="Outline" Content="Remove" Command="{Binding RemoveScheduleCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+            <ComboBox x:Name="ExportSourceBox" shadUi:ControlAssist.Label="Export" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" MinWidth="200" />
+            <ComboBox x:Name="ExportFrequencyBox" shadUi:ControlAssist.Label="How often" ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}" MinWidth="220" />
+            <TextBox x:Name="ExportTimeBox" shadUi:ControlAssist.Label="Time" Width="100" Text="{Binding TimeText}" />
+        </StackPanel>
+        <TextBox x:Name="ExportRecipientsBox" shadUi:ControlAssist.Label="Send to (typed addresses)" Text="{Binding RecipientsText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
+        <Border Classes="Callout Warning" IsVisible="{Binding HasOutsideWarning}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding OutsideWarning}" />
+                <CheckBox x:Name="ExportConfirmOutside" Content="Send it to these addresses anyway" IsChecked="{Binding ConfirmOutside}" />
+            </StackPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Button x:Name="ExportAddButton" Classes="Primary" Content="Schedule Export" Command="{Binding AddCommand}" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

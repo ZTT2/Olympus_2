@@ -322,6 +322,8 @@
 
                             <views:VisitReminderCard DataContext="{Binding VisitReminders}"
                                                      IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsNotificationsShown}" />
+                            <views:ExportScheduleCard DataContext="{Binding ExportSchedules}"
+                                                      IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).IsNotificationsShown}" />
 
                             <!-- ===== Accessibility (this computer): SET.07 ===== -->
                             <StackPanel x:Name="AccessibilityPanel" IsVisible="{Binding IsAccessibilityShown}" Spacing="{DynamicResource SpaceMd}"
