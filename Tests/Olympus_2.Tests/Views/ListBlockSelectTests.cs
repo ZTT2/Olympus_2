@@ -78,4 +78,30 @@ public class ListBlockSelectTests
         }
         finally { window.Close(); }
     }
+
+    [AvaloniaFact]
+    public void Copy_names_the_columns_from_the_header_row_above_and_a_click_takes_the_focus()
+    {
+        var (window, list, bar) = Build();
+        try
+        {
+            var header = new Grid { ColumnDefinitions = new ColumnDefinitions("80,80,80") };
+            foreach (var (name, column) in new[] { ("Test", 0), ("Average", 1), ("Units", 2) })
+            {
+                var text = new TextBlock { Text = name };
+                Grid.SetColumn(text, column);
+                header.Children.Add(text);
+            }
+
+            ((StackPanel)window.Content!).Children.Insert(0, header);
+            Dispatcher.UIThread.RunJobs();
+            Drag(window, list, (0, 1), (2, 2));
+            Assert.Equal("Average", ListBlockSelect.HeaderNamesOf(list)![1]);
+            Assert.Equal("Units", ListBlockSelect.HeaderNamesOf(list)![2]);
+            Assert.True(list.IsFocused);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.False(bar.IsVisible);
+        }
+        finally { window.Close(); }
+    }
 }

@@ -21,7 +21,7 @@ public sealed class ListBlockSelect : AvaloniaObject
     public static readonly AttachedProperty<ListStatsBar?> StatsBarProperty =
         AvaloniaProperty.RegisterAttached<ListBlockSelect, ItemsControl, ListStatsBar?>("StatsBar");
 
-    /// <summary>The names of the columns, in Grid column order, for Copy (optional).</summary>
+    /// <summary>The names of the columns, in Grid column order, for Copy. Optional: without it the header row above the list gives them.</summary>
     public static readonly AttachedProperty<IReadOnlyList<string>?> HeadersProperty =
         AvaloniaProperty.RegisterAttached<ListBlockSelect, ItemsControl, IReadOnlyList<string>?>("Headers");
 
@@ -47,6 +47,9 @@ public sealed class ListBlockSelect : AvaloniaObject
     /// <summary>The block now selected in <paramref name="list"/> (for tests).</summary>
     internal static CellBlock? BlockOf(ItemsControl list) => list.GetValue(SessionProperty)?.Block;
 
+    /// <summary>The column names Copy puts above a block of <paramref name="list"/> (for tests).</summary>
+    internal static IReadOnlyDictionary<int, string>? HeaderNamesOf(ItemsControl list) => list.GetValue(SessionProperty)?.HeaderNames;
+
     internal sealed class Session(ItemsControl list)
     {
         private (int Row, int Column)? _anchor;
@@ -60,6 +63,8 @@ public sealed class ListBlockSelect : AvaloniaObject
             if (hit is null) { Clear(); return; }
             _anchor = e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _anchor is not null ? _anchor : hit;
             Set(CellBlock.Between(_anchor.Value, hit.Value));
+            // Esc and Ctrl+C reach the list only when it has the focus; a ListBox gives it to the row itself.
+            if (list is not ListBox) { list.Focusable = true; list.Focus(); }
         }
 
         public void OnMoved(object? sender, PointerEventArgs e)
@@ -84,12 +89,36 @@ public sealed class ListBlockSelect : AvaloniaObject
         {
             if (TopLevel.GetTopLevel(list)?.Clipboard is not { } clipboard) return;
             var headers = GetHeaders(list);
-            var names = headers is null ? Enumerable.Range(block.Column1, block.ColumnCount).Select(c => $"Column {c + 1}").ToList()
-                : Enumerable.Range(block.Column1, block.ColumnCount).Select(c => c < headers.Count ? headers[c] : $"Column {c + 1}").ToList();
+            var above = headers is null ? HeaderTexts() : null;
+            var names = Enumerable.Range(block.Column1, block.ColumnCount)
+                .Select(c => headers is not null && c < headers.Count ? headers[c] : above?.GetValueOrDefault(c) ?? $"Column {c + 1}").ToList();
             var snapshot = ListSnapshot.Of(Avalonia.Automation.AutomationProperties.GetName(list) is { Length: > 0 } n ? n : "List", names, block.Rows(TextAt));
             await ListTools.CopyToClipboardAsync(clipboard, snapshot);
             Olympus_2.Services.UserNotices.Info("Copy", ListClipboardText.CopiedText(snapshot.Rows.Count));
         }
+
+        /// <summary>The texts of the header row: the nearest grid with several columns that stands before the list in one of its parent panels.</summary>
+        private Dictionary<int, string> HeaderTexts()
+        {
+            Visual inside = list;
+            foreach (var parent in list.GetVisualAncestors().Take(8))
+            {
+                if (parent is Panel panel)
+                {
+                    var at = panel.Children.IndexOf((Control)inside);
+                    var header = panel.Children.Take(Math.Max(at, 0)).OfType<Grid>().LastOrDefault(g => g.ColumnDefinitions.Count > 1);
+                    if (header is not null)
+                        return Cells(header).Where(c => !string.IsNullOrWhiteSpace(c.Text.Text)).GroupBy(c => c.Column).ToDictionary(g => g.Key, g => g.First().Text.Text!);
+                }
+
+                inside = parent;
+            }
+
+            return [];
+        }
+
+        /// <summary>The column names Copy puts above the block (for tests).</summary>
+        internal IReadOnlyDictionary<int, string> HeaderNames => HeaderTexts();
 
         private void Set(CellBlock block)
         {
