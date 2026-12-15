@@ -64,7 +64,10 @@ cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --bui
 ```
 
 From the practice's PC, put this in the JSON of *One command without a browser* (above). It runs the update as a job on the VM,
-so a lost session does not stop the build. **Not used for a real update yet**; check it the first time.
+so a lost session does not stop the build. First used on 2026-12-15 (2.91.0): about 4 minutes, with a short break at the
+end. Before it, keep the running build for rollback: `sudo docker tag olympus-sync:latest olympus-sync:rollback-<date>`. To go
+back: `sudo docker tag olympus-sync:rollback-<date> olympus-sync:latest`, then `sudo docker compose up -d --no-build` in
+`/opt/olympus/deploy`.
 
 ```json
 {"command":["sudo systemd-run --unit=olympus-redeploy --collect /bin/sh -c \"cd /opt/olympus && git pull --ff-only && cd deploy && docker compose up -d --build; echo result=$?\""]}

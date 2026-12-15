@@ -151,6 +151,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 
 | Date | Version | SyncSchema | Result |
 |---|---|---|---|
+| 2026-12-15 14:50 UTC | 2.91.0 (ca919a43, before: 62ad10f6) | 65 | Done: `/health` and `/app/` good, no errors in the log, backup current. Old image kept as `olympus-sync:rollback-20261215`. Not checked: a sync from a real computer (needs a sign-in). |
 
 ## Leftovers
 
