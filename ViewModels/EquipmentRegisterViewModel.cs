@@ -113,7 +113,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     public bool NoUnitsMatch => IsLoaded && _all.Count > 0 && _shown.Count == 0;
 
     /// <summary>The scope chip (S8): "All sites", or the site the Site chip picks.</summary>
-    public string ScopeText => Filters.ValueOf(SiteKey) ?? "All sites";
+    public string ScopeText => Filters.ValueOf(SiteKey) ?? GroupChip.Chosen ?? "All sites";
 
     public bool CanEdit => _host.CanEdit;
 
@@ -238,7 +238,6 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (q.ValueOf(InstalledKey) is { } year && r.InstalledYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) != year) return false;
         if (q.ValueOf(AgeKey) is { } age && !RegisterFleetFilters.AgeMatches(r.AgeOn(today), age)) return false;
         if (q.ValueOf(CoverKey) is { } cover && !RegisterFleetFilters.CoverMatches(r.Unit, cover, today)) return false;
-        if (q.ValueOf(HealthSystemKey) is { } system && r.HealthSystem != system) return false;
         if (q.IsOn(OverdueKey) && !r.IsOverdue) return false;
         if (q.IsOn(FollowUpsKey) && r.OpenFollowUps is not > 0) return false;
         return true;
@@ -261,7 +260,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     /// <summary>Filters off the UI thread (FND-04), then shows the rows, keeping the selected units that are still shown.</summary>
     public async Task ApplyFilters()
     {
-        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId)) is not { } kept) return;
+        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId) && GroupChip.Keep(q, r.SiteId)) is not { } kept) return;
         var sorted = Sorted(kept, Filters.Sort).ToList();
         var pending = _pendingSelect;
         _pendingSelect = null;

@@ -15,6 +15,9 @@ public sealed class HealthSystemNode(HealthSystem system, HealthSystemNode? pare
     /// <summary>The groups in this one, by name.</summary>
     public List<HealthSystemNode> Children { get; } = [];
 
+    /// <summary>The group's name in saved views and filters: the same on every computer, and after a rename or a move.</summary>
+    public string Key => System.Uid.Length > 0 ? System.Uid : "#" + System.Id;
+
     /// <summary>From the top down to this group.</summary>
     public IReadOnlyList<HealthSystemNode> Trail => Parent is null ? [this] : [.. Parent.Trail, this];
 
@@ -39,6 +42,7 @@ public sealed class HealthSystemTree
     private readonly Dictionary<int, HashSet<int>> _below = [];
     private readonly Dictionary<int, int> _groupOfSite;
     private readonly HashSet<string> _sharedNames;
+    private readonly Dictionary<string, int> _keys;
 
     /// <param name="sites">Each site with the group it belongs to; a site of a group that is not here is in none.</param>
     public HealthSystemTree(IReadOnlyCollection<HealthSystem> systems, IEnumerable<(int SiteId, int SystemId)> sites)
@@ -61,6 +65,14 @@ public sealed class HealthSystemTree
         foreach (var root in Ordered(children[null])) Add(root, null);
         _groupOfSite = sites.Where(s => _nodes.ContainsKey(s.SystemId)).GroupBy(s => s.SiteId).ToDictionary(g => g.Key, g => g.First().SystemId);
         _own = _groupOfSite.GroupBy(s => s.Value).ToDictionary(g => g.Key, g => g.Select(s => s.Key).ToList());
+        foreach (var node in Enumerable.Reverse(Nodes))   // the groups in a group come before it
+        {
+            var all = new HashSet<int>(OwnSites(node.System.Id));
+            foreach (var child in node.Children) all.UnionWith(_below[child.System.Id]);
+            _below[node.System.Id] = all;
+        }
+
+        _keys = Nodes.DistinctBy(n => n.Key).ToDictionary(n => n.Key, n => n.System.Id);
         _sharedNames = systems.GroupBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
     }
 
@@ -81,7 +93,7 @@ public sealed class HealthSystemTree
 
     public HealthSystemNode? Find(int? id) => id is { } i ? _nodes.GetValueOrDefault(i) : null;
 
-    public HealthSystemNode? FindUid(string? uid) => string.IsNullOrEmpty(uid) ? null : Nodes.FirstOrDefault(n => n.System.Uid == uid);
+    public HealthSystemNode? FindKey(string? key) => key is not null && _keys.TryGetValue(key, out var id) ? _nodes[id] : null;
 
     /// <summary>The group a site is in; null for none.</summary>
     public HealthSystemNode? GroupOf(int? siteId) => siteId is { } s && _groupOfSite.TryGetValue(s, out var id) ? _nodes[id] : null;
@@ -90,13 +102,10 @@ public sealed class HealthSystemTree
     public IReadOnlyCollection<int> OwnSites(int id) => _own.GetValueOrDefault(id) ?? [];
 
     /// <summary>The sites in a group and in every group below it, each once.</summary>
-    public IReadOnlySet<int> SitesBelow(int id)
-    {
-        if (_below.TryGetValue(id, out var known)) return known;
-        var all = new HashSet<int>(OwnSites(id));
-        foreach (var child in Find(id)?.Children ?? []) all.UnionWith(SitesBelow(child.System.Id));
-        return _below[id] = all;
-    }
+    public IReadOnlySet<int> SitesBelow(int id) => _below.GetValueOrDefault(id) ?? new HashSet<int>();
+
+    /// <summary>The site is in the group with this <see cref="HealthSystemNode.Key"/> or in one below it; false for a group that is not here.</summary>
+    public bool Holds(string key, int? siteId) => siteId is { } site && _keys.TryGetValue(key, out var id) && _below[id].Contains(site);
 
     /// <summary>The name a list shows: with the group it is in when two groups have the same name.</summary>
     public string LabelOf(HealthSystemNode node) =>

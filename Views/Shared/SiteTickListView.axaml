@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:SiteTickList"
+             x:Class="Olympus_2.Views.SiteTickListView">
+    <!-- A searchable tick list of sites, with the group each one is in now (SiteTickList) -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="SectionLabel" Text="SITES" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" x:Name="Count" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+        </Grid>
+        <TextBox x:Name="SearchBox" Classes="Search" PlaceholderText="Search by site, city, state, facility or group" AutomationProperties.Name="Search sites" Text="{Binding Search}">
+            <TextBox.InnerLeftContent>
+                <LucideIcon Kind="Search" Classes="SearchIcon" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <CheckBox IsChecked="{Binding OnlyLoose}" IsVisible="{Binding HasGroups}" Content="Only sites in no group" />
+            <Button Grid.Column="1" Classes="Link" Content="{Binding TickShownText}" Command="{Binding TickShownCommand}" IsVisible="{Binding !HasNoMatch}" />
+        </Grid>
+        <Border Classes="Panel">
+            <Panel>
+                <TextBlock Classes="Caption" HorizontalAlignment="Center" Margin="{DynamicResource InsetRowPadding}" Text="No site matches." IsVisible="{Binding HasNoMatch}" />
+                <ListBox x:Name="List" Height="280" ItemsSource="{Binding Shown}" SelectionMode="Single" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         IsVisible="{Binding !HasNoMatch}" AutomationProperties.Name="Sites">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SiteTick">
+                            <CheckBox IsChecked="{Binding IsTicked}" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Stretch">
+                                <StackPanel>
+                                    <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Panel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -134,6 +134,16 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
         }));
     }
 
+    void IEquipmentRegisterHost.AssignSites(IReadOnlyCollection<int> siteIds)
+    {
+        if (IsReadOnly) return;
+        Try("Site Groups", () => AssignSitesViewModel.Open(Dialog, null, siteIds, done =>
+        {
+            NotifyUser("Site Groups", done.Result!);
+            RefreshUnits();
+        }), failure: "Could not read the sites.");
+    }
+
     void IEquipmentRegisterHost.CompareUnits(IReadOnlyList<EquipmentRegisterRow> rows) => CompareUnits(rows);
 
     Services.Maps.IMapTileSource IEquipmentRegisterHost.MapTiles => MapTiles;

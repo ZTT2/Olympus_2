@@ -619,7 +619,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
-        if (OpenAskRow(hit)) return;   // Ask Olympus (SHL.20)
+        if (OpenAskRow(hit) || OpenSiteGroup(hit)) return;   // Ask Olympus (SHL.20); a site group (Q31)
         RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {

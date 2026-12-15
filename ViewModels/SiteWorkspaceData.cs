@@ -18,6 +18,9 @@ public sealed record WorkspaceTreeData(IReadOnlyList<Sites> Sites, IReadOnlyList
 {
     /// <summary>The tags of the sites and units (Q70), read with the tree.</summary>
     public Models.Records.TagIndex Tags { get; init; } = Models.Records.TagIndex.Empty;
+
+    /// <summary>The site groups (Q31), read with the tree.</summary>
+    public HealthSystemTree Groups { get; init; } = HealthSystemTree.Empty;
 }
 
 /// <summary>A completed test session and its pass count (null when nothing in it was judged).</summary>
@@ -70,7 +73,7 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<WorkspaceDraft>? UnitDrafts = null,
     IReadOnlyDictionary<int, QcFollowUpSource>? FollowUpQcSources = null)
 {
-    /// <summary>The health system the site belongs to (Q31), for staff.</summary>
+    /// <summary>The site group the site is in, with the groups above it (Q31); null for an account that is not staff.</summary>
     public string? HealthSystemName { get; init; }
 
     /// <summary>The record's tags with their colours (Q70); a unit has its site's too.</summary>
@@ -134,7 +137,7 @@ public static class SiteWorkspaceData
         var due = TestSchedule.GetSchedule(data.Units.ToList(), sites, today);
         if (archived) due = due.Select(d => d.NotDue()).ToList();
         var open = TestIssues.Get().GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());
-        return new WorkspaceTreeData(sites, due, open, data) { Tags = Models.Records.TagIndex.Read() };
+        return new WorkspaceTreeData(sites, due, open, data) { Tags = Models.Records.TagIndex.Read(), Groups = HealthSystemTree.Read() };
     }
 
     /// <summary>
@@ -226,7 +229,7 @@ public static class SiteWorkspaceData
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,
             ImportedTests = imported.Select(Counted).ToList(),
-            HealthSystemName = site.HealthSystemID is { } system && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystems.Get(system)?.Name : null,
+            HealthSystemName = site.HealthSystemID is not null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystemTree.Read().GroupOf(siteId)?.Path : null,
             Tags = ReadTags(siteId, unitId)
         };
     }

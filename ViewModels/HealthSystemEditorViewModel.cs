@@ -8,78 +8,77 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One site in the editor's list, ticked when it belongs to the health system.</summary>
-public sealed partial class HealthSystemSiteChoice(int siteId, string name, string? detail, bool isMember, Action changed) : ObservableObject
+/// <summary>A group as a choice in a dialog; <see cref="Id"/> is null for the line that names no group.</summary>
+public sealed record SiteGroupPlace(int? Id, string Label, int Level = 1)
 {
-    public int SiteId { get; } = siteId;
-    public string Name { get; } = name;
+    public override string ToString() => Label;
 
-    /// <summary>"Now in Mercy Health", "Archived", or null.</summary>
-    public string? Detail { get; } = detail;
-
-    [ObservableProperty] private bool _isMember = isMember;
-    [ObservableProperty] private bool _isShown = true;
-
-    partial void OnIsMemberChanged(bool value) => changed();
+    internal static IEnumerable<SiteGroupPlace> Of(HealthSystemTree tree, IEnumerable<HealthSystemNode> nodes) => nodes.Select(n => new SiteGroupPlace(n.System.Id, tree.LabelOf(n), n.Level));
 }
 
-/// <summary>Add or edit a health system (Q31): its name, a note and the sites that belong to it. A site belongs to one health system.</summary>
+/// <summary>
+/// Add or edit a site group: its name, kind, the group it is in, a note and the sites directly in it. A site is in one group at most, so
+/// a tick takes it out of the group it is in now; the list shows that group.
+/// </summary>
 public sealed partial class HealthSystemEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly HealthSystem? _system;
 
-    public HealthSystemEditorViewModel(DialogManager dialog, HealthSystem? system)
+    /// <param name="parentId">For a new group: the group it goes in.</param>
+    public HealthSystemEditorViewModel(DialogManager dialog, HealthSystem? system, int? parentId = null)
     {
         _dialog = dialog;
         _system = system;
         _name = system?.Name ?? string.Empty;
         _notes = system?.Notes ?? string.Empty;
-        var names = HealthSystems.All().ToDictionary(s => s.Id, s => s.Name);
-        // Archived sites are in the list too: a site that is a member and not shown would silently lose its health system on Save.
-        Sites = EquipmentManager.GetAllSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(s => new HealthSystemSiteChoice(s.SiteID!.Value, s.Name ?? "Site",
-                string.Join(" · ", new[] { s.IsArchived ? "Archived" : null, s.HealthSystemID is { } other && other != system?.Id && names.TryGetValue(other, out var n) ? $"Now in {n}" : null }.OfType<string>()) is { Length: > 0 } d ? d : null,
-                system is not null && s.HealthSystemID == system.Id, () => OnPropertyChanged(nameof(CountText)))).ToList();
+        var tree = HealthSystemTree.Read();
+        var parents = tree.Nodes.ToDictionary(n => n.System.Id, n => n.Parent?.System.Id);
+        // Only the groups that can hold it: not itself, none of the groups in it, and none that would be too deep.
+        Places = [new SiteGroupPlace(null, "No group: at the top"), .. SiteGroupPlace.Of(tree, tree.Nodes.Where(n => HealthSystemTree.Refusal(parents, system?.Id, n.System.Id) is null))];
+        var place = system is null ? parentId : tree.Find(system.Id)?.Parent?.System.Id;
+        _place = Places.FirstOrDefault(p => p.Id == place) ?? Places[0];
+        _kind = system is null ? (_place.Id is null ? HealthSystems.Kinds[0] : HealthSystems.Kinds[1]) : system.Kind ?? string.Empty;
+        Sites = new SiteTickList(tree, system is null ? [] : tree.OwnSites(system.Id), onlyLoose: system is null);
     }
 
-    public string DialogTitle => _system is null ? "Add Health System" : "Edit Health System";
+    public string DialogTitle => _system is null ? "Add Site Group" : "Edit Site Group";
 
-    public string Subtitle => "Group the sites of one organisation. Only staff see this; a client account still sees only its own sites.";
+    public string Subtitle => "A group holds sites and other groups. Only staff see groups; a client account still sees only its own sites.";
 
-    public string PrimaryText => _system is null ? "Add Health System" : "Save";
+    public string PrimaryText => _system is null ? "Add Site Group" : "Save";
 
-    public IReadOnlyList<HealthSystemSiteChoice> Sites { get; }
+    public SiteTickList Sites { get; }
 
-    public string CountText => Sites.Count(s => s.IsMember).Plural("site") + " chosen";
+    public IReadOnlyList<SiteGroupPlace> Places { get; }
+
+    public IReadOnlyList<string> Kinds => HealthSystems.Kinds;
+
+    public bool CanChoosePlace => Places.Count > 1;
 
     [ObservableProperty] private string _name;
+    [ObservableProperty] private string? _kind;
+    [ObservableProperty] private SiteGroupPlace? _place;
     [ObservableProperty] private string _notes;
-    [ObservableProperty] private string? _filter;
     [ObservableProperty] private string? _validationMessage;
 
-    /// <summary>The saved health system; null until then.</summary>
+    /// <summary>The saved group; null until then.</summary>
     public int? SavedId { get; private set; }
-
-    partial void OnFilterChanged(string? value)
-    {
-        foreach (var site in Sites) site.IsShown = string.IsNullOrWhiteSpace(value) || site.Name.Contains(value.Trim(), StringComparison.CurrentCultureIgnoreCase);
-    }
 
     [RelayCommand]
     private void Save()
     {
-        ValidationMessage = Attempt(() => SavedId = HealthSystems.Save(_system?.Id, Name, Notes, Sites.Where(s => s.IsMember).Select(s => s.SiteId).ToHashSet()), "Could not save the health system.");
+        ValidationMessage = Attempt(() => SavedId = HealthSystems.Save(_system?.Id, Name, Notes, Sites.Ticked, Place?.Id, Kind?.Trim()), "Could not save the site group.");
         if (ValidationMessage is null) _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);
 
-    public static void Open(DialogManager dialog, HealthSystem? system, Action<int> saved)
+    public static void Open(DialogManager dialog, HealthSystem? system, Action<int> saved, int? parentId = null)
     {
         UnitTabDialogs.Ensure<Views.HealthSystemEditorView, HealthSystemEditorViewModel>(dialog);
-        var editor = new HealthSystemEditorViewModel(dialog, system);
+        var editor = new HealthSystemEditorViewModel(dialog, system, parentId);
         dialog.CreateDialog(editor).Dismissible().WithSuccessCallback(_ =>
         {
             if (editor.SavedId is { } id) saved(id);

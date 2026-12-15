@@ -1,15 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="640"
              x:Class="Olympus_2.Views.HealthSystemEditorView"
              x:DataType="vm:HealthSystemEditorViewModel"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Add / Edit Health System (Q31): name, note, the sites that belong to it -->
+    <!-- Add / Edit Site Group: name, kind, the group it is in, note, the sites directly in it -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
@@ -17,24 +15,22 @@
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
                 <TextBox shadUi:ControlAssist.Label="Name" MaxLength="120" Text="{Binding Name}" />
-                <TextBox shadUi:ControlAssist.Label="Notes (optional)" MaxLength="500" Text="{Binding Notes}" />
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="SectionLabel" Text="SITES" />
-                    <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding CountText}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- The kind box has no label of its own in the theme, so both fields take theirs from a FieldLabel -->
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Kind (optional)" />
+                        <AutoCompleteBox x:Name="KindBox" FilterMode="Contains" MinimumPrefixLength="0" Text="{Binding Kind}" ItemsSource="{Binding Kinds}" AutomationProperties.Name="Kind"
+                                         ToolTip.Tip="What the group is: Health system, Region, Network, or your own word" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Inside" />
+                        <ComboBox x:Name="PlaceBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Places}" SelectedItem="{Binding Place}" IsEnabled="{Binding CanChoosePlace}"
+                                  ItemTemplate="{x:Static views:SiteGroupBox.PlaceLine}" SelectionBoxItemTemplate="{x:Static views:SiteGroupBox.PlaceName}"
+                                  AutomationProperties.Name="Inside" ToolTip.Tip="The group this one is in. All its sites and groups move with it" />
+                    </StackPanel>
                 </Grid>
-                <TextBox AutomationProperties.Name="Filter by site" PlaceholderText="Filter by site" Text="{Binding Filter}" />
-                <ItemsControl ItemsSource="{Binding Sites}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:HealthSystemSiteChoice">
-                            <CheckBox IsChecked="{Binding IsMember}" IsVisible="{Binding IsShown}" Margin="{DynamicResource StackGapSm}">
-                                <StackPanel>
-                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
-                                    <TextBlock Classes="Caption" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </CheckBox>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TextBox shadUi:ControlAssist.Label="Notes (optional)" MaxLength="500" Text="{Binding Notes}" />
+                <views:SiteTickListView DataContext="{Binding Sites}" />
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>

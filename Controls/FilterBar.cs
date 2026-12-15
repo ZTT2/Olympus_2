@@ -1,5 +1,6 @@
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -176,11 +177,12 @@ public class FilterBar : TemplatedControl
     /// <summary>A choice chip's menu: Any, then each value; the current one is checked.</summary>
     internal static MenuFlyout MenuFor(FilterChip chip)
     {
-        var items = new[] { (Text: "Any", Value: (string?)null) }
-            .Concat(chip.Options.Select(o => (Text: o, Value: (string?)o)))
+        var items = new[] { (Text: "Any", Value: (string?)null, Level: 1) }
+            .Concat(chip.Choices.Select(o => (o.Text, Value: (string?)o.Value, o.Level)))
             .Select(o => new MenuItem
             {
-                Header = o.Text,
+                Header = o.Level == 1 ? o.Text : new TextBlock { Text = o.Text, Margin = Views.TreeIndent.Of(o.Level) },
+                [AutomationProperties.NameProperty] = o.Text,
                 Command = chip.ChooseCommand,
                 CommandParameter = o.Value,
                 ToggleType = MenuItemToggleType.Radio,

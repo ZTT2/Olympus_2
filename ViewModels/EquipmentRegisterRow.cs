@@ -173,6 +173,9 @@ public interface IEquipmentRegisterHost
     /// <summary>Merge Duplicate Unit… (Q72), also where an earlier merge into the unit is undone.</summary>
     void MergeUnit(EquipmentRegisterRow row);
 
+    /// <summary>Assign Sites to Group with these sites ticked (Q31).</summary>
+    void AssignSites(IReadOnlyCollection<int> siteIds) { }
+
     /// <summary>Remind Me… (Q8) on a unit: the shared dialog.</summary>
     void RemindMe(EquipmentRegisterRow row);
 

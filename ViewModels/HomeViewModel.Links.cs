@@ -43,11 +43,22 @@ public partial class HomeViewModel
     private static void WhenShown(System.Action step) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
 
-    /// <summary>Health Systems (Q31), physicists and administrators only.</summary>
+    /// <summary>Site Groups (Q31), physicists and administrators only.</summary>
     [RelayCommand]
     private void GoToHealthSystems()
     {
-        if (CanOpenPhysicistApplications) Open(ApplicationPageNames.HealthSystems, "Health Systems");
+        if (CanOpenPhysicistApplications) Open(ApplicationPageNames.HealthSystems, "Site Groups");
+    }
+
+    /// <summary>A site group found with Ctrl+K: the Site Groups page with that group shown. False for any other result.</summary>
+    private bool OpenSiteGroup(SearchHit hit)
+    {
+        if (hit.Kind != SearchHit.SiteGroup) return false;
+        if (!CanOpenPhysicistApplications || !MayLeaveCurrentPage(() => OpenSearchHit(hit))) return true;
+        GoToHealthSystems();
+        if (CurrentView is HealthSystemsViewModel page) page.Show(hit.Id);
+        CloseSearch();
+        return true;
     }
 
     /// <summary>

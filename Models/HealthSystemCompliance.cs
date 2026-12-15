@@ -10,7 +10,7 @@ namespace Olympus_2.Models;
 
 /// <summary>
 /// One site of a site group today (Q31). <see cref="Scheduled"/> units are in service with a test interval; a unit is up to date
-/// while it is not overdue and not "never tested".
+/// while it is not overdue and not "never tested". <see cref="NextDue"/> is the next date to come: an overdue unit counts under Overdue.
 /// </summary>
 public sealed record SystemSiteRow(int SiteId, string Name, int Units, int Scheduled, int UpToDate, int DueSoon, int Overdue, int OpenFollowUps, DateTime? NextDue)
 {
@@ -75,7 +75,7 @@ public static class HealthSystemCompliance
         var units = due.ToList();
         var scheduled = units.Where(d => d.Unit.IsInService && d.State != DueState.NotScheduled).ToList();
         return new SystemSiteRow(site.SiteID!.Value, site.Name ?? "Site", units.Count, scheduled.Count, scheduled.Count(d => !d.IsOverdue), scheduled.Count(d => d.State == DueState.DueSoon),
-            scheduled.Count(d => d.IsOverdue), units.Sum(d => followUps.GetValueOrDefault(d.Unit.id ?? 0)), scheduled.Where(d => d.NextDue is not null).Min(d => d.NextDue));
+            scheduled.Count(d => d.IsOverdue), units.Sum(d => followUps.GetValueOrDefault(d.Unit.id ?? 0)), scheduled.Where(d => !d.IsOverdue && d.NextDue is not null).Min(d => d.NextDue));
     }
 
     /// <summary>

@@ -110,7 +110,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     /// <summary>"All modalities" and the modalities the sites' units have.</summary>
     [ObservableProperty] private IReadOnlyList<string> _modalityOptions = new[] { AllModalities };
 
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses || IsTagFiltered;
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses || IsTagFiltered || GroupChoice.IsActive;
 
     /// <summary>No site at all yet (not the same as a filter hiding them).</summary>
     public bool HasNoSites => _tree is { Sites.Count: 0 };
@@ -143,6 +143,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         ModalityFilter = AllModalities;
         StatusFilter = AllStatuses;
         TagChoice = AllTags;
+        GroupChoice.Clear();
     }
 
     /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
@@ -159,6 +160,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             _tree = tree;
             _treeIsArchived = read.Archived;
             UseTags(tree.Tags);
+            GroupChoice.Use(tree.Groups);
             TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
             var modalities = tree.Due.Select(d => GroupOf(d.Unit)).Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).Prepend(AllModalities).ToList();
@@ -240,6 +242,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         foreach (var site in tree.Sites)
         {
             var siteId = site.SiteID!.Value;
+            if (!GroupChoice.Keep(siteId)) continue;
             var all = tree.Due.Where(d => d.Unit.SiteID == siteId && (ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus))).ToList();
             var shown = all.Where(d => (Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
                                         || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit)))

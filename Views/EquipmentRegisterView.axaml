@@ -203,6 +203,8 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
+                    <Button x:Name="BulkGroup" Classes="Secondary" Content="Assign to Site Group…"
+                            ToolTip.Tip="Put the sites of the selected units in a site group, all of them in one step" Command="{Binding AssignToGroupCommand}" />
                     <Button Classes="Secondary" Content="{Binding CompareText}" IsEnabled="{Binding CanCompare}"
                             ToolTip.Tip="Compare 2 to 4 selected units side by side, with their latest tests" Command="{Binding CompareCommand}" />
                     <Button Classes="Link" Content="{Binding SelectAllShownText}" IsVisible="{Binding CanSelectAllShown}"
