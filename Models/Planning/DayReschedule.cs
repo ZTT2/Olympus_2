@@ -92,9 +92,9 @@ public static class DayReschedule
         CalendarTaskRepository.MovePlaces(plan.Moves.Select(m => (m.From, m.To)).ToList(), actor, also: transaction =>
         {
             if (!plan.ChangesPerson || plan.Moves[0].To.UserId == actor.UserId) return;
-            var whose = plan.FromPerson == actor.DisplayName ? "" : $" from {plan.FromPerson}";
+            var whose = plan.FromPerson == actor.DisplayName ? "" : $" They were {plan.FromPerson}'s.";
             notice = RecordComments.Add(transaction, CalendarTaskRepository.Entity, plan.Moves[0].Task.Id, CommentKind.Comment,
-                $"@{plan.ToPerson} {plan.Moves.Count.Plural("task")}{whose} moved to you on {PlanningText.Day(plan.ToDay)}: {string.Join(", ", plan.Moves.Select(m => m.Name))}.", actor).Id;
+                $"@{plan.ToPerson} You have {plan.Moves.Count.Plural("new task")} on {PlanningText.Day(plan.ToDay)}: {string.Join(", ", plan.Moves.Select(m => m.Name))}.{whose}", actor).Id;
         });
         return plan with { NoticeId = notice };
     }

@@ -185,6 +185,8 @@ public sealed class PlanningScreenshotTests
                     (home.CurrentView as IDisposable)?.Dispose();
                 }
 
+                if (Wanted("Bell-planning"))
+                    await Shoot("Bell-planning", theme, new Border { Padding = new Avalonia.Thickness(16), Width = 760, Height = 760, Child = new NotificationCentreFlyoutView { DataContext = await BellAsync(me) } }, _ => Settle());
                 foreach (var (name, show) in dialogs.Where(p => Wanted(p.Name)))
                 {
                     var manager = new DialogManager();
@@ -202,6 +204,23 @@ public sealed class PlanningScreenshotTests
         }
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>The bell with a day given to this account and two moved visits that another computer changed later.</summary>
+    private static async Task<Olympus_2.ViewModels.Notifications.NotificationCentreViewModel> BellAsync(User me)
+    {
+        var now = DateTime.Now;
+        var text = $"@{me.DisplayName} You have 2 new tasks on {PlanningText.Day(now.AddDays(2))}: Annual CT survey, Call the vendor.";
+        var sources = Olympus_2.Services.Notifications.NotificationSources.Empty with
+        {
+            Mentions = [new Olympus_2.Models.Records.RecordComment(1, CalendarTaskRepository.Entity, 1, Olympus_2.Models.Records.CommentKind.Comment, 2, "Dana Reyes", now, text)],
+            LostMoves = [new Olympus_2.Services.Sync.LostMove("a", "Annual CT survey", true, now.Date.AddDays(3), "Dana Reyes"), new Olympus_2.Services.Sync.LostMove("b", "Mammography MEE", true, now.Date.AddDays(4), "Lee Cho")]
+        };
+        var centre = new Olympus_2.ViewModels.Notifications.NotificationCentreViewModel(() => me, () => 2,
+            new Olympus_2.Services.Notifications.NotificationStateStore(() => Path.Combine(Path.GetTempPath(), "olympus-shots", Guid.NewGuid().ToString("N"), Olympus_2.Services.Notifications.NotificationStateStore.FileName)),
+            () => now, _ => System.Threading.Tasks.Task.FromResult(sources));
+        await centre.RefreshAsync();
+        return centre;
     }
 
     private static RescheduleDayViewModel Reschedule(DialogManager d, User me) => new(d, me, CalendarTaskRepository.GetUsers(), DateTime.Today.AddDays(1), me);
