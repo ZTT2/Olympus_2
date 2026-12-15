@@ -82,6 +82,9 @@ Rules for every worker:
 | 65 | Read an .xlsx sheet into a table (no package; limits on size, rows, unpacked bytes) | QoL Q37 (any spreadsheet import) | QoL C2 | `CsvReader`, `CsvMapping` | Services/XlsxReader.cs, Models/Testing/PastResults/PastResultFile.cs |
 | 66 | Store results of tests not done in Olympus, marked everywhere, with undo | QoL Q37, Q38 | QoL C2 | `UnitTrends`, `ReportContextBuilder` | Models/Testing/PastResults/ (PastResultPlanner, PastResultImports), ViewModels/PastResults/PastResultPreviewViewModel.cs, Services/Reporting/Blocks/ImportedMarks.cs |
 | 67 | Text of each page of a PDF with a page limit; a scan is said in plain words | QoL Q38 | QoL C2 | `PdfText` (RES.06) | Services/PdfText.cs (PageTexts with maxPages), Services/ProviderReportFile.cs |
+| 68 | Hold a client account to a modality limit (service filter from the catalogue, app filter) | QoL Q77 (any new client-visible table) | QoL D2 | `ClientScopes`, `ClientAccess` | Olympus.SyncService/Sync/ClientAreaFilter.cs, Olympus.Sync.Contracts/ClientAreas.cs, Models/ClientAccess.Area.cs |
+| 69 | Keep named columns when a push was made on an old row | QoL Q76, Q77 (any state an offline edit must not undo) | QoL D2 | `PushService` | Olympus.SyncService/Sync/KeptColumns.cs |
+| 70 | Draft an email with photos (JPEG without camera notes, patient-data check, photo PDF for Send later) | QoL Q90 | QoL D2 | `LetterDrafts`, `ScheduledSends` (52) | Services/ServiceDeskEmail.cs, ViewModels/ServiceDeskEmailing.cs |
 
 ## Order changes made for reuse
 
