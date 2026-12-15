@@ -4,17 +4,21 @@ The hosting for the pilot (D339; replaces the Azure choice of D334, whose quotas
 subscription). Built on 13 Dec 2026 from the AWS CLI, in the practice's AWS project (new AWS experience, region
 **us-east-2**, Ohio). `azure.md` stays as the alternative.
 
+This repository is public, so the real identifiers are not written here: `<instance-id>`, `<server-ip>`,
+`<security-group>`, `<backup-bucket>` and `<instance-role>` stand for them. Find them in the AWS console (EC2 › Instances,
+S3 › Buckets, IAM › Roles) or in `deploy/aws.local.md` on the practice's PC, which git ignores. Never commit them.
+
 ## What exists
 
 | Item | Name / value | Notes |
 |---|---|---|
-| VM | EC2 `olympus-sync` (`i-0c083a222ace49e31`), t3.small (2 vCPU, 2 GB + 2 GB swap), Ubuntu 24.04 | IMDSv2 only, hop limit 2 (the containers reach the role's credentials) |
+| VM | EC2 `olympus-sync` (`<instance-id>`), t3.small (2 vCPU, 2 GB + 2 GB swap), Ubuntu 24.04 | IMDSv2 only, hop limit 2 (the containers reach the role's credentials) |
 | Disk | gp3 64 GB, **encrypted** (EBS default key), kept if the VM is terminated | |
-| Address | Elastic IP `77.112.33.192` | |
-| DNS | `sync.olympusmedicalphysics.com` A `77.112.33.192`, Cloudflare, **DNS only** (not proxied) | Caddy gets its certificate directly |
-| Firewall | security group `olympus-sync`: 80 and 443 (TCP, and UDP 443) from anywhere; **no SSH port** | |
-| Backups | S3 `olympus-sync-backups-369523796343`: public access blocked, SSE-S3, TLS-only policy, versioning | lifecycle: `olympus-sync/access-log/` 2,190 days (6 years); old versions under `olympus-sync/rows/` 30 days; unfinished uploads 7 days |
-| Credentials | IAM role and instance profile `olympus-sync-vm`: `AmazonSSMManagedInstanceCore` plus `backups-bucket` (list, get, put under `olympus-sync/`, delete only under `olympus-sync/rows/`) | **no access keys exist**: Litestream and rclone take the role's short-lived credentials (`AWS_ACCESS_KEY_ID` stays empty in `.env`) |
+| Address | Elastic IP `<server-ip>` | |
+| DNS | `sync.olympusmedicalphysics.com` A `<server-ip>`, Cloudflare, **DNS only** (not proxied) | Caddy gets its certificate directly |
+| Firewall | security group `<security-group>`: 80 and 443 (TCP, and UDP 443) from anywhere; **no SSH port** | |
+| Backups | S3 `<backup-bucket>`: public access blocked, SSE-S3, TLS-only policy, versioning | lifecycle: `olympus-sync/access-log/` 2,190 days (6 years); old versions under `olympus-sync/rows/` 30 days; unfinished uploads 7 days |
+| Credentials | IAM role and instance profile `<instance-role>`: `AmazonSSMManagedInstanceCore` plus `backups-bucket` (list, get, put under `olympus-sync/`, delete only under `olympus-sync/rows/`) | **no access keys exist**: Litestream and rclone take the role's short-lived credentials (`AWS_ACCESS_KEY_ID` stays empty in `.env`) |
 | Service | `/opt/olympus` (a clone of this repository), `/opt/olympus/deploy/.env` (`chmod 600`) | `BACKUP_KIND=s3`, `AWS_REGION=us-east-2` |
 
 Cost: about $22 a month (t3.small ~$15, disk ~$5, address ~$4, S3 cents); the project's $100 Free-plan credit covers the
@@ -24,7 +28,7 @@ pilot.
 
 AWS console › EC2 › Instances › `olympus-sync` › **Connect** › **Session Manager** › Connect. You get a browser shell
 as `ssm-user`; use `sudo` for Docker. Every session is logged by Systems Manager. From a computer with the AWS CLI and
-the Session Manager plugin: `aws ssm start-session --target i-0c083a222ace49e31 --profile olympus --region us-east-2`.
+the Session Manager plugin: `aws ssm start-session --target <instance-id> --profile olympus --region us-east-2`.
 
 Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of `~/olympus/deploy`.
 
@@ -35,9 +39,6 @@ Then the runbook (`README.md`) applies with `cd /opt/olympus/deploy` in place of
 `sudo sed -i 's/^SYNC_SETUP_SECRET=.*/SYNC_SETUP_SECRET=/' /opt/olympus/deploy/.env && cd /opt/olympus/deploy && sudo docker compose up -d sync`.
 
 ## Updating the service
-
-The GitHub repository is private since 2026-12-15, so `git pull` here needs read access to it on the VM (for example a
-read-only deploy key for this repository). Without it the pull fails; the running service is not affected.
 
 ```bash
 cd /opt/olympus && sudo git pull && cd deploy && sudo docker compose up -d --build

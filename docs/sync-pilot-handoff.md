@@ -18,7 +18,7 @@
 
 1. Done: the server is built and running (D339).
 2. Done 13 Dec: Set Up Server, founding upload (historic equipment data, no dose reports), secret emptied, 4 accounts on the service.
-3. `deploy/pilot.md` *Setting up* step 3 onward: laptops and the client computer install from https://olympus-updates-369523796343.s3.us-east-2.amazonaws.com/Olympus-win-Setup.exe (they auto-update), then sign in on the sign-in screen with **Sign in with a sync server** (D346; no local administrator needed).
+3. `deploy/pilot.md` *Setting up* step 3 onward: laptops and the client computer install from `Olympus-win-Setup.exe` on the update feed (`AppUpdates.FeedUrl`) (they auto-update), then sign in on the sign-in screen with **Sign in with a sync server** (D346; no local administrator needed).
 
 ## Open, after the pilot
 
