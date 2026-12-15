@@ -119,6 +119,16 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 
 One line per choice: `Q<n>: choice (why)`.
 
+## Sync server redeploy
+
+Zack, 2026-12-15 ("Shouldn't you be the one to redeploy the server?"): the lead redeploys the live sync server.
+Steps: `deploy/aws.md` › Updating the service, through Systems Manager, on the existing VM and bucket only.
+Before: tag the running image for rollback and check that the Litestream backup is current. After: `/health`, `/app/`,
+and a sync from a test copy. On failure: go back to the tagged image and report it. Batch the redeploys; one at the end at the latest.
+
+| Date | Version | SyncSchema | Result |
+|---|---|---|---|
+
 ## Leftovers
 
 - Mac release: run `Packaging/release.sh` on Zack's Mac.
