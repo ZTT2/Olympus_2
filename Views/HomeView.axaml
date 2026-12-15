@@ -415,6 +415,12 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator />
+                            <MenuItem Name="WallDisplayMenuItem" Header="Wall Display" Click="OnWallDisplayClick"
+                                      ToolTip.Tip="Show what is due, overdue and who is where, full screen. Olympus locks while it shows.">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="MonitorPlay" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="Sign out" InputGesture="Ctrl+Shift+Q" Click="OnLogoutClick">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />

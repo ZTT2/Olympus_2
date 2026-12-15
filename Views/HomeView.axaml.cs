@@ -144,6 +144,28 @@ public partial class HomeView : UserControl
 
     private void OnLogoutClick(object? sender, RoutedEventArgs e) => Main?.LogoutCommand.Execute(null);
 
+    private Services.WallDisplayController? _wall;
+    private WallDisplayWindow? _wallWindow;
+
+    /// <summary>Wall Display (Q84): locks the main window, then shows the full-screen lists; Esc leaves to the lock screen.</summary>
+    private void OnWallDisplayClick(object? sender, RoutedEventArgs e)
+    {
+        if (Main is not { } main || TopLevel.GetTopLevel(this) is not Window owner) return;
+        _wall ??= new Services.WallDisplayController(main.IdleLock.Lock, () =>
+        {
+            _wallWindow = new WallDisplayWindow { DataContext = new WallDisplayViewModel() };
+            _wallWindow.LeaveRequested += (_, _) => _wall?.Leave();
+            _wallWindow.Closed += (_, _) => _wall?.Leave();
+            _wallWindow.Show(owner);
+        }, () =>
+        {
+            var window = _wallWindow;
+            _wallWindow = null;
+            window?.Close();
+        });
+        _wall.Open();
+    }
+
     /// <summary>Exit Olympus…: asks first (<see cref="MainViewModel.ExitCommand"/>).</summary>
     private void OnExitClick(object? sender, RoutedEventArgs e) => Main?.ExitCommand.Execute(null);
 
