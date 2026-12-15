@@ -29,7 +29,7 @@ public sealed partial class ListTools
         if (state.FilterBar is { } bar) filters.AddRange(bar.Describe());
         filters.AddRange(state.Filters.Describe(state.Filters.Columns.ToDictionary(
             c => c, c => (IReadOnlyList<string>)state.Filters.KeptValues(c)!.OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase).ToList())));
-        return new ListSnapshot(state.TitleText, adapter.Headers, rows) { Filters = filters, Sort = state.Sort.ToLevels() };
+        return new ListSnapshot(state.TitleText, adapter.Headers, rows) { Filters = filters, NamesFilters = state.FilterBar is not null, Sort = state.Sort.ToLevels() };
     }
 
     /// <summary>The platform's name of the clipboard's HTML format, with how its text is written (Windows wants CF_HTML).</summary>

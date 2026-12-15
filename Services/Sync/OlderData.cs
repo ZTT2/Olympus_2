@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 
@@ -31,17 +32,24 @@ internal static class OlderData
         transaction.Commit();
     }
 
+    /// <summary>Once a run, before the push: the changes that wait here for something this computer may have now.</summary>
+    public static void ReleaseHeld(SyncContext context)
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        SiteGroupRefusals.ReleaseHeld(transaction, new SyncTranslator(transaction, context.AssetsRoot));
+        if (context.CatalogueVersion >= TakenSince) ReleaseTests(transaction);
+        transaction.Commit();
+    }
+
     /// <summary>
     /// The test sessions an older app was not allowed to send (it dropped result values it does not know, Q11, Q40) go now. The service
     /// takes them as a conflict with its version (<see cref="PushChange.DataVersion"/>), so neither is lost. At every run, not only the first
     /// after the update: a batch whose answer was lost is sent again as the older app made it, and refused then. Called once a run and before
     /// the push, so a service that still refuses one is asked once a run, and the list keeps one entry for it.
     /// </summary>
-    public static void ReleaseHeldTests(SyncContext context)
+    private static void ReleaseTests(SqliteTransaction transaction)
     {
-        if (context.CatalogueVersion < TakenSince) return;
-        using var connection = Db.Open(context.ConnectionString);
-        using var transaction = Db.BeginWrite(connection);
         // One that a person took off the list (Keep) stays held; an edit of the test sends it (the outbox trigger). A signed test goes anyway:
         // nobody edits it again, so it would stay here for ever.
         Db.Execute(transaction, """
@@ -54,6 +62,5 @@ internal static class OlderData
                                 DELETE FROM SyncConflicts WHERE TableName = 'TestSessions' AND Reason = $r
                                     AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Pending')
                                 """, ("$r", ChangeReason.UpgradeRequired));
-        transaction.Commit();
     }
 }

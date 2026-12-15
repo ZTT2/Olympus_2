@@ -48,3 +48,8 @@ Choose **Site group** in the filters of a page. The page then shows the sites of
 ## Two computers
 
 Each computer can change the groups offline. When two changes do not fit together, such as a group put inside itself, the sync service keeps the first one. The Sync Conflicts list then says what happened, and your other changes to the group are kept.
+
+## Email a report of a group on a schedule
+
+The site summary and the weekly QC digest can be of a site group. Choose the group in the dialog that schedules the report.
+Each email has the sites that are in the group on that day. If you delete the group, nothing is sent and you get a notice.

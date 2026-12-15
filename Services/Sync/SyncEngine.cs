@@ -103,7 +103,7 @@ public static class SyncEngine
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
-            OlderData.ReleaseHeldTests(context);
+            OlderData.ReleaseHeld(context);
             await PassedRows.PullAllAsync(context, hello, applier, () => PullAllAsync(context, client, applier, cancel, from: 0)).ConfigureAwait(false);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
@@ -438,7 +438,7 @@ public static class SyncEngine
                 {
                     case ChangeStatus.Rejected when merge && (moved || result.Payload is null || tableName == "HealthSystems"):   // sent again in this run
                         lost++;
-                        if (result.Seq is { } held) Rebase(transaction, tableName, result.Uid, held);
+                        if (result.Seq is { } held && tableName != "HealthSystems") Rebase(transaction, tableName, result.Uid, held);   // a group: by its time, or an old name goes over a later rename
                         if (!moved) AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, result.Payload, result.Seq, null);
                         break;
 

@@ -24,15 +24,38 @@ internal static class SiteGroupRefusals
 
     /// <summary>
     /// True when <paramref name="result"/> refuses the place of a group: the change stays in the outbox, with the service's place when nobody
-    /// saved the group again meanwhile (<paramref name="moved"/>: the next answer settles it). False too when that place is not known here yet.
+    /// saved the group again meanwhile (<paramref name="moved"/>: the next answer settles it). It keeps the version it was made on, so against a
+    /// later rename on another computer the last save counts. When that place is not here yet the change waits (<see cref="ReleaseHeld"/>).
     /// </summary>
     public static bool TakeBack(SqliteTransaction transaction, SyncTranslator translator, string table, ChangeResult result, JsonObject sentPayload, bool moved)
     {
         if (result.Status != ChangeStatus.Rejected || !IsAboutPlace(table, result.Reason, SyncPayload.Row(sentPayload))) return false;
         if (moved) return true;
-        if (result.Payload is { } held) return TakePlace(transaction, translator, SyncSchema.Find(table)!, result.Uid, sentPayload, held);
+        if (result.Payload is { } held)
+        {
+            if (!TakePlace(transaction, translator, SyncSchema.Find(table)!, result.Uid, sentPayload, held))
+                Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Blocked', BlockReason = $r WHERE TableName = $t AND RowUid = $u", ("$r", result.Reason), ("$t", table), ("$u", result.Uid));
+            return true;
+        }
+
         MergedLinks.Tracked(transaction, () => Db.Execute(transaction, "UPDATE HealthSystems SET ParentID = NULL WHERE Uid = $u", ("$u", result.Uid)));
         return true;
+    }
+
+    /// <summary>
+    /// At the start of a run: a group whose place was refused while the group to put it in was not here yet takes that place now that a pull
+    /// brought it, and its change (a name, a note) is sent. The refusal that the Sync Conflicts list keeps has the place.
+    /// </summary>
+    public static void ReleaseHeld(SqliteTransaction transaction, SyncTranslator translator)
+    {
+        var waiting = Db.Query(transaction, """
+                                            SELECT o.RowUid, c.LocalPayload, c.ServerPayload FROM SyncOutbox o JOIN SyncConflicts c ON c.rowid =
+                                                (SELECT MAX(x.rowid) FROM SyncConflicts x WHERE x.TableName = o.TableName AND x.RowUid = o.RowUid AND x.Reason = o.BlockReason)
+                                            WHERE o.TableName = $t AND o.State = 'Blocked' AND o.BlockReason IN ($i, $d) AND c.LocalPayload IS NOT NULL AND c.ServerPayload IS NOT NULL
+                                            """, r => (Uid: r.GetString(0), Sent: r.GetString(1), Held: r.GetString(2)), ("$t", Table), ("$i", ChangeReason.Invalid), ("$d", ChangeReason.ParentDeleted));
+        foreach (var (uid, sent, held) in waiting)
+            if (TakePlace(transaction, translator, SyncSchema.Find(Table)!, uid, JsonNode.Parse(sent)!.AsObject(), JsonNode.Parse(held)!.AsObject()))
+                Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u", ("$t", Table), ("$u", uid));
     }
 
     /// <summary>
@@ -63,6 +86,11 @@ internal static class SiteGroupRefusals
     {
         if (PlaceColumn(table) is { } column) older[column] = current[column]?.DeepClone();
     }
+
+    /// <summary>What <i>Use This Version</i> asks says about the place when the two versions have another one, else null.</summary>
+    public static string? PlaceStays(SyncConflictEntry conflict) =>
+        PlaceColumn(conflict.TableName) is { } column && SyncConflictList.RowOf(conflict.LocalPayload) is { } mine && SyncConflictList.RowOf(conflict.ServerPayload) is { } theirs
+        && SyncPayload.LinkUid(mine, column) != SyncPayload.LinkUid(theirs, column) ? " Its place in the site groups stays as it is now." : null;
 
     /// <summary>What the Sync Conflicts list says about it, or null when the conflict is not about the place of a site group.</summary>
     public static string? Explanation(SyncConflictEntry conflict)

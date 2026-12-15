@@ -175,7 +175,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
             Id = _schedule.Id, Source = Source.Value, Frequency = Frequency.Value, Weekday = Weekday.Value, MonthDay = MonthDay.Value,
             TimeOfDay = (TimeText ?? "").Trim().PadLeft(5, '0'), Format = ExportSchedules.IsReport(Source.Value) ? ExportFormat.Pdf : Format.Value,
             Recipients = ExportSchedules.ParseAddresses(RecipientsText), Active = _schedule.Active, LastPeriod = _schedule.LastPeriod, ListName = _schedule.ListName,
-            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, Sort = _schedule.Sort,
+            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, NamesFilters = true, Sort = _schedule.Sort,
             GroupKey = GroupKey, SiteId = ExportSchedules.IsReport(Source.Value) && GroupKey is null ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Value == _schedule.SiteId ? _schedule.SiteName : Site.Label : null
         };
         if (GroupKey is not null) s.SiteName = GroupChoice.Chosen ?? _schedule.SiteName;

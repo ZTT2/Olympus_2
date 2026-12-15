@@ -290,4 +290,66 @@ public sealed class SiteGroupSyncTests
         await EqualAsync(h, a, b);
         Assert.Equal(6L, Fixtures.Count(b, "SELECT COUNT(*) FROM Sites WHERE HealthSystemID IS NULL"));
     }
+
+    /// <summary>Beta renamed on A, and on B a note with a move that the service refuses: the later of the two saves counts, whole, and the other one is kept.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_refused_move_does_not_send_an_old_name_over_a_later_rename(bool renamedLast)
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var (alpha, beta) = (Uid(a, "Alpha"), Uid(a, "Beta"));
+        void OnA() => h.As(a, () => { HealthSystems.Move(Id(a, alpha), Id(a, beta)); HealthSystems.Save(Id(a, beta), "Beta renamed", null, null); });
+        void OnB() => h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta", "a note", null, Id(b, alpha)));
+        foreach (var save in renamedLast ? new[] { OnB, OnA } : new Action[] { OnA, OnB })
+        {
+            save();
+            await Fixtures.Later();
+        }
+
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        var name = renamedLast ? "Beta renamed" : "Beta";
+        await EqualAsync(h, a, b, name, name + " › Alpha");
+        Assert.Equal(renamedLast ? "" : "a note", Fixtures.Scalar(a, "SELECT COALESCE(Notes, '') FROM HealthSystems WHERE Uid = $u", ("$u", beta)));
+        var conflicts = SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true);
+        Assert.Contains(conflicts, c => c.Kind == ChangeStatus.Rejected);
+        Assert.Equal(renamedLast, conflicts.Any(c => c.Kind == ChangeStatus.Lost && c.LocalPayload!.Contains("a note")));
+    }
+
+    [Fact]
+    public async Task A_refused_move_keeps_the_rename_when_the_place_on_the_service_is_not_here_yet()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var (alpha, beta) = (Uid(a, "Alpha"), Uid(a, "Beta"));
+        h.As(a, () => HealthSystems.Move(Id(a, alpha), Id(a, beta)));
+        Add(h, a, "New");
+        h.As(a, () => HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "New"))));
+        await Fixtures.Later();
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta renamed", "a note", null, Id(b, alpha)));
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        await EqualAsync(h, a, b, "New", "New › Beta renamed", "New › Beta renamed › Alpha");
+        Assert.Equal("a note", Fixtures.Scalar(a, "SELECT Notes FROM HealthSystems WHERE Uid = $u", ("$u", beta)));
+        Assert.Contains("inside itself", OneMessage(b));
+    }
+
+    [Fact]
+    public async Task Use_this_version_says_that_the_place_stays()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); Add(h, at, "Gamma"); });
+        var beta = Uid(a, "Beta");
+        h.As(b, () => HealthSystems.Move(Id(b, beta), Id(b, Uid(b, "Alpha"))));
+        await Fixtures.Later();
+        h.As(a, () => HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "Gamma"))));
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        var lost = Assert.Single(SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true));
+        var question = new SyncConflictRow(lost, TimeZoneInfo.Utc, false).UseThisVersionQuestion;
+        Assert.StartsWith("Site group Beta goes back", question);
+        Assert.Contains("stays as it is now", question);
+    }
 }

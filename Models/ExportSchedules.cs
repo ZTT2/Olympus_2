@@ -91,6 +91,9 @@ public sealed class ExportSchedule
 
     public List<string> ColumnFilters { get; set; } = [];
 
+    /// <summary>True when the schedule holds every filter its list had. One of an older version of Olympus may not: it stops until it is saved again.</summary>
+    public bool NamesFilters { get; set; }
+
     public List<string> Sort { get; set; } = [];
 }
 

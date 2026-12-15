@@ -109,9 +109,7 @@ public sealed partial class SyncConflictsViewModel : ViewModelBase
     {
         if (row is not { CanUseThisVersion: true }) return;
         _confirm()("Use your version?",
-            $"{row.Title} goes back to the version you saved here, and the next sync sends it to every computer as the newest change. " +
-            "The other computer's version is replaced.",
-            "Use This Version", () =>
+            row.UseThisVersionQuestion, "Use This Version", () =>
             {
                 if (SyncConflictActions.UseThisVersion(_connectionString(), _assetsRoot(), row.Entry, _user()?.Username) is { } problem)
                     _notify(Title, problem, false);
@@ -215,6 +213,10 @@ public sealed partial class SyncConflictRow : ObservableObject
 
     public bool CanUseThisVersion => SyncConflictActions.CanUseThisVersion(Entry);
 
+    /// <summary>What Use This Version asks first.</summary>
+    public string UseThisVersionQuestion =>
+        $"{Title} goes back to the version you saved here, and the next sync sends it to every computer as the newest change. The other computer's version is replaced." + SiteGroupRefusals.PlaceStays(Entry);
+
     public bool CanRename => SyncConflictActions.CanRename(Entry);
 
     public bool CanSaveFile => SyncConflictActions.CanSaveFile(Entry);
@@ -230,6 +232,7 @@ public sealed partial class SyncConflictRow : ObservableObject
     private static string RecordKind(string table) => table switch
     {
         "Sites" => "Site",
+        "HealthSystems" => "Site group",
         "RecordAttachments" => "Photo or file",
         "Units" => "Unit",
         "TestSessions" => "Test session",
