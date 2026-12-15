@@ -2662,5 +2662,6 @@
          dates, search) and password boxes are left alone; the behaviours also check Settings › Writing aids. -->
     <Style Selector="TextBox[AcceptsReturn=True]">
         <Setter Property="controls:TextShortcutsBehavior.IsEnabled" Value="True" />
+        <Setter Property="controls:SpellCheckBehavior.IsEnabled" Value="True" />
     </Style>
 </Styles>

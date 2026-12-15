@@ -364,12 +364,18 @@
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Applied and saved as you choose. They affect text boxes opened after a change." />
                                 <ToggleSwitch x:Name="SpellCheckSwitch" IsChecked="{Binding SpellCheckOn}" Content="Spell check" AutomationProperties.Name="Spell check" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Underlines misspelt words in notes and findings. Right-click a word for suggestions, Add to dictionary or Ignore. Words with digits and all-capital words are not checked." />
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding SpellCheckNote}"
+                                           IsVisible="{Binding SpellCheckNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBox x:Name="PersonalWordsBox" shadUi:ControlAssist.Label="Your dictionary" AcceptsReturn="True" TextWrapping="Wrap"
+                                         MinHeight="{DynamicResource NotesMinHeight}" controls:TextShortcutsBehavior.IsEnabled="False" controls:SpellCheckBehavior.IsEnabled="False"
+                                         PlaceholderText="Words the spell check accepts (one per line)"
+                                         Text="{Binding PersonalWordsText}" />
                                 <ToggleSwitch x:Name="TermHintsSwitch" IsChecked="{Binding TermHintsOn}" Content="Physics term hints" AutomationProperties.Name="Physics term hints" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A quiet underline under the first physics term of a read-only text (kerma, CTDIvol, HVL …); hover it or focus it for what it means." />
                                 <ToggleSwitch x:Name="TextShortcutsSwitch" IsChecked="{Binding TextShortcutsOn}" Content="Text shortcuts" AutomationProperties.Name="Text shortcuts" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Type ;nsf then space, Tab or Enter to write the full phrase. Press Ctrl+Z to get back what you typed. A list shows the matches while you type." />
                                 <TextBox x:Name="PersonalShortcutsBox" shadUi:ControlAssist.Label="Your shortcuts" AcceptsReturn="True" TextWrapping="Wrap"
-                                         MinHeight="{DynamicResource NotesMinHeight}" controls:TextShortcutsBehavior.IsEnabled="False"
+                                         MinHeight="{DynamicResource NotesMinHeight}" controls:TextShortcutsBehavior.IsEnabled="False" controls:SpellCheckBehavior.IsEnabled="False"
                                          PlaceholderText=";word the text it becomes (one per line)" Text="{Binding PersonalShortcutsText}" />
                                 <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding PersonalShortcutsProblem}"
                                            IsVisible="{Binding PersonalShortcutsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

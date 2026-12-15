@@ -29,12 +29,32 @@ public partial class SettingsViewModel
         _loadingShortcuts = true;
         PersonalShortcutsText = string.Join("\n", (w.Shortcuts ?? new()).OrderBy(p => p.Key).Select(p => $";{p.Key} {p.Value}"));
         _loadingShortcuts = false;
+        _loadingWords = true;
+        PersonalWordsText = string.Join("\n", (w.PersonalWords ?? new()).OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
+        _loadingWords = false;
         _loadingWriting = false;
     }
 
     partial void OnSpellCheckOnChanged(bool value) => SaveWriting();
     partial void OnTermHintsOnChanged(bool value) => SaveWriting();
     partial void OnTextShortcutsOnChanged(bool value) => SaveWriting();
+
+    private bool _loadingWords;
+
+    /// <summary>Your own dictionary, one word per line (Q25). Words are added from the right-click menu of a marked word.</summary>
+    [ObservableProperty] private string _personalWordsText = string.Empty;
+
+    /// <summary>Why the spell check does nothing on this computer (no engine outside Windows), or null.</summary>
+    public string? SpellCheckNote => OperatingSystem.IsWindows() ? null
+        : "Spell check needs the English dictionary of Windows. It is not available on this system, so nothing is underlined.";
+
+    partial void OnPersonalWordsTextChanged(string value)
+    {
+        if (_loadingWords) return;
+        var w = UiScaleService.Settings.Writing ??= new WritingOptions();
+        w.PersonalWords = value.Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        UiScaleService.Save();
+    }
 
     private bool _loadingShortcuts;
 
