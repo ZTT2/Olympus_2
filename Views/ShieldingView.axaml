@@ -152,7 +152,7 @@
                     <Grid>
                         <controls:Skeleton IsActive="{Binding Lens.ShowsSkeleton}" Rows="10">
                             <Panel>
-                                <TreeDataGrid x:Name="DesignsGrid" Source="{Binding Lens.Source}"
+                                <TreeDataGrid x:Name="DesignsGrid" controls:ListTools.Title="Shielding designs" controls:ListTools.FilterState="{Binding Lens.Filters}" Source="{Binding Lens.Source}"
                                               IsVisible="{Binding Lens.IsDesignsView}"
                                               controls:ListContextMenu.SelectsRow="True">
                                     <TreeDataGrid.ContextMenu>
@@ -220,7 +220,7 @@
                                 </TreeDataGrid>
 
                                 <!-- Verifications (SHD-08): every verification at every site; Enter opens it -->
-                                <TreeDataGrid x:Name="VerificationsGrid" Source="{Binding Lens.VerificationSource}"
+                                <TreeDataGrid x:Name="VerificationsGrid" controls:ListTools.Title="Shielding verifications" controls:ListTools.FilterState="{Binding Lens.Filters}" Source="{Binding Lens.VerificationSource}"
                                               IsVisible="{Binding Lens.IsVerificationsView}"
                                               controls:ListContextMenu.SelectsRow="True"
                                               controls:ListShortcuts.OpenCommand="{Binding Lens.OpenVerificationCommand}">
@@ -286,7 +286,7 @@
                                           Content="Shielded modalities only" />
                             </Grid>
                         </Border>
-                        <TreeDataGrid Grid.Row="1" Name="UnitGrid" Source="{Binding SourceUnit}" SelectionMode="Row" />
+                        <TreeDataGrid Grid.Row="1" Name="UnitGrid" controls:ListTools.Title="Units" Source="{Binding SourceUnit}" SelectionMode="Row" />
                         <StackPanel Grid.Row="1" Classes="EmptyState">
                             <StackPanel.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -325,6 +325,7 @@
 
                         <TreeDataGrid Grid.Row="1"
                                       Name="DesignGrid"
+                                      controls:ListTools.Title="Designs"
                                       Source="{Binding SourceDesign}"
                                       SelectionMode="Row"
                                       controls:ListContextMenu.SelectsRow="True"

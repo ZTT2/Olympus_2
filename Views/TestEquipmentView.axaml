@@ -108,7 +108,7 @@
                     controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #Filters}">
                 <Grid>
-                    <TreeDataGrid x:Name="InstrumentGrid" Source="{Binding Source}" SelectionMode="Row" controls:ListContextMenu.SelectsRow="True">
+                    <TreeDataGrid x:Name="InstrumentGrid" controls:ListTools.Title="Test equipment" controls:ListTools.StatsBar="{Binding #InstrumentStats}" Source="{Binding Source}" SelectionMode="Row" controls:ListContextMenu.SelectsRow="True">
                         <TreeDataGrid.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="Open" InputGesture="Enter" IsEnabled="{Binding HasSelected}" Command="{Binding OpenCommand}" />
@@ -157,6 +157,7 @@
                             </ContextMenu>
                         </TreeDataGrid.ContextMenu>
                     </TreeDataGrid>
+                    <controls:ListStatsBar x:Name="InstrumentStats" />
 
                     <controls:EmptyState Icon="Gauge" Title="No test equipment yet"
                                          Hint="Add the meters, chambers, phantoms and check sources you test with."

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:suite="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.InputPageEntryView"
              x:Name="EntryRoot"
@@ -12,9 +13,13 @@
             <views:PageCellTemplateSelector.Reading>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
                     <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}">
-                        <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
+                        <Panel Classes="FillHost">
+                            <TextBox Classes="PageCell" Classes.Error="{Binding HasError}" Classes.Draft="{Binding HasDraft}"
                                  Classes.Ambiguous="{Binding Ambiguous}"
                                  Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
+                            <Border Classes="FillHandle" IsVisible="{Binding CanFill}" AutomationProperties.Name="Fill handle: drag down to fill the cells below"
+                                    ToolTip.Tip="Drag down to fill the cells below (Ctrl+D fills one from above)" />
+                        </Panel>
                         <TextBlock Classes="ErrorText" IsVisible="{Binding HasDraft}" Text="{Binding Draft}" />
                     </StackPanel>
                 </DataTemplate>
@@ -159,6 +164,7 @@
         </ItemsControl>
         </StackPanel>
         </Border>
+        <controls:ListStatsBar x:Name="BlockStats" />
         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Toast}" />
     </StackPanel>
 </UserControl>

@@ -136,12 +136,13 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
     // ------------------------------------------------------------------ Clear all
 
     /// <summary>A search is typed or a chip is on: Clear all shows.</summary>
-    public bool HasActiveFilters => !string.IsNullOrWhiteSpace(SearchText) || Chips.Any(c => c.IsActive);
+    public bool HasActiveFilters => !string.IsNullOrWhiteSpace(SearchText) || Chips.Any(c => c.IsActive) || ColumnFilterCount > 0;
 
     /// <summary>Clear all: empties the search and turns every chip off, then filters once.</summary>
     [RelayCommand(CanExecute = nameof(HasActiveFilters))]
     public void ClearAll() => Quietly(() =>
     {
+        ColumnFiltersClearRequested?.Invoke(this, EventArgs.Empty);
         SearchText = string.Empty;
         foreach (var chip in Chips) chip.IsActive = false;
     });

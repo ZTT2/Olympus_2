@@ -42,7 +42,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
-            <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" SelectionMode="Row"
+            <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" controls:ListTools.Title="Components" SelectionMode="Row"
                                                 controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
                           controls:ListShortcuts.OpenCommand="{Binding EditComponentCommand}"
                           controls:ListContextMenu.SelectsRow="True"

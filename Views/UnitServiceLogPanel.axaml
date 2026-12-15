@@ -38,7 +38,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
-            <TreeDataGrid Grid.Row="1" Source="{Binding CallSource}" SelectionMode="Row"
+            <TreeDataGrid Grid.Row="1" Source="{Binding CallSource}" controls:ListTools.Title="Service log" SelectionMode="Row"
                                                 controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
                           controls:ListShortcuts.OpenCommand="{Binding EditCallCommand}"
                           controls:ListContextMenu.SelectsRow="True"

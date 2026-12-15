@@ -448,7 +448,7 @@
                         <Panel Grid.Column="6" />
                     </Grid>
                     <!-- A virtualising list (BRD-07): only the rows on screen are built -->
-                    <ListBox x:Name="ArchiveList" Grid.Row="2" Classes="ArchiveTable" ItemsSource="{Binding ArchivedTasks}" Padding="{DynamicResource CardPadding}"
+                    <ListBox x:Name="ArchiveList" Grid.Row="2" Classes="ArchiveTable" ItemsSource="{Binding ArchivedTasks}" controls:ListTools.Source="{Binding ArchiveList}" AutomationProperties.Name="Archived tasks" Padding="{DynamicResource CardPadding}"
                              Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>

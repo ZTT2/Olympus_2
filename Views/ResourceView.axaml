@@ -224,7 +224,7 @@
                                   controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}">
                                 <Border Grid.Column="0" Classes="Panel">
                                     <Grid>
-                                        <TreeDataGrid Source="{Binding ModelSource}" SelectionMode="Row"
+                                        <TreeDataGrid Source="{Binding ModelSource}" controls:ListTools.Title="Models" SelectionMode="Row"
                                                       IsVisible="{Binding IsModelsView}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                                                       controls:ListContextMenu.SelectsRow="True">
@@ -249,7 +249,7 @@
                                                     </ContextMenu>
                                                 </TreeDataGrid.ContextMenu>
                                         </TreeDataGrid>
-                                        <TreeDataGrid Source="{Binding ComponentSource}" SelectionMode="Row"
+                                        <TreeDataGrid Source="{Binding ComponentSource}" controls:ListTools.Title="Components" SelectionMode="Row"
                                                       IsVisible="{Binding IsComponentsView}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                                                       controls:ListContextMenu.SelectsRow="True">
@@ -274,7 +274,7 @@
                                                     </ContextMenu>
                                                 </TreeDataGrid.ContextMenu>
                                         </TreeDataGrid>
-                                        <TreeDataGrid x:Name="DocumentGrid" Source="{Binding ResourceSource}" SelectionMode="Row"
+                                        <TreeDataGrid x:Name="DocumentGrid" controls:ListTools.Title="Resources" Source="{Binding ResourceSource}" SelectionMode="Row"
                                                       IsVisible="{Binding IsResourcesView}"
                                                       ToolTip.Tip="Double-click a document, or press Enter, to read it"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewCommand}"
