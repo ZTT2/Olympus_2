@@ -2,35 +2,48 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
+using System.Net;
 using System.Net.Http;
-using System.Text.Json;
+using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using Olympus_2.Models.Planning;
-using Olympus_2.Services.Maps;
 
 namespace Olympus_2.Services.Planning;
 
 /// <summary>
-/// The weather at a place for the next days from Open-Meteo (no key, no account; Q67). The only thing sent is the place rounded to one
-/// decimal (about 11 km), with the generic <see cref="OsmHttp.UserAgent"/>. An answer is kept for an hour and a failure for ten minutes,
-/// in memory only; offline it answers null and says nothing. Callers check <see cref="VisitForecastSetting.IsOn"/> first.
+/// The weather at a place for the next days from the US National Weather Service (api.weather.gov: open data, no key, no account, any
+/// use; Q67). The only thing sent is the place rounded to two decimals (about 1 km), with a User-Agent that names the program and
+/// nobody. The service answers a place with the address of its forecast; only https addresses on its own host are followed, redirects
+/// included. The grid point is kept for a day, the forecast for three hours, the alerts for half an hour and a failure for ten minutes,
+/// in memory only. Offline, or for a place outside the United States, the answer is null and nothing is said. Callers check
+/// <see cref="VisitForecastSetting.IsOn"/> first.
 /// </summary>
 public sealed class ForecastService
 {
-    public const string Attribution = "Weather data by Open-Meteo.com";
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(6), Keep = TimeSpan.FromHours(1), KeepFailure = TimeSpan.FromMinutes(10);
+    public const string Host = "api.weather.gov", UserAgent = "Olympus desktop app";
+    public const string Attribution = "Source: US National Weather Service (weather.gov)";
+
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(6), KeepGrid = TimeSpan.FromDays(1), KeepForecast = TimeSpan.FromHours(3),
+        KeepAlerts = TimeSpan.FromMinutes(30), KeepFailure = TimeSpan.FromMinutes(10);
+
+    private const int MaxRedirects = 2;
 
     private readonly HttpClient _http;
     private readonly TimeProvider _clock;
-    private readonly ConcurrentDictionary<(double, double), (DateTimeOffset Until, IReadOnlyList<DayForecast>? Days)> _cache = new();
+    private readonly ConcurrentDictionary<(double, double), Place> _places = new();
 
     /// <param name="handler">For tests: answers instead of the network.</param>
     /// <param name="clock">For tests: the time the kept answers run out.</param>
     public ForecastService(HttpMessageHandler? handler = null, TimeProvider? clock = null)
     {
-        _http = OsmHttp.Create(handler, Timeout);
+        _http = handler is null
+            ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })   // a redirect is checked here first
+            : new HttpClient(handler, disposeHandler: false);
+        _http.Timeout = Timeout;
+        _http.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/geo+json"));
         _clock = clock ?? TimeProvider.System;
     }
 
@@ -43,69 +56,105 @@ public sealed class ForecastService
         internal set => _app = value;
     }
 
-    /// <summary>The place as it is sent: one decimal.</summary>
-    public static (double Latitude, double Longitude) Rounded(double latitude, double longitude) => (Math.Round(latitude, 1), Math.Round(longitude, 1));
+    /// <summary>The place as it is sent: two decimals.</summary>
+    public static (double Latitude, double Longitude) Rounded(double latitude, double longitude) => (Math.Round(latitude, 2), Math.Round(longitude, 2));
 
-    public static string UrlFor(double latitude, double longitude)
+    // No trailing zeros, the service's own form of a point.
+    private static string PointText(double latitude, double longitude)
     {
         var (lat, lon) = Rounded(latitude, longitude);
-        return string.Create(CultureInfo.InvariantCulture, $"https://api.open-meteo.com/v1/forecast?latitude={lat:0.0}&longitude={lon:0.0}") +
-               "&daily=weather_code,temperature_2m_max,temperature_2m_min,rain_sum,snowfall_sum,wind_gusts_10m_max&timezone=auto&forecast_days=" +
-               (VisitForecastSetting.DaysAhead + 1).ToString(CultureInfo.InvariantCulture);
+        return string.Create(CultureInfo.InvariantCulture, $"{lat:0.##},{lon:0.##}");
     }
 
-    /// <summary>The days of an Open-Meteo answer; empty when it can't be read. A day without a weather code or temperatures is left out.</summary>
-    public static IReadOnlyList<DayForecast> Parse(string json)
+    public static Uri PointAddress(double latitude, double longitude) => new($"https://{Host}/points/{PointText(latitude, longitude)}");
+    public static Uri AlertsAddress(double latitude, double longitude) => new($"https://{Host}/alerts/active?point={PointText(latitude, longitude)}");
+
+    /// <summary>An address from an answer may be asked: https, the service's own host and port, and no name or password in it.</summary>
+    public static bool IsAllowed(Uri? address) =>
+        address is { IsAbsoluteUri: true } && address.Scheme == Uri.UriSchemeHttps && address.IsDefaultPort && address.UserInfo.Length == 0
+        && string.Equals(address.Host, Host, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The place's weather on <paramref name="day"/>; null when offline, outside the United States or too far ahead.</summary>
+    public async Task<DayForecast?> ForDayAsync(double latitude, double longitude, DateTime day, CancellationToken ct = default)
+    {
+        var place = _places.GetOrAdd(Rounded(latitude, longitude), _ => new Place());
+        await place.Gate.WaitAsync(ct).ConfigureAwait(false);   // two visits to a site ask once
+        try
+        {
+            var now = _clock.GetUtcNow();
+            if (place.ForecastUntil <= now) await ReadForecast(place, latitude, longitude, now, ct).ConfigureAwait(false);
+            if (place.IsOutside) return null;
+            if (place.AlertsUntil <= now) await ReadAlerts(place, latitude, longitude, now, ct).ConfigureAwait(false);
+            return DayForecast.For(day, place.Periods ?? Array.Empty<ForecastPeriod>(), place.Alerts);
+        }
+        finally
+        {
+            place.Gate.Release();
+        }
+    }
+
+    private async Task ReadForecast(Place place, double latitude, double longitude, DateTimeOffset now, CancellationToken ct)
+    {
+        if (place.Grid is null || place.GridUntil <= now)
+        {
+            var (status, text) = await Ask(PointAddress(latitude, longitude), ct).ConfigureAwait(false);
+            place.IsOutside = status == HttpStatusCode.NotFound;
+            place.Grid = text is not null && WeatherGov.ForecastAddress(text) is { } address && IsAllowed(address) ? address : null;
+            place.GridUntil = now + KeepGrid;
+        }
+
+        place.Periods = null;
+        if (place.Grid is { } grid)
+        {
+            var (_, text) = await Ask(grid, ct).ConfigureAwait(false);
+            if (text is not null && WeatherGov.Periods(text) is { Count: > 0 } periods) place.Periods = periods;
+            else place.Grid = null;   // the grid point of a place may change: ask for it again next time
+        }
+
+        place.ForecastUntil = now + (place.IsOutside ? KeepGrid : place.Periods is null ? KeepFailure : KeepForecast);
+    }
+
+    private async Task ReadAlerts(Place place, double latitude, double longitude, DateTimeOffset now, CancellationToken ct)
+    {
+        var (_, text) = await Ask(AlertsAddress(latitude, longitude), ct).ConfigureAwait(false);
+        place.Alerts = text is null ? null : WeatherGov.Alerts(text);
+        place.AlertsUntil = now + (place.Alerts is null ? KeepFailure : KeepAlerts);
+    }
+
+    /// <summary>One answer; no text when offline, refused, too slow, too large or sent on to another host.</summary>
+    private async Task<(HttpStatusCode? Status, string? Text)> Ask(Uri address, CancellationToken ct)
     {
         try
         {
-            using var document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("daily", out var daily)
-                || daily.ValueKind != JsonValueKind.Object || !daily.TryGetProperty("time", out var times) || times.ValueKind != JsonValueKind.Array)
-                return Array.Empty<DayForecast>();
-            var days = new List<DayForecast>();
-            for (var i = 0; i < times.GetArrayLength(); i++)
+            for (var redirects = 0; redirects <= MaxRedirects && IsAllowed(address); redirects++)
             {
-                if (times[i].ValueKind != JsonValueKind.String
-                    || !DateTime.TryParseExact(times[i].GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) continue;
-                if (Number(daily, "weather_code", i) is not { } code || Number(daily, "temperature_2m_max", i) is not { } max
-                    || Number(daily, "temperature_2m_min", i) is not { } min) continue;
-                days.Add(new DayForecast(day, (int)code, max, min, Number(daily, "rain_sum", i) ?? 0, Number(daily, "snowfall_sum", i) ?? 0,
-                    Number(daily, "wind_gusts_10m_max", i) ?? 0));
+                using var answer = await _http.GetAsync(address, ct).ConfigureAwait(false);
+                if (answer.IsSuccessStatusCode) return (answer.StatusCode, await answer.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                if ((int)answer.StatusCode is < 300 or >= 400 || answer.Headers.Location is not { } next) return (answer.StatusCode, null);
+                address = new Uri(address, next);
             }
-
-            return days;
         }
-        catch (JsonException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or UriFormatException)
         {
-            return Array.Empty<DayForecast>();
+            ct.ThrowIfCancellationRequested();
+            LogService.Info($"The visit forecast was not read: {e.GetType().Name}");
         }
+
+        return (null, null);
     }
 
-    private static double? Number(JsonElement daily, string name, int index) =>
-        daily.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array && index < list.GetArrayLength()
-        && list[index].ValueKind == JsonValueKind.Number ? list[index].GetDouble() : null;
-
-    /// <summary>The place's weather on <paramref name="day"/>; null when offline, refused or too far ahead.</summary>
-    public async Task<DayForecast?> ForDayAsync(double latitude, double longitude, DateTime day, CancellationToken ct = default)
+    private sealed class Place
     {
-        var place = Rounded(latitude, longitude);
-        if (!_cache.TryGetValue(place, out var kept) || kept.Until <= _clock.GetUtcNow())
-        {
-            IReadOnlyList<DayForecast>? days = null;
-            try
-            {
-                days = Parse(await _http.GetStringAsync(UrlFor(latitude, longitude), ct).ConfigureAwait(false));
-            }
-            catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
-            {
-                LogService.Info($"The visit forecast was not read: {e.GetType().Name}");
-            }
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public Uri? Grid { get; set; }
+        public bool IsOutside { get; set; }
+        public IReadOnlyList<ForecastPeriod>? Periods { get; set; }
 
-            if (days is { Count: 0 }) days = null;
-            _cache[place] = kept = (_clock.GetUtcNow() + (days is null ? KeepFailure : Keep), days);
-        }
+        /// <summary>Null when the alerts could not be read.</summary>
+        public IReadOnlyList<WeatherAlert>? Alerts { get; set; }
 
-        return kept.Days?.FirstOrDefault(d => d.Day.Date == day.Date);
+        public DateTimeOffset GridUntil { get; set; }
+        public DateTimeOffset ForecastUntil { get; set; }
+        public DateTimeOffset AlertsUntil { get; set; }
     }
 }

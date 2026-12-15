@@ -50,7 +50,7 @@ public class CoverInListsTests
         page.SelectedScope = page.Scopes.Single(s => s.Label == DashboardScope.MyUnitsLabel);
         var visit = page.NextVisit!.Visit;
         Assert.Equal("Cover for Dana Reyes", visit.CoverMark);
-        var row = new VisitForecastRow(visit, new DayForecast(DateTime.Today, 73, 0, -5, 0, 8, 20), "Tomorrow", "Snow", true);
+        var row = new VisitForecastRow(visit, new DayForecast(DateTime.Today, "Snow Likely", 18, 30, 0, "Snow", [], true), "Tomorrow", "Snow", true);
 
         var dialog = page.RescheduleFor(row);
 

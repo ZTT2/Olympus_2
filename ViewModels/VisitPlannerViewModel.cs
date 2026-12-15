@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Planning;
 using ShadUI;
 
@@ -114,7 +115,7 @@ public sealed partial class VisitPlannerViewModel : ViewModelBase
             var mine = Rows.Where(r => r.DayIndex == i).Select(r => r.Unit).ToList();
             var hours = mine.Sum(u => u.Hours);
             var packing = mine.Count == 0 ? "Nothing to pack" : _packing(mine.Select(u => u.Modality).Distinct().ToList(), Dates[i]);
-            Days.Add(new VisitPlanDay(DayText(Dates[i]), $"{mine.Count} units · {VisitDayPlan.HoursText(hours)}", packing, hours > HoursPerDay,
+            Days.Add(new VisitPlanDay(DayText(Dates[i]), $"{mine.Count.Plural("unit", "units")} · {VisitDayPlan.HoursText(hours)}", packing, hours > HoursPerDay,
                 _warnings?.Invoke(mine.Select(u => u.UnitId).ToList(), Dates[i]) ?? string.Empty));
         }
     }

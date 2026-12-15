@@ -147,7 +147,7 @@ public sealed class PlanningScreenshotTests
         var colours = UiScaleService.Settings.Colours;
         var weather = ForecastService.ForApp;
         var holidays = HolidayService.ForApp;
-        ForecastService.ForApp = new ForecastService(new FakeWeb(_ => VisitForecastTests.Answer(DateTime.Today)));
+        ForecastService.ForApp = new ForecastService(new FakeWeb(VisitForecastTests.Weather(DateTime.Today, alert: "Winter Storm Warning")));
         HolidayService.ForApp = new HolidayService(new FakeWeb(_ => "[]"));
         var failures = new List<string>();
         async Task Shoot(string name, string theme, Control content, Func<Window, Task> go)

@@ -19,7 +19,7 @@ namespace Olympus_2.ViewModels;
 public sealed record VisitForecastRow(UpcomingVisit Visit, DayForecast Forecast, string WhenText, string Text, bool CanReschedule)
 {
     public string Tone => Forecast.IsWarning ? "Warn" : "Info";
-    public string PillText => Forecast.Hazard ?? "No warning";
+    public string PillText => Forecast.PillText;
     public bool OffersReschedule => Forecast.IsWarning && CanReschedule;
     public string DetailText => Visit.CoverMark is { } cover ? $"{cover} · {Text}" : Text;
     public string RescheduleName => $"Reschedule {WhenText}, {Visit.SiteName}";

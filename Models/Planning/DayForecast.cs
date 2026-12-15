@@ -1,44 +1,117 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Olympus_2.Models.Audit;
 using Olympus_2.Data;
 
 namespace Olympus_2.Models.Planning;
 
-/// <summary>One day's weather at a place (glossary: visit forecast, Q67), as Open-Meteo gives it: the WMO weather code and the day's numbers.</summary>
-public sealed record DayForecast(DateTime Day, int Code, double MaxC, double MinC, double RainMm, double SnowCm, double GustKmh)
+/// <summary>One day or night of a National Weather Service forecast, with its times in the place's own time.</summary>
+public sealed partial record ForecastPeriod(DateTimeOffset Start, DateTimeOffset End, string Sky, double? TemperatureF, int GustMph)
+{
+    private static readonly string[] IceWords = { "Freezing Rain", "Freezing Drizzle", "Freezing Fog", "Sleet", "Wintry Mix", "Ice Pellets", "Ice Storm" };
+
+    [GeneratedRegex(@"gusts? (?:as high as|up to) (\d{1,3}) mph", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Gusts();
+
+    /// <summary>The strongest gust that a forecast text names, in mph; 0 when it names none.</summary>
+    public static int GustIn(string? text) =>
+        Gusts().Matches(text ?? string.Empty).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// "Ice", "Snow" or "Storm" when the short text or the gusts say that travel may be hard; null on an ordinary day. A part that is
+    /// only a slight, isolated or scattered chance says nothing, and thunderstorms count from "likely".
+    /// </summary>
+    public string? Hazard
+    {
+        get
+        {
+            var parts = Sky.Split(" then ", StringSplitOptions.TrimEntries)
+                .Where(p => !Has(p, "Slight Chance") && !Has(p, "Isolated") && !Has(p, "Scattered")).ToList();
+            if (parts.Any(p => IceWords.Any(w => Has(p, w)))) return "Ice";
+            if (parts.Any(p => Has(p, "Snow") || Has(p, "Blizzard"))) return "Snow";
+            return GustMph >= DayForecast.StormGustMph || parts.Any(p => Has(p, "Thunderstorm") && !Has(p, "Chance")) ? "Storm" : null;
+        }
+    }
+
+    private static bool Has(string text, string words) => text.Contains(words, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>An alert of the National Weather Service for a place, with the time it is for (open when the service names no time).</summary>
+public sealed record WeatherAlert(string Event, DateTimeOffset? From, DateTimeOffset? Until)
+{
+    private static readonly Dictionary<string, string> Hazards = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Ice Storm Warning"] = "Ice",
+        ["Blizzard Warning"] = "Snow", ["Snow Squall Warning"] = "Snow", ["Lake Effect Snow Warning"] = "Snow",
+        ["Winter Storm Warning"] = "Winter weather", ["Winter Storm Watch"] = "Winter weather", ["Winter Weather Advisory"] = "Winter weather",
+        ["High Wind Warning"] = "Storm", ["High Wind Watch"] = "Storm", ["Extreme Wind Warning"] = "Storm",
+        ["Severe Thunderstorm Warning"] = "Storm", ["Severe Thunderstorm Watch"] = "Storm", ["Tornado Warning"] = "Storm", ["Tornado Watch"] = "Storm",
+        ["Hurricane Warning"] = "Storm", ["Hurricane Watch"] = "Storm", ["Tropical Storm Warning"] = "Storm", ["Tropical Storm Watch"] = "Storm",
+        ["Typhoon Warning"] = "Storm", ["Typhoon Watch"] = "Storm"
+    };
+
+    /// <summary>What the alert means for travel; null for the events that are no reason to move a visit (heat, beach, marine, air quality…).</summary>
+    public string? Hazard => Hazards.GetValueOrDefault(Event);
+
+    public bool Covers(DateTime day) => (From is not { } from || from.Date <= day.Date) && (Until is not { } until || until.DateTime > day.Date);
+}
+
+/// <summary>
+/// One day's weather at a place (glossary: visit forecast, Q67) from the National Weather Service: the sky in its words, the
+/// temperatures from the night before to the day, the strongest gust, and the alerts that matter for travel.
+/// </summary>
+/// <param name="AlertsRead">False when the alerts could not be read: then nothing may say that there is no warning.</param>
+public sealed record DayForecast(DateTime Day, string? Sky, double? MinF, double? MaxF, int GustMph, string? Hazard, IReadOnlyList<string> Alerts, bool AlertsRead)
 {
     /// <summary>Gusts from this speed are a storm (Beaufort 9).</summary>
-    public const double StormGustKmh = 75;
-
-    /// <summary>"Snow", "Ice" or "Storm" when travel may be hard; null on an ordinary day.</summary>
-    public string? Hazard =>
-        Code is 56 or 57 or 66 or 67 || MinC <= 0 && RainMm >= 1 && SnowCm < 1 ? "Ice"
-        : Code is >= 71 and <= 77 or 85 or 86 || SnowCm >= 1 ? "Snow"
-        : Code >= 95 || GustKmh >= StormGustKmh ? "Storm"
-        : null;
+    public const int StormGustMph = 47;
 
     public bool IsWarning => Hazard is not null;
 
-    /// <summary>The sky in a word or two, from the WMO code.</summary>
-    public string Sky => Code switch
-    {
-        0 => "Clear", 1 => "Mostly clear", 2 => "Partly cloudy", 3 => "Cloudy", 45 or 48 => "Fog",
-        >= 51 and <= 55 => "Drizzle", 56 or 57 => "Freezing drizzle", >= 61 and <= 65 => "Rain", 66 or 67 => "Freezing rain",
-        >= 71 and <= 77 => "Snow", >= 80 and <= 82 => "Showers", 85 or 86 => "Snow showers", >= 95 => "Thunderstorm", _ => "Weather"
-    };
+    /// <summary>"Snow", "No warning", or "Alerts not read" when a warning may be missing.</summary>
+    public string PillText => Hazard ?? (AlertsRead ? "No warning" : "Alerts not read");
 
-    /// <summary>"Snow, 8 cm · -6 to 1 °C · gusts 80 km/h", in the units of the computer's region.</summary>
-    public string Text(bool metric)
+    /// <summary>
+    /// The day put together from the periods that touch it up to 18:00 (the night before and the day; later on the day itself, the
+    /// evening) and the alerts for it (<paramref name="alerts"/> null: they could not be read). Null when neither says anything.
+    /// </summary>
+    public static DayForecast? For(DateTime day, IReadOnlyList<ForecastPeriod> periods, IReadOnlyList<WeatherAlert>? alerts)
     {
-        var sky = SnowCm >= 0.5 ? $"{Sky}, {(metric ? $"{Num(SnowCm)} cm snow" : $"{Num(SnowCm / 2.54)} in snow")}" : Sky;
-        var temperature = metric ? $"{Num(MinC)} to {Num(MaxC)} °C" : $"{Num(F(MinC))} to {Num(F(MaxC))} °F";
-        var gusts = GustKmh < 50 ? null : metric ? $"gusts {Num(GustKmh)} km/h" : $"gusts {Num(GustKmh / 1.609344)} mph";
-        return string.Join(" · ", new[] { sky, temperature, gusts }.Where(t => t is not null));
+        var morning = day.Date;
+        var mine = periods.Where(p => p.Start.DateTime < morning.AddHours(18) && p.End.DateTime > morning).ToList();
+        if (mine.Count == 0) mine = periods.Where(p => p.Start.Date == morning).Take(1).ToList();
+        var warnings = (alerts ?? Array.Empty<WeatherAlert>()).Where(a => a.Hazard is not null && a.Covers(day)).ToList();
+        if (mine.Count == 0 && warnings.Count == 0) return null;
+
+        var hazards = mine.Select(p => p.Hazard).OfType<string>().ToList();
+        var temperatures = mine.Select(p => p.TemperatureF).OfType<double>().ToList();
+        var sky = mine.LastOrDefault();
+        var night = sky is { Hazard: null } ? mine.FirstOrDefault(p => p.Hazard is not null) : null;   // the warning is for the night before
+        return new DayForecast(morning, night is null ? sky?.Sky : $"{night.Sky} the night before, then {sky!.Sky}",
+            temperatures.Count == 0 ? null : temperatures.Min(), temperatures.Count == 0 ? null : temperatures.Max(),
+            mine.Select(p => p.GustMph).DefaultIfEmpty(0).Max(),
+            warnings.FirstOrDefault()?.Hazard ?? new[] { "Ice", "Snow", "Storm" }.FirstOrDefault(hazards.Contains),
+            warnings.Select(a => a.Event).Distinct().ToList(), alerts is not null);
     }
 
-    private static double F(double c) => c * 9 / 5 + 32;
+    /// <summary>"Winter Storm Warning · Snow Likely · 17 to 30 °F · gusts 50 mph", in the units of the computer's region.</summary>
+    public string Text(bool metric)
+    {
+        string? temperature = null;
+        if (MinF is { } min && MaxF is { } max)
+        {
+            var (low, high) = metric ? (Num(C(min)), Num(C(max))) : (Num(min), Num(max));
+            temperature = (low == high ? low : $"{low} to {high}") + (metric ? " °C" : " °F");
+        }
+
+        var gusts = GustMph < 30 ? null : metric ? $"gusts {Num(GustMph * 1.609344)} km/h" : $"gusts {Num(GustMph)} mph";
+        return string.Join(" · ", Alerts.Concat(new[] { Sky, temperature, gusts }).Where(t => !string.IsNullOrEmpty(t)));
+    }
+
+    private static double C(double f) => (f - 32) * 5 / 9;
 
     private static string Num(double value)
     {

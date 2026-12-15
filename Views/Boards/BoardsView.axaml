@@ -539,12 +539,13 @@
                                 <TextBlock Text="{Binding Sheet.Editor.WorkText}" />
                             </StackPanel>
                         </Button>
+                        <!-- Beside Start Survey only the icon fits: with both texts the footer cut off Save -->
                         <Button x:Name="OpenInWorkspaceButton" Classes="Secondary" IsVisible="{Binding Sheet.Editor.CanOpenInWorkspace, FallbackValue=False}"
-                                Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}"
-                                ToolTip.Tip="Open the linked unit or site in the Site Workspace. Save or cancel your changes first.">
+                                Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}" AutomationProperties.Name="Open in Site Workspace"
+                                ToolTip.Tip="Open in Site Workspace: the linked unit or site. Save or cancel your changes first.">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Hospital" />
-                                <TextBlock Text="Open in Site Workspace" />
+                                <TextBlock Text="Open in Site Workspace" IsVisible="{Binding !Sheet.Editor.HasWork, FallbackValue=True}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

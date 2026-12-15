@@ -76,7 +76,7 @@
                 <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Visit Forecast" /></Border>
                 <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="Caption" TextWrapping="Wrap"
-                               Text="When on, the Dashboard shows the weather for visits in the next three days and warns of snow, ice or storms. Olympus sends only the site's location, rounded to about 11 km, to open-meteo.com. This setting applies to every computer of the practice." />
+                               Text="When on, the Dashboard shows the weather for visits in the next three days and warns of snow, ice or storms. The source is the US National Weather Service (weather.gov), so only sites in the United States have a forecast. Olympus sends only the site's location, rounded to about 1 km. This setting applies to every computer of the practice." />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                         <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Show the weather for visits" />
                         <ToggleSwitch x:Name="ForecastToggle" Grid.Column="1" AutomationProperties.Name="Show the weather for visits" IsChecked="{Binding ShowsForecast}" />

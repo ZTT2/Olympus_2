@@ -67,7 +67,7 @@ Rules for every worker:
 | 50 | Cover for a colleague, resolved when a list is read | QoL Q16 (every "my" list) | QoL B2 | none | Models/Planning/WorkCover.cs (WorkCoverStore.For, CoverSet.MarkFor); CalendarTaskRepository.CoveredTasks |
 | 51 | Reschedule a person's day with preview, one undo and site drafts | QoL Q15, Q67 | QoL B2 | `UndoOffers` | Models/Planning/DayReschedule.cs; ViewModels/Planning/RescheduleDayViewModel.cs (Show) |
 | 52 | Directions to a site in a map app or on the phone | QoL Q66 | QoL B2 | phone link | Models/Planning/DirectionLinks.cs; ViewModels/Planning/DirectionsViewModel.cs (Show) |
-| 53 | Weather on a day at a place (rounded, quiet offline) | QoL Q67 | QoL B2 | `OsmHttp` | Services/Planning/ForecastService.cs (ForApp, ForDayAsync), Models/Planning/DayForecast.cs |
+| 53 | Weather on a day at a place (rounded, quiet offline) | QoL Q67 | QoL B2 | — | Services/Planning/ForecastService.cs (ForApp, ForDayAsync; US National Weather Service), WeatherGov.cs, Models/Planning/DayForecast.cs |
 
 ## Order changes made for reuse
 
