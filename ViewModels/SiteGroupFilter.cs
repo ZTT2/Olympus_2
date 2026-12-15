@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Models;
 using Olympus_2.Services;
@@ -34,4 +35,7 @@ public sealed class SiteGroupFilter(FilterBarState filters)
 
     /// <summary>The chosen group's name; null for none.</summary>
     public string? Chosen => filters.Chip(Key)?.ValueText;
+
+    /// <summary>The sites of the chosen group and of the groups below it; null for no group.</summary>
+    public IReadOnlySet<int>? Sites => _tree.FindKey(filters.ValueOf(Key)) is { } node ? _tree.SitesBelow(node.System.Id) : null;
 }

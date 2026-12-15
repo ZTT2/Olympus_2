@@ -301,7 +301,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (!_applying) ApplyFilter();
     }
 
-    public string ScopeText => SelectedSite?.Label ?? FollowUpSiteOption.All.Label;
+    public string ScopeText => SelectedSite is { SiteId: not null } site ? site.Label : GroupChip.Chosen ?? FollowUpSiteOption.All.Label;
 
     private void RebuildSiteOptions()
     {
@@ -374,6 +374,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
 
             _all = loaded;
             TagChip.Refresh();
+            GroupChip.Refresh();
             _loadedResolved = withResolved;
             IsLoaded = true;
             AfterRowsChanged(keep);
@@ -427,11 +428,14 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
     /// <summary>The Tag chip (Q70).</summary>
     private TagFilter TagChip => field ??= new TagFilter(Filters);
 
+    /// <summary>The Site group chip.</summary>
+    private SiteGroupFilter GroupChip => field ??= new SiteGroupFilter(Filters);
+
     /// <summary>The row passes the scope, the search and the chips other than Resolved (the timeline dims the others).</summary>
     private bool MatchesFilters(IssueRow row, FilterQuery query)
     {
         if (SelectedSite?.SiteId is { } site && row.SiteKey != site) return false;
-        if (!TagChip.Keep(query, row.SiteId, row.Issue.UnitId)) return false;
+        if (!TagChip.Keep(query, row.SiteId, row.Issue.UnitId) || !GroupChip.Keep(query, row.SiteId)) return false;
         if (query.IsOn(NotToldChip) && !row.IsSiteNotTold) return false;
         if (query.IsOn(EscalatedChip) && !row.IsEscalated) return false;
         if (query.IsOn(OldChip) && !row.IsOld) return false;

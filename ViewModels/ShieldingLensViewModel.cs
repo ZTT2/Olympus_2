@@ -125,7 +125,7 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
     public bool NoDesignsMatch => IsLoaded && _all.Count > 0 && Rows.Count == 0;
 
     /// <summary>The scope chip (S8): "All sites", or the site the Site chip picks.</summary>
-    public string ScopeText => Filters.ValueOf(SiteKey) ?? "All sites";
+    public string ScopeText => Filters.ValueOf(SiteKey) ?? GroupChip.Chosen ?? "All sites";
 
     /// <summary>The selected design row; null with none (or a site heading).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelection))]
@@ -190,12 +190,16 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
 
         UpdateChips();
         TagChip.Refresh();
+        GroupChip.Refresh();
         OnPropertyChanged(nameof(AllRows));
         return ApplyFilters();
     }
 
     /// <summary>The Tag chip (Q70).</summary>
     private TagFilter TagChip => field ??= new TagFilter(Filters);
+
+    /// <summary>The Site group chip.</summary>
+    private SiteGroupFilter GroupChip => field ??= new SiteGroupFilter(Filters);
 
     /// <summary>Rebuilds the choice chips when their values changed, keeping what was picked; counts the toggles.</summary>
     private void UpdateChips()
@@ -213,7 +217,7 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
         if (!wanted.All(w => Filters.Chip(w.Key) is { } chip && chip.Options.SequenceEqual(w.Options)))
         {
             var kept = Filters.CaptureInto(new ListViewState());
-            var toggles = Filters.Chips.Where(c => !c.IsChoice || c.Key == TagFilter.Key).ToList();
+            var toggles = Filters.Chips.Where(c => !c.IsChoice || c.Key is TagFilter.Key or SiteGroupFilter.Key).ToList();
             foreach (var chip in Filters.Chips.ToList()) Filters.Remove(chip);
             foreach (var (key, label, options) in wanted)
                 if (options.Count > 0) Filters.AddChoice(key, label, options);
@@ -250,7 +254,7 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
     /// <summary>Filters off the UI thread (FND-04), then shows the designs, the verifications and the rooms, keeping the selection.</summary>
     public async Task ApplyFilters()
     {
-        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId)) is not { } kept) return;
+        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId) && GroupChip.Keep(q, r.SiteId)) is not { } kept) return;
         var keep = SelectedRow?.DesignId;
         var sorted = Sorted(kept, Filters.Sort).ToList();
         Rows.ReplaceAll(GroupedRows.Build(sorted, r => r.RoomUnitText, r => r.SiteName));

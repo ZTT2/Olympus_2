@@ -37,7 +37,8 @@ public partial class FollowUpsViewModel
 
     private void RebuildInsights()
     {
-        var open = _all.Where(r => r.Issue.IsOpen).ToList();
+        var query = Filters.Query;
+        var open = _all.Where(r => r.Issue.IsOpen && GroupChip.Keep(query, r.SiteId)).ToList();
         var pills = new List<FollowUpInsight>();
         var critical = open.Count(r => r.IsCritical);
         if (critical > 0)

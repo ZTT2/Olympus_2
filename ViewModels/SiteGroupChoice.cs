@@ -72,6 +72,12 @@ public sealed partial class SiteGroupChoice : ObservableObject
         }
     }
 
+    /// <summary>The sites of the chosen group and of the groups below it; null for no group.</summary>
+    public IReadOnlySet<int>? Sites => _tree.FindKey(Selected?.Key) is { } node ? _tree.SitesBelow(node.System.Id) : null;
+
+    /// <summary>The chosen group's name; null for none.</summary>
+    public string? Chosen => Selected is { Key: not null } chosen ? chosen.Label : null;
+
     /// <summary>True when the site is in the chosen group or below it, or no group is chosen.</summary>
     public bool Keep(int? siteId) => Selected?.Key is not { } key || _tree.Holds(key, siteId);
 

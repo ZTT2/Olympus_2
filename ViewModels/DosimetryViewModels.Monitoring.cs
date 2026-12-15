@@ -114,7 +114,8 @@ public partial class DosimetryViewModel
     private void ApplyMonitoring()
     {
         var unitId = MonitoringUnit?.Unit?.id;
-        var unitStudies = _monitoringStudies.Where(s => unitId is null || s.UnitId == unitId).ToList();
+        var query = Filters.Query;
+        var unitStudies = _monitoringStudies.Where(s => unitId is null ? GroupChip.Keep(query, _units.GetValueOrDefault(s.UnitId)?.SiteID) : s.UnitId == unitId).ToList();
         var studies = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).ToList();
         var ctLevels = ScopeLevels(DoseReport.Ct) is { Count: > 0 } l ? l : null;
         var keepTrend = TrendProtocol?.Protocol;

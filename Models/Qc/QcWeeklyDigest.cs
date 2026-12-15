@@ -69,11 +69,11 @@ public sealed record QcWeeklyDigest(int SiteId, string SiteName, DateTime WeekSt
     }
 
     /// <summary>The digest of every site with QC checks for the week starting <paramref name="weekStart"/> (a few queries).</summary>
-    public static List<QcWeeklyDigest> Read(DateTime weekStart, DateTime today, int? siteId = null)
+    public static List<QcWeeklyDigest> Read(DateTime weekStart, DateTime today, int? siteId = null, IReadOnlySet<int>? siteIds = null)
     {
         var week = weekStart.Date;
         var snapshot = SitesAndUnits.Read();
-        var units = snapshot.Sites.Where(s => s.SiteID is { } id && (siteId is null || id == siteId))
+        var units = snapshot.Sites.Where(s => s.SiteID is { } id && (siteId is null || id == siteId) && siteIds?.Contains(id) != false)
             .SelectMany(s => snapshot.UnitsOf(s.SiteID!.Value).Where(u => u.id is not null && u.RetiredDate is null).Select(u => (Site: s, Unit: u)))
             .ToList();
         if (units.Count == 0) return [];
