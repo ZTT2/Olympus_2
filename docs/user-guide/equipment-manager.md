@@ -66,7 +66,7 @@ dialog takes the whole screen. Esc or F11 puts the window back as it was (Esc th
 dialog puts it back too. Olympus remembers focus mode for your account. Press F1 in the testing dialog to open this section.
 
 ### Tests that don't apply to the unit
-When the unit lacks something a test needs, a line above the tabs says so, for example "1 test doesn't apply to this unit: no dual focal spot. No note is needed." Those tests are hidden and print as N/A with the reason. **Show them** lists them. **Unit Features…** changes the ticks. On a hidden test, **This Unit Has It** corrects the unit, and **Test It Anyway** opens that test for this session only.
+When the unit lacks something a test needs, a line above the tabs says so, for example "1 test doesn't apply to this unit: no dual focal spot. No note is needed." Those tests are hidden and print as N/A with the reason. **Show them** lists them. A test that already has readings is not hidden: the line names it, and it needs a note before you sign. **Unit Features…** changes the ticks. On a hidden test, **This Unit Has It** corrects the unit, and **Test It Anyway** opens that test for this session only.
 
 ### Physics calculators
 The calculator button above the tests opens the **Calculators** drawer: inverse square, decay, HVL from attenuation readings, R to mGy, CTDIw and DLP, magnification and SNR. Click a reading first, fill in the calculator, then click **Put in focused reading**. The line under the answer names the reading it goes into.

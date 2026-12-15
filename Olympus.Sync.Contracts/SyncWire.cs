@@ -13,8 +13,10 @@ public static class SyncOp
 /// <c>POST /sync/push</c> body (§6.2). <see cref="BatchId"/> is <c>&lt;device uid&gt;:&lt;n&gt;</c>; a repeated batch gets the stored
 /// answer. Up to <see cref="MaxUpserts"/> upserts, parents before children; a delete group is never split, so its markers
 /// may take the batch past that, up to <see cref="MaxDeleteMarkers"/> markers.
+/// <see cref="DataVersion"/> is set by an app updated since its last full pull: the catalogue version its data was last pulled with, so
+/// the service can tell a value the earlier version dropped from one the user took away.
 /// </summary>
-public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes)
+public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes, int? DataVersion = null)
 {
     public const int MaxUpserts = 200;
     public const int MaxDeleteMarkers = 2000;

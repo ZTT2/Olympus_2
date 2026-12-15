@@ -103,7 +103,8 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
 - **Units** lists the site's units, the most urgent first.
 - **Visits** lists the site's past visits of the last 2 years: each day with completed tests, with the number of units
   tested, the physicist and whether any test had failures. Select a visit to see its tests, open a unit, or
-  file the day's photos with **Sort Photos…**. Visits made before Olympus kept the open times have none, so place those photos by hand.
+  file the day's photos with **Sort Photos…**. Olympus knows when each test was open only on the computer
+  where it was done, for 90 days. On another computer, or for an older visit, place the photos by hand. A signed test takes no photos.
 - **Tests** lists completed tests with "x of y passed" (results that are only recorded are not counted). A site shows
   the last 2 years; a unit shows all of its tests.
 - **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.

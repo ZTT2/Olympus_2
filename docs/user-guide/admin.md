@@ -94,7 +94,7 @@ On the **Practice** tab, under **Dose Notification Levels**, type up to five lev
 
 ## Set the detector and tube fields
 
-On the **Practice** tab, **Detector and Tube Fields** has a row per make of your units. Olympus compares each new image series with the unit's record. The software version and the standard Detector ID need no setting. For the X-ray tube, type the DICOM field that holds the tube serial, for example 0019,1010, and click **Save**. The make's DICOM conformance statement names the field. While it is empty, a new tube is not spotted.
+On the **Practice** tab, **Detector and Tube Fields** has a row per make of your units. Olympus compares each new image series with the unit's record. The software version and the standard Detector ID need no setting. For the X-ray tube, type the DICOM field that holds the tube serial, for example 0019,1010, and click **Save**. The make's DICOM conformance statement names the field. Only private fields and fields of group 0018 are accepted. While it is empty, a new tube is not spotted.
 
 ## Set the idle lock
 

@@ -38,8 +38,10 @@ internal static class SyncPacker
 
     /// <summary>Packs the next batch, or null when nothing is pending. Runs inside <paramref name="transaction"/>.</summary>
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
-        int catalogueVersion = SyncSchema.Version, string? account = null)
+        int catalogueVersion = SyncSchema.Version, string? account = null, int? pulledWith = null)
     {
+        // An app updated since its last full pull (§6.6): what it holds is as complete as that older catalogue.
+        var dataVersion = pulledWith < catalogueVersion ? pulledWith : null;
         // A trainee's CBT questions, private notes and saved items go like any change: the service takes its own (D338).
         // A client account's audit entries stay on its computer: the service takes the audit trail from staff only, so they are not
         // sent to be refused (no Blocked entry, no conflict). Its client writes themselves still go (D305).
@@ -112,7 +114,9 @@ internal static class SyncPacker
 
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
-            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, ClientRow(table, payload, asClient && p.BaseSeq is not null),
+            var row = ClientRow(table, payload, asClient && p.BaseSeq is not null);
+            if (dataVersion is { } older) NewerColumns.LeaveOutUnknown(table, row, older);
+            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, row,
                 SyncPayload.Children(payload)?.DeepClone().AsObject()));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
             sentUids.Add(p.Uid);
@@ -120,7 +124,7 @@ internal static class SyncPacker
 
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
         var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset, account);
-        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
+        return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes, dataVersion), packed, deletes);
     }
 
     /// <summary>True when the run's account is a client account here (access level 2): its changes go as client writes (D305).</summary>

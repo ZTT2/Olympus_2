@@ -98,6 +98,7 @@ public static class SyncEngine
             // Files first (§9 item 2): a record waits in the outbox until the files it names are on the service.
             HashFiles(context, cancel);
             await SyncFiles.UploadAsync(context, client, cancel).ConfigureAwait(false);
+            ReleaseHeldTests(context);
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.
@@ -287,6 +288,28 @@ public static class SyncEngine
         return (pushed, conflicts);
     }
 
+    /// <summary>The catalogue version of the last full pull; null before the first one.</summary>
+    private static int? PulledWith(SyncContext context) =>
+        int.TryParse(GetState(context, CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    /// <summary>
+    /// The first run after an update: the test sessions the older app was not allowed to send (it dropped result values it does not know,
+    /// Q11, Q40) go now. The service takes them as a conflict with its version (<see cref="PushRequest.DataVersion"/>), so neither is lost.
+    /// </summary>
+    private static void ReleaseHeldTests(SyncContext context)
+    {
+        if (!(PulledWith(context) < context.CatalogueVersion)) return;
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        Db.Execute(transaction, """
+                                UPDATE SyncConflicts SET Dismissed = 1 WHERE TableName = 'TestSessions' AND Reason = $r
+                                    AND RowUid IN (SELECT RowUid FROM SyncOutbox WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r)
+                                """, ("$r", ChangeReason.UpgradeRequired));
+        Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = 'TestSessions' AND State = 'Blocked' AND BlockReason = $r",
+            ("$r", ChangeReason.UpgradeRequired));
+        transaction.Commit();
+    }
+
     private static PackedBatch? PackNext(SyncContext context, string deviceUid, TimeSpan offset)
     {
         using var connection = Db.Open(context.ConnectionString);
@@ -294,7 +317,7 @@ public static class SyncEngine
         // A random id, never a counter: a restored backup would roll a counter back, and the service answers a repeated id
         // from its record, so an edit would be marked accepted without reaching it (security review of 3 Dec). A lost
         // answer is retried with the same id, from PendingBatch.
-        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion, context.Account);
+        var batch = SyncPacker.Pack(transaction, $"{deviceUid}:{SyncUid.New()}", offset, context.AssetsRoot, context.CatalogueVersion, context.Account, PulledWith(context));
         if (batch is not null) SyncStore.SetState(transaction, PendingBatchKey, JsonSerializer.Serialize(batch, Json));
 
         transaction.Commit();
@@ -560,7 +583,7 @@ public static class SyncEngine
     {
         // A newer catalogue than the last pull's (§6.6): the tables it adds were skipped by earlier pulls, whose cursor has moved
         // past them, so this pull starts from 0. Records this installation already holds unchanged hash the same: nothing echoes.
-        var pulledWith = int.TryParse(GetState(context, CatalogueVersionKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (int?)null;
+        var pulledWith = PulledWith(context);
         if (from is null && pulledWith is { } older && older < context.CatalogueVersion)
         {
             context.Log.Info($"Catalogue {older} → {context.CatalogueVersion}: pulling everything again for the new tables and columns");

@@ -128,6 +128,16 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
 
+        /// <summary>
+        /// The file belongs to a test session that another computer signed meanwhile (Q19): what was signed stays as it is. The computer
+        /// that signed sends its own photos after the test, so it is not asked.
+        /// </summary>
+        private bool OnTestSignedElsewhere(JsonObject attachment) =>
+            attachment["EntityTable"] is JsonValue t && t.TryGetValue<string>(out var owner) && owner == "TestSessions"
+            && attachment["EntityUid"] is JsonValue u && u.TryGetValue<string>(out var ownerUid)
+            && w.Find(ownerUid) is { Deleted: false } test && test.Table == owner && test.DeviceUid != auth.DeviceUid
+            && ConflictResolver.IsLocked(SyncSchema.Find(owner)!, Parse(test.Payload));
+
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
@@ -151,6 +161,12 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             }
             if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name)) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
 
+            // Q11, Q40: an older app's save dropped result values it does not know. From the older app itself it is refused; sent by that
+            // app after its update it is a conflict with the stored version, never a plain next version.
+            var dropsValues = Math.Min(request.CatalogueVersion, request.DataVersion ?? request.CatalogueVersion) < NewerResultValues.Since
+                              && NewerResultValues.Dropped(table, storedPayload, change.Children);
+            if (dropsValues && request.CatalogueVersion < NewerResultValues.Since) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
+
             // Required parents: missing → retry later in the run; deleted → an insert-only change skips, anything else brings them back.
             var deletedParents = new List<StoredRow>();
             foreach (var link in table.Columns.Where(c => c is { Kind: ColumnKind.Link, Optional: false } && SyncSchema.Find(c.Target!) is { IsRecord: true }))
@@ -167,8 +183,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
             var hash = SyncPayload.Hash(merged);
-            var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
+            var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(dropsValues ? null : change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
                 stored is null ? null : new StoredRecord(stored.Seq, stored.Deleted, stored.ChangedAt, storedPayload!, stored.PayloadHash));
+            if (dropsValues && resolution is { Status: ChangeStatus.Accepted, Unchanged: false }) resolution = resolution with { Overwrites = true };
+            if (table.Name == "RecordAttachments" && !resolution.Unchanged && OnTestSignedElsewhere(row))
+                return (Rejected(uid, ChangeReason.SignedConflict), false);
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)

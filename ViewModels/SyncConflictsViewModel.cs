@@ -154,6 +154,8 @@ public sealed partial class SyncConflictRow : ObservableObject
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",
             ChangeReason.Duplicate => "Another record on the sync service already has this name. Rename it where it is edited, then sync.",
             ChangeReason.StillLinked => "Not deleted: another record still points to it.",
+            ChangeReason.SignedConflict when Entry.TableName == "RecordAttachments" =>
+                "Not filed: another computer signed the test first. The photo is only on this computer; a signed test does not change.",
             ChangeReason.SignedConflict => "It was signed on another computer, so this change was not taken.",
             ChangeReason.AmendmentConflict => "It was amended on another computer first, so this change was not taken.",
             ChangeReason.SignedDelete => "Not deleted: it holds a signed record.",
@@ -195,6 +197,7 @@ public sealed partial class SyncConflictRow : ObservableObject
     private static string RecordKind(string table) => table switch
     {
         "Sites" => "Site",
+        "RecordAttachments" => "Photo or file",
         "Units" => "Unit",
         "TestSessions" => "Test session",
         "ShieldingDesigns" => "Shielding design",

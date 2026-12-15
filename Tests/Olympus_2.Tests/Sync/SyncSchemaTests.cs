@@ -240,6 +240,10 @@ public class SyncSchemaTests
     }
 
     [Fact]
+    public void Every_column_with_a_version_of_its_own_is_in_the_catalogue() =>
+        Assert.All(NewerColumns.All.Where(c => c != "TestSessions.DraftHolders"), c => Assert.NotNull(SyncSchema.Find(c.Split('.')[0])!.Column(c.Split('.')[1])));
+
+    [Fact]
     public void When_each_test_was_open_never_leaves_the_computer() =>
         Assert.Equal("1 = 1", SyncSchema.Find("OpenTestTimes")!.LocalOnlyRows);   // Q19
 
