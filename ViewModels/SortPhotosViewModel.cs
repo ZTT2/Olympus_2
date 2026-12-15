@@ -133,15 +133,18 @@ public sealed partial class SortPhotosViewModel : ViewModelBase
     {
         _dialog = dialog;
         _visit = visit;
-        Lead = $"{siteName}, {visit.Day.ToString("D", CultureInfo.CurrentCulture)}. Each photo goes under the test that was open when it was taken. Check the groups, then file them.";
+        Lead = $"{siteName}, {visit.Day.ToString("D", CultureInfo.CurrentCulture)}. Each photo goes under the test that was open on this computer when it was taken. Check the groups, then file them.";
         Places = new[] { PhotoPlace.None, PhotoPlace.LeaveOut }
             .Concat(visit.Tests.Where(t => !t.IsSigned).Select(t => new PhotoPlace(t, t.Label))).ToList();
         var signed = visit.Tests.Where(t => t.IsSigned).Select(t => t.UnitLabel).Distinct().ToList();
         Notice = visit.Tests.Count == 0 ? "No test of this site is saved for this day. Save the tests as drafts first, then sort the photos."
             : visit.Tests.All(t => t.IsSigned) ? "Every test of this day is signed, so no photos can be added."
-            : visit.Spans.Count == 0 ? "Olympus did not note when each test was open on this day, so choose the test of each photo yourself."
+            : visit.Spans.Count == 0 ? NoTimes
             : signed.Count > 0 ? $"Signed, so no photos can be added: {string.Join(", ", signed)}." : null;
     }
+
+    /// <summary>Shown when this computer measured nothing on the day: <see cref="OpenTestTimes"/> never leaves the computer of the test.</summary>
+    internal const string NoTimes = "This computer has no times for this day: they are kept only on the computer where the tests were done. Sort the photos there, or choose the test of each photo yourself.";
 
     public string Lead { get; }
 

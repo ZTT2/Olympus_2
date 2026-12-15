@@ -746,6 +746,9 @@ public static class SyncSchema
                 note: "EntityID is local text; EntityUid is the wire form of the link (design §4.3)."),
             Root("SignInHistory", B, "ID# At Username Computer Result", localOnlyRows: "1 = 1",
                 note: "ADM.09: each computer's own sign-ins and failed attempts (time, username typed, computer, result). Local only: a synced history would need a client write permission."),
+            Root("OpenTestTimes", B, "ID# SessionUid TestID StartedDate EndedDate AddedBy", localOnlyRows: "1 = 1",
+                note: "Q19: when each test was open in this computer's testing dialog, to sort a visit's photos by the time taken. Local only: it is no time worked " +
+                      "(an older app would add it to a visit's hours), and who worked on what at which minute stays on the person's own computer. 90 days."),
             Root("QcRecords", C, "ID# CheckID>QcChecks UnitID>Units PerformedDate PerformedBy ResultValue Status Notes ReviewState EnteredByUserID>?Users ImportedDate ImportedBy",
                 site: "UnitID>Units.SiteID", clientRows: "1 = 1",
                 note: "ReviewState is Awaiting review for a record a site technologist's client account added (D305), null for staff records; " +

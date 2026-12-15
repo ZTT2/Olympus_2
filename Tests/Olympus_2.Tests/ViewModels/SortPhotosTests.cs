@@ -108,7 +108,7 @@ public class SortPhotosTests
         var visit = new VisitTests(Day, [Kvp, Hvl], [new(Kvp, At(9, 0), At(9, 30), "Ann"), new(Hvl, At(9, 30), At(10, 0), "Ann")]);
         Assert.Equal(Kvp, visit.At(At(9, 15), "Ann").Test);
         Assert.Equal(Hvl, visit.At(At(9, 30), "Ann").Test);   // the moment of the change: the test just opened
-        Assert.Equal((null, "No test was open at " + At(11, 0).ToString("t", CultureInfo.CurrentCulture)), visit.At(At(11, 0), "Ann"));
+        Assert.Equal((null, "No test was open on this computer at " + At(11, 0).ToString("t", CultureInfo.CurrentCulture)), visit.At(At(11, 0), "Ann"));
         Assert.Equal("Taken on 2026-12-09, not on the day of the visit", visit.At(At(9, 0).AddDays(-1), "Ann").Why);
         Assert.Equal("The photo does not say when it was taken", visit.At(null, "Ann").Why);
     }
@@ -142,8 +142,8 @@ public class SortPhotosTests
         return session.Id!.Value;
     }
 
-    internal static void WasOpen(int session, string test, DateTime from, int minutes) => TimeEntries.Add("TestSessions", session,
-        new[] { new TimeSpanEntry(VisitTests.OpenPart + test, from.ToUniversalTime(), minutes * 60) });
+    internal static void WasOpen(int session, string test, DateTime from, int minutes) => OpenTestTimes.Add(session,
+        new[] { new TimeSpanEntry(test, from.ToUniversalTime(), minutes * 60) }, from.ToUniversalTime().AddMinutes(minutes));
 
     [AvaloniaFact]
     public async Task The_dialog_groups_the_photos_and_files_them_without_the_cameras_notes()
@@ -209,6 +209,46 @@ public class SortPhotosTests
             Assert.True(offered.Undo());
             Assert.Empty(TestPhotos.For(id));
             window.Close();
+        }
+    }
+
+    [Fact]
+    public void Stretches_join_short_ones_go_and_old_ones_and_those_of_deleted_tests_leave()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            var start = At(9, 0).ToUniversalTime();
+            TimeSpanEntry Span(string test, int from, int seconds) => new(test, start.AddSeconds(from), seconds);
+            var id = Session(unit);
+            OpenTestTimes.Add(id, [Span("kvp", 0, 60), Span("hvl", 60, 3), Span("kvp", 63, 57), Span("hvl", 120, 30)], start);
+            OpenTestTimes.Add(id, [Span("hvl", 151, 29)], start);   // the next save: the same stretch goes on
+            (string, double, double)[] Stored(int session) => OpenTestTimes.For(session).Select(t => (t.TestId, (t.Start - start).TotalSeconds, (t.End - start).TotalSeconds)).ToArray();
+            Assert.Equal(new[] { ("kvp", 0.0, 120.0), ("hvl", 120, 180) }, Stored(id));
+            Assert.Equal(0, Db.Query("SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'OpenTestTimes'", r => r.GetInt32(0)).Single());
+
+            var other = Session(unit);
+            OpenTestTimes.Add(other, [Span("kvp", 0, 60)], start);
+            TestManager.DeleteSession(other);
+            Assert.Equal(2, Db.Query("SELECT COUNT(*) FROM OpenTestTimes", r => r.GetInt32(0)).Single());
+
+            var later = Session(unit);
+            OpenTestTimes.Add(later, [new TimeSpanEntry("kvp", start.AddDays(91), 60)], start.AddDays(91));
+            Assert.Empty(OpenTestTimes.For(id));
+            Assert.Single(OpenTestTimes.For(later));
+        }
+    }
+
+    [AvaloniaFact]
+    public void Without_times_of_this_computer_the_dialog_says_where_they_are()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            Session(unit);
+            var sort = new SortPhotosViewModel(new DialogManager(), site.Name!, VisitTests.Read(site.SiteID!.Value, Day));
+            Assert.StartsWith("This computer has no times for this day: they are kept only on the computer where the tests were done.", sort.Notice);
+            Assert.True(sort.CanAddPhotos);
         }
     }
 
@@ -292,10 +332,8 @@ public class SortPhotosTests
             Assert.Equal("a.jpg", Assert.Single(tests[0].Photos).Name);
             Assert.Equal("b.jpg", Assert.Single(tests[1].Photos).Name);
 
-            // It is not time worked: no total, no typical time.
-            var session = visit.Tests[0].SessionId;
-            Assert.Empty(TimeEntries.ByPart(TimeEntries.For("TestSessions", session)));
-            Assert.Null(TimeEntries.TypicalMinutes("TestSessions", [session]));
+            // It is not time worked: no time entry, which would sync and which an older app would bill.
+            Assert.Empty(TimeEntries.For("TestSessions", visit.Tests[0].SessionId));
         }
     }
 }

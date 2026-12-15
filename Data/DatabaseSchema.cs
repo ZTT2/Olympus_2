@@ -183,6 +183,7 @@ public static class DatabaseSchema
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
         TimeEntries.CreateTables();
+        Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();
