@@ -216,6 +216,55 @@ public class MeasurementUncertaintyTests
         }
     }
 
+    [AvaloniaFact]
+    public void An_amendment_gives_a_new_uncertainty_only_to_the_tests_whose_readings_changed()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var instrument = new TestInstrument { Name = "Dose 1", CalibrationDue = DateTime.Today.AddYears(1), CalibrationUncertainty = "kVp=1.5%" };
+            InstrumentManager.Save(instrument);
+            InstrumentManager.Save(new TestInstrument { Name = "Dose 2", CalibrationDue = DateTime.Today.AddYears(1), CalibrationUncertainty = "kVp=3%" });
+            SuiteTest Kv(string id, string formula = "{x}") => Test(id, formula, "kV", 200, Input("x", "Measured kVp", "kV"));
+            var definition = new SuiteDefinition { Tests = { Kv("a"), Kv("b"), Kv("c"), Kv("d", "{test.a.result} + {x}") } };
+            var session = TestSessionFactory.NewFromSuite(unit.id!.Value, "CT", "Annual survey", DateTime.Today, "Physicist",
+                new SuiteAssignment(new SuiteVersion { Id = 30, VersionNumber = 3, Definition = definition.ToJson() }, new Release { Id = 7, Name = "Spring" },
+                    AssignmentSources.Default, null, null, null, new TestSuite { Name = "Survey" }, SuiteResolver.Resolve(definition, null, null)));
+            TestResult Row(string id, double value, double? expanded) => new()
+            {
+                TestId = id, TestName = id, ResultValue = value, ResultUnit = "kV", Status = TestStatus.Pass, Inputs = { ["x"] = "80" },
+                Uncertainty = expanded is { } e ? new ResultUncertainty(e, 2, []) : null
+            };
+            session.Results = [Row("a", 80, 1.2), Row("b", 80, 1.2), Row("c", 80, null), Row("d", 160, 1.7)];   // c was saved by an older version: no ±
+            session.Instruments = [instrument.ToSessionInstrument()];
+            session.Status = TestSession.Complete;
+            TestManager.SaveSession(session);
+            instrument.CalibrationUncertainty = "kVp=10%";
+            InstrumentManager.Save(instrument);
+
+            var editor = Open(unit, site, definition, TestManager.GetSession(session.Id!.Value)!);
+            string[] Shown() => editor.Tests.Select(t => t.UncertaintyText).ToArray();
+            var before = Shown();
+            Assert.Equal("± 1.2 kV (k=2)", before[0]);
+            Assert.Equal("", before[2]);
+
+            editor.SessionEquipment.Instruments.Single(i => i.Instrument?.Name == "Dose 2").IsSelected = true;   // ticking an instrument changes no reading
+            Assert.Equal(before, Shown());
+
+            editor.Tests[1].Inputs[0].Value = "90";
+            Assert.Equal((before[0], "", before[3]), (Shown()[0], Shown()[2], Shown()[3]));
+            Assert.NotEqual(before[1], Shown()[1]);
+
+            editor.Tests[0].Inputs[0].Value = "90";   // d reads a, so it follows
+            Assert.NotEqual(before[0], Shown()[0]);
+            Assert.NotEqual(before[3], Shown()[3]);
+            Assert.Equal("", Shown()[2]);
+
+            editor.Tests[0].Inputs[0].Value = "80";   // the stored reading again: the stored ± again
+            Assert.Equal((before[0], before[3]), (Shown()[0], Shown()[3]));
+        }
+    }
+
     [Fact]
     public void Recording_a_calibration_gives_the_instrument_the_new_uncertainty()
     {

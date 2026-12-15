@@ -61,6 +61,10 @@ public class PartChangeTests
     [InlineData("tube", null)]
     [InlineData("0019", null)]
     [InlineData("0019,10xx", null)]
+    [InlineData("0018,9367", "0018,9367")]
+    [InlineData("0010,0010", null)]   // the patient's name: only a make's private field or a field of the device is a part
+    [InlineData("0008,0090", null)]
+    [InlineData("0020,4000", null)]
     public void A_field_is_typed_in_any_common_form(string typed, string? stored) => Assert.Equal(stored, DevicePartTags.Normalise(typed));
 
     private static DicomDataset WithParts(DicomDataset ds, string software, string tube)
@@ -71,12 +75,38 @@ public class PartChangeTests
         return ds;
     }
 
-    internal static async Task<int> Save(int unitId, string software, string tube)
+    [Fact]
+    public void A_stored_field_of_the_patient_is_never_read()
+    {
+        var ds = WithParts(new DicomDataset { { DicomTag.PatientName, "Doe^Jane" }, { DicomTag.PatientID, "MRN-1" } }, "VA60A", "T-1");
+        var parts = DevicePartTags.Read(ds, new MakePartTags("0010,0010", "0010,0020"));   // a setting changed by hand or by another app
+        Assert.Equal(("DET-7", null), (parts.DetectorSerial, parts.TubeSerial));
+        Assert.Equal("T-1", DevicePartTags.Read(ds, new MakePartTags(null, "0019,1010")).TubeSerial);
+    }
+
+    [AvaloniaFact]
+    public async Task Artifact_images_never_tell_of_a_new_part()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            unit.SerialNumber = "SYN-DEVICE";
+            unit.SoftwareVersion = "VA50A";
+            unit.DetectorSerial = "DET-7";
+            EquipmentManager.EditUnit(unit);
+            var id = await Save(unit.id!.Value, "VA60A", "x", SeriesKinds.Artifact);
+            Assert.Null(Db.Query("SELECT SoftwareVersion FROM ImageSeries WHERE ID = $id", r => r.Str(0), ("$id", id)).Single());
+            Db.Execute("UPDATE ImageSeries SET SoftwareVersion = 'VA60A' WHERE ID = $id", ("$id", id));   // from another computer
+            Assert.Empty(ImageSeriesManager.PartChangesOf(unit));
+        }
+    }
+
+    internal static async Task<int> Save(int unitId, string software, string tube, string kind = SeriesKinds.Test)
     {
         using var folder = new TempFolder();
         SeriesSaverTests.WriteSeries(folder.Path, 1, ds => WithParts(ds, software, tube));
         var series = await SeriesSaverTests.Scan(folder.Path);
-        return (await SeriesSaver.SaveAsync(SeriesSaverTests.Request(series, unitId), null, TestContext.Current.CancellationToken)).SeriesId;
+        return (await SeriesSaver.SaveAsync(SeriesSaverTests.Request(series, unitId) with { Kind = kind, Description = kind == SeriesKinds.Artifact ? "Rings" : null }, null, TestContext.Current.CancellationToken)).SeriesId;
     }
 
     [AvaloniaFact]

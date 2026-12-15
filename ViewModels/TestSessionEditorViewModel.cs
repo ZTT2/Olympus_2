@@ -312,6 +312,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // A reading of a test changed, not a page: only the charts of these tests' results are drawn again.
         UpdatePageDisplay(affected);
         UpdateSummary();
+        if (changed.IsFeatureMissing) RefreshMissingFeatures();   // its readings may have gone or come
     }
 
     private void EvaluateSuiteEntry(string id)

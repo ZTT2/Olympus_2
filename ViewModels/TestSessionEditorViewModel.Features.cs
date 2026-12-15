@@ -24,7 +24,10 @@ public partial class TestSessionEditorViewModel
 
     public bool HasMissingFeatures => MissingFeatureTests.Any();
 
-    /// <summary>"4 tests don't apply to this unit: no AEC on the table, no tomosynthesis."</summary>
+    /// <summary>
+    /// "4 tests don't apply to this unit: no AEC on the table, no tomosynthesis. No note is needed.", and the tests with readings that still
+    /// need a note.
+    /// </summary>
     public string MissingFeatureSummary
     {
         get
@@ -32,7 +35,9 @@ public partial class TestSessionEditorViewModel
             var tests = MissingFeatureTests.ToList();
             if (tests.Count == 0) return string.Empty;
             var reasons = string.Join(", ", tests.Select(t => t.MissingFeature!).Distinct(StringComparer.Ordinal));
-            return $"{tests.Count.Plural("test")} {(tests.Count == 1 ? "doesn't" : "don't")} apply to this unit: {reasons}. No note is needed.";
+            return $"{tests.Count.Plural("test")} {(tests.Count == 1 ? "doesn't" : "don't")} apply to this unit: {reasons}. " + (tests.Where(t => t.NeedsUnusedReadingsNote).Select(t => t.Name).ToList() is { Count: > 0 } entered
+                ? $"{string.Join(", ", entered)} {(entered.Count == 1 ? "has" : "have")} readings: add a note that says why they don't count."
+                : "No note is needed.");
         }
     }
 
@@ -65,7 +70,7 @@ public partial class TestSessionEditorViewModel
             return;
         }
 
-        InnerDialog.CreateDialog(new UnitFeaturesDialogViewModel(InnerDialog, fresh, definition)).WithSuccessCallback(vm => UseFeatures(vm.Saved)).Dismissible().Show();
+        InnerDialog.CreateDialog(new UnitFeaturesDialogViewModel(InnerDialog, fresh, definition, Tests.Where(t => t.HasReadings).Select(t => t.Definition.Id).ToHashSet())).WithSuccessCallback(vm => UseFeatures(vm.Saved)).Dismissible().Show();
     }
 
     /// <summary>The card's "This Unit Has It": ticks the missing feature on the unit, and the test applies again.</summary>
@@ -123,6 +128,17 @@ public partial class TestEntryViewModel
     public string? MissingFeature => SuiteResult?.MissingFeature;
 
     public bool IsFeatureMissing => MissingFeature is not null;
+
+    /// <summary>The test holds a reading or answer of its own.</summary>
+    internal bool HasReadings => TestResult.HasReading(Values());
+
+    /// <summary>It has readings that don't count because the unit lacks a feature, and no note says why (the check before signing asks for one).</summary>
+    internal bool NeedsUnusedReadingsNote => IsFeatureMissing && HasReadings && string.IsNullOrWhiteSpace(Notes);
+
+    partial void OnNotesChanged(string? value)
+    {
+        if (IsFeatureMissing) _owner.RefreshMissingFeatures();
+    }
 
     /// <summary>"N/A · no dual focal spot".</summary>
     public string MissingFeatureText => MissingFeature is { } reason ? UnitFeatures.NotApplicableText(reason) : string.Empty;

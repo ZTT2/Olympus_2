@@ -14,14 +14,28 @@ public partial class TestSessionEditorViewModel
     private bool _uncertaintyReady;
 
     /// <summary>
-    /// Called once the dialog is set up. A completed test keeps what it was saved with: its uncertainty is worked out again only for a
-    /// reading an amendment changes.
+    /// On an amendment: each test's readings and uncertainty as stored. Only a test whose readings changed since then, or that reads such a
+    /// test, gets a new uncertainty; every other one keeps the stored one, also when that is none. Null for a new test or a draft.
     /// </summary>
+    private Dictionary<string, (string Readings, ResultUncertainty? Uncertainty)>? _storedUncertainty;
+
+    /// <summary>Called once the dialog is set up.</summary>
     private void InitUncertainty()
     {
+        if (KeepsComplete) _storedUncertainty = _suiteEntries.ToDictionary(e => e.Key, e => (ReadingsOf(e.Value), e.Value.Uncertainty), StringComparer.Ordinal);
         _uncertaintyReady = true;
         if (!IsReadOnly && !KeepsComplete) RefreshUncertainty();
     }
+
+    /// <summary>The test's readings, with those of the pages it reads, in one text to compare (no reserved keys and no page revisions).</summary>
+    private static string ReadingsOf(TestEntryViewModel entry) =>
+        string.Join('\n', entry.Values().Where(v => !string.IsNullOrWhiteSpace(v.Value) && v.Key[0] != ':' && !v.Key.EndsWith("#rev", StringComparison.Ordinal))
+            .OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => $"{v.Key}={v.Value}"));
+
+    /// <summary>The tests an amendment changed: other readings than stored, and the tests that read them.</summary>
+    private HashSet<string> AmendedTests() =>
+        _suiteEntries.Where(e => _storedUncertainty![e.Key].Readings != ReadingsOf(e.Value)).SelectMany(e => _graph!.AffectedBy(e.Key).Append(e.Key))
+            .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The ticked instruments with a calibration uncertainty.</summary>
     private List<UncertaintyInstrument> UncertaintyInstruments() =>
@@ -43,6 +57,13 @@ public partial class TestSessionEditorViewModel
         OnPropertyChanged(nameof(UncertaintySummary));
         OnPropertyChanged(nameof(HasUncertaintySummary));
         var entries = (changedTests ?? _suiteEntries.Keys).Where(_suiteEntries.ContainsKey).ToList();
+        if (_storedUncertainty is not null)
+        {
+            var amended = AmendedTests();
+            foreach (var id in entries.Where(id => !amended.Contains(id))) _suiteEntries[id].Uncertainty = _storedUncertainty[id].Uncertainty;
+            entries.RemoveAll(id => !amended.Contains(id));
+            if (entries.Count == 0) return;
+        }
         var instruments = UncertaintyInstruments();
         var found = instruments.Count == 0
             ? new Dictionary<string, ResultUncertainty>()

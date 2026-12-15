@@ -75,21 +75,26 @@ public static class DevicePartTags
     }
 
     private static string? Checked(string? text) => string.IsNullOrWhiteSpace(text) ? null
-        : Normalise(text) ?? throw new ArgumentException($"\"{text.Trim()}\" is not a DICOM field. Type it as 0019,1010.");
+        : Normalise(text) ?? throw new ArgumentException($"\"{text.Trim()}\" is not a field of the device. Type a private field, as 0019,1010, or one of group 0018.");
 
-    /// <summary>"(0019,10B2)", "0019 10b2" and "001910B2" as "0019,10B2"; null when it is not a DICOM field.</summary>
+    /// <summary>
+    /// "(0019,10B2)", "0019 10b2" and "001910B2" as "0019,10B2"; null when it is not a private field (odd group) or a field of group 0018.
+    /// Every other group can name the patient, the staff or the study, so it is never read as a part, whatever the stored setting says.
+    /// </summary>
     public static string? Normalise(string? text)
     {
         var hex = new string((text ?? "").Where(char.IsAsciiHexDigit).ToArray());
         var other = (text ?? "").Any(c => !char.IsAsciiHexDigit(c) && !char.IsWhiteSpace(c) && c is not ('(' or ')' or ','));
-        return other || hex.Length != 8 ? null : $"{hex[..4]},{hex[4..]}".ToUpperInvariant();
+        if (other || hex.Length != 8) return null;
+        var group = ushort.Parse(hex.AsSpan(0, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return group == 0x0018 || group % 2 == 1 ? $"{hex[..4]},{hex[4..]}".ToUpperInvariant() : null;
     }
 
     /// <summary>What the file says of its device's software and parts, with the make's own fields before the standard ones.</summary>
     public static DeviceParts Read(DicomDataset ds, MakePartTags make) => new(
         Find(ds, StandardSoftware),
-        (make.Detector is { } d ? Find(ds, d) : null) ?? Find(ds, StandardDetector),
-        (make.Tube is { } t ? Find(ds, t) : null) ?? Find(ds, StandardTube));
+        (Normalise(make.Detector) is { } d ? Find(ds, d) : null) ?? Find(ds, StandardDetector),
+        (Normalise(make.Tube) is { } t ? Find(ds, t) : null) ?? Find(ds, StandardTube));
 
     /// <summary>The first text value of a field, in the data set or in its sequences (enhanced images keep the device there).</summary>
     private static string? Find(DicomDataset ds, string tag, int depth = 0)

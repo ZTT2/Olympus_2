@@ -15,16 +15,16 @@ public static partial class ImageSeriesManager
     private static void EnsurePartColumns(SqliteConnection connection) =>
         Db.EnsureColumns(connection, "ImageSeries", ("SoftwareVersion", "TEXT"), ("DetectorSerial", "TEXT"), ("TubeSerial", "TEXT"), ("PartsChecked", "TEXT"));
 
-    /// <summary>The new software version or parts the unit's images show, or none (always none for a client account).</summary>
+    /// <summary>The new software version or parts the unit's images show, or none (always none for a client account). Artifact series are evidence of a fault and never count.</summary>
     public static IReadOnlyList<PartChange> PartChangesOf(Units unit)
     {
         if (unit.id is not { } unitId || unit.IsRetired || GlobalConfig.currentUser is not { } user || ClientAccess.IsClient(user)) return Array.Empty<PartChange>();
         var series = Db.Query("""
                               SELECT ID, AcquisitionDate, CreatedAt, DeviceSerial, StationName, SoftwareVersion, DetectorSerial, TubeSerial, PartsChecked
                               FROM ImageSeries
-                              WHERE UnitID = $u AND (SoftwareVersion IS NOT NULL OR DetectorSerial IS NOT NULL OR TubeSerial IS NOT NULL)
+                              WHERE UnitID = $u AND Kind <> $artifact AND (SoftwareVersion IS NOT NULL OR DetectorSerial IS NOT NULL OR TubeSerial IS NOT NULL)
                               """, r => new SeriesParts(r.GetInt32(0), r.Date(1) ?? r.Date(2) ?? DateTime.MinValue, r.Date(2) ?? DateTime.MinValue,
-            r.Str(3), r.Str(4), r.Str(5), r.Str(6), r.Str(7), r.Str(8)), ("$u", unitId));
+            r.Str(3), r.Str(4), r.Str(5), r.Str(6), r.Str(7), r.Str(8)), ("$u", unitId), ("$artifact", SeriesKinds.Artifact));
         if (series.Count == 0) return Array.Empty<PartChange>();
         var typed = AuditTrail.For("Unit", unitId.ToString(CultureInfo.InvariantCulture)).Where(a => a.Field is not null && PartChanges.Fields.Contains(a.Field))
             .GroupBy(a => a.Field!).ToDictionary(g => g.Key, g => g.Max(a => a.At));

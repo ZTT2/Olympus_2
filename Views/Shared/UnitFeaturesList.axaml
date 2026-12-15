@@ -17,6 +17,8 @@
                             <StackPanel>
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Effect}" />
+                                <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap" Text="{Binding Warning}"
+                                           IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </CheckBox>
                         <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Top" Text="{Binding Source}" />

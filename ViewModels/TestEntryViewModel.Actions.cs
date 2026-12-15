@@ -290,7 +290,7 @@ public partial class TestEntryViewModel
     public bool NeedsReviewerLook => IsFail || IsMarginal || IsFlagged || IsSharpChange || !string.IsNullOrWhiteSpace(Notes) || HasEarlierAttempts || HasComments;
 
     /// <summary>False when the reviewer shows only the tests to look at and this is not one, or the unit lacks what the test needs (Q11).</summary>
-    public bool IsShownInReview => (!_owner.ReviewFocusOnly || NeedsReviewerLook) && (!IsFeatureMissing || _owner.ShowMissingFeatureTests);
+    public bool IsShownInReview => (!_owner.ReviewFocusOnly || NeedsReviewerLook) && (!IsFeatureMissing || _owner.ShowMissingFeatureTests || HasReadings);
 
     internal void RefreshReviewFocus() => OnPropertyChanged(nameof(IsShownInReview));
 

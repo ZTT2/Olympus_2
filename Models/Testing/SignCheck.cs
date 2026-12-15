@@ -29,6 +29,9 @@ public static partial class SignCheck
     /// <summary>The phrase for a failed test without a note.</summary>
     public const string FailedText = "Failed, with no note or recommendation";
 
+    /// <summary>The phrase for a test with readings that does not count because the unit lacks a feature (Q11), without a note.</summary>
+    public const string UnusedReadingsText = "Has readings, but is not applicable to this unit, with no note";
+
     /// <summary>
     /// The tests of <paramref name="session"/> to look at before signing, in session order; empty when there is nothing.
     /// </summary>
@@ -62,8 +65,12 @@ public static partial class SignCheck
                 items.Add(new SignCheckItem(result.TestId, result.TestName, [$"Flagged to check: {flag}"]));
                 continue;
             }
-            if (result.MissingFeature is not null) continue;   // Q11: the unit lacks the feature; the reason is on the result
             if (!string.IsNullOrWhiteSpace(result.Notes)) continue;   // a note answers every question below
+            if (result.MissingFeature is not null)   // Q11: the unit lacks the feature; the reason is on the result, unless something was measured
+            {
+                if (result.HasReadings) items.Add(new SignCheckItem(result.TestId, result.TestName, [UnusedReadingsText]));
+                continue;
+            }
             var problems = new List<string>();
             if (result.Status == TestStatus.NotPerformed)
             {

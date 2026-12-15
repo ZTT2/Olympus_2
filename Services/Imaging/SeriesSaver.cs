@@ -253,7 +253,7 @@ public static class SeriesSaver
             ct.ThrowIfCancellationRequested();
             var header = r.Series.Slices[i];
             var source = DicomFile.Open(header.FilePath, FileReadOption.ReadAll).Dataset;
-            if (i == 0 && !r.MadeByOlympus) parts = DevicePartTags.Read(source, DevicePartTags.For(header.Manufacturer, DevicePartTags.Load()));   // Q13: before the private fields go
+            if (i == 0 && !r.MadeByOlympus && r.Kind != SeriesKinds.Artifact) parts = DevicePartTags.Read(source, DevicePartTags.For(header.Manufacturer, DevicePartTags.Load()));   // Q13: before the private fields go
             var ds = r.Blackout is { } plan ? DicomBlackout.Apply(source, frame, plan) : source;
             var anonymised = anonymiser.Anonymise(ds);
             if (i == 0) description = anonymised.TryGetString(DicomTag.SeriesDescription, out var d) ? d : null;

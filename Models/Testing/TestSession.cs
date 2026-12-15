@@ -263,6 +263,12 @@ public sealed class TestResult
     /// </summary>
     public string? MissingFeature { get; set; }
 
+    /// <summary>The row holds at least one reading or checklist answer of its own (targets, page values and reserved keys don't count).</summary>
+    public bool HasReadings => HasReading(Inputs);
+
+    internal static bool HasReading(IEnumerable<KeyValuePair<string, string?>> inputs) =>
+        inputs.Any(p => !string.IsNullOrWhiteSpace(p.Value) && Suites.ReadingKeys.TryParse(p.Key, out _, out _));
+
     /// <summary>The input key that stores <see cref="Uncertainty"/> in <c>TestResults.InputData</c>.</summary>
     public const string UncertaintyKey = ":uncertainty";
 

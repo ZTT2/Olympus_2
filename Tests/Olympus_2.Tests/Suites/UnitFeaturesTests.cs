@@ -126,6 +126,65 @@ public class UnitFeaturesTests
     }
 
     [AvaloniaFact]
+    public void A_test_with_readings_that_becomes_not_applicable_stays_in_view_is_named_and_needs_a_note()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            unit.Features = "dualFocus=no";   // unticked while the draft held a reading (200 fails)
+            var editor = Open(site, unit, Suite(Test("a", "CT Number"), Test("b", "Large Focal Spot Resolution")), s => s.Results[1].Inputs["x"] = "200");
+            editor.Tests[0].Inputs[0].Value = "1";
+            var entry = editor.Tests[1];
+            Assert.Equal("no dual focal spot", entry.MissingFeature);
+            Assert.True(entry.IsShownInReview);          // what was entered is never hidden
+            Assert.EndsWith("Large Focal Spot Resolution has readings: add a note that says why they don't count.", editor.MissingFeatureSummary);
+
+            editor.CompleteCommand.Execute(null);
+            var saved = TestManager.GetSession(TestManager.GetSessions(unit.id!.Value).Single().Id!.Value)!;
+            var item = Assert.Single(SignCheck.Find(saved, null));
+            Assert.Equal(("b", SignCheck.UnusedReadingsText), (item.TestId, item.ProblemText));
+
+            saved.Results.Single(r => r.TestId == "b").Notes = "Entered on the wrong unit";
+            Assert.Empty(SignCheck.Find(saved, null));
+            entry.Notes = "Entered on the wrong unit";
+            Assert.EndsWith("No note is needed.", editor.MissingFeatureSummary);
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_unit_features_dialog_warns_before_a_change_hides_a_test_with_readings()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            var dialog = new UnitFeaturesDialogViewModel(new DialogManager(), unit, Suite(Test("b", "Large Focal Spot Resolution")), new HashSet<string> { "b" });
+            var row = dialog.Features.Rows.Single(r => r.Feature.Key == "dualFocus");
+            Assert.Equal("", row.Warning);
+            row.Has = false;
+            Assert.Equal("Large Focal Spot Resolution has readings in the open test. They stay, but no longer count, and the test needs a note before signing.", row.Warning);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Start_from_last_brings_no_readings_into_a_test_that_does_not_apply()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            var definition = Suite(Test("a", "CT Number"), Test("b", "Large Focal Spot Resolution"));
+            var first = TestSessionFactory.NewFromSuite(unit.id!.Value, "CT", "Annual survey", DateTime.Today.AddYears(-1), "Physicist", Assigned(unit, definition));
+            foreach (var row in first.Results) (row.Status, row.Inputs["x"]) = (TestStatus.Pass, "5");
+            first.Status = TestSession.Complete;
+            TestManager.SaveSession(first);
+            unit.Features = "dualFocus=no";
+            var next = TestSessionFactory.StartFromLast(unit.id.Value, DateTime.Today, "Physicist", Assigned(unit, definition))!;
+            Assert.Equal("5", next.Results[0].Inputs["x"]);
+            Assert.Equal("no dual focal spot", next.Results[1].MissingFeature);
+            Assert.Empty(next.Results[1].Inputs);
+        }
+    }
+
+    [AvaloniaFact]
     public void The_dialog_of_an_open_test_names_the_tests_of_its_own_suite_version()
     {
         var (db, _, unit) = Setup();
@@ -156,14 +215,20 @@ public class UnitFeaturesTests
         }
     }
 
-    private static TestSessionEditorViewModel Open(Sites site, Units unit, SuiteDefinition definition)
+    private static TestSessionEditorViewModel Open(Sites site, Units unit, SuiteDefinition definition, Action<TestSession>? before = null)
+    {
+        var assignment = Assigned(unit, definition);
+        var session = TestSessionFactory.NewFromSuite(unit.id!.Value, "CT", "Annual survey", DateTime.Today, "Physicist", assignment);
+        before?.Invoke(session);
+        return new TestSessionEditorViewModel(new DialogManager(), site, unit, assignment.Resolved!, session);
+    }
+
+    private static SuiteAssignment Assigned(Units unit, SuiteDefinition definition)
     {
         var attributes = UnitFeatures.Apply(UnitAttributeReader.ValuesFor(unit), unit, definition);
         var resolved = SuiteResolver.Resolve(definition, null, null, attributes);
-        var assignment = new SuiteAssignment(new SuiteVersion { Id = 30, VersionNumber = 3, State = SuiteStates.Published, Definition = definition.ToJson() },
+        return new SuiteAssignment(new SuiteVersion { Id = 30, VersionNumber = 3, State = SuiteStates.Published, Definition = definition.ToJson() },
             new Release { Id = 7, Name = "Spring", ReportTemplate = "standard" }, AssignmentSources.Default, null, null, null,
             new TestSuite { Name = "CT annual survey" }, resolved, UnitAttributeReader.ToSnapshot(attributes, UnitAttributeReader.UsedKeys(definition)));
-        var session = TestSessionFactory.NewFromSuite(unit.id!.Value, "CT", "Annual survey", DateTime.Today, "Physicist", assignment);
-        return new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, session);
     }
 }
