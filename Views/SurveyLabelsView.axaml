@@ -33,7 +33,7 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SurveyLabelRow">
-                            <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource StackGapSm}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGapSm}">
                                 <CheckBox IsChecked="{Binding IsTicked}" IsEnabled="{Binding HasLabel}" AutomationProperties.Name="{Binding Name}" />
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />

@@ -79,6 +79,10 @@ Rules for every worker:
 | 62 | Physics calculators as pure functions with typed fields | QoL Q12 (any reading box or training page) | QoL C1 | `MeasurementUnits` | Services/PhysicsCalculator.cs, ViewModels/PhysicsCalculators.cs, Views/Shared/CalculatorsDrawer.axaml |
 | 63 | Software, detector and tube serial of a DICOM file, with a field per make | QoL Q13 | QoL C1 | fo-dicom | Services/Dicom/DevicePartTags.cs, Models/Imaging/PartChanges.cs |
 | 64 | Uncertainty of any suite result (move the readings, work out again, combine) | QoL Q40 (reports, trends later) | QoL C1 | `SuiteTestEvaluator`, `SuiteDependencyGraph` | Models/Testing/Suites/Formulas/MeasurementUncertainty.cs, Models/Testing/ResultUncertainty.cs, Models/Testing/CalibrationUncertainty.cs |
+| 70 | Tag filter chip for any list of sites or units | QoL Q70 (register, QC, Shielding, Dosimetry, Boards, Follow-ups; any later list) | QoL D1 | `RecordTags`, `FilterBar` | ViewModels/TagFilter.cs, Models/Records/SiteUnitTags.cs |
+| 71 | Label stock: sheets and rolls with their real sizes | QoL Q26 (any later printed label) | QoL D1 | `LabelSheetService` | Services/LabelStock.cs, Services/LabelStockStore.cs |
+| 72 | Records in use: one SQL condition that leaves out archived sites and merged records | QoL Q72, Q75 (every list of sites, units or their records) | QoL D1 | `SyncSchema` | Data/MergedLinks.cs, LiveRecords |
+| 73 | What's New entries | QoL Q24 (each release) | QoL D1 | `SearchActions.Pages` | WhatsNew/whats-new.json, Models/Help/WhatsNew.cs |
 
 ## Order changes made for reuse
 

@@ -136,6 +136,9 @@ public sealed class QolSitesScreenshotTests
                 var workspace = new SiteWorkspaceViewModel();
                 workspace.Show(n, null);
                 Shoot(new SiteWorkspaceView { DataContext = workspace }, folder, "Sites-workspace-tags", theme, 1500, 900);
+                var register = new EquipmentManagerViewModel();
+                foreach (var column in register.Register!.Columns.Where(c => c.Key is "Tags" or "HealthSystem")) column.IsVisible = true;
+                Shoot(new EquipmentManagerView { DataContext = register }, folder, "Sites-register", theme, 1500, 900);
                 var visit = new SiteSurveyViewModel(new DialogManager(), north, chooseUnits: true);
                 Shoot(new SiteSurveyView { DataContext = visit }, folder, "Sites-visit-start", theme, 1400, 900);
                 visit.FinishCommand.Execute(null);

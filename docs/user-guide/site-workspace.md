@@ -54,11 +54,53 @@ While a test or survey is open, the sites and units list is greyed out: finish o
 If a unit has a test that was started and not finished, its Overview shows a **Draft in progress** strip with the date,
 the physicist and how many tests are done. Click **Continue** to open it.
 
+## Tags
+
+Open the **...** menu and choose **Tags…** to mark a site or unit in your own way, for example "Rural" or "Mobile". A unit
+also has the tags of its site. Filter by a tag in the sites and units list, in the unit register and on the other list
+pages, or type the tag in the search box (Ctrl+K). Client accounts never see tags.
+
+## Merge a duplicate
+
+Use this when one real site or unit is in Olympus twice. Physicists and administrators only.
+
+1. Open the record to keep. In the **...** menu, choose **Merge Duplicate Site…** or **Merge Duplicate Unit…**.
+2. Choose the other record. The dialog shows what each one holds. Click **Swap** to keep the other one.
+3. For each value that differs, choose the one to keep.
+4. Click **Merge into …**, read the note, then click **Merge Now**.
+
+The tests and records of both now stand under the kept record. Signed tests do not change. Work that another computer
+still saves under the old record shows under the kept one too. To undo, open the same dialog on the kept record and
+click **Undo Merge**.
+
+## Archive a site
+
+Use **Archive Site…** in the **...** menu for a client you no longer serve. The site and its units leave every list, and
+their due dates, notices, plans and scheduled emails stop. Nothing is deleted. The dialog names the client accounts of
+the site: they keep their signed reports and get nothing new.
+
+To see archived sites, choose **Archived** in the status filter of the sites and units list. **Restore Site** puts the
+site back in use.
+
+## Replace a contact
+
+On a site's **Contacts**, open a contact. In its **...** menu, choose **Replace Contact…**. Type who takes over; the
+dialog lists each place that changes. Only an administrator can let a new address get scheduled emails.
+
+## Survey labels
+
+**Survey Labels…** prints the control room sticker of each unit: the last signed test, its result, the next due month,
+the physicist and a QR code. Choose your label sheet or label printer, and print at actual size (100 %). On a visit, the
+button is on the last step.
+
 ## Visit a site
 
 Physicists and administrators only. Click **Start Visit** on a site (**Ctrl+Shift+V**), type "start survey" and the
 site's name in the search box (**Start survey at …**), or click **Start Survey** on a visit card on Boards. The visit
 opens inside the workspace, under **Back to <site>**.
+
+Before you start, click **Check the Units** to go through the register: each unit is **Here**, **Moved** (type the new room)
+or **Gone**, and you can add a unit that is not in the list. Nothing changes until you click **Update Register**.
 
 1. **Choose units** comes first. It lists the site's units in service: the units due (overdue, never tested or due
    within 30 days) come first, marked **Due** and ticked. Untick a unit to leave it out of this visit, or tick another
