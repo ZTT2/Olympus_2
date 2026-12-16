@@ -139,5 +139,11 @@
       { "page": "QualityControl", "title": "Who did the check", "text": "Once a site has training records, choose who did a QC check from the people trained for it." },
       { "page": "Logbook", "title": "Trainee logbook", "text": "A trainee sees the tests started, the signature each got and the hours recorded." }
     ]
+  },
+  {
+    "version": "2.100.0",
+    "items": [
+      { "page": "Settings", "title": "Command bar", "text": "Press Ctrl+Space or Ctrl+Shift+P and type what to do, such as open settings or sign out. You can leave letters out." }
+    ]
   }
 ]
