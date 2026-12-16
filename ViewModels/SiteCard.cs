@@ -35,6 +35,9 @@ public sealed record SiteCard(
     ChipKind ChipKind,
     bool NotSynced = false)
 {
+    /// <summary>The site groups the site is in, on a hit of the filter text (Show site groups first); null for no line.</summary>
+    public string? GroupPath { get; init; }
+
     public bool HasPhoto => Photo is not null;
     public bool HasNoPhoto => Photo is null;
     public bool HasAddress => !string.IsNullOrWhiteSpace(Address);

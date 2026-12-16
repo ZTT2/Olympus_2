@@ -452,21 +452,8 @@
             <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Grid.Row="0" Classes="Caption" TextWrapping="Wrap" Text="{Binding MapSummary}" />
                 <Border Grid.Row="1" Classes="Panel">
-                    <Grid>
-                        <controls:SiteMapCanvas x:Name="RegisterMap" Viewport="{Binding MapViewport}" Pins="{Binding MapPins}" TileSource="{Binding MapTiles}"
-                                                PinCommand="{Binding PickMapSiteCommand}" AutomationProperties.Name="Map of the sites shown" />
-                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}">
-                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in" Command="{Binding ZoomMapInCommand}">
-                                <LucideIcon Kind="Plus" />
-                            </Button>
-                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out" Command="{Binding ZoomMapOutCommand}">
-                                <LucideIcon Kind="Minus" />
-                            </Button>
-                            <Button Classes="Outline IconButton" AutomationProperties.Name="Show all" ToolTip.Tip="Show every site shown on the map" Command="{Binding FitMapCommand}">
-                                <LucideIcon Kind="Maximize" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
+                    <controls:SiteMapPane x:Name="RegisterMap" Viewport="{Binding MapViewport}" Pins="{Binding MapPins}" TileSource="{Binding MapTiles}"
+                                          PinCommand="{Binding PickMapSiteCommand}" PinCommandText="Show Floor Maps" MapName="Map of the sites shown" />
                 </Border>
             </Grid>
             <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">

@@ -139,5 +139,20 @@
       { "page": "QualityControl", "title": "Who did the check", "text": "Once a site has training records, choose who did a QC check from the people trained for it." },
       { "page": "Logbook", "title": "Trainee logbook", "text": "A trainee sees the tests started, the signature each got and the hours recorded." }
     ]
+  },
+  {
+    "version": "2.99.1",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Choose a site by its group", "text": "Tick Show site groups first above the list of sites. Click a group to see its sites, and use the path above the list to go back." }
+    ]
+  },
+  {
+    "version": "2.99.2",
+    "items": [
+      { "page": "Dashboard", "title": "A larger Site Map", "text": "The Site Map opens in a window of its own that you can make larger. Turn the mouse wheel to zoom smoothly at the pointer." },
+      { "page": "Dashboard", "title": "Sites close together", "text": "A round mark shows how many sites stand close together. Click it to see them apart." },
+      { "page": "Dashboard", "title": "Place a site with a click", "text": "Click Add Location, then click the map where the site is. Right-click a pin to move it, and take a save back with Undo." },
+      { "page": "EquipmentManager", "title": "Repaired: pins on the map", "text": "A click on a pin in the Map view gave an error. It now shows the floor maps of that site." }
+    ]
   }
 ]

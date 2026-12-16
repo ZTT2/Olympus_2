@@ -12,6 +12,9 @@ namespace Olympus_2.ViewModels;
 /// <summary>A site on the folded tree's rail (SWS-09): its initials, a dot for overdue (bad) or open follow-ups (warn).</summary>
 public sealed record WorkspaceRailSite(int SiteId, string Name, string Initials, bool IsBad, bool IsWarn, bool IsSelected, IRelayCommand Open)
 {
+    /// <summary>A site group (Show site groups first): its button opens the group's level.</summary>
+    public bool IsSiteGroup { get; init; }
+
     public string ToolTip => IsBad ? $"{Name}: overdue units" : IsWarn ? $"{Name}: open follow-ups" : Name;
 
     /// <summary>Up to two letters: the first letters of the first two words ("Cedar Ridge" is "CR"), else the first two letters.</summary>
@@ -55,20 +58,21 @@ public sealed partial class SiteWorkspaceViewModel
 
     partial void OnIsTreeCollapsedChanged(bool value) => SiteWorkspaceViewStore.SaveTreeCollapsed(value);
 
-    /// <summary>Builds the rail from the loaded tree: every site, its state dot, the open record's site marked.</summary>
+    /// <summary>Builds the rail from the loaded tree: every site (with Show site groups first the level's groups and sites), its state dot, the open record's site marked.</summary>
     private void RebuildRail()
     {
         if (_tree is not { } tree) return;
         var open = RecordKey?.Site ?? SelectedNode?.SiteId;
-        RailSites.ReplaceAll(tree.Sites.Select(site =>
+        var level = GroupsFirst ? SiteGroupLevel.At(tree.Groups, Level, SiteIds(tree)) : null;
+        RailUpText = level is { IsTop: false } ? "Go up to " + level.Path[^2].Name : null;
+        var sites = tree.Sites.Where(site => level is null || level.Sites.Contains(site.SiteID!.Value)).Select(site =>
         {
             var id = site.SiteID!.Value;
-            var units = tree.Due.Where(d => d.Unit.SiteID == id && !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus)).ToList();
-            var bad = units.Any(d => d.Unit.IsInService && d.IsOverdue);
-            var warn = !bad && units.Sum(OpenFollowUps) > 0;
+            var (bad, warn) = RailState(UnitsInUse(id).ToList());
             return new WorkspaceRailSite(id, site.Name ?? "Site", WorkspaceRailSite.InitialsOf(site.Name), bad, warn, id == open,
                 new RelayCommand(() => Show(id)));
-        }).ToList());
+        });
+        RailSites.ReplaceAll(level is null ? sites : RailGroups(level).Concat(sites));
     }
 
     /// <summary>The filter text changed: the tree is built again after <see cref="FilterDelay"/> (at once without a timer).</summary>

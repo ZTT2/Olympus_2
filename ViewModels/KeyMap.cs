@@ -125,6 +125,10 @@ public static class KeyMap
     public static readonly KeyboardShortcut ToggleSitesTree =
         K(SiteWorkspace, KeyScope.Page, "Fold or unfold the Sites and units tree", "Ctrl+B");
 
+    /// <summary>In the list of sites with Show site groups first. Alt+Left does the same there while there is a level to go up to; else it is Back.</summary>
+    public static readonly KeyboardShortcut UpOneSiteGroup =
+        K(SiteWorkspace, KeyScope.Row, "Go up one site group in the list of sites (Alt+Left too)", "Backspace");
+
     /// <summary>Every named entry of the map, in declaration order.</summary>
     public static IReadOnlyList<KeyboardShortcut> Entries { get; } =
         typeof(KeyMap).GetFields(BindingFlags.Public | BindingFlags.Static)

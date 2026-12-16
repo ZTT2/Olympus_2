@@ -26,6 +26,23 @@ top of the list (or press **Ctrl+B**): it folds to a narrow rail of site initial
 overdue units and an amber dot for one with open follow-ups. Click an initial to open that site; click the unfold
 button (or press **Ctrl+B** again) to bring the list back. Olympus remembers your choice.
 
+### Choose a site by its group
+
+With many sites, let the list open with your [site groups](health-systems.md). Tick **Show site groups first** above the
+list, on the site cards page, or in **Settings › Start page**. Olympus remembers it for your account. The box shows once
+there is a site group.
+
+1. The list shows the top site groups, each with its number of sites, its overdue units and its open follow-ups. The
+   groups in a group count too. Sites in no group are under **Ungrouped sites**. A group without a site is left out.
+2. Click a group, or select it and press **Enter**. Its own groups come first, then its sites.
+3. Click a site as before.
+4. To go back, click a name in the path above the list. **Backspace** or **Alt+Left** in the list goes one group up.
+
+The filter box finds a site, unit or group in all groups and shows the path of its group. Clear the text to go back to
+where you were. The other filters take sites out of the groups, and the numbers count the sites that are left. If a
+filter hides every site of the group on screen, the list shows the nearest group above it that still has one. A site that you open
+from another page opens its group in the list. The folded rail and the site cards show the same group.
+
 You can also open the workspace from:
 
 - the Equipment Manager: **Open in Site Workspace** on the open site's band (it opens the selected unit, or the site);

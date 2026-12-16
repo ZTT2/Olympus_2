@@ -150,7 +150,7 @@ public sealed class SiteGroupScreenshotTests
                 finding.GroupChoice.Use(HealthSystemTree.Read());
                 finding.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
                 Shoot(new SharedFindingView { DataContext = finding }, folder, "Groups-shared-finding", theme, 1100, 900);
-                var map = new SiteMapViewModel(new DialogManager(), GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), Olympus_2.Services.Maps.NoMapTiles.Instance,
+                var map = new SiteMapViewModel(GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), Olympus_2.Services.Maps.NoMapTiles.Instance,
                     new Olympus_2.Services.Maps.Geocoder(Maps.FakeOsmServer.Offline()));
                 map.GroupChoice.Key = HealthSystemTree.Read().Find(north)!.Key;
                 Shoot(new SiteMapView { DataContext = map }, folder, "Groups-site-map", theme, 1300, 900);

@@ -170,6 +170,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                 ModalityFilter = modalities.Contains(chosen) ? chosen : AllModalities;
             }
 
+            OnPropertyChanged(nameof(HasSiteGroups));
+            UseWantedGroup();
             RebuildSitePicker();
             var keep = SelectedRecordKey ?? RecordKey ?? LastRecord;
             if (keep is { } k)
@@ -178,8 +180,10 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                 if (k.Unit is { } unitId && tree.Due.FirstOrDefault(d => d.Unit.id == unitId) is { } keptDue)
                     _openGroups.Add(GroupKey(k.Site, GroupOf(keptDue.Unit)));   // the unit on screen stays in view
             }
-            else if (!archived && tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
+            else if (!archived && !GroupsFirst && tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
             RebuildTree(keep);
+            // The last record shows also while the list stands on another group's level.
+            if (GroupsFirst && _record is null && SelectedNode is null && keep is { } last && tree.Sites.Any(s => s.SiteID == last.Site)) LoadRecord(last, reuseTree: true);
             OnPropertyChanged(nameof(HasNoSites));
         });
     }
@@ -188,6 +192,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     public void Show(int siteId, int? unitId = null)
     {
         _expanded.Add(siteId);
+        GoToGroupOf(siteId);
         IsSitePickerOpen = false;
         // The unit's group opens, and a retired unit brings the retired units back into the tree, so it can be selected.
         if (unitId is { } u && _tree?.Due.FirstOrDefault(d => d.Unit.id == u) is { } shownDue)
@@ -196,7 +201,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             if (UnitServiceStatus.IsRetired(shownDue.Unit.ServiceStatus)) ShowRetired = true;
         }
 
-        if (Nodes.All(n => n.IsGroup || n.Key != (siteId, unitId)) && IsFiltering) ClearFilter();
+        if (GroupsFirst) RebuildTree();   // the lines of the site's level, before asking whether a filter hides it
+        if (Nodes.All(n => !n.IsRecord || n.Key != (siteId, unitId)) && IsFiltering) ClearFilter();
 
         RebuildTree((siteId, unitId));
         if (SelectedNode?.Key == (siteId, unitId)) return;
@@ -237,24 +243,36 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
         var hasUnitFilter = ModalityFilter != AllModalities || (StatusFilter != AllStatuses && !ShowsArchived);
         var expandAll = words.Length > 0 || hasUnitFilter || IsTagFiltered;
-        var (shownSites, shownUnits) = (0, 0);
-        var nodes = new List<WorkspaceNode>();
+        var passing = new Dictionary<int, List<DueItem>>();   // each site that the filters other than the text keep, with its units
+        var kept = new List<(Sites Site, List<DueItem> All, List<DueItem> Shown)>();
         foreach (var site in tree.Sites)
         {
             var siteId = site.SiteID!.Value;
             if (!GroupChoice.Keep(siteId)) continue;
-            var all = tree.Due.Where(d => d.Unit.SiteID == siteId && (ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus))).ToList();
-            var shown = all.Where(d => (Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
-                                        || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit)))
-                                       && PassesUnitFilters(d) && PassesTag(siteId, d.Unit.id)).ToList();
-            if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name) || !PassesTag(siteId, null))) continue;
+            var all = tree.UnitsOf(siteId).Where(d => ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus)).ToList();
+            var passed = all.Where(d => PassesUnitFilters(d) && PassesTag(siteId, d.Unit.id)).ToList();
+            var siteItself = !hasUnitFilter && PassesTag(siteId, null);
+            if (passed.Count == 0 && !siteItself) continue;
+            passing[siteId] = all;
+            var shown = passed.Where(d => Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
+                                          || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit))).ToList();
+            if (shown.Count > 0 || (siteItself && Match(site.Name))) kept.Add((site, all, shown));
+        }
 
-            shownSites++;
-            shownUnits += shown.Count;
+        var (shownSites, shownUnits) = (kept.Count, kept.Sum(k => k.Shown.Count));
+        var nodes = new List<WorkspaceNode>();
+        var listed = AddSiteGroupLines(nodes, words, passing.Keys, kept.Select(k => k.Site.SiteID!.Value).ToList(), id => passing[id]);
+        foreach (var (site, all, shown) in kept)
+        {
+            var siteId = site.SiteID!.Value;
+            if (listed?.Contains(siteId) == false) continue;
             var expanded = expandAll || _expanded.Contains(siteId);
             var badges = AttentionBadges(all, includeDueSoon: false);
-            nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
-                expandAll ? null : () => ToggleSite(siteId)));
+            nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", SiteLine(siteId, all.Count, words.Length > 0), badges, expanded,
+                expandAll ? null : () => ToggleSite(siteId))
+            {
+                SubtitleWrapping = GroupsFirst && words.Length > 0 ? Avalonia.Media.TextWrapping.Wrap : Avalonia.Media.TextWrapping.NoWrap
+            });
             if (!expanded) continue;
 
             // The units under their unit type (modality), each group with its own expander and count.
@@ -280,7 +298,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             Nodes.ReplaceAll(nodes);
             // A record hidden by the filter or a collapsed site keeps no tree selection, but its record stays on screen.
-            SelectedNode = keep is { } k ? nodes.FirstOrDefault(n => !n.IsGroup && n.Key == k) : null;
+            SelectedNode = _leftGroup is { } left && nodes.FirstOrDefault(n => n.SiteGroupKey == left) is { } cameFrom ? cameFrom
+                : keep is { } k ? nodes.FirstOrDefault(n => n.IsRecord && n.Key == k) : null;
         }
         finally
         {
@@ -290,7 +309,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         OnPropertyChanged(nameof(NoNodesMatch));
         OnPropertyChanged(nameof(IsFiltering));
         RebuildRail();
-        if (SelectedNode is { } selected && (_record is null || (_record.Site.SiteID, _record.Unit?.id) != selected.Key)) LoadRecord(selected.Key, reuseTree: true);
+        if (SelectedNode is { IsRecord: true } selected && (_record is null || (_record.Site.SiteID, _record.Unit?.id) != selected.Key)) LoadRecord(selected.Key, reuseTree: true);
     }
 
     private int OpenFollowUps(DueItem due) =>
@@ -382,12 +401,12 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     partial void OnSelectedNodeChanged(WorkspaceNode? value)
     {
         // A group line is not a record: choosing it with the keyboard leaves the record on screen as it is.
-        if (_rebuildingTree || value is null || value.IsGroup) return;
+        if (_rebuildingTree || value is not { IsRecord: true }) return;
         LoadRecordLater(value.Key);
     }
 
     /// <summary>The selected tree line's record key; null for none or for a modality group line (which shares its site's key).</summary>
-    private (int Site, int? Unit)? SelectedRecordKey => SelectedNode is { IsGroup: false } n ? n.Key : null;
+    private (int Site, int? Unit)? SelectedRecordKey => SelectedNode is { IsRecord: true } n ? n.Key : null;
 
     /// <summary>The key of the record on screen, or null.</summary>
     private (int Site, int? Unit)? RecordKey => _record is { } r ? (r.Site.SiteID!.Value, r.Unit?.id) : null;
@@ -428,7 +447,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             var record = read.Record;
             // A newer selection wins over a slow read.
-            if (SelectedNode is { } now && now.Key != key) return;
+            if (SelectedNode is { IsSiteGroup: false } now && now.Key != key) return;
             // A tab and row asked for another record (one that was replaced by a newer choice) are dropped.
             if (_pending is { } p && p.Key != key) _pending = null;
             _pendingSync.Use(read.Pending);

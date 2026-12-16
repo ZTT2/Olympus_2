@@ -101,7 +101,7 @@ public class SiteLocationStorageTests
         using (db)
         {
             CalendarTaskRepository.EnsureTables();
-            var map = new SiteMapViewModel(new DialogManager(), Admin(), () => SiteMapViewModel.ReadInput(DateTime.Today),
+            var map = new SiteMapViewModel(Admin(), () => SiteMapViewModel.ReadInput(DateTime.Today),
                 NoMapTiles.Instance, new Geocoder(FakeOsmServer.Offline()));
 
             Assert.Empty(map.Pins);
@@ -109,13 +109,13 @@ public class SiteLocationStorageTests
             Assert.Equal(site.SiteID, missing.Site.SiteID);
 
             map.StartAddLocationCommand.Execute(missing);
-            Assert.True(map.IsLocating);
+            Assert.True(map.IsPlacing);
             map.Location.LatitudeText = "42.65";
             map.Location.LongitudeText = "-73.75";
             map.SaveLocationCommand.Execute(null);
 
             Assert.Null(map.LocationMessage);
-            Assert.False(map.IsLocating);
+            Assert.False(map.IsPlacing);
             Assert.Empty(map.Missing);
             var pin = Assert.Single(map.Pins);
             Assert.Equal(PinTone.Error, pin.Tone);                                   // its unit was never tested
@@ -135,7 +135,7 @@ public class SiteLocationStorageTests
         {
             CalendarTaskRepository.EnsureTables();
             var server = FakeOsmServer.Ok(Found);
-            var map = new SiteMapViewModel(new DialogManager(), Admin(), () => SiteMapViewModel.ReadInput(DateTime.Today),
+            var map = new SiteMapViewModel(Admin(), () => SiteMapViewModel.ReadInput(DateTime.Today),
                 NoMapTiles.Instance, new Geocoder(server));
             Assert.True(map.CanFindAllMissing);
 
@@ -157,7 +157,7 @@ public class SiteLocationStorageTests
         {
             CalendarTaskRepository.EnsureTables();
             var physicist = new User { UserId = 2, Username = "pat", AccessLevel = AccessLevels.Physicist };
-            var map = new SiteMapViewModel(new DialogManager(), physicist, () => SiteMapViewModel.ReadInput(DateTime.Today),
+            var map = new SiteMapViewModel(physicist, () => SiteMapViewModel.ReadInput(DateTime.Today),
                 NoMapTiles.Instance, new Geocoder(FakeOsmServer.Offline()));
             Assert.True(map.CanEditLocations);
             Assert.False(map.CanFindAllMissing);

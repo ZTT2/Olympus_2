@@ -242,7 +242,7 @@
                 <TextBlock Text="{Binding RecordTitle, StringFormat='Back to {0}'}" VerticalAlignment="Center" />
             </StackPanel>
         </Button>
-        <views:SitePicker Grid.Row="1"
+        <views:SitePicker Grid.Row="1" x:Name="SiteCardsPicker"
                           Cards="{Binding SiteCards}"
                           OpenCommand="{Binding OpenSiteCardCommand}"
                           AddCommand="{Binding AddSiteIfAllowed}"
@@ -251,6 +251,10 @@
                           States="{Binding SiteStates}"
                           SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
                           Groups="{Binding GroupChoice}"
+                          GroupCards="{Binding GroupCards}"
+                          GroupPath="{Binding CardPath}"
+                          HasSiteGroups="{Binding HasSiteGroups}"
+                          ShowGroupsFirst="{Binding ShowSiteGroupsFirst, Mode=TwoWay}"
                           SummaryText="{Binding SiteSummaryText}"
                           ClearFilterCommand="{Binding ClearSiteFilterCommand}"
                           EmptyHint="Add a site to start."
@@ -267,11 +271,16 @@
                             AutomationProperties.Name="Show the sites and units">
                         <LucideIcon Kind="PanelLeftOpen" />
                     </Button>
+                    <Button DockPanel.Dock="Top" Classes="Ghost IconButton" HorizontalAlignment="Center" Margin="{DynamicResource StackGapSm}"
+                            IsVisible="{Binding CanRailGoUp}" Command="{Binding RailGoUpCommand}" ToolTip.Tip="{Binding RailUpText}"
+                            AutomationProperties.Name="{Binding RailUpText}">
+                        <LucideIcon Kind="CornerLeftUp" />
+                    </Button>
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding RailSites}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:WorkspaceRailSite">
-                                    <Button Classes="Ghost RailSite" Classes.Selected="{Binding IsSelected}" HorizontalAlignment="Center"
+                                    <Button Classes="Ghost RailSite" Classes.Selected="{Binding IsSelected}" Classes.SiteGroup="{Binding IsSiteGroup}" HorizontalAlignment="Center"
                                             Command="{Binding Open}" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}">
                                         <Panel>
                                             <TextBlock Classes="ItemTitle" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Initials}" />
@@ -289,7 +298,7 @@
             <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceSidebarWidth}" IsVisible="{Binding !IsTreeCollapsed}" IsEnabled="{Binding !IsHostingEditor}"
                     controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
-                <Grid RowDefinitions="Auto,Auto,*">
+                <Grid RowDefinitions="Auto,Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelBar">
                         <!-- The title over its count (so the count is read whole, not cut to "2 sit…"), then Add Site and the tools -->
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
@@ -342,9 +351,16 @@
                             <Button Grid.Column="1" Classes="Ghost" Content="Clear Filters" IsVisible="{Binding IsFiltering}"
                                     Command="{Binding ClearFilterCommand}" />
                         </Grid>
+                        <CheckBox x:Name="GroupsFirstBox" Content="Show site groups first" IsVisible="{Binding HasSiteGroups}" IsChecked="{Binding ShowSiteGroupsFirst}"
+                                  ToolTip.Tip="The list opens with the site groups. Click a group to choose one of its sites." />
                     </StackPanel>
 
-                    <ListBox Grid.Row="2" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                    <!-- Show site groups first: where the list stands, and the way up (Backspace or Alt+Left in the list) -->
+                    <Border x:Name="TreePathBar" Grid.Row="2" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding HasTreePath}">
+                        <views:SiteGroupTrail Crumbs="{Binding TreePath}" />
+                    </Border>
+
+                    <ListBox x:Name="TreeList" Grid.Row="3" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Nodes}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
                              AutomationProperties.Name="Sites and units">
                         <!-- Full-width rows, so a row's columns line up with the header above the list -->
                         <ListBox.Styles>
@@ -355,6 +371,25 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:WorkspaceNode">
                                 <Panel>
+                                <!-- A site group (Show site groups first): the whole line opens its level -->
+                                <Button Classes="StretchRow SiteGroupLine" Background="Transparent" Focusable="False" IsVisible="{Binding IsSiteGroup}"
+                                        Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Title}" AutomationProperties.Name="{Binding OpenName}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="2">
+                                        <LucideIcon Grid.Column="0" Kind="Building" Width="28" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                        <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Grid.Row="1" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" MaxLines="2"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subtitle}" />
+                                        <ItemsControl Grid.Column="1" Grid.Row="2" ItemsSource="{Binding Badges}" IsVisible="{Binding HasBadges}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                        <LucideIcon Grid.Column="2" Grid.RowSpan="3" Kind="ChevronRight" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}"
+                                                    VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
                                 <!-- A unit-type group: the whole line folds it (a button, so a click never selects the line); its
                                      name, its chips and its unit count -->
                                 <Button Classes="StretchRow" Background="Transparent" IsVisible="{Binding IsGroup}" Margin="{DynamicResource IndentMd}"
@@ -384,7 +419,7 @@
                                     </Border>
                                 </Button>
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="2"
-                                      IsVisible="{Binding !IsGroup}" Classes.Nested="{Binding IsUnit}">
+                                      IsVisible="{Binding IsRecord}" Classes.Nested="{Binding IsUnit}">
                                     <!-- A site's expander, or a unit's icon level with the unit's name (not floating between its two lines) -->
                                     <Panel Grid.Column="0" Grid.RowSpan="3" Width="28" VerticalAlignment="Top">
                                         <Button Classes="Ghost IconButton" IsVisible="{Binding CanToggle}" Command="{Binding ToggleCommand}"
@@ -408,7 +443,7 @@
                                     </Panel>
                                     <!-- Second line: what it is, in full width; third line: its chips (overdue, due soon, open
                                          follow-ups), so a row with chips never trims what it is down to "…" -->
-                                    <TextBlock Grid.Column="1" Grid.Row="1" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="NoWrap"
+                                    <TextBlock Grid.Column="1" Grid.Row="1" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="{Binding SubtitleWrapping}" MaxLines="2"
                                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subtitle}" />
                                     <ItemsControl Grid.Column="1" Grid.Row="2" ItemsSource="{Binding Badges}">
                                         <ItemsControl.ItemsPanel>
@@ -423,13 +458,13 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
+                    <StackPanel Grid.Row="3" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
                         <LucideIcon Kind="Hospital" />
                         <TextBlock Text="No sites yet" />
                         <TextBlock Classes="Hint" Text="Add a site to start." />
                         <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}" Content="Add Site…" />
                     </StackPanel>
-                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoNodesMatch}">
+                    <StackPanel Grid.Row="3" Classes="EmptyState" IsVisible="{Binding NoNodesMatch}">
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="No site or unit matches" />
                         <TextBlock Classes="Hint" Text="Change the filter or show every unit." />

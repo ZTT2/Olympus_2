@@ -9,7 +9,7 @@ The Dashboard is the first page administrators and physicists see after signing 
 ## The header
 - The page title, when it was last updated, **Reload** (F5), and **Open Site Workspace** (Ctrl+Shift+W).
 - The scope chip: **All sites**, **My units** (units where you are the physicist), or one physicist. Every number on the page follows it.
-- The **⋯** menu holds **Customise Cards**, **Export to Calendar (.ics)**, **Billing Export**, **Mileage Export**, **Plan Week on Boards** (opens [Boards](boards.md) with Plan Week), **Site Map** and, for administrators, **Physicist Workload** (with Reassign).
+- The **⋯** menu holds **Customise Cards**, **Export to Calendar (.ics)**, **Billing Export**, **Mileage Export**, **Plan Week on Boards** (opens [Boards](boards.md) with Plan Week), **Site Map** (see [Site Map](#site-map)) and, for administrators, **Physicist Workload** (with Reassign).
 - **Mileage Export** also lists the [visit expenses](agreements.md#visit-expenses) of the months you choose.
 - When you open the page it shows the numbers from your last visit at once, marked "Updated 08:42, refreshing…", then swaps in fresh ones. While the page stays open it reads again every 10 minutes.
 
@@ -53,6 +53,25 @@ The tiles come first, then the charts, then the lists. Cards still loading show 
 
 ## Notifications
 Rows in the notification centre use the same status pills as the Dashboard, and open the unit or follow-up in the Site Workspace.
+
+## Site Map
+
+**⋯ › Site Map** opens a map of your sites in a window of its own. You can make it larger or maximise it. Administrators and physicists see it.
+
+- Each pin is a site, in the colour of its most urgent unit. Click a pin to open the site in the [Site Workspace](site-workspace.md).
+- A round mark with a number stands for several sites that are close together. Click it to see them apart.
+- Turn the mouse wheel to zoom at the pointer. Drag the map to move it. Double-click to zoom in.
+- The three buttons at the top left are **Zoom in**, **Zoom out** and **Fit all sites**.
+- With the keyboard: the arrow keys move the map, **+** and **−** zoom, **N** and **P** go to the next and the previous site, **Enter** opens it and the menu key shows its menu.
+- **Plan a Route** suggests an order for a trip to several sites.
+
+### Place a site on the map
+
+1. Open **Sites without a location** under the map and click **Add Location** at a site.
+2. Click the map where the site is. Drag the marker to correct it. You can also type the latitude and longitude, or click **Find from Address**: only then is the address sent to OpenStreetMap.
+3. Click **Save Location**. **Cancel** or Esc changes nothing.
+
+Olympus then offers the next site without a location. To correct a site that is already on the map, right-click its pin and choose **Move Pin**. After a save you can take it back with **Undo**.
 
 ## Related pages
 - [Site Workspace](site-workspace.md): open a site and do the work.

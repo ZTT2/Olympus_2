@@ -190,7 +190,7 @@ public sealed class SiteGroupFilterPagesTests : IDisposable
     {
         Db.Execute("UPDATE Sites SET Latitude = 61.2, Longitude = -149.9 WHERE ID IN ($a, $b)", ("$a", _s.East), ("$b", _s.West));
         var geocoder = new Geocoder(Maps.FakeOsmServer.Offline());
-        var map = new SiteMapViewModel(new DialogManager(), GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), NoMapTiles.Instance, geocoder);
+        var map = new SiteMapViewModel(GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), NoMapTiles.Instance, geocoder);
         Assert.Equal((2, 2), (map.Pins.Count, map.Missing.Count));
         map.GroupChoice.Key = GroupSeed.KeyOf(_s.Health);
         Assert.Equal((2, 1), (map.Pins.Count, map.Missing.Count));
