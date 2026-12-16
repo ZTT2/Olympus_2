@@ -264,6 +264,12 @@
                                 </ItemsControl>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Pin a site or unit from the site switcher under Site Workspace in the sidebar. Pins show there in this order." />
+                                <StackPanel IsVisible="{Binding HasSiteGroups}" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="FieldLabel" Text="Sites in the Site Workspace" />
+                                    <CheckBox x:Name="SiteGroupsFirstBox" Content="Show site groups first" IsChecked="{Binding SiteGroupsFirst}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="The lists of sites open with the site groups. Click a group to choose one of its sites. The same box is above the list in the Site Workspace." />
+                                </StackPanel>
                             </StackPanel>
 
                             <!-- ===== Notifications (your account, this computer): per kind, bell and daily summary (SET-09) ===== -->

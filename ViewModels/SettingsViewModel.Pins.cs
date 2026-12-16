@@ -40,6 +40,20 @@ public partial class SettingsViewModel
 
     public bool HasPins => Pins.Count > 0;
 
+    /// <summary>Show site groups first in the Site Workspace's lists of sites: the same choice as the box there, for the account. The page reads it when it opens.</summary>
+    public bool SiteGroupsFirst
+    {
+        get => SiteWorkspaceViewStore.LoadSiteGroupsFirst();
+        set
+        {
+            SiteWorkspaceViewStore.SaveSiteGroupsFirst(value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The box shows once there is a site group.</summary>
+    public bool HasSiteGroups { get; } = Models.HealthSystems.All().Count > 0;
+
     private void LoadPins()
     {
         Pins.Clear();

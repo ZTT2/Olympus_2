@@ -308,6 +308,7 @@ public partial class MainViewModel : PageViewModel
         DicomViewerWindow.CloseAll();
         // Page windows too: each keeps its filters for the account and disposes its page.
         PageWindow.CloseAll();
+        SiteMapWindow.CloseAll();
         _waitingRequest = null;   // nothing the last account asked for runs for the next one (Q85)
         UserAuthentication.Logout();
         CurrentUser = null;

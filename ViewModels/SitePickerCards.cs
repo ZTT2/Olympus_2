@@ -72,7 +72,8 @@ internal sealed class SitePickerCards
     /// returns the sites shown. A chosen state no site has any more (after a reload) is dropped, so the drop-down's
     /// "All states" and the cards agree.
     /// </summary>
-    public IReadOnlyList<Sites> Rebuild(IReadOnlyList<Sites> sites, Func<Sites, bool> matchesText)
+    /// <param name="listed">The sites that get a card (Show site groups first: those of the level); null for every site shown.</param>
+    public IReadOnlyList<Sites> Rebuild(IReadOnlyList<Sites> sites, Func<Sites, bool> matchesText, IReadOnlySet<int>? listed = null)
     {
         var states = sites.Select(s => s.State?.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!)
             .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -92,7 +93,7 @@ internal sealed class SitePickerCards
         var shown = sites.Where(s => matchesText(s) && IsInState(s) && Groups.Keep(s.SiteID)).ToList();
         _photoPaths.Clear();
         var cards = new List<SiteCard>();
-        foreach (var s in shown.Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var s in shown.Where(s => s.SiteID is { } id && listed?.Contains(id) != false).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             _photoPaths[s.SiteID!.Value] = s.PhotoPath;
             cards.Add(_buildCard(s, _photos.Cached(s.PhotoPath)));

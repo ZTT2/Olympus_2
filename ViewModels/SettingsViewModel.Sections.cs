@@ -135,7 +135,7 @@ public partial class SettingsViewModel
         const string account = SettingsSection.YourAccount, computer = SettingsSection.ThisComputer;
         Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature certificate pfx pdf");
         Add(PasswordSection, "Password", account, "sign in change password");
-        Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in", CanChooseStartPage,
+        Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in groups first pinned", CanChooseStartPage,
             OnThisComputer);
         Add(NotificationsSection, "Notifications", account, "bell daily summary notices", CanUseNotifications, OnThisComputer);
         Add(SidebarSection, "Sidebar pages", account, "sidebar pages hide order reorder collapsed folded navigation menu", CanChooseSidebarPages,

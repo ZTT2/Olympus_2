@@ -149,6 +149,8 @@ Open **Start page** and choose **Start on**: **Dashboard** (the default), **Boar
 
 Under it, **Pinned in the sidebar** lists the sites and units you pinned in the site switcher under **Site Workspace** in the sidebar, in the order the switcher shows them. Use the up and down arrows to change the order, or **Unpin** to take one off. Each change applies at once, with **Undo** for a few seconds; the switcher shows the new order on the next page you open. To pin a site or unit, use the pin in the site switcher.
 
+**Show site groups first** opens the lists of sites in the Site Workspace with your site groups (see [Choose a site by its group](site-workspace.md#choose-a-site-by-its-group)). It shows once there is a site group.
+
 ## Choose what the bell tells you
 
 Open **Notifications**.

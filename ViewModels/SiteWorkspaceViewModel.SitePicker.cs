@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Olympus_2.Models;
-using Olympus_2.Models.Testing;
 
 namespace Olympus_2.ViewModels;
 
@@ -120,23 +118,23 @@ public sealed partial class SiteWorkspaceViewModel
     private void RebuildSitePicker()
     {
         if (_tree is not { } tree) return;
-        Picker.Rebuild(tree.Sites, s => string.IsNullOrWhiteSpace(_siteFilterString)
+        var hasText = !string.IsNullOrWhiteSpace(_siteFilterString);
+        var state = SelectedSiteState;
+        var listed = BuildGroupCards(tree, tree.Sites.Where(s => Picker.IsInState(s) && GroupChoice.Keep(s.SiteID)).Select(s => s.SiteID!.Value).ToList(), hasText);
+        Picker.Rebuild(tree.Sites, s => !hasText
                                         || s.Name.ContainsText(_siteFilterString) || s.Shortcode.ContainsText(_siteFilterString)
-                                        || s.FacilityName.ContainsText(_siteFilterString) || s.State.ContainsText(_siteFilterString));
+                                        || s.FacilityName.ContainsText(_siteFilterString) || s.State.ContainsText(_siteFilterString), listed);
+        if (SelectedSiteState != state) RebuildSitePicker();   // no site has the chosen state any more: the groups count without it
     }
 
     /// <summary>A site's card: its units (retired ones left out), and how many are overdue or have open follow-ups.</summary>
     private SiteCard BuildCard(Sites s, IImage? photo)
     {
-        var units = _tree?.Due.Where(d => d.Unit.SiteID == s.SiteID && !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus)).ToList()
-                    ?? new List<DueItem>();
-        var overdue = units.Count(d => d.Unit.IsInService && d.IsOverdue);
-        var open = units.Sum(OpenFollowUps);
-        var line = units.Count.Plural("unit") + (open > 0 ? $" · {open.Plural("open follow-up")}" : string.Empty);
-        var (chip, kind) = units.Count == 0
-            ? ((string?)null, ChipKind.None)
-            : overdue > 0 ? ($"{overdue.ToString(CultureInfo.CurrentCulture)} overdue", ChipKind.Error) : ("All up to date", ChipKind.Pass);
+        var (line, chip, kind) = CardState(UnitsInUse(s.SiteID!.Value).ToList());
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, EquipmentManagerViewModel.FullAddress(s), s.State?.Trim(),
-            s.FacilityName, s.Shortcode, photo, line, chip, kind);
+            s.FacilityName, s.Shortcode, photo, line, chip, kind)
+        {
+            GroupPath = GroupsFirst && !string.IsNullOrWhiteSpace(_siteFilterString) ? SiteGroupLevel.PathOf(_tree!.Groups, s.SiteID!.Value) : null
+        };
     }
 }

@@ -15,6 +15,7 @@ public partial class SiteWorkspaceView : UserControl
     public SiteWorkspaceView()
     {
         InitializeComponent();
+        WatchSiteGroups();
         RowList.SizeChanged += (_, e) => FitRows(e.NewSize.Width);
         DataContextChanged += (_, _) => FitRows(RowList.Bounds.Width);
         // Photos dropped while a past visit is open go to its Sort Photos (Q19); other files go on to the window.

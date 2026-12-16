@@ -54,7 +54,7 @@ public class SiteMapRouteTests
     [AvaloniaFact]
     public void Plan_a_Route_orders_the_ticked_sites_and_labels_the_distance_approximate()
     {
-        var map = new SiteMapViewModel(new DialogManager(), Physicist(), Input, NoMapTiles.Instance, new Geocoder(FakeOsmServer.Offline()));
+        var map = new SiteMapViewModel(Physicist(), Input, NoMapTiles.Instance, new Geocoder(FakeOsmServer.Offline()));
         Assert.False(map.IsPlanningRoute);
         map.IsPlanningRoute = true;
         Assert.Equal(3, map.RouteChoices.Count);

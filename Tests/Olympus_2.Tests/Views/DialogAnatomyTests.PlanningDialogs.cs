@@ -21,9 +21,5 @@ public partial class DialogAnatomyTests
         },
         [typeof(WorkloadView)] = _ => new WorkloadViewModel(new DialogManager(),
             new User { UserId = 1, Username = "Admin", AccessLevel = AccessLevels.Administrator }, new[] { "Pat Smith" }),
-        [typeof(SiteMapView)] = _ => new SiteMapViewModel(new DialogManager(),
-            new User { UserId = 1, Username = "Admin", AccessLevel = AccessLevels.Administrator },
-            () => new SiteMapInput(Array.Empty<Sites>(), Array.Empty<DueItem>(), new Dictionary<int, WorkState>()),
-            NoMapTiles.Instance, new Geocoder()),
     };
 }
