@@ -3,10 +3,11 @@ namespace Olympus.SyncService.Links;
 /// <summary>
 /// The rate limit of the expiring links (Q87, Q91), in memory: each client address and each link may make a number of requests in
 /// <see cref="Window"/>; the next is refused until an older one leaves the window. An address that gives secrets no link has is refused
-/// much sooner. It is asked before the link is looked up, so a refusal says nothing about the link. At most <see cref="MaxKeys"/> keys
-/// are kept; when all are in use a new one is refused.
+/// much sooner. Only a secret that some link has is counted as a link, so guesses fill no keys of links. At most <c>maxKeys</c> keys are kept:
+/// when all are in use, keys that are still under their limit are dropped first (fewest requests, then oldest), as
+/// <see cref="Accounts.LoginThrottle"/> does; a key that has reached its limit is never forgotten.
 /// </summary>
-public sealed class LinkThrottle(TimeProvider time)
+public sealed class LinkThrottle(TimeProvider time, int maxKeys = LinkThrottle.MaxKeys)
 {
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
@@ -22,7 +23,7 @@ public sealed class LinkThrottle(TimeProvider time)
         lock (_gate) return Count("wrong:" + address) < WrongPerAddress && Add("from:" + address, PerAddress);
     }
 
-    /// <summary>Counts a request for the link with this hash, whether it exists or not; false when it has to wait.</summary>
+    /// <summary>Counts a request for the known link with this hash; false when it has to wait.</summary>
     public bool AdmitLink(string tokenHash)
     {
         lock (_gate) return Add("link:" + tokenHash, PerLink);
@@ -49,13 +50,25 @@ public sealed class LinkThrottle(TimeProvider time)
         if (Count(key) >= most) return false;
         if (!_requests.TryGetValue(key, out var times))
         {
-            if (_requests.Count >= MaxKeys) return false;
+            if (_requests.Count >= maxKeys && !MakeRoom()) return false;
             _requests[key] = times = new Queue<DateTimeOffset>();
         }
 
         times.Enqueue(time.GetUtcNow());
         return true;
     }
+
+    /// <summary>Drops a tenth of the keys among those under their limit; false when every key has reached its limit.</summary>
+    private bool MakeRoom()
+    {
+        var free = _requests.Where(r => r.Value.Count < LimitOf(r.Key)).OrderBy(r => r.Value.Count).ThenBy(r => r.Value.Peek())
+            .Take(Math.Max(1, maxKeys / 10)).Select(r => r.Key).ToList();
+        foreach (var key in free) _requests.Remove(key);
+        return free.Count > 0;
+    }
+
+    private static int LimitOf(string key) =>
+        key.StartsWith("link:", StringComparison.Ordinal) ? PerLink : key.StartsWith("wrong:", StringComparison.Ordinal) ? WrongPerAddress : PerAddress;
 
     private void Sweep()
     {

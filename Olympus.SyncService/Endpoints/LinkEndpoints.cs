@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Http.Features;
@@ -25,7 +26,8 @@ public static class LinkEndpoints
     /// <summary>At most this many answers are read at a time: each may hold a file of 10 MB in memory.</summary>
     private static readonly SemaphoreSlim Answering = new(4, 4);
 
-    private static readonly TimeSpan AnswerTime = TimeSpan.FromMinutes(5);
+    /// <summary>The links (by the hash of their secret) that send an answer now: one link holds one of the places, not all of them.</summary>
+    private static readonly ConcurrentDictionary<string, byte> InProgress = new(StringComparer.Ordinal);
 
     public static void MapLinkEndpoints(this WebApplication app)
     {
@@ -86,16 +88,20 @@ public static class LinkEndpoints
         if (!MediaTypeHeaderValue.TryParse(context.Request.ContentType, out var type) || !type.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase)
             || HeaderUtilities.RemoveQuotes(type.Boundary).Value is not { Length: > 0 and <= 100 } boundary) return NotValid(context);
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
-        cancel.CancelAfter(AnswerTime);
+        var clock = new UploadClock(cancel);
         var entered = false;
+        string? mine = null;
         try
         {
             var reader = new MultipartReader(boundary, context.Request.Body) { HeadersCountLimit = 8, HeadersLengthLimit = 4096 };
             // The secret is the first part. Nothing after it is read before the link is known to work.
             if (await reader.ReadNextSectionAsync(cancel.Token) is not { } first || NameOf(first) != "t"
-                || await Read(first.Body, 128, cancel.Token) is not { } secret) return NotValid(context);
+                || await Read(first.Body, 128, cancel.Token, clock) is not { } secret) return NotValid(context);
             var token = Encoding.UTF8.GetString(secret);
             if (!Admit(context, links, throttle, token) || links.Find(token) is not { Link.Purpose: ExpiringLinks.EngineerFix } opened) return NotValid(context);
+            var hash = ExpiringLinkRow.Hash(token);
+            if (!InProgress.TryAdd(hash, 0)) return Page(context, LinkPages.NoRoom, 503);
+            mine = hash;
             entered = await Answering.WaitAsync(TimeSpan.Zero, cancel.Token);
             if (!entered) return Page(context, LinkPages.NoRoom, 503);
 
@@ -106,12 +112,12 @@ public static class LinkEndpoints
                 if (parts >= MaxFields) return NotValid(context);
                 if (NameOf(part) == "file")
                 {
-                    file = await Read(part.Body, EngineerFixes.MaxFileBytes, cancel.Token);
+                    file = await Read(part.Body, EngineerFixes.MaxFileBytes, cancel.Token, clock);
                     if (file is null) return Page(context, LinkPages.TooLarge, 413);
                     continue;
                 }
 
-                if (await Read(part.Body, 4 * EngineerFixes.MaxWorkLength + 4, cancel.Token) is not { } bytes) return Page(context, LinkPages.TooLarge, 413);
+                if (await Read(part.Body, 4 * EngineerFixes.MaxWorkLength + 4, cancel.Token, clock) is not { } bytes) return Page(context, LinkPages.TooLarge, 413);
                 var text = Encoding.UTF8.GetString(bytes);
                 switch (NameOf(part))
                 {
@@ -148,16 +154,16 @@ public static class LinkEndpoints
         finally
         {
             if (entered) Answering.Release();
+            if (mine is not null) InProgress.TryRemove(mine, out _);
         }
     }
 
     // ------------------------------------------------------------------ shared
 
-    /// <summary>The per-link limit, asked whether the link exists or not; an unknown secret counts as a guess of the address.</summary>
+    /// <summary>An unknown secret counts as a guess of the address, and only a known one against the limit of its link.</summary>
     private static bool Admit(HttpContext context, LinkService links, LinkThrottle throttle, string token)
     {
-        if (ExpiringLinkRow.IsTokenShape(token) && !throttle.AdmitLink(ExpiringLinkRow.Hash(token))) return false;
-        if (links.IsKnown(token)) return true;
+        if (links.IsKnown(token)) return throttle.AdmitLink(ExpiringLinkRow.Hash(token));
         throttle.Wrong(Address(context));
         return false;
     }
@@ -179,13 +185,14 @@ public static class LinkEndpoints
         }
     }
 
-    private static async Task<byte[]?> Read(Stream body, long max, CancellationToken cancel)
+    private static async Task<byte[]?> Read(Stream body, long max, CancellationToken cancel, UploadClock? clock = null)
     {
         using var kept = new MemoryStream();
         var buffer = new byte[81920];
         int read;
         while ((read = await body.ReadAsync(buffer, cancel)) > 0)
         {
+            clock?.Received(read);
             if (kept.Length + read > max) return null;
             kept.Write(buffer, 0, read);
         }

@@ -42,13 +42,13 @@ public static class ExpiringLinks
 public static class LinkEnd
 {
     public const string Off = "Off", Revoked = "Revoked", Expired = "Expired", Answered = "Answered", OpenedTooOften = "OpenedTooOften", Restored = "Restored",
-        MakerEnded = "MakerEnded", RecordGone = "RecordGone", ReportChanged = "ReportChanged", FollowUpResolved = "FollowUpResolved", FileGone = "FileGone";
+        MakerEnded = "MakerEnded", RecordGone = "RecordGone", ReportChanged = "ReportChanged", FollowUpResolved = "FollowUpResolved", FollowUpMoved = "FollowUpMoved", FileGone = "FileGone";
 
     /// <summary>The text for the list; null for a link that works.</summary>
     public static string? Text(string? reason) => reason switch
     {
         null => null,
-        Off => "Links are turned off",
+        Off => "Links were turned off",
         Revoked => "Revoked",
         Expired => "Past its end date",
         Answered => "Answered",
@@ -58,6 +58,7 @@ public static class LinkEnd
         RecordGone => "The record was deleted",
         ReportChanged => "The report was changed or is no longer signed",
         FollowUpResolved => "The follow-up is resolved",
+        FollowUpMoved => "The follow-up is now about another test, unit or site",
         FileGone => "The file is gone",
         _ => "Ended"
     };

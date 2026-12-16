@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -112,6 +113,81 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await _w.AnswerAsync(link.Token, file: new byte[EngineerFixes.MaxFileBytes + 1])).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _w.AnswerAsync(link.Token, work: new string('w', EngineerFixes.MaxWorkLength + 500))).StatusCode);
         Assert.Equal(EngineerFixes.MaxWorkLength, LinkRules.RowOf(Fix())["WorkDone"]!.ToString().Length);
+    }
+
+    /// <summary>A body that gives its first bytes, and the rest only when the test says so.</summary>
+    private sealed class HeldBody(byte[] first, byte[] rest, Task release) : HttpContent
+    {
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            await stream.WriteAsync(first);
+            await stream.FlushAsync();
+            await release;
+            await stream.WriteAsync(rest);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task One_link_holds_one_place_while_its_answer_comes_in_and_another_link_still_gets_in()
+    {
+        await _w.SetUpAsync();
+        var slow = await _w.EngineerLinkAsync();
+        var other = await _w.EngineerLinkAsync();
+        static string Part(string name, string value) => $"--held\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n";
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var body = new HeldBody(Encoding.UTF8.GetBytes(Part("t", slow.Token) + Part("name", "Sam Rivera")),
+            Encoding.UTF8.GetBytes(Part("work", "Done") + Part("date", "2026-11-08") + "--held--\r\n"), release.Task);
+        body.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=held");
+        var first = _w.S.Client.PostAsync("/link/answer", body);
+
+        // A blank name keeps the link, so this can be asked until the slow answer holds its place.
+        var seen = HttpStatusCode.OK;
+        for (var i = 0; i < 40 && seen != HttpStatusCode.ServiceUnavailable; i++)
+        {
+            seen = (await _w.AnswerAsync(slow.Token, name: " ")).StatusCode;
+            await Task.Delay(25);
+        }
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, seen);
+        Assert.Equal(HttpStatusCode.OK, (await _w.AnswerAsync(other.Token)).StatusCode);
+        release.SetResult();
+        Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.AnswerAsync(slow.Token)).StatusCode);   // the place is free again and the link is answered
+    }
+
+    [Fact]
+    public void A_slow_sender_gets_half_a_minute_and_a_steady_one_the_time_for_its_file()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(30), UploadClock.Allowed(0));
+        Assert.InRange(UploadClock.Allowed(EngineerFixes.MaxFileBytes), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(6));
+        Assert.InRange(UploadClock.Allowed(600), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(31));   // a byte a second buys nothing
+    }
+
+    [Fact]
+    public async Task The_file_of_a_deleted_answer_is_in_no_row_and_in_no_history()
+    {
+        await AnsweredAsync(LinkWorld.Pdf);
+        var file = Assert.Single(_w.S.Get<IRowStore>().LiveRows("RecordAttachments"));
+        Assert.Equal(ChangeStatus.Accepted, (await _w.Admin.PushOneAsync(Del("RecordAttachments", file.Uid, file.Seq))).Status);
+        using var connection = _w.S.Get<SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Payload FROM Rows UNION ALL SELECT Payload FROM RowHistory UNION ALL SELECT LoserPayload FROM Conflicts";
+        var bytes = Convert.ToBase64String(LinkWorld.Pdf);
+        var names = 0;
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            Assert.DoesNotContain(bytes, reader.GetString(0));
+            if (reader.GetString(0).Contains("service-report.pdf", StringComparison.Ordinal)) names++;
+        }
+
+        Assert.True(names > 0);   // what was deleted is still known
     }
 
     [Fact]

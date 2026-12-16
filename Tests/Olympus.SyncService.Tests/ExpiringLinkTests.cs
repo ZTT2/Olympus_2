@@ -139,6 +139,74 @@ public sealed class ExpiringLinkTests : IDisposable
         await _w.SettingAsync("0");
         Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
         Assert.Equal(LinkEnd.Off, Assert.Single(await _w.ListAsync()).End);
+
+        // On again: the old link has ended for good, a new one works.
+        await _w.SettingAsync("1");
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
+        Assert.Equal(LinkEnd.Off, Assert.Single(await _w.ListAsync()).End);
+        Assert.Equal(HttpStatusCode.OK, (await _w.OpenAsync((await _w.ReportLinkAsync()).Token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_engineers_link_ends_when_the_follow_up_moves_and_not_at_a_note()
+    {
+        await _w.SetUpAsync();
+        var link = await _w.EngineerLinkAsync();
+        long? seq = _w.IssueSeq;
+        async Task Change(string column, System.Text.Json.Nodes.JsonNode? value)
+        {
+            var result = await _w.Admin.PushOneAsync(Up("TestIssues", _w.Issue, Row((column, value)), seq));
+            Assert.Equal(ChangeStatus.Accepted, result.Status);
+            seq = result.Seq;
+        }
+
+        await Change("WaitingNote", "Waits for the engineer");
+        await Change("Severity", "Minor");
+        Assert.Equal(HttpStatusCode.OK, (await _w.OpenAsync(link.Token)).StatusCode);
+        await Change("TestName", "Another test");
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
+        Assert.Equal(LinkEnd.FollowUpMoved, Assert.Single(await _w.ListAsync()).End);
+
+        // The unit goes to another site.
+        var second = await _w.EngineerLinkAsync();
+        var other = NewUid();
+        await _w.Admin.PushOneAsync(SyncDriver.Site(other, "Elsewhere"));
+        Assert.Equal(ChangeStatus.Accepted, (await _w.Admin.PushOneAsync(Up("Units", _w.Unit, Row(("SiteID", Link(other))), _w.S.Get<IRowStore>().Find(_w.Unit)!.Seq))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(second.Token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_clean_up_of_links_leaves_a_file_that_a_record_once_named()
+    {
+        await _w.SetUpAsync();
+        await _w.ReportLinkAsync(days: 1);
+        var site = NewUid();
+        var named = await _w.Admin.PushOneAsync(SyncDriver.Site(site, "Other", photoSha: _w.PdfSha));
+        Assert.Equal(ChangeStatus.Accepted, (await _w.Admin.PushOneAsync(Del("Sites", site, named.Seq))).Status);
+        var blobs = _w.S.Get<BlobStore>();
+        _w.S.Time.Advance(TimeSpan.FromDays(2));
+        blobs.RemoveUnreferenced(TimeSpan.FromDays(90));
+        _w.S.Time.Advance(TimeSpan.FromDays(30));
+        Assert.Equal(0, blobs.RemoveUnreferenced(TimeSpan.FromDays(90)));   // the deleted record may come back with it
+        Assert.True(blobs.Exists(_w.PdfSha));
+        _w.S.Time.Advance(TimeSpan.FromDays(61));
+        Assert.Equal(1, blobs.RemoveUnreferenced(TimeSpan.FromDays(90)));
+    }
+
+    [Fact]
+    public void A_full_throttle_forgets_quiet_keys_and_never_one_at_its_limit()
+    {
+        var time = _w.S.Time;
+        var throttle = new LinkThrottle(time, maxKeys: 20);
+        for (var i = 0; i < LinkThrottle.WrongPerAddress; i++) throttle.Wrong("guesser");
+        for (var i = 0; i < 200; i++)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(1));
+            Assert.True(throttle.AdmitAddress("address " + i));
+        }
+
+        Assert.False(throttle.AdmitAddress("guesser"));
+        Assert.True(throttle.AdmitLink("a link"));
     }
 
     [Fact]

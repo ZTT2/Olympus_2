@@ -62,7 +62,8 @@ public sealed partial class BlobStore
     /// Design §9 item 5 (D203): removes files no live record has named for <paramref name="unreferencedFor"/>. Each pass
     /// marks files that have just become unreferenced, clears the mark on files named again, and deletes the ones marked
     /// long enough ago. Returns how many were deleted. A file that cannot be deleted now (in use) is tried at the next pass.
-    /// A working expiring link names its report PDF as a record does (Q87); <see cref="LinkFileDays"/> after the last one has ended, the PDF goes.
+    /// A working expiring link names its report PDF as a record does (Q87); <see cref="LinkFileDays"/> after the last one has ended, the PDF goes,
+    /// unless a record, also a deleted one, has named the same file: that one keeps the longer time.
     /// </summary>
     public int RemoveUnreferenced(TimeSpan unreferencedFor)
     {
@@ -77,7 +78,8 @@ public sealed partial class BlobStore
             Execute(connection, $"UPDATE Blobs SET UnreferencedSince = $a WHERE UnreferencedSince IS NULL AND NOT {named}", SqliteDatabase.ToText(now));
             using var select = connection.CreateCommand();
             select.CommandText = "SELECT Sha256 FROM Blobs WHERE UnreferencedSince IS NOT NULL AND (UnreferencedSince <= $a " +
-                                 "OR (UnreferencedSince <= $b AND EXISTS (SELECT 1 FROM ExpiringLinks l WHERE l.FileSha256 = Blobs.Sha256)))";
+                                 "OR (UnreferencedSince <= $b AND EXISTS (SELECT 1 FROM ExpiringLinks l WHERE l.FileSha256 = Blobs.Sha256) " +
+                                 "AND NOT EXISTS (SELECT 1 FROM RowFiles f WHERE f.Sha256 = Blobs.Sha256)))";
             select.Parameters.AddWithValue("$a", SqliteDatabase.ToText(now - unreferencedFor));
             select.Parameters.AddWithValue("$b", SqliteDatabase.ToText(now.AddDays(-LinkFileDays)));
             due = [];

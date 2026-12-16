@@ -27,6 +27,8 @@ how to reach it. On Azure instead: `azure.md` gives every step below as Cloud Sh
 1. **A Linux VM under a BAA**, US region: Azure or AWS, 2 vCPU, 4 GB memory, Ubuntu 24.04 LTS. Disk: at least twice the
    practice's current `Assets` folder, plus 20 GB. Turn on the provider's disk encryption.
 2. **A DNS name** (for example `sync.yourpractice.com`) with an A record pointing at the VM's public address.
+   No AAAA record as long as the compose networks are IPv4 only: Docker would pass IPv6 visitors on under one internal address, so
+   the limits per address (sign-in, expiring links) would count all of them as one.
 3. **Firewall:** open 80 and 443 to everyone, 22 (SSH) only from your own address. Nothing else.
 4. **A bucket (S3) or container (Azure Blob)** for backups, in the same region, private, encryption at rest on
    (the default for both), versioning on. Credentials limited to that bucket: get, put, list, and delete only under
@@ -88,7 +90,9 @@ failed copy only means the rows stay a little longer. Check a fetched copy with 
 
 `refresh.key` is not backed up on purpose: a restored service makes a new one and every computer keeps syncing (its
 next token refresh starts a new chain). Stored files no record has used for 90 days are removed from the VM (D203),
-never from the bucket.
+never from the bucket. The PDF of an expiring link (Q87) goes from the VM 7 days after its last link has ended, unless a record has
+named the same file. The file of a service engineer's answer (Q91) is a row: once it is deleted, new copies no longer hold it, and
+older copies keep it as long as the table above says.
 
 ## Disaster recovery (the VM or its disk is lost)
 

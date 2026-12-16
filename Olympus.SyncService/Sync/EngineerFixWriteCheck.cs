@@ -41,6 +41,17 @@ public static class EngineerFixWriteCheck
                && (Text(row, "ServiceCallUid") is not { } call || SyncUid.IsValid(call));
     }
 
+    /// <summary>The payload of a file on an answer without the file's bytes; every other payload as it is.</summary>
+    public static string WithoutData(string payload)
+    {
+        if (!payload.Contains(FileMark, StringComparison.OrdinalIgnoreCase)) return payload;
+        var root = JsonNode.Parse(payload)!.AsObject();
+        var row = SyncPayload.Row(root);
+        if (!IsOnFix(row) || row["Data"] is null) return payload;
+        row["Data"] = null;
+        return SyncPayload.Canonical(root);
+    }
+
     public static bool MayDelete(Account account) => account.AccessLevel == AccessLevel.Administrator;
 
     private static bool IsFile(string table) => string.Equals(table, Files, StringComparison.OrdinalIgnoreCase);

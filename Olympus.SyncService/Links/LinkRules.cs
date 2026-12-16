@@ -7,7 +7,7 @@ using Olympus.SyncService.Sync;
 namespace Olympus.SyncService.Links;
 
 /// <summary>What the page of an engineer's link shows of the unit: nothing of the practice's own notes, names or other follow-ups.</summary>
-public sealed record LinkUnit(string? Uid, string Site, string Make, string Model, string Serial, string Room)
+public sealed record LinkUnit(string? Uid, string? SiteUid, string Site, string Make, string Model, string Serial, string Room)
 {
     /// <summary>"Providence · GE Revolution CT · S/N 123 · Room 2".</summary>
     public string Label => string.Join(" · ", new[] { Site, $"{Make} {Model}".Trim(), Serial.Length == 0 ? "" : "S/N " + Serial, Room.Length == 0 ? "" : "Room " + Room }.Where(t => t.Length > 0));
@@ -22,8 +22,14 @@ public static class LinkRules
 {
     private static readonly string SettingUid = SyncUid.Deterministic("AppSettings", ExpiringLinks.SettingKey);
 
-    public static bool IsOn(Func<string, StoredRow?> find) =>
-        find(SettingUid) is { Deleted: false, Table: "AppSettings" } setting && Text(RowOf(setting), "Value") == "1";
+    public static bool IsOn(Func<string, StoredRow?> find) => OnSince(find) is not null;
+
+    /// <summary>
+    /// The change number with which the practice setting was turned on; null while it is off. A link works only under the one it was made
+    /// under, so turning the setting off ends every link for good, also when it is turned on again.
+    /// </summary>
+    public static long? OnSince(Func<string, StoredRow?> find) =>
+        find(SettingUid) is { Deleted: false, Table: "AppSettings" } setting && Text(RowOf(setting), "Value") == "1" ? setting.Seq : null;
 
     /// <summary>Why the link has ended (<see cref="LinkEnd"/>); null while it works.</summary>
     public static string? EndOf(ExpiringLinkRow link, Func<string, StoredRow?> find, Account? maker, string restoreId, DateTimeOffset now)
@@ -35,19 +41,31 @@ public static class LinkRules
         if (link.Opens >= ExpiringLinks.MaxOpens || link.FileOpens >= ExpiringLinks.MaxOpens) return LinkEnd.OpenedTooOften;
         if (RecordProblem(link.Purpose, link.RecordUid, link.RecordMark, find) is { } gone) return gone;
         if (!MayMake(maker, now)) return LinkEnd.MakerEnded;
-        return IsOn(find) ? null : LinkEnd.Off;
+        return OnSince(find) == link.SettingSeq ? null : LinkEnd.Off;
     }
 
     /// <summary>An administrator or physicist that can sign in now; an account that must choose a new password can't until it has.</summary>
     public static bool MayMake(Account? account, DateTimeOffset now) =>
         account is not null && account.CanSignIn(now) && !account.PasswordChangeRequired && AccessLevel.IsStaff(account.AccessLevel);
 
-    /// <summary>Why the record can't have the link: deleted, a report that is not signed or not the one the link was made for, a resolved follow-up.</summary>
+    /// <summary>Why the record can't have the link: deleted, a report that is not signed or not the one the link was made for, a follow-up that is resolved or about another test, unit or site.</summary>
     public static string? RecordProblem(string purpose, string recordUid, string? mark, Func<string, StoredRow?> find)
     {
         if (find(recordUid) is not { Deleted: false } record || record.Table != TableOf(purpose)) return LinkEnd.RecordGone;
         if (purpose == ExpiringLinks.Report) return ReportMark(record) is { } now && (mark is null || mark == now) ? null : LinkEnd.ReportChanged;
-        return Text(RowOf(record), "ResolvedDate") is null ? null : LinkEnd.FollowUpResolved;
+        if (Text(RowOf(record), "ResolvedDate") is not null) return LinkEnd.FollowUpResolved;
+        return mark is null || mark == FollowUpMark(record, find) ? null : LinkEnd.FollowUpMoved;
+    }
+
+    /// <summary>What the record of a new link is marked with, so that the link ends when it becomes another thing.</summary>
+    public static string? MarkOf(string purpose, StoredRow record, Func<string, StoredRow?> find) =>
+        purpose == ExpiringLinks.Report ? ReportMark(record) : FollowUpMark(record, find);
+
+    /// <summary>What identifies a follow-up for an engineer: its test, its unit and the unit's site. A note, a severity or a date may change.</summary>
+    private static string FollowUpMark(StoredRow issue, Func<string, StoredRow?> find)
+    {
+        var unit = UnitOf(issue, find);
+        return new JsonArray(Text(RowOf(issue), "TestName"), unit?.Uid, unit?.SiteUid).ToJsonString();
     }
 
     public static string TableOf(string purpose) => purpose == ExpiringLinks.Report ? "TestSessions" : "TestIssues";
@@ -75,7 +93,7 @@ public static class LinkRules
         if (unitUid is null || find(MergedRecords.Resolve(find, unitUid)) is not { Deleted: false, Table: "Units" } unit) return null;
         var fields = RowOf(unit);
         var site = unit.SiteUid is { } siteUid && find(siteUid) is { Deleted: false } s ? RowOf(s) : new JsonObject();
-        return new LinkUnit(unit.Uid, Text(site, "SiteName") ?? Text(site, "FacilityName") ?? "", Text(fields, "Make") ?? "", Text(fields, "Model") ?? "",
+        return new LinkUnit(unit.Uid, unit.SiteUid, Text(site, "SiteName") ?? Text(site, "FacilityName") ?? "", Text(fields, "Make") ?? "", Text(fields, "Model") ?? "",
             Text(fields, "SerialNumber") ?? "", Text(fields, "Room") ?? "");
     }
 

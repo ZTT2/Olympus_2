@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
@@ -21,7 +22,7 @@ public enum AnswerResult { Accepted, Ended, NoRoom }
 /// transaction with its <c>AuditLog</c> row, which numbers a change, so a restore of the service is seen (<see cref="ServiceMarker"/>) and
 /// ends every older link. An engineer's answer, its file and the end of the link are one transaction too: one answer wins.
 /// </summary>
-public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStore blobs, ServiceMarker marker, DataPaths paths, TimeProvider time, ILogger<LinkService> log)
+public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStore blobs, ServiceMarker marker, DataPaths paths, IOptions<SyncOptions> options, TimeProvider time, ILogger<LinkService> log)
 {
     /// <summary>Who wrote a row that came through a link.</summary>
     public const string ChangedBy = "Expiring link";
@@ -30,9 +31,9 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
 
     /// <summary>The most answers, and bytes of their files, that wait for a decision in the whole service.</summary>
     public const int MaxWaiting = 200;
-    public const long MaxWaitingBytes = 500L * 1024 * 1024;
+    public const long MaxWaitingBytes = 100L * 1024 * 1024;
 
-    /// <summary>No answer is taken while the data volume has less than this left.</summary>
+    /// <summary>No answer is taken when the data volume would have less than this left, with the files that wait in the store and in each nightly copy.</summary>
     public long MinFreeBytes { get; set; } = 1024L * 1024 * 1024;
 
     /// <summary>How long an ended link stays in the list.</summary>
@@ -45,7 +46,7 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
         var now = time.GetUtcNow();
         var account = auth.Account;
         if (!LinkRules.MayMake(account, now)) return (null, 403, "forbidden");
-        if (!LinkRules.IsOn(store.Find)) return (null, 403, "links_off");
+        if (!LinkRules.IsOn(store.Find)) return (null, 403, "links_off");   // again in the transaction below
         if (!ExpiringLinks.IsPurpose(request.Purpose) || !SyncUid.IsValid(request.RecordUid)) return (null, 400, "invalid_request");
         var days = request.Days ?? ExpiringLinks.DefaultDays;
         if (days is < 1 or > ExpiringLinks.MaxDays) return (null, 400, "invalid_request");
@@ -60,6 +61,7 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
 
         var token = ExpiringLinkRow.NewToken();
         using var w = store.BeginWrite();
+        if (LinkRules.OnSince(w.Find) is not { } onSince) return (null, 403, "links_off");
         if (LinkRules.RecordProblem(request.Purpose!, request.RecordUid!, null, w.Find) is { } refusal)
             return (null, 409, refusal switch { LinkEnd.RecordGone => "record_gone", LinkEnd.ReportChanged => "report_not_signed", _ => "follow_up_resolved" });
         // The service can't look into a PDF, but a file that a record names (a site's document) is no report made for this link.
@@ -68,9 +70,9 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
         if (working.Count >= MaxLinks || working.Count(l => l.MadeByAccount == account.AccountUid) >= MaxLinksPerAccount) return (null, 409, "too_many_links");
 
         var record = w.Find(request.RecordUid!)!;
-        var link = new ExpiringLinkRow(SyncUid.New(), ExpiringLinkRow.Hash(token), request.Purpose!, record.Uid, isReport ? LinkRules.ReportMark(record) : null,
+        var link = new ExpiringLinkRow(SyncUid.New(), ExpiringLinkRow.Hash(token), request.Purpose!, record.Uid, LinkRules.MarkOf(request.Purpose!, record, w.Find),
             TitleOf(request.Purpose!, record, w.Find), isReport ? request.FileSha256 : null, problem, account.AccountUid, NameOf(account, w.Find), now, now.AddDays(days),
-            marker.RestoreId);
+            marker.RestoreId, onSince);
         w.PutLink(link);
         Audit(w, link, "Created", null, $"{link.Title}; ends {ClientWrites.Stamp(link.ExpiresAt)}", account.Username, now);
         w.Commit();
@@ -145,7 +147,7 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
         if (w.FindLink(found.Link.Uid) is not { } link || Working(link, w.Find) is not { } opened) return AnswerResult.Ended;
         var waiting = w.WaitingLinkAnswers();
         var bytes = answer.File?.LongLength ?? 0;
-        if (waiting.Count >= MaxWaiting || waiting.Bytes + bytes > MaxWaitingBytes || FreeBytes() < MinFreeBytes)
+        if (waiting.Count >= MaxWaiting || waiting.Bytes + bytes > MaxWaitingBytes || FreeBytes() - Needed(waiting.Bytes + bytes) < MinFreeBytes)
         {
             log.LogWarning("An answer through an expiring link was not taken: {Count} answers with {Bytes} bytes wait, or the volume is nearly full.", waiting.Count, waiting.Bytes);
             return AnswerResult.NoRoom;
@@ -236,6 +238,9 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
 
     private static string NameOf(Account account, Func<string, StoredRow?> find) =>
         account.UserUid is { } uid && find(uid) is { Deleted: false } user ? ClientWrites.DisplayName(LinkRules.RowOf(user)) : account.Username;
+
+    /// <summary>The space files take as text in the row store, and again in each nightly copy of it on the same volume.</summary>
+    private long Needed(long fileBytes) => fileBytes * 4 / 3 * (1 + Math.Max(1, options.Value.BackupsToKeep));
 
     private long FreeBytes()
     {

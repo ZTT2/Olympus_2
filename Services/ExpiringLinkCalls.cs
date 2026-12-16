@@ -42,7 +42,7 @@ public sealed class ExpiringLinkCalls(SyncContext context) : IExpiringLinkCalls
     /// <summary>The practice setting as this computer last synced it; the service decides with its own copy.</summary>
     public static bool IsOn => AppSettings.Get(ExpiringLinks.SettingKey) == "1";
 
-    /// <summary>Turns the feature on or off for the practice (administrators; audited). Off ends every link at once, on again lets unexpired ones work again.</summary>
+    /// <summary>Turns the feature on or off for the practice (administrators; audited). Off ends every open link for good, also when it goes on again.</summary>
     public static void Turn(bool on)
     {
         if (GlobalConfig.currentUser is not { IsAdministrator: true }) throw new UnauthorizedAccessException("Only an administrator turns expiring links on or off.");

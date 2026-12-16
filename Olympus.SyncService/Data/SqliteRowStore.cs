@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
+using Olympus.SyncService.Sync;
 
 namespace Olympus.SyncService.Data;
 
@@ -257,9 +258,14 @@ public sealed partial class SqliteRowStore : IRowStore
         return names.Count == 0 ? "NULL" : string.Join(", ", names);
     }
 
-    /// <summary>History, conflicts and deleted rows of Send later never keep the file of an email (its name, size and checksum stay).</summary>
+    /// <summary>
+    /// History, conflicts and deleted rows never keep the file of an email of Send later, or the file that a service engineer sent through a
+    /// link (Q91): once such a file is deleted, no copy of it goes on into the backups. Its name stays.
+    /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
-        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload) : payload;
+        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
+        : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
+        : payload;
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {
