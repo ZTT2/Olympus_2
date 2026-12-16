@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
@@ -6,6 +7,7 @@ using Olympus_2.Factories;
 using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 
@@ -19,8 +21,11 @@ namespace Olympus_2.Tests.Ui;
 /// </summary>
 public sealed class PageTabsSmokeTests
 {
-    [AvaloniaFact]
-    public void Every_page_and_each_of_its_tabs_and_views_lays_out_without_an_error()
+    [AvaloniaFact] public void Every_page_and_each_of_its_tabs_and_views_lays_out_without_an_error_part_1_of_3() => ExercisePages();
+    [AvaloniaFact] public void Every_page_and_each_of_its_tabs_and_views_lays_out_without_an_error_part_2_of_3() => ExercisePages();
+    [AvaloniaFact] public void Every_page_and_each_of_its_tabs_and_views_lays_out_without_an_error_part_3_of_3() => ExercisePages();
+
+    private static void ExercisePages([CallerMemberName] string test = "")
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -43,7 +48,7 @@ public sealed class PageTabsSmokeTests
         var times = new List<string>();
         try
         {
-            foreach (var (name, go) in scenarios)
+            foreach (var (name, go) in TestParts.Of(scenarios, test))
             {
                 var clock = Stopwatch.StartNew();
                 var switches = 0;
