@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:cviews="clr-namespace:Olympus_2.Views.Compliance"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             x:Class="Olympus_2.Views.Compliance.LogbookView"
+             x:DataType="vm:LogbookViewModel">
+    <!-- The trainee's Logbook (Q98): one read-only list -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+        <controls:PageHeader Grid.Row="0" Title="Logbook" Lead="Your tests, their signatures and the hours recorded." />
+        <cviews:ComplianceTabView Grid.Row="1" DataContext="{Binding Tab}" />
+    </Grid>
+</UserControl>

@@ -190,6 +190,22 @@ public sealed class ComplianceWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_physicist_cannot_merge_a_site_with_badge_doses_into_a_site_it_may_read()
+    {
+        await SetUpAsync();
+        var x = NewUid();
+        Accepted(await _admin.PushOneAsync(Up("Sites", x, Row(("SiteName", "East Clinic"), ("State", "AK")))));
+        var badge = await _admin.PushOneAsync(Badge(NewUid(), site: x));
+        Accepted(badge);
+        var stored = (await _admin.PullAllAsync()).Single(c => c.Uid == x);
+        PushChange Merge(int at) => Up("Sites", x, Row(("SiteName", "East Clinic"), ("State", "AK"), ("MergedIntoID", Link(_siteUid)), ("MergedBy", "Pat"), ("MergedValues", "{}")), stored.Seq, Clock.At(at));
+        Assert.DoesNotContain((await _phys.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+        Forbidden(await _phys.PushOneAsync(Merge(10)));
+        Assert.DoesNotContain((await _phys.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+        Accepted(await _admin.PushOneAsync(Merge(11)));
+    }
+
+    [Fact]
     public async Task Every_other_compliance_table_is_staff_only_with_known_values()
     {
         await SetUpAsync();

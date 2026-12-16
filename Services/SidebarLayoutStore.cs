@@ -46,7 +46,7 @@ public static class SidebarPages
     public static IReadOnlyList<SidebarPage> Staff { get; } =
     [
         new("Dashboard", "Dashboard", Work), new("Boards", "Boards", Work), new("Messages", "Messages", Work),
-        new("SiteWorkspace", "Site Workspace", Work),
+        new("SiteWorkspace", "Site Workspace", Work), new("Compliance", "Compliance", Work),
         new("EquipmentManager", "Equipment Manager", AcrossAllSites), new("QualityControl", "QC", AcrossAllSites),
         new("FollowUps", "Follow-ups", AcrossAllSites), new("TestEquipment", "Test Equipment", AcrossAllSites),
         new("Shielding", "Shielding", AcrossAllSites), new("Dosimetry", "Dosimetry", AcrossAllSites),
@@ -62,7 +62,7 @@ public static class SidebarPages
         new("EquipmentManager", "Equipment Manager", PhysicsTools), new("DicomViewer", "DICOM Viewer", PhysicsTools),
         new("Resource", "Resources", PhysicsTools),
         new("Simulation", "Sim Rad", Education), new("SimPhysics", "Sim Physics", Education), new("SimMed", "Sim Med", Education),
-        new("Cbt", "CBT", Education)
+        new("Cbt", "CBT", Education), new("Logbook", "Logbook", Education)
     ];
 
     public static IReadOnlyList<SidebarPage> Client { get; } =

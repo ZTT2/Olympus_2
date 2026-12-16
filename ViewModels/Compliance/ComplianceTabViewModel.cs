@@ -184,10 +184,9 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
         {
             action();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {
-            ErrorMessage = ex.Message;
-        }
+        catch (UnauthorizedAccessException ex) { ErrorMessage = ex.Message; }
+        catch (ArgumentException ex) { ErrorMessage = ex.Message; }
+        catch (InvalidOperationException ex) { ErrorMessage = ex.Message; }
     }
 
     /// <summary>A line button: runs <paramref name="action"/> (a refusal shows as the tab's message) and reads the tab again.</summary>

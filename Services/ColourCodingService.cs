@@ -98,6 +98,7 @@ public static class ColourCodingService
         new(nameof(ApplicationPageNames.Boards), "Work", -10, LucideIconKind.SquareKanban),
         new(nameof(ApplicationPageNames.Messages), "Work", 24, LucideIconKind.MessagesSquare),
         new(nameof(ApplicationPageNames.SiteWorkspace), "Work", 13, LucideIconKind.Hospital),
+        new(nameof(ApplicationPageNames.Compliance), "Work", 36, LucideIconKind.BadgeCheck),
         // Equipment Manager and QC sit 14° apart (they were 7°): the two most used cross-site lists.
         new(nameof(ApplicationPageNames.EquipmentManager), "AcrossAllSites", -22, LucideIconKind.Factory),
         new(nameof(ApplicationPageNames.QualityControl), "AcrossAllSites", -8, LucideIconKind.ClipboardCheck),
@@ -114,6 +115,7 @@ public static class ColourCodingService
         new(nameof(ApplicationPageNames.SimPhysics), "Education", -3, LucideIconKind.Wrench),
         new(nameof(ApplicationPageNames.SimMed), "Education", 4, LucideIconKind.Stethoscope),
         new(nameof(ApplicationPageNames.Cbt), "Education", 11, LucideIconKind.GraduationCap),
+        new(nameof(ApplicationPageNames.Logbook), "Education", 18, LucideIconKind.BookOpen),
         new(nameof(ApplicationPageNames.ClientDashboard), "ClientApplications", 0, LucideIconKind.LayoutDashboard),
         new(nameof(ApplicationPageNames.ClientReportViewer), "ClientApplications", 10, LucideIconKind.ClipboardList),
         new(nameof(ApplicationPageNames.DailyQc), "ClientApplications", -10, LucideIconKind.ClipboardCheck),

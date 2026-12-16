@@ -121,6 +121,7 @@ width, and click a header to sort by it.
 | Simulation | [simulation.md](simulation.md) — simulate CT studies of synthetic phantoms and check them against ground truth | Administrator, Physicist |
 | Sim Med | [sim-med.md](sim-med.md) — run a patient monitor on a second screen for teaching | Administrator, Physicist |
 | CBT | [cbt.md](cbt.md) — the Medical and Physics training library: sections, text, videos, pictures, files and links | Administrator, Physicist, Trainee (read-only) |
+| Compliance | [compliance.md](compliance.md) - credentials, aprons, notices, badge doses, training, inspections, standards and skills | Administrator, Physicist (trainee: Logbook) |
 | Test Equipment | [test-equipment.md](test-equipment.md) — instruments, calibrations, check sources | Administrator, Physicist |
 | Resources | [resources.md](resources.md) — reference models and resources | Administrator, Physicist |
 | Client Dashboard | [client-dashboard.md](client-dashboard.md) - what is overdue, booked and waiting on your site | Everyone (clients: assigned sites only) |

@@ -101,6 +101,15 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <!-- Credentials, aprons, notices, badge doses, training, inspections, standards and skills (QoL D4) -->
+                    <shadUi:SidebarItem x:Name="SidebarCompliance" Content="Compliance" Route="Compliance" Command="{Binding GoToComplianceCommand}"
+                                        ToolTip.Tip="Compliance" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="BadgeCheck" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <!-- The site switcher (SHL-01, Ctrl+Shift+S): the site last open in the Site Workspace; its menu lists the recent
                          sites and the pinned sites and units, each opening in the Site Workspace -->
                     <Button x:Name="SiteSwitcherButton" Classes="Ghost"
@@ -290,6 +299,16 @@
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="GraduationCap" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <!-- A trainee's own tests, signatures and hours (QoL D4, Q98) -->
+                    <shadUi:SidebarItem x:Name="SidebarLogbook" Content="Logbook" Route="Logbook" Command="{Binding GoToLogbookCommand}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee, FallbackValue=False}"
+                                        ToolTip.Tip="Logbook" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="BookOpen" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>

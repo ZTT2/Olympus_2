@@ -105,6 +105,10 @@ public static partial class RecordMerges
     private static string? ClientRefusal(SqliteTransaction transaction, int siteId, int otherId)
     {
         if (GlobalConfig.currentUser is not { IsAdministrator: false }) return null;
+        var sites = "WITH RECURSIVE m(ID) AS (SELECT ID FROM Sites WHERE ID IN ($a, $b) UNION SELECT s.ID FROM Sites s JOIN m ON s.MergedIntoID = m.ID) ";
+        // Badge doses (Q45): a merge puts the doses of one site under the site that stays, so only an administrator merges sites that hold doses or rights. The words name no dose.
+        if (Db.ScalarLong(transaction, sites + "SELECT (SELECT COUNT(*) FROM BadgeResults WHERE SiteID IN (SELECT ID FROM m)) + (SELECT COUNT(*) FROM BadgeReaders WHERE SiteID IN (SELECT ID FROM m))", ("$a", siteId), ("$b", otherId)) > 0)
+            return "An administrator must merge these sites.";
         return Db.ScalarLong(transaction, $"""
                                            WITH RECURSIVE m(ID) AS (SELECT ID FROM Sites WHERE ID IN ($a, $b) UNION SELECT s.ID FROM Sites s JOIN m ON s.MergedIntoID = m.ID)
                                            SELECT COUNT(*) FROM ClientSites c JOIN Users u ON u.ID = c.UserID
