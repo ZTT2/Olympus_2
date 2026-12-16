@@ -165,6 +165,9 @@ One line per choice: `Q<n>: choice (why)`.
 - Q72, accepted: if one person undoes a site merge offline while another merges units over those two sites, the duplicate can stay at the kept site until somebody moves it.
 - Q24: shown once per account and computer; a new account gets no card.
 - Q26: not printed on real label stock yet.
+- Q31 (2.96.0, asked for by Zack on 2026-12-15): a group holds sites and groups, up to 5 levels; on screen Site Groups, in the code HealthSystems. Deleting a group moves its sites and groups up.
+- Q31: a group filter works where many sites are listed; Test Equipment, My Day and team capacity stay for the whole practice. Scheduled lists refuse a group filter; the site summary and the weekly QC digest can be of a group.
+- Q31: saved schedules of Units, Follow-ups and Open follow-ups from before 2.96.0 stop until their owner opens and saves them once, because the old file does not show if a filter was lost.
 
 ## Sync server redeploy
 
