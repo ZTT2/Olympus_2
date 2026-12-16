@@ -175,7 +175,7 @@ public class BulkSignTests
                 var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
                 var rows = visit.DoneToday.ToList();
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
                 var check = Assert.IsType<SignCheckViewModel>(visit.Check);
                 var line = Assert.Single(check.Items);
                 Assert.Equal(SignCheck.FailedText, line.ProblemText);
@@ -188,7 +188,7 @@ public class BulkSignTests
                 Assert.False(TestManager.GetSession(failed)!.IsSigned);
                 Assert.False(TestManager.GetSession(passed)!.IsSigned);
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
                 visit.Check!.SignAnywayCommand.Execute(null);
                 Assert.True(TestManager.GetSession(failed)!.IsSigned);
                 Assert.True(TestManager.GetSession(passed)!.IsSigned);
@@ -206,6 +206,7 @@ public class BulkSignTests
     {
         public List<string> Asked { get; } = [];
         public string? WindowsUser => "S-1-5-21-1";
+        public string? Computer => "computer-1";
         public Task<bool> IsAvailableAsync() => Task.FromResult(true);
 
         public Task<HelloResult> ConfirmAsync(string message)
@@ -234,12 +235,21 @@ public class BulkSignTests
 
                 var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
                 var rows = visit.DoneToday.ToList();
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: true);
 
                 Assert.Equal(3, windows.Asked.Count);   // the third test is not asked for after the second was refused
                 Assert.Equal(1, rows.Count(r => TestManager.GetSession(r.SessionId)!.IsSigned));
                 Assert.StartsWith("Signed 1 test. 2 tests not signed: Windows Hello did not confirm.", visit.Message);
-                Assert.Single(AuditTrail.Recent(), e => e.NewValue == "Dr Bulk, DABR (confirmed with Windows Hello)");
+                var signed = rows.Single(r => TestManager.GetSession(r.SessionId)!.IsSigned).SessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Assert.Single(AuditTrail.For("TestSession", signed), e => e is { Action: AuditTrail.Signed, NewValue: "Dr Bulk, DABR" });
+                Assert.Single(AuditTrail.For("TestSession", signed), e => e is { Action: AuditTrail.Confirmed, Field: AuditTrail.ConfirmationField, NewValue: "Windows Hello" });
+
+                // The rest: what the dialog promised no longer holds, so nothing is signed without a question.
+                windows.Asked.Clear();
+                Assert.Null(await HelloUnlock.Current.TurnOffAsync(GlobalConfig.currentUser!, "any", (_, _) => Task.FromResult<bool?>(true)));
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: true);
+                Assert.StartsWith("Nothing signed: Windows Hello was turned off", visit.Message);
+                Assert.Equal(1, rows.Count(r => TestManager.GetSession(r.SessionId)!.IsSigned));
             }
             finally
             {
@@ -264,7 +274,7 @@ public class BulkSignTests
                 var rows = visit.DoneToday.ToList();
                 TestManager.Sign(b, "Elsewhere", "MS");   // signed on another screen after the plan was read
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
 
                 Assert.True(TestManager.GetSession(a)!.IsSigned);
                 Assert.Equal("Elsewhere", TestManager.GetSession(b)!.SignedBy);

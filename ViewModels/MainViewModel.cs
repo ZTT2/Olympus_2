@@ -78,13 +78,14 @@ public partial class MainViewModel : PageViewModel
         Services.AppUpdates.ReadyToast = version => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowUpdateReady(version));
         Services.AppUpdates.RestartHandler = RestartToUpdate;
         IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
-            () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked };
+            () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked, EndAccount = SignOutIfAccountEnded };
         // A changed idle lock setting (Administration › Data) applies at once.
         Services.IdleLock.SettingSaved += (_, _) => ReadIdleLockSetting();
         // A pulled Users row may suspend, end or delete the signed-in account (ADM.03, ADM.10): it is signed out.
         Services.Sync.AppSync.Scheduler.RunFinished += result =>
         {
-            if (result.Pulled > 0) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
+            // A run that was stopped or failed can have pulled rows that its result does not count.
+            if (result.Pulled > 0 || !result.Succeeded) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
             Services.ServiceDeskEmail.SettleAfterSync();   // Q90: an email that was queued is logged as sent once it is
         };
         FollowPractices();

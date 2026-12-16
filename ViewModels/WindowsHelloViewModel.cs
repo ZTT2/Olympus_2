@@ -24,6 +24,7 @@ public sealed partial class WindowsHelloViewModel(Action<string> notify, HelloUn
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsOff))]
     private bool _isOn;
 
+    /// <summary>Turn On needs it; Turn Off takes it instead of the Windows Hello question.</summary>
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(TurnOnCommand))]
     private string? _password;
 
@@ -34,8 +35,8 @@ public sealed partial class WindowsHelloViewModel(Action<string> notify, HelloUn
     public bool HasMessage => !string.IsNullOrEmpty(Message);
 
     public string StatusText => IsOn
-        ? "On. Windows Hello unlocks Olympus after the idle lock and confirms each signature. Your password always works too."
-        : "Off. Windows Hello can unlock Olympus after the idle lock and confirm each signature. Signing in still needs your password.";
+        ? "On. Windows Hello unlocks Olympus after the idle lock and confirms Sign and Lock. Your password always works too. To turn it off, enter your password or confirm with Windows Hello."
+        : "Off. Windows Hello can unlock Olympus after the idle lock and confirm Sign and Lock. Signing in still needs your password.";
 
     public async Task Load()
     {
@@ -70,7 +71,7 @@ public sealed partial class WindowsHelloViewModel(Action<string> notify, HelloUn
 
         if (!HelloUnlock.TryAudit(account, HelloUnlock.MethodName, "Off", "On"))
         {
-            Hello.TurnOff(account.UserId!.Value);
+            Hello.Clear(account.UserId!.Value);
             await Load();
             Message = "The audit trail could not be written, so Windows Hello stays off. Try again.";
             return;
@@ -82,11 +83,27 @@ public sealed partial class WindowsHelloViewModel(Action<string> notify, HelloUn
     [RelayCommand]
     private async Task TurnOff()
     {
-        if (GlobalConfig.currentUser is not { UserId: { } id } account) return;
-        Message = Hello.TurnOff(id) ? null : "The choice could not be saved on this computer.";
-        await Load();
-        if (HasMessage) return;
-        HelloUnlock.TryAudit(account, HelloUnlock.MethodName, "On", "Off");
+        Message = null;
+        if (GlobalConfig.currentUser is not { } account) return;
+        var password = Password;
+        Password = null;
+        string? problem = null;
+        var check = CheckPassword;
+        try
+        {
+            problem = await Hello.TurnOffAsync(account, password, (u, p) => Loader.Heavy(() => check(u, p)));
+        }
+        finally
+        {
+            await Load();
+        }
+
+        if (problem is not null)
+        {
+            Message = problem;
+            return;
+        }
+
         notify("Windows Hello is off for this computer");
     }
 }

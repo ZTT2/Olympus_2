@@ -60,8 +60,12 @@ public partial class SiteVisitViewModel
             rows[0].Session.Physicist, (b, c, _) => (by, credentials) = (b, c), confirmsEachLater: true);
         Signer = signer;
         InnerDialog.CreateDialog(signer)
-            .WithSuccessCallback(_ => CheckThenSign(rows, by!, credentials!))
-            .WithCancelCallback(() => Signer = null)
+            .WithSuccessCallback(_ => CheckThenSign(rows, by!, credentials!, signer.AsksToConfirm))
+            .WithCancelCallback(() =>
+            {
+                signer.Closed();
+                Signer = null;
+            })
             .Dismissible()
             .Show();
     }
@@ -70,7 +74,8 @@ public partial class SiteVisitViewModel
     /// The check before signing of each test session; nothing found signs them all at once, otherwise the combined Check Before
     /// Signing asks Go back or Sign anyway. A session that can't be checked is logged and counts as nothing found, as a single sign.
     /// </summary>
-    internal void CheckThenSign(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials)
+    /// <param name="promisedToAsk">The dialog said that each signature is confirmed: without that, nothing is signed.</param>
+    internal void CheckThenSign(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials, bool promisedToAsk)
     {
         Signer = null;
         var groups = new List<SignCheckGroup>();
@@ -83,21 +88,30 @@ public partial class SiteVisitViewModel
 
         if (groups.Count == 0)
         {
-            _ = SignRows(rows, signedBy, credentials);
+            _ = SignRows(rows, signedBy, credentials, promisedToAsk);
             return;
         }
 
         var check = new SignCheckViewModel(InnerDialog, $"{rows.Count.Plural("test")} completed at {Site.Name} on {DayText}", groups,
-            () => _ = SignRows(rows, signedBy, credentials));
+            () => _ = SignRows(rows, signedBy, credentials, promisedToAsk));
         Check = check;
         InnerDialog.CreateDialog(check).WithCancelCallback(() => Check = null).Dismissible().Show();
     }
 
     /// <summary>Signs every row (one transaction and audit entry each) and says which ones were not signed, and why.</summary>
-    private async Task SignRows(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials)
+    private async Task SignRows(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials, bool promisedToAsk)
     {
         Check = null;
-        if (HelloUnlock.Current.StateFor(GlobalConfig.currentUser) != HelloState.Off)
+        var asks = HelloUnlock.Current.StateFor(GlobalConfig.currentUser) != HelloState.Off;
+        if (asks != promisedToAsk)
+        {
+            Message = asks
+                ? "Nothing signed: Windows Hello was turned on meanwhile. Choose Sign All again."
+                : "Nothing signed: Windows Hello was turned off meanwhile, so no signature could be confirmed. Choose Sign All again.";
+            return;
+        }
+
+        if (asks)
         {
             await SignEachWithHello(rows, signedBy, credentials);
             return;
@@ -123,10 +137,11 @@ public partial class SiteVisitViewModel
         if (GlobalConfig.currentUser is not { } account) return;
         var outcomes = new List<BulkOutcome>();
         string? failure = null;
+        var locks = IdleLock.TimesLocked;
         foreach (var row in rows)
         {
             if (await HelloUnlock.Current.ConfirmAsync(account, $"Sign {row.Heading}") != HelloResult.Confirmed
-                || GlobalConfig.currentUser?.UserId != account.UserId) break;
+                || !HelloUnlock.IsStillThere(account, locks)) break;
             failure = Attempt(() => outcomes.AddRange(BulkSign.SignAll([row.SessionId], signedBy, credentials, confirmedWith: HelloUnlock.MethodName)),
                 "Could not sign the tests.");
             if (failure is not null) break;

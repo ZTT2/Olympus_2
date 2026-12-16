@@ -308,9 +308,11 @@ public class DatabaseEncryptionTests
     {
         using var data = new DataFolder();
         DatabaseEncryption.Prepare(data.Secrets, DateTime.Now);
+        DatabaseSchema.EnsureCreated(false);
         DatabaseEncryption.MarkRecoveryKeySaved();
         DatabaseEncryption.ResetForTests();
         GlobalConfig.databaseKey = null;
+        SqliteConnection.ClearAllPools();
 
         DatabaseEncryption.Prepare(data.Secrets, DateTime.Now);
 

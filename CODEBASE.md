@@ -148,7 +148,7 @@ flowchart TB
 
 1. Builds the DI container (`App.BuildServices`). `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation); the six `IDisposable` pages (Admin, Test Suites, Report Templates, Settings, DICOM Viewer, Simulation) are created with `new` so the container does not keep them, and `HomeViewModel` disposes each when it leaves it.
 2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.
-3. `GlobalConfig.EnsureFolders()` creates the data and asset folders.
+3. When it is not sure which practice to open (`Practices.Question`), only `PracticeQuestionWindow` opens and the steps below do not run. Otherwise `GlobalConfig.EnsureFolders()` creates the data and asset folders and `DatabaseEncryption.Prepare` finds the key; a database that is locked or missing shows Unlock Database or Database Not Found, and nothing is created until that is solved.
 4. The suite seed check (`SuiteSeeder.PrepareStartup`): a pending seed takes a before-upgrade backup first (desktop only). Then `DatabaseSchema.EnsureCreated()` creates and upgrades every table, seeds the default administrator, seeds the test suites (`SuiteSeeder.Run`, which then writes the built-in practice defaults once: `PracticeDefaults`, D140) and, last, adds the built-in reference models (`ReferenceModelSeeder.Run`, D118).
 5. `TestProtocolService.EnsureFiles()` writes any missing or outdated protocol JSON files.
 6. `UiDensityService.Apply(...)` sets the saved Density and `UiStyleService.Apply(...)` the saved Style, then `ThemeService.Apply(...)` applies the saved theme (built once, with the style's materials).

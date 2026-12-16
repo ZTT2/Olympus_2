@@ -103,11 +103,12 @@ On a Windows computer with Windows Hello, your face, finger or Windows PIN can u
 2. Type your password, then press **Turn On Windows Hello**.
 3. Confirm in the Windows window.
 
-After the idle lock, press **Use Windows Hello**. When you press **Sign and Lock**, Windows asks you to confirm that one signature. **Sign All** asks once for each test. Your password works in each place too.
+After the idle lock, press **Use Windows Hello**. When you press **Sign and Lock**, Windows asks you to confirm that one signature. Competency sign-offs and approvals do not ask. **Sign All** asks once for each test. Your password works in each place too.
 
 - To sign in, you always need your password.
 - Twelve hours after you last gave your password, Olympus asks for it once more.
-- Windows Hello turns off when your password, your account or the Windows user changes.
+- To turn it off, give your password or confirm with Windows Hello.
+- It turns off by itself when your password, your account, the Windows user or the computer changes.
 - Do not turn it on when other people can open your Windows account.
 
 ## Choose where Olympus starts

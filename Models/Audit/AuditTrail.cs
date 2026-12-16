@@ -63,8 +63,27 @@ public static class AuditTrail
         Db.EnsureColumns(connection, "AuditLog", ("EntityUid", "TEXT"));
     }
 
-    /// <summary>" (confirmed with Windows Hello)" behind the signer of a signature, or nothing without a method (Q33).</summary>
-    public static string Confirmed(string? method) => method is null ? string.Empty : $" (confirmed with {method})";
+    /// <summary>The signed-in account confirmed the signature that was written in the same transaction (Q33).</summary>
+    public const string Confirmed = "Confirmed";
+
+    /// <summary>The field of a <see cref="Confirmed"/> entry; its new value is one of <see cref="ConfirmationMethods"/>.</summary>
+    public const string ConfirmationField = "Confirmation";
+
+    /// <summary>The ways to confirm a signature. Nothing else is written, so typed text can never look like a method.</summary>
+    public static readonly IReadOnlyList<string> ConfirmationMethods = [WindowsHelloMethod, PasswordMethod];
+    public const string WindowsHelloMethod = "Windows Hello";
+    public const string PasswordMethod = "password";
+
+    /// <summary>Writes how the signed-in account confirmed a signature, as an entry of its own by that account; nothing without a method.</summary>
+    /// <exception cref="ArgumentException">The method is not one of <see cref="ConfirmationMethods"/>.</exception>
+    /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
+    public static void RecordConfirmation(SqliteTransaction transaction, string entity, string entityId, string? method, DateTime? at = null)
+    {
+        if (method is null) return;
+        if (!ConfirmationMethods.Contains(method)) throw new ArgumentException("This is not a way to confirm a signature.", nameof(method));
+        if (GlobalConfig.currentUser is null) throw new UnauthorizedAccessException("Sign in to confirm a signature.");
+        Record(transaction, entity, entityId, Confirmed, ConfirmationField, null, method, at);
+    }
 
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
     public static string CurrentUserName => NameOf(GlobalConfig.currentUser);

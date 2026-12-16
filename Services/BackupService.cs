@@ -460,7 +460,9 @@ public static partial class BackupService
     {
         DeleteStalePartials();
         // ADM.04: a backup kept forever is never removed and does not count towards the number kept.
-        var backups = GetBackups().Where(b => !b.IsPinned).ToList();
+        // The backups from before a person started empty in place of a lost database stay too: only a person deletes them.
+        var startedEmpty = DatabaseEncryption.StartedEmptyAt;
+        var backups = GetBackups().Where(b => !b.IsPinned && !(b.Created < startedEmpty)).ToList();
         var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
             .Concat(backups.Where(b => b.IsBeforeRestore).Skip(BeforeRestoreKeepCount))
             .ToList();
@@ -640,6 +642,27 @@ public static partial class BackupService
 
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
         return safety;
+    }
+
+    /// <summary>
+    /// The last steps of a restore in the place of a missing database (<see cref="DatabaseEncryption.RestoreMissing"/>), after the schema
+    /// step: the photos that were saved with the backup, and the audit entry. The database itself is in place whatever happens here.
+    /// </summary>
+    internal static void FinishRestoreInPlace(string path)
+    {
+        lock (BackupGate)
+        {
+            try
+            {
+                RestoreAssetsCore(ResolveAssetsPath(path));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                LogService.Error("Could not restore the backup's asset files", e);
+            }
+
+            RecordRestore(path);
+        }
     }
 
     /// <summary>The key a backup file is opened with: none for a plain file, else the given one or the device key.</summary>

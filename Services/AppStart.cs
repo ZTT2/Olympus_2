@@ -22,6 +22,10 @@ public static class AppStart
 
     public const string StillRunning = "Olympus is still open or closing on this computer. Wait a moment, then start it again.";
 
+    public const string NoLock =
+        "Olympus can't make sure that it is open only once on this computer, because it can't write in its folder. " +
+        "With two or more practices it does not start then, so that no practice is opened twice.\n\nCheck this folder, then start Olympus again:\n";
+
     /// <summary>What this start was asked for (the taskbar list, Q85).</summary>
     public static AppRequest Request { get; private set; } = AppRequest.Show;
 
@@ -42,16 +46,17 @@ public static class AppStart
         return true;
     }
 
-    private static bool HasSeveral(string? root, string firstFolder) => root is not null && new PracticeStore(root, firstFolder).Read().HasSeveral;
+    private static bool HasSeveral(string? root, string firstFolder) => root is not null && new PracticeStore(root, firstFolder).ReadAtStart() is { Problem: not null } or { List.HasSeveral: true };
 
     /// <summary>
     /// The lock, or null with <paramref name="goOn"/> saying whether to start without it. A running Olympus that answers takes the
-    /// request. One that is closing is waited for. One that does not answer: with several practices this start ends, because two
-    /// practices must never be open together; with one practice it starts as Olympus always did.
+    /// request. One that is closing is waited for. One that does not answer, and a lock that can't be used: with several practices this
+    /// start ends, because two practices must never be open together; with one practice it starts as Olympus always did.
     /// </summary>
     internal static AppInstance? TakeInstance(string root, AppRequest request, Func<bool> severalPractices, TimeSpan answerWait, TimeSpan closingWait, out bool goOn)
     {
         goOn = true;
+        var message = StillRunning;
         try
         {
             if (AppInstance.TryTake(root, TimeSpan.Zero) is { } free) return free;
@@ -67,13 +72,13 @@ public static class AppStart
         }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException)
         {
-            // The folder can't be written or its drive fails: the start-up reports that itself.
-            return null;
+            // The folder can't be written or its drive fails: with one practice the start-up reports that itself.
+            message = NoLock + root;
         }
 
         if (!severalPractices()) return null;
         goOn = false;
-        Tell(StillRunning);
+        Tell(message);
         return null;
     }
 
@@ -103,7 +108,10 @@ public static class AppStart
         if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);
     }
 
-    private static void Tell(string message)
+    /// <summary>How the person is told why Olympus does not start; tests replace it.</summary>
+    internal static Action<string> Tell { get; set; } = ShowMessage;
+
+    private static void ShowMessage(string message)
     {
         if (OperatingSystem.IsWindows()) _ = MessageBox(IntPtr.Zero, message, "Olympus", 0x40);
         else Console.Error.WriteLine(message);

@@ -20,6 +20,9 @@ public interface IWindowsHello
 
     /// <summary>The Windows account that runs Olympus (its SID), or null where there is none.</summary>
     string? WindowsUser { get; }
+
+    /// <summary>The id of this Windows installation, or null where it can't be read: a copied settings file means nothing on another computer.</summary>
+    string? Computer { get; }
 }
 
 /// <summary>No Windows Hello: macOS, Linux and every test that gives no fake of its own.</summary>
@@ -28,6 +31,7 @@ public sealed class NoWindowsHello : IWindowsHello
     public Task<bool> IsAvailableAsync() => Task.FromResult(false);
     public Task<HelloResult> ConfirmAsync(string message) => Task.FromResult(HelloResult.Unavailable);
     public string? WindowsUser => null;
+    public string? Computer => null;
 }
 
 /// <summary>
@@ -50,6 +54,23 @@ public sealed class WindowsHello(Func<IntPtr> window) : IWindowsHello
         {
             using var identity = WindowsIdentity.GetCurrent();
             return identity.User?.Value;
+        }
+    }
+
+    public string? Computer
+    {
+        get
+        {
+            try
+            {
+                // Read only: the id that Windows made for itself when it was installed.
+                return Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "MachineGuid", null) as string;
+            }
+            catch (Exception e) when (e is System.Security.SecurityException or System.IO.IOException or UnauthorizedAccessException)
+            {
+                LogService.Warn("The id of this computer could not be read", e);
+                return null;
+            }
         }
     }
 

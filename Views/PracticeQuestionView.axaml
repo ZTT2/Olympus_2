@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:PracticeQuestionViewModel"
+             x:Class="Olympus_2.Views.PracticeQuestionView">
+    <!-- At start, when it is not sure which practice was open (Q86): Olympus opens none and asks -->
+    <StackPanel Margin="{DynamicResource PagePadding}" Spacing="{DynamicResource SpaceMd}">
+        <TextBlock Classes="PanelTitle" Text="Which practice do you want to open?" />
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Problem}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Nothing was changed or deleted. Choose a practice; Olympus then starts again with it." />
+        <ItemsControl x:Name="PracticeChoices" ItemsSource="{Binding Choices}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PracticeChoice">
+                    <Border Classes="Panel" Padding="{DynamicResource PanelPadding}" Margin="{DynamicResource ListRowMargin}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Open" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding OpenName}"
+                                    Command="{Binding $parent[UserControl].((vm:PracticeQuestionViewModel)DataContext).OpenCommand}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+        <Button Classes="Outline" HorizontalAlignment="Left" Content="Exit" Command="{Binding ExitCommand}" />
+    </StackPanel>
+</UserControl>

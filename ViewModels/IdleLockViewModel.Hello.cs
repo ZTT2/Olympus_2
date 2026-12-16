@@ -27,6 +27,7 @@ public sealed partial class IdleLockViewModel
             return;
         }
 
+        if (!AccountMayContinue(account)) return;
         // Without the audit entry the lock stays: the password still works.
         if (!HelloUnlock.TryAudit(account, "Idle lock", "Locked", $"Unlocked with {HelloUnlock.MethodName}"))
         {

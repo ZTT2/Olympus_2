@@ -71,7 +71,7 @@ public sealed class UnlockPinTests : IDisposable
         Assert.True(_store.SetPin(3, "dana", "2580"));
         var time = new ManualTime();
         var idle = new IdleLock(time, () => true, () => false, 1);
-        var vm = new IdleLockViewModel(idle, () => user, () => { }, checkPassword: (_, p) => p == "secret", pins: _store);
+        var vm = new IdleLockViewModel(idle, () => user, () => { }, checkPassword: (_, p) => p == "secret", pins: _store, mayContinue: _ => true);
 
         time.Advance(TimeSpan.FromMinutes(1));
         Assert.True(idle.Check());
@@ -101,6 +101,31 @@ public sealed class UnlockPinTests : IDisposable
         vm.Password = "secret";
         vm.UnlockCommand.Execute(null);
         Assert.False(vm.IsLocked);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void The_right_pin_of_an_account_that_may_not_sign_in_never_lifts_the_lock(bool? mayContinue)
+    {
+        User? user = new User { UserId = 3, Username = "dana", FirstName = "Dana" };
+        Assert.True(_store.SetPin(3, "dana", "2580"));
+        var idle = new IdleLock(new ManualTime(), () => true, () => false, 1);
+        var ended = 0;
+        var vm = new IdleLockViewModel(idle, () => user, () => { }, checkPassword: (_, _) => false, pins: _store, mayContinue: _ => mayContinue)
+        {
+            EndAccount = () => ended++
+        };
+        Assert.True(idle.LockNow());
+        vm.Password = "2580";
+        vm.UnlockCommand.Execute(null);
+        Assert.True(vm.IsLocked);
+        Assert.True(vm.HasMessage);
+        Assert.Equal(mayContinue is null ? 0 : 1, ended);   // an account that can't be read keeps the lock, and nobody is signed out
+        vm.EndAccount = () => user = null;
+        vm.Password = "2580";
+        vm.UnlockCommand.Execute(null);
+        Assert.Equal(mayContinue is null, vm.IsLocked);   // signed out: nothing left to lock
     }
 
     [AvaloniaFact]

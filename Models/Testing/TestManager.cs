@@ -539,7 +539,7 @@ public static partial class TestManager
     /// on the test is locked and can only be changed through an amendment. The test is read and signed in one write
     /// transaction, and the UPDATE only signs a row that is still unsigned (WP-68): otherwise nothing is written.
     /// </summary>
-    /// <param name="confirmedWith">How the signed-in person confirmed this signature (Q33); the audit entry names it.</param>
+    /// <param name="confirmedWith">How the signed-in person confirmed this signature (Q33); an audit entry of its own names it.</param>
     public static void Sign(int sessionId, string signedBy, string credentials, DateTime? at = null, string? confirmedWith = null)
     {
         ClientAccess.EnsureCanEdit();
@@ -568,7 +568,8 @@ public static partial class TestManager
             ("$by", signedBy.Trim()), ("$cred", credentials.Trim()), ("$date", when), ("$imports", ImportsToCompare(transaction, session)), ("$id", sessionId));
         if (signed == 0) throw new InvalidOperationException(SignedElsewhere);
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
-            null, null, $"{signedBy.Trim()}, {credentials.Trim()}{AuditTrail.Confirmed(confirmedWith)}", when);
+            null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
+        AuditTrail.RecordConfirmation(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), confirmedWith, when);
         transaction.Commit();
     }
 

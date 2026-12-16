@@ -14,7 +14,7 @@ using Olympus_2.Views;
 namespace Olympus_2.Tests.Ui;
 
 /// <summary>Pictures of the shell and sign-in items (QoL E1) in both themes, for the visual review: OLYMPUS_UI_SHOTS is the output folder.</summary>
-public sealed class ShellQolScreenshotTests
+public sealed partial class ShellQolScreenshotTests
 {
     private static void Settle()
     {
@@ -61,6 +61,7 @@ public sealed class ShellQolScreenshotTests
     private sealed class ReadyHello : IWindowsHello
     {
         public string? WindowsUser => "S-1-5-21-1";
+        public string? Computer => "computer-1";
         public Task<bool> IsAvailableAsync() => Task.FromResult(true);
         public Task<HelloResult> ConfirmAsync(string message) => Task.FromResult(HelloResult.Confirmed);
     }
@@ -96,7 +97,7 @@ public sealed class ShellQolScreenshotTests
     public void Screenshots_of_two_practices()
     {
         var root = Path.Combine(Path.GetTempPath(), "olympus-practices-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(Path.Combine(root, "Olympus2"));
         var store = new PracticeStore(root, Path.Combine(root, "Olympus2"));
         store.Rename(PracticeStore.FirstId, "Alaska Medical Physics");
         store.Add("Northwest Imaging Physics");
@@ -117,6 +118,19 @@ public sealed class ShellQolScreenshotTests
             var card = new PracticesOnComputerViewModel((_, _, _) => { }, (_, _, _, _) => { }, () => null);
             card.Load();
             Shoot(new Window { Width = 1500, Height = 620, Content = new PracticesOnComputerView { DataContext = card } }, folder, "practice-card", theme);
+
+            File.WriteAllText(Path.Combine(root, PracticeStore.FileName), "damaged");
+            Practices.OpenAtStart(root, Path.Combine(root, "Olympus2"), _ => { });
+            Shoot(new PracticeQuestionWindow { DataContext = new PracticeQuestionViewModel(() => { }) }, folder, "practice-question", theme);
+            File.Copy(Path.Combine(root, PracticeStore.FileName + ".bak"), Path.Combine(root, PracticeStore.FileName), overwrite: true);
+            Practices.OpenAtStart(root, Path.Combine(root, "Olympus2"), _ => { });
+
+            Directory.CreateDirectory(BackupService.Folder);
+            var backups = new[] { "Olympus auto 2026-12-14 181203.db", "Olympus backup 2026-12-01 090000.db" }.Select(n => Path.Combine(BackupService.Folder, n)).ToList();
+            foreach (var backup in backups) File.WriteAllText(backup, new string('x', 900_000));
+            Shoot(new Window { Width = 1000, Height = 1000, DataContext = main, Content = new MissingDatabaseView { DataContext = new MissingDatabaseViewModel { Message = "This computer has no key for this backup. Enter the recovery key that an administrator saved.", NeedsRecoveryKey = true } } },
+                folder, "missing-database", theme);
+            foreach (var backup in backups) File.Delete(backup);
             GlobalConfig.currentUser = null;
         });
         Directory.Delete(root, recursive: true);

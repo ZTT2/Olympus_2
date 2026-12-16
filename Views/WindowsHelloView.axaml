@@ -11,7 +11,7 @@
         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding StatusText}" />
         <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsOff}"
                    Text="Windows accepts the face, the fingers and the Windows PIN of this Windows account. Do not turn it on if another person can open this Windows account." />
-        <TextBox x:Name="HelloPasswordBox" PasswordChar="•" shadUi:ControlAssist.Label="Your password" IsVisible="{Binding IsOff}"
+        <TextBox x:Name="HelloPasswordBox" PasswordChar="•" shadUi:ControlAssist.Label="Your password"
                  Text="{Binding Password}" />
         <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
         <Panel HorizontalAlignment="Left">

@@ -83,14 +83,16 @@ public sealed class PracticeStoreTests : IDisposable
     }
 
     [Fact]
-    public void Neither_the_first_nor_the_open_practice_can_be_removed()
+    public void The_first_practice_stays_and_after_the_open_one_is_removed_the_first_opens()
     {
         var added = _store.Add("North Physics");
         _store.SetOpen(added.Id);
 
         Assert.Throws<InvalidOperationException>(() => _store.Remove(PracticeStore.FirstId));
-        Assert.Throws<InvalidOperationException>(() => _store.Remove(added.Id));
-        Assert.Equal(2, _store.Read().Practices.Count);
+        Assert.Equal(added.Id, _store.Read().OpenId);
+        _store.Remove(added.Id);
+        Assert.Equal(PracticeStore.FirstId, _store.Read().OpenId);
+        Assert.Equal(added, Assert.Single(_store.Found()));
     }
 
     [Fact]
@@ -126,17 +128,78 @@ public sealed class PracticeStoreTests : IDisposable
     [InlineData("null")]
     [InlineData("""{"Open":null,"Practices":[null]}""")]
     [InlineData("")]
-    public void A_damaged_list_falls_back_to_its_copy_and_then_to_the_first_practice(string text)
+    [InlineData("""{"Open":"0123456789abcdef","Practices":[{"Id":"first","Name":"A"}]}""")]
+    public void A_damaged_list_opens_nothing_and_names_the_practices_that_are_here(string text)
     {
+        Directory.CreateDirectory(_first);
         var added = _store.Add("North Physics");
         _store.SetOpen(added.Id);
-
-        File.WriteAllText(ListFile, "{ half a fi");
-        Assert.Equal(added.Id, _store.Read().OpenId);   // the copy
-
         File.WriteAllText(ListFile, text);
         File.WriteAllText(ListFile + ".bak", text);
-        Assert.Equal(PracticeStore.FirstId, _store.Read().OpenId);
-        Assert.Equal(added, Assert.Single(_store.Found()));   // and the practice can be put back
+
+        var start = _store.ReadAtStart();
+
+        Assert.NotNull(start.Problem);
+        Assert.Equal([PracticeStore.FirstId, added.Id], start.Choices.Select(p => p.Id));
+        Assert.Throws<InvalidOperationException>(() => _store.Rename(PracticeStore.FirstId, "A"));   // a change would lose the others
+        Assert.Throws<InvalidOperationException>(() => _store.SetOpen(PracticeStore.FirstId));
+        Assert.Equal(text, File.ReadAllText(ListFile));
+
+        _store.Choose(start, added.Id);
+        Assert.Null(_store.ReadAtStart().Problem);
+        Assert.Equal(added.Id, _store.ReadAtStart().List.OpenId);
+        Assert.Equal(2, _store.Read().Practices.Count);
+        Assert.Equal(text, File.ReadAllText(ListFile + ".damaged"));
+    }
+
+    [Fact]
+    public void A_damaged_list_with_a_good_copy_still_asks_and_keeps_the_names()
+    {
+        Directory.CreateDirectory(_first);
+        _store.Rename(PracticeStore.FirstId, "South Physics");
+        var added = _store.Add("North Physics");
+        File.WriteAllText(ListFile, "{ half a fi");
+        var start = _store.ReadAtStart();
+        Assert.NotNull(start.Problem);
+        Assert.Equal(["South Physics", "North Physics"], start.Choices.Select(p => p.Name));
+        Assert.Throws<InvalidOperationException>(() => _store.Choose(start, "0123456789abcdef"));
+        Assert.NotNull(_store.Read());
+        Assert.Contains(added.Id, start.Listed.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void A_lost_list_with_practice_folders_asks_and_without_them_is_one_practice()
+    {
+        Directory.CreateDirectory(_first);
+        Assert.Null(_store.ReadAtStart().Problem);
+        var added = _store.Add("North Physics");
+        File.Delete(ListFile);
+        Assert.Null(_store.ReadAtStart().Problem);   // the copy is complete
+        Assert.True(_store.ReadAtStart().List.HasSeveral);
+        File.Delete(ListFile + ".bak");
+        var start = _store.ReadAtStart();
+        Assert.NotNull(start.Problem);
+        Assert.Contains(added, start.Choices);
+    }
+
+    [Fact]
+    public void An_open_practice_without_its_folder_is_not_made_again_and_not_replaced()
+    {
+        Directory.CreateDirectory(_first);
+        var added = _store.Add("North Physics");
+        _store.SetOpen(added.Id);
+        Directory.Delete(_store.FolderOf(added.Id), recursive: true);
+        var start = _store.ReadAtStart();
+        Assert.Contains("North Physics", start.Problem);
+        Assert.Equal(PracticeStore.FirstId, Assert.Single(start.Choices).Id);
+        _store.Choose(start, PracticeStore.FirstId);
+        Assert.Equal(2, _store.Read().Practices.Count);   // it stays on the list: its drive can come back
+
+        // The first practice too: this computer was used before, so its folder is not made again.
+        Directory.Delete(_first, recursive: true);
+        var back = _store.Add("West Physics");
+        start = _store.ReadAtStart();
+        Assert.NotNull(start.Problem);
+        Assert.Equal(back, Assert.Single(start.Choices));
     }
 }

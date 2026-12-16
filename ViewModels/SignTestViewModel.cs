@@ -109,6 +109,7 @@ public partial class SignTestViewModel : ViewModelBase
     [RelayCommand]
     private async Task Sign()
     {
+        if (_isClosed) return;
         ValidationMessage = SignedByError = CredentialsError = null;
         if (string.IsNullOrWhiteSpace(SignedBy))
         {
@@ -127,8 +128,15 @@ public partial class SignTestViewModel : ViewModelBase
         string? method = null;
         if (AsksToConfirm && !_confirmsEachLater)
         {
+            var locks = IdleLock.TimesLocked;
             method = await Confirm();
             if (method is null || _isClosed) return;
+            // Another person can sit here now: the signature needs a new confirmation.
+            if (GlobalConfig.currentUser is not { } now || !HelloUnlock.IsStillThere(now, locks))
+            {
+                ValidationMessage = "Not signed: Olympus was locked meanwhile. Sign again.";
+                return;
+            }
         }
 
         if (Attempt(() => _sign(by, credentials, method), "Could not sign the test.") is { } problem)
@@ -161,7 +169,7 @@ public partial class SignTestViewModel : ViewModelBase
             var password = Password;
             var right = await Loader.Heavy(() => IdleLock.IsOwnPassword(account, password));
             Password = null;
-            if (right == true && IsStill(account))
+            if (right == true && GlobalConfig.currentUser?.UserId == account.UserId)
             {
                 PasswordSession.Current.Note(account.UserId);
                 return HelloUnlock.PasswordMethodName;
@@ -172,7 +180,7 @@ public partial class SignTestViewModel : ViewModelBase
         }
 
         var answer = await _hello.ConfirmAsync(account, $"{Title}: {Summary}");
-        if (answer == HelloResult.Confirmed && IsStill(account)) return HelloUnlock.MethodName;
+        if (answer == HelloResult.Confirmed && GlobalConfig.currentUser?.UserId == account.UserId) return HelloUnlock.MethodName;
         if (answer != HelloResult.Cancelled) UsesPassword = true;
         ValidationMessage = answer == HelloResult.Cancelled
             ? "Not signed: Windows Hello did not confirm it."
@@ -180,12 +188,13 @@ public partial class SignTestViewModel : ViewModelBase
         return null;
     }
 
-    private static bool IsStill(Models.User account) => GlobalConfig.currentUser?.UserId == account.UserId;
-
     [RelayCommand]
     private void Cancel()
     {
-        _isClosed = true;
+        Closed();
         _dialog.Close(this);
     }
+
+    /// <summary>The dialog went away in any way (Cancel, Esc, a click outside it): an answer that still comes signs nothing.</summary>
+    public void Closed() => _isClosed = true;
 }

@@ -1,6 +1,7 @@
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.Services;
 
@@ -27,6 +28,8 @@ public sealed class PracticesTests : IDisposable
         Directory.Delete(_root, recursive: true);
     }
 
+    private const string Hash = "a password hash";
+
     private static void SignIn(int level) => GlobalConfig.currentUser = new User { UserId = 1, Username = "x", AccessLevel = level };
 
     [Fact]
@@ -34,7 +37,7 @@ public sealed class PracticesTests : IDisposable
     {
         Practices.OpenAtStart(_root, First, _ => Assert.Fail("The first practice keeps the shipped folder."));
         Assert.Equal(PracticeStore.FirstId, Practices.Open.Id);
-        Assert.Null(Practices.StartProblem);
+        Assert.Null(Practices.Question);
     }
 
     [Fact]
@@ -43,7 +46,7 @@ public sealed class PracticesTests : IDisposable
         Practices.OpenAtStart(null, First, _ => Assert.Fail("A fixed folder is never changed."));
         Assert.False(Practices.IsAvailable);
         SignIn(0);
-        Assert.Throws<InvalidOperationException>(() => Practices.Add("North"));
+        Assert.Throws<InvalidOperationException>(() => Practices.Add("North", Hash));
     }
 
     [Fact]
@@ -62,22 +65,45 @@ public sealed class PracticesTests : IDisposable
     {
         var added = _store.Add("North");
         _store.SetOpen(added.Id);
+        Directory.CreateDirectory(First);
         Directory.Delete(_store.FolderOf(added.Id), recursive: true);
         Practices.OpenAtStart(_root, First, _ => Assert.Fail("It must not be made again."));
-        Assert.Equal(PracticeStore.FirstId, Practices.Open.Id);
-        Assert.Contains("North", Practices.StartProblem);
+        Assert.Contains("North", Practices.Question!.Problem);
         Assert.False(Directory.Exists(_store.FolderOf(added.Id)));
+        Assert.Equal(added.Id, _store.Read().OpenId);   // nobody chose yet
+
+        Practices.Choose(PracticeStore.FirstId);
+        Practices.OpenAtStart(_root, First, _ => Assert.Fail("The first practice keeps the shipped folder."));
+        Assert.Null(Practices.Question);
+    }
+
+    [Fact]
+    public void The_question_at_start_stores_the_answer_and_starts_again()
+    {
+        Directory.CreateDirectory(First);
+        var added = _store.Add("North");
+        File.WriteAllText(Path.Combine(_store.FolderOf(added.Id), Path.GetFileName(GlobalConfig.currentDBPath)), "x");
+        File.WriteAllText(Path.Combine(_root, PracticeStore.FileName), "damaged");
+        Practices.OpenAtStart(_root, First, _ => Assert.Fail("Nothing opens before the answer."));
+        var steps = new List<string>();
+        var vm = new PracticeQuestionViewModel(() => steps.Add("close")) { StartAgain = () => steps.Add("again") };
+        Assert.Equal(["Practice 1", "North"], vm.Choices.Select(c => c.Name));
+        Assert.Null(vm.Choices[0].LastUsed);
+        Assert.NotNull(vm.Choices[1].LastUsed);
+        vm.OpenCommand.Execute(vm.Choices[1]);
+        Assert.Equal(["again", "close"], steps);
+        Assert.Equal(added.Id, _store.ReadAtStart().List.OpenId);
     }
 
     [Fact]
     public void Only_an_administrator_changes_the_list()
     {
         SignIn(0);
-        var added = Practices.Add("North");
+        var added = Practices.Add("North", Hash);
         foreach (var level in new[] { 1, 2 })
         {
             SignIn(level);
-            Assert.ThrowsAny<Exception>(() => Practices.Add("South"));
+            Assert.ThrowsAny<Exception>(() => Practices.Add("South", Hash));
             Assert.ThrowsAny<Exception>(() => Practices.Rename(added.Id, "South"));
             Assert.ThrowsAny<Exception>(() => Practices.Remove(added.Id));
             Assert.ThrowsAny<Exception>(() => Practices.PutBack(added.Id));
@@ -86,12 +112,54 @@ public sealed class PracticesTests : IDisposable
     }
 
     [Fact]
+    public void An_administrator_changes_only_the_open_practice_and_only_the_first_adds()
+    {
+        SignIn(0);
+        var north = Practices.Add("North", Hash);
+        Assert.Throws<UnauthorizedAccessException>(() => Practices.Rename(north.Id, "Mine"));
+        Assert.Throws<UnauthorizedAccessException>(() => Practices.Remove(north.Id));
+        Practices.Rename(PracticeStore.FirstId, "South");
+
+        using var inNorth = Practices.UseForTests(_store, _store.Read() with { OpenId = north.Id });
+        _store.SetOpen(north.Id);
+        Assert.Throws<UnauthorizedAccessException>(() => Practices.Add("West", Hash));
+        Assert.Throws<UnauthorizedAccessException>(() => Practices.Rename(PracticeStore.FirstId, "Mine"));
+        Assert.Throws<UnauthorizedAccessException>(() => Practices.PutBack(north.Id));
+        Practices.Rename(north.Id, "North Physics");
+        Practices.Remove(north.Id);
+        Assert.Equal(PracticeStore.FirstId, _store.Read().OpenId);
+        Assert.Equal(["South"], _store.Read().Practices.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void A_new_practice_waits_with_the_password_of_its_administrator_and_never_with_the_shipped_one()
+    {
+        SignIn(0);
+        var secrets = new InMemorySecrets();
+        using var scope = Practices.UseForTests(_store, secretsFor: _ => secrets);
+        Assert.NotNull(Practices.AdministratorPasswordProblem("Admin"));
+        Assert.NotNull(Practices.AdministratorPasswordProblem("abc"));
+        var north = Practices.Add("North", Olympus.Sync.Contracts.PasswordHasher.Hash("north horse"));
+        Assert.Null(Practices.NewAdministratorPasswordHash());   // not for the first practice
+
+        using var inNorth = Practices.UseForTests(_store, _store.Read() with { OpenId = north.Id }, _ => secrets);
+        GlobalConfig.currentUser = null;
+        using var db = Olympus_2.Tests.Infrastructure.TestDatabase.Create();
+        Db.Execute("DELETE FROM Users");
+        DatabaseSchema.EnsureCreated(false, Practices.NewAdministratorPasswordHash());
+        Assert.Equal(SignInResult.Failed, UserAuthentication.SignIn("Admin", "Admin", out _));
+        Assert.Equal(SignInResult.Succeeded, UserAuthentication.SignIn("Admin", "north horse", out _));
+        Practices.ForgetNewAdministratorPassword();
+        Assert.Null(Practices.NewAdministratorPasswordHash());
+    }
+
+    [Fact]
     public void A_prepared_switch_changes_the_next_start_and_not_this_process()
     {
         SignIn(0);
-        var added = Practices.Add("North");
+        var added = Practices.Add("North", Hash);
         Practices.PrepareSwitch(added.Id);
-        Practices.Rename(added.Id, "North Physics");   // reads the list again
+        Practices.Rename(PracticeStore.FirstId, "South");   // reads the list again
         Assert.Equal(PracticeStore.FirstId, Practices.Open.Id);
         Assert.Equal(added.Id, _store.Read().OpenId);
     }
@@ -147,6 +215,29 @@ public sealed class PracticesTests : IDisposable
         var second = AppStart.TakeInstance(_root, AppRequest.Show, () => false, TimeSpan.FromMilliseconds(300), TimeSpan.FromMinutes(1), out var goOn);
         Assert.Null(second);
         Assert.True(goOn);   // as Olympus always started
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Without_a_lock_several_practices_do_not_start_and_say_why(bool several)
+    {
+        // A file in the place of the folder: the lock can't be made.
+        var blocked = Path.Combine(_root, "blocked");
+        File.WriteAllText(blocked, "");
+        var told = new List<string>();
+        var tell = AppStart.Tell;
+        AppStart.Tell = told.Add;
+        try
+        {
+            Assert.Null(AppStart.TakeInstance(blocked, AppRequest.Show, () => several, TimeSpan.Zero, TimeSpan.Zero, out var goOn));
+            Assert.Equal(!several, goOn);
+            Assert.Equal(several ? 1 : 0, told.Count(t => t.Contains(blocked, StringComparison.Ordinal)));
+        }
+        finally
+        {
+            AppStart.Tell = tell;
+        }
     }
 
     [Theory]

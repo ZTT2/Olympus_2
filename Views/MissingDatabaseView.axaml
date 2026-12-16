@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:MissingDatabaseViewModel"
+             x:Class="Olympus_2.Views.MissingDatabaseView">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ExitCommand}" />
+    </UserControl.KeyBindings>
+
+    <!-- This practice was used before and its database is gone (Q86): no new one is made until the person has decided -->
+    <Grid Background="{DynamicResource WindowBackdropBrush}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <shadUi:Card Width="600" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{DynamicResource PagePadding}">
+                <shadUi:Card.Header>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <views:PracticeSwitcher HorizontalAlignment="Left" />
+                        <shadUi:CardTitle Content="{Binding Title}" />
+                        <shadUi:CardDescription>
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                        </shadUi:CardDescription>
+                        <SelectableTextBlock Classes="Caption" Text="{Binding FileText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </shadUi:Card.Header>
+
+                <StackPanel Margin="{DynamicResource StackGap}" Spacing="{DynamicResource SpaceMd}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasBackups}">
+                        <TextBlock Classes="SectionLabel" Text="Restore a backup" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Work after the time of the backup is not in it. The backup file itself stays." />
+                        <ListBox x:Name="BackupList" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" MaxHeight="200"
+                                 AutomationProperties.Name="Backups">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="services:BackupInfo">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Classes="Body" Text="{Binding CreatedDisplay}" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding SizeDisplay}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Caption" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBox x:Name="BackupRecoveryKey" IsVisible="{Binding NeedsRecoveryKey}" PlaceholderText="XXXXX-XXXXX-XXXXX-…"
+                                 shadUi:ControlAssist.Label="Recovery key" Text="{Binding RecoveryKeyText}" />
+                        <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding RestoreCommand}" Content="Restore This Backup" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding !HasBackups}" Text="There is no backup in the backup folder of this practice." />
+                    <TextBlock x:Name="MissingMessage" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+
+                    <Separator />
+                    <TextBlock Classes="SectionLabel" Text="Start with an empty database" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Only when the old records are not needed on this computer. The backups stay and are not deleted automatically. To go on, type START EMPTY." />
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBox x:Name="StartEmptyWord" Text="{Binding TypedWord}"
+                                 PlaceholderText="START EMPTY" AutomationProperties.Name="Type START EMPTY to start with an empty database" />
+                        <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding StartEmptyCommand}" Content="Start Empty" />
+                    </StackPanel>
+                </StackPanel>
+
+                <shadUi:Card.Footer>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
+                        <Button Grid.Column="0" Classes="Outline" Content="Exit"
+                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ExitCommand}" />
+                        <Button Grid.Column="2" Classes="Outline" Command="{Binding OpenFolderCommand}" Content="Open Folder" />
+                    </Grid>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

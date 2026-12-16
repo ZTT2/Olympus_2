@@ -19,6 +19,8 @@ public sealed class WindowsHelloTests : IDisposable
     {
         public HelloResult Answer { get; set; } = HelloResult.Confirmed;
         public Action? WhileAsking { get; set; }
+        public TaskCompletionSource<HelloResult>? Later { get; set; }
+        public string? Computer { get; set; } = "computer-1";
         public List<string> Asked { get; } = [];
         public string? WindowsUser { get; set; } = "S-1-5-21-1-2-3-1001";
         public Task<bool> IsAvailableAsync() => Task.FromResult(true);
@@ -27,7 +29,7 @@ public sealed class WindowsHelloTests : IDisposable
         {
             Asked.Add(message);
             WhileAsking?.Invoke();
-            return Task.FromResult(Answer);
+            return Later?.Task ?? Task.FromResult(Answer);
         }
     }
 
@@ -145,6 +147,47 @@ public sealed class WindowsHelloTests : IDisposable
     }
 
     [Fact]
+    public async Task Another_computer_turns_it_off_and_the_audit_trail_says_so_once()
+    {
+        await TurnOn();
+        _windows.Computer = "computer-2";
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+        Assert.Equal(1, AuditRows(HelloUnlock.TurnedOffItself));
+        _windows.Computer = null;   // an id that can't be read never turns it on
+        Assert.NotNull(await _hello.TurnOnAsync(_dana, Secret, Check));
+    }
+
+    [Fact]
+    public async Task Turning_it_off_takes_the_password_or_Windows_Hello()
+    {
+        await TurnOn();
+        Assert.Equal("Incorrect password.", await _hello.TurnOffAsync(_dana, "wrong", Check));
+        _windows.Answer = HelloResult.Cancelled;
+        Assert.NotNull(await _hello.TurnOffAsync(_dana, null, Check));
+        _session.End();
+        _windows.Answer = HelloResult.Confirmed;
+        Assert.NotNull(await _hello.TurnOffAsync(_dana, null, Check));   // the password has to come first
+        Assert.Equal(HelloState.PasswordNeeded, _hello.StateFor(_dana));
+        Assert.Null(await _hello.TurnOffAsync(_dana, Secret, Check));
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+
+        _session.Note(_dana.UserId);
+        await TurnOn();
+        Assert.Null(await _hello.TurnOffAsync(_dana, null, Check));
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+    }
+
+    [Fact]
+    public async Task Without_the_audit_entry_it_is_not_turned_off_by_the_person()
+    {
+        await TurnOn();
+        Db.Execute("ALTER TABLE AuditLog RENAME TO AuditLogGone");
+        Assert.NotNull(await _hello.TurnOffAsync(_dana, Secret, Check));
+        Assert.Equal(HelloState.On, _hello.StateFor(_dana));
+    }
+
+    [Fact]
     public async Task Without_a_password_in_this_session_or_after_twelve_hours_the_password_comes_first()
     {
         await TurnOn();
@@ -226,7 +269,61 @@ public sealed class WindowsHelloTests : IDisposable
         Assert.True(vm.IsLocked);
     }
 
+    [AvaloniaFact]
+    public async Task An_account_suspended_before_the_unlock_keeps_the_lock()
+    {
+        await TurnOn();
+        var ended = 0;
+        var vm = new IdleLockViewModel(new IdleLock(_time, () => true, () => false, 5), () => _dana, () => { }, hello: _hello, mayContinue: _ => false)
+        {
+            EndAccount = () => ended++
+        };
+        Assert.True(vm.Lock.LockNow());
+        vm.UnlockWithHelloCommand.Execute(null);
+        Assert.True(vm.IsLocked);
+        Assert.Equal(1, ended);
+        Assert.Equal(0, AuditRows("Unlocked with Windows Hello"));
+    }
+
     // ------------------------------------------------------------- Sign and Lock
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_late_answer_signs_nothing_once_the_dialog_is_gone_or_the_lock_came_on(bool dialogGone)
+    {
+        await TurnOn();
+        var signed = new List<string?>();
+        var vm = Signer(signed);
+        _windows.Later = new TaskCompletionSource<HelloResult>();
+        var signing = vm.SignCommand.ExecuteAsync(null);
+        if (dialogGone) vm.Closed();   // Esc or a click outside the dialog
+        else
+        {
+            var idle = new IdleLock(_time, () => true, () => false, 5);
+            idle.LockNow();
+            idle.Unlock();
+        }
+        _windows.Later.SetResult(HelloResult.Confirmed);
+        await signing;
+        Assert.Empty(signed);
+        if (dialogGone) return;
+        _windows.Later = null;
+        await vm.SignCommand.ExecuteAsync(null);   // a new confirmation after the unlock signs
+        Assert.Equal(["Windows Hello"], signed);
+    }
+
+    [Fact]
+    public void Typed_text_can_never_stand_for_a_method()
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        Assert.Throws<ArgumentException>(() => AuditTrail.RecordConfirmation(transaction, "TestSession", "1", "Windows Hello)"));
+        AuditTrail.RecordConfirmation(transaction, "TestSession", "1", "password");
+        transaction.Commit();
+        var entry = Assert.Single(AuditTrail.For("TestSession", "1"));
+        Assert.Equal((AuditTrail.Confirmed, "password", "dana"), (entry.Action, entry.NewValue, entry.UserName));
+    }
 
     private SignTestViewModel Signer(List<string?> signed) =>
         new(new DialogManager(), "Sign Test", "Annual survey", null, (_, _, method) => signed.Add(method), hello: _hello) { SignedBy = "Dana", Credentials = "DABR" };
@@ -324,6 +421,11 @@ public sealed class WindowsHelloTests : IDisposable
         await vm.TurnOnCommand.ExecuteAsync(null);
         Assert.True(vm.IsOn);
         Assert.Null(vm.Password);
+        _windows.Answer = HelloResult.Cancelled;
+        await vm.TurnOffCommand.ExecuteAsync(null);
+        Assert.True(vm.IsOn);
+        Assert.True(vm.HasMessage);
+        vm.Password = Secret;
         await vm.TurnOffCommand.ExecuteAsync(null);
         Assert.False(vm.IsOn);
         Assert.Equal(2, AuditTrail.Recent().Count(e => e.Field == "Windows Hello"));

@@ -91,7 +91,7 @@ The **Database** panel on the **Maintenance** tab shows which database is open, 
 
 ## Back up the assets
 
-The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset Backup** section of the **Backups and recovery** tab copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it and never deletes anything there.
+The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset Backup** section of the **Backups and recovery** tab copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it (with several practices on this computer, each one after the first has its own folder there) and never deletes anything there.
 
 1. Click **Choose Folder…** and pick the destination.
 2. Click **Back up assets now**. Progress is shown below the button.
@@ -100,6 +100,14 @@ The database backups include shielding verification photos, which are also saved
 **Restore Assets…** is in the **Danger Zone** at the foot of the tab.
 
 The section also shows the last asset backup time and how much storage image series and the asset folder use.
+
+## When the database is not found
+
+If Olympus was used on this computer and its database file is missing or empty, it shows **Database Not Found**. It does not make a new database by itself.
+
+1. If the file is on a drive that is not connected, connect the drive and start Olympus again.
+2. If the file is lost, select a backup and press **Restore This Backup**. Olympus can ask for the recovery key.
+3. Only if you do not need the old records on this computer, type START EMPTY and press **Start Empty**. The backups stay.
 
 ## Set the practice brand
 
@@ -146,12 +154,13 @@ The **Security** tab lists the **Audit Trail**: who changed what and when, with 
 If you work for two practices, Olympus can keep both on this computer. Each practice has its own database, accounts, settings, backups and sync server. No record goes from one to the other.
 
 1. Open **Administration › Maintenance › Practices on this Computer**.
-2. Type the name of the other practice, then press **Add Practice**.
+2. Type the name of the other practice and a password for its administrator (two times), then press **Add Practice**.
 3. Press your name in the sidebar, then **Switch Practice** and the practice to open.
 
-Olympus asks about unsaved work, closes and opens again with the other practice. The first time, that practice is empty: sign in as on a new computer, or join its sync server. The window title, the header and the sign-in page show which practice is open.
+Olympus asks about unsaved work, closes and opens again with the other practice. The first time, that practice is empty: sign in as **Admin** with the password that you gave it, or join its sync server. The window title, the header and the sign-in page show which practice is open.
 
-- Olympus opens the practice that was open last.
+- Olympus opens the practice that was open last. If it is not sure which one that was, or its folder is gone, it asks and changes nothing.
+- Only an administrator of the first practice can add a practice or put one back. To rename a practice or take it off the list, open that practice.
 - The practice that you had before stays where it was. Nothing in it changes.
 - **Remove from List** deletes nothing. The practice stays on the computer, and **Put Back** shows it again.
 - Save the recovery key and make backups in each practice.

@@ -17,6 +17,9 @@ public enum DatabaseLockState
 
     /// <summary>The database is encrypted and this computer has no key that opens it: the recovery key is needed.</summary>
     Locked,
+
+    /// <summary>The practice was used before and its database is gone or empty: the person decides (<see cref="DatabaseEncryption.IsMissing"/>).</summary>
+    Missing,
 }
 
 /// <summary>
@@ -26,7 +29,7 @@ public enum DatabaseLockState
 /// (a one-time upgrade that keeps the plain original as a before-encryption copy for 7 days). Without a key that opens
 /// the database the app is locked until someone enters the recovery key (<see cref="Unlock"/>).
 /// </summary>
-public static class DatabaseEncryption
+public static partial class DatabaseEncryption
 {
     /// <summary>The file in the data folder that holds this installation's id and whether the recovery key was saved.</summary>
     public const string StateFileName = "database-encryption.json";
@@ -94,6 +97,7 @@ public static class DatabaseEncryption
         {
             secrets = store;
             Problem = null;
+            SetMissing(false);
             try
             {
                 return PrepareLocked(store, now);
@@ -126,7 +130,8 @@ public static class DatabaseEncryption
     private static DatabaseLockState PrepareLocked(IDeviceSecrets store, DateTime now)
     {
         {
-            state = LoadState() ?? new EncryptionState(Guid.NewGuid().ToString("N"), RecoveryKeySaved: false);
+            var known = LoadState();
+            state = known ?? new EncryptionState(Guid.NewGuid().ToString("N"), RecoveryKeySaved: false, WasUsed: false);
             SaveState(state);
 
             var db = GlobalConfig.currentDBPath;
@@ -135,12 +140,28 @@ public static class DatabaseEncryption
             var stored = store.Read(keyName) is { Length: DatabaseKey.Length } bytes ? DatabaseKey.FromBytes(bytes) : null;
             LogService.Info($"Device secrets: {store.Kind}");
 
-            if (!File.Exists(db) || new FileInfo(db).Length == 0)
+            if (IsEmptyPlace(db))
             {
+                // A computer that had this practice before never gets a new empty one in silence.
+                if (stored is not null || known is { WasUsed: not false } || HasBackups() || IsAdministratorMissing())
+                {
+                    GlobalConfig.databaseKey = null;
+                    IsLocked = true;
+                    SetMissing(true);
+                    LogService.Error("Database: the file of a practice that was used before is missing or empty; waiting for a decision");
+                    return DatabaseLockState.Missing;
+                }
+
                 var key = stored ?? NewKey(store, keyName);
                 Use(key);
                 LogService.Info("Database encryption: a new database will be created encrypted");
                 return DatabaseLockState.Ready;
+            }
+
+            if (state.WasUsed == false)
+            {
+                state = state with { WasUsed = true };
+                SaveState(state);
             }
 
             if (IsPlainFile(db))
@@ -358,7 +379,9 @@ public static class DatabaseEncryption
 
     // ------------------------------------------------------------------ state
 
-    private sealed record EncryptionState(string InstallationId, bool RecoveryKeySaved);
+    /// <param name="WasUsed">False only until the first device key was stored or a database was found; a state file from before 2.100.0 has null and counts as used.</param>
+    /// <param name="StartedEmptyAt">When a person started with an empty database in place of a lost one.</param>
+    private sealed record EncryptionState(string InstallationId, bool RecoveryKeySaved, bool? WasUsed = null, DateTime? StartedEmptyAt = null);
 
     private static string StatePath => Path.Combine(GlobalConfig.appFolder, StateFileName);
 
@@ -371,7 +394,7 @@ public static class DatabaseEncryption
         // The key must be readable back before any data depends on it.
         if (store.Read(name) is not { } back || !DatabaseKey.FromBytes(back).Equals(key))
             throw new InvalidOperationException($"The device key could not be stored ({store.Kind}).");
-        state = state! with { RecoveryKeySaved = false };
+        state = state! with { RecoveryKeySaved = false, WasUsed = true };
         SaveState(state);
         LogService.Info("Database encryption: a new device key was made");
         return key;
@@ -430,6 +453,7 @@ public static class DatabaseEncryption
             state = null;
             IsLocked = false;
             Problem = null;
+            SetMissing(false);
         }
     }
 }

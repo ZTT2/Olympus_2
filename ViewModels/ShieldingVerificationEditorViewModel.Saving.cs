@@ -134,6 +134,7 @@ public partial class ShieldingVerificationEditorViewModel
             (by, credentials, confirmedWith) => ShieldingVerificationManager.Sign(id, by, credentials, DateTime.UtcNow, confirmedWith));
         Dialog.CreateDialog(signer)
             .WithSuccessCallback(_ => Signed())
+            .WithCancelCallback(signer.Closed)
             .Dismissible()
             .Show();
     }

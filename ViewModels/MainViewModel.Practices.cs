@@ -34,8 +34,19 @@ public partial class MainViewModel
             OnPropertyChanged(nameof(OpenPracticeName));
             OnPropertyChanged(nameof(OtherPractices));
         };
-        if (Practices.StartProblem is { } problem)
-            ToastManager.CreateToast("Another practice opened").WithContent(problem).WithDelay(UpdateReadySeconds).DismissOnClick().ShowWarning();
+        Practices.LeaveWith = LeavePractice;
+    }
+
+    /// <summary>
+    /// Remove from List takes the open practice away: unsaved work and a running simulation first, as a switch does, then
+    /// <paramref name="change"/>, then Olympus closes and opens again.
+    /// </summary>
+    internal void LeavePractice(Action change)
+    {
+        if (!MayLeaveOpenPage(() => LeavePractice(change))) return;
+        if (SimulationJobs.PromptBeforeLeaving(AppLeaveKind.Exit) == AppLeavePrompt.CancelSimulation)
+            AskToCancelSimulation(SimulationJobs.CancelBeforeExitMessage, () => CloseAfter(change, "Practice not removed"));
+        else CloseAfter(change, "Practice not removed");
     }
 
     /// <summary>Switch Practice › a practice: unsaved work and a running simulation first, then one question.</summary>
@@ -58,11 +69,13 @@ public partial class MainViewModel
             .Show();
     }
 
-    internal void CloseAndOpen(PracticeEntry practice)
+    internal void CloseAndOpen(PracticeEntry practice) => CloseAfter(() => Practices.PrepareSwitch(practice.Id), "Practice not switched");
+
+    private void CloseAfter(Action change, string failure)
     {
-        if (Attempt(() => Practices.PrepareSwitch(practice.Id), "Could not store the choice on this computer.") is { } problem)
+        if (Attempt(change, "Could not store the choice on this computer.") is { } problem)
         {
-            ToastManager.CreateToast("Practice not switched").WithContent(problem).DismissOnClick().ShowError();
+            ToastManager.CreateToast(failure).WithContent(problem).DismissOnClick().ShowError();
             return;
         }
 

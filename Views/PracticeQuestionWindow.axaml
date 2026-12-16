@@ -1,0 +1,11 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               xmlns:views="clr-namespace:Olympus_2.Views"
+               x:Class="Olympus_2.Views.PracticeQuestionWindow"
+               Title="Olympus" Width="620" SizeToContent="Height" CanResize="False"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               WindowStartupLocation="CenterScreen"
+               Background="{DynamicResource WindowBackdropBrush}">
+    <views:PracticeQuestionView />
+</shadUi:Window>

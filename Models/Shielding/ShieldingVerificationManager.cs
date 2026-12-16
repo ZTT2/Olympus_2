@@ -714,7 +714,8 @@ public static partial class ShieldingVerificationManager
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "FloorplanSnapshot", null,
                 ShieldingManager.AuditAdded);
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, "SignedBy", null,
-            signedBy.Trim() + AuditTrail.Confirmed(confirmedWith));
+            signedBy.Trim());
+        AuditTrail.RecordConfirmation(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), confirmedWith);
         transaction.Commit();
         copies.Keep();
     }

@@ -68,6 +68,12 @@ public static class GlobalConfig
     public static volatile DatabaseKey? databaseKey;
 
     /// <summary>
+    /// The database of a practice that was used before is gone (<c>DatabaseEncryption.IsMissing</c>): every connection is read only, so
+    /// nothing makes a new empty file before the person has decided.
+    /// </summary>
+    public static volatile bool databaseMissing;
+
+    /// <summary>
     /// The connection string of the installation's database (<see cref="Db.ConnectionStringFor"/>): a <c>file:</c> URI
     /// that works identically on every OS, with the device key. It holds the key: never log it.
     /// </summary>
@@ -77,6 +83,7 @@ public static class GlobalConfig
         {
             var path = currentDBPath;
             var key = databaseKey;
+            if (databaseMissing) return Db.ConnectionStringFor(path, key, readOnly: true, pooling: false);
             var cached = connectionStringCache;
             if (cached.Path == path && ReferenceEquals(cached.Key, key)) return cached.Value;
             var value = Db.ConnectionStringFor(path, key);

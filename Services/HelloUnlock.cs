@@ -53,13 +53,13 @@ public enum HelloState { Off, On, PasswordNeeded }
 /// <summary>
 /// The rules of Windows Hello in Olympus (Q33). It lifts the idle lock of a session that a password opened here for the same account,
 /// and confirms Sign and Lock for the signed-in person. It never signs in and gives no access to the database. The choice is bound to
-/// the account, its present password and the Windows user: when one of them changes, or the account may no longer sign in, it is off.
+/// the account, its present password, the Windows user and the computer: when one of them changes, or the account may no longer sign in, it is off.
 /// </summary>
 public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordSession session)
 {
     /// <summary>How the audit trail names the two ways to confirm.</summary>
-    public const string MethodName = "Windows Hello";
-    public const string PasswordMethodName = "password";
+    public const string MethodName = AuditTrail.WindowsHelloMethod;
+    public const string PasswordMethodName = AuditTrail.PasswordMethod;
 
     /// <summary>The app's; <c>AppStart</c> puts Windows Hello in on Windows, so a test never reaches it.</summary>
     public static HelloUnlock Current { get; set; } = For(new NoWindowsHello());
@@ -68,6 +68,9 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
         new(hello, new HelloStore(() => Path.Combine(GlobalConfig.appFolder, HelloStore.FileName)), PasswordSession.Current);
 
     public Task<bool> IsAvailableAsync() => hello.IsAvailableAsync();
+
+    /// <summary>Why it went off without the person, for the audit trail.</summary>
+    public const string TurnedOffItself = "Off, because the password, the account, the Windows user or the computer changed";
 
     /// <summary>The account's choice, checked against the account as it is stored now; a choice that no longer holds is removed.</summary>
     public HelloState StateFor(User? user)
@@ -88,8 +91,12 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
 
         if (now is null || !Matches(stored, now))
         {
-            LogService.Info($"Windows Hello: turned off for {user.Username}, because the password, the account or the Windows user changed");
-            TurnOff(id);
+            // The audit entry first. Without it the stored choice stays, matches nothing, and the next look tries again.
+            if (TryAudit(user, MethodName, "On", TurnedOffItself))
+            {
+                LogService.Info($"Windows Hello: turned off for {user.Username}, because the password, the account, the Windows user or the computer changed");
+                if (!Clear(id)) LogService.Warn("Windows Hello: the stored choice could not be removed");
+            }
             return HelloState.Off;
         }
 
@@ -113,6 +120,7 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
     public async Task<string?> TurnOnAsync(User user, string password, Func<User, string, Task<bool?>> checkPassword)
     {
         if (user.UserId is not { } id) return "Sign in first.";
+        var locks = IdleLock.TimesLocked;
         switch (await checkPassword(user, password))
         {
             case null: return "Could not check the password right now. Wait a moment and try again.";
@@ -125,6 +133,7 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
             case HelloResult.Unavailable: return "Windows Hello is not ready on this computer. Set it up in Windows Settings › Accounts › Sign-in options.";
         }
 
+        if (!IsStillThere(user, locks)) return "Olympus was locked or signed out, so Windows Hello stays off.";
         if (Subject(id) is not { } subject) return "This account can't use Windows Hello now.";
         var salt = RandomNumberGenerator.GetBytes(32);
         if (!store.Save(id, new HelloMark { Salt = Convert.ToBase64String(salt), Mark = Convert.ToBase64String(MarkOf(salt, subject)) }))
@@ -133,7 +142,46 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
         return null;
     }
 
-    public bool TurnOff(int userId) => !store.Load(userId).IsSet || store.Save(userId, new HelloMark());
+    /// <summary>
+    /// Turns it off after the person gave <paramref name="password"/>, or without one confirmed with Windows Hello. The audit entry is
+    /// written first. Null when it is off, otherwise what to tell the person.
+    /// </summary>
+    public async Task<string?> TurnOffAsync(User user, string? password, Func<User, string, Task<bool?>> checkPassword)
+    {
+        if (user.UserId is not { } id) return "Sign in first.";
+        if (StateFor(user) == HelloState.Off) return null;
+        var locks = IdleLock.TimesLocked;
+        if (!string.IsNullOrEmpty(password))
+        {
+            switch (await checkPassword(user, password))
+            {
+                case null: return "Could not check the password right now. Wait a moment and try again.";
+                case false: return "Incorrect password.";
+            }
+        }
+        else
+        {
+            switch (await ConfirmAsync(user, "Turn off Windows Hello for Olympus"))
+            {
+                case HelloResult.Cancelled: return "Windows Hello did not confirm, so it stays on.";
+                case HelloResult.Unavailable: return "Enter your password to turn Windows Hello off.";
+            }
+        }
+
+        if (!IsStillThere(user, locks)) return "Olympus was locked or signed out, so Windows Hello stays on.";
+        if (!TryAudit(user, MethodName, "On", "Off")) return "The audit trail could not be written, so Windows Hello stays on. Try again.";
+        return Clear(id) ? null : "The choice could not be saved on this computer.";
+    }
+
+    /// <summary>Takes back a Turn On that could not be audited.</summary>
+    internal bool Clear(int userId) => !store.Load(userId).IsSet || store.Save(userId, new HelloMark());
+
+    /// <summary>
+    /// False when an answer came too late: another account, nobody, or the idle lock came on since <paramref name="locksBefore"/>
+    /// (<see cref="IdleLock.TimesLocked"/> read before the question).
+    /// </summary>
+    public static bool IsStillThere(User account, int locksBefore) =>
+        GlobalConfig.currentUser?.UserId == account.UserId && IdleLock.TimesLocked == locksBefore;
 
     /// <summary>Writes the audit row of a change or an unlock; false (logged) when it could not be written: the caller then does not go on.</summary>
     public static bool TryAudit(User user, string field, string? before, string after)
@@ -162,10 +210,10 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
     /// <summary>What the choice is bound to, or null when the account may not sign in (gone, suspended, ended, a new password required).</summary>
     private string? Subject(int userId)
     {
-        if (hello.WindowsUser is not { Length: > 0 } windowsUser) return null;
+        if (hello.WindowsUser is not { Length: > 0 } windowsUser || hello.Computer is not { Length: > 0 } computer) return null;
         if (UserManager.GetUser(userId) is not { PasswordResetRequired: false } account || !account.CanSignIn(DateTime.Today)) return null;
         var stored = Db.Query("SELECT Password FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId)).FirstOrDefault();
-        return string.IsNullOrEmpty(stored) ? null : string.Join('\n', userId.ToString(System.Globalization.CultureInfo.InvariantCulture), account.Username, stored, windowsUser);
+        return string.IsNullOrEmpty(stored) ? null : string.Join('\n', userId.ToString(System.Globalization.CultureInfo.InvariantCulture), account.Username, stored, windowsUser, computer);
     }
 
     private static byte[] MarkOf(byte[] salt, string subject) => HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(subject));

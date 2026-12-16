@@ -26,6 +26,7 @@ public sealed partial class IdleLockViewModel : ObservableObject
     private readonly Action _signOut;
     private readonly UnlockPinStore _pins;
     private readonly HelloUnlock? _hello;
+    private readonly Func<User, bool?> _mayContinue;
     private int _failures;
     private int _pinFailures;
 
@@ -35,9 +36,11 @@ public sealed partial class IdleLockViewModel : ObservableObject
     /// <param name="checkPassword">True when the password is the account's own, null when it could not be checked; the app's checks it as sign-in does.</param>
     /// <param name="pins">The unlock PINs on this computer (SET.06); the data folder's by default.</param>
     /// <param name="hello">Windows Hello (Q33); the app's by default.</param>
+    /// <param name="mayContinue">The account may still sign in (<see cref="IdleLock.MayContinue"/> by default); null when it could not be read.</param>
     public IdleLockViewModel(IdleLock idleLock, Func<User?> user, Action signOut, Func<User, string, bool?>? checkPassword = null,
-        UnlockPinStore? pins = null, HelloUnlock? hello = null)
+        UnlockPinStore? pins = null, HelloUnlock? hello = null, Func<User, bool?>? mayContinue = null)
     {
+        _mayContinue = mayContinue ?? IdleLock.MayContinue;
         _hello = hello;
         _pins = pins ?? UnlockPinStore.Default;
         Lock = idleLock;
@@ -251,6 +254,7 @@ public sealed partial class IdleLockViewModel : ObservableObject
         if (!IsLocked) return;   // signed out meanwhile
         if (right)
         {
+            if (!AccountMayContinue(account)) return;
             LogService.Info($"Idle lock: unlocked with the PIN by {account.Username}");
             Lock.Unlock();
             return;
@@ -280,6 +284,41 @@ public sealed partial class IdleLockViewModel : ObservableObject
         var left = MaxPinAttempts - _pinFailures;
         Message = $"Incorrect PIN. {left} {(left == 1 ? "attempt" : "attempts")} left before Olympus asks for your password.";
     }
+
+    /// <summary>
+    /// Signs an account out that may not sign in any more, without a question about unsaved work: set by the main window's view model.
+    /// Without it the normal sign-out runs.
+    /// </summary>
+    public Action? EndAccount { get; set; }
+
+    /// <summary>
+    /// Before a PIN or Windows Hello lifts the lock: the account must exist and may sign in today. One that may not is signed out; one
+    /// that can't be read keeps the lock.
+    /// </summary>
+    private bool AccountMayContinue(User account)
+    {
+        switch (_mayContinue(account))
+        {
+            case true: return true;
+            case null:
+                Password = string.Empty;
+                Message = UnavailableMessage;
+                return false;
+        }
+
+        LogService.Warn($"Idle lock: {account.Username} may not sign in any more; signing out");
+        Password = string.Empty;
+        Message = AccountEndedMessage;
+        if (EndAccount is { } end)
+        {
+            end();
+            if (_user() is null) Lock.Unlock();
+        }
+        else SignOutInstead();
+        return false;
+    }
+
+    public const string AccountEndedMessage = "Your account was suspended or its access ended. Ask an administrator.";
 
     /// <summary>
     /// Sign out instead: the normal sign-out path. Signed out, the lock lifts (<see cref="UserChanged"/>). When the page or a

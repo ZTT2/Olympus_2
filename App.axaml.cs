@@ -42,6 +42,7 @@ public partial class App : Application
         collection.AddSingleton<HomeViewModel>();
         collection.AddTransient<LoginViewModel>();
         collection.AddTransient<UnlockDatabaseViewModel>();
+        collection.AddTransient<MissingDatabaseViewModel>();
         collection.AddTransient<EquipmentManagerViewModel>();
         collection.AddTransient<DashboardViewModel>();
         collection.AddSingleton<DialogManager>();
@@ -63,7 +64,9 @@ public partial class App : Application
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
             ApplicationPageNames.Login => x.GetRequiredService<LoginViewModel>(),
-            ApplicationPageNames.UnlockDatabase => x.GetRequiredService<UnlockDatabaseViewModel>(),
+            ApplicationPageNames.UnlockDatabase => Services.DatabaseEncryption.IsMissing
+                ? x.GetRequiredService<MissingDatabaseViewModel>()
+                : x.GetRequiredService<UnlockDatabaseViewModel>(),
             ApplicationPageNames.Home => x.GetRequiredService<HomeViewModel>(),
             ApplicationPageNames.Dashboard => x.GetRequiredService<DashboardViewModel>(),
             ApplicationPageNames.EquipmentManager => x.GetRequiredService<EquipmentManagerViewModel>(),
@@ -98,6 +101,20 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Q86: Olympus is not sure which practice was open. It asks before anything reads or writes a practice's folder, stores the
+        // answer and starts again.
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime asking && Services.Practices.Question is not null)
+        {
+            asking.MainWindow = new PracticeQuestionWindow { DataContext = new PracticeQuestionViewModel(() => asking.Shutdown()) };
+            asking.Exit += (_, _) =>
+            {
+                Services.AppInstance.Current?.BeginClosing();
+                Services.AppStart.StartAgain(updateStartsIt: false);
+            };
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         // The launch update (Zack, 2026-12-13): a newer version on the update feed installs before anything else starts, and
         // Olympus starts again as that version with no clicks. The check waits at most 3 s; nothing on a dev build.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -162,19 +179,22 @@ public partial class App : Application
         // and the schema step waits for the recovery key.
         var locked = false;
         using (Services.LogService.Time("Start-up: encryption"))
-        try
         {
             // The data folder must exist before SQLite can create the database file
             // (it does not exist yet on a fresh macOS/Linux install).
-            GlobalConfig.EnsureFolders();
+            try
+            {
+                GlobalConfig.EnsureFolders();
+            }
+            catch (Exception e)
+            {
+                Services.LogService.Error("Could not make the data folders", e);
+            }
+
+            // Prepare fails closed by itself: without a key that opens the database, or with a database that is gone, it is locked.
             if (GlobalConfig.databaseKey is null)
                 locked = Services.DatabaseEncryption.Prepare(DeviceSecrets.ForThisComputer(GlobalConfig.appFolder), DateTime.Now)
-                         == Services.DatabaseLockState.Locked;
-        }
-        catch (Exception e)
-        {
-            // The database stays as it was (a failed upgrade leaves the plain file); the next start tries again.
-            Services.LogService.Error("Could not prepare database encryption", e);
+                         != Services.DatabaseLockState.Ready;
         }
 
         void OpenDatabase()
@@ -188,7 +208,9 @@ public partial class App : Application
 
             // Creates missing tables and upgrades older databases; safe to run every time, and also
             // repairs an empty/zero-byte file. Its last step creates the test suites.
-            DatabaseSchema.EnsureCreated(includeSuites);
+            var administrator = Services.Practices.NewAdministratorPasswordHash();
+            DatabaseSchema.EnsureCreated(includeSuites, administrator);
+            if (administrator is not null) Services.Practices.ForgetNewAdministratorPassword();
 
             // The orphan sweep of test suite pictures runs after the schema step, on the thread pool, so it never delays the first frame.
             // Only in the desktop app: a headless test run shares one test database with its tests, and a background read would race them.
@@ -296,10 +318,7 @@ public partial class App : Application
         {
             using (Services.LogService.Time("Start-up: window"))
             {
-                var window = new MainWindow
-                {
-                    DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
-                };
+                var window = new MainWindow { DataContext = serviceProvider.GetRequiredService<MainViewModel>() };
                 desktop.MainWindow = window;
                 window.TakeRequests(Services.AppInstance.Current);
                 // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello

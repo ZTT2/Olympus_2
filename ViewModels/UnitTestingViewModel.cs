@@ -339,7 +339,11 @@ public partial class UnitTestingViewModel : ViewModelBase
                 _notify("Testing", $"Test signed by {signer.SignedBy}", true);
                 then?.Invoke();
             })
-            .WithCancelCallback(() => Signer = null)
+            .WithCancelCallback(() =>
+            {
+                signer.Closed();
+                Signer = null;
+            })
             .Dismissible()
             .Show();
     }

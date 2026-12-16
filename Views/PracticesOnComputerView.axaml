@@ -18,9 +18,11 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:PracticeRow">
                             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                <TextBox Grid.Column="0" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding Name}"
+                                <TextBlock Grid.Column="0" Classes="Body" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
+                                           Text="{Binding Name}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsOther}" />
+                                <TextBox Grid.Column="0" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding Name}" IsVisible="{Binding IsOpen}"
                                          PlaceholderText="Name of the practice" AutomationProperties.Name="Name of the practice" />
-                                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" CommandParameter="{Binding}" IsVisible="{Binding IsOpen}"
                                         Command="{Binding $parent[UserControl].((vm:PracticesOnComputerViewModel)DataContext).RenameCommand}"
                                         ToolTip.Tip="Save the name in the box">
                                     <StackPanel Classes="ButtonContent">
@@ -39,10 +41,22 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                    <TextBox x:Name="NewPracticeName" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding NewName}"
-                             PlaceholderText="Name of another practice" AutomationProperties.Name="Name of another practice" />
-                    <Button Classes="Secondary" VerticalAlignment="Center" Command="{Binding AddCommand}"
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OthersText}"
+                           IsVisible="{Binding OthersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanAddPractices}">
+                    <TextBlock Classes="SectionLabel" Text="Add a practice" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="The new practice starts empty. Give its administrator (username Admin) a password now; there is no other way in until that person has made accounts." />
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                        <TextBox x:Name="NewPracticeName" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding NewName}"
+                                 PlaceholderText="Name of another practice" AutomationProperties.Name="Name of another practice" />
+                        <TextBox x:Name="NewPracticePassword" Width="{DynamicResource SearchBoxWidth}" PasswordChar="•" Text="{Binding NewPassword}"
+                                 PlaceholderText="Administrator password" AutomationProperties.Name="Administrator password of the new practice" />
+                        <TextBox x:Name="NewPracticePasswordAgain" Width="{DynamicResource SearchBoxWidth}" PasswordChar="•" Text="{Binding RepeatedPassword}"
+                                 PlaceholderText="Password again" AutomationProperties.Name="Administrator password of the new practice, again" />
+                    </WrapPanel>
+                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding AddMessage}" IsVisible="{Binding HasAddMessage}" />
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddCommand}"
                             ToolTip.Tip="Make an empty practice with its own data folder on this computer">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Plus" />
