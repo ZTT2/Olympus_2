@@ -19,7 +19,7 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBox shadUi:ControlAssist.Label="{Binding NoteLabel}" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
+                    <TextBox shadUi:ControlAssist.Label="{Binding NoteLabel, FallbackValue=Note}" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
                              Classes.Error="{Binding NoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="ErrorText" Text="{Binding NoteError}"
                                IsVisible="{Binding NoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
