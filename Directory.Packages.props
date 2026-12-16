@@ -30,7 +30,7 @@
         <PackageVersion Include="TypstInterop.runtime.linux-arm64" Version="2.2.0" />
         <PackageVersion Include="Lucide.Avalonia" Version="0.2.34" />
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
-        <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.12" />
+        <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.16" />
         <!-- SQLite3 Multiple Ciphers (SQLite with encryption), opened in the SQLCipher 4 format (rev. 2 Stage 1d, D148). -->
         <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.7.1" />
         <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
