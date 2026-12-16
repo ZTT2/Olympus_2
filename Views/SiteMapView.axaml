@@ -93,11 +93,12 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:RouteSiteChoice">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding IsPicked}">
-                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                        </CheckBox>
-                                        <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding DueTone}" Text="{Binding DueText}" />
+                                    <!-- The name is not the check box's content: ShadUI measures that without a width, so a long name was cut without "…". -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding IsPicked}" AutomationProperties.Name="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Background="Transparent" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Name}" Tapped="OnRouteNameTapped" />
+                                        <controls:StatusPill Grid.Column="2" VerticalAlignment="Center" Tone="{Binding DueTone}" Text="{Binding DueText}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -107,7 +108,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:RouteLegRow">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Grid.Column="0" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                        <TextBlock Grid.Column="0" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Text}" ToolTip.Tip="{Binding Text}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Distance}" />
                                     </Grid>
                                 </DataTemplate>

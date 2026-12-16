@@ -89,6 +89,29 @@ public class DateFieldWordsTests
     }
 
     [AvaloniaFact]
+    public void Two_dates_set_one_after_the_other_end_on_the_second()
+    {
+        var (window, field, box, _) = Make();
+        try
+        {
+            var changes = 0;
+            field.PropertyChanged += (_, e) =>
+            {
+                // The old fault went round for ever: a read-only field takes nothing from its box, which ends it.
+                if (e.Property == DateField.SelectedDateProperty && ++changes > 10) field.IsReadOnly = true;
+            };
+            field.SelectedDate = new DateTime(2026, 12, 1);
+            field.SelectedDate = new DateTime(2026, 12, 2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((new DateTime(2026, 12, 2), "2026-12-02", 2), (field.SelectedDate, box.Text, changes));
+
+            box.Text = "2026-12-24";   // typing is still taken at once
+            Assert.Equal(new DateTime(2026, 12, 24), field.SelectedDate);
+        }
+        finally { window.Close(); DateField.Today = () => DateTime.Today; }
+    }
+
+    [AvaloniaFact]
     public void Ctrl_S_style_commit_reads_words_too()
     {
         var (window, field, box, _) = Make();

@@ -167,7 +167,13 @@
       { "page": "Admin", "title": "A lost database is never replaced in silence", "text": "If the database file is gone, Olympus stops and offers your backups. Backups are listed by the date in their name." },
       { "page": "EquipmentManager", "title": "Share a report by a link", "text": "Make a link that opens one signed report in a browser, without an account, until its end date. An administrator turns links on in Multi-user Sync." },
       { "page": "FollowUps", "title": "Ask the service engineer", "text": "Send a link for one follow-up. The engineer writes what was done; you accept it into the service log and book the retest." },
-      { "page": "Settings", "title": "Certificate signature", "text": "Add your own certificate. The PDFs of tests you signed then show a PDF reader who signed them and whether they were changed." }
+      { "page": "Settings", "title": "Certificate signature", "text": "Add your own certificate. The PDFs of tests you signed then show a PDF reader who signed them and whether they were changed." },
+      { "page": "FollowUps", "title": "Repaired: days in the unit's context", "text": "The last signed test and the next visit of a follow-up's unit no longer show one day early." },
+      { "page": "Dashboard", "title": "Repaired: the daily summary", "text": "Client requests and messages are named as such, and no longer counted as sync conflicts." },
+      { "page": "Boards", "title": "Repaired: date fields", "text": "A date field can no longer jump back and forth between two dates that were set quickly after each other." },
+      { "page": "ServiceAgreements", "title": "Repaired: a credit note that stays", "text": "When a credit note can not be voided, the sync conflict now says why and what to do first." },
+      { "page": "SiteWorkspace", "title": "Repaired: words on a marked picture", "text": "Captions on a picture now have a solid ground while you draw, so you can read them on any photo." },
+      { "page": "SiteWorkspace", "title": "Repaired: long names in Plan a Route", "text": "A long site name in the Site Map's route list ends in … and shows in full when you point at it." }
     ]
   }
 ]

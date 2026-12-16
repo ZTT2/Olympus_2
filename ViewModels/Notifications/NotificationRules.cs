@@ -83,7 +83,11 @@ public static class DailySummary
                 NotificationKind.Mention => n.Plural("mention"),
                 NotificationKind.Reminder => n.Plural("reminder"),
                 NotificationKind.Watch => n.Plural("change at a watched unit or site"),
-                _ => n.Plural("sync conflict")
+                NotificationKind.ClientRequest => n.Plural("client request"),
+                NotificationKind.Message => n.Plural("new message"),
+                NotificationKind.MessageWaiting => $"{n.Plural("conversation")} waiting too long",
+                NotificationKind.SyncConflict => n.Plural("sync conflict"),
+                _ => n.Plural("notification")
             });
         }
         return string.Join(" · ", parts);

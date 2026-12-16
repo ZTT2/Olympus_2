@@ -55,6 +55,21 @@ public class NotificationRulesTests
     }
 
     [Fact]
+    public void Only_a_sync_conflict_is_called_a_sync_conflict_in_the_daily_summary()
+    {
+        Assert.Equal("1 client request · 3 new messages · 2 conversations waiting too long", DailySummary.Text(
+        [
+            Item("r", NotificationKind.ClientRequest), Item("m", NotificationKind.Message, count: 3), Item("w1", NotificationKind.MessageWaiting), Item("w2", NotificationKind.MessageWaiting)
+        ]));
+        foreach (var kind in Enum.GetValues<NotificationKind>())
+        {
+            var text = DailySummary.Text([Item("x", kind)]);
+            Assert.Equal(kind == NotificationKind.SyncConflict, text.Contains("sync conflict", StringComparison.Ordinal));
+            Assert.DoesNotContain("notification", text);   // a new kind needs its own words
+        }
+    }
+
+    [Fact]
     public void The_state_file_keeps_each_account_apart_and_gives_defaults_when_unreadable()
     {
         var path = Path.Combine(Path.GetTempPath(), "olympus-notification-tests", Guid.NewGuid().ToString("N"), NotificationStateStore.FileName);

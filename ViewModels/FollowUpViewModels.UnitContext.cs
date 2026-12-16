@@ -33,9 +33,9 @@ public partial class FollowUpsViewModel
         : c.OpenFollowUps.Count == 0 ? "None"
         : $"{c.OpenFollowUps.Count} more: " + string.Join(", ", c.OpenFollowUps.Select(f => f.TestName).Take(4)) + (c.OpenFollowUps.Count > 4 ? " …" : "");
 
-    /// <summary>"Next visit 2026-12-20 · last signed test 2026-06-02".</summary>
+    /// <summary>"Next visit 2026-12-20 · last signed test 2026-06-02". Both are stored as local days, not in UTC.</summary>
     public string UnitVisitText => UnitSummary is not { } c ? string.Empty
-        : $"Next visit {c.NextVisit?.ToLocalTime().ToIsoDay() ?? "not planned"} · last signed test {c.LastSignedTest?.ToLocalTime().ToIsoDay() ?? "none"}";
+        : $"Next visit {c.NextVisit?.ToIsoDay() ?? "not planned"} · last signed test {c.LastSignedTest?.ToIsoDay() ?? "none"}";
 
     /// <summary>"2026-10-01 · Resolved 2026-10-09: tube replaced", one line per earlier failure of the same test.</summary>
     public IReadOnlyList<string> EarlierFailureLines => UnitSummary?.EarlierFailures

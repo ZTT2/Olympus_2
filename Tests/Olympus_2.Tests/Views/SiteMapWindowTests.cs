@@ -497,6 +497,24 @@ public sealed class SiteMapWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_long_site_name_in_the_route_list_ends_in_dots_shows_in_full_and_can_be_clicked()
+    {
+        const string name = "The Regional Medical Center and Outpatient Imaging Pavilion of the Northern Valley 1";
+        AddSite(name, 47.6, -122.3);
+        var (window, map, canvas) = Open();
+        map.IsPlanningRoute = true;
+        Settle();
+        SettleMap(canvas);
+
+        var choice = Assert.Single(map.RouteChoices);
+        var shown = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == name && ReferenceEquals(t.DataContext, choice));
+        Assert.True(shown.TextLayout.TextLines[0].HasCollapsed);
+        Assert.Equal(name, ToolTip.GetTip(shown));
+        Click(window, shown.TranslatePoint(new Point(20, shown.Bounds.Height / 2), window)!.Value);
+        Assert.True(choice.IsPicked);
+    }
+
+    [AvaloniaFact]
     public void The_idle_lock_hides_the_window_and_after_unlocking_the_marker_that_was_not_saved_is_still_there()
     {
         AddSite("Clinic 1", 47.6, -122.3);

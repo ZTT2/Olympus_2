@@ -33,6 +33,12 @@ public partial class SiteMapView : UserControl
         Map.FocusMap();
     }
 
+    /// <summary>A click on the name ticks the site, like a click on its check box.</summary>
+    private void OnRouteNameTapped(object? sender, TappedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is RouteSiteChoice choice) choice.IsPicked = !choice.IsPicked;
+    }
+
     private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         // The button that was clicked may be gone (its row, or the banner): the keys go to the map.

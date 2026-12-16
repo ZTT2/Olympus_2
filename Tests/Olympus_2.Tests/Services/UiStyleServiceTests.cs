@@ -428,12 +428,14 @@ public class UiStyleServiceTests
             return layout;
         }
 
-        // The Dashboard's "Last updated <date and time>" hint is the wall clock: a minute turning between the Modern pass and a
+        // The Dashboard's "Last updated <date and time>" hint and the header's clock are the wall clock: a minute turning between the Modern pass and a
         // style's pass (9:09 to 9:10) changes the text's width by a few pixels, which is not a style moving anything.
         static void PinClock(Window window)
         {
             foreach (var dashboard in window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<Olympus_2.ViewModels.DashboardViewModel>().Distinct())
                 dashboard.LastUpdated = "Last updated 1/1/2026 12:00 AM";
+            foreach (var home in window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<Olympus_2.ViewModels.HomeViewModel>().Distinct())
+                (home.Clock.DateText, home.Clock.TimeText) = ("Thu Jan 1", "12:00 AM");
         }
     }
 

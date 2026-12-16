@@ -177,10 +177,12 @@ public sealed class MarkupCanvas : Control
     {
         var size = this.TryFindResource("FontSizeBody", ActualThemeVariant, out var fs) && fs is double d ? d : FontSize;
         var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, size, brush);
-        var back = this.TryFindResource("BackgroundColor", ActualThemeVariant, out var bg) && bg is IBrush bb ? bb : Brushes.Black;
-        context.DrawRectangle(back, null, new Rect(x, y, formatted.Width + 8, formatted.Height + 4));
+        context.DrawRectangle(CaptionBack(), null, new Rect(x, y, formatted.Width + 8, formatted.Height + 4));
         context.DrawText(formatted, new Point(x + 4, y + 2));
     }
+
+    /// <summary>The ground behind a caption's words, so they can be read on any picture: the card's colour, because the theme's BackgroundColor is transparent.</summary>
+    internal IBrush CaptionBack() => this.TryFindResource("CardBackgroundColor", ActualThemeVariant, out var found) && found is IBrush back ? back : Brushes.Black;
 
     private double FontSize => 14;
 }

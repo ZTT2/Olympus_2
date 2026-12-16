@@ -55,6 +55,7 @@ public partial class DateField : TemplatedControl
 
     private CalendarDatePicker? _picker;
     private TextBox? _textBox;
+    private string? _pickerText;   // the picker's text as it last reported it (see OnPickerPropertyChanged)
     private string? _typedError;
     private string? _shownError;
     private string? _understood;
@@ -148,6 +149,7 @@ public partial class DateField : TemplatedControl
             _picker.DateValidationError -= OnDateValidationError;
             _picker.TemplateApplied -= OnPickerTemplateApplied;
             _picker.GotFocus -= OnPickerGotFocus;
+            _picker.PropertyChanged -= OnPickerPropertyChanged;
         }
 
         SetTextBox(null);
@@ -157,6 +159,7 @@ public partial class DateField : TemplatedControl
             _picker.DateValidationError += OnDateValidationError;
             _picker.TemplateApplied += OnPickerTemplateApplied;
             _picker.GotFocus += OnPickerGotFocus;
+            _picker.PropertyChanged += OnPickerPropertyChanged;
         }
 
         UpdateShownError();
@@ -191,6 +194,7 @@ public partial class DateField : TemplatedControl
         }
 
         _textBox = textBox;
+        _pickerText = _picker?.Text;
         _candidate = null;
         Understood = null;
         if (_textBox is not null)
@@ -202,6 +206,14 @@ public partial class DateField : TemplatedControl
         }
     }
 
+    // Tells typing from the picker writing its own date into the box. Typing: the picker takes the box's text first (it listened to
+    // the box before this field did) and reports it here, then the box's change is handled below. The picker's own writing: the box
+    // changes while the picker is still setting its text, before it reports it.
+    private void OnPickerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == CalendarDatePicker.TextProperty) _pickerText = e.NewValue as string;
+    }
+
     // A complete date typed into the box is taken at once; the picker itself only reads the text on Enter or when the
     // box loses focus, which Ctrl+S (save) does not do. Words and offsets (fri, +2w, eom, 3/1) are taken when the box is left or
     // Enter is pressed, and the date they mean is shown under the box meanwhile (Q2).
@@ -209,7 +221,9 @@ public partial class DateField : TemplatedControl
     {
         if (e.Property != TextBox.TextProperty || _picker is null || IsReadOnly) return;
         var typed = e.NewValue as string;
-        if (ParseTyped(typed) is { } date && date != _picker.SelectedDate?.Date)
+        // The picker writes a date it was given a moment later. After two changes of the date, the first text comes when the second date
+        // is set already: taken as typed, it would set the first date again, and the two would take turns for ever.
+        if (typed == _pickerText && ParseTyped(typed) is { } date && date != _picker.SelectedDate?.Date)
             _picker.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, date);
         // Only while the box has the focus: when it is left, the picker may put the old date back, and that is not typing.
         if (_textBox is not { IsFocused: true }) return;
