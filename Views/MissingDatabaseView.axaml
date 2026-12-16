@@ -53,10 +53,11 @@
                     <Separator />
                     <TextBlock Classes="SectionLabel" Text="Start with an empty database" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap"
-                               Text="Only when the old records are not needed on this computer. The backups stay and are not deleted automatically. To go on, type START EMPTY." />
+                               Text="Only when the old records are not needed on this computer. The backups stay and are not deleted automatically. Olympus then makes one account, Admin, with the password you give here." />
                     <StackPanel Spacing="{DynamicResource SpaceSm}">
-                        <TextBox x:Name="StartEmptyWord" Text="{Binding TypedWord}"
-                                 PlaceholderText="START EMPTY" AutomationProperties.Name="Type START EMPTY to start with an empty database" />
+                        <TextBox x:Name="StartEmptyPassword" PasswordChar="•" shadUi:ControlAssist.Label="New password for Admin" Text="{Binding NewPassword}" />
+                        <TextBox x:Name="StartEmptyPasswordAgain" PasswordChar="•" shadUi:ControlAssist.Label="New password again" Text="{Binding RepeatedPassword}" />
+                        <TextBox x:Name="StartEmptyWord" shadUi:ControlAssist.Label="To go on, type START EMPTY" Text="{Binding TypedWord}" />
                         <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding StartEmptyCommand}" Content="Start Empty" />
                     </StackPanel>
                 </StackPanel>

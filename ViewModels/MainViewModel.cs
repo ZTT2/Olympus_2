@@ -96,11 +96,17 @@ public partial class MainViewModel : PageViewModel
     /// After a sync run that pulled changes: when the signed-in account's own row now keeps it from signing in (suspended,
     /// past its access end date, or deleted), it is signed out at once, as it could not sign in again.
     /// </summary>
-    private void SignOutIfAccountEnded()
+    internal void SignOutIfAccountEnded()
     {
-        if (CurrentUser?.UserId is not { } id) return;
+        // While this computer joins a sync service its new database does not hold the account yet; the join signs everyone out at its end.
+        if (CurrentUser?.UserId is not { } id || Services.Sync.SyncJoining.IsJoining) return;
         User? fresh = null;
-        if (Attempt(() => fresh = UserManager.GetUser(id), "Could not reload the signed-in account.") is not null) return;
+        var isJoinPending = false;
+        if (Attempt(() =>
+            {
+                using (var connection = Db.Open()) isJoinPending = SyncStore.IsJoinPending(connection);
+                fresh = UserManager.GetUser(id);
+            }, "Could not reload the signed-in account.") is not null || isJoinPending) return;
         if (fresh is not null && fresh.CanSignIn(DateTime.Today)) return;
         Services.LogService.Warn($"Signed out {CurrentUser.Username}: the account was suspended, ended or deleted on another computer");
         SignOut();

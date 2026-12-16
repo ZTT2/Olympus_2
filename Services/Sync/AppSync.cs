@@ -14,7 +14,10 @@ public static class AppSync
     /// <summary>Builds the context of the next run, or null while sync is not set up or nobody is signed in.</summary>
     public static Func<SyncContext?> ContextFactory { get; set; } = () => null;
 
-    public static SyncScheduler Scheduler { get; } = new(() => ContextFactory(), TimeProvider.System);
+    public static SyncScheduler Scheduler { get; } = new(NextContext, TimeProvider.System);
+
+    /// <summary>The context of the next scheduled run; none while a join is replacing the database (<see cref="SyncJoining.IsJoining"/>).</summary>
+    internal static SyncContext? NextContext() => SyncJoining.IsJoining ? null : ContextFactory();
 
     public static void Start() => Scheduler.Start();
 

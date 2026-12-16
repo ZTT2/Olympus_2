@@ -107,7 +107,11 @@ If Olympus was used on this computer and its database file is missing or empty, 
 
 1. If the file is on a drive that is not connected, connect the drive and start Olympus again.
 2. If the file is lost, select a backup and press **Restore This Backup**. Olympus can ask for the recovery key.
-3. Only if you do not need the old records on this computer, type START EMPTY and press **Start Empty**. The backups stay.
+3. Only if you do not need the old records on this computer, give a new password for the Admin account, type START EMPTY and press **Start Empty**. The backups stay.
+
+The list shows when each backup was made, from the date in its name. A backup without a date in its name shows the date of the file, marked "file date". That date can be wrong after a copy.
+
+If Olympus shows **Database in Use**, another program (for example a backup or a virus scan) holds the file. Close that program and start Olympus again. Nothing is wrong with your records.
 
 ## Set the practice brand
 

@@ -36,6 +36,27 @@ public static class SyncJoining
     /// </summary>
     public static async Task<string?> JoinAsync(User user, string password, CancellationToken cancel, Uri? serverAddress = null)
     {
+        Interlocked.Increment(ref _joins);
+        try
+        {
+            return await JoinCoreAsync(user, password, cancel, serverAddress);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _joins);
+        }
+    }
+
+    private static int _joins;
+
+    /// <summary>
+    /// A join is going on. Until it ends the database can hold only part of the service's records, so no scheduled run starts
+    /// (<see cref="AppSync"/>) and nobody is signed out because their account is not there.
+    /// </summary>
+    public static bool IsJoining => Volatile.Read(ref _joins) > 0;
+
+    private static async Task<string?> JoinCoreAsync(User user, string password, CancellationToken cancel, Uri? serverAddress)
+    {
         if (user.Username is not { Length: > 0 } username) return "Sign in to Olympus first.";
         if (SimulationJobs.Jobs.Count > 0) return "A simulation is running. Wait for it to finish or cancel it, then join.";
         var cs = GlobalConfig.ConnectionString;
@@ -69,13 +90,19 @@ public static class SyncJoining
             await CallAsync(() => new SyncClient(check).LogoutAsync(cancel));
             return e.Message;
         }
+        catch (JoinSwapException e)
+        {
+            LogService.Error("Sync: the database could not be replaced for joining", e);
+            await CallAsync(() => new SyncClient(check).LogoutAsync(cancel));
+            return PutBack(e.Before, "This computer's database could not be replaced.");
+        }
 
         // 4. Sign-in kept, the first full pull, then this account's local password (2A), all on the new database.
         var problem = await FinishJoinAsync(user, username, password, cs, assets, address, deviceName, tokens, fresh.RefreshToken!, cancel);
         if (problem is null)
         {
             LogService.Info($"Sync: joined {address.Host} (previous database saved as {before.FileName})");
-            BackupService.FinishReplacement();
+            BackupService.FinishReplacement(before);
             return null;
         }
 
@@ -83,11 +110,17 @@ public static class SyncJoining
         if (AppSyncSetup.ContextFor(user, cs, assets, tokens, address: address) is { } failed)
             await CallAsync(() => new SyncClient(failed).LogoutAsync(cancel));
         tokens.Save(null);
+        return PutBack(before, problem);
+    }
+
+    /// <summary>The old database goes back in place, whoever is signed in by now. Returns the sentence to show.</summary>
+    private static string PutBack(BackupInfo before, string problem)
+    {
         try
         {
-            BackupService.Restore(before.Path, DateTime.Now);
+            BackupService.PutBackBeforeJoining(before, DateTime.Now);
         }
-        catch (Exception e) when (e is InvalidOperationException or SqliteException or System.IO.IOException)
+        catch (Exception e) when (e is InvalidOperationException or SqliteException or System.IO.IOException or UnauthorizedAccessException)
         {
             LogService.Error("Sync: the database from before joining could not be put back", e);
             return $"Joining failed ({problem}), and the previous database could not be put back automatically. Restore " +
@@ -117,6 +150,16 @@ public static class SyncJoining
         {
             LogService.Error("Sync: joining failed on the new database", e);
             return "The new database could not be written.";
+        }
+        catch (OperationCanceledException)
+        {
+            return "The first sync was stopped.";
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            // Nothing may leave here as an exception: the caller then would not put the old database back.
+            LogService.Error("Sync: joining failed on the new database", e);
+            return "The first sync did not finish.";
         }
     }
 

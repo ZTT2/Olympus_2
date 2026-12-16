@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -159,6 +160,47 @@ public sealed class WindowsHelloTests : IDisposable
     }
 
     [Fact]
+    public async Task A_choice_that_can_not_be_removed_is_audited_once()
+    {
+        await TurnOn();
+        var file = new FileInfo(Path.Combine(_folder, HelloStore.FileName));
+        file.IsReadOnly = true;
+        try
+        {
+            _windows.Computer = "computer-2";
+            for (var look = 0; look < 3; look++) Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+            Assert.Equal(1, AuditRows(HelloUnlock.TurnedOffItself));
+        }
+        finally
+        {
+            file.IsReadOnly = false;
+        }
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+        await TurnOn();
+        _windows.Computer = "computer-3";
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+        Assert.Equal(2, AuditRows(HelloUnlock.TurnedOffItself));   // turned on again in between
+    }
+
+    [Theory]
+    [InlineData("damaged")]
+    [InlineData("null")]
+    public async Task An_unreadable_file_asks_for_the_password_until_each_person_chooses_again(string content)
+    {
+        var other = Other();
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Path.Combine(_folder, HelloStore.FileName), content);
+        Assert.Equal(HelloState.PasswordNeeded, _hello.StateFor(_dana));
+        Assert.Equal(HelloResult.Unavailable, await _hello.ConfirmAsync(_dana, "x"));
+
+        Assert.Null(await _hello.TurnOffAsync(_dana, Secret, Check));
+        Assert.Equal(HelloState.Off, _hello.StateFor(_dana));
+        Assert.Equal(HelloState.PasswordNeeded, _hello.StateFor(other));   // nobody can tell whether it was on for Pat
+        await TurnOn();
+        Assert.Equal(HelloState.On, _hello.StateFor(_dana));
+    }
+
+    [Fact]
     public async Task Turning_it_off_takes_the_password_or_Windows_Hello()
     {
         await TurnOn();
@@ -311,6 +353,54 @@ public sealed class WindowsHelloTests : IDisposable
         _windows.Later = null;
         await vm.SignCommand.ExecuteAsync(null);   // a new confirmation after the unlock signs
         Assert.Equal(["Windows Hello"], signed);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Esc_or_a_click_beside_the_dialog_while_Windows_asks_signs_nothing(bool escape)
+    {
+        var (_, unit) = _db.AddSiteAndUnit("Mercy Hospital", "SN-H1");
+        var site = EquipmentManager.GetSites().Single(s => s.Name == "Mercy Hospital");
+        var session = new Olympus_2.Models.Testing.TestSession
+        {
+            UnitId = unit.id!.Value, UnitType = "CT", TestDate = DateTime.Today, Status = Olympus_2.Models.Testing.TestSession.Complete,
+            TestType = "Annual survey", Physicist = "dana Test"
+        };
+        Olympus_2.Models.Testing.TestManager.SaveSession(session);
+        await TurnOn();
+        HelloUnlock.Current = _hello;
+        var dialogs = new DialogManager();
+        UnitTabDialogs.Register(dialogs);
+        var testing = new UnitTestingViewModel(dialogs, readOnly: false, (_, _, _) => { });
+        testing.Load(unit, site);
+        var (window, host) = DialogProbe.Show(dialogs);
+        testing.SelectedSession = testing.Sessions.Single(s => s.Id == session.Id);
+        testing.SignCommand.Execute(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        testing.Check?.SignAnywayCommand.Execute(null);
+        Assert.True(DialogProbe.IsOpen(host));
+        var signer = Assert.IsType<SignTestViewModel>(testing.Signer);
+        signer.SignedBy = "Dana";
+        signer.Credentials = "DABR";
+
+        _windows.Later = new TaskCompletionSource<HelloResult>();
+        var signing = signer.SignCommand.ExecuteAsync(null);
+        Assert.Equal(2, _windows.Asked.Count);   // Turn On, and the question that still waits
+        if (escape) window.KeyPress(Avalonia.Input.Key.Escape, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Escape, null);
+        else
+        {
+            window.MouseDown(new Avalonia.Point(20, 500), Avalonia.Input.MouseButton.Left);
+            window.MouseUp(new Avalonia.Point(20, 500), Avalonia.Input.MouseButton.Left);
+        }
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        _windows.Later.SetResult(HelloResult.Confirmed);
+        await signing;
+
+        Assert.False(Olympus_2.Models.Testing.TestManager.GetSession(session.Id!.Value)!.IsSigned);
+        Assert.DoesNotContain(AuditTrail.For("TestSession", session.Id!.Value.ToString()), e => e.Action is AuditTrail.Signed or AuditTrail.Confirmed);
+        Assert.Null(testing.Signer);   // the dialog did go away
+        window.Close();
     }
 
     [Fact]

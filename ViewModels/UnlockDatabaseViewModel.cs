@@ -20,7 +20,10 @@ public partial class UnlockDatabaseViewModel : PageViewModel
         "This computer doesn't have the key to Olympus's database. Enter the recovery key an administrator saved when " +
         "the database was first encrypted.";
 
-    public string Title => PageTitle;
+    public string Title => DatabaseEncryption.IsFileBusy ? "Database in Use" : PageTitle;
+
+    /// <summary>False while another program holds the file: no key helps then.</summary>
+    public bool AsksForKey => !DatabaseEncryption.IsFileBusy;
 
     /// <summary>The page's lead: why the database is locked (the key store failed), else <see cref="PageDescription"/>.</summary>
     public string Description => DatabaseEncryption.Problem ?? PageDescription;
@@ -31,7 +34,7 @@ public partial class UnlockDatabaseViewModel : PageViewModel
 
     partial void OnRecoveryKeyTextChanged(string? value) => ValidationMessage = null;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(AsksForKey))]
     private void Unlock()
     {
         // A wrong key is an answer (the sentence to show); only an unexpected failure (the key store) goes through Attempt.

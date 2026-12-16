@@ -46,6 +46,13 @@ public sealed partial class MissingDatabaseViewModel : PageViewModel
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartEmptyCommand))]
     private string? _typedWord;
 
+    /// <summary>The password of the new database's administrator (Start Empty).</summary>
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartEmptyCommand))]
+    private string? _newPassword;
+
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartEmptyCommand))]
+    private string? _repeatedPassword;
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMessage))]
     private string? _message;
 
@@ -82,14 +89,27 @@ public sealed partial class MissingDatabaseViewModel : PageViewModel
         DatabaseEncryption.ContinueAfterMissing();
     }
 
-    private bool CanStartEmpty() => !IsBusy && string.Equals(TypedWord?.Trim(), DatabaseEncryption.StartEmptyWord, StringComparison.Ordinal);
+    private bool CanStartEmpty() => !IsBusy && !string.IsNullOrEmpty(NewPassword) && !string.IsNullOrEmpty(RepeatedPassword) && string.Equals(TypedWord?.Trim(), DatabaseEncryption.StartEmptyWord, StringComparison.Ordinal);
 
     [RelayCommand(CanExecute = nameof(CanStartEmpty))]
-    private void StartEmpty()
+    private async Task StartEmpty()
     {
+        Message = Practices.AdministratorPasswordProblem(NewPassword)
+                  ?? (NewPassword == RepeatedPassword ? null : "The two passwords are not the same.");
+        if (HasMessage) return;
+        var (password, word) = (NewPassword!, TypedWord);
+        IsBusy = true;
         string? problem = null;
-        Message = Attempt(() => problem = DatabaseEncryption.StartEmpty(TypedWord, DateTime.Now), "Could not start with an empty database.") ?? problem;
-        if (!HasMessage) DatabaseEncryption.ContinueAfterMissing();
+        var failure = await AttemptAsync(async () =>
+        {
+            var hash = await Loader.Heavy(() => Olympus.Sync.Contracts.PasswordHasher.Hash(password));
+            problem = DatabaseEncryption.StartEmpty(word, hash, DateTime.Now);
+        }, "Could not start with an empty database.");
+        IsBusy = false;
+        Message = failure ?? problem;
+        if (HasMessage) return;
+        NewPassword = RepeatedPassword = null;
+        DatabaseEncryption.ContinueAfterMissing();
     }
 
     [RelayCommand]

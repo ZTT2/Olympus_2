@@ -17,6 +17,15 @@
             <controls:Banner Tone="Warn" Text="{Binding IntegrityWarning}" />
             <controls:Banner Tone="Warn" Text="{Binding DiskWarning}" />
 
+            <!-- The unencrypted copies of the encryption upgrade, while there are any (after an empty start nothing deletes them by itself) -->
+            <StackPanel x:Name="PlainCopies" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasPlainCopies}">
+                <controls:Banner Tone="Warn" Text="{Binding PlainCopiesText}" />
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Command="{Binding OpenPlainCopiesFolderCommand}" Content="Open Folder" />
+                    <Button Classes="Destructive" Command="{Binding DeletePlainCopiesCommand}" Content="Delete Unencrypted Copies…" />
+                </WrapPanel>
+            </StackPanel>
+
             <!-- Protection summary: database backup, asset backup, recovery key, sync; each with its one action -->
             <ItemsControl ItemsSource="{Binding ProtectionTiles}">
                 <ItemsControl.ItemsPanel>

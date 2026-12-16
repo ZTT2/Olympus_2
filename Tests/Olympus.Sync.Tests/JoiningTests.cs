@@ -135,6 +135,50 @@ public sealed class JoiningTests
     }
 
     [Fact]
+    public async Task A_join_that_fails_half_way_puts_the_old_database_back_whoever_is_signed_in_by_then()
+    {
+        using var h = new SyncHarness();
+        var (_, b) = await FoundAndConnectAsync(h);
+        using var app = new AppOn(b);
+        await ConnectAsync(b);
+        var scheduled = 0;
+        var factory = AppSync.ContextFactory;
+        AppSync.ContextFactory = () => { scheduled++; return null; };
+        try
+        {
+            b.Interceptor.Faults = (request, _) =>
+            {
+                if (request.RequestUri?.AbsolutePath != "/sync/pull") return Fault.None;
+                Assert.True(SyncJoining.IsJoining);
+                AppSync.NextContext();   // the schedule comes round in the middle of the join
+                // What a failed run did before: the administrator is signed out, or somebody without the right is there.
+                GlobalConfig.currentUser = new User { UserId = 2, Username = "pat", AccessLevel = AccessLevels.Physicist };
+                return Fault.AfterResponse;
+            };
+
+            var problem = await SyncJoining.JoinAsync(Admin, SyncHarness.ServicePassword, Cancel);
+
+            Assert.StartsWith("Joining failed:", problem);
+            Assert.EndsWith("The database is back as it was; connect again to retry.", problem);
+            Assert.Equal(0, scheduled);
+            AppSync.NextContext();
+            Assert.Equal(1, scheduled);
+        }
+        finally
+        {
+            AppSync.ContextFactory = factory;
+        }
+        Assert.Equal(1, CountHere("SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-ONLY-ON-B'"));
+        using (var connection = Db.Open()) Assert.False(SyncStore.IsJoined(connection));
+        Assert.Equal(1, CountHere($"SELECT COUNT(*) FROM AuditLog WHERE Action = 'Restored' AND UserName = '{SyncHarness.AdminUsername}'"));
+
+        // The way back is for the copy of that one join, once; a person without the right still can't restore it.
+        var before = Assert.Single(BackupService.GetBackups(), x => x.IsBeforeJoining);
+        Assert.Throws<InvalidOperationException>(() => BackupService.PutBackBeforeJoining(before, DateTime.Now));
+        Assert.Throws<UnauthorizedAccessException>(() => BackupService.Restore(before.Path, DateTime.Now));
+    }
+
+    [Fact]
     public async Task A_pulled_account_signs_in_with_its_service_password_once_then_locally()
     {
         using var h = new SyncHarness();

@@ -208,9 +208,11 @@ public partial class App : Application
 
             // Creates missing tables and upgrades older databases; safe to run every time, and also
             // repairs an empty/zero-byte file. Its last step creates the test suites.
-            var administrator = Services.Practices.NewAdministratorPasswordHash();
+            var administrator = Services.DatabaseEncryption.NewAdministratorPasswordHash() ?? Services.Practices.NewAdministratorPasswordHash();
             DatabaseSchema.EnsureCreated(includeSuites, administrator);
+            Services.DatabaseEncryption.ForgetNewAdministratorPassword();
             if (administrator is not null) Services.Practices.ForgetNewAdministratorPassword();
+            Services.DatabaseEncryption.MarkUsed();
 
             // The orphan sweep of test suite pictures runs after the schema step, on the thread pool, so it never delays the first frame.
             // Only in the desktop app: a headless test run shares one test database with its tests, and a background read would race them.

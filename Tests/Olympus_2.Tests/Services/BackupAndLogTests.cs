@@ -574,6 +574,59 @@ public class BackupAndLogTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Wrong_file_times_never_make_the_clean_up_delete_the_newest_backups(bool reversed)
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups(keep: 2);
+        try
+        {
+            Directory.CreateDirectory(BackupService.Folder);
+            var copied = new DateTime(2026, 12, 15, 12, 0, 0);
+            string Name(int day) => $"Olympus auto 2026-12-0{day} 090000.db";
+            for (var day = 1; day <= 5; day++)
+            {
+                var path = Path.Combine(BackupService.Folder, Name(day));
+                File.WriteAllText(path, "x");
+                File.SetLastWriteTime(path, reversed ? copied.AddMinutes(-day) : copied);   // the oldest has the newest file time
+            }
+
+            BackupService.Prune();
+
+            var left = BackupService.GetBackups().Select(b => b.FileName).ToList();
+            Assert.Equal([Name(5), Name(4)], left.Take(2));
+            Assert.Equal(reversed ? 4 : 2, left.Count);   // reversed: the two that the file times call new stay as well
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
+
+    [Fact]
+    public void A_later_file_time_or_name_never_holds_back_a_backup()
+    {
+        using var db = TestDatabase.Create();
+        ResetBackups();
+        try
+        {
+            var now = new DateTime(2026, 12, 15, 12, 0, 0);
+            var old = BackupService.CreateBackup(BackupService.AutomaticPrefix, now.AddDays(-3));
+            File.SetLastWriteTime(old.Path, now);   // copied here today
+            Assert.True(BackupService.IsDue(now));
+            File.Delete(old.Path);
+            var east = BackupService.CreateBackup(BackupService.AutomaticPrefix, now.AddHours(3));   // made in another time zone
+            File.SetLastWriteTime(east.Path, now.AddDays(-2));
+            Assert.True(BackupService.IsDue(now));
+        }
+        finally
+        {
+            ResetBackups();
+        }
+    }
+
     [Fact]
     public void Pruning_removes_old_partial_files_and_keeps_fresh_ones()
     {

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -23,6 +25,16 @@ public sealed class HelloMark
 public sealed class HelloStore(Func<string> path) : AccountStateStore<HelloMark>(path, FileName)
 {
     public const string FileName = "windows-hello.json";
+
+    // No account has this id. Its entry says that an unreadable file was replaced, so a missing entry does not mean "off".
+    private static readonly string Lost = Key(0);
+
+    /// <summary>The account's choice; null when nobody can tell any more whether it was on, because the file is or was unreadable.</summary>
+    public HelloMark? Find(int userId) =>
+        !TryReadAll(out var all) ? null
+        : all.GetValueOrDefault(Key(userId)) ?? (all.ContainsKey(Lost) ? null : new HelloMark());
+
+    protected override void AfterLoss(Dictionary<string, HelloMark> all) => all[Lost] = new HelloMark();
 }
 
 /// <summary>When the account of this session last gave its password (sign-in, the lock screen, a signature). Memory only: a new start has none.</summary>
@@ -72,11 +84,17 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
     /// <summary>Why it went off without the person, for the audit trail.</summary>
     public const string TurnedOffItself = "Off, because the password, the account, the Windows user or the computer changed";
 
-    /// <summary>The account's choice, checked against the account as it is stored now; a choice that no longer holds is removed.</summary>
+    // The accounts whose automatic turn-off is in the audit trail, so a choice that can't be removed from the file is not written there at each look.
+    private readonly ConcurrentDictionary<int, bool> _endedItself = new();
+
+    /// <summary>
+    /// The account's choice, checked against the account as it is stored now; a choice that no longer holds is removed. One that can't be
+    /// read asks for the password until the person turns it on or off again in Settings.
+    /// </summary>
     public HelloState StateFor(User? user)
     {
         if (user?.UserId is not { } id) return HelloState.Off;
-        var stored = store.Load(id);
+        if (store.Find(id) is not { } stored) return HelloState.PasswordNeeded;
         if (!stored.IsSet) return HelloState.Off;
         string? now;
         try
@@ -92,8 +110,9 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
         if (now is null || !Matches(stored, now))
         {
             // The audit entry first. Without it the stored choice stays, matches nothing, and the next look tries again.
-            if (TryAudit(user, MethodName, "On", TurnedOffItself))
+            if (_endedItself.ContainsKey(id) || TryAudit(user, MethodName, "On", TurnedOffItself))
             {
+                _endedItself[id] = true;
                 LogService.Info($"Windows Hello: turned off for {user.Username}, because the password, the account, the Windows user or the computer changed");
                 if (!Clear(id)) LogService.Warn("Windows Hello: the stored choice could not be removed");
             }
@@ -138,6 +157,7 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
         var salt = RandomNumberGenerator.GetBytes(32);
         if (!store.Save(id, new HelloMark { Salt = Convert.ToBase64String(salt), Mark = Convert.ToBase64String(MarkOf(salt, subject)) }))
             return "The choice could not be saved on this computer.";
+        _endedItself.TryRemove(id, out _);
         session.Note(id);
         return null;
     }
@@ -174,7 +194,7 @@ public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordS
     }
 
     /// <summary>Takes back a Turn On that could not be audited.</summary>
-    internal bool Clear(int userId) => !store.Load(userId).IsSet || store.Save(userId, new HelloMark());
+    internal bool Clear(int userId) => store.Find(userId) is { IsSet: false } || store.Save(userId, new HelloMark());
 
     /// <summary>
     /// False when an answer came too late: another account, nobody, or the idle lock came on since <paramref name="locksBefore"/>

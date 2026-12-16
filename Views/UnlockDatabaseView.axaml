@@ -34,7 +34,7 @@
                 </StackPanel>
             </shadUi:Card.Header>
 
-            <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding AsksForKey}">
                 <TextBox Name="RecoveryKeyBox"
                          PlaceholderText="XXXXX-XXXXX-XXXXX-…"
                          shadUi:ControlAssist.Label="Recovery key"
@@ -55,7 +55,7 @@
                             <TextBlock Text="Exit" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Classes="Primary" Command="{Binding UnlockCommand}">
+                    <Button Grid.Column="2" Classes="Primary" Command="{Binding UnlockCommand}" IsVisible="{Binding AsksForKey}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LockOpen" />
                             <TextBlock Text="Unlock" />

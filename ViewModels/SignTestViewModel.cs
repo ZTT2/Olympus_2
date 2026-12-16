@@ -88,7 +88,7 @@ public partial class SignTestViewModel : ViewModelBase
 
     public string? ConfirmText => !AsksToConfirm ? null
         : _confirmsEachLater ? "Windows Hello asks once for each test. To use your password, sign the tests one at a time."
-        : _helloState == HelloState.PasswordNeeded ? "Enter your password to sign. After that, Windows Hello works again."
+        : _helloState == HelloState.PasswordNeeded ? "Enter your password to sign."
         : UsesPassword ? "Your password confirms this signature."
         : "Windows Hello asks you to confirm this signature.";
 
