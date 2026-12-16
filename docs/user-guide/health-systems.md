@@ -15,6 +15,17 @@ The page is in the sidebar for Administrator and Physicist accounts. A client ac
 
 To make a group inside another one, open that group and click **Add Group Inside…**. A site is in one group at most, and a group is in one group at most. There can be five levels.
 
+## Give a group a picture
+
+A picture, such as a logo, helps you find a group quickly.
+
+1. Right-click the group in the Site Workspace and choose **Set Picture…**. You can also click **Edit or Move…** on this page.
+2. Choose a PNG, JPEG, WebP, BMP or GIF file. In the dialog you can also drop a file or paste a picture.
+
+Olympus keeps a small copy and never changes your file. The picture shows on the cards, in the tree, in the path, in the Site group filter and on this page. A transparent picture gets a light background, so a dark logo can be read in the dark theme.
+
+To take it away, choose **Remove Picture**. Olympus cannot read an SVG file: save it as a PNG first. Only staff see the pictures.
+
 ## Put many sites in a group at once
 
 1. Open the group and click **Assign Sites…**.

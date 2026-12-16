@@ -162,6 +162,13 @@
     ]
   },
   {
+    "version": "2.101.0",
+    "items": [
+      { "page": "SiteWorkspace", "title": "Pictures for site groups", "text": "Right-click a site group and choose Set Picture. Its card, its line in the list and the path then show the picture, so you find the group faster." },
+      { "page": "HealthSystems", "title": "A picture in the group's dialog", "text": "Click Edit or Move and choose, drop or paste a picture. Only staff see it, on each computer that syncs." }
+    ]
+  },
+  {
     "version": "2.102.0",
     "items": [
       { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },

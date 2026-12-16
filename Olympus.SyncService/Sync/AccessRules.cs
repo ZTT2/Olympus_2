@@ -74,6 +74,8 @@ public static class AccessRules
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A problem report (Q23): a staff account's own, never changed afterwards but for an administrator's done mark.
         if (ProblemReportWriteCheck.Covers(table.Name)) return ProblemReportWriteCheck.Allows(account, uid, merged, stored, storedPayload, rows);
+        // The picture of a site group (D378): staff, one small PNG.
+        if (SiteGroupImageCheck.Covers(table.Name)) return SiteGroupImageCheck.Allows(account, merged, stored, storedPayload);
         // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
         if (MoneyWriteCheck.Covers(table.Name)) return MoneyWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.

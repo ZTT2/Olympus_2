@@ -142,6 +142,7 @@ PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUser
 VisitRatings: ID SiteID SessionID VisitDate Stars Comment RatedByUserID RatedByName RatedDate ModifiedDate Uid
 UnitDownMarks: ID UnitID Kind Note MarkedByUserID MarkedByName MarkedDate ReceivedDate Uid
 HealthSystems: ID Name Notes CreatedBy CreatedDate Uid
+SiteGroupImages: ID HealthSystemID Image ModifiedDate ModifiedBy Uid
 PhysicistCredentials: ID UserID Kind Title Issuer State Number IssuedDate ExpiryDate Notes Uid
 ContinuingEducation: ID UserID CompletedDate Title Credits Category Provider Notes Uid
 LeadApronItems: ID SiteID Kind ItemCode Description Location InServiceDate RetiredDate RetiredReason Notes Uid

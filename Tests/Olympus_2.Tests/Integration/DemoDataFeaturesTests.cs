@@ -255,6 +255,8 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             var demo = tree.Nodes.Where(n => n.System.IsDemonstration).ToList();
             var top = Assert.Single(demo, n => n.Parent is null);
             Assert.Equal(("Health system", 2), (top.System.Kind, top.Children.Count));
+            Assert.Equal(demo.Count, Rows("SiteGroupImages").Count);
+            Assert.All(demo, n => Assert.Null(Olympus.Sync.Contracts.SiteGroupImageRules.Problem(SiteGroupImages.Of(n.System.Id) ?? [])));
             Assert.All(top.Children, c => Assert.NotEmpty(tree.OwnSites(c.System.Id)));
             Assert.Equal(tree.SitesBelow(top.System.Id).Order(), EquipmentManager.GetSites().Where(s => DemoDataService.Facilities.Any(f => f.Name == s.Name)).Select(s => s.SiteID!.Value).Order());
             // Added again, the tree stays one tree.
@@ -264,6 +266,7 @@ public class DemoDataFeaturesTests : IClassFixture<DemoDataFeaturesTests.AddedDe
             DemoDataService.Remove();
             Assert.Equal(sites, Rows("Sites"));
             Assert.Equal(groups, Rows("HealthSystems"));
+            Assert.Empty(Rows("SiteGroupImages"));
 
             // A real site and a real group that somebody put in a demonstration group go up, and stay.
             DemoDataService.Add(Today, includeImages: false);

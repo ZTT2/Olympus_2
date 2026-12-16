@@ -756,6 +756,9 @@
     <x:Double x:Key="SiteCardPhotoHeight">140</x:Double>
     <x:Double x:Key="SiteCardMinHeight">280</x:Double>
     <x:Double x:Key="SiteCardDashRadius">8</x:Double>
+    <!-- The picture of a site group: on a line of the Sites and units tree and its rail, and on a group's card -->
+    <x:Double x:Key="SiteGroupImageSize">28</x:Double>
+    <x:Double x:Key="SiteGroupImageSizeLg">96</x:Double>
 
     <!-- Shielding -->
     <!-- Shielding summary pane: the most a floor plan preview grows -->

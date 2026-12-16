@@ -130,7 +130,7 @@ internal static class SyncPacker
         }
 
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
-        var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset, account);
+        var deletes = cut ? [] : PackDeletes(transaction, translator, changes, clockOffset, account);
         return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
     }
 
@@ -189,13 +189,20 @@ internal static class SyncPacker
     /// Adds whole delete groups to <paramref name="changes"/> while they fit under <see cref="PushRequest.MaxDeleteMarkers"/>
     /// (the first group always goes, however large: a group is never split).
     /// </summary>
-    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, List<PushChange> changes, TimeSpan clockOffset, string? account)
+    private static List<PackedDelete> PackDeletes(SqliteTransaction transaction, SyncTranslator translator, List<PushChange> changes, TimeSpan clockOffset, string? account)
     {
         var markers = Db.Query(transaction, "SELECT TableName, RowUid, ParentUid, BaseSeq, DeletedAt, Account FROM SyncDeleteMarkers WHERE PushedSeq IS NULL",
                 r => (Table: r.GetString(0), Uid: r.GetString(1), Parent: r.IsDBNull(2) ? null : r.GetString(2),
                     BaseSeq: r.IsDBNull(3) ? (long?)null : r.GetInt64(3), DeletedAt: r.GetString(4), Account: r.IsDBNull(5) ? null : r.GetString(5)))
             .Where(m => SyncSchema.Find(m.Table) is { IsRecord: true })
             .ToDictionary(m => m.Uid, StringComparer.Ordinal);
+        // A record that is here again is not deleted any more: its marker would take the new version away from everybody.
+        foreach (var again in markers.Values.Where(m => BatchAnswers.IsHereAgain(translator, m.Table, m.Uid)).ToList())
+        {
+            BatchAnswers.RemoveMarker(transaction, again.Table, again.Uid);
+            markers.Remove(again.Uid);
+        }
+
         var result = new List<PackedDelete>();
         if (markers.Count == 0) return result;
 

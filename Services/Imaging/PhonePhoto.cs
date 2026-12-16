@@ -70,8 +70,8 @@ public static class PhonePhoto
         return path;
     }
 
-    /// <summary>The picture, upright and scaled to fit <see cref="MaxSide"/>, or null when it does not decode.</summary>
-    internal static SKBitmap? Decode(byte[] image)
+    /// <summary>The picture, upright and scaled to fit <see cref="MaxSide"/>, or null when it does not decode. Transparent parts become <paramref name="ground"/>, white when it is not given.</summary>
+    internal static SKBitmap? Decode(byte[] image, SKColor? ground = null)
     {
         using var data = SKData.CreateCopy(image);
         using var codec = SKCodec.Create(data);
@@ -87,7 +87,7 @@ public static class PhonePhoto
         var (outW, outH) = (Math.Max(1, (int)Math.Round(w * scale)), Math.Max(1, (int)Math.Round(h * scale)));
         var upright = new SKBitmap(new SKImageInfo(outW, outH, SKColorType.Rgba8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(upright);
-        canvas.Clear(SKColors.White);
+        canvas.Clear(ground ?? SKColors.White);
         canvas.Scale((float)scale);
         switch (codec.EncodedOrigin)
         {

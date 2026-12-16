@@ -196,7 +196,7 @@ public sealed partial class SiteWorkspaceViewModel
         var (bad, warn) = RailState(group.Sites.SelectMany(UnitsInUse).ToList());
         return new WorkspaceRailSite(0, $"{group.Name}, {group.Sites.Count.Plural("site")}", WorkspaceRailSite.InitialsOf(group.Name), bad, warn, false, new RelayCommand(() => OpenLevel(group.Key)))
         {
-            IsSiteGroup = true
+            SiteGroupKey = group.Key
         };
     });
 
