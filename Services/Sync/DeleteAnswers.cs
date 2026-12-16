@@ -74,7 +74,9 @@ internal sealed class DeleteAnswers
                     foreach (var back in result.Restored ?? [])
                     {
                         if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !_translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
-                        if (_again.Contains(back.Uid) && BatchAnswers.Waits(_transaction, table.Name, back.Uid)) continue;   // an edit here that has not gone yet
+                        // A record here with a change that has not gone yet stays as it is, also one that was never deleted here (a test moved
+                        // to another unit and held back): the service's older version would undo that change, which goes out later.
+                        if (BatchAnswers.IsHereAgain(_translator, table.Name, back.Uid) && BatchAnswers.Waits(_transaction, table.Name, back.Uid)) continue;
                         Restore(table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back);
                     }
                 }
