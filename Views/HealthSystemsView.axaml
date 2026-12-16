@@ -90,7 +90,8 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <!-- The buttons stand below: beside the name they left it no width on a narrow page. -->
+                            <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceMd}">
                                 <DockPanel>
                                     <controls:SiteGroupImageView x:Name="HeaderPicture" DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding SystemKey}" Size="{DynamicResource CardIconTileSize}"
                                                                  VerticalAlignment="Top" />
@@ -99,7 +100,7 @@
                                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                 </DockPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                                <WrapPanel Grid.Row="1" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                                     <Button Classes="Secondary" Command="{Binding AnnualSummaryCommand}" ToolTip.Tip="One PDF for the year: the totals, a subtotal for each group, a line for each site, then each site's summary">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="FileText" />
@@ -129,7 +130,7 @@
                                     <Button Classes="Ghost" Command="{Binding DeleteSystemCommand}" ToolTip.Tip="Delete this group; its sites and groups stay" AutomationProperties.Name="Delete site group">
                                         <LucideIcon Kind="Trash" />
                                     </Button>
-                                </StackPanel>
+                                </WrapPanel>
                             </Grid>
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="StatValue" Text="{Binding OverallText}" />
