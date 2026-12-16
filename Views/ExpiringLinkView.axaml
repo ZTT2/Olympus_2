@@ -38,7 +38,9 @@
                                 <TextBlock Text="Open PDF" />
                             </StackPanel>
                         </Button>
-                        <CheckBox x:Name="CheckedBox" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" Content="{Binding CheckText}" />
+                        <CheckBox x:Name="CheckedBox" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" AutomationProperties.Name="{Binding CheckText}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding CheckText}" />
+                        </CheckBox>
                     </StackPanel>
                 </StackPanel>
 
