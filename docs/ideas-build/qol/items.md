@@ -22,7 +22,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | merged 2.97.0 (c3d02bac), D365 and D366 |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | merged 2.98.0 (900d19de), D367 and D368 |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | building |
-| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
+| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | building |
 | E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | todo |
 
 ## Items
