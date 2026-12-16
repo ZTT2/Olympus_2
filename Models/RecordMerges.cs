@@ -183,6 +183,12 @@ public static partial class RecordMerges
                 ("$a", keptId), ("$b", otherId));
             if (accounts > 0)
                 list.Add($"{accounts.Plural("client account")} can see only one of these sites now. After the merge the account sees the units and reports of both.");
+            // Badge doses (Q45) move under the site that stays: those who may read that site then read these too. An administrator is told who, by name.
+            if (GlobalConfig.currentUser is { IsAdministrator: true } && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM BadgeResults WHERE SiteID = $b", ("$b", otherId)) > 0)
+            {
+                var readers = Db.Query(transaction, "SELECT u.FirstName, u.LastName, u.Username FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE r.SiteID = $a AND r.UserID NOT IN (SELECT UserID FROM BadgeReaders WHERE SiteID = $b) ORDER BY u.LastName, u.FirstName", r => Olympus.Sync.Contracts.ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$a", keptId), ("$b", otherId));
+                if (readers.Count > 0) list.Add($"After the merge, {string.Join(", ", readers)} can also read the badge doses of {other.Name}.");
+            }
         }
 
         return list;

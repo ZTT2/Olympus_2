@@ -280,4 +280,39 @@ public class ComplianceModelTests
         TrainingLog.Delete(training);
         Assert.Contains("badge", Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site)).Message);
     }
+
+    [Fact]
+    public void The_merge_dialog_names_who_will_also_read_the_doses_and_says_nothing_when_nobody_does()
+    {
+        using var db = TestDatabase.Create();
+        var (admin, dana, lee) = (Admin, Account("dreyes", "Dana", "Reyes"), Account("lcho", "Lee", "Cho"));
+        var kept = AddSite("Mercy", null);
+        var other = AddSite("Baylor", null);
+        GlobalConfig.currentUser = admin;
+        BadgeResults.Add(admin, other, [Result(other, "Pat Worker", 1.5)], null, Today);
+        Assert.DoesNotContain(RecordMerges.Preview(MergeKind.Site, kept, other).Warnings, w => w.Contains("badge", StringComparison.OrdinalIgnoreCase));
+        BadgeReaders.Grant(admin, kept, dana.UserId!.Value);
+        BadgeReaders.Grant(admin, kept, lee.UserId!.Value);
+        BadgeReaders.Grant(admin, other, lee.UserId.Value);   // Lee reads both already
+        Assert.Contains("After the merge, Dana Reyes can also read the badge doses of Baylor.", RecordMerges.Preview(MergeKind.Site, kept, other).Warnings);
+        // A physicist cannot merge these sites at all, and is told only that an administrator must.
+        GlobalConfig.currentUser = dana;
+        Assert.Equal("An administrator must merge these sites.", Assert.Throws<InvalidOperationException>(() => RecordMerges.Preview(MergeKind.Site, kept, other)).Message);
+    }
+
+    [Fact]
+    public void Needs_attention_counts_a_badge_result_only_for_a_person_who_may_read_it()
+    {
+        using var db = TestDatabase.Create();
+        var (admin, dana, lee) = (Admin, Account("dreyes", "Dana", "Reyes"), Account("lcho", "Lee", "Cho"));
+        var site = AddSite("Mercy", null);
+        GlobalConfig.currentUser = admin;
+        var high = Result(site, "Pat Worker", 45);   // far over Level II of the annual limit
+        BadgeResults.Add(admin, site, [high], null, Today);
+        BadgeReaders.Grant(admin, site, dana.UserId!.Value);
+        Assert.Equal(1, ComplianceAttention.Read(admin, [site], Today).Badges);
+        Assert.Equal(1, ComplianceAttention.Read(dana, [site], Today).Badges);
+        Assert.Equal(0, ComplianceAttention.Read(lee, [site], Today).Badges);
+        Assert.DoesNotContain("badge", ComplianceAttention.Read(lee, [site], Today).Text);
+    }
 }

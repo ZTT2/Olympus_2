@@ -55,6 +55,9 @@ public enum NotificationKind
     /// <summary>The weekly QC digest of each site, ready to print (QC.12).</summary>
     QcWeeklyDigest,
 
+    /// <summary>The Compliance page has credentials, aprons, notices or badge results to look at: one notification, counts only (QoL D4).</summary>
+    Compliance,
+
     /// <summary>The signed-in account's sync conflicts (one notification for all of them).</summary>
     SyncConflict
 }
@@ -86,6 +89,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.QcOutOfLimit => "QC out of limit",
         NotificationKind.QcMissedStreak => "QC missed days running",
         NotificationKind.QcWeeklyDigest => "Weekly QC digest",
+        NotificationKind.Compliance => "Compliance",
         _ => "Sync conflicts"
     };
 
