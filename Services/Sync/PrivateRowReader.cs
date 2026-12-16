@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -153,14 +154,20 @@ internal static class PrivateRowReader
 
     /// <summary>
     /// The service holds another row for the same time off: the copy here takes that row's Uid and its outbox entry goes with it, on no
-    /// base, so the service compares the two by their change times. When that row is here already, the copy goes.
+    /// base, so the service compares the two by their change times. When that row is here already, the copy goes. A delete of that row made
+    /// here and not sent yet goes too: the record is here again.
     /// </summary>
     public static void Adopt(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
     {
         Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-        if (translator.LocalId(table, serviceUid) is not null || translator.LocalId(table, uid) is null)
+        var held = translator.LocalId(table, serviceUid) is not null;
+        var copy = translator.LocalId(table, uid) is not null;
+        if (held || copy)   // neither is here: the copy was deleted meanwhile, and the delete of the service's row is still wanted
+            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL", ("$t", table.Name), ("$u", serviceUid));
+        if (held || !copy)
         {
             KeepState(transaction, translator, table, uid, serviceUid);   // the service's row is here: a state set on this copy moves forward on it
+            if (table.Name == SiteGroupImageRules.Table) KeepLaterPicture(transaction, uid, serviceUid);
             Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
             SyncApplier.RemoveLocal(transaction, translator, table, uid);
             return;
@@ -170,6 +177,27 @@ internal static class PrivateRowReader
         Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $s", ("$t", table.Name), ("$s", serviceUid));
         Db.Execute(transaction, "UPDATE SyncOutbox SET RowUid = $s, BaseSeq = NULL, State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u",
             ("$t", table.Name), ("$s", serviceUid), ("$u", uid));
+    }
+
+    /// <summary>The picture of a site group set here after the service's one (D378), which came with the pull in between: it goes into the service's row, and is sent from there.</summary>
+    private static void KeepLaterPicture(SqliteTransaction transaction, string uid, string serviceUid)
+    {
+        DateTimeOffset At(string row) =>
+            Db.Query(transaction, "SELECT ModifiedDate FROM SiteGroupImages WHERE Uid = $u", r => r.Str(0), ("$u", row)).FirstOrDefault() is { } text
+            && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : DateTimeOffset.MinValue;
+
+        if (At(uid) <= At(serviceUid)) return;
+        Db.Execute(transaction, """
+                                UPDATE SiteGroupImages SET (Image, ModifiedDate, ModifiedBy) = (SELECT c.Image, c.ModifiedDate, c.ModifiedBy FROM SiteGroupImages c WHERE c.Uid = $u)
+                                WHERE Uid = $s
+                                """, ("$u", uid), ("$s", serviceUid));
+        var held = Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $s", r => r.GetInt64(0), ("$t", SiteGroupImageRules.Table), ("$s", serviceUid)).FirstOrDefault();
+        SyncApplier.Queue(transaction, SiteGroupImageRules.Table, serviceUid, held);
+        // As its maker's change, made when it was made.
+        Db.Execute(transaction, """
+                                UPDATE SyncOutbox SET (ChangedAt, Account) = (SELECT o.ChangedAt, o.Account FROM SyncOutbox o WHERE o.TableName = $t AND o.RowUid = $u)
+                                WHERE TableName = $t AND RowUid = $s AND EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = $t AND o.RowUid = $u)
+                                """, ("$t", SiteGroupImageRules.Table), ("$u", uid), ("$s", serviceUid));
     }
 
     /// <summary>A state or done mark set on the copy that goes (two computers pressed Find Units): it moves forward on the service's row by the compliance rule, and is sent from there.</summary>

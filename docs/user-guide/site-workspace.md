@@ -38,6 +38,8 @@ there is a site group.
 3. Click a site as before.
 4. To go back, click a name in the path above the list. **Backspace** or **Alt+Left** in the list goes one group up.
 
+Right-click a group and choose **Set Picture…** to give it a [picture](health-systems.md#give-a-group-a-picture) that shows on its card and its line.
+
 The filter box finds a site, unit or group in all groups and shows the path of its group. Clear the text to go back to
 where you were. The other filters take sites out of the groups, and the numbers count the sites that are left. If a
 filter hides every site of the group on screen, the list shows the nearest group above it that still has one. A site that you open

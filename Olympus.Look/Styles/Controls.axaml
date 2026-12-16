@@ -2444,6 +2444,14 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
+    <!-- The picture of a site group: a plate that stays light in every theme, so a dark logo without a background can be read -->
+    <Style Selector="Border.SiteGroupPlate">
+        <Setter Property="Background" Value="{DynamicResource DocumentPageColor}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource DashboardStripeRadius}" />
+    </Style>
+    <Style Selector="Border.SiteGroupPlate.Large">
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+    </Style>
     <Style Selector="Ellipse.RailDot">
         <Setter Property="Width" Value="{DynamicResource RailDotSize}" />
         <Setter Property="Height" Value="{DynamicResource RailDotSize}" />

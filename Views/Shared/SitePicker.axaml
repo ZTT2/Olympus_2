@@ -161,12 +161,14 @@
                             </Border>
                         </Button>
                     </DataTemplate>
-                    <!-- A site group: a card without a photo; a click opens its level -->
+                    <!-- A site group: its picture when it has one, never a photo strip; a click opens its level -->
                     <DataTemplate x:DataType="vm:SiteGroupCard">
                         <Button Classes="Ghost SiteCard" Command="{Binding Open}" AutomationProperties.Name="{Binding AccessibleName}">
                             <Border Classes="SiteCardFace" MinHeight="0">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <LucideIcon Kind="Building" VerticalAlignment="Top" Foreground="{DynamicResource MutedColor}" />
+                                    <controls:SiteGroupImageView GroupKey="{Binding Key}" Size="{DynamicResource SiteGroupImageSizeLg}" VerticalAlignment="Top">
+                                        <LucideIcon Kind="Building" Foreground="{DynamicResource MutedColor}" />
+                                    </controls:SiteGroupImageView>
                                     <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
                                         <TextBlock Classes="PanelTitle" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                    Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />

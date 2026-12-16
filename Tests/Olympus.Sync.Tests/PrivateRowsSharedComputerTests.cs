@@ -23,7 +23,7 @@ public sealed class PrivateRowsSharedComputerTests
         h.As(at, () => UserManager.GetUsers().Single(u => u.Username == username));
 
     /// <summary>One computer with a site, and pat and dana, who both may sign in to the service.</summary>
-    private static async Task<(Installation At, User Pat, User Dana)> SharedAsync(SyncHarness h)
+    internal static async Task<(Installation At, User Pat, User Dana)> SharedAsync(SyncHarness h)
     {
         var at = await h.AddAsync("A");
         var admin = Person(h, at, SyncHarness.AdminUsername);
@@ -39,7 +39,7 @@ public sealed class PrivateRowsSharedComputerTests
         return (at, Person(h, at, "pat"), Person(h, at, "dana"));
     }
 
-    private static async Task SignInAsync(SyncHarness h, Installation at, User user)
+    internal static async Task SignInAsync(SyncHarness h, Installation at, User user)
     {
         at.Context = at.Context with { Account = user.Username!, LocalAccessLevel = AccessLevels.Physicist };
         await h.SignInAsync(at, user.Username!);

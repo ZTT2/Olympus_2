@@ -22,9 +22,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
     /// <summary>
     /// Floor map tables (D310): a marker move or a room note is worth too little to bring back a deleted unit, floor map or site, so
-    /// a change of one whose parent was deleted is skipped, as an insert-only change is.
+    /// a change of one whose parent was deleted is skipped, as an insert-only change is. So is the picture of a deleted site group (D378).
     /// </summary>
-    public static readonly IReadOnlySet<string> SkipOnDeletedParent = new HashSet<string>(StringComparer.Ordinal) { "SiteFloorMaps", "UnitMapMarkers", "FloorMapNotes" };
+    public static readonly IReadOnlySet<string> SkipOnDeletedParent = new HashSet<string>(StringComparer.Ordinal) { "SiteFloorMaps", "UnitMapMarkers", "FloorMapNotes", SiteGroupImageRules.Table };
 
     public PushOutcome Push(AuthContext auth, PushRequest request)
     {
@@ -417,7 +417,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 }
                 if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.UpgradeRequired))).ToList();
-                members.Add(new DeleteMember(table, change.Uid!, change.BaseSeq, stored is null ? null : Record(stored)));
+                members.Add(new DeleteMember(table, change.Uid!, SiteGroupImageCheck.GoesWith(stored, deletedWith) ? stored!.Seq : change.BaseSeq, stored is null ? null : Record(stored)));
             }
 
             foreach (var (_, change) in markers.Where(m => m.Change.Table == SiteGroupNesting.Groups))
@@ -439,7 +439,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     if ((OwnRowsWriteCheck.Covers(child.Table) || ComplianceWrites.GoesWithAccount(child.Table)) && members.Any(m => m.Uid == at && m.Table.Name == "Users"))
                         withAccount.Add(child);
                     // A row of a table this app does not know (a down mark, a visit rating): it can't name it, so it goes along too.
-                    else if (NewerTables.IsUnknownTo(child.Table, request.CatalogueVersion)) withAccount.Add(child);
+                    // So does a picture that another computer gave the site group since: it never keeps a group (D378).
+                    else if (NewerTables.IsUnknownTo(child.Table, request.CatalogueVersion) || SiteGroupImageCheck.GoesWith(child, deletedWith)) withAccount.Add(child);
                     else if (!inGroup.Contains(child.Uid)) outside.Add(new DeleteMember(SyncSchema.Find(child.Table)!, child.Uid, null, Record(child)));
                     queue.Enqueue(child.Uid);
                 }

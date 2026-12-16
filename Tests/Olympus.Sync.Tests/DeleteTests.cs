@@ -157,6 +157,111 @@ public sealed class DeleteTests
         Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE PushedSeq IS NULL"));
     }
 
+    // ------------------------------------------------------------------ a refused delete restores what a later delete of the same batch takes
+
+    private static void MoveUnit(SyncHarness h, Installation at, string serial, int site) => h.As(at, () =>
+    {
+        var unit = EquipmentManager.GetUnit(h.UnitId(at, serial))!;
+        unit.SiteID = site;
+        Assert.True(EquipmentManager.EditUnit(unit));
+    });
+
+    private static long NotDeleted(Installation at, string uid) =>
+        Count(at, "SELECT COUNT(*) FROM SyncConflicts WHERE RowUid = $u AND Reason = $r", ("$u", uid), ("$r", ChangeReason.StaleDelete));
+
+    /// <summary>On A, before one sync: the unit moves to another site, its old site is deleted, then the unit. The service still has the unit under the old site.</summary>
+    private static async Task<(Installation A, Installation B, string Site, string Unit, string Session)> MovedThenDeletedAsync(SyncHarness h, bool editedOnB)
+    {
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var old = h.AddSite(a, "Old Clinic");
+        var next = h.AddSite(a, "New Clinic");
+        var unit = h.AddUnit(a, old, "SN-1");
+        var session = Uid(a, "TestSessions", h.AddSession(a, unit, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+        var (siteUid, unitUid) = (Uid(a, "Sites", old), Uid(a, "Units", unit));
+        if (editedOnB)
+        {
+            h.As(b, () =>
+            {
+                var own = EquipmentManager.GetUnit(h.UnitId(b, "SN-1"))!;
+                own.Room = "77";
+                Assert.True(EquipmentManager.EditUnit(own));
+            });
+            await h.SyncAsync(b);
+        }
+
+        MoveUnit(h, a, "SN-1", next);
+        h.As(a, () => EquipmentManager.DeleteSite(old));
+        await Later();
+        DeleteUnit(h, a, "SN-1");
+        Assert.Equal(2, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE RowUid IN ($s, $u)", ("$s", siteUid), ("$u", unitUid)));
+        await h.SyncAsync(a);
+        return (a, b, siteUid, unitUid, session);
+    }
+
+    [Fact]
+    public async Task A_unit_moved_and_deleted_stays_deleted_when_the_delete_of_its_old_site_is_refused()
+    {
+        using var h = new SyncHarness();
+        var (a, b, site, unit, session) = await MovedThenDeletedAsync(h, editedOnB: false);
+        Assert.Equal(1, NotDeleted(a, site));
+        Assert.Equal(0, NotDeleted(a, unit));
+        await h.SyncAllAsync();
+
+        Assert.Equal(0, Units(a, "SN-1") + Units(b, "SN-1"));
+        foreach (var at in new[] { a, b }) Assert.Equal(0, Count(at, "SELECT COUNT(*) FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        var store = h.Service<Olympus.SyncService.Data.IRowStore>();
+        Assert.True(store.Find(unit)!.Deleted);
+        Assert.True(store.Find(session)!.Deleted);
+        Assert.False(store.Find(site)!.Deleted);
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncOutbox") + Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers"));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_unit_restored_with_its_old_site_is_listed_too_when_its_own_delete_is_refused()
+    {
+        using var h = new SyncHarness();
+        var (a, b, site, unit, _) = await MovedThenDeletedAsync(h, editedOnB: true);
+        Assert.Equal((1, 1), (NotDeleted(a, site), NotDeleted(a, unit)));
+        await h.SyncAllAsync();
+
+        Assert.Equal((1, 1), (Units(a, "SN-1"), Units(b, "SN-1")));
+        Assert.Equal("77", Scalar(a, "SELECT Room FROM Units WHERE Uid = $u", ("$u", unit)));
+        Projection.AssertConverged(a, b, Tree);
+    }
+
+    [Fact]
+    public async Task A_draft_test_moved_and_deleted_stays_deleted_when_the_delete_of_its_old_unit_is_refused()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var site = h.AddSite(a, "North Clinic");
+        var old = h.AddUnit(a, site, "SN-1");
+        var next = h.AddUnit(a, site, "SN-2");
+        var session = Uid(a, "TestSessions", h.AddSession(a, old, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+        var oldUid = Uid(a, "Units", old);
+
+        h.EditSession(a, session, s => s.UnitId = next);
+        Assert.Equal(next, Count(a, "SELECT UnitID FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        DeleteUnit(h, a, "SN-1");
+        await Later();
+        h.As(a, () => TestManager.DeleteSession((int)Count(a, "SELECT ID FROM TestSessions WHERE Uid = $u", ("$u", session))));
+        Assert.Equal(2, Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE RowUid IN ($s, $u)", ("$s", session), ("$u", oldUid)));
+        await h.SyncAsync(a);
+        Assert.Equal((1, 0), (NotDeleted(a, oldUid), NotDeleted(a, session)));
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { a, b }) Assert.Equal(0, Count(at, "SELECT COUNT(*) FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        var store = h.Service<Olympus.SyncService.Data.IRowStore>();
+        Assert.True(store.Find(session)!.Deleted);
+        Assert.False(store.Find(oldUid)!.Deleted);
+        Projection.AssertConverged(a, b, Tree);
+    }
+
     // ------------------------------------------------------------------ the delete review of 3 Dec
 
     [Fact]

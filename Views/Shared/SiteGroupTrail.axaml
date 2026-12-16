@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="views:SiteGroupTrail"
              x:Class="Olympus_2.Views.SiteGroupTrail">
     <!-- The path above a list that shows site groups first: each level above the one on screen is a link -->
@@ -13,6 +14,7 @@
             <DataTemplate x:DataType="vm:SiteGroupCrumb">
                 <StackPanel Classes="Breadcrumb">
                     <TextBlock Classes="CrumbSeparator" Text="/" IsVisible="{Binding ShowsSeparator}" />
+                    <controls:SiteGroupImageView GroupKey="{Binding Key}" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
                     <Button Classes="Crumb" IsVisible="{Binding IsLink}" Command="{Binding Open}" ToolTip.Tip="{Binding AccessibleName}"
                             AutomationProperties.Name="{Binding AccessibleName}">
                         <TextBlock Text="{Binding Name}" />

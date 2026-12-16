@@ -66,9 +66,11 @@ public static class HealthSystems
     /// <summary>
     /// Adds (<paramref name="id"/> null) or changes a site group: its name, notes, kind and the group it is in, and the sites that belong to
     /// it (null: they stay as they are), in one transaction. Returns its row ID. A site moves here from another group. With
-    /// <paramref name="opened"/> a value that the user left as it was opened stays as it is now.
+    /// <paramref name="opened"/> a value that the user left as it was opened stays as it is now; <paramref name="picture"/> is null when the
+    /// user left the group's picture alone.
     /// </summary>
-    public static int Save(int? id, string? name, string? notes, IReadOnlyCollection<int>? siteIds, int? parentId = null, string? kind = null, HealthSystemAsOpened? opened = null)
+    public static int Save(int? id, string? name, string? notes, IReadOnlyCollection<int>? siteIds, int? parentId = null, string? kind = null, HealthSystemAsOpened? opened = null,
+        SiteGroupImageChange? picture = null)
     {
         ClientAccess.EnsureCanEdit();
         var title = (name ?? string.Empty).Trim();
@@ -118,7 +120,9 @@ public static class HealthSystems
             }
         }
 
+        if (picture is not null) SiteGroupImages.Write(transaction, key, title, picture.Png);
         transaction.Commit();
+        if (picture is not null) SiteGroupImages.RaiseChanged();
         return key;
     }
 
@@ -171,6 +175,7 @@ public static class HealthSystems
         using var transaction = Db.BeginWrite(connection);
         Delete(transaction, id);
         transaction.Commit();
+        SiteGroupImages.RaiseChanged();
     }
 
     internal static void Delete(SqliteTransaction transaction, int id)
@@ -184,6 +189,7 @@ public static class HealthSystems
             SetSite(transaction, site, id, parent);
         foreach (var child in Db.Query(transaction, "SELECT ID FROM HealthSystems WHERE ParentID = $id AND ID <> $id", r => r.GetInt32(0), ("$id", id)))
             SetParent(transaction, child, child == parent ? null : parent);
+        SiteGroupImages.DeleteWithGroup(transaction, id);   // before the group: its delete is sent as part of the group's
         Db.Execute(transaction, "DELETE FROM HealthSystems WHERE ID = $id", ("$id", id));
         AuditTrail.Record(transaction, Entity, Text(id), AuditTrail.Deleted, "Name", name, null);
     }

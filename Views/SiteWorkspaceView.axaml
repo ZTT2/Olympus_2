@@ -283,7 +283,9 @@
                                     <Button Classes="Ghost RailSite" Classes.Selected="{Binding IsSelected}" Classes.SiteGroup="{Binding IsSiteGroup}" HorizontalAlignment="Center"
                                             Command="{Binding Open}" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}">
                                         <Panel>
-                                            <TextBlock Classes="ItemTitle" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Initials}" />
+                                            <controls:SiteGroupImageView GroupKey="{Binding SiteGroupKey}" Size="{DynamicResource SiteGroupImageSize}">
+                                                <TextBlock Classes="ItemTitle" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Initials}" />
+                                            </controls:SiteGroupImageView>
                                             <Ellipse Classes="RailDot" Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}"
                                                      HorizontalAlignment="Right" VerticalAlignment="Top" />
                                         </Panel>
@@ -375,7 +377,9 @@
                                 <Button Classes="StretchRow SiteGroupLine" Background="Transparent" Focusable="False" IsVisible="{Binding IsSiteGroup}"
                                         Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Title}" AutomationProperties.Name="{Binding OpenName}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="2">
-                                        <LucideIcon Grid.Column="0" Kind="Building" Width="28" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                        <controls:SiteGroupImageView Grid.Column="0" Grid.RowSpan="3" VerticalAlignment="Top" GroupKey="{Binding SiteGroupKey}" Size="{DynamicResource SiteGroupImageSize}">
+                                            <LucideIcon Kind="Building" Width="28" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                        </controls:SiteGroupImageView>
                                         <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Grid.Column="1" Grid.Row="1" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" MaxLines="2"
                                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subtitle}" />
