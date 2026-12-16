@@ -24,7 +24,7 @@ public static class PdfPassword
             Directory.CreateDirectory(folder);
             var input = Path.Combine(folder, "in.pdf");
             var output = Path.Combine(folder, "out.pdf");
-            File.WriteAllBytes(input, pdf);
+            File.WriteAllBytes(input, Reporting.PdfCertificateSignature.Without(pdf));   // the lock changes the file, which would break a signature (Q88)
             DocumentOperation.LoadFile(input)
                 .Encrypt(new DocumentOperation.Encryption256Bit
                 {

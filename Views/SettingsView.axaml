@@ -152,6 +152,10 @@
                                         <TextBlock Classes="SectionLabel" Text="Signature" />
                                         <views:SignatureEditorView DataContext="{Binding Signature}" />
                                     </StackPanel>
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSigningCertificate}">
+                                        <TextBlock Classes="SectionLabel" Text="Certificate signature" />
+                                        <views:SigningCertificateView DataContext="{Binding SigningCertificate}" />
+                                    </StackPanel>
                                     <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasProfileMessage}" Text="{Binding ProfileMessage}" />
                                 </StackPanel>
                             </StackPanel>

@@ -86,6 +86,16 @@ The **Reading Room** colours are the Olympus dark colours at low brightness, for
 
 Your **Username** and access level cannot be changed here. An administrator changes usernames on the [Admin](admin.md) page.
 
+## Add your certificate
+
+With your own certificate, the PDF of a test that you signed gets a certificate signature. A PDF reader then shows who signed it, and whether the file was changed.
+
+1. Open **Profile and signature** and find **Certificate signature**.
+2. Click **Choose Certificate…** and choose your PFX or P12 file. Type its password and click **Save Certificate**.
+3. Look at the name, the issuer and the end date. Olympus warns 30 days before the end.
+
+The certificate stays on this computer, for your sign-in only: add it again on another computer. The time in the signature is this computer's time. Such a PDF is not marked as PDF/A. A copy locked with a password has no certificate signature. When the certificate can't sign, the report is made without it and says so.
+
 ## Change your password
 
 1. Open **Password**.

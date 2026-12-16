@@ -18,5 +18,7 @@ public partial class DialogAnatomyTests
             new Units { id = 1, Make = "Example", Model = "Ray 1", SerialNumber = "SN-1" }, "Test Hospital", null, new DateTime(2026, 12, 8),
             [new Olympus_2.Services.ServiceDeskFinding("kVp accuracy", "measured 7.1 %; the limit is at most 5.0 %", ["kVp: 85.7 (set 80)"], null, null)],
             [], [], "Example", "desk@example.com", "Dr Test")),
+        [typeof(ExpiringLinkView)] = _ => new ExpiringLinkViewModel(new DialogManager(), new ExpiringLinkSubject(Olympus.Sync.Contracts.ExpiringLinks.EngineerFix, "u", "Example Ray 1 · Test Hospital",
+            ["Site: Test Hospital", "Unit: Example Ray 1"], "Service record", Problem: "kVp accuracy: measured 7.1 %."), new ExpiringLinkAppTests.FakeLinks()),
     };
 }

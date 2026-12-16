@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SigningCertificateView"
+             x:DataType="vm:SigningCertificateViewModel">
+    <!-- Certificate signature (Q88): the person's own certificate, on this computer only. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <TextBlock Classes="Body" TextWrapping="Wrap"
+                   Text="With your own certificate (a PFX or P12 file), the PDF of a test you signed gets a certificate signature. A PDF reader then shows who signed it, and whether the file was changed." />
+        <StackPanel x:Name="CertificateFacts" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasCertificate}">
+            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SubjectText}" />
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding IssuerText}" />
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding EndText}" />
+        </StackPanel>
+        <controls:Banner Tone="Warn" Text="{Binding WarningText}" />
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFile}">
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding FileName}" />
+            <TextBox x:Name="CertificatePasswordBox" shadUi:ControlAssist.Label="Password of the file" PasswordChar="●" Text="{Binding Password}" />
+        </StackPanel>
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+            <Button x:Name="SaveCertificateButton" Classes="Primary" Command="{Binding SaveCommand}" IsVisible="{Binding HasFile}" Content="Save Certificate" />
+            <Button Classes="Ghost" Command="{Binding CancelFileCommand}" IsVisible="{Binding HasFile}" Content="Cancel" />
+            <Button x:Name="ChooseCertificateButton" Classes="Outline" Command="{Binding ChooseCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding !HasFile}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FileKey" />
+                    <TextBlock Text="{Binding ChooseText}" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Ghost" Command="{Binding RemoveCommand}" ToolTip.Tip="Take the certificate off this computer">
+                <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="CanRemove" />
+                        <Binding Path="!HasFile" />
+                    </MultiBinding>
+                </Button.IsVisible>
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Trash" />
+                    <TextBlock Text="Remove" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                   Text="The certificate stays on this computer, for your sign-in only. It is not synced and not in a backup. The time in the signature is this computer's time. A PDF with a certificate signature is not marked as PDF/A, and a copy locked with a password has no certificate signature." />
+    </StackPanel>
+</UserControl>

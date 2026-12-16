@@ -133,7 +133,7 @@ public partial class SettingsViewModel
         }
 
         const string account = SettingsSection.YourAccount, computer = SettingsSection.ThisComputer;
-        Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature");
+        Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature certificate pfx pdf");
         Add(PasswordSection, "Password", account, "sign in change password");
         Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in", CanChooseStartPage,
             OnThisComputer);

@@ -42,11 +42,15 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         _connectionString = connectionString ?? (() => GlobalConfig.ConnectionString);
         _assetsRoot = assetsRoot ?? (() => GlobalConfig.assetsRoot);
         Conflicts = new SyncConflictsViewModel(notify, _user, _connectionString, _assetsRoot, () => _confirm);
+        Links = new ExpiringLinkListViewModel(notify, _user, (title, text, button, yes) => _confirm(title, text, button, yes));
         AppSync.Scheduler.RunFinished += OnRunFinished;
     }
 
     /// <summary>The Sync Conflicts card (3b W5): this account's conflicts here, an administrator's all.</summary>
     public SyncConflictsViewModel Conflicts { get; }
+
+    /// <summary>The Expiring links card (Q87, Q91): staff of a connected, joined installation.</summary>
+    public ExpiringLinkListViewModel Links { get; }
 
     public void Dispose() => AppSync.Scheduler.RunFinished -= OnRunFinished;
 
@@ -137,6 +141,7 @@ public sealed partial class MultiUserSyncViewModel : ViewModelBase, IDisposable
         if (IsConnected) Conflicts.Load();
         if (IsSyncing) DevicesRefresh = RefreshDevicesAsync();
         LoadMailIfShown();   // the mail server card (MSG.20), administrators
+        if (IsSyncing) Links.Load();
         CheckServiceAfterLoad();
         AppSync.NotifyStatusChanged();
     }

@@ -373,6 +373,13 @@ public partial class SettingsViewModel : PageViewModel
     /// <summary>True when the Signature group of your profile is shown.</summary>
     public bool HasSignatureEditor => Signature is not null;
 
+    /// <summary>Your certificate for PDF signatures on this computer (Q88); null for an account that signs no tests, or without a secret store.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSigningCertificate))]
+    private SigningCertificateViewModel? _signingCertificate;
+
+    public bool HasSigningCertificate => SigningCertificate is not null;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProfileMessage))]
     private string? _profileMessage;
@@ -398,6 +405,9 @@ public partial class SettingsViewModel : PageViewModel
             PasswordChangeRequired = user?.PasswordResetRequired == true;
             Signature = user?.UserId is { } id
                 ? new SignatureEditorViewModel(id, stampName: string.IsNullOrWhiteSpace(user.Title) ? user.DisplayName : $"{user.DisplayName}, {user.Title}")
+                : null;
+            SigningCertificate = user is { CanUsePhysicistApplications: true } && Services.Reporting.SigningCertificates.For(user.Username) is { } certificates
+                ? new SigningCertificateViewModel(certificates)
                 : null;
             RememberSavedProfile();
             RefreshUnlockPin();

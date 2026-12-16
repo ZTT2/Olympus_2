@@ -16,6 +16,9 @@ public enum NotificationKind
     /// <summary>Units that their site marked down or back in use, until staff answer (Q76).</summary>
     UnitDown,
 
+    /// <summary>A service engineer's answer through an expiring link, until staff accept or dismiss it (Q91).</summary>
+    EngineerAnswer,
+
     /// <summary>Conversations with messages the account has not read (Messages page, item 30).</summary>
     Message,
 
@@ -82,6 +85,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
     {
         NotificationKind.ClientRequest => "Client requests",
         NotificationKind.UnitDown => "Units down or back",
+        NotificationKind.EngineerAnswer => "Service engineers' answers",
         NotificationKind.Message => "New messages",
         NotificationKind.MessageWaiting => "Waiting too long",
         NotificationKind.Mention => "Mentions",

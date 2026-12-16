@@ -68,6 +68,7 @@ public static class DailySummary
             parts.Add(kind switch
             {
                 NotificationKind.UnitDown => $"{n.Plural("unit")} reported down or back",
+                NotificationKind.EngineerAnswer => $"{n.Plural("answer")} from service engineers",
                 NotificationKind.UnitOverdue => $"{n.Plural("unit")} overdue",
                 NotificationKind.UnitDueThisWeek => $"{n.Plural("unit")} due this week",
                 NotificationKind.Calibration => $"{n.Plural("calibration")} due",

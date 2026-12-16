@@ -5,6 +5,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:FollowUpsViewModel"
              controls:PasteImage.Command="{Binding PasteImageCommand}"
              x:Class="Olympus_2.Views.FollowUpSheetView">
@@ -290,6 +291,7 @@
                 <TextBlock Text="Email Service Desk…" />
             </StackPanel>
         </Button>
+        <views:FollowUpEngineerView />
 
         <StackPanel Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="SectionLabel" Text="ARTIFACT RECORDS" />

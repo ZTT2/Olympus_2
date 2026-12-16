@@ -51,6 +51,19 @@ In the side sheet, **Open Failed Test** opens the failed test on the unit's Test
 5. Click **Open in Mail App** and send the email yourself. Answer **Did you send it?** and Olympus logs the service call.
 6. Or tick **Send later**. The service log then says "queued", and "Emailed" only after the sync service sent it. When the service refuses the address, the log says so.
 
+## Ask the service engineer
+
+With a sync server, and after an administrator turned on **Staff can make expiring links**, you can ask the engineer what was done. The engineer needs no account.
+
+1. In the side sheet, click **Ask Service Engineer…**.
+2. Read and edit the text that the engineer sees. The page also shows the site, the unit, its serial number and its room, and nothing else.
+3. Choose how long the link works. Tick that the text holds no patient data and no names.
+4. Click **Make Link**, then **Copy Link** or **Draft Email…**. Olympus shows the link once and sends nothing.
+5. The answer comes to the follow-up and to the bell, marked **From outside, not checked**. Open the service report only if you expect it.
+6. Click **Accept…** to write the work into the unit's service log, then book the retest. Or click **Dismiss…**: nothing is written.
+
+The first answer closes the link. The follow-up stays open until you resolve it.
+
 ## Resolve a follow-up
 
 1. Select the open follow-up.

@@ -34,6 +34,9 @@ public sealed record NotificationSources(
     /// <summary>Units that their sites marked down or back (Q76).</summary>
     public IReadOnlyCollection<UnitDownStatus> DownMarks { get; init; } = Array.Empty<UnitDownStatus>();
 
+    /// <summary>What service engineers answered through a link and nobody has accepted or dismissed (Q91).</summary>
+    public IReadOnlyList<EngineerAnswer> EngineerAnswers { get; init; } = Array.Empty<EngineerAnswer>();
+
     /// <summary>The colleagues the account covers for (Q16): what is theirs is marked, and their tasks and mentions are listed too.</summary>
     public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
 
@@ -129,6 +132,7 @@ public sealed record NotificationSources(
                 : Array.Empty<Models.Records.RecordComment>(),
             Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
             DownMarks = UnitDownMarks.Current().Values,
+            EngineerAnswers = Models.EngineerAnswers.Waiting(),
             LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
             Reminders = Models.Reminders.Notices(userId, now),
             Watched = Watches.Notices(UserManager.GetUser(userId), now),

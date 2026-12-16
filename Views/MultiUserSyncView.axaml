@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
              x:DataType="vm:MultiUserSyncViewModel"
              x:Class="Olympus_2.Views.MultiUserSyncView">
@@ -283,6 +284,11 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <!-- ============ Expiring links (Q87, Q91) ============ -->
+            <Panel IsVisible="{Binding IsSyncing}">
+                <views:ExpiringLinkListView x:Name="ExpiringLinksCard" DataContext="{Binding Links}" />
+            </Panel>
 
             <!-- ============ Mail server (MSG.20, SET.03): administrators; passwords go to the service and never come back ============ -->
             <Border x:Name="MailServerCard" Classes="Panel FormCard" IsVisible="{Binding ShowsMailServer}">

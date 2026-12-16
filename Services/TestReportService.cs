@@ -100,7 +100,9 @@ public static class TestReportService
         if (session.IsImported) return await ImportedTestReport.GeneratePdfAsync(site, unit, session, ct);   // Q37: never in the form of a test report
         var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
-        return await Task.Run(() => ReportRenderer.Render(layout, context, options), ct);
+        var user = GlobalConfig.currentUser;
+        return await Task.Run(() => ReportSigning.RenderAsync([session], user, DateTime.Now,
+            (plain, note) => ReportRenderer.Render(layout, context with { CertificateNote = note }, options with { NoArchive = plain })), ct);
     }
 
     /// <summary>
@@ -117,6 +119,8 @@ public static class TestReportService
             var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
             list.Add((layout, await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct)));
         }
-        return await Task.Run(() => ReportRenderer.RenderCombined(list, title, options), ct);
+        var user = GlobalConfig.currentUser;
+        return await Task.Run(() => ReportSigning.RenderAsync(reports.Select(r => r.Session).ToList(), user, DateTime.Now,
+            (plain, note) => ReportRenderer.RenderCombined(list.Select(r => (r.Layout, r.Context with { CertificateNote = note })).ToList(), title, options with { NoArchive = plain })), ct);
     }
 }

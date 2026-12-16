@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ExpiringLinkView"
+             x:DataType="vm:ExpiringLinkViewModel"
+             controls:DialogKeys.SaveCommand="{Binding MakeCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Share Report Link and Ask Service Engineer (Q87, Q91): look at what goes out, make the link, then copy it or draft an email. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="{Binding IsNotMade}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsNotMade}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Explanation}" />
+
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsEngineer}">
+                        <TextBlock Classes="FieldLabel" Text="Shown about the unit" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding FactsText}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsEngineer}">
+                        <TextBox x:Name="ProblemBox" shadUi:ControlAssist.Label="Text the engineer sees *" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Problem}" />
+                        <TextBlock Classes="Hint" Text="{Binding ProblemCount}" />
+                    </StackPanel>
+
+                    <ComboBox x:Name="DaysBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="The link works for" ItemsSource="{Binding DayChoices}" SelectedItem="{Binding Days}" />
+
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="OpenPdfButton" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding IsReport}"
+                                Command="{Binding OpenPdfCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Open the PDF exactly as the link gives it">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileText" />
+                                <TextBlock Text="Open PDF" />
+                            </StackPanel>
+                        </Button>
+                        <CheckBox x:Name="CheckedBox" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" Content="{Binding CheckText}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel x:Name="MadePanel" Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsMade}">
+                    <TextBox x:Name="AddressBox" shadUi:ControlAssist.Label="Link" IsReadOnly="True" TextWrapping="Wrap" Text="{Binding Link.Address, Mode=OneWay}" />
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding EndsText}" />
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="CopyButton" Classes="Secondary" Command="{Binding CopyLinkCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Copy the link to the clipboard">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Copy" />
+                                <TextBlock Text="Copy Link" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding DraftEmailCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Open an email draft with the link in your mail app; you send it">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Mail" />
+                                <TextBlock Text="Draft Email…" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoneMessage}" IsVisible="{Binding DoneMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="{Binding CancelText}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Make Link" PrimaryIcon="Link" PrimaryCommand="{Binding FooterCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

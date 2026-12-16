@@ -97,6 +97,7 @@ Rules for every worker:
 | 82 | Ask Yes or No before a delete in a compliance list | QoL Q45 | QoL D4 | none | ViewModels/Compliance/ComplianceTabViewModel.cs (Ask, DeleteQuestion) |
 | 83 | Fill a PDF form (AcroForm) from named values; never sent | QoL Q50 | QoL D4 | none | Services/StateFormFiller.cs (PDFsharp), Models/Compliance/StateFormData.cs |
 | 84 | Strip camera data (EXIF) from a JPEG when attached to a record | QoL Q42 | QoL D4 | none | Models/ImageMetadata.cs |
+| 85 | Expiring link: a secret address for one record and one purpose, without an account | QoL Q87, Q91 (later: any page for a person without an account) | QoL E2 | none | Olympus.Sync.Contracts/ExpiringLinks.cs, Olympus.SyncService/Links/ (LinkService, LinkPages, LinkThrottle), Services/ExpiringLinkCalls.cs, ViewModels/ExpiringLinkViewModel.cs |
 
 ## Order changes made for reuse
 

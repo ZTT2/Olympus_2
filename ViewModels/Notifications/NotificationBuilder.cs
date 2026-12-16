@@ -28,6 +28,7 @@ public static class NotificationBuilder
         var items = new List<NotificationItem>();
         if (sources.Mail is { } mail) items.AddRange(MessageNotifications.Build(mail, now));
         items.AddRange(DownMarks(sources));
+        items.AddRange(EngineerAnswers(sources));
         items.AddRange(Units(sources, today));
         items.AddRange(sources.Calibrations.Select(c =>
         {
@@ -111,6 +112,14 @@ public static class NotificationBuilder
                 down.Short, down.State == UnitDownState.ReportedDown, down.Mark.MarkedDate, DashboardDestination.Hub(SiteWorkspaceRequest.Unit(siteId, unitId)));
         }
     }
+
+    /// <summary>
+    /// Answers of service engineers (Q91), for every staff account, so one is not missed while the person who asked is away. The name and the
+    /// text in it are from outside: the bell shows them as plain text.
+    /// </summary>
+    private static IEnumerable<NotificationItem> EngineerAnswers(NotificationSources sources) => sources.EngineerAnswers.Where(a => a.IssueId != 0).Select(a =>
+        new NotificationItem(NotificationKind.EngineerAnswer, $"engineer:{a.Id}", a.FollowUp, $"{a.UnitLabel} · {a.Who}", "Not checked", false, a.Received,
+            a.SiteId > 0 && a.UnitId > 0 ? DashboardDestination.Hub(SiteWorkspaceRequest.FollowUp(a.SiteId, a.UnitId, a.IssueId)) : new DashboardDestination(ApplicationPageNames.FollowUps)));
 
     /// <summary>Overdue (or never tested) units, and units due within <see cref="UnitDueDays"/> days; Open shows the unit's Test Results.</summary>
     private static IEnumerable<NotificationItem> Units(NotificationSources sources, DateTime today)

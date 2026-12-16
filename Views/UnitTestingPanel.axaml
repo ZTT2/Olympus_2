@@ -150,6 +150,13 @@
                                         <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem x:Name="ShareReportLinkItem" Header="Share Report Link…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanShareReportLink}"
+                                          ToolTip.Tip="Make a link that opens the selected signed report in a browser, without an account, until its end date" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding ShareReportLinkCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Link" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem x:Name="EmailServiceDeskItem" Header="Email Service Desk…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailServiceDesk}"
                                           ToolTip.Tip="Draft an email to the vendor about the selected test's failed items, with readings and photos" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding EmailServiceDeskCommand}" CommandParameter="{Binding #TestMoreButton}">
