@@ -207,6 +207,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Acceptance: all six batches are merged and the server runs them
 - Size: large
 - Notes: Batch 1 done (D363): own project, navigation, in-memory session with idle sign-out, loading, empty and problem states, phone layout.
+  After Zack's first use (2026-12-16, D-NEW): the desktop app's look from the shared library `Olympus.Look`; HTML sign-in form; no zoom on phones.
   Batch 2: planned visits and follow-ups on the dashboard, real unit pages. Batch 3: reports, through the desktop uploading the sent PDF.
   Batch 4: client actions (start a conversation, answer a visit or follow-up, requests). Batch 5: Daily QC. Batch 6: hardening (screen readers,
   password managers and dictation, which the canvas does not pass on; first-load size; real phones; try the sign-out again when the

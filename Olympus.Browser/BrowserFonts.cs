@@ -13,6 +13,6 @@ public static class BrowserFonts
     public static AppBuilder WithOlympusFonts(this AppBuilder builder) => builder
         .ConfigureFonts(fonts => fonts.AddFontCollection(new EmbeddedFontCollection(
             new Uri("fonts:IBMPlexSans", UriKind.Absolute),
-            new Uri($"avares://{typeof(BrowserFonts).Assembly.GetName().Name}/Assets/Fonts", UriKind.Absolute))))
+            new Uri("avares://Olympus.Look/Assets/Fonts", UriKind.Absolute))))
         .With(new FontManagerOptions { DefaultFamilyName = FamilyName });
 }

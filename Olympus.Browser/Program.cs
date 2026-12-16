@@ -13,7 +13,11 @@ internal static class Program
     private static Task Main(string[] args)
     {
         App.PageAddress = args.Length > 0 ? args[^1] : null;
-        App.Started = shell => _ = BrowserHistory.ConnectAsync(shell);
+        App.Started = shell =>
+        {
+            _ = BrowserHistory.ConnectAsync(shell);
+            _ = BrowserSignIn.ConnectAsync(shell);
+        };
         return AppBuilder.Configure<App>()
             .WithOlympusFonts()
             .StartBrowserAppAsync("out", new BrowserPlatformOptions

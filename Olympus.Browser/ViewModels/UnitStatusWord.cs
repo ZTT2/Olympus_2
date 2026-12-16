@@ -4,7 +4,7 @@ using Olympus.Sync.Contracts;
 
 namespace Olympus.Browser.ViewModels;
 
-/// <summary>A unit's due state as a pill word, its colour and a sentence (glossary.md: Unit status word).</summary>
+/// <summary>What a status pill says, its colour and a sentence beside it: a unit's due state (glossary.md: Unit status word) or a test's result.</summary>
 public sealed record UnitStatusWord(string Word, string Detail, bool IsBad = false, bool IsWarn = false, bool IsOk = false)
 {
     public static UnitStatusWord Of(string state, DateOnly? nextDue, DateOnly today)

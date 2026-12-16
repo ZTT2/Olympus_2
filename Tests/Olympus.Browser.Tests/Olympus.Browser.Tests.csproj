@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <!--
         Tests for the browser client. Olympus.Browser targets net10.0-browser, which a test process cannot load, so its sources (all but
-        Program.cs and BrowserHistory.cs, which need a browser) are compiled in here and its pages run on headless Avalonia. The session tests talk to the real sync service in-process.
+        Program.cs, BrowserHistory.cs and BrowserSignIn.cs, which need a browser) are compiled in here and its pages run on headless Avalonia. The session tests talk to the real sync service in-process.
     -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
@@ -34,7 +34,7 @@
 
     <ItemGroup>
         <Using Include="Xunit" />
-        <Compile Include="..\..\Olympus.Browser\**\*.cs" Exclude="..\..\Olympus.Browser\Program.cs;..\..\Olympus.Browser\BrowserHistory.cs;..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
+        <Compile Include="..\..\Olympus.Browser\**\*.cs" Exclude="..\..\Olympus.Browser\Program.cs;..\..\Olympus.Browser\BrowserHistory.cs;..\..\Olympus.Browser\BrowserSignIn.cs;..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
                  Link="Browser\%(RecursiveDir)%(Filename)%(Extension)" />
         <AvaloniaXaml Include="..\..\Olympus.Browser\**\*.axaml" Exclude="..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
                       Link="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -43,6 +43,7 @@
     <Import Project="..\..\Olympus.Browser\SharedLook.props" />
 
     <ItemGroup>
+        <ProjectReference Include="..\..\Olympus.Look\Olympus.Look.csproj" />
         <ProjectReference Include="..\..\Olympus.SyncService\Olympus.SyncService.csproj" />
     </ItemGroup>
 </Project>

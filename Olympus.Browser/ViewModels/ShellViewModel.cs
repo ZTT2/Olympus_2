@@ -12,6 +12,7 @@ public sealed partial class NavigationItem(string label, BrowserPage section, IR
 {
     public string Label => label;
     public BrowserPage BrowserPage => section;
+    public string Hue => PageViewModel.HueOf(section);
     public IRelayCommand Open => open;
 
     [ObservableProperty]
@@ -65,7 +66,10 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool CanGoBack => Content is UnitDetailViewModel;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountInitial))]
     public partial string AccountName { get; private set; } = "";
+
+    public string AccountInitial => AccountName.Length > 0 ? AccountName[..1].ToUpperInvariant() : "";
 
     /// <summary>Less than a minute is left before the idle sign-out.</summary>
     [ObservableProperty]
@@ -114,7 +118,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private void ShowUnitsOf(string siteName)
     {
         if (_units is null) return;
-        _units.SearchText = siteName;
+        (_units.SearchText, _units.OnlyOverdue, _units.OnlyDueSoon) = (siteName, false, false);
         Show(_units);
     }
 

@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-        xmlns:controls="using:Olympus_2.Controls">
+        xmlns:look="using:Olympus.Look">
     <!-- ===== Colour coding (item 9, D307) =====
          Settings › Appearance › Colour coding puts classes on every window (Services/ColourCodingService.cs):
            Off       none: nothing here matches, the app looks as before (teal is the only accent)
@@ -88,170 +88,170 @@
     </Style>
 
     <!-- ===== Page header (Controls/PageHeader.axaml): page icon chip, motif, stripe or illustrated gradient ===== -->
-    <Style Selector="controls|PageHeader /template/ Border.PageHueIcon">
+    <Style Selector="look|PageHeader /template/ Border.PageHueIcon">
         <Setter Property="Width" Value="{DynamicResource PageHeaderHueIconSize}" />
         <Setter Property="Height" Value="{DynamicResource PageHeaderHueIconSize}" />
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Background" Value="{DynamicResource PageHueTintColor}" />
     </Style>
-    <Style Selector="controls|PageHeader /template/ Border.PageHueIcon > LucideIcon">
+    <Style Selector="look|PageHeader /template/ Border.PageHueIcon > LucideIcon">
         <Setter Property="Size" Value="{DynamicResource PageHeaderHueGlyphSize}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueInkColor}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector=":is(TopLevel).ccOn controls|PageHeader /template/ Border#PART_HueIcon">
+    <Style Selector=":is(TopLevel).ccOn look|PageHeader /template/ Border#PART_HueIcon">
         <Setter Property="IsVisible" Value="True" />
     </Style>
-    <Style Selector=":is(TopLevel).ccOn controls|PageHeader /template/ Canvas#PART_MotifHost">
+    <Style Selector=":is(TopLevel).ccOn look|PageHeader /template/ Canvas#PART_MotifHost">
         <Setter Property="IsVisible" Value="True" />
     </Style>
     <!-- Quiet: a 4 px gradient line on top, a faint motif in the page's shade -->
-    <Style Selector=":is(TopLevel).ccQuiet controls|PageHeader /template/ Border#PART_Bar">
+    <Style Selector=":is(TopLevel).ccQuiet look|PageHeader /template/ Border#PART_Bar">
         <Setter Property="BorderThickness" Value="{DynamicResource PageHeaderStripeThickness}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueStripeBrush}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccQuiet controls|PageHeader /template/ Path#PART_Motif">
+    <Style Selector=":is(TopLevel).ccQuiet look|PageHeader /template/ Path#PART_Motif">
         <Setter Property="Stroke" Value="{DynamicResource PageHueColor}" />
         <Setter Property="Opacity" Value="{DynamicResource PageHeaderMotifOpacityQuiet}" />
     </Style>
     <!-- Balanced, Bold: the illustrated header, the page's deep shade to its section's next hue -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border#PART_Bar">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Border#PART_Bar">
         <Setter Property="Background" Value="{DynamicResource PageHueGradientBrush}" />
         <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
         <Setter Property="Margin" Value="{DynamicResource PageHeaderMargin}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccBold controls|PageHeader /template/ Border#PART_Bar">
+    <Style Selector=":is(TopLevel).ccBold look|PageHeader /template/ Border#PART_Bar">
         <Setter Property="Padding" Value="{DynamicResource PageHeaderBoldPadding}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Path#PART_Motif">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Path#PART_Motif">
         <Setter Property="Stroke" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Opacity" Value="{DynamicResource PageHeaderMotifOpacity}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccBold controls|PageHeader /template/ Path#PART_Motif">
+    <Style Selector=":is(TopLevel).ccBold look|PageHeader /template/ Path#PART_Motif">
         <Setter Property="Opacity" Value="{DynamicResource PageHeaderMotifOpacityBold}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border.PageHueIcon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Border.PageHueIcon">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border.PageHueIcon > LucideIcon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Border.PageHueIcon > LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ TextBlock#PART_Title, :is(TopLevel).ccRich controls|PageHeader /template/ TextBlock#PART_Lead">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ TextBlock#PART_Title, :is(TopLevel).ccRich look|PageHeader /template/ TextBlock#PART_Lead">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Caption, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Hint, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Body, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Secondary">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Caption, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Hint, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Body, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_ContentPresenter TextBlock.Secondary">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary TextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <!-- A scope picker (Dashboard's site) on the gradient: a light chip with the header's text colour. Only the closed box: the chip and its text
          (Border#Border, Border#Background, the ContentControl) and never its list, which keeps the theme's solid popup and text
          (a bare "/template/ Border" and "ComboBox TextBlock" made the list see-through with white items) -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Border, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Background">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Border, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ Border#Background">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentControl TextBlock, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ TextBlock#PlaceholderTextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ ContentControl TextBlock, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ TextBlock#PlaceholderTextBlock">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ PathIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ LucideIcon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ PathIcon, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ LucideIcon">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <!-- The scope picker's chevron (ShadUI's Path#Icon) in the header's text colour: the template's muted grey (set in the template, so the selector
          has a condition, like the dialog host in Styles/Controls.axaml)
          did not show on the page's deep shade in Light -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox:not(.TemplateColours) /template/ Path#Icon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Scope ComboBox:not(.TemplateColours) /template/ Path#Icon">
         <Setter Property="Stroke" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Fill" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Opacity" Value="1" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border.ScopeChip">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Border.ScopeChip">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border.ScopeChip > TextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Border.ScopeChip > TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <!-- On the gradient the Primary button turns over (light face, the page's deep text) and the other buttons are outlines -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_PrimaryButton">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Button#PART_PrimaryButton">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_PrimaryButton /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Button#PART_PrimaryButton /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_PrimaryButton LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_PrimaryButton TextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Button#PART_PrimaryButton LucideIcon, :is(TopLevel).ccRich look|PageHeader /template/ Button#PART_PrimaryButton TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_OverflowButton LucideIcon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ Button#PART_OverflowButton LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <!-- The outline buttons take the header's right-hand shade (PageHueDeep2Color) as a solid face, so the motif's lines behind
          them never run through their text -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button)">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button)">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) TextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) LucideIcon, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
     <!-- A toggle among the secondary buttons (Daily QC's Large keypad): an outline like them; when on, the turned-over face of the
          Primary. Without these the checked toggle took a light face under the header's light text (unreadable). -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked TextBlock">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked LucideIcon, :is(TopLevel).ccRich look|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueDeepColor}" />
     </Style>
     <!-- Controls in the header's own content (Sim Med's Resus bay and order bar; the content is the header's logical child, so these do not
          go through the template): the same outline buttons as the secondary row, and a text box (also Daily QC's scan box) as a light chip with the header's text colour, so its text and placeholder read on the page's deep shade in Light -->
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader Button.Secondary">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader Button.Secondary /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueDeep2Color}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary.Active /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader Button.Secondary.Active /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader Button.Secondary TextBlock, :is(TopLevel).ccRich controls|PageHeader Button.Secondary LucideIcon, :is(TopLevel).ccRich controls|PageHeader Button.Ghost LucideIcon">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader Button.Secondary TextBlock, :is(TopLevel).ccRich look|PageHeader Button.Secondary LucideIcon, :is(TopLevel).ccRich look|PageHeader Button.Ghost LucideIcon">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader TextBox">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader TextBox">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
         <Setter Property="CaretBrush" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader TextBox /template/ TextBlock#Watermark">
+    <Style Selector=":is(TopLevel).ccRich look|PageHeader TextBox /template/ TextBlock#Watermark">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
 
@@ -265,7 +265,7 @@
 
     <!-- ===== Status-rich surfaces (Balanced, Bold) =====
          Solid status pills: the result colours (ResultPass/Warning/Fail/PendingColor) under their *ForegroundColor; Info on
-         InfoForegroundColor with the card colour as text. Attention tiles with a tone (controls:ColourCoding.Tone) fill with
+         InfoForegroundColor with the card colour as text. Attention tiles with a tone (the desktop app's ColourCoding.Tone) fill with
          the status background and a status edge along the top. The word stays. -->
     <Style Selector=":is(TopLevel).ccRich Border.Pill.Ok, :is(TopLevel).ccRich Border.StatusBadge.Ok, :is(TopLevel).ccRich Border.StatusBadge.Pass">
         <Setter Property="Background" Value="{DynamicResource ResultPassColor}" />

@@ -5527,7 +5527,7 @@ The gates of the Style feature (architecture D121), each over every style in `Ui
 | `Modern_is_first_and_names_are_unique` | The recipe list | Modern first, unique names, every description set |
 | `Every_style_sets_every_material_for_both_variants` | `recipe.Materials(light)` | Exactly the keys of `Material.Brushes`, `Shadows` (+ `PanelShadow`) and only keys of `Radii` |
 | `Modern_materials_are_the_colour_tokens` (AvaloniaTheory, 4 mode and colour pairs) | Modern applied, a probe control | Each brush material resolves to the colour of its old token; each shadow is empty |
-| `A_style_changes_materials_only` | Every non-material key of Styles/Theme.axaml before and after `Apply(style)` | No value changed |
+| `A_style_changes_materials_only` | Every non-material key of Olympus.Look/Styles/Theme.axaml before and after `Apply(style)` | No value changed |
 | `Switching_style_raises_one_theme_change_and_follows_the_colours` | `ThemeService.Changed` counted over `Apply(style)`; then Nord | At most one change; the panel surface differs between Olympus and Nord |
 | `Text_and_edges_meet_wcag_contrast_in_every_colour_family` | `UiStyleService.Resolve` for every theme | Text 4.5:1 on window, panel, header, sidebar, dialog, menu; body text on rows, wells and button faces; primary text; status colours and accent on a panel; focus ring and a field's boundary 3:1 |
 | `In_the_olympus_colours_a_style_keeps_its_own_look` | Resolved materials of each style and Modern in Olympus dark and light | At least four brushes differ from Modern, or at least two shadows are set |
@@ -11299,7 +11299,7 @@ A source-scanning guard over `Views/Designer/*.axaml` and `Views/TestSuitesView.
 | `Tokens`, `Classes`, regex fields | 10 token keys; 26 style selectors | Data for the checks |
 | `RepoRoot`, `ScannedFiles`, `Uncommented`, `IsDynamic`, `IsMarkup`, `Rule`, `ViolationsIn` helpers | Parse tags and attributes (Setter handled as property/value), apply `Rule`, detect hex colours | Violation records (file, line, attribute, rule) |
 | `No_designer_view_has_a_literal_size_colour_or_font` | Scan the files | Files exist; zero violations |
-| `Section_4_tokens_resolve_and_classes_exist_in_the_shared_styles` | Headless window; `TryFindResource` per token; reads `Styles/Controls.axaml` | Every token resolves to a double; every selector string occurs in Controls.axaml |
+| `Section_4_tokens_resolve_and_classes_exist_in_the_shared_styles` | Headless window; `TryFindResource` per token; reads `Olympus.Look/Styles/Controls.axaml` | Every token resolves to a double; every selector string occurs in Controls.axaml |
 | `TestEditorPane_is_hosted_only_by_EditTestScreen` | Scan all `Views/**/*.axaml` | No other file hosts it; EditTestScreen.axaml does |
 | `Input_page_views_live_in_Views_Designer` | Three input-page view file names | Each exists in `Views/Designer` |
 

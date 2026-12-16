@@ -9,7 +9,7 @@ public sealed class Bold : StyleRecipe
     public override string Name => "Bold";
     public override string Description => "Hard edges and hard offset shadows in the accent. Loud on purpose.";
 
-    public override string Sheet => "avares://Olympus_2/Styles/StyleSheets/Bold.axaml";
+    public override string Sheet => "avares://Olympus.Look/Styles/StyleSheets/Bold.axaml";
 
     protected override void Define(StyleMaterials m, bool light)
     {

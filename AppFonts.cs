@@ -27,7 +27,7 @@ internal static class AppFonts
         .WithInterFont()
         .ConfigureFonts(fontManager => fontManager.AddFontCollection(new EmbeddedFontCollection(
             new Uri("fonts:IBMPlexSans", UriKind.Absolute),
-            new Uri("avares://Olympus_2/Assets/Fonts", UriKind.Absolute))))
+            new Uri("avares://Olympus.Look/Assets/Fonts", UriKind.Absolute))))
         .With(new FontManagerOptions
         {
             DefaultFamilyName = DefaultFamilyName,

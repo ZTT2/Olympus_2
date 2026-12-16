@@ -40,6 +40,9 @@ public sealed partial class SignInViewModel(ClientApi api, Action<ClientSession>
     [NotifyPropertyChangedFor(nameof(ButtonText), nameof(IsIdle))]
     public partial bool IsBusy { get; private set; }
 
+    /// <summary>The sign-in form must empty its boxes too: what is typed there comes here only with the button.</summary>
+    public event Action? Forgotten;
+
     public bool IsIdle => !IsBusy;
     public bool IsFirstStep => !NeedsNewPassword;
     public bool HasNotice => Notice is not null;
@@ -113,6 +116,7 @@ public sealed partial class SignInViewModel(ClientApi api, Action<ClientSession>
         if (IsBusy) return;
         Back();
         Username = "";
+        Forgotten?.Invoke();
     }
 
     private void ForgetNewPassword()

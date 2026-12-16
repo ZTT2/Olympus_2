@@ -5,8 +5,7 @@
 !Olympus.Sync.Contracts/
 !Olympus.SyncService/
 !Olympus.Browser/
-!Styles/Theme.axaml
-!Assets/Fonts/
+!Olympus.Look/
 !Assets/Logos/
 !deploy/healthcheck.sh
 **/bin/

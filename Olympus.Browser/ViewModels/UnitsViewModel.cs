@@ -14,7 +14,7 @@ public sealed record UnitRow(string Title, string Details, UnitStatusWord Status
 /// <summary>The units of one site.</summary>
 public sealed record UnitGroup(string SiteName, string Count, IReadOnlyList<UnitRow> Units);
 
-/// <summary>Every unit of the account's sites, grouped by site, most urgent first, with a search box.</summary>
+/// <summary>Every unit of the account's sites, grouped by site, most urgent first, with a search box and filter chips.</summary>
 public sealed partial class UnitsViewModel(ClientSession session, Action<string> openUnit) : PageViewModel
 {
     private sealed record Entry(string SiteUid, string SiteName, string Words, UnitRow Row);
@@ -23,10 +23,15 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
 
     public override BrowserPage BrowserPage => BrowserPage.Units;
     public override string Title => "Units";
+    public override string Lead => "Every unit of your sites, most urgent first";
     public override string EmptyText => "Your sites have no units yet. Ask your physicist.";
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
+
+    /// <summary>The word the phone's keyboard is still composing in the search box; it filters already.</summary>
+    [ObservableProperty]
+    public partial string ComposingText { get; set; } = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNoMatch))]
@@ -34,7 +39,23 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
 
     public bool HasNoMatch => Groups.Count == 0;
 
+    /// <summary>The filter chips: with one or both on, only the units in those states show.</summary>
+    [ObservableProperty]
+    public partial bool OnlyOverdue { get; set; }
+
+    [ObservableProperty]
+    public partial bool OnlyDueSoon { get; set; }
+
+    [ObservableProperty]
+    public partial int OverdueCount { get; private set; }
+
+    [ObservableProperty]
+    public partial int DueSoonCount { get; private set; }
+
     partial void OnSearchTextChanged(string value) => Filter();
+    partial void OnComposingTextChanged(string value) => Filter();
+    partial void OnOnlyOverdueChanged(bool value) => Filter();
+    partial void OnOnlyDueSoonChanged(bool value) => Filter();
 
     protected override async Task<bool> ReadAsync(Func<bool> isCurrent)
     {
@@ -46,6 +67,7 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
                 UnitStatusWord.Of(u.State, u.NextDue, units.Today), new RelayCommand(() => openUnit(u.UnitUid)));
             return new Entry(u.SiteUid, u.SiteName, string.Join(' ', u.SiteName, u.Label, u.Modality, u.Room, u.SerialNumber, row.Status.Word), row);
         }).ToList();
+        (OverdueCount, DueSoonCount) = (_units.Count(u => u.Row.Status.IsBad), _units.Count(u => u.Row.Status.IsWarn));
         Filter();
         return _units.Count > 0;
     }
@@ -53,12 +75,13 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
     /// <summary>Keeps the units whose site, name, modality, room, serial number or status holds every word typed.</summary>
     private void Filter()
     {
-        var words = SearchText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Groups = _units.Where(u => words.All(w => u.Words.Contains(w, StringComparison.OrdinalIgnoreCase)))
+        var words = (SearchText + ComposingText).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Groups = _units.Where(u => (!OnlyOverdue && !OnlyDueSoon) || (OnlyOverdue && u.Row.Status.IsBad) || (OnlyDueSoon && u.Row.Status.IsWarn))
+            .Where(u => words.All(w => u.Words.Contains(w, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(u => (u.SiteUid, u.SiteName))
             .Select(g => new UnitGroup(g.Key.SiteName, PageFormat.Count(g.Count(), "unit", "units"), g.Select(u => u.Row).ToList())).ToList();
     }
 
     [RelayCommand]
-    private void ClearSearch() => SearchText = "";
+    private void ClearFilters() => (SearchText, OnlyOverdue, OnlyDueSoon) = ("", false, false);
 }

@@ -11,9 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY Olympus.Sync.Contracts/ Olympus.Sync.Contracts/
-# The colours, fonts and logos are the desktop app's own files (Olympus.Browser/SharedLook.props).
-COPY Styles/Theme.axaml Styles/
-COPY Assets/Fonts/ Assets/Fonts/
+# The look is the desktop app's own: its style library and its logos (Olympus.Browser/SharedLook.props).
+COPY Olympus.Look/ Olympus.Look/
 COPY Assets/Logos/ Assets/Logos/
 COPY Olympus.Browser/ Olympus.Browser/
 RUN dotnet publish Olympus.Browser/Olympus.Browser.csproj -c Release -o /browser

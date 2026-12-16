@@ -14,7 +14,7 @@ public sealed class DeepGlass : StyleRecipe
     protected override void Define(StyleMaterials m, bool light)
     {
         const string white = "#FFFFFFFF", black = "#FF000000";
-        var solid = UiStyleService.TransparencyReduced;
+        var solid = StyleResources.TransparencyReduced();
         var window = Mix.Of("WindowBackgroundColor");
         var card = Mix.Of("CardBackgroundColor");
         var ink = Mix.Of("ForegroundColor");

@@ -1,4 +1,5 @@
 try {
+    await import('./signin.js');   // without it there is no sign-in form: say so below
     const { dotnet } = await import('./_framework/dotnet.js');
     const runtime = await dotnet.withDiagnosticTracing(false).create();
     await runtime.runMain(runtime.getConfig().mainAssemblyName, [globalThis.location.href]);

@@ -7,6 +7,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:hues="clr-namespace:Olympus_2.Services;assembly=Olympus.Look"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
              x:DataType="vm:SettingsViewModel"
              x:Class="Olympus_2.Views.SettingsView">
@@ -626,7 +627,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="services:SectionHue">
+                                                <DataTemplate x:DataType="hues:SectionHue">
                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                         <Border Classes="SectionSwatch" controls:ColourCoding.Section="{Binding Key}" />
                                                         <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Name}" />

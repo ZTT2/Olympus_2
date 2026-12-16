@@ -262,8 +262,8 @@ only; a small task reports at build/test and commit.
     may only suggest wording for text the glossary doesn't cover.
   - **Design tasks are the exception.** When the user says a task is a design task (a
     redesign, restyle or visual revamp), it may add or change colours, fonts and spacing
-    values. Make those changes as tokens in `Styles/Theme.axaml` (both theme
-    dictionaries and `Themes/*.json`) and classes in `Styles/Controls.axaml`, never as
+    values. Make those changes as tokens in `Olympus.Look/Styles/Theme.axaml` (both theme
+    dictionaries and `Themes/*.json`) and classes in `Olympus.Look/Styles/Controls.axaml`, never as
     literals in a view. Any other task keeps the rule above.
   - Label-only or copy-only changes skip the screenshot review.
 - **Standing permission to sign in.** You may sign in to the local dev build as the dev

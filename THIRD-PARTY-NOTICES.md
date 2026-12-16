@@ -1,6 +1,6 @@
 # Third-party notices
 
-Olympus uses the data and software below in addition to the NuGet packages declared in `Directory.Packages.props` (each under its own licence) and the fonts in `Assets/Fonts` (see the licence file there).
+Olympus uses the data and software below in addition to the NuGet packages declared in `Directory.Packages.props` (each under its own licence) and the fonts in `Olympus.Look/Assets/Fonts` (see the licence file there).
 
 ## Montserrat (report font)
 

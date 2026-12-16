@@ -1,7 +1,7 @@
 # Olympus browser client
 
 The client pages in a web browser (architecture.md D341, D363): Dashboard, Units, one unit with its tests, and Messages.
-An Avalonia 12 WebAssembly app with the desktop app's colours, fonts and logos. The sync service serves it at `/app/`.
+An Avalonia 12 WebAssembly app with the desktop app's look, from the shared library `Olympus.Look`. The sync service serves it at `/app/`.
 
 It reads only the `/client/…` endpoints, so an account sees here what it could pull, and nothing more.
 
@@ -11,8 +11,11 @@ It reads only the `/client/…` endpoints, so an account sees here what it could
 |---|---|
 | `Services/` | `ClientSession` (the tokens, in memory only), `ClientApi` (the calls), `IdleSignOut`, the sentences for failures |
 | `ViewModels/` | `ShellViewModel` (navigation, Back, sign-out) and one view model per page on `PageViewModel` (loading, empty and problem states) |
-| `Views/`, `Styles/Browser.axaml` | One view per page; every width rule is at the end of `Browser.axaml` (`Compact` under 1000 px, `Narrow` under 700 px) |
-| `SharedLook.props` | The links to `Styles/Theme.axaml`, `Assets/Fonts` and `Assets/Logos` |
+| `Views/`, `Styles/Browser.axaml` | One view per page; every width rule is at the end of `Browser.axaml` (`Compact` under 1000 px, `Narrow` under 700 px, `Short` under 520 px of height) |
+| `SharedLook.props` | The links to `Assets/Logos` and the icons |
+| `BrowserIcons.cs`, `Assets/Icons.txt` | The icons: .NET has no Brotli in a browser, so Lucide.Avalonia cannot unpack its own |
+| `BrowserSignIn.cs`, `wwwroot/signin.js` | The sign-in form, which is HTML over the canvas |
+| `wwwroot/keyboard.js` | The page under a phone's keyboard |
 | `BrowserHistory.cs`, `wwwroot/history.js` | The browser's Back button |
 
 ## Rules
@@ -20,6 +23,10 @@ It reads only the `/client/…` endpoints, so an account sees here what it could
 - Tokens never go to `localStorage`, `sessionStorage` or a cookie. A reload of the page signs out.
 - `?api=<address>` names another service only when the page and that service are both on this computer (`ServiceAddress`).
 - The publish is fully trimmed: JSON types go in `WireJson`, bindings stay compiled, no reflection.
+- Colours, text roles, panels, pills and buttons come from `Olympus.Look`; change them there, for both apps. A new icon needs its line in
+  `Assets/Icons.txt`: `BrowserIconTests` fails with the missing one.
+- The browser may offer to save the password, as on any website; on a shared computer the answer should be no.
+- A password is typed in an HTML field, never in an Avalonia box: phones close the keyboard or zoom there.
 - A type selector is exact: write `:is(UserControl).Narrow`, not `UserControl.Narrow`, for the width classes.
 
 ## Tests
@@ -61,6 +68,6 @@ Release publish of 2026-12-15: 17.4 MB raw, 4.8 MB brotli (what a first visit do
 
 ## Known limits
 
-- The page is one canvas: screen readers and password managers do not see its boxes, and text put in as a whole (dictation, a password
-  manager) does not arrive. Keyboards that compose text, as Android's do, work.
+- After sign-in the page is one canvas: screen readers do not see its boxes, and text put in as a whole (dictation) does not arrive.
+  Keyboards that compose text, as Android's do, work.
 - A reply can be sent; a new conversation cannot be started yet.

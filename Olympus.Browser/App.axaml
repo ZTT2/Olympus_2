@@ -5,18 +5,18 @@
              xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.App"
              RequestedThemeVariant="Default">
-    <!-- Default: light or dark as the browser asks. The desktop app's tokens (Styles/Theme.axaml) hold both sets. -->
+    <!-- Default: light or dark as the browser asks. The look is the desktop app's own (Olympus.Look); Styles/Browser.axaml adds only what a
+         web page needs. App.axaml.cs adds the materials of the default Style. -->
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="/Styles/Theme.axaml" />
-                <ResourceInclude Source="/Styles/Sizes.axaml" />
+                <ResourceInclude Source="avares://Olympus.Look/Styles/Theme.axaml" />
+                <ResourceInclude Source="avares://Olympus.Look/Controls/PageHeader.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
 
     <Application.DataTemplates>
-        <DataTemplate DataType="vm:SignInViewModel"><views:SignInView /></DataTemplate>
         <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
         <DataTemplate DataType="vm:UnitsViewModel"><views:UnitsView /></DataTemplate>
         <DataTemplate DataType="vm:UnitDetailViewModel"><views:UnitDetailView /></DataTemplate>
@@ -26,6 +26,9 @@
     <Application.Styles>
         <FluentTheme />
         <shad:ShadTheme />
+        <StyleInclude Source="avares://Olympus.Look/Styles/Controls.axaml" />
+        <StyleInclude Source="avares://Olympus.Look/Styles/HeaderBars.axaml" />
+        <StyleInclude Source="avares://Olympus.Look/Styles/ColourCoding.axaml" />
         <StyleInclude Source="/Styles/Browser.axaml" />
     </Application.Styles>
 </Application>
