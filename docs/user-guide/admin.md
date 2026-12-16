@@ -22,7 +22,10 @@ Above the accounts table is the filter bar: type in "Filter accounts" (Ctrl+F) t
 3. Enter a **Password** and **Confirm password**. Leave **Make them choose a new password when they next sign in** ticked so the person picks their own at first sign-in.
 4. Optionally fill in **First name**, **Last name**, **Title**, **Role** (job title), **Email** and **Phone**.
 5. For a Client account, tick the sites under **SITES THIS CLIENT CAN VIEW**. Type in **Search sites** to find one in a long list; the count beside the heading says how many are ticked ("12 of 31 sites"). **Select all** and **Clear** tick or untick every site. The client sees only those sites, and their units, shielding designs and reports, in the [Client Report Viewer](client-report-viewer.md). If there are no sites yet, add them in the [Equipment Manager](equipment-manager.md) first.
-6. Select **Save** (Ctrl+S). **Cancel** or Esc closes the panel; with unsaved changes it asks first.
+6. To show a contact only its own modalities (for example CT), turn on **Only some modalities** and tick them. The contact then sees only those units, with their reports, QC, follow-ups, visits and messages, in the app, on the web page and in emails. The limit starts at the next sync of the contact's computer.
+   - Before you set a limit, update each computer of the contact to Olympus 2.97.0 or later. An older version can keep rows outside the limit on that computer.
+   - The limit also changes the site's emails. When one account of a site has a limit, a contact of that site who has no account gets no email about a conversation for the whole site or for another modality. The sync service can not know whose address that is. Give such a contact an account, or write to it yourself.
+7. Select **Save** (Ctrl+S). **Cancel** or Esc closes the panel; with unsaved changes it asks first.
 
 ## Edit, reset or delete an account
 

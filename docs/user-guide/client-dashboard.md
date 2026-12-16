@@ -20,6 +20,15 @@ The short list under the header holds what needs your site, one row each with it
 
 When the list is empty it says "Nothing is waiting on you."
 
+## Tell your physicist about a unit or a visit
+
+- **Mark Down** on a unit's row: say what is wrong. Your physicist sees it at once, with your name and the time. The next test stays due until the physicist confirms that the unit is out of service. **Mark Back** says that the unit works again.
+- **Report a Unit Change…** in the ⋯ menu: you added, replaced or removed a unit. Your list of units changes when your physicist accepts the report.
+- **Rate** a visit on the **Reports** tab, after you acknowledged its report: 1 to 5 stars and one line. You can change it for 7 days. Your medical physicist's practice sees it with your name.
+- **Download Signed Reports…** in the ⋯ menu: the signed reports of a year, or of one unit, as PDF files in one ZIP file with a list.
+
+If your practice limited your account to some modalities, you see only those units here, and only their reports, visits and messages.
+
 ## The tabs
 Each tab shows a count. Double-click a row (or select it and press Enter) to open it in the [Client Report Viewer](client-report-viewer.md).
 - **Units**: your units, overdue first. The pill says the state in words ("12 days overdue", "Due in 12 days", "Up to date", "Awaiting service"), and a second pill says when a visit is already booked ("Visit booked Tue 14 Jan"). Search with the box (Ctrl+F) or click the chips **Overdue**, **Due in 30 days**, **Visit booked** and **Open follow-up** to show only those units; click a chip again or **Clear all** to show every unit.

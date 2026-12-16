@@ -80,9 +80,11 @@ public sealed class TokenService
         {
             insert.Transaction = transaction;
             insert.CommandText = """
-                INSERT INTO Devices (DeviceUid, AccountUid, Name, RefreshHash, RefreshExpiresAt, CreatedAt, LastSeenAt, RevokedAt, ResumeKey)
-                VALUES ($device, $account, $name, $hash, $expires, $now, $now, NULL, $key)
+                INSERT INTO Devices (DeviceUid, AccountUid, Name, RefreshHash, RefreshExpiresAt, CreatedAt, LastSeenAt, RevokedAt, ResumeKey, ScopeState)
+                VALUES ($device, $account, $name, $hash, $expires, $now, $now, NULL, $key, $scope)
                 """;
+            // The computer may hold another client's copy (Q77): its first run pulls this account's whole scope and drops the rest.
+            insert.Parameters.AddWithValue("$scope", account.AccessLevel == AccessLevel.Client ? DeviceScope.Required : DeviceScope.Done);
             insert.Parameters.AddWithValue("$key", (object?)resumeKey ?? DBNull.Value);
             insert.Parameters.AddWithValue("$device", deviceUid);
             insert.Parameters.AddWithValue("$account", account.AccountUid);

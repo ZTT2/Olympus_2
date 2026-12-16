@@ -74,7 +74,8 @@ public static class UnitWork
         if (sessions.LatestSignedReportSentNotAcknowledged) return WorkState.ReportSent;
         return due switch
         {
-            DueState.NotScheduled or DueState.Retired => WorkState.NotScheduled,   // retired units are left out of the work views
+            // Retired units are left out of the work views; a unit out of service has no test to do until it is back (Q76).
+            DueState.NotScheduled or DueState.Retired or DueState.Paused => WorkState.NotScheduled,
             DueState.NeverTested or DueState.Overdue => WorkState.Overdue,
             DueState.DueSoon => WorkState.DueSoon,
             _ => WorkState.Done

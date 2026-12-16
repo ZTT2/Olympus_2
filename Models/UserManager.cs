@@ -21,7 +21,7 @@ public static partial class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil, SeniorReviewer, PermissionOverrides";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil, SeniorReviewer, PermissionOverrides, ClientModalities";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -237,8 +237,8 @@ public static partial class UserManager
         EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID, ActiveUntil, SeniorReviewer)
-                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor, $activeUntil, $senior)
+                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID, ActiveUntil, SeniorReviewer, ClientModalities)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor, $activeUntil, $senior, $area)
                                                             """,
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
@@ -250,6 +250,7 @@ public static partial class UserManager
     /// <summary>The audit text of a new account: its username and access level, its access end date (ADM.10) and how it came: "imported" (ADM.12) or "invited" (ADM.11).</summary>
     private static string CreatedSummary(User user, string? how) =>
         $"{user.Username!.Trim()}, {user.AccessLevelName}"
+        + (AreaAudit(user) is { } area ? $", only {area}" : "")
         + (DayText(user.ActiveUntil) is { } until ? $", active until {until}" : "")
         + (how is null ? "" : ", " + how);
 
@@ -260,7 +261,7 @@ public static partial class UserManager
         var updated = Olympus_2.Data.Db.Execute(transaction, """
                                                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
                                                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone,
-                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor, ActiveUntil = $activeUntil, SeniorReviewer = $senior
+                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor, ActiveUntil = $activeUntil, SeniorReviewer = $senior, ClientModalities = COALESCE($area, ClientModalities)
                                                              WHERE ID = $id
                                                              """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
@@ -280,6 +281,7 @@ public static partial class UserManager
                     ("SupervisorID", SupervisorText(before), SupervisorText(user)),
                     ("ActiveUntil", DayText(before.ActiveUntil), DayText(user.ActiveUntil)),
                     ("SeniorReviewer", YesNo(before.IsSeniorReviewer), YesNo(user.IsSeniorReviewer)),
+                    ("ClientModalities", AreaAudit(before), AreaToStore(user) is null ? AreaAudit(before) : AreaAudit(user)),
                 });
         return updated;
     }
@@ -568,8 +570,12 @@ public static partial class UserManager
         ("$qc", user.IsDailyQcTechnologist ? 1 : 0),   // only a client account is ever a site technologist (D305)
         ("$supervisor", user.IsTrainee ? user.SupervisorId : null),   // only a trainee has a supervisor (D306)
         ("$activeUntil", DayText(user.ActiveUntil)),   // ADM.10: the last day it may sign in
-        ("$senior", user.IsSeniorReviewer ? 1 : 0)   // D326: only an account that may sign tests is a senior reviewer
+        ("$senior", user.IsSeniorReviewer ? 1 : 0),   // D326: only an account that may sign tests is a senior reviewer
+        ("$area", AreaToStore(user))   // Q77: only a client account is limited to modalities
     ];
+
+    /// <summary>The modalities of a limited client account by name, null for no limit.</summary>
+    private static string? AreaAudit(User user) => ClientAccess.AreaOf(user) is null ? null : ClientAccess.AreaText(user);
 
     private static string? SupervisorText(User user) =>
         user.IsTrainee ? user.SupervisorId?.ToString(CultureInfo.InvariantCulture) : null;
@@ -612,7 +618,16 @@ public static partial class UserManager
         SuspendedDate = r.FieldCount > 20 ? r.Date(20) : null,
         ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null,
         SeniorReviewer = r.FieldCount > 22 && r.Bool(22) == true,
-        PermissionOverrides = r.FieldCount > 23 ? r.Str(23) : null
+        PermissionOverrides = r.FieldCount > 23 ? r.Str(23) : null,
+        ClientModalities = r.FieldCount > 24 ? r.Str(24) : null,
+        ModalitiesRead = (true, r.FieldCount > 24 ? r.Str(24) : null)
     };
+
+    /// <summary>
+    /// The limit to store (Q77): null, which leaves the stored one, for another access level, and for a copy that still has the limit it was read
+    /// with. An open editor, or the signed-in account's own profile, can be older than a limit that came with a sync.
+    /// </summary>
+    private static string? AreaToStore(User user) =>
+        !ClientAccess.IsClient(user) || user.ModalitiesRead is { Known: true } read && read.Value == user.ClientModalities ? null : user.ClientModalities.NullIfBlank();
 
 }

@@ -40,6 +40,10 @@ public sealed record MessageSources(
     public bool IsForMe(ConversationEntry entry) =>
         IsClient || ConversationList.IsForStaff(entry.AssignedUserId, Sites.GetValueOrDefault(entry.SiteId)?.Owner, Me, Staff) || CoverMarkOf(entry) is not null;
 
+    /// <summary>The same routing for something about a site that is no conversation (a unit its site marked down, Q76).</summary>
+    public bool IsForMe(int siteId) => !IsClient
+        && (ConversationList.IsForStaff(null, Sites.GetValueOrDefault(siteId)?.Owner, Me, Staff) || Cover.MarkFor(Sites.GetValueOrDefault(siteId)?.Owner) is not null);
+
     /// <summary>The colleagues the account covers for (Q16).</summary>
     public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
 
@@ -55,14 +59,14 @@ public sealed record MessageSources(
         var visible = ClientAccess.VisibleSiteIds(me);
         var sites = EquipmentManager.GetSites().Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)))
             .GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First());
-        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } site && sites.ContainsKey(site))
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } site && sites.ContainsKey(site) && ClientAccess.InArea(me, u.Modality))
             .GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
         // Told follow-ups of a test (not of a verification or a QC record): the ones a client account sees (option 12).
         var followUps = TestIssues.Get(includeResolved: true)
             .Where(i => i.NotifiedDate is not null && i.SessionId != 0 && units.ContainsKey(i.UnitId)).ToList();
         var followUpSites = followUps.ToDictionary(i => i.Id, i => units[i.UnitId].SiteID!.Value);
         var staff = ClientAccess.IsClient(me) ? [] : UserManager.GetUsers().Where(u => u.CanUsePhysicistApplications).ToList();
-        return new MessageSources(Conversations.Read(visible), ClientRequests.ForSites(visible), followUps, followUpSites, sites, units, me, staff,
+        return new MessageSources(Conversations.Read(visible, me), ClientRequests.ForSites(visible, me), followUps, followUpSites, sites, units, me, staff,
             MessageAnswerTime.Days(), me.UserId is { } id ? marks.Load(id) : null) { Cover = Models.Planning.WorkCoverStore.For(me, DateTime.Today) };
     }
 }

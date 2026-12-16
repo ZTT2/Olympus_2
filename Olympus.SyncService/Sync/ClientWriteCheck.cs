@@ -46,6 +46,10 @@ public static class ClientWriteCheck
         var userRow = SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject());
         if (rule.TechnologistOnly && !ClientWrites.IsTechnologist(userRow)) return false;
 
+        // An account with an area (Q77) writes only on records inside it, and leaves them there.
+        if (ClientAreaFilter.Of(user, me, rows.FindHead, rows.Find) is { } area && ((stored is not null && !area.Allows(stored)) || !area.Allows(table.Name, merged)))
+            return false;
+
         var sites = ClientScopes.SitesOf(user, rows.Find);
         var site = stored?.SiteUid ?? RowDerivation.SiteUid(rows, table, uid, row);
         if (site is null || !sites.Contains(site)) return false;
@@ -100,6 +104,10 @@ public static class ClientWriteCheck
 
         // A visit answer names the start of the visit it answers: an answer to a visit since moved is not shown (BRD.17).
         if (string.Equals(table.Name, "VisitAnswers", StringComparison.OrdinalIgnoreCase) && !AnswersCurrentVisit(rows, row))
+            return false;
+
+        // A visit rating is for a visit with an acknowledged report, and changes for 7 days (Q48).
+        if (string.Equals(table.Name, SiteReportWriteCheck.Ratings, StringComparison.OrdinalIgnoreCase) && !SiteReportWriteCheck.AllowsRating(row, before, rows, now))
             return false;
 
         // A client adds only so many messages, receipts and files a day (D309): a runaway or hostile computer can't fill the service.

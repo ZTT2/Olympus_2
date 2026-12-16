@@ -96,7 +96,8 @@ public partial class EquipmentManagerViewModel
                 TestInterval = due.IntervalText,
                 NextDue = due.State switch
                 {
-                    Olympus_2.Models.Testing.DueState.NotScheduled or Olympus_2.Models.Testing.DueState.Retired => due.StateText,
+                    Olympus_2.Models.Testing.DueState.NotScheduled or Olympus_2.Models.Testing.DueState.Retired or Olympus_2.Models.Testing.DueState.Paused
+                        => due.StateText,
                     Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
                     _ => $"{due.NextDueDisplay} · {due.StateText}"
                 }

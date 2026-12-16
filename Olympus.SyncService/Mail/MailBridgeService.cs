@@ -121,10 +121,19 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
                     continue;
                 }
 
-                // An archived site (Q75) gets no email.
-                var recipients = ArchivedSites.Is(rows.Find, siteUid) ? [] : Contacts(siteUid).Where(c => c.ReceivesMessages).ToList();
+                // An archived site (Q75) gets no email. Where an account of the site has an area (Q77), a message outside it goes only to an
+                // address that surely belongs to an account that may see it.
+                var contacts = ArchivedSites.Is(rows.Find, siteUid) ? [] : Contacts(siteUid).Where(c => c.ReceivesMessages).ToList();
+                var maySee = contacts.Count == 0 ? _ => false : MaySee(siteUid, conversation, message);
+                var recipients = contacts.Where(c => maySee(c.Address)).ToList();
+                void LogLeftOut()   // once, when the message leaves the queue
+                {
+                    foreach (var left in contacts.Except(recipients)) store.Log(Now, MailStore.KindMessage, left.Address, conversationUid, MailStore.OutsideLimit, null);
+                }
+
                 if (recipients.Count == 0)
                 {
+                    LogLeftOut();
                     store.Dequeue(item.Id);
                     continue;
                 }
@@ -145,8 +154,14 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
                     else failed = true;
                 }
 
-                if (!failed || item.Attempts + 1 >= MaxAttempts) store.Dequeue(item.Id);
-                else store.CountAttempt(item.Id);
+                if (failed && item.Attempts + 1 < MaxAttempts)
+                {
+                    store.CountAttempt(item.Id);
+                    continue;
+                }
+
+                LogLeftOut();
+                store.Dequeue(item.Id);
             }
 
             return sent;
@@ -276,7 +291,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
             : token is null ? ReasonNoCode
             : conversation is not { Table: "Conversations", Deleted: false, SiteUid: { } siteUid } ? ReasonNoConversation
             : ArchivedSites.Is(rows.Find, siteUid) ? ReasonArchived
-            : (sender = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, mail.FromAddress))) is null ? ReasonUnknownSender
+            : (sender = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, mail.FromAddress))) is null
+              || !MaySee(siteUid, conversation)(sender.Address) ? ReasonUnknownSender
             : reply.Length == 0 ? ReasonEmpty
             : !mail.SenderVerified ? ReasonNotVerified
             : null;
@@ -392,6 +408,28 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
             .GroupBy(c => c.Address, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.OrderByDescending(c => c.ReceivesMessages).First())
             .ToList();
+
+    /// <summary>
+    /// Which addresses may get or answer <paramref name="records"/> of the site (Q77). A contact changes its own address, and the site's contact list
+    /// is not the account list, so an address without an account proves nothing: as soon as one account of the site may not see a record, only the
+    /// address of an account that may see it passes, and not when a second account with the same address may not. Only the accounts of this site
+    /// (and staff) count: an account of another site can type any address as its own and must not stop this site's mail.
+    /// </summary>
+    private Func<string, bool> MaySee(string siteUid, params StoredRow[] records)
+    {
+        var accounts = new List<(string? Email, bool Allowed)>();
+        foreach (var stub in rows.LiveStubs("Users", "Email"))
+        {
+            if (rows.Find(stub.Uid) is not { Deleted: false } user) continue;
+            var level = AccessLevel.FromPayload(Row(user)["AccessLevel"]);
+            var staff = AccessLevel.IsStaff(level);
+            var area = level is null or AccessLevel.Client ? ClientAreaFilter.Of(user, stub.Uid, rows.FindHead, rows.Find) : null;
+            if (staff || ClientScopes.SitesOf(user, rows.Find).Contains(siteUid)) accounts.Add((stub[0]?.Trim(), area is null || records.All(area.Allows)));
+        }
+
+        if (accounts.All(a => a.Allowed)) return _ => true;
+        return address => accounts.Where(a => MailBridge.SameAddress(a.Email, address)).ToList() is { Count: > 0 } owners && owners.All(a => a.Allowed);
+    }
 
     private bool UnderLimit(MailConfig config) => store.SentSince(Now.AddHours(-1)) < config.MaxPerHour;
 

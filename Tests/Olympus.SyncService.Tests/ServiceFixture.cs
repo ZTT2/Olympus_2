@@ -135,14 +135,21 @@ public sealed class ServiceFixture : IDisposable
         return json.RootElement.TryGetProperty("error", out var error) ? error.GetString() : null;
     }
 
+    /// <summary>
+    /// Pooled connections keep a database file open, which blocks deleting it on Windows. Only this file's pool is cleared:
+    /// ClearAllPools would also reach connections that tests running in parallel in this process are still using.
+    /// </summary>
+    public static void ClearPool(string path)
+    {
+        using var handle = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = true }.ToString());
+        SqliteConnection.ClearPool(handle);
+    }
+
     public void Dispose()
     {
         Client.Dispose();
         _factory.Dispose();
-        // Pooled connections keep the files open, which blocks deleting them on Windows. Only this service's pool is cleared:
-        // ClearAllPools would also close connections that tests running in parallel in this process are still using.
-        using (var handle = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(Folder, "rows.db"), Pooling = true }.ToString()))
-            SqliteConnection.ClearPool(handle);
+        ClearPool(Path.Combine(Folder, "rows.db"));
         try
         {
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);

@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.AnswerDownMarkView"
+             x:DataType="vm:AnswerDownMarkViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Answer a site's down mark (Q76): only this changes the unit's service status and its due date. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Answer the Site" Lead="{Binding UnitText}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding MarkText}" />
+                <ItemsControl x:Name="ChoiceList" ItemsSource="{Binding Choices}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DownAnswerChoice">
+                            <!-- The explanation stands under the choice: a radio button does not wrap its own text -->
+                            <StackPanel>
+                                <RadioButton GroupName="DownAnswer" IsChecked="{Binding IsChosen, Mode=OneWay}" Content="{Binding Text}"
+                                             AutomationProperties.HelpText="{Binding Detail}"
+                                             Command="{Binding $parent[UserControl].((vm:AnswerDownMarkViewModel)DataContext).PickCommand}" CommandParameter="{Binding}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding OffersRetest}">
+                    <CheckBox x:Name="RetestBox" IsChecked="{Binding PlansRetest}" Content="Plan a retest before patients are imaged again" />
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsDay}">
+                        <controls:DateField Label="Retest on" SelectedDate="{Binding Picker.Day}" Error="{Binding Picker.Error}" />
+                        <controls:Banner Tone="Warn" Text="{Binding Picker.Check.Text}" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBox x:Name="NoteBox" shadUi:ControlAssist.Label="Note" PlaceholderText="The site sees this note with the answer" Text="{Binding Note}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Save Answer" PrimaryIcon="Check"
+                                   PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

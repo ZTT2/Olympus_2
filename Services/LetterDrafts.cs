@@ -44,9 +44,10 @@ public static class LetterDrafts
         string.Join("_", parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => GlobalConfig.SafeFileName(p!, "Letter")).Append(kind).Append(day.ToIsoDay())) + ".pdf";
 
     private const string Ink = "#111113", Muted = "#5F5F66";
+    private const float PhotoHeight = 6.5f;   // inches: two lines of text and the letterhead still fit on the page
 
-    /// <summary>The draft as a one-page letter on the practice letterhead: date, To, subject, then the text as typed.</summary>
-    public static byte[] Pdf(LetterDraft draft, DateTime day, ReportLetterhead letterhead)
+    /// <summary>The draft as a letter on the practice letterhead: date, To, subject, the text as typed, then any photos under it, each with its caption.</summary>
+    public static byte[] Pdf(LetterDraft draft, DateTime day, ReportLetterhead letterhead, IReadOnlyList<(string Caption, byte[] Picture)>? photos = null)
     {
         TestReportService.Configure();
         using var output = new MemoryStream();
@@ -65,6 +66,12 @@ public static class LetterDrafts
                     col.Item().PaddingTop(8).Text(draft.Subject).SemiBold().FontSize(12);
                     foreach (var paragraph in draft.Body.Replace("\r\n", "\n").Split("\n\n"))
                         col.Item().PaddingTop(6).Text(paragraph.Trim('\n'));
+                    foreach (var (caption, picture) in photos ?? [])
+                        col.Item().PaddingTop(10).ShowEntire().Column(photo =>
+                        {
+                            photo.Item().Text(caption).SemiBold();
+                            photo.Item().PaddingTop(4).MaxHeight(PhotoHeight, Unit.Inch).Image(picture).FitArea();
+                        });
                 });
                 page.Footer().AlignRight().Text($"Generated {DateTime.Now.ToString("g", CultureInfo.CurrentCulture)} by Olympus").FontSize(7).FontColor(Muted);
             }))

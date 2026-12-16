@@ -126,6 +126,14 @@ public sealed class PendingDeletes
         Run(all);
     }
 
+    /// <summary>Runs the waiting write of one record now (another write needs it first); nothing when none waits.</summary>
+    public void RunNow(string table, long id)
+    {
+        List<PendingDelete> its;
+        lock (_lock) its = _pending.Where(p => p.Table == table && p.Id == id).ToList();
+        Run(its);
+    }
+
     private void Run(List<PendingDelete> due)
     {
         // Each leaves the list before it runs, so a commit that reloads its page no longer filters the record out, and

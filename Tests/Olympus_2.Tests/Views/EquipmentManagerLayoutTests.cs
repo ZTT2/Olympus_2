@@ -207,7 +207,7 @@ public class EquipmentManagerLayoutTests
                 // Verb-first, sentence case, an icon on every item, the destructive one last after a separator.
                 Assert.Equal(new[]
                 {
-                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Compare with signed version", "View suite",
+                    "Retest failed tests", "Mark report sent", "Mark all signed as sent", "Mark acknowledged", "View report", "Interactive report", "Export PDF…", "Email Report…", "Email Service Desk…", "Compare with signed version", "View suite",
                     "Import Past Results…", "Import Provider Report…", "Past Result Imports…", "Delete test…"
                 }, items.Select(m => m.Header as string));
                 Assert.All(items, m => Assert.NotNull(m.Icon));

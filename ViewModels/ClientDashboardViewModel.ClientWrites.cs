@@ -24,6 +24,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
         ClientWrites.Open => "Waiting for your physicist",
         ClientWrites.Acknowledged => "Acknowledged: being planned",
         ClientWrites.Declined => "Declined: see note",
+        SiteReportWrites.Accepted => "Accepted: your units are updated",
         _ => Request.Status
     };
 
@@ -31,7 +32,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
     public string StatusTone => Request.Status switch
     {
         ClientWrites.Open or ClientWrites.Acknowledged => "Info",
-        ClientWrites.Scheduled => "Ok",
+        ClientWrites.Scheduled or SiteReportWrites.Accepted => "Ok",
         ClientWrites.Declined => "Warn",
         _ => "Neutral"
     };
@@ -126,7 +127,7 @@ public sealed partial class ClientDashboardViewModel
         foreach (var name in new[]
                  {
                      nameof(Requests), nameof(HasRequests), nameof(CanRespond), nameof(RespondTip), nameof(AcknowledgeTip), nameof(WithdrawTip),
-                     nameof(RequestVisitTip), nameof(ConfirmVisitTip), nameof(AskToMoveVisitTip)
+                     nameof(RequestVisitTip), nameof(ConfirmVisitTip), nameof(AskToMoveVisitTip), nameof(UnitChangeTip), nameof(MarkUnitTip), nameof(RateTip)
                  })
             OnPropertyChanged(name);
     }
@@ -138,7 +139,12 @@ public sealed partial class ClientDashboardViewModel
 
     private bool CanRequestRetest() => CanRespond && SelectedUnitRow is not null;
 
-    partial void OnSelectedUnitRowChanged(ClientUnitRow? value) => OnPropertyChanged(nameof(RequestRetestTip));
+    partial void OnSelectedUnitRowChanged(ClientUnitRow? value)
+    {
+        OnPropertyChanged(nameof(RequestRetestTip));
+        OnPropertyChanged(nameof(MarkUnitText));
+        OnPropertyChanged(nameof(CanMarkUnit));
+    }
 
     /// <summary>Request a visit (the header's primary, Ctrl+N) to the picked site, or the only one.</summary>
     [RelayCommand(CanExecute = nameof(CanRequestVisit))]

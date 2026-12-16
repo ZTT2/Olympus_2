@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.RateVisitView"
+             x:DataType="vm:RateVisitViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Rate the Visit (Q48): 1 to 5 stars and a line, after a report of the visit is acknowledged. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Visit}" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <ItemsControl x:Name="StarList" ItemsSource="{Binding Stars}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RatingStar">
+                                <!-- A star that is on is a full button; one that is off is an outline, so the rating does not depend on colour -->
+                                <Button Classes="Outline IconButton Segment" Classes.Active="{Binding IsOn}" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                                        Command="{Binding $parent[UserControl].((vm:RateVisitViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Star" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="FieldValue" VerticalAlignment="Center" Text="{Binding RatingText}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <TextBox x:Name="CommentBox" shadUi:ControlAssist.Label="Comment" PlaceholderText="One line about the visit. Do not name patients." Text="{Binding Comment}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Save Rating" PrimaryIcon="Check"
+                                   PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             x:Class="Olympus_2.Views.VisitRatingsView"
+             x:DataType="vm:VisitRatingsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Visit Ratings (Q48): the sums per physicist (administrators all, a physicist their own), then the ratings. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Visit Ratings" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSums}">
+                    <TextBlock Classes="GroupLabel" Text="{Binding SumsLabel}" />
+                    <ItemsControl x:Name="SumList" ItemsSource="{Binding Sums}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:PhysicistRating">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="0,4">
+                                    <TextBlock Grid.Column="0" Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Physicist}" />
+                                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                    <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding AverageText, StringFormat='{}{0} of 5'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="GroupLabel" Text="RATINGS" />
+                    <TextBlock Classes="Hint" Text="No ratings yet." IsVisible="{Binding !HasRatings}" />
+                    <ItemsControl ItemsSource="{Binding Ratings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:VisitRatingRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Comment}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Title}" />
+                                    </StackPanel>
+                                    <controls:StatusPill Grid.Column="1" VerticalAlignment="Top" Tone="{Binding Tone}" Text="{Binding StarsText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

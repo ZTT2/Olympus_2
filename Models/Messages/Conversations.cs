@@ -78,6 +78,8 @@ public static partial class Conversations
         if (!Db.HasColumn(connection, "Messages", "Notice")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Notice TEXT");
         // The email bridge (MSG.20): Email on a Site message the sync service posted from a contact's emailed reply.
         if (!Db.HasColumn(connection, "Messages", "Via")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Via TEXT");
+        // Q77: the modality staff say a conversation is about; a contact limited to other modalities does not get it.
+        Db.EnsureColumns(connection, "Conversations", ("Modality", "TEXT"));
         TeamChannels.CreateTables(connection);
         RequestedDocuments.CreateTables(connection);   // documents asked of a site (MSG.04)
     }
@@ -85,11 +87,11 @@ public static partial class Conversations
     // ------------------------------------------------------------------ reads
 
     private const string ConversationColumns =
-        "ID, SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, AssignedUserID, TaskID";
+        "ID, SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, AssignedUserID, TaskID, Modality";
 
     private static Conversation ReadConversation(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? ClientWrites.MessageConversation, r.Int(4), r.Int(5), r.Int(6),
-        r.Str(7), r.Date(8) ?? DateTime.MinValue, r.Int(9), r.Int(10));
+        r.Str(7), r.Date(8) ?? DateTime.MinValue, r.Int(9), r.Int(10), r.Str(11));
 
     private const string MessageColumns =
         "m.ID, m.ConversationID, m.Side, m.Body, m.SentByUserID, m.SentByName, m.SentDate, m.UnitID, m.TestSessionID, m.ReportDeliveryID, m.TestIssueID, m.Notice, m.Via";
@@ -100,17 +102,19 @@ public static partial class Conversations
 
     /// <summary>
     /// The conversations of the given sites (every site when null) with their messages, read receipts and the files' names and
-    /// sizes; empty when the tables do not exist yet (any thread).
+    /// sizes; empty when the tables do not exist yet (any thread). A <paramref name="viewer"/> limited to some modalities (Q77) gets
+    /// only the conversations and messages of its area, as the sync service sends them.
     /// </summary>
-    public static MessageData Read(IReadOnlySet<int>? siteIds)
+    public static MessageData Read(IReadOnlySet<int>? siteIds, User? viewer = null)
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "Conversations")) return MessageData.Empty;
+        var area = ClientAccess.AreaRowsOf(viewer ?? GlobalConfig.currentUser);
         var conversations = Db.Query(connection, $"SELECT {ConversationColumns} FROM Conversations WHERE {LiveRecords.SiteId("SiteID")} ORDER BY StartedDate, ID", ReadConversation)
-            .Where(c => siteIds is null || siteIds.Contains(c.SiteId)).ToList();
+            .Where(c => (siteIds is null || siteIds.Contains(c.SiteId)) && (area is null || area.Shows(connection, "Conversations", c.Id))).ToList();
         var ids = conversations.Select(c => c.Id).ToHashSet();
         var messages = Db.Query(connection, $"SELECT {MessageColumns} FROM Messages m ORDER BY m.SentDate, m.ID", ReadMessage)
-            .Where(m => ids.Contains(m.ConversationId)).ToList();
+            .Where(m => ids.Contains(m.ConversationId) && (area is null || area.Shows(connection, "Messages", m.Id))).ToList();
         var messageIds = messages.Select(m => m.Id).ToHashSet();
         var reads = Db.Query(connection, "SELECT MessageID, UserID, ReaderName, ReadDate FROM MessageReads ORDER BY ReadDate, ID",
                 r => new MessageRead(r.Int(0) ?? 0, r.Int(1), r.Str(2), r.Date(3) ?? DateTime.MinValue))
@@ -134,6 +138,7 @@ public static partial class Conversations
                                          WHERE a.ID = $id
                                          """, r => (Data: r.IsDBNull(0) ? null : (byte[])r.GetValue(0), Site: r.Int(1)), ("$id", attachmentId)).FirstOrDefault();
         if (found.Data is null || found.Site is not { } site) return null;
+        if (ClientAccess.AreaRowsOf(GlobalConfig.currentUser) is { } area && !area.Shows(connection, "MessageAttachments", attachmentId)) return null;
         return ClientAccess.VisibleSiteIds(GlobalConfig.currentUser) is { } visible && !visible.Contains(site) ? null : found.Data;
     }
 
@@ -153,9 +158,11 @@ public static partial class Conversations
         return id;
     }
 
-    private static int Start(SqliteTransaction transaction, int siteId, string subject, string kind, int? requestId, int? testIssueId, DateTime now, string? uid = null)
+    private static int Start(SqliteTransaction transaction, int siteId, string subject, string kind, int? requestId, int? testIssueId, DateTime now, string? uid = null,
+        string? modality = null)
     {
         var user = Writer(transaction, siteId);
+        if (modality is not null && ClientAccess.IsClient(user)) throw new UnauthorizedAccessException("Only the practice says what a conversation is about.");
         var title = subject.NullIfBlank() ?? throw new ArgumentException("Give the message a subject.", nameof(subject));
         if (title.Length > ClientWrites.MaxSubjectLength) throw new ArgumentException($"Keep the subject under {ClientWrites.MaxSubjectLength} characters.", nameof(subject));
         switch (kind)
@@ -182,17 +189,17 @@ public static partial class Conversations
         }
 
         var id = (int)Db.Insert(transaction, """
-                                             INSERT INTO Conversations (SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, Uid)
-                                             VALUES ($site, $subject, $kind, $request, $issue, $user, $name, $now, $uid)
+                                             INSERT INTO Conversations (SiteID, Subject, Kind, RequestID, TestIssueID, StartedByUserID, StartedByName, StartedDate, Modality, Uid)
+                                             VALUES ($site, $subject, $kind, $request, $issue, $user, $name, $now, $modality, $uid)
                                              """, ("$site", siteId), ("$subject", title), ("$kind", kind), ("$request", requestId), ("$issue", testIssueId),
-            ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)), ("$uid", uid));
+            ("$user", user.UserId), ("$name", user.DisplayName), ("$now", Stamp(now)), ("$modality", modality.NullIfBlank()), ("$uid", uid));
         AuditTrail.Record(transaction, ConversationEntity, Key(id), AuditTrail.Created, "Subject", null, title);
         return id;
     }
 
     /// <summary>Starts a free conversation inside the caller's transaction (the arrival notice, MSG.05).</summary>
-    internal static int StartIn(SqliteTransaction transaction, int siteId, string subject, DateTime now, string? uid = null) =>
-        Start(transaction, siteId, subject, ClientWrites.MessageConversation, null, null, now, uid);
+    internal static int StartIn(SqliteTransaction transaction, int siteId, string subject, DateTime now, string? uid = null, string? modality = null) =>
+        Start(transaction, siteId, subject, ClientWrites.MessageConversation, null, null, now, uid, modality);
 
     /// <summary>Sends a practice message with a notice kind inside the caller's transaction (the arrival notice, MSG.05).</summary>
     internal static int SendIn(SqliteTransaction transaction, int conversationId, string body, DateTime now, string? notice, string? uid = null) =>
@@ -235,14 +242,14 @@ public static partial class Conversations
 
     /// <summary>
     /// Starts the conversation (or finds the one there is) and sends its first message, in one transaction: a new message, or the
-    /// first note on a request or follow-up. Returns the conversation's ID.
+    /// first note on a request or follow-up. Staff may say which <paramref name="modality"/> it is about (Q77). Returns the conversation's ID.
     /// </summary>
     public static int StartAndSend(int siteId, string subject, string kind, int? requestId, int? testIssueId, string body, MessageCard? card,
-        IReadOnlyList<AttachmentFile>? files, DateTime now)
+        IReadOnlyList<AttachmentFile>? files, DateTime now, string? modality = null)
     {
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        var id = Start(transaction, siteId, subject, kind, requestId, testIssueId, now);
+        var id = Start(transaction, siteId, subject, kind, requestId, testIssueId, now, modality: modality);
         Send(transaction, id, body, card, files, now);
         transaction.Commit();
         return id;
@@ -304,6 +311,30 @@ public static partial class Conversations
         };
         if (Db.Query(transaction, sql, r => r.Int(0), ("$id", card.RecordId)).FirstOrDefault() != siteId)
             throw new UnauthorizedAccessException("That record is not one the site can see.");
+        if (client && GlobalConfig.currentUser is { } user)
+            ClientAccess.EnsureInArea(transaction, user, card.Kind == MessageCardKind.Unit ? card.RecordId
+                : Db.Query(transaction, "SELECT s.UnitID FROM ReportDeliveries d JOIN TestSessions s ON s.ID = d.SessionID WHERE d.ID = $id", r => r.Int(0),
+                    ("$id", card.RecordId)).FirstOrDefault());
+    }
+
+    /// <summary>
+    /// Says which modality a conversation is about, or that it is for the whole site (null); staff only (Q77). Contacts limited to other
+    /// modalities do not get the conversation, and no limited contact gets one for the whole site.
+    /// </summary>
+    public static void SetModality(int conversationId, string? modality, User actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ClientAccess.EnsureCanEdit(actor);
+        var value = modality.NullIfBlank();
+        if (value is not null && ModalityNames.Covered(value).Count == 0) throw new ArgumentException("Choose a modality.", nameof(modality));
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var before = Db.Query(transaction, "SELECT COALESCE(Modality, '') FROM Conversations WHERE ID = $id", r => r.Str(0), ("$id", conversationId)).FirstOrDefault()
+                     ?? throw new InvalidOperationException("That conversation no longer exists.");
+        if (before.NullIfBlank() == value) return;
+        Db.Execute(transaction, "UPDATE Conversations SET Modality = $m WHERE ID = $id", ("$m", value), ("$id", conversationId));
+        AuditTrail.Record(transaction, ConversationEntity, Key(conversationId), AuditTrail.Changed, "Modality", before.NullIfBlank(), value);
+        transaction.Commit();
     }
 
     /// <summary>

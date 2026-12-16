@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.PlanUnitTestView"
+             x:DataType="vm:PlanUnitTestViewModel"
+             controls:DialogKeys.SaveCommand="{Binding PlanCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- A test suggested after a site's report (Q29): the acceptance test of a new unit. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding UnitText}" />
+            <controls:DateField Label="Test on" SelectedDate="{Binding Picker.Day}" Error="{Binding Picker.Error}" />
+            <controls:Banner Tone="Warn" Text="{Binding Picker.Check.Text}" />
+        </StackPanel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Not Now" CancelCommand="{Binding CancelCommand}" PrimaryText="Plan Test" PrimaryIcon="CalendarPlus"
+                                   PrimaryCommand="{Binding PlanCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

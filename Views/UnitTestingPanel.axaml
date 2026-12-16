@@ -150,6 +150,13 @@
                                         <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem x:Name="EmailServiceDeskItem" Header="Email Service Desk…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailServiceDesk}"
+                                          ToolTip.Tip="Draft an email to the vendor about the selected test's failed items, with readings and photos" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding EmailServiceDeskCommand}" CommandParameter="{Binding #TestMoreButton}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Compare with signed version" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanCompareVersions}"
                                           ToolTip.Tip="What the amendments of the selected signed test changed: each reading, result and note, before and after, with who, when and why" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding CompareVersionsCommand}">
@@ -280,6 +287,11 @@
                     <MenuItem Header="Email Report…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailReport}" Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Email Service Desk…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailServiceDesk}" Command="{Binding EmailServiceDeskCommand}" CommandParameter="{Binding #TestMoreButton}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="Compare with signed version" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanCompareVersions}" Command="{Binding CompareVersionsCommand}">

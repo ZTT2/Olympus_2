@@ -138,4 +138,6 @@ UserReleasePins: UserID ReleaseID PinnedDate PinnedBy
 UserReleaseNotices: UserID ReleaseID SeenDate
 AppSettings: Key Value Uid
 PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUserID ImportedBy LastTestedBefore Uid
+VisitRatings: ID SiteID SessionID VisitDate Stars Comment RatedByUserID RatedByName RatedDate ModifiedDate Uid
+UnitDownMarks: ID UnitID Kind Note MarkedByUserID MarkedByName MarkedDate ReceivedDate Uid
 HealthSystems: ID Name Notes CreatedBy CreatedDate Uid

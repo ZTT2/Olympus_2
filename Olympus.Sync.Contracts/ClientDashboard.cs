@@ -32,6 +32,9 @@ public static class UnitDueState
     public const string UpToDate = "UpToDate";
     public const string Retired = "Retired";
 
+    /// <summary>The practice set the unit Out of service: its due date waits (Q76).</summary>
+    public const string Paused = "Paused";
+
     /// <summary>True for the states the dashboard counts as overdue.</summary>
     public static bool IsOverdue(string state) => state is Overdue or NeverTested;
 
@@ -66,10 +69,11 @@ public static class DueRules
         lastTested is { } last && months is > 0 ? last.AddMonths(months.Value) : null;
 
     /// <summary>The <see cref="UnitDueState"/> name on <paramref name="today"/>.</summary>
-    public static string StateOf(DateOnly? lastTested, int? months, DateOnly today, bool retired = false)
+    public static string StateOf(DateOnly? lastTested, int? months, DateOnly today, bool retired = false, bool paused = false)
     {
         if (retired) return UnitDueState.Retired;
         if (months is not > 0) return UnitDueState.NotScheduled;
+        if (paused) return UnitDueState.Paused;
         if (lastTested is null) return UnitDueState.NeverTested;
         var due = NextDue(lastTested, months)!.Value;
         if (due < today) return UnitDueState.Overdue;

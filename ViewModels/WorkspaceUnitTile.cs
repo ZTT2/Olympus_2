@@ -52,7 +52,7 @@ public sealed partial class WorkspaceUnitTile : ObservableObject
     public bool IsOverdue => Due.IsOverdue;
     public bool IsDueSoon => Due.IsDueSoon;
     public bool IsUpToDate => Due.State == DueState.UpToDate;
-    public bool IsNotScheduled => Due.State == DueState.NotScheduled;
+    public bool IsNotScheduled => Due.State is DueState.NotScheduled or DueState.Paused;
 
     public int OpenFollowUps { get; }
     public bool HasOpenFollowUps => OpenFollowUps > 0;

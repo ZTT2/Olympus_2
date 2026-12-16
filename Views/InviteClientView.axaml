@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="560"
              x:Class="Olympus_2.Views.InviteClientView"
              x:DataType="vm:InviteClientViewModel"
@@ -58,6 +59,7 @@
                         <TextBlock Classes="Caption" TextWrapping="Wrap"
                                    Text="A site technologist enters the daily and weekly QC results of their sites." />
                     </StackPanel>
+                    <views:ModalityLimitView DataContext="{Binding ModalityLimit}" />
                     <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Physicist to call"
                               ItemsSource="{Binding Contacts}" SelectedItem="{Binding Contact}">
                         <ComboBox.ItemTemplate>

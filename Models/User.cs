@@ -38,6 +38,16 @@ public class User
     public bool CanEnterDailyQc { get; set; }
 
     /// <summary>
+    /// Q77: the modalities a client account is limited to at its sites, as stored (a JSON list, <c>Olympus.Sync.Contracts.ClientArea</c>), or
+    /// "All" or null for every modality. Saving a null leaves the stored limit as it is (only "All" takes it away), so an editor that does not show
+    /// it can't remove it. Set by administrators only; meaningless for other access levels.
+    /// </summary>
+    public string? ClientModalities { get; set; }
+
+    /// <summary>The stored limit when this copy was read. A save that did not change it leaves the limit that is stored then (Q77).</summary>
+    internal (bool Known, string? Value) ModalitiesRead { get; init; }
+
+    /// <summary>
     /// A trainee's supervisor (D306): the physicist or administrator account that reviews and signs the trainee's tests. Set by
     /// administrators only; null for other access levels. A trainee without one tests nothing.
     /// </summary>
