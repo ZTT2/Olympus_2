@@ -85,6 +85,7 @@ public sealed class PageScreenshotTests
         ApplicationPageNames.Cbt => new CbtViewModel(),
         ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
         ApplicationPageNames.SiteWorkspace => new SiteWorkspaceViewModel(),
+        ApplicationPageNames.HealthSystems => new HealthSystemsViewModel(),
         ApplicationPageNames.Compliance => new Olympus_2.ViewModels.Compliance.ComplianceViewModel(),
         _ => new PageViewModel { PageName = page },
     };
