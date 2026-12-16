@@ -1,19 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.UnitRowView"
              x:DataType="vm:UnitRow">
-    <!-- One unit in a list: its name and details, when it is due, and its status pill. Pressing it opens the unit. -->
+    <!-- One unit in a list, as in the desktop Client Dashboard: name and details, its status pill, when it is due. Pressing it opens the
+         unit. On a phone the due text is under the details, not under the pill. -->
     <Button Classes="Row" Command="{Binding Open}" AutomationProperties.Name="{Binding Title}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel Spacing="2">
-                <TextBlock Classes="RowTitle" Text="{Binding Title}" />
-                <TextBlock Classes="Caption" Text="{Binding Details}" />
-                <TextBlock Classes="Caption" Text="{Binding Status.Detail}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="Caption" Text="{Binding Details}" TextWrapping="Wrap" />
+                <TextBlock Classes="Caption PhoneOnly" Text="{Binding Status.Detail}" TextWrapping="Wrap" />
             </StackPanel>
-            <Border Grid.Column="1" Classes="Pill" Classes.Bad="{Binding Status.IsBad}" Classes.Warn="{Binding Status.IsWarn}" Classes.Ok="{Binding Status.IsOk}">
-                <TextBlock Text="{Binding Status.Word}" />
-            </Border>
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                <views:StatusPill DataContext="{Binding Status}" HorizontalAlignment="Right" />
+                <TextBlock Classes="Caption WideOnly" Text="{Binding Status.Detail}" HorizontalAlignment="Right" />
+            </StackPanel>
         </Grid>
     </Button>
 </UserControl>

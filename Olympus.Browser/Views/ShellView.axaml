@@ -1,87 +1,163 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
+             xmlns:look="using:Olympus.Look"
+             xmlns:shad="clr-namespace:ShadUI;assembly=ShadUI"
              x:Class="Olympus.Browser.Views.ShellView"
              x:DataType="vm:ShellViewModel"
-             Background="{DynamicResource WindowBackgroundColor}"
-             Foreground="{DynamicResource ForegroundColor}">
+             Background="{DynamicResource WindowBackdropBrush}"
+             Foreground="{DynamicResource ForegroundColor}"
+             FontSize="{DynamicResource FontSizeBody}">
+    <!-- Buttons large enough for a finger (the desktop's Larger click targets): ShellView.axaml.cs adds them at the widths a phone or tablet has.
+         Included here, not in code: the trimmer follows only an include in XAML. -->
     <UserControl.Resources>
-        <DataTemplate x:Key="NavigationTemplate" DataType="vm:NavigationItem">
-            <Button Classes="Navigation" Classes.Selected="{Binding IsSelected}" Command="{Binding Open}" Margin="0,2"
-                    AutomationProperties.Name="{Binding Label}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Classes="NavigationLabel" Text="{Binding Label}" VerticalAlignment="Center" />
-                    <Border Classes="Pill New" IsVisible="{Binding HasBadge}"><TextBlock Text="{Binding Badge}" /></Border>
-                </StackPanel>
-            </Button>
-        </DataTemplate>
+        <StyleInclude x:Key="LargeTargets" Source="avares://Olympus.Look/Styles/LargeTargets.axaml" />
     </UserControl.Resources>
-
-    <Panel>
-        <ContentControl Content="{Binding SignIn}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-
+    <!-- The desktop app's frame: sidebar, top bar, page header, page. On a phone the sidebar is a bar under the page. While nobody is signed
+         in only the backdrop shows: the sign-in form is HTML over it (wwwroot/signin.js). The desktop sizes are for its 2560 x 1440 canvas,
+         so the frame is scaled as the desktop app scales itself (ShellView.axaml.cs). -->
+    <LayoutTransformControl Name="Scaled">
         <DockPanel IsVisible="{Binding IsSignedIn}">
-            <!-- Header: logo, account, Sign Out -->
-            <Border DockPanel.Dock="Top" Background="{DynamicResource SidebarBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,0,0,1" Padding="16,8">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <Panel Height="32" VerticalAlignment="Center">
-                        <Image Name="LogoOnDark" Source="/Assets/Logos/Olympus Logo-on-dark.png" IsVisible="{DynamicResource IsDarkTheme}" />
-                        <Image Source="/Assets/Logos/Olympus Logo-on-light.png" IsVisible="{Binding !#LogoOnDark.IsVisible}" />
-                    </Panel>
-                    <TextBlock Name="AccountText" Grid.Column="1" Text="{Binding AccountName}" FontWeight="Medium" TextTrimming="CharacterEllipsis"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    <Button Name="SignOutButton" Grid.Column="2" Classes="Outline" Content="Sign Out" Command="{Binding SignOutCommand}" />
-                </Grid>
-            </Border>
-
             <!-- Navigation under the page on a phone -->
-            <Border Name="PhoneNavigation" Classes="PhoneOnly" DockPanel.Dock="Bottom" Background="{DynamicResource SidebarBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="8,4">
-                <ItemsControl ItemsSource="{Binding Navigation}" ItemTemplate="{StaticResource NavigationTemplate}">
+            <Border Name="PhoneNavigation" Classes="PhoneOnly" DockPanel.Dock="Bottom" Background="{DynamicResource SidebarSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="8,6">
+                <ItemsControl ItemsSource="{Binding Navigation}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="4" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:NavigationItem">
+                            <Button Classes="Navigation" Classes.Selected="{Binding IsSelected}" Command="{Binding Open}" views:Hues.Page="{Binding Hue}"
+                                    AutomationProperties.Name="{Binding Label}">
+                                <StackPanel Spacing="2">
+                                    <LucideIcon Kind="{DynamicResource PageHueIcon}" HorizontalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center">
+                                        <TextBlock Classes="NavigationLabel" Text="{Binding Label}" VerticalAlignment="Center" />
+                                        <Border Classes="Pill Info" IsVisible="{Binding HasBadge}"><TextBlock Text="{Binding Badge}" /></Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
 
-            <!-- Navigation beside the page -->
-            <Border Name="SideNavigation" Classes="WideOnly" DockPanel.Dock="Left" Width="200" Background="{DynamicResource SidebarBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0" Padding="12,16">
-                <ItemsControl ItemsSource="{Binding Navigation}" ItemTemplate="{StaticResource NavigationTemplate}" />
+            <!-- The sidebar -->
+            <Border Name="SideNavigation" Classes="WideOnly" DockPanel.Dock="Left">
+                <shad:Sidebar Classes="Navigation" Background="{DynamicResource SidebarSurfaceBrush}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,1,0"
+                              CurrentRoute="{Binding Page.Hue, FallbackValue={x:Null}}" Expanded="True">
+                    <shad:Sidebar.Header>
+                        <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource SidebarHeaderMargin}">
+                            <Panel Classes="Badge" Margin="{DynamicResource SidebarLogoMargin}">
+                                <Image Source="/Assets/Logos/Olympus Badge-on-dark.png" IsVisible="{DynamicResource IsDarkTheme}" Name="SideBadge" />
+                                <Image Source="/Assets/Logos/Olympus Badge-on-light.png" IsVisible="{Binding !#SideBadge.IsVisible}" />
+                            </Panel>
+                            <TextBlock Grid.Column="1" Classes="PanelTitle" Margin="{DynamicResource SidebarHeaderTextMargin}" Text="OLYMPUS" />
+                        </Grid>
+                    </shad:Sidebar.Header>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Separator Margin="{DynamicResource SidebarSeparatorGap}" />
+                        <TextBlock Classes="SectionLabel" views:Hues.Section="ClientApplications" Margin="{DynamicResource SidebarGroupLabelMargin}" Text="CLIENT APPLICATIONS" />
+                        <shad:SidebarItem Route="{Binding Navigation[0].Hue}" views:Hues.Page="{Binding Navigation[0].Hue}" Command="{Binding Navigation[0].Open}"
+                                          AutomationProperties.Name="{Binding Navigation[0].Label}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="{Binding Navigation[0].Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="1" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding Navigation[0].HasBadge}">
+                                    <TextBlock Text="{Binding Navigation[0].Badge}" />
+                                </Border>
+                            </Grid>
+                            <shad:SidebarItem.Icon><Viewbox><LucideIcon Kind="LayoutDashboard" /></Viewbox></shad:SidebarItem.Icon>
+                        </shad:SidebarItem>
+                        <shad:SidebarItem Route="{Binding Navigation[1].Hue}" views:Hues.Page="{Binding Navigation[1].Hue}" Command="{Binding Navigation[1].Open}"
+                                          AutomationProperties.Name="{Binding Navigation[1].Label}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="{Binding Navigation[1].Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="1" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding Navigation[1].HasBadge}">
+                                    <TextBlock Text="{Binding Navigation[1].Badge}" />
+                                </Border>
+                            </Grid>
+                            <shad:SidebarItem.Icon><Viewbox><LucideIcon Kind="ClipboardList" /></Viewbox></shad:SidebarItem.Icon>
+                        </shad:SidebarItem>
+                        <shad:SidebarItem Route="{Binding Navigation[2].Hue}" views:Hues.Page="{Binding Navigation[2].Hue}" Command="{Binding Navigation[2].Open}"
+                                          AutomationProperties.Name="{Binding Navigation[2].Label}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="{Binding Navigation[2].Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="1" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding Navigation[2].HasBadge}">
+                                    <TextBlock Text="{Binding Navigation[2].Badge}" />
+                                </Border>
+                            </Grid>
+                            <shad:SidebarItem.Icon><Viewbox><LucideIcon Kind="MessagesSquare" /></Viewbox></shad:SidebarItem.Icon>
+                        </shad:SidebarItem>
+                    </StackPanel>
+                </shad:Sidebar>
             </Border>
 
-            <Border Name="IdleWarning" DockPanel.Dock="Top" Classes="Banner Warn" CornerRadius="0" IsVisible="{Binding ShowsIdleWarning}">
+            <!-- The top bar: where you are (on a phone: the logo), the account, Sign Out -->
+            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="{DynamicResource HeaderPadding}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Name="BackButton" Classes="Ghost IconButton" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" AutomationProperties.Name="Back"
+                            ToolTip.Tip="Back">
+                        <LucideIcon Kind="ChevronLeft" />
+                    </Button>
+                    <StackPanel Grid.Column="1" Classes="PhoneOnly" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Panel Classes="Badge">
+                            <Image Source="/Assets/Logos/Olympus Badge-on-dark.png" IsVisible="{DynamicResource IsDarkTheme}" Name="TopBadge" />
+                            <Image Source="/Assets/Logos/Olympus Badge-on-light.png" IsVisible="{Binding !#TopBadge.IsVisible}" />
+                        </Panel>
+                        <TextBlock Classes="PanelTitle" Text="OLYMPUS" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="CrumbCurrent WideOnly" Text="{Binding Page.Title}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                        <Border Classes="Avatar Large"><TextBlock Text="{Binding AccountInitial}" /></Border>
+                        <TextBlock Name="AccountText" Classes="ItemTitle WideOnly" Text="{Binding AccountName}" VerticalAlignment="Center" MaxWidth="320" />
+                    </StackPanel>
+                    <Button Name="SignOutButton" Grid.Column="4" Classes="Secondary" Command="{Binding SignOutCommand}" AutomationProperties.Name="Sign Out">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LogOut" />
+                            <TextBlock Text="Sign Out" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <Border Name="IdleWarning" DockPanel.Dock="Top" Classes="Notice Warn" CornerRadius="0" IsVisible="{Binding ShowsIdleWarning}">
                 <TextBlock TextWrapping="Wrap" Text="You will be signed out in less than a minute. Move the pointer or touch the page to stay signed in." />
             </Border>
 
-            <!-- The page: its title and Reload, then its content or its loading, empty or error state -->
-            <Border Classes="PageArea">
-                <DockPanel MaxWidth="1200">
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
-                        <Button Name="BackButton" Margin="0,0,12,0" Classes="Outline" Content="Back" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" />
-                        <TextBlock Name="PageTitle" Grid.Column="1" Classes="PageTitle" Text="{Binding Page.Title}" VerticalAlignment="Center" />
-                        <Button Name="ReloadButton" Grid.Column="2" Margin="12,0,0,0" Classes="Outline" Content="Reload" Command="{Binding Page.ReloadCommand}" />
-                    </Grid>
-                    <Border Name="PageProblem" DockPanel.Dock="Top" Classes="Banner Bad" Margin="0,0,0,16" IsVisible="{Binding Page.HasProblem, FallbackValue=False}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <!-- The page: its header with Reload, then its content or its loading, empty or error state -->
+            <Border Classes="PageArea" views:Hues.Page="{Binding Page.Hue, FallbackValue={x:Null}}">
+                <DockPanel>
+                    <look:PageHeader Name="PageHeader" DockPanel.Dock="Top" Title="{Binding Page.Title}" Lead="{Binding Page.Lead}">
+                        <look:PageHeader.Secondary>
+                            <Button Name="ReloadButton" Classes="Secondary" Command="{Binding Page.ReloadCommand}" AutomationProperties.Name="Reload">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="RefreshCw" />
+                                    <TextBlock Classes="WideOnly" Text="Reload" />
+                                </StackPanel>
+                            </Button>
+                        </look:PageHeader.Secondary>
+                    </look:PageHeader>
+                    <Border Name="PageProblem" DockPanel.Dock="Top" Classes="Notice Bad" Margin="0,0,0,16" IsVisible="{Binding Page.HasProblem, FallbackValue=False}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Text="{Binding Page.Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Outline" Content="Try Again" Command="{Binding Page.ReloadCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Try Again" Command="{Binding Page.ReloadCommand}" />
                         </Grid>
                     </Border>
                     <Panel>
-                        <StackPanel Name="PageLoading" IsVisible="{Binding Page.ShowsLoading, FallbackValue=False}" VerticalAlignment="Center" Spacing="12" Width="200">
+                        <StackPanel Name="PageLoading" IsVisible="{Binding Page.ShowsLoading, FallbackValue=False}" VerticalAlignment="Center" Spacing="{DynamicResource SpaceMd}" Width="240">
                             <ProgressBar IsIndeterminate="{Binding Page.ShowsLoading, FallbackValue=False}" MinWidth="0" Height="4" />
                             <TextBlock Classes="Caption" Text="Loading…" HorizontalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Name="PageEmpty" IsVisible="{Binding Page.ShowsEmpty, FallbackValue=False}" Text="{Binding Page.EmptyText}"
-                                   Foreground="{DynamicResource MutedColor}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420"
-                                   VerticalAlignment="Center" />
+                        <StackPanel Name="PageEmpty" Classes="EmptyState" MaxWidth="520" IsVisible="{Binding Page.ShowsEmpty, FallbackValue=False}">
+                            <LucideIcon Kind="Inbox" />
+                            <TextBlock Text="{Binding Page.EmptyText}" />
+                        </StackPanel>
                         <ContentControl Content="{Binding Page}" IsVisible="{Binding Page.ShowsContent, FallbackValue=False}"
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                     </Panel>
                 </DockPanel>
             </Border>
         </DockPanel>
-    </Panel>
+    </LayoutTransformControl>
 </UserControl>

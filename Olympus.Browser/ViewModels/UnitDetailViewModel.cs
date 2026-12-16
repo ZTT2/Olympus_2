@@ -12,7 +12,7 @@ namespace Olympus.Browser.ViewModels;
 public sealed record UnitFact(string Label, string Value);
 
 /// <summary>One completed test of the unit.</summary>
-public sealed record TestRow(string Date, string Name, string Protocol, string Result, bool IsPass, bool IsFail)
+public sealed record TestRow(string Date, string Name, string Protocol, UnitStatusWord Result)
 {
     public bool HasProtocol => Protocol.Length > 0;
 }
@@ -22,12 +22,14 @@ public sealed partial class UnitDetailViewModel(ClientSession session, string un
 {
     public override BrowserPage BrowserPage => BrowserPage.Units;
     public override string Title => Name;
+    public override string Lead => SiteName;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
     public partial string Name { get; private set; } = "Unit";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Lead))]
     public partial string SiteName { get; private set; } = "";
 
     [ObservableProperty]
@@ -64,8 +66,8 @@ public sealed partial class UnitDetailViewModel(ClientSession session, string un
             new("Next due", PageFormat.Date(unit.NextDue))
         ];
         Tests = detail.Tests.Select(t => new TestRow(PageFormat.Date(t.TestDate), string.IsNullOrWhiteSpace(t.TestType) ? "Test" : t.TestType,
-            t.ProtocolName ?? "", string.IsNullOrWhiteSpace(t.OverallResult) ? "No result" : t.OverallResult,
-            IsResult(t.OverallResult, "Pass"), IsResult(t.OverallResult, "Fail"))).ToList();
+            t.ProtocolName ?? "", new UnitStatusWord(string.IsNullOrWhiteSpace(t.OverallResult) ? "No result" : t.OverallResult, "",
+            IsBad: IsResult(t.OverallResult, "Fail"), IsOk: IsResult(t.OverallResult, "Pass")))).ToList();
         return true;
     }
 

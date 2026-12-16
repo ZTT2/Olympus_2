@@ -174,7 +174,7 @@ public sealed class HelpAndShortcutsTests
         var root = RepoRoot.Find();
         var gesture = new Regex("\\b(?:Gesture|HotKey|InputGesture)=\"([^\"{]+)\"");
         var found = new List<string>();
-        foreach (var folder in new[] { "Views", "Controls", "Styles" })
+        foreach (var folder in new[] { "Views", "Controls", "Styles", "Olympus.Look" })
         foreach (var file in Directory.GetFiles(Path.Combine(root, folder), "*.axaml", SearchOption.AllDirectories))
         foreach (Match m in gesture.Matches(File.ReadAllText(file)))
         {

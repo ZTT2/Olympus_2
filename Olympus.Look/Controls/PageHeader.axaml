@@ -4,12 +4,12 @@
      Refresh and MenuItems), the secondary buttons, the one Primary button. Built from shared classes and tokens only. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="using:Olympus_2.Controls">
+                    xmlns:look="using:Olympus.Look">
 
-    <ControlTheme x:Key="{x:Type controls:PageHeader}" TargetType="controls:PageHeader">
+    <ControlTheme x:Key="{x:Type look:PageHeader}" TargetType="look:PageHeader">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">
-            <ControlTemplate TargetType="controls:PageHeader">
+            <ControlTemplate TargetType="look:PageHeader">
                 <Border Name="PART_Bar" Classes="PageBar" ClipToBounds="True">
                   <Panel>
                     <!-- Colour coding (item 9, Styles/ColourCoding.axaml): the section's motif behind the header and the page's

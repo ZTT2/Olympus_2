@@ -12,7 +12,11 @@ public sealed partial class MessagesView : UserControl
 {
     private MessagesViewModel? _page;
 
-    public MessagesView() => AvaloniaXamlLoader.Load(this);
+    public MessagesView()
+    {
+        AvaloniaXamlLoader.Load(this);
+        ComposingText.Follow(this.FindControl<TextBox>("ReplyBox")!, word => (DataContext as MessagesViewModel)?.ComposingText = word);
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {

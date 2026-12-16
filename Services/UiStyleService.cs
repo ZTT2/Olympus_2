@@ -23,6 +23,8 @@ public static class UiStyleService
     /// <summary>The style Olympus starts with and Reset restores (D333): Crystal.</summary>
     public const string DefaultName = "Crystal";
 
+    static UiStyleService() => StyleResources.TransparencyReduced = () => TransparencyReduced;
+
     private static readonly List<StyleRecipe> Recipes = [new Modern(), new Glass(), new DeepGlass(), new Crystal(), new Skeuomorphic(), new HighContrast(), new Flat(), new Classic(), new Soft(), new Bold()];
     // Modern until App start-up applies the saved style (DisplaySettings.Style, Crystal by default): the materials built
     // before that, and in tests that set no style, are the plain ones every other style is held against.
@@ -121,62 +123,16 @@ public static class UiStyleService
     internal static void AddMaterials(IResourceDictionary target, Func<string, Color> palette, bool light) =>
         AddMaterials(target, _current, palette, light);
 
-    internal static void AddMaterials(IResourceDictionary target, StyleRecipe recipe, Func<string, Color> palette, bool light)
-    {
-        var materials = Resolve(recipe, palette, light);
-        foreach (var (key, fill) in materials.Brushes) target[key] = fill.ToBrush();
-        foreach (var (key, shadows) in materials.Shadows) target[key] = Shade.Build(shadows);
-        foreach (var (key, radius) in materials.Radii) target[key] = new CornerRadius(radius);
-        // Styles/Theme.axaml's PanelCornerRadius is 16: a style that sets none keeps it.
-        var top = Math.Max(0, (materials.Radii.TryGetValue(Material.PanelRadius, out var panel) ? panel : 16) - 1);
-        target[Material.PanelHeaderRadius] = new CornerRadius(top, top, 0, 0);
-    }
+    internal static void AddMaterials(IResourceDictionary target, StyleRecipe recipe, Func<string, Color> palette, bool light) =>
+        StyleResources.AddMaterials(target, recipe, palette, light);
 
-    /// <summary>
-    ///     A style's materials for one palette, as they are used: the recipe's colours worked out, then kept readable
-    ///     (<see cref="Legibility.Guard" />). Modern is what the others are held against, so it is returned as it is.
-    /// </summary>
-    public static ResolvedMaterials Resolve(StyleRecipe recipe, Func<string, Color> palette, bool light)
-    {
-        var materials = Raw(recipe, palette, light);
-        if (recipe is not Modern) Legibility.Guard(materials, Raw(Recipes[0], palette, light), palette);
-        return materials;
-    }
+    /// <inheritdoc cref="StyleResources.Resolve" />
+    public static ResolvedMaterials Resolve(StyleRecipe recipe, Func<string, Color> palette, bool light) => StyleResources.Resolve(recipe, palette, light);
 
-    /// <summary>
-    ///     True when <see cref="Legibility.Guard" /> had to move some of the style's surfaces back toward Modern for this palette
-    ///     (Settings › Appearance says "Toned down in Synthwave" on the style's card, SET-05).
-    /// </summary>
-    public static bool IsTonedDown(StyleRecipe recipe, Func<string, Color> palette, bool light)
-    {
-        if (recipe is Modern) return false;
-        var raw = Raw(recipe, palette, light);
-        var used = Resolve(recipe, palette, light);
-        return raw.Brushes.Any(b => used.Brushes.TryGetValue(b.Key, out var fill) && !fill.Stops.SequenceEqual(b.Value.Stops));
-    }
+    /// <inheritdoc cref="StyleResources.IsTonedDown" />
+    public static bool IsTonedDown(StyleRecipe recipe, Func<string, Color> palette, bool light) => StyleResources.IsTonedDown(recipe, palette, light);
 
-    private static ResolvedMaterials Raw(StyleRecipe recipe, Func<string, Color> palette, bool light)
-    {
-        var defined = recipe.Materials(light);
-        var resolved = new ResolvedMaterials();
-        foreach (var (key, paint) in defined.Brushes) resolved.Brushes[key] = paint.Resolve(palette);
-        foreach (var (key, shades) in defined.Shadows) resolved.Shadows[key] = shades.Select(s => s.Resolve(palette)).ToList();
-        foreach (var (key, radius) in defined.Radii) resolved.Radii[key] = radius;
-        return resolved;
-    }
-
-    private static ResourceDictionary BuildBase(Application app)
-    {
-        var dictionary = new ResourceDictionary();
-        foreach (var (variant, light) in new[] { (ThemeVariant.Dark, false), (ThemeVariant.Light, true) })
-        {
-            var set = new ResourceDictionary();
-            AddMaterials(set, key => BaseColour(app, key, variant), light);
-            dictionary.ThemeDictionaries[variant] = set;
-        }
-
-        return dictionary;
-    }
+    private static ResourceDictionary BuildBase(Application app) => StyleResources.Build(_current, (key, variant) => BaseColour(app, key, variant));
 
     /// <summary>A colour token of Styles/Theme.axaml for a variant (transparent if it has none: a missing token must not stop the app).</summary>
     private static Color BaseColour(Application app, string key, ThemeVariant variant)

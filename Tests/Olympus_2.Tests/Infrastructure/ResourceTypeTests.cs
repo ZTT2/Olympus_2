@@ -80,7 +80,7 @@ public class ResourceTypeTests
     {
         var (usages, definitions) = Scan.Value;
         Assert.True(usages.Count > 100, $"only {usages.Count} Thickness and CornerRadius resource bindings found: the scan is broken");
-        Assert.Contains(usages, u => u.Where.StartsWith("Styles/", StringComparison.Ordinal) && u.Property == "Padding");
+        Assert.Contains(usages, u => u.Where.StartsWith("Olympus.Look/Styles/", StringComparison.Ordinal) && u.Property == "Padding");
 
         var problems = new List<string>();
         foreach (var usage in usages)

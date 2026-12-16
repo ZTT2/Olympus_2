@@ -10,7 +10,7 @@ public sealed class Soft : StyleRecipe
     public override string Name => "Soft";
     public override string Description => "Surfaces pressed out of one sheet, shaped by soft shadows.";
 
-    public override string Sheet => "avares://Olympus_2/Styles/StyleSheets/Soft.axaml";
+    public override string Sheet => "avares://Olympus.Look/Styles/StyleSheets/Soft.axaml";
 
     protected override void Define(StyleMaterials m, bool light)
     {

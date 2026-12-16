@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Olympus.Browser.Services;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -62,7 +63,8 @@ public sealed class ClientSessionTests : IDisposable
         Assert.NotNull(await _api.SignInAsync("client", "a new password"));
     }
 
-    [Fact]
+    /// <summary>On the UI thread, as in the browser, which has one thread: there two calls never start a renewal at the same moment.</summary>
+    [AvaloniaFact]
     public async Task An_expired_access_token_is_renewed_once_for_calls_made_together()
     {
         var session = await SignInAsync();

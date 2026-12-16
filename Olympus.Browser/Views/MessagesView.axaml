@@ -1,33 +1,29 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.MessagesView"
              x:DataType="vm:MessagesViewModel">
     <!-- The list beside the open conversation; on a phone one or the other (Styles/Browser.axaml, Widths). -->
-    <DockPanel Margin="0,0,0,12">
-        <Border Name="ConversationList" DockPanel.Dock="Left" Classes="ConversationList" Classes.HasOpen="{Binding IsOpen}">
+    <Grid Name="Columns" Classes="PageEnd" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Name="ConversationList" Classes="Panel ConversationList" Classes.HasOpen="{Binding IsOpen}">
             <ScrollViewer>
                 <ItemsControl Name="Conversations" ItemsSource="{Binding Conversations}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:ConversationRow">
-                            <Border Background="{DynamicResource CardBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
-                                <Button Classes="Row" Classes.Selected="{Binding IsSelected}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Subject}">
-                                    <StackPanel Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                            <TextBlock Classes="RowTitle" Text="{Binding Subject}" />
-                                            <Border Grid.Column="1" Classes="Pill New" IsVisible="{Binding HasUnread}" VerticalAlignment="Top"><TextBlock Text="{Binding UnreadText}" /></Border>
-                                        </Grid>
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                            <TextBlock Classes="Caption" Text="{Binding SiteName}" />
-                                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding When}" />
-                                        </Grid>
-                                        <TextBlock Classes="Caption" Text="{Binding Preview}" MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </Button>
-                            </Border>
+                            <Button Classes="Row" Classes.Selected="{Binding IsSelected}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Subject}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Subject}" TextWrapping="Wrap" />
+                                        <Border Grid.Column="1" Classes="Pill Info" IsVisible="{Binding HasUnread}" VerticalAlignment="Top"><TextBlock Text="{Binding UnreadText}" /></Border>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Caption" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding When}" />
+                                    </Grid>
+                                    <TextBlock Classes="Caption" Text="{Binding Preview}" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -36,45 +32,61 @@
 
         <Border Name="Thread" Classes="Panel Thread" Classes.HasNone="{Binding IsClosed}">
             <Panel>
-                <TextBlock IsVisible="{Binding IsClosed}" Text="Choose a conversation to read it." Foreground="{DynamicResource MutedColor}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <StackPanel Classes="EmptyState" IsVisible="{Binding IsClosed}">
+                    <LucideIcon Kind="MessageSquare" />
+                    <TextBlock Text="No conversation open" />
+                    <TextBlock Text="Choose a conversation to read it." />
+                </StackPanel>
                 <DockPanel IsVisible="{Binding IsOpen}">
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,12">
-                        <Border Classes="PhoneOnly" Margin="0,0,12,0"><Button Classes="Outline" Content="Back" Command="{Binding CloseThreadCommand}" /></Border>
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Classes="CardTitle" Text="{Binding Subject}" />
-                            <TextBlock Classes="Caption" Text="{Binding SiteName}" />
-                        </StackPanel>
-                    </Grid>
-                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,12,0,0">
-                        <TextBox Name="ReplyBox" Text="{Binding Reply}" PlaceholderText="Write a message" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="140"
-                                 MaxLength="{Binding MaxReplyLength}" AutomationProperties.Name="Write a message" />
-                        <Button Name="SendButton" Grid.Column="1" Classes="Primary" Content="{Binding SendText}" Command="{Binding SendCommand}" VerticalAlignment="Bottom" />
-                    </Grid>
-                    <Border Name="ThreadProblem" DockPanel.Dock="Bottom" Classes="Banner Bad" Margin="0,12,0,0" IsVisible="{Binding HasThreadProblem}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Border DockPanel.Dock="Top" Classes="PanelBar">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Classes="PhoneOnly" Margin="0,0,12,0">
+                                <Button Classes="Ghost IconButton" Command="{Binding CloseThreadCommand}" AutomationProperties.Name="Back to the conversations">
+                                    <LucideIcon Kind="ChevronLeft" />
+                                </Button>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="{Binding Subject}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Caption" Text="{Binding SiteName}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border DockPanel.Dock="Bottom" Classes="Composer">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBox Name="ReplyBox" Text="{Binding Reply}" PlaceholderText="Write a message" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180"
+                                     MaxLength="{Binding MaxReplyLength}" AutomationProperties.Name="Write a message" />
+                            <Button Name="SendButton" Grid.Column="1" Classes="Primary" Command="{Binding SendCommand}" VerticalAlignment="Bottom" MinHeight="{DynamicResource InputMinHeight}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Send" />
+                                    <TextBlock Text="{Binding SendText}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Name="ThreadProblem" DockPanel.Dock="Bottom" Classes="Notice Bad" CornerRadius="0" IsVisible="{Binding HasThreadProblem}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Text="{Binding ThreadProblem}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Outline" Content="Reload" Command="{Binding ReloadThreadCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Reload" Command="{Binding ReloadThreadCommand}" />
                         </Grid>
                     </Border>
                     <Panel>
                         <TextBlock Classes="Caption" Text="Loading…" IsVisible="{Binding IsThreadLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <ScrollViewer Name="ThreadScroll">
-                            <ItemsControl Name="MessageList" ItemsSource="{Binding Messages}">
+                            <ItemsControl Name="MessageList" ItemsSource="{Binding Messages}" Margin="{DynamicResource PanelHeaderPadding}">
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="vm:MessageRow">
-                                        <Border Classes="Bubble" Classes.Mine="{Binding IsMine}">
-                                            <StackPanel Spacing="4">
-                                                <WrapPanel ItemSpacing="8">
-                                                    <TextBlock Classes="Caption" FontWeight="SemiBold" Text="{Binding Author}" />
-                                                    <TextBlock Classes="Caption" Text="{Binding When}" />
-                                                    <Border Classes="Pill New" IsVisible="{Binding IsNew}"><TextBlock Text="New" /></Border>
+                                        <Border Classes="BoardCard Bubble" Classes.Mine="{Binding IsMine}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Classes="Caption" FontWeight="SemiBold" Text="{Binding Author}" VerticalAlignment="Center" />
+                                                    <TextBlock Classes="Caption" Text="{Binding When}" VerticalAlignment="Center" />
+                                                    <Border Classes="Pill Info" IsVisible="{Binding IsNew}"><TextBlock Text="New" /></Border>
                                                 </WrapPanel>
-                                                <TextBlock Classes="Message" Text="{Binding Body}" />
-                                                <TextBlock Classes="Caption" Text="{Binding SeenBy}" IsVisible="{Binding HasSeenBy}" />
+                                                <TextBlock Classes="Body" Text="{Binding Body}" />
+                                                <TextBlock Classes="Caption" Text="{Binding SeenBy}" IsVisible="{Binding HasSeenBy}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -85,5 +97,5 @@
                 </DockPanel>
             </Panel>
         </Border>
-    </DockPanel>
+    </Grid>
 </UserControl>
