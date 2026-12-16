@@ -20,6 +20,9 @@ public enum DatabaseLockState
 
     /// <summary>The practice was used before and its database is gone or empty: the person decides (<see cref="DatabaseEncryption.IsMissing"/>).</summary>
     Missing,
+
+    /// <summary>A crash stopped a join of a sync service: the person decides (<see cref="DatabaseEncryption.InterruptedJoin"/>).</summary>
+    JoinInterrupted,
 }
 
 /// <summary>
@@ -98,6 +101,7 @@ public static partial class DatabaseEncryption
             secrets = store;
             Problem = null;
             IsFileBusy = false;
+            InterruptedJoin = null;
             SetMissing(false);
             try
             {
@@ -233,6 +237,7 @@ public static partial class DatabaseEncryption
 
             if (stored is not null && CanOpen(db, stored))
             {
+                if (FindInterruptedJoin(db, stored) is { } join) return LockForInterruptedJoin(join);
                 Use(stored);
                 return DatabaseLockState.Ready;
             }
@@ -455,8 +460,9 @@ public static partial class DatabaseEncryption
     /// <param name="WasUsed">False only until the database was made or found (<see cref="MarkUsed"/>); a state file from before 2.100.0 has null and counts as used.</param>
     /// <param name="StartedEmptyAt">When a person started with an empty database in place of a lost one.</param>
     /// <param name="RestoredAt">When a person restored a backup after that.</param>
+    /// <param name="Join">The copy of a join that has not ended (<see cref="InterruptedJoin"/>).</param>
     private sealed record EncryptionState(string InstallationId, bool RecoveryKeySaved, bool? WasUsed = null, DateTime? StartedEmptyAt = null,
-        DateTime? RestoredAt = null);
+        DateTime? RestoredAt = null, JoinNote? Join = null);
 
     private static string StatePath => Path.Combine(GlobalConfig.appFolder, StateFileName);
 
@@ -529,6 +535,7 @@ public static partial class DatabaseEncryption
             IsLocked = false;
             Problem = null;
             IsFileBusy = false;
+            InterruptedJoin = null;
             SetMissing(false);
         }
     }

@@ -11,6 +11,8 @@ public enum AppRequestKind
     OpenUnit,
     /// <summary>New follow-up from the taskbar list (Q85).</summary>
     NewFollowUp,
+    /// <summary>Quick capture by the key for every program (Q85). It has no word: no command line and no other process can ask for it.</summary>
+    QuickCapture,
 }
 
 /// <summary>

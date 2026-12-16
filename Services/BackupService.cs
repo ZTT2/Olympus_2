@@ -50,13 +50,18 @@ public sealed partial record BackupInfo(string Path, DateTime Created, long Size
     [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\d)\d{4}-\d{2}-\d{2} \d{6}(?!\d)")]
     private static partial System.Text.RegularExpressions.Regex DateInName();
 
+    /// <summary>The date and time in a backup's name, or null. The file itself is not read.</summary>
+    public static DateTime? DateOf(string fileName) =>
+        // The last one: the name of a before-upgrade backup also has the name of the database in it.
+        DateTime.TryParseExact(DateInName().Matches(fileName).LastOrDefault()?.Value, "yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named)
+            ? named
+            : null;
+
     /// <summary>The backup in <paramref name="file"/>.</summary>
     public static BackupInfo Of(FileInfo file)
     {
         var written = file.LastWriteTime;
-        // The last one: the name of a before-upgrade backup also has the name of the database in it.
-        var stamp = DateInName().Matches(file.Name).LastOrDefault()?.Value;
-        if (!DateTime.TryParseExact(stamp, "yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named))
+        if (DateOf(file.Name) is not { } named)
             return new BackupInfo(file.FullName, written, file.Length) { IsFileDate = true };
         // The name has no parts of a second. The write time has them, when it is the same second.
         var same = written >= named && written - named < TimeSpan.FromSeconds(1);

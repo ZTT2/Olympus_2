@@ -111,6 +111,8 @@ If Olympus was used on this computer and its database file is missing or empty, 
 
 The list shows when each backup was made, from the date in its name. A backup without a date in its name shows the date of the file, marked "file date". That date can be wrong after a copy.
 
+If Olympus closed while this computer joined the sync service (for example after a power cut), the next start shows **Joining Was Interrupted**. Press **Put Back the Database from Before Joining** to get your old records back, then join again. **Go On with the New Database** is there only when the new database already has accounts. When the join is complete and only its end was not noted, the page offers only that button; an administrator finds the old database in **Admin › Backups**. If the copy from before joining is gone and nobody can sign in, the page lists your other backups. After you put the database back, the device of the stopped join stays in the list of the sync service: an administrator removes it with **Revoke** on the **Devices** card of [Multi-user sync](multi-user-sync.md#devices-and-revoke).
+
 If Olympus shows **Database in Use**, another program (for example a backup or a virus scan) holds the file. Close that program and start Olympus again. Nothing is wrong with your records.
 
 ## Set the practice brand
@@ -169,6 +171,22 @@ Olympus asks about unsaved work, closes and opens again with the other practice.
 - **Remove from List** deletes nothing. The practice stays on the computer, and **Put Back** shows it again.
 - Save the recovery key and make backups in each practice.
 - If scanners send to this computer, they reach the practice that is open.
+
+## Report a problem, and read the reports
+
+Each staff member can tell the administrators about a problem:
+
+1. Open the account menu and choose **Report a Problem…**.
+2. Write what went wrong. Do not write a patient's name or number.
+3. Read each part that goes with it: the version and page, the last errors of the log, and a picture of the Olympus window. Turn off what must not go out. You can also delete log lines.
+4. Press **Send to Administrators**, or **Open Email Draft Instead** to send it yourself from your mail app.
+
+- The picture is off at first, because a page can show patient data. Look at the whole picture before you send it.
+- Olympus cuts names, addresses, files and keys out of the log lines. It can miss some, so read the lines.
+- Nothing goes out by itself, and nothing goes to an outside service.
+- A client or trainee account has the email draft only.
+
+To read the reports, open **Administration › Maintenance › Problem Reports**. Choose a report to see all of it. Press **Mark Done** when it is solved, or **Delete Report…** to remove it on every computer. Only administrators and the sender's own computer receive a report.
 
 ## Open the data and log folders
 

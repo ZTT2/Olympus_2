@@ -36,6 +36,7 @@ public static partial class BackupService
         lock (BackupGate)
         {
             before = CreateBackup(BeforeJoiningPrefix, now);
+            DatabaseEncryption.NoteJoin(before, GlobalConfig.currentUser?.Username);   // for a crash from here on
             OpenJoins[before.Path] = GlobalConfig.currentUser?.Username;
             var fresh = PartialPathFor(Path.Combine(Folder, "join.db"));
             try
@@ -55,7 +56,7 @@ public static partial class BackupService
                 DatabaseSchema.EnsureCreated(includeSuites: true);
                 StartupTasks.IntegrityProblem = null;
             }
-            catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            catch (Exception e) when (e is not OutOfMemoryException)
             {
                 throw new JoinSwapException(before, e);
             }
@@ -76,6 +77,7 @@ public static partial class BackupService
     public static void FinishReplacement(BackupInfo before)
     {
         OpenJoins.TryRemove(before.Path, out _);
+        DatabaseEncryption.ForgetJoin();
         DatabaseRestored?.Invoke(null, EventArgs.Empty);
     }
 
@@ -89,6 +91,16 @@ public static partial class BackupService
     {
         if (!OpenJoins.TryRemove(before.Path, out var startedBy)) throw new InvalidOperationException("This is not the database of a join in progress.");
         RestoreChecked(before.Path, now, backupKey: null, startedBy);
+        DatabaseEncryption.ForgetJoin();
+    }
+
+    /// <summary>
+    /// The same at the start after a crash, for <see cref="DatabaseEncryption.PutBackInterruptedJoin"/>, which chose and checked the copy.
+    /// Nothing runs yet, so no restore event is raised.
+    /// </summary>
+    internal static void PutBackInterruptedJoin(string path, DateTime now, string? startedBy)
+    {
+        lock (BackupGate) RestoreLocked(path, now, KeyFor(path, backupKey: null), startedBy);
     }
 }
 

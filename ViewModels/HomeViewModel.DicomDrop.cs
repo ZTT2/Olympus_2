@@ -40,6 +40,7 @@ public partial class HomeViewModel
         dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         dialog.Register<UserGuideView, UserGuideViewModel>();
         dialog.Register<KeyboardShortcutsView, KeyboardShortcutsViewModel>();
+        dialog.Register<ReportProblemView, ReportProblemViewModel>();
         return dialog;
     }
 

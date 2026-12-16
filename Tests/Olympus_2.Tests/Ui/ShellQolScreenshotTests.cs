@@ -130,6 +130,8 @@ public sealed partial class ShellQolScreenshotTests
             foreach (var backup in backups) File.WriteAllText(backup, new string('x', 900_000));
             Shoot(new Window { Width = 1000, Height = 1000, DataContext = main, Content = new MissingDatabaseView { DataContext = new MissingDatabaseViewModel { Message = "This computer has no key for this backup. Enter the recovery key that an administrator saved.", NeedsRecoveryKey = true } } },
                 folder, "missing-database", theme);
+            Shoot(new Window { Width = 1000, Height = 800, DataContext = main, Content = new InterruptedJoinView { DataContext = new InterruptedJoinViewModel(new(new("Olympus before joining 2026-12-15 091500.db", "Admin"), HasAccounts: true, Unsent: 3)) } },
+                folder, "interrupted-join", theme);
             foreach (var backup in backups) File.Delete(backup);
             GlobalConfig.currentUser = null;
         });

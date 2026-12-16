@@ -440,6 +440,210 @@ public sealed class MissingDatabaseTests : IDisposable
         Assert.Equal(DatabaseLockState.Missing, Start());
     }
 
+    /// <summary>An installation with one site whose join of a sync service stops right after the swap, as by a power cut.</summary>
+    private void JoinInterrupted(bool withAccount = false)
+    {
+        Assert.Equal(DatabaseLockState.Ready, Start());
+        DatabaseSchema.EnsureCreated(false);
+        DatabaseEncryption.MarkUsed();
+        Db.Execute("INSERT INTO Sites (FacilityName, SiteName, AddressLine1, City, State, ZIP, Shortcode) VALUES ('Mercy Hospital', 'Mercy Hospital', '', '', '', '', 'MER')");
+        GlobalConfig.currentUser = new User { UserId = 1, Username = "Admin", AccessLevel = AccessLevels.Administrator };
+        BackupService.ReplaceWithJoiningDatabase(Now);
+        Assert.Empty(EquipmentManager.GetSites());
+        if (withAccount) Db.Execute("INSERT INTO Users (Username, Password, FirstName, LastName, AccessLevel, PasswordResetFlag) VALUES ('pat', 'x', 'Pat', 'Physicist', 2, 0)");
+        GlobalConfig.currentUser = null;
+        Forget();
+    }
+
+    [AvaloniaFact]
+    public void A_join_that_a_crash_stopped_offers_its_own_copy_at_the_next_start()
+    {
+        JoinInterrupted();
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        Assert.True(DatabaseEncryption.IsLocked);
+        Assert.Null(GlobalConfig.databaseKey);
+        Assert.False(DatabaseEncryption.IsMissing);
+        var opened = 0;
+        EventHandler onUnlocked = (_, _) => opened++;
+        DatabaseEncryption.Unlocked += onUnlocked;
+        try
+        {
+            var page = new InterruptedJoinViewModel();
+            Assert.Contains(BackupService.BeforeJoiningPrefix, page.CopyText);
+            Assert.False(page.CanKeep);   // nobody could sign in to it
+            Assert.NotNull(DatabaseEncryption.KeepInterruptedJoin());
+            var window = TestSupport.TestWindows.Show(new Olympus_2.Views.InterruptedJoinView { DataContext = page }, 1000, 800);
+            page.PutBackCommand.Execute(null);
+            window.Close();
+            Assert.Null(page.Message);
+            Assert.Equal(1, opened);
+        }
+        finally
+        {
+            DatabaseEncryption.Unlocked -= onUnlocked;
+        }
+
+        Assert.False(DatabaseEncryption.IsLocked);
+        Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
+        Assert.Single(UserManager.GetUsers());
+        Assert.Single(BackupService.GetBackups(), b => b.FileName.StartsWith(BackupService.BeforeRestorePrefix));   // the half-joined database
+        Assert.Equal("Admin", Assert.Single(AuditTrail.For(BackupService.RestoreEntity, BackupService.RestoreEntityId)).UserName);
+        Assert.NotNull(DatabaseEncryption.PutBackInterruptedJoin(Now));   // once
+        Forget();
+        Assert.Equal(DatabaseLockState.Ready, Start());
+    }
+
+    [Fact]
+    public void A_stopped_join_with_accounts_can_go_on_and_asks_again_until_the_first_pull_is_complete()
+    {
+        JoinInterrupted(withAccount: true);
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        Assert.Null(DatabaseEncryption.KeepInterruptedJoin());
+        Assert.False(DatabaseEncryption.IsLocked);
+        Forget();
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        Assert.Null(DatabaseEncryption.KeepInterruptedJoin());
+        Db.Execute("DELETE FROM SyncState WHERE Key = 'JoinPending'");
+        Forget();
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());   // complete, but the join itself never said so
+        Assert.True(DatabaseEncryption.InterruptedJoin!.IsComplete);
+        Assert.Null(DatabaseEncryption.KeepInterruptedJoin());
+        Forget();
+        Assert.Equal(DatabaseLockState.Ready, Start());
+    }
+
+    [Fact]
+    public void Another_file_in_the_note_is_never_put_back_and_a_crash_before_the_swap_asks_nothing()
+    {
+        JoinInterrupted();
+        var state = Path.Combine(_folder, DatabaseEncryption.StateFileName);
+        var text = File.ReadAllText(state);
+        var copy = Assert.Single(BackupService.GetBackups(), b => b.IsBeforeJoining);
+        Assert.Contains(copy.FileName, text);
+
+        // Another file of the folder, and one outside it.
+        var other = Path.Combine(BackupService.Folder, "Olympus backup 2026-12-01 090000.db");
+        File.Copy(copy.Path, other);
+        File.Copy(copy.Path, Path.Combine(_folder, copy.FileName));
+        foreach (var name in new[] { Path.GetFileName(other), "../" + copy.FileName })
+        {
+            foreach (var path in new[] { state, state + ".bak" }) File.WriteAllText(path, text.Replace(copy.FileName, name));
+            Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+            Assert.True(DatabaseEncryption.InterruptedJoin!.IsCopyMissing);
+            Assert.Equal("Choose a backup.", DatabaseEncryption.PutBackInterruptedJoin(Now));
+            Assert.Null(GlobalConfig.databaseKey);
+            Forget();
+        }
+
+        foreach (var path in new[] { state, state + ".bak" }) File.WriteAllText(path, text);
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+
+        // The old database is still there: the power went before the swap.
+        Assert.Null(DatabaseEncryption.PutBackInterruptedJoin(Now));
+        DatabaseEncryption.NoteJoin(copy, "Admin");
+        Forget();
+        Assert.Equal(DatabaseLockState.Ready, Start());
+        Assert.DoesNotContain(copy.FileName, File.ReadAllText(state));
+    }
+
+    [AvaloniaFact]
+    public void A_join_that_ended_well_but_kept_its_note_only_goes_on()
+    {
+        JoinInterrupted(withAccount: true);
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        Assert.Null(DatabaseEncryption.KeepInterruptedJoin());
+        Db.Execute("DELETE FROM SyncState WHERE Key = 'JoinPending'");
+        Forget();
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        var page = new InterruptedJoinViewModel();
+        Assert.True(page.IsComplete);
+        Assert.False(page.CanPutBack);
+        Assert.False(page.HasLossText);
+        Assert.Contains("Admin › Backups", page.Description);
+        var view = new Olympus_2.Views.InterruptedJoinView { DataContext = page };
+        var window = TestSupport.TestWindows.Show(view, 1000, 800);
+        Assert.False(view.FindControl<Button>("PutBackButton")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<Button>("KeepButton")!.IsEffectivelyVisible);
+        window.Close();
+
+        // Not through the command either: nobody has signed in.
+        page.PutBackCommand.Execute(null);
+        Assert.True(page.HasMessage);
+        Assert.True(DatabaseEncryption.IsLocked);
+        Assert.Null(GlobalConfig.databaseKey);
+        page.KeepCommand.Execute(null);
+        Assert.Null(page.Message);
+        Assert.Single(UserManager.GetUsers());
+        Forget();
+        Assert.Equal(DatabaseLockState.Ready, Start());
+    }
+
+    [AvaloniaFact]
+    public void An_unfinished_join_that_went_on_names_the_work_that_a_put_back_takes_away_and_keeps_it()
+    {
+        JoinInterrupted(withAccount: true);
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        Assert.Null(DatabaseEncryption.KeepInterruptedJoin());
+        Db.Execute("DELETE FROM SyncOutbox");
+        Db.Execute("INSERT INTO Sites (FacilityName, SiteName, AddressLine1, City, State, ZIP, Shortcode) VALUES ('North Clinic', 'North Clinic', '', '', '', '', 'NOR')");
+        long unsent;
+        using (var connection = Db.Open()) unsent = Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncOutbox");
+        Assert.True(unsent > 0);
+        Forget();
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        var page = new InterruptedJoinViewModel();
+        Assert.False(page.IsComplete);
+        Assert.True(page.CanKeep);
+        Assert.True(page.CanPutBack);
+        Assert.Contains(Now.ToString("g", System.Globalization.CultureInfo.CurrentCulture), page.LossText);
+        Assert.Contains(unsent.Plural("change"), page.LossText);
+        TestSupport.TestWindows.Show(new Olympus_2.Views.InterruptedJoinView { DataContext = page }, 1000, 800).Close();
+
+        page.PutBackCommand.Execute(null);
+        Assert.Null(page.Message);
+        Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
+        var kept = Assert.Single(BackupService.GetBackups(), b => b.FileName.StartsWith(BackupService.BeforeRestorePrefix));
+        using (var copy = Db.Open(Db.ConnectionStringFor(kept.Path, GlobalConfig.databaseKey, readOnly: true, pooling: false)))
+            Assert.Equal(1, Db.ScalarLong(copy, "SELECT COUNT(*) FROM Sites WHERE SiteName = 'North Clinic'"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_stopped_join_whose_copy_is_gone_says_so(bool withAccount)
+    {
+        JoinInterrupted(withAccount);
+        var other = Path.Combine(BackupService.Folder, "Olympus backup 2026-12-01 090000.db");
+        File.Move(Assert.Single(BackupService.GetBackups(), b => b.IsBeforeJoining).Path, other);
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        var page = new InterruptedJoinViewModel();
+        Assert.Contains("is not in the backup folder", page.CopyText);
+        Assert.False(page.CanPutBack);
+        Assert.Equal(withAccount, page.CanKeep);
+        Assert.Equal(!withAccount, page.HasBackups);
+        TestSupport.TestWindows.Show(new Olympus_2.Views.InterruptedJoinView { DataContext = page }, 1000, 800).Close();
+        if (withAccount)
+        {
+            // Somebody can sign in, so another backup goes through Admin, which asks for the right.
+            Assert.NotNull(DatabaseEncryption.PutBackInterruptedJoin(Now, BackupInfo.Of(new FileInfo(other))));
+            page.KeepCommand.Execute(null);
+            Assert.Single(UserManager.GetUsers());
+        }
+        else
+        {
+            page.RestoreCommand.Execute(null);
+            Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
+        }
+        Assert.Null(page.Message);
+        Assert.False(DatabaseEncryption.IsLocked);
+    }
+
     [AvaloniaFact]
     public void The_page_restores_or_starts_empty_only_after_the_word()
     {

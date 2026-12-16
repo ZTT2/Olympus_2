@@ -112,6 +112,9 @@
             <!-- Q86: two practices on one computer -->
             <views:PracticesOnComputerView DataContext="{Binding PracticesOnComputer}" />
 
+            <!-- Q23: what staff reported with Report a Problem… -->
+            <views:ProblemReportsView DataContext="{Binding ProblemReports}" />
+
             <!-- ADM.14: the last errors from the log, with Copy for Support (Open Log Folder stays above) -->
             <Border Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">

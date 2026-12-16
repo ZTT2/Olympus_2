@@ -43,6 +43,7 @@ public partial class App : Application
         collection.AddTransient<LoginViewModel>();
         collection.AddTransient<UnlockDatabaseViewModel>();
         collection.AddTransient<MissingDatabaseViewModel>();
+        collection.AddTransient<InterruptedJoinViewModel>();
         collection.AddTransient<EquipmentManagerViewModel>();
         collection.AddTransient<DashboardViewModel>();
         collection.AddSingleton<DialogManager>();
@@ -66,6 +67,7 @@ public partial class App : Application
             ApplicationPageNames.Login => x.GetRequiredService<LoginViewModel>(),
             ApplicationPageNames.UnlockDatabase => Services.DatabaseEncryption.IsMissing
                 ? x.GetRequiredService<MissingDatabaseViewModel>()
+                : Services.DatabaseEncryption.InterruptedJoin is not null ? x.GetRequiredService<InterruptedJoinViewModel>()
                 : x.GetRequiredService<UnlockDatabaseViewModel>(),
             ApplicationPageNames.Home => x.GetRequiredService<HomeViewModel>(),
             ApplicationPageNames.Dashboard => x.GetRequiredService<DashboardViewModel>(),
@@ -320,8 +322,15 @@ public partial class App : Application
         {
             using (Services.LogService.Time("Start-up: window"))
             {
-                var window = new MainWindow { DataContext = serviceProvider.GetRequiredService<MainViewModel>() };
+                var window = new MainWindow();
                 desktop.MainWindow = window;
+                // Q85: before the view model, which tells it who is signed in. Only here, so no test can reach the taskbar or a key.
+                if (OperatingSystem.IsWindows())
+                {
+                    Services.DesktopShortcuts.Current = new Services.DesktopShortcuts(new Services.WindowsTaskbarList(), new Services.WindowsGlobalKey(window));
+                    Services.DesktopShortcuts.Current.Start();
+                }
+                window.DataContext = serviceProvider.GetRequiredService<MainViewModel>();
                 window.TakeRequests(Services.AppInstance.Current);
                 // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello
                 if (OperatingSystem.IsWindowsVersionAtLeast(10))

@@ -49,6 +49,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The stored session's id: the existing one, or the draft saved after an error.</summary>
     private int? _sessionId;
 
+    /// <summary>The stored test on screen; null until a new one is saved (its record tab, Q32).</summary>
+    internal int? OpenSessionId => _sessionId;
+
     /// <summary>Stored results for tests no longer in the protocol: kept unchanged when saving.</summary>
     private readonly List<TestResult> _archived = new();
 

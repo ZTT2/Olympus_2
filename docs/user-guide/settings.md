@@ -111,6 +111,28 @@ After the idle lock, press **Use Windows Hello**. When you press **Sign and Lock
 - It turns off by itself when your password, your account, the Windows user or the computer changes.
 - Do not turn it on when other people can open your Windows account.
 
+## Keep records in tabs
+
+Tabs along the top of the window keep sites, units and tests at hand.
+
+1. Open a site, unit or test.
+2. Press the pin in the header (**Keep as Tab**, Ctrl+Shift+T).
+
+- Ctrl+Tab goes to the next tab. Ctrl+Shift+Tab goes back.
+- Ctrl+W or a middle click closes a tab. If the record has unsaved work, Olympus asks first.
+- To give each record a tab by itself, turn on **Open each site, unit and test in a tab of its own** in **Settings › Start page**.
+- The tabs come back when you sign in again on this computer. A record that is deleted, or that you may not see any more, has no tab.
+- There are at most 12 tabs. One more takes the place of the tab that you did not use for the longest time.
+
+## Use Olympus from the taskbar and from other programs
+
+These choices are for Windows. Find them in **Settings › Start page**.
+
+- **Quick capture from any program:** press Win+Alt+O in any program. Olympus comes to the front with the Quick capture box open. You can choose another key, or **Off**. If another program has the key, Olympus tells you once.
+- If Olympus is locked, unlock it first. The box opens after that.
+- **Show the units I opened last on the taskbar button's menu:** off at first. Right-click the Olympus button on the taskbar to see the units. Everybody at this computer can read that menu, so the names go when Olympus locks, when you sign out and when you close Olympus.
+- The menu always has **New follow-up**.
+
 ## Choose where Olympus starts
 
 Open **Start page** and choose **Start on**: **Dashboard** (the default), **Boards** or **Site Workspace**. Olympus opens that page each time you sign in on this computer.

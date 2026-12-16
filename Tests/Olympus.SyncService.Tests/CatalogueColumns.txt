@@ -97,6 +97,7 @@ ScheduledSends: ID UserID Kind SendAt ConversationID Subject Body Recipients Sta
 AccountPreferences: ID UserID Appearance WorkDefaults ModifiedAt Uid
 TimeOff: ID UserID FromDate ToDate CreatedDate Uid
 TimeOffNotes: ID TimeOffID UserID Body Uid
+ProblemReports: ID UserID CreatedAt Page Details Body LogLines Picture DoneAt DoneBy Uid
 PublicHolidays: ID Day Name Region Source IsOff Uid
 WorkCover: ID AwayUserID CoverUserID FromDate ToDate CreatedDate Uid
 WindowLevelPresets: ID UserID Modality Name Centre Width CreatedAt Uid

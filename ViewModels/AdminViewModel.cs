@@ -49,6 +49,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>Administration › Maintenance › Practices on this Computer (Q86).</summary>
     public PracticesOnComputerViewModel PracticesOnComputer { get; }
 
+    /// <summary>The problems that staff reported (Q23).</summary>
+    public ProblemReportsViewModel ProblemReports { get; }
+
     /// <summary>Admin › Permissions (ADM.16): the presets matrix and one physicist account's permissions.</summary>
     public PermissionMatrixViewModel PermissionMatrix { get; }
 
@@ -91,6 +94,8 @@ public partial class AdminViewModel : PageViewModel, IDisposable
             (title, message, action, yes) => Dialog.CreateDialog(title, message).WithPrimaryButton(action, yes, DialogButtonStyle.Destructive)
                 .WithCancelButton("Cancel").Dismissible().Show(),
             () => PracticeBrandManager.Get().Name);
+        ProblemReports = new ProblemReportsViewModel((title, message, action, yes) => Dialog.CreateDialog(title, message)
+            .WithPrimaryButton(action, yes, DialogButtonStyle.Destructive).WithCancelButton("Cancel").Dismissible().Show());
         // The protection summary follows the sync status and asset backup runs.
         MultiUserSync.PropertyChanged += OnProtectionSourceChanged;
         AssetBackup.PropertyChanged += OnProtectionSourceChanged;

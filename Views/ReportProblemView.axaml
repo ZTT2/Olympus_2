@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ReportProblemView"
+             x:DataType="vm:ReportProblemViewModel"
+             controls:DialogKeys.SaveCommand="{Binding PrimaryCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Report a Problem… (Q23): each part shows word for word as it goes out, and each can be left out. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Report a Problem" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="BodyBox" shadUi:ControlAssist.Label="What went wrong? *" Text="{Binding Body}" AcceptsReturn="True" TextWrapping="Wrap"
+                             MinLines="3" MaxLines="8" MaxLength="4000" PlaceholderText="What you did, what you expected, and what happened" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Do not write a patient's name or number." />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <CheckBox x:Name="DetailsCheck" Content="Version and page" IsChecked="{Binding IncludeDetails}" />
+                    <SelectableTextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Details}" IsVisible="{Binding IncludeDetails}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <CheckBox x:Name="LogCheck" Content="Last errors of the log" IsChecked="{Binding IncludeLog}" IsEnabled="{Binding HasLog}" />
+                    <TextBlock Classes="Caption" Text="Olympus wrote no errors in the last 2 days." IsVisible="{Binding HasNoLog}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IncludeLog}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Names, addresses, files and keys that Olympus found are cut out. Read the lines, and delete what should not go out." />
+                        <TextBox x:Name="LogBox" Text="{Binding LogLines}" AcceptsReturn="True" TextWrapping="NoWrap" MaxHeight="{DynamicResource ListHeightSm}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Log lines that go out" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasPicture}">
+                    <CheckBox x:Name="PictureCheck" Content="Picture of the Olympus window" IsChecked="{Binding IncludePicture}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !IncludePicture}"
+                               Text="Off at first, because a page can show patient data. Turn it on to see the picture before it goes out." />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IncludePicture}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Look at the whole picture. If it shows patient data, turn it off." />
+                        <Border Classes="Panel" HorizontalAlignment="Left">
+                            <Image Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly" AutomationProperties.Name="Picture that goes out" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock x:Name="GoesOut" Classes="Body" TextWrapping="Wrap" Text="{Binding GoesOutText}" />
+                    <Button x:Name="EmailInstead" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanSendToAdministrators}" Command="{Binding OpenEmailCommand}"
+                            CommandParameter="{Binding $self}" Content="Open Email Draft Instead" ToolTip.Tip="You choose who gets it and send it from your mail app" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Message}" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Send" PrimaryCommand="{Binding PrimaryCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

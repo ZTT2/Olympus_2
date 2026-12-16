@@ -48,6 +48,7 @@ public partial class HomeView : UserControl
             old.AttentionRequested -= OnDailySummaryShown;
             Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
+        if (ViewModel is { } home) home.TakeWindowPicture = () => Olympus_2.Services.WindowPicture.Take(this);   // Report a Problem (Q23)
         // The account's sidebar pages, order and start folded (SET.15).
         HookSidebarLayout();
         if (ViewModel is not null) ApplySidebarLayout(startOfSession: true);

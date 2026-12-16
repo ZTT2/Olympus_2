@@ -89,6 +89,7 @@ public partial class MainViewModel : PageViewModel
             Services.ServiceDeskEmail.SettleAfterSync();   // Q90: an email that was queued is logged as sent once it is
         };
         FollowPractices();
+        FollowDesktopShortcuts();
         GoToLogin();
     }
 
@@ -301,6 +302,7 @@ public partial class MainViewModel : PageViewModel
         DicomViewerWindow.CloseAll();
         // Page windows too: each keeps its filters for the account and disposes its page.
         PageWindow.CloseAll();
+        _waitingRequest = null;   // nothing the last account asked for runs for the next one (Q85)
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();
@@ -417,6 +419,7 @@ public partial class MainViewModel : PageViewModel
     {
         (CurrentPage as HomeViewModel)?.RememberListView();
         (CurrentPage as HomeViewModel)?.BeforeSignOut();   // the header timer saves its time (SHL.13)
+        EndDesktopShortcuts();   // no names stay on the taskbar (Q85)
         CloseApplication();
     }
 

@@ -220,6 +220,7 @@ public static class DatabaseSchema
         Reminders.CreateTables();   // Remind me (Q8)
         PracticeNotices.CreateTables();   // the practice notice bar (Q83)
         ScheduledSends.CreateTables();   // Send later (Q34)
+        ProblemReports.CreateTables();   // Report a Problem (Q23)
         VisitReminders.CreateTables();   // visit reminders with a prep list (Q65)
         Watches.CreateTables();   // Watch a unit or site (Q22)
 

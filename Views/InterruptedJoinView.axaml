@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:InterruptedJoinViewModel"
+             x:Class="Olympus_2.Views.InterruptedJoinView">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ExitCommand}" />
+    </UserControl.KeyBindings>
+
+    <!-- A crash stopped a join of a sync service (Q86): the half-filled database opens only when the person says so -->
+    <Grid Background="{DynamicResource WindowBackdropBrush}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <shadUi:Card Width="600" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{DynamicResource PagePadding}">
+                <shadUi:Card.Header>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <views:PracticeSwitcher HorizontalAlignment="Left" />
+                        <shadUi:CardTitle Content="{Binding Title}" />
+                        <shadUi:CardDescription>
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                        </shadUi:CardDescription>
+                        <SelectableTextBlock Classes="Caption" Text="{Binding CopyText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </shadUi:Card.Header>
+
+                <StackPanel Margin="{DynamicResource StackGap}" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="One moment…" IsVisible="{Binding IsBusy}" />
+                    <TextBlock x:Name="JoinMessage" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanKeep}">
+                        <TextBlock Classes="SectionLabel" Text="Go on with the new database" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Sign in with your sync service password. The sync then fetches what is missing. Your backups stay." />
+                        <Button x:Name="KeepButton" Classes.Primary="{Binding IsComplete}" Classes.Secondary="{Binding !IsComplete}"
+                                HorizontalAlignment="Left" Command="{Binding KeepCommand}" Content="Go On with the New Database" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanPutBack}">
+                        <TextBlock Classes="SectionLabel" Text="Go back to before joining" />
+                        <TextBlock x:Name="LossText" Classes="Caption" TextWrapping="Wrap" Text="{Binding LossText}" IsVisible="{Binding HasLossText}" />
+                        <Button x:Name="PutBackButton" Classes="Primary" HorizontalAlignment="Left" Command="{Binding PutBackCommand}" Content="Put Back the Database from Before Joining" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasBackups}">
+                        <TextBlock Classes="SectionLabel" Text="Restore a backup" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Work after the time of the backup is not in it. The backup file itself stays." />
+                        <ListBox x:Name="BackupList" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" MaxHeight="200"
+                                 AutomationProperties.Name="Backups">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="services:BackupInfo">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Classes="Body" Text="{Binding CreatedDisplay}" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding SizeDisplay}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Caption" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding RestoreCommand}" Content="Restore This Backup" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasNoBackups}" Text="There is no backup in the backup folder of this practice." />
+                </StackPanel>
+
+                <shadUi:Card.Footer>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
+                        <Button Grid.Column="0" Classes="Outline" Content="Exit"
+                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ExitCommand}" />
+                        <Button Grid.Column="2" Classes="Outline" Command="{Binding OpenFolderCommand}" Content="Open Folder" />
+                    </Grid>
+                </shadUi:Card.Footer>
+            </shadUi:Card>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

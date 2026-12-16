@@ -128,5 +128,17 @@
       { "page": "SiteWorkspace", "title": "Work outside the agreement", "text": "Mark a visit or a test that the client's agreement does not include, with the reason. It shows on the draft invoice." },
       { "page": "SiteWorkspace", "title": "Capital plan", "text": "Save a PDF for a client with each unit's age, end of support and the year to replace it." }
     ]
+  },
+  {
+    "version": "2.100.0",
+    "items": [
+      { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },
+      { "page": "SiteWorkspace", "title": "Records in tabs", "text": "Press the pin in the header to keep a site, unit or test as a tab. Ctrl+Tab changes tabs, and they come back at your next sign-in." },
+      { "page": "Settings", "title": "Quick capture from any program", "text": "Press Win+Alt+O in any program and the Quick capture box opens. Change the key or turn it off in Settings." },
+      { "page": "Settings", "title": "Olympus on the taskbar", "text": "Right-click the taskbar button for New follow-up. Your last units can show there too, when you turn that on." },
+      { "page": "Admin", "title": "Two practices on one computer", "text": "Add a second practice with its own database, accounts and backups, and change between them with Switch Practice." },
+      { "page": "Admin", "title": "Report a Problem", "text": "Tell your administrators what went wrong from the account menu. You see each part before it goes, and nothing leaves the practice." },
+      { "page": "Admin", "title": "A lost database is never replaced in silence", "text": "If the database file is gone, Olympus stops and offers your backups. Backups are listed by the date in their name." }
+    ]
   }
 ]

@@ -257,9 +257,10 @@ public sealed class SqliteRowStore : IRowStore
         return names.Count == 0 ? "NULL" : string.Join(", ", names);
     }
 
-    /// <summary>History, conflicts and deleted rows of Send later never keep the file of an email (its name, size and checksum stay).</summary>
+    /// <summary>History, conflicts and deleted rows of Send later never keep the file of an email (its name, size and checksum stay); those of a problem report never its picture and log lines (Q23).</summary>
     internal static string NoFileBytes(string table, string payload) =>
-        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload) : payload;
+        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
+        : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload) : payload;
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {

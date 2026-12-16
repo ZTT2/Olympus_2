@@ -103,6 +103,7 @@ public partial class HomeViewModel
         var state = ShellOptionsStore.Load(id);
         NotificationCentre.ShowsSidebarCounts = state.SidebarCounts;
         OfflineReadiness.IsTurnedOn = state.OfflineReadiness;
+        RecordTabs.OpensByItself = state.RecordsInTabs;
     }
 
     /// <summary>The place Resume offers at this sign-in (SHL.15), or null.</summary>
@@ -151,10 +152,11 @@ public partial class HomeViewModel
 
     /// <summary>
     /// Before the account signs out (or Olympus closes): the header timer stops and saves its time while the account is still
-    /// signed in.
+    /// signed in, and the record tabs leave the window.
     /// </summary>
     public void BeforeSignOut()
     {
         if (_timer is { IsRunning: true } timer) timer.StopAndSave();
+        RecordTabs.Forget();   // the next account never sees these names (Q32)
     }
 }
