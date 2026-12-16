@@ -480,6 +480,15 @@
                                 PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding RegulationSheet.Editor.SaveCommand}">
                 <views:RegulationEditorView DataContext="{Binding RegulationSheet.Editor}" />
             </controls:SideSheet>
+
+            <controls:SideSheet x:Name="RequirementSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding RequirementSheet.IsOpen}" Title="{Binding RequirementSheet.Editor.Title}"
+                                Lead="{Binding RequirementSheet.Editor.Lead}"
+                                Message="{Binding RequirementSheet.Editor.ValidationMessage}" IsDirty="{Binding RequirementSheet.Editor.IsDirty}"
+                                CancelCommand="{Binding RequirementSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding RequirementSheet.Editor.SaveCommand}">
+                <views:RequirementEditorView DataContext="{Binding RequirementSheet.Editor}" />
+            </controls:SideSheet>
         </Grid>
 
         <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />

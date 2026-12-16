@@ -39,6 +39,8 @@
         <EmbeddedResource Include="Accreditation\*.json" LogicalName="Accreditation.%(Filename)%(Extension)" />
         <!-- Regulations (D381): the federal and state citations and links of the Resources page, with a fixed key for each (RegulationLibrary). -->
         <EmbeddedResource Include="Regulations\*.json" LogicalName="Regulations.%(Filename)%(Extension)" />
+        <!-- Regulatory requirements (D382): what each jurisdiction asks for, one file per jurisdiction (RequirementLibrary). -->
+        <EmbeddedResource Include="Regulations\Requirements\*.json" LogicalName="Requirements.%(Filename)%(Extension)" />
         <!-- Demonstration Data: the practice readings and the facility and unit photos (made by DemoData/build-readings.py and make-photos.py). -->
         <EmbeddedResource Include="DemoData\demo-readings.json;DemoData\photos\*.jpg" LogicalName="DemoData.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->

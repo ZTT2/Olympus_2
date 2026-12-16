@@ -3,11 +3,26 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:compliance="clr-namespace:Olympus_2.Models.Compliance"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.RegulationsView"
              x:DataType="vm:RegulationsViewModel"
              x:Name="Root">
-    <!-- The Regulations tab of the Resources page (D381): a page for Federal and for each state, its agencies, then its regulations by modality -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}"
+    <!-- The Regulations tab of the Resources page: the table of requirements (D382), or a page for Federal and for each state with its agencies and
+         its regulations by modality (D381) -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
+    <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="View">
+        <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="Segment" GroupName="RegulationsView" Content="Requirements" IsChecked="{Binding ShowsRequirements, Mode=TwoWay}"
+                         ToolTip.Tip="A table of what the regulations ask for. It works without a network" />
+            <RadioButton Classes="Segment" GroupName="RegulationsView" Content="Agencies and Links" IsChecked="{Binding ShowsLinks, Mode=TwoWay}"
+                         ToolTip.Tip="Who regulates what in each state, with links to the regulations and your team's notes" />
+        </StackPanel>
+    </Border>
+
+    <views:RegulatoryRequirementsView Grid.Row="1" DataContext="{Binding Requirements}"
+                                      IsVisible="{Binding #Root.((vm:RegulationsViewModel)DataContext).ShowsRequirements}" />
+
+    <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowsLinks}"
           controls:ListShortcuts.AddCommand="{Binding AddCommand}">
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
             <ComboBox x:Name="JurisdictionBox" AutomationProperties.Name="Jurisdiction" MinWidth="{DynamicResource ComboMinWidth}"
@@ -130,5 +145,6 @@
                 </ItemsControl>
             </StackPanel>
         </ScrollViewer>
+    </Grid>
     </Grid>
 </UserControl>

@@ -150,7 +150,7 @@ public class RegulationsTests
         {
             Assert.Throws<UnauthorizedAccessException>(() => Regulations.Save(Own("Other")));
             Assert.Throws<UnauthorizedAccessException>(() => Regulations.Delete(own));
-            var page = new ResourceViewModel { SelectedSection = 1 };
+            var page = new ResourceViewModel { SelectedSection = 1, Regulations = { ShowsLinks = true } };
             Assert.Null(page.HeaderAddCommand);
             Assert.DoesNotContain(Regulations.All(), r => r.Id is not null);   // the practice's records stay with its staff
             Assert.All(page.Regulations.Groups.SelectMany(g => g.Rows), r => Assert.False(r.CanEdit || r.CanDelete));
@@ -165,7 +165,7 @@ public class RegulationsTests
     public async Task The_tab_shows_a_page_for_each_state_and_filters_by_modality()
     {
         using var db = TestDatabase.Create();
-        var page = new ResourceViewModel { SelectedSection = 1 };
+        var page = new ResourceViewModel { SelectedSection = 1, Regulations = { ShowsLinks = true } };
         var tab = page.Regulations;
         Assert.Equal("Add Regulation", page.AddText);
         Assert.Same(tab.AddCommand, page.HeaderAddCommand);
@@ -198,7 +198,7 @@ public class RegulationsTests
     public void The_side_sheet_adds_an_own_regulation_and_notes_a_built_in_one()
     {
         using var db = TestDatabase.Create();
-        var page = new ResourceViewModel { SelectedSection = 1 };
+        var page = new ResourceViewModel { SelectedSection = 1, Regulations = { ShowsLinks = true } };
         var tab = page.Regulations;
         tab.Select("Texas");
         tab.SelectedModality = ModalityGroup.Dental;
@@ -258,7 +258,7 @@ public class RegulationsTests
                         home.GoToResourcesCommand.Execute(null);
                         PageScreenshotTests.Settle();
                         var page = Assert.IsType<ResourceViewModel>(home.CurrentView);
-                        if (shot != "library") page.SelectedSection = 1;
+                        if (shot != "library") (page.SelectedSection, page.Regulations.ShowsLinks) = (1, true);
                         if (shot.StartsWith("texas", StringComparison.Ordinal)) page.Regulations.Select("Texas");
                         if (shot == "wyoming") page.Regulations.Select("Wyoming");
                         if (shot == "texas-add") page.Regulations.AddCommand.Execute(null);

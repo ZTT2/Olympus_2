@@ -18,13 +18,13 @@ public partial class ResourceViewModel
     public const string Lead = "Reference models, parts, documents and regulations for your units.";
 
     /// <summary>The primary's label: the selected tab's current category ("Add Reference Model").</summary>
-    public string AddText => IsRegulations ? "Add Regulation" : SelectedTab?.CreateText ?? "Add";
+    public string AddText => IsRegulations ? Regulations.AddText : SelectedTab?.CreateText ?? "Add";
 
     /// <summary>The primary's tooltip without the key.</summary>
     public string AddTip => IsRegulations ? AddText : SelectedTab?.CreateTip is { } tip ? tip.Replace(" (Ctrl+N)", string.Empty) : AddText;
 
     /// <summary>The header's Add, or null (the button hides) for an account that may not change the library (a trainee, D163).</summary>
-    public IRelayCommand? HeaderAddCommand => IsRegulations ? (Regulations.CanEdit ? Regulations.AddCommand : null) : SelectedTab?.CanChange == true ? AddCommand : null;
+    public IRelayCommand? HeaderAddCommand => IsRegulations ? Regulations.HeaderAddCommand : SelectedTab?.CanChange == true ? AddCommand : null;
 
     /// <summary>The tab's categories for the chevron menu beside Add (empty for a trainee).</summary>
     public IReadOnlyList<ResourceAddChoice> AddChoices => IsReferenceLibrary && SelectedTab is { CanChange: true } tab ? tab.AddChoices : [];
@@ -36,7 +36,7 @@ public partial class ResourceViewModel
     [RelayCommand]
     private void Add() => SelectedTab?.CreateCommand.Execute(null);
 
-    private void RaiseHeaderChanged()
+    internal void RaiseHeaderChanged()
     {
         OnPropertyChanged(nameof(AddText));
         OnPropertyChanged(nameof(AddTip));

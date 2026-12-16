@@ -94,6 +94,26 @@ public static class TrimmedGridColumns
         return source;
     }
 
+    /// <summary>A flat list's text column that takes <paramref name="width"/> (never less than <paramref name="minWidth"/> pixels, so words are not split) and
+    /// wraps long text, so the whole text shows in the row.</summary>
+    public static FlatTreeDataGridSource<T> WithWrappedText<T>(
+        this FlatTreeDataGridSource<T> source, string header, Func<T, string?> value, GridLength width, double minWidth = TextMinWidth) where T : class
+    {
+        int Compare(T? left, T? right) =>
+            string.Compare(left is null ? null : value(left), right is null ? null : value(right), StringComparison.CurrentCultureIgnoreCase);
+
+        source.Columns.Add(new TemplateColumn<T>(header, new FuncDataTemplate<T>((item, _) => WrappedCell(item is null ? null : value(item))), null!, width,
+            new TemplateColumnOptions<T>
+            {
+                CanUserResizeColumn = true,
+                CanUserSortColumn = true,
+                MinWidth = new GridLength(minWidth),
+                CompareAscending = Compare,
+                CompareDescending = (left, right) => Compare(right, left)
+            }));
+        return source;
+    }
+
     private static Control WrappedCell(string? text) => new TextBlock
     {
         Text = text ?? string.Empty,

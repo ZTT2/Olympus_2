@@ -82,10 +82,40 @@ public sealed partial class RegulationsViewModel : ViewModelBase
     public RegulationsViewModel(ResourceViewModel page)
     {
         _page = page;
+        Requirements = new RegulatoryRequirementsViewModel(page);
         _selectedJurisdiction = new JurisdictionChoice(RegulationLibrary.Federal, 0);
     }
 
     protected override ToastManager? Toasts => _page.Toast;
+
+    /// <summary>The Requirements view: the table of what the regulations ask for (D382).</summary>
+    public RegulatoryRequirementsViewModel Requirements { get; }
+
+    /// <summary>The tab shows the table of requirements; otherwise the agencies, citations and links.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsLinks), nameof(AddText), nameof(HeaderAddCommand))]
+    private bool _showsRequirements = true;
+
+    /// <summary>The other side of the view switch.</summary>
+    public bool ShowsLinks
+    {
+        get => !ShowsRequirements;
+        set => ShowsRequirements = !value;
+    }
+
+    /// <summary>The page header's Add for the view on screen.</summary>
+    public string AddText => ShowsRequirements ? "Add Requirement" : "Add Regulation";
+
+    /// <summary>Null (the button hides) when the account can't add to the view on screen: administrators add requirements, physicists regulations too.</summary>
+    public IRelayCommand? HeaderAddCommand => ShowsRequirements ? (Requirements.CanChange ? Requirements.AddCommand : null) : CanEdit ? AddCommand : null;
+
+    partial void OnShowsRequirementsChanged(bool value)
+    {
+        // The same jurisdiction in both views.
+        if (value) Requirements.Select(Place);
+        else if (Requirements.Place is { } place) Select(place);
+        _page.RaiseHeaderChanged();
+    }
 
     public ObservableCollection<JurisdictionChoice> Jurisdictions { get; } = new();
 

@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.RegulatoryRequirementsView"
+             x:DataType="vm:RegulatoryRequirementsViewModel">
+    <!-- The table of regulatory requirements (D382): search and filters, the actions for the selected row, the table, then what the table is not -->
+    <!-- As high as the tab; on a low window the whole view scrolls, so the table keeps a usable height -->
+    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Height="{Binding #Scroll.Bounds.Height}" MinHeight="480"
+          controls:ListShortcuts.FilterBox="{Binding #Bar}" controls:ListShortcuts.AddCommand="{Binding AddCommand}">
+        <controls:FilterBar x:Name="Bar" IsVisible="{Binding ShowsTools}" State="{Binding Filters}" Watermark="Search the requirements" SearchTip="Search every column (Ctrl+F)" />
+
+        <WrapPanel Grid.Row="1" IsVisible="{Binding ShowsTools}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+            <Button Classes="Outline" IsEnabled="{Binding HasUrl}" Command="{Binding OpenLinkCommand}" ToolTip.Tip="Open the regulation of the selected row in your browser">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ExternalLink" />
+                    <TextBlock Text="Open Web Page" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsVisible="{Binding CanChange}" IsEnabled="{Binding CanEditSelected}" Command="{Binding EditCommand}" ToolTip.Tip="Edit the selected requirement (F2)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Pencil" />
+                    <TextBlock Text="Edit" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsVisible="{Binding CanChange}" IsEnabled="{Binding CanRemove}" Command="{Binding RemoveCommand}"
+                    ToolTip.Tip="Take the selected requirement off the table for your whole team (Delete)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Trash" />
+                    <TextBlock Text="Remove" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" IsVisible="{Binding CanChange}" IsEnabled="{Binding CanRestore}" Command="{Binding RestoreCommand}"
+                    ToolTip.Tip="Put an edited or removed requirement back as it comes with Olympus">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="RotateCcw" />
+                    <TextBlock Text="Restore" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
+        <Border Grid.Row="2" Classes="Panel">
+            <Panel>
+                <TreeDataGrid x:Name="RequirementGrid" controls:ListTools.Title="Regulatory requirements" Source="{Binding Source}" SelectionMode="Row"
+                              AutomationProperties.Name="Regulatory requirements" IsVisible="{Binding !HasNoRows}"
+                              controls:ListShortcuts.OpenCommand="{Binding OpenRowCommand}" controls:ListShortcuts.EditCommand="{Binding EditCommand}"
+                              controls:ListShortcuts.DeleteCommand="{Binding RemoveCommand}" controls:ListContextMenu.SelectsRow="True">
+                    <TreeDataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Open Web Page" IsEnabled="{Binding HasUrl}" Command="{Binding OpenLinkCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="ExternalLink" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Edit" InputGesture="F2" IsVisible="{Binding CanChange}" IsEnabled="{Binding CanEditSelected}" Command="{Binding EditCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Restore" IsVisible="{Binding CanRestore}" Command="{Binding RestoreCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator IsVisible="{Binding CanChange}" />
+                            <MenuItem Header="Remove" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanChange}" IsEnabled="{Binding CanRemove}" Command="{Binding RemoveCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </TreeDataGrid.ContextMenu>
+                </TreeDataGrid>
+                <controls:EmptyState IsVisible="{Binding HasNoRows}" Icon="Scale" Title="{Binding EmptyText}" />
+            </Panel>
+        </Border>
+
+        <TextBlock Grid.Row="3" Classes="Caption" TextWrapping="Wrap" Text="{Binding SourceText}" />
+    </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -184,7 +184,7 @@ public partial class ResourceViewModel : PageViewModel
             () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources(),
                 Components: ReferenceComponents.GetComponents(),
                 Groups: HealthSystemTree.Read(),
-                Regulations: Models.Compliance.Regulations.All(),
+                Regulations: Models.Compliance.Regulations.All(), Requirements: Models.Compliance.RegulatoryRequirements.All(),
                 // Nobody signed in is the test suite (as CanChange); in the app a page is only reached signed in.
                 Usage: ReferenceUsage.Load(user is null ? null : ClientAccess.VisibleSiteIds(user))),
             loaded =>
@@ -198,6 +198,7 @@ public partial class ResourceViewModel : PageViewModel
                 OnPropertyChanged(nameof(HeaderSummary));
                 Library.Refresh();
                 Regulations.Use(loaded.Regulations);
+                Regulations.Requirements.Use(loaded.Requirements);
             });
     }
 }
