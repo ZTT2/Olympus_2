@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Linq;
 using Avalonia;
@@ -6,6 +7,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Lucide.Avalonia;
+using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -27,11 +31,44 @@ public partial class SiteWorkspaceView
             _watched = DataContext as SiteWorkspaceViewModel;
             if (_watched is not null) _watched.PropertyChanged += OnLevelChanged;
         };
+        AddHandler(ContextRequestedEvent, (_, e) => SiteGroupMenu(e));
         AddHandler(KeyDownEvent, (_, e) => SiteGroupKeys(e), RoutingStrategies.Tunnel);   // before the list takes Enter for its selection
         AddHandler(Button.ClickEvent, (_, e) =>
         {
             if ((e.Source as Control)?.DataContext is SiteGroupCrumb or SiteGroupCard or WorkspaceNode { IsSiteGroup: true }) FocusList();
         });
+    }
+
+    /// <summary>The site group of a line of the tree, a button of the rail or a card; null for anything else, Ungrouped sites too.</summary>
+    internal static string? GroupKeyOf(object? line) =>
+        line switch { WorkspaceNode n => n.SiteGroupKey, SiteGroupCard c => c.Key, WorkspaceRailSite r => r.SiteGroupKey, _ => null } is { } key && key != SiteGroupLevel.UngroupedKey ? key : null;
+
+    private void SiteGroupMenu(ContextRequestedEventArgs e)
+    {
+        if (e.Handled || e.Source is not Control source || GroupKeyOf(source.DataContext) is not { } key || BuildSiteGroupMenu(key) is not { } menu) return;
+        menu.ShowAt(source, showAtPointer: e.TryGetPosition(source, out _));
+        e.Handled = true;
+    }
+
+    /// <summary>The menu of a site group: Open, Set Picture… and, when it has one, Remove Picture.</summary>
+    internal MenuFlyout? BuildSiteGroupMenu(string key)
+    {
+        if (DataContext is not SiteWorkspaceViewModel page) return null;
+        MenuItem Item(string header, LucideIconKind icon, Action run)
+        {
+            var glyph = new LucideIcon { Kind = icon };
+            glyph.Bind(LucideIcon.SizeProperty, glyph.GetResourceObservable("IconSizeSm"));
+            var item = new MenuItem { Header = header, Icon = glyph };
+            item.Click += (_, _) => run();
+            return item;
+        }
+
+        var menu = new MenuFlyout();
+        menu.Items.Add(Item("Open", LucideIconKind.FolderOpen, () => page.OpenLevel(key)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Set Picture…", LucideIconKind.ImagePlus, () => page.SetGroupPictureCommand.Execute(key)));
+        if (SiteGroupImageCache.Has(key)) menu.Items.Add(Item("Remove Picture", LucideIconKind.ImageOff, () => page.RemoveGroupPictureCommand.Execute(key)));
+        return menu;
     }
 
     /// <summary>A new level starts at its first line (or at the selected one, when that is further down), not where the level before was scrolled to.</summary>

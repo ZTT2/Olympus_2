@@ -509,8 +509,8 @@ public static partial class SyncEngine
 
                         break;
 
-                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && (tableName == PrivateRowReader.NotesTable || tableName is "SafetyNoticeUnits" or "LogbookEntries") && result.OtherUid is { } noteUid:
-                        // Two computers wrote the note of one time off (Q14), or pressed Find Units for one notice, or signed the same test (QoL D4): the copy here becomes the service's row and is sent
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && (tableName == PrivateRowReader.NotesTable || tableName is "SafetyNoticeUnits" or "LogbookEntries" or SiteGroupImageRules.Table) && result.OtherUid is { } noteUid:
+                        // Two computers wrote the note of one time off (Q14), or pressed Find Units for one notice, or signed the same test (QoL D4), or gave one site group a picture (D378): the copy here becomes the service's row and is sent
                         // again in this run, so the later text wins as for any record.
                         PrivateRowReader.Adopt(transaction, translator, table, result.Uid, noteUid);
                         context.Log.Info($"{tableName} {result.Uid} is {noteUid} on the sync service: sent again as that row");

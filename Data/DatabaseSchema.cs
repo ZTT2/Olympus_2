@@ -166,6 +166,7 @@ public static class DatabaseSchema
         AuditTrail.CreateTables();
         using (var historyConnection = Db.Open()) SignInHistory.CreateTables(historyConnection);   // ADM.09, local only
         HealthSystems.CreateTables();   // the site groups (Q31)
+        SiteGroupImages.CreateTables();   // their pictures (D378)
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         SiteDocumentManager.CreateTables();

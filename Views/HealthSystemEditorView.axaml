@@ -7,14 +7,32 @@
              x:Class="Olympus_2.Views.HealthSystemEditorView"
              x:DataType="vm:HealthSystemEditorViewModel"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Add / Edit Site Group: name, kind, the group it is in, note, the sites directly in it -->
+    <!-- Add / Edit Site Group: name, picture, kind, the group it is in, note, the sites directly in it -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <StackPanel Spacing="{DynamicResource SpaceMd}" controls:PasteImage.Command="{Binding PasteImageCommand}">
                 <TextBox shadUi:ControlAssist.Label="Name" MaxLength="120" Text="{Binding Name}" />
+                <Grid x:Name="PictureRow" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Background="Transparent">
+                    <controls:SiteGroupImageView x:Name="PicturePreview" Preview="{Binding Picture}" Size="{DynamicResource CardIconTileSize}" VerticalAlignment="Center">
+                        <LucideIcon Kind="Building" Width="{DynamicResource CardIconTileSize}" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource MutedColor}" />
+                    </controls:SiteGroupImageView>
+                    <StackPanel Grid.Column="1" Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Picture (optional)" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Secondary" Command="{Binding SetPictureCommand}" ToolTip.Tip="Choose a PNG, JPEG, WebP, BMP or GIF file">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ImagePlus" />
+                                    <TextBlock Text="Set Picture…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Ghost" Content="Remove Picture" Command="{Binding RemovePictureCommand}" IsVisible="{Binding HasPicture}" />
+                        </StackPanel>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Helps you find the group in lists. You can also drop a file here or paste a picture." />
+                    </StackPanel>
+                </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <!-- The kind box has no label of its own in the theme, so both fields take theirs from a FieldLabel -->
                     <StackPanel Classes="StackSm">

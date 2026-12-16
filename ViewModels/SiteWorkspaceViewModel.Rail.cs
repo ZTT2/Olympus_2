@@ -13,7 +13,9 @@ namespace Olympus_2.ViewModels;
 public sealed record WorkspaceRailSite(int SiteId, string Name, string Initials, bool IsBad, bool IsWarn, bool IsSelected, IRelayCommand Open)
 {
     /// <summary>A site group (Show site groups first): its button opens the group's level.</summary>
-    public bool IsSiteGroup { get; init; }
+    public bool IsSiteGroup => SiteGroupKey is not null;
+
+    public string? SiteGroupKey { get; init; }
 
     public string ToolTip => IsBad ? $"{Name}: overdue units" : IsWarn ? $"{Name}: open follow-ups" : Name;
 

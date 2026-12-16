@@ -37,10 +37,11 @@ public sealed class ClientScopes(IRowStore store)
 
     /// <summary>
     /// The planning tables (Q14, Q16): leave, its note, public holidays and cover for a colleague are for staff accounts only, so a
-    /// trainee or client account pulls none of them, also not a row that names it as the owner.
+    /// trainee or client account pulls none of them, also not a row that names it as the owner. The same for the pictures of the site groups (D378),
+    /// money and compliance.
     /// </summary>
     public static IReadOnlyList<string> StaffOnlyTables { get; } =
-        [PlanningWriteCheck.TimeOff, PlanningWriteCheck.TimeOffNotes, PlanningWriteCheck.WorkCover, "PublicHolidays", .. MoneyTables.All, .. ComplianceWrites.StaffOnlyTables];
+        [PlanningWriteCheck.TimeOff, PlanningWriteCheck.TimeOffNotes, PlanningWriteCheck.WorkCover, "PublicHolidays", SiteGroupImageRules.Table, .. MoneyTables.All, .. ComplianceWrites.StaffOnlyTables];
 
     /// <summary>The site Uids in the account's synced <c>ClientSites</c>; none before its <c>Users</c> record has synced.</summary>
     public IReadOnlyList<string> AssignedSites(Account account)

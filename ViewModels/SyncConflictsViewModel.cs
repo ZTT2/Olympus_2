@@ -245,6 +245,7 @@ public sealed partial class SyncConflictRow : ObservableObject
     {
         "Sites" => "Site",
         "HealthSystems" => "Site group",
+        SiteGroupImageRules.Table => "Picture of a site group",
         "RecordAttachments" => "Photo or file",
         "Units" => "Unit",
         "TestSessions" => "Test session",
