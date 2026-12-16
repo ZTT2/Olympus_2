@@ -1,7 +1,9 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Routing;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
@@ -244,6 +246,46 @@ public sealed class ClientAreaTests : IDisposable
         Assert.DoesNotContain(_mr, units);
         using var dashboard = JsonDocument.Parse(await (await _s.GetAsync("/client/dashboard", ct.Session)).Content.ReadAsStringAsync());
         Assert.Contains("\"unitCount\":1", dashboard.RootElement.GetRawText().Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Every route under /client, each read or refused below or in the test above. A new one needs the limit and a check here.</summary>
+    [Fact]
+    public void Every_client_endpoint_is_checked_against_the_limit() => Assert.Equal(
+        ["/client/conversations", "/client/conversations/{uid}", "/client/conversations/{uid}/messages", "/client/conversations/{uid}/read",
+            "/client/dashboard", "/client/units", "/client/units/{uid}"],
+        _s.Get<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().Select(e => e.RoutePattern.RawText!)
+            .Where(p => p.StartsWith("/client/", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal));
+
+    [Fact]
+    public async Task The_conversation_endpoints_follow_the_limit()
+    {
+        await SetUpAsync();
+        _adminUid = Store.LiveRows("Users").Single().Uid;
+        var (ct, _) = await ContactAsync("ct", "CT");
+        var (general, aboutCt, aboutMr, card) = (NewUid(), NewUid(), NewUid(), NewUid());
+        await _admin.PushAsync(Talk(general, "Next year"), Talk(aboutCt, "Scanner plan", "CT"), Talk(aboutMr, "Magnet plan", "MRI"));
+        // A message in the CT conversation that carries the MR unit's card.
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Up("Messages", card, Row(("ConversationID", Link(aboutCt)), ("Side", ClientWrites.PracticeSide),
+            ("Body", "The magnet is loud"), ("SentByUserID", Link(_adminUid)), ("SentByName", "admin"), ("SentDate", "2026-11-08 10:05:00"), ("UnitID", Link(_mr)))))).Status);
+
+        var list = await (await _s.GetAsync("/client/conversations", ct.Session)).Content.ReadAsStringAsync();
+        Assert.Contains(aboutCt, list);
+        Assert.All(new[] { general, aboutMr, "Magnet plan", "magnet is loud" }, text => Assert.DoesNotContain(text, list));
+        var detail = await (await _s.GetAsync("/client/conversations/" + aboutCt, ct.Session)).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("magnet is loud", detail);
+
+        async Task<HttpStatusCode> Post(string path, object body) => (await _s.SendAsync(HttpMethod.Post, "/client/conversations" + path, ct.Session, JsonContent.Create(body))).StatusCode;
+        foreach (var hidden in new[] { general, aboutMr })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/client/conversations/" + hidden, ct.Session)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, await Post($"/{hidden}/messages", new ClientSendMessage("Let me in")));
+            Assert.Equal(HttpStatusCode.NotFound, await Post($"/{hidden}/read", new ClientMarkRead()));
+        }
+
+        // Its own conversation works as before: started, answered and read back.
+        Assert.Equal(HttpStatusCode.OK, await Post("", new ClientStartConversation(_site, "A question", "When do you come?")));
+        Assert.Contains("A question", await (await _s.GetAsync("/client/conversations", ct.Session)).Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, await Post($"/{aboutCt}/messages", new ClientSendMessage("Thank you")));
     }
 
     [Fact]
