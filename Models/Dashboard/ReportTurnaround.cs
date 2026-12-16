@@ -73,13 +73,14 @@ public static class ReportTurnaround
         return new TurnaroundSummary(median, days.Count, targetDays, list);
     }
 
-    /// <summary>Reads the signed and the waiting tests and builds the summary (any thread).</summary>
-    public static TurnaroundSummary Read(int targetDays, DateTime today)
+    /// <summary>Reads the signed and the waiting tests and builds the summary (any thread); with <paramref name="sites"/> only those of these sites.</summary>
+    public static TurnaroundSummary Read(int targetDays, DateTime today, IReadOnlySet<int>? sites = null)
     {
+        bool Keep(int? site) => sites is null || site is { } id && sites.Contains(id);
         var from = today.Date.AddDays(-WindowDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var signed = Db.Query("SELECT TestDate, SignedDate FROM TestSessions WHERE Status = $c AND SignedDate IS NOT NULL AND SignedDate >= $from",
-                r => (Test: r.Date(0), Signed: r.Date(1)), ("$c", TestSession.Complete), ("$from", from))
-            .Where(r => r.Test is not null && r.Signed is not null).Select(r => (r.Test!.Value, r.Signed!.Value)).ToList();
+        var signed = Db.Query("SELECT s.TestDate, s.SignedDate, CAST(u.SiteID AS INTEGER) FROM TestSessions s LEFT JOIN Units u ON u.ID = s.UnitID WHERE s.Status = $c AND s.SignedDate IS NOT NULL AND s.SignedDate >= $from",
+                r => (Test: r.Date(0), Signed: r.Date(1), Site: r.Int(2)), ("$c", TestSession.Complete), ("$from", from))
+            .Where(r => r.Test is not null && r.Signed is not null && Keep(r.Site)).Select(r => (r.Test!.Value, r.Signed!.Value)).ToList();
         var waiting = Db.Query($"""
                                SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model, u.Modality, si.SiteName, s.TestDate
                                FROM TestSessions s JOIN Units u ON u.ID = s.UnitID LEFT JOIN Sites si ON si.ID = CAST(u.SiteID AS INTEGER)
@@ -92,6 +93,6 @@ public static class ReportTurnaround
                     Units.MakeModelLabel(new Units { Make = r.Str(3), Model = r.Str(4), Modality = r.Str(5) }), r.Str(6), test,
                     Math.Max(0, (today.Date - test.Date).Days));
             }, ("$c", TestSession.Complete));
-        return Build(signed, waiting, targetDays, today);
+        return Build(signed, waiting.Where(w => Keep(w.SiteId)), targetDays, today);
     }
 }

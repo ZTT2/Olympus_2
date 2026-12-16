@@ -38,11 +38,10 @@ public sealed record TrayItem(TrayGroup Group, string Key, string Title, string 
 /// <summary>Reads the Needs planning tray: units due, retests waiting and undated tasks (off the UI thread).</summary>
 public static class PlanningTray
 {
-    /// <summary>The most items a group lists; the group's count still says how many there are.</summary>
+    /// <summary>The most items the page lists in a group; the group's count still says how many there are.</summary>
     public const int GroupLimit = 50;
 
-    public sealed record Contents(IReadOnlyList<TrayItem> UnitsDue, int UnitsDueCount, IReadOnlyList<TrayItem> Retests, int RetestsCount,
-        IReadOnlyList<TrayItem> Undated, int UndatedCount);
+    public sealed record Contents(IReadOnlyList<TrayItem> UnitsDue, IReadOnlyList<TrayItem> Retests, IReadOnlyList<TrayItem> Undated);
 
     /// <summary>
     /// Units due (overdue first, then the earliest due) that no open task covers, open follow-ups with no retest session and no
@@ -83,7 +82,6 @@ public static class PlanningTray
                 t.Kind == TaskKind.Task ? null : t.KindText, "Info", t.UnitId, t.SiteId, t.FollowUpId, t))
             .ToList();
 
-        return new Contents(due.Take(GroupLimit).ToList(), due.Count, retests.Take(GroupLimit).ToList(), retests.Count,
-            undated.Take(GroupLimit).ToList(), undated.Count);
+        return new Contents(due, retests, undated);
     }
 }

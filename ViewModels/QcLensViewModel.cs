@@ -34,10 +34,10 @@ public interface IQcLensHost
     void Reload();
 
     /// <summary>QC.12: saves last week's digest as a PDF: every site, or the one site given.</summary>
-    void SaveWeeklyDigest(int? siteId) { }
+    void SaveWeeklyDigest(int? siteId, IReadOnlySet<int>? groupSites, string? groupName) { }
 
-    /// <summary>Schedule this report…: the dialog for the weekly digest of the site given (null: every site).</summary>
-    void ScheduleWeeklyDigest(int? siteId, string? siteName) { }
+    /// <summary>Schedule this report…: the dialog for the weekly digest of the site or site group given (null: every site).</summary>
+    void ScheduleWeeklyDigest(int? siteId, string? siteName, string? groupKey) { }
 }
 
 /// <summary>
@@ -107,7 +107,7 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
     public bool HasReviewCount => ReviewCount > 0;
 
     /// <summary>The scope chip (S8): "All sites", or the site the Site chip picks.</summary>
-    public string ScopeText => Filters.ValueOf(SiteKey) ?? "All sites";
+    public string ScopeText => Filters.ValueOf(SiteKey) ?? GroupChip.Chosen ?? "All sites";
 
     public bool CanReview => _host.CanReview;
 
@@ -131,6 +131,7 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
         foreach (var row in _allReview) row.PropertyChanged += OnReviewTicked;
         UpdateChips();
         TagChip.Refresh();
+        GroupChip.Refresh();
         OnPropertyChanged(nameof(AllRows));
         return ApplyFilters();
     }
@@ -145,6 +146,9 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
 
     /// <summary>The Tag chip (Q70).</summary>
     private TagFilter TagChip => field ??= new TagFilter(Filters);
+
+    /// <summary>The Site group chip.</summary>
+    private SiteGroupFilter GroupChip => field ??= new SiteGroupFilter(Filters);
 
     private void UpdateChips()
     {
@@ -203,14 +207,14 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
     /// <summary>Filters off the UI thread (FND-04), keeping the selected unit when it is still shown.</summary>
     public async Task ApplyFilters()
     {
-        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId)) is not { } kept) return;
+        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId) && GroupChip.Keep(q, r.SiteId)) is not { } kept) return;
         var keep = SelectedRow?.UnitId;
         Rows.ReplaceAll(Sorted(kept));
         SelectedRow = Rows.FirstOrDefault(r => r.UnitId == keep);
 
         var query = Filters.Query;
         var modality = _all.ToDictionary(r => r.UnitId, r => r.Modality);
-        var review = _allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query) && TagChip.Keep(query, r.SiteId, r.UnitId)).ToList();
+        var review = _allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query) && TagChip.Keep(query, r.SiteId, r.UnitId) && GroupChip.Keep(query, r.SiteId)).ToList();
         _passingShown = review.Where(r => !r.IsException).ToList();
         ReviewRows.ReplaceAll(ReviewByException(review, ExceptionsOnly));
 
@@ -303,17 +307,17 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Reload() => _host.Reload();
 
-    /// <summary>QC.12: last week's digest as a PDF, for the site the Site chip picks or every site.</summary>
+    /// <summary>QC.12: last week's digest as a PDF, for the site the Site chip picks, the sites of the group chosen, or every site.</summary>
     [RelayCommand]
     private void SaveWeeklyDigest() =>
-        _host.SaveWeeklyDigest(Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase))?.SiteId : null);
+        _host.SaveWeeklyDigest(Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase))?.SiteId : null, GroupChip.Sites, GroupChip.Chosen);
 
     /// <summary>Schedule Weekly Digest…: the same digest, emailed by a schedule.</summary>
     [RelayCommand]
     private void ScheduleWeeklyDigest()
     {
         var row = Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase)) : null;
-        _host.ScheduleWeeklyDigest(row?.SiteId, row?.SiteName);
+        _host.ScheduleWeeklyDigest(row?.SiteId, row?.SiteName, row is null ? Filters.ValueOf(SiteGroupFilter.Key) : null);
     }
 
     [RelayCommand]

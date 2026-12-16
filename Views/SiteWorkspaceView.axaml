@@ -250,6 +250,7 @@
                           FilterText="{Binding SiteFilterString, Mode=TwoWay}"
                           States="{Binding SiteStates}"
                           SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
+                          Groups="{Binding GroupChoice}"
                           SummaryText="{Binding SiteSummaryText}"
                           ClearFilterCommand="{Binding ClearSiteFilterCommand}"
                           EmptyHint="Add a site to start."
@@ -294,7 +295,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Classes="PanelTitle" Text="Sites and units" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextWrapping="Wrap" ToolTip.Tip="{Binding TreeSummary}" />
                             </StackPanel>
                             <Button x:Name="TreeAddSiteButton" Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Add Site…" AutomationProperties.Name="Add Site"
                                     IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}">
@@ -334,6 +335,7 @@
                         </Grid>
                         <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TagOptions}" SelectedItem="{Binding TagChoice, Mode=TwoWay}" IsVisible="{Binding HasTagOptions}"
                                   ToolTip.Tip="Show the sites and units with one tag" AutomationProperties.Name="Tag" />
+                        <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
                         <Grid ColumnDefinitions="*,Auto">
                             <CheckBox Grid.Column="0" Content="Show retired units" IsChecked="{Binding ShowRetired}"
                                       ToolTip.Tip="Retired units are hidden from the tree unless this is ticked" />

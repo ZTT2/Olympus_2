@@ -84,6 +84,14 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
 
     // ------------------------------------------------------------------ chips
 
+    /// <summary>
+    /// Chips that a page adds only after it has read its rows: a value that a saved view brings before then waits here, so the view
+    /// is not opened without its filter.
+    /// </summary>
+    private static readonly string[] LateKeys = [SiteGroupFilter.Key];
+
+    private readonly Dictionary<string, string> _later = new(StringComparer.Ordinal);
+
     /// <summary>The filter chips in the standard order: on/off chips first, then choice chips, each in the order added.</summary>
     public ObservableCollection<FilterChip> Chips { get; } = new();
 
@@ -105,6 +113,7 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
         Chips.Insert(at, chip);
         chip.Changed += OnChipChanged;
         OnPropertyChanged(nameof(HasChips));
+        if (_later.Remove(chip.Key, out var value)) chip.Choose(value);
         return chip;
     }
 
@@ -144,6 +153,7 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
     {
         ColumnFiltersClearRequested?.Invoke(this, EventArgs.Empty);
         SearchText = string.Empty;
+        _later.Clear();
         foreach (var chip in Chips) chip.IsActive = false;
     });
 
@@ -264,6 +274,7 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
         foreach (var chip in Chips)
             if (chip.IsChoice) state.With(chip.Key, chip.Value ?? string.Empty);
             else state.With(chip.Key, chip.IsActive);
+        foreach (var (key, value) in _later) state.With(key, value);
         if (ViewMode is not null) state.With("View", ViewMode);
         if (Sort is not null) state.With("Sort", Sort);
         return state;
@@ -283,6 +294,9 @@ public sealed partial class FilterBarState : ObservableObject, IDisposable
                 if (chip.IsChoice && state.Text(chip.Key) is { } value && (value.Length == 0 || chip.Options.Contains(value)))
                     chip.Choose(value.Length == 0 ? null : value);
                 else if (!chip.IsChoice && state.Flag(chip.Key) is { } on) chip.IsActive = on;
+            foreach (var key in LateKeys.Where(k => Chip(k) is null))
+                if (state.Text(key) is { Length: > 0 } later) _later[key] = later;
+                else if (state.ContainsKey(key)) _later.Remove(key);
             if (state.Text("View") is { } view && ViewModes.Any(m => m.Name == view)) ViewMode = view;
             if (state.Text("Sort") is { } sort && SortOptions.Contains(sort)) Sort = sort;
         });

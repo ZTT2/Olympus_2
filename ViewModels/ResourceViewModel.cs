@@ -169,11 +169,13 @@ public partial class ResourceViewModel : PageViewModel
         _ = Loading.Run("the reference models and resources",
             () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources(),
                 Components: ReferenceComponents.GetComponents(),
+                Groups: HealthSystemTree.Read(),
                 // Nobody signed in is the test suite (as CanChange); in the app a page is only reached signed in.
                 Usage: ReferenceUsage.Load(user is null ? null : ClientAccess.VisibleSiteIds(user))),
             loaded =>
             {
                 Usage = loaded.Usage;
+                Library.GroupChoice.Use(loaded.Groups);
                 foreach (var tab in Tabs)
                     tab.Load(loaded.Models.Where(m => string.Equals(m.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),
                         loaded.Resources.Where(r => string.Equals(r.Modality, tab.Name, StringComparison.OrdinalIgnoreCase)),

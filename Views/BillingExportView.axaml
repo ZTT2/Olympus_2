@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.BillingExportView"
              x:DataType="vm:BillingExportViewModel"
@@ -21,6 +22,7 @@
                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Last month"
                               ItemsSource="{Binding Months}" SelectedItem="{Binding LastMonth, Mode=TwoWay}" />
                 </Grid>
+                <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
                 <CheckBox IsChecked="{Binding SignedOnly}" Content="Signed only" IsVisible="{Binding ShowsSignedOnly}" />
             </StackPanel>
         </ScrollViewer>

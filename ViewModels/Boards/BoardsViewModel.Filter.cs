@@ -104,11 +104,15 @@ public partial class BoardsViewModel
         // The day chip turned off on the bar: the day filter goes with it.
         if (DayFilter is not null && !Filters.IsOn(DayKey)) DayFilter = null;
         ApplyFilter();
+        ShowTray();
         OnPropertyChanged(nameof(IsFiltering));
     }
 
     /// <summary>The Tag chip (Q70): a task has the tags of its unit and its site.</summary>
     private TagFilter TagChip => field ??= new TagFilter(Filters);
+
+    /// <summary>The Site group chip: a task belongs to its own site, else to its unit's.</summary>
+    private SiteGroupFilter GroupChip => field ??= new SiteGroupFilter(Filters);
 
     private void LoadFilters() =>
         _ = Loading.Run("the people", () => CalendarTaskRepository.GetUsers(), users =>
@@ -119,6 +123,7 @@ public partial class BoardsViewModel
             _syncingAssignee = true;
             Filters.AddChoice(AssigneeKey, "Assignee", Assignees.Where(a => a.UserId is not null).Select(a => a.Label).Distinct());
             TagChip.Refresh();
+            GroupChip.Refresh();
             _syncingAssignee = false;
             SelectedAssignee = Assignees.FirstOrDefault(a => a.UserId == keep) ?? Assignees.First();
         });
@@ -137,7 +142,7 @@ public partial class BoardsViewModel
     private bool Matches(CalendarTask task)
     {
         if (!MatchesPlan(task)) return false;
-        if (!TagChip.Keep(Filters.Query, task.WorkSiteId, task.UnitId)) return false;
+        if (!TagChip.Keep(Filters.Query, task.WorkSiteId, task.UnitId) || !GroupChip.Keep(Filters.Query, task.WorkSiteId)) return false;
         if (!IsMyTasks && SelectedAssignee?.UserId is { } userId && task.AssignedUserId != userId) return false;
         if (DayFilter is { } day && !(task.IsScheduled && task.StartAt < day.AddDays(1) && task.EndAt > day)) return false;
         if (string.IsNullOrWhiteSpace(Filters.Search)) return true;

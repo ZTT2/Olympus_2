@@ -144,7 +144,7 @@ public class ExportScheduleTests
     }
 
     private static ListSnapshot Shown(string title, params string[] filters) =>
-        new(title, ["Site", "Unit"], []) { Filters = filters, Sort = [new ListSortLevel("Unit", true)] };
+        new(title, ["Site", "Unit"], []) { Filters = filters, NamesFilters = true, Sort = [new ListSortLevel("Unit", true)] };
 
     [Fact]
     public void Schedule_this_list_keeps_the_words_refuses_patient_data_and_unknown_lists_and_saves_nothing_itself()

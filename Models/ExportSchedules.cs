@@ -70,6 +70,9 @@ public sealed class ExportSchedule
 
     public string? SiteName { get; set; }
 
+    /// <summary>The site group a report is of (<see cref="HealthSystemNode.Key"/>) instead of one site, with its name in <see cref="SiteName"/>: the sites in it at each run.</summary>
+    public string? GroupKey { get; set; }
+
     /// <summary>The list's name as it was shown when scheduled (a list the page names, such as "Units"); empty for a report.</summary>
     public string? ListName { get; set; }
 
@@ -87,6 +90,9 @@ public sealed class ExportSchedule
     public string? Search { get; set; }
 
     public List<string> ColumnFilters { get; set; } = [];
+
+    /// <summary>True when the schedule holds every filter its list had. One of an older version of Olympus may not: it stops until it is saved again.</summary>
+    public bool NamesFilters { get; set; }
 
     public List<string> Sort { get; set; } = [];
 }
@@ -134,6 +140,9 @@ public static partial class ExportSchedules
     public static bool IsReport(ExportSource source) => source is ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary or ExportSource.QcWeeklyDigest;
 
     /// <summary>True for a report that is of one site (the weekly QC digest may be of every site).</summary>
+    /// <summary>True for a report that can be of a site group.</summary>
+    public static bool TakesGroup(ExportSource source) => source is ExportSource.SiteAnnualSummary or ExportSource.QcWeeklyDigest;
+
     public static bool NeedsSite(ExportSource source) => source is ExportSource.SiteAnnualSummary or ExportSource.DoseYearSummary;
 
     public static string FrequencyLabel(ExportFrequency frequency) => frequency switch
@@ -206,7 +215,7 @@ public static partial class ExportSchedules
         if (existing >= MaxSchedules) return $"Keep to {MaxSchedules} schedules.";
         if (!TimeSpan.TryParseExact(schedule.TimeOfDay, @"hh\:mm", CultureInfo.InvariantCulture, out var t) || t >= TimeSpan.FromDays(1)) return "Type the time as 08:00.";
         if (IsReport(schedule.Source) && schedule.Format == ExportFormat.Csv) return "A report is sent as a PDF.";
-        if (NeedsSite(schedule.Source) && schedule.SiteId is null) return "Choose the site the report is of.";
+        if (NeedsSite(schedule.Source) && schedule.SiteId is null && !(TakesGroup(schedule.Source) && schedule.GroupKey is not null)) return "Choose the site the report is of.";
         if (schedule.Frequency == ExportFrequency.MonthlyOnDate && schedule.MonthDay is < 1 or > 28) return "Choose a day of the month from 1 to 28.";
         if (schedule.Recipients.Count == 0) return "Type at least one email address.";
         return schedule.Recipients.FirstOrDefault(a => !Olympus.Sync.Contracts.MailBridge.IsAddress(a)) is { } bad ? $"\"{bad}\" is not an email address." : null;
@@ -239,6 +248,12 @@ public static partial class ExportSchedules
     public static string? OutsideWarning(IEnumerable<string> recipients, IReadOnlyCollection<string> practiceAddresses) =>
         OutsideAddresses(recipients, practiceAddresses) is { Count: > 0 } outside
             ? $"This export holds client data. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account or a site contact of your practice, so the sync service sends it only if an administrator approved the address or its domain (Administration > Multi-user sync > Mail); otherwise the send fails. Tick the box to try to send it there anyway."
+            : null;
+
+    /// <summary>The same for a report of a site group: it names the group and shows each of its sites, so also a site contact is outside.</summary>
+    public static string? GroupWarning(IEnumerable<string> recipients, IReadOnlyCollection<string> groupReaders) =>
+        OutsideAddresses(recipients, groupReaders) is { Count: > 0 } outside
+            ? $"This report names the site group and shows all its sites. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account of a physicist or administrator. Tick the box to send it there anyway."
             : null;
 
     /// <summary>The export as a plain list for the last full month (or all open follow-ups).</summary>

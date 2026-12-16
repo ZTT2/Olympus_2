@@ -47,6 +47,9 @@ internal sealed class SitePickerCards
     /// <summary>The state the picker shows; null for every state.</summary>
     public string? SelectedState { get; private set; }
 
+    /// <summary>The site groups of the drop-down; the page gives it the tree (<see cref="SiteGroupChoice.Use"/>) and shows the box.</summary>
+    public SiteGroupChoice Groups { get; } = new();
+
     /// <summary>What the picker shows: "state · facility · N sites", the state and facility only when all cards share them.</summary>
     public string SummaryText { get; private set; } = string.Empty;
 
@@ -86,7 +89,7 @@ internal sealed class SitePickerCards
             _changed(nameof(SelectedState));
         }
 
-        var shown = sites.Where(s => matchesText(s) && IsInState(s)).ToList();
+        var shown = sites.Where(s => matchesText(s) && IsInState(s) && Groups.Keep(s.SiteID)).ToList();
         _photoPaths.Clear();
         var cards = new List<SiteCard>();
         foreach (var s in shown.Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))

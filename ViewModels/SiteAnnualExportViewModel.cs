@@ -46,7 +46,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         _selectedPeriod = Periods[0];
     }
 
-    /// <summary>The annual summary of every site of a health system in one PDF (Q31).</summary>
+    /// <summary>The annual summary of every site of a site group, and of the groups in it, in one PDF (Q31).</summary>
     public SiteAnnualExportViewModel(DialogManager dialog, HealthSystem system, DateTime today) : this(dialog, new Sites { Name = system.Name }, SiteAnnualExportKind.Summary, today) => _system = system;
 
     private readonly HealthSystem? _system;
@@ -58,7 +58,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
 
     public string Lead => IsPack
         ? $"Save one ZIP file of {_site.Name.TextOr("the site")} for inspectors: the annual summary, the signed test reports, approved shielding designs, signed shielding verifications, the site documents, the follow-up closures and an index of every file."
-        : _system is not null ? $"Save one PDF of {_system.Name}'s year: the totals over its sites, a line for each site, then each site's own annual summary."
+        : _system is not null ? $"Save one PDF of {_system.Name}'s year: the totals over its sites, a subtotal for each group in it, a line for each site, then each site's own annual summary."
         : $"Save a PDF of {_site.Name.TextOr("the site")}'s year: every unit with its latest test, open follow-ups and due state, a summary and the period's test sessions.";
 
     public string PrimaryText => IsPack ? "Save Pack…" : "Save PDF…";
@@ -144,7 +144,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         if (_system is not null)
         {
             ProgressText = "Reading the sites' tests…";
-            var rollUp = await Task.Run(() => HealthSystemSummary.Read(_system.Id, period, DateTime.Now), ct) ?? throw new InvalidOperationException("The health system no longer exists.");
+            var rollUp = await Task.Run(() => HealthSystemSummary.Read(_system.Id, period, DateTime.Now), ct) ?? throw new InvalidOperationException("The site group no longer exists.");
             ProgressText = "Making the PDF…";
             return await Task.Run(rollUp.ToPdf, ct);
         }
@@ -195,7 +195,7 @@ public partial class SiteAnnualExportViewModel : ViewModelBase
         Show(dialog, new SiteAnnualExportViewModel(dialog, site, kind, DateTime.Today), notify);
     }
 
-    /// <summary>Opens the dialog for a whole health system (Q31).</summary>
+    /// <summary>Opens the dialog for a whole site group (Q31).</summary>
     public static void Show(DialogManager dialog, HealthSystem system, Action<string, string> notify)
     {
         UnitTabDialogs.Ensure<Views.SiteAnnualExportView, SiteAnnualExportViewModel>(dialog);

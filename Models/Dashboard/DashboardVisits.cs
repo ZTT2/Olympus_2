@@ -74,10 +74,11 @@ public static class DashboardVisits
         return new UpcomingVisit(task.Id, task.Name, siteId, siteName, task.StartAt, task.EndAt, list) { CoverMark = task.CoverMark, AssignedUserId = task.AssignedUserId };
     }
 
-    /// <summary>Reads the planned visits, a readiness check for each and the next visit's card (any thread).</summary>
-    public static VisitPlanning Read(User viewer, IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, IReadOnlyList<DueItem> schedule, DateTime now)
+    /// <summary>Reads the planned visits, a readiness check for each and the next visit's card (any thread); with <paramref name="group"/> only the visits to these sites.</summary>
+    public static VisitPlanning Read(User viewer, IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, IReadOnlyList<DueItem> schedule, DateTime now,
+        IReadOnlySet<int>? group = null)
     {
-        var visits = Planned(viewer, units, sites, schedule, now);
+        var visits = Planned(viewer, units, sites, schedule, now).Where(v => group is null || group.Contains(v.SiteId)).ToList();
         if (visits.Count == 0) return VisitPlanning.None;
         var kits = InstrumentKits.GetAll();
         var instruments = InstrumentManager.GetInstruments(includeRetired: true);

@@ -110,7 +110,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     /// <summary>"All modalities" and the modalities the sites' units have.</summary>
     [ObservableProperty] private IReadOnlyList<string> _modalityOptions = new[] { AllModalities };
 
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses || IsTagFiltered;
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses || IsTagFiltered || GroupChoice.IsActive;
 
     /// <summary>No site at all yet (not the same as a filter hiding them).</summary>
     public bool HasNoSites => _tree is { Sites.Count: 0 };
@@ -143,6 +143,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         ModalityFilter = AllModalities;
         StatusFilter = AllStatuses;
         TagChoice = AllTags;
+        GroupChoice.Clear();
     }
 
     /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
@@ -159,7 +160,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             _tree = tree;
             _treeIsArchived = read.Archived;
             UseTags(tree.Tags);
-            TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
+            GroupChoice.Use(tree.Groups);
             var modalities = tree.Due.Select(d => GroupOf(d.Unit)).Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).Prepend(AllModalities).ToList();
             if (!modalities.SequenceEqual(ModalityOptions))
@@ -236,16 +237,20 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
         var hasUnitFilter = ModalityFilter != AllModalities || (StatusFilter != AllStatuses && !ShowsArchived);
         var expandAll = words.Length > 0 || hasUnitFilter || IsTagFiltered;
+        var (shownSites, shownUnits) = (0, 0);
         var nodes = new List<WorkspaceNode>();
         foreach (var site in tree.Sites)
         {
             var siteId = site.SiteID!.Value;
+            if (!GroupChoice.Keep(siteId)) continue;
             var all = tree.Due.Where(d => d.Unit.SiteID == siteId && (ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus))).ToList();
             var shown = all.Where(d => (Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
                                         || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit)))
                                        && PassesUnitFilters(d) && PassesTag(siteId, d.Unit.id)).ToList();
             if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name) || !PassesTag(siteId, null))) continue;
 
+            shownSites++;
+            shownUnits += shown.Count;
             var expanded = expandAll || _expanded.Contains(siteId);
             var badges = AttentionBadges(all, includeDueSoon: false);
             nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
@@ -268,6 +273,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             }
         }
 
+        TreeSummary = expandAll || GroupChoice.IsActive ? $"{shownSites} of {tree.Sites.Count.Plural("site")} · {shownUnits} of {tree.Due.Count.Plural("unit")}"
+            : $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
         _rebuildingTree = true;
         try
         {

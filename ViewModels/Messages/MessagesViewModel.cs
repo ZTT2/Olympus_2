@@ -40,6 +40,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     {
         _now = now;
         _markStore = marks ?? MessageMarkStore.Default;
+        GroupChoice.Changed += ApplyFilter;
         Reload();
     }
 
@@ -65,7 +66,11 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     {
         if (GlobalConfig.currentUser is not { } me) return;
         var store = _markStore;
-        _ = Loading.Run("messages", () => MessageSources.Read(me, store), Show);
+        _ = Loading.Run("messages", () => (Sources: MessageSources.Read(me, store), Groups: HealthSystemTree.Read()), read =>
+        {
+            GroupChoice.Use(read.Groups);
+            Show(read.Sources);
+        });
         if (IsStaff) _ = LoadEmailAsync();   // the email bridge (MSG.20): held email, Email Draft
     }
 
@@ -80,6 +85,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         _pendingKey = key;
         Filter = MessageFilter.All;
         SelectedSiteOption = SiteOptions.FirstOrDefault();
+        GroupChoice.Clear();
         ShowsBoard = false;
         ShowsChannels = false;
         ClearSearch();
@@ -150,6 +156,9 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         if (!_showing) ApplyFilter();
     }
 
+    /// <summary>Shows the conversations of one site group, and of the groups in it. Staff only: for a client there are no groups.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
     public bool ShowsSiteFilter => SiteOptions.Count > 2;
 
     partial void OnSiteOptionsChanged(IReadOnlyList<SiteOption> value) => OnPropertyChanged(nameof(ShowsSiteFilter));
@@ -171,7 +180,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         var siteId = SelectedSiteOption?.SiteId;
         var words = MessageSearch.Words(SearchText);
         Rows.Clear();
-        var shown = _allRows.Where(r => Matches(r, Filter, siteId) && MessageSearch.Matches(r.Entry, r.SiteName, words, SearchFrom, SearchTo)).ToList();
+        var shown = _allRows.Where(r => Matches(r, Filter, siteId) && GroupChoice.Keep(r.Entry.SiteId) && MessageSearch.Matches(r.Entry, r.SiteName, words, SearchFrom, SearchTo)).ToList();
         if (Filter == MessageFilter.NeedsReply) shown = RankByUrgency(shown);
         else foreach (var row in _allRows) row.Triage = null;
         foreach (var row in shown)
@@ -196,6 +205,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         {
             Filter = MessageFilter.All;
             SelectedSiteOption = SiteOptions[0];
+            GroupChoice.Clear();
             ClearSearch();
         }
         Selected = Rows.FirstOrDefault(r => r.Key == key);
@@ -222,7 +232,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
     {
         if (!ShowsBoard) return;
         var siteId = SelectedSiteOption?.SiteId;
-        var requests = _allRows.Where(r => r.Entry.Kind == ConversationEntryKind.Request && (siteId is null || r.Entry.SiteId == siteId)).ToList();
+        var requests = _allRows.Where(r => r.Entry.Kind == ConversationEntryKind.Request && GroupChoice.Keep(r.Entry.SiteId) && (siteId is null || r.Entry.SiteId == siteId)).ToList();
         BoardColumns = new[] { Olympus.Sync.Contracts.ClientWrites.Open, Olympus.Sync.Contracts.ClientWrites.Acknowledged,
                 Olympus.Sync.Contracts.ClientWrites.Scheduled, "Closed" }
             .Select(c => new BoardColumn(c, requests.Where(r => r.BoardColumn == c).Take(c == "Closed" ? 20 : int.MaxValue).ToList())).ToList();

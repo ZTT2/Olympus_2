@@ -271,19 +271,19 @@ public partial class HomeViewModel : PageViewModel
                 GoToDashboardCommand.Execute(null);
                 break;
             case ApplicationPageNames.QualityControl:
-                GoToQualityControlCommand.Execute(null);
+                OpenCrossSiteList(GoToQualityControlCommand, destination);
                 break;
             case ApplicationPageNames.DailyQc:
                 GoToDailyQcCommand.Execute(null);
                 break;
             case ApplicationPageNames.FollowUps:
-                GoToFollowUpsCommand.Execute(null);
+                OpenCrossSiteList(GoToFollowUpsCommand, destination);
                 break;
             case ApplicationPageNames.Dosimetry:
-                GoToDosimetryCommand.Execute(null);
+                OpenCrossSiteList(GoToDosimetryCommand, destination);
                 break;
             case ApplicationPageNames.Shielding:
-                GoToShieldingCommand.Execute(null);
+                OpenCrossSiteList(GoToShieldingCommand, destination);
                 break;
             case ApplicationPageNames.Resource:
                 GoToResourcesCommand.Execute(null);
@@ -619,7 +619,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
-        if (OpenAskRow(hit)) return;   // Ask Olympus (SHL.20)
+        if (OpenAskRow(hit) || OpenSiteGroup(hit)) return;   // Ask Olympus (SHL.20); a site group (Q31)
         RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {

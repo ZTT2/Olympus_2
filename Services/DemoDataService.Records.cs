@@ -16,7 +16,7 @@ namespace Olympus_2.Services;
 /// <summary>What Demonstration Data added beyond units, tests and image series (see <see cref="DemoDataService"/>).</summary>
 public sealed record DemoDataExtras(
     int Instruments, int SignedTests, int ResolvedFollowUps, int Retests, int QcChecks, int QcRecords,
-    int DoseReports, int ShieldingDesigns, int Verifications, int Contacts, int CalendarTasks, int Facilities = 0)
+    int DoseReports, int ShieldingDesigns, int Verifications, int Contacts, int CalendarTasks, int Facilities = 0, int SiteGroups = 0)
 {
     public static readonly DemoDataExtras None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -28,6 +28,7 @@ public sealed record DemoDataExtras(
             var parts = new List<string>();
             void Add(int n, string one, string many) { if (n > 0) parts.Add(n.Plural(one, many)); }
             Add(Facilities, "facility", "facilities");
+            Add(SiteGroups, "site group", "site groups");
             Add(Instruments, "test instrument", "test instruments");
             Add(SignedTests, "signed test", "signed tests");
             Add(ResolvedFollowUps, "resolved follow-up", "resolved follow-ups");

@@ -48,6 +48,14 @@ public sealed partial class EquipmentRegisterViewModel
                 ServiceChoices.Add(new RegisterChoice(status, new RelayCommand(() => SetServiceStatus(status))));
     }
 
+    /// <summary>Assign to Site Group…: the sites of the selected units, ticked in the dialog that also takes more sites.</summary>
+    [RelayCommand]
+    private void AssignToGroup()
+    {
+        var sites = SelectedRows.Select(r => r.SiteId).Where(id => id > 0).ToHashSet();
+        if (CanEdit && sites.Count > 0) _host.AssignSites(sites);
+    }
+
     private IReadOnlyList<int> SelectedIds() => SelectedRows.Select(r => r.UnitId).Where(id => id > 0).ToList();
 
     /// <summary>Sets the selected units' Primary physicist (null clears it).</summary>

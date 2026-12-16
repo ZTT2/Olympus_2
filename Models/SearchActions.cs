@@ -66,7 +66,7 @@ public static class SearchActions
         new(ApplicationPageNames.SiteWorkspace, "Site Workspace", Physicist),
         new(ApplicationPageNames.QualityControl, "QC", Physicist),
         new(ApplicationPageNames.FollowUps, "Follow-ups", Physicist),
-        new(ApplicationPageNames.HealthSystems, "Health Systems", Physicist),
+        new(ApplicationPageNames.HealthSystems, "Site Groups", Physicist),
         new(ApplicationPageNames.TestEquipment, "Test Equipment", Physicist),
         new(ApplicationPageNames.Shielding, "Shielding", Physicist),
         new(ApplicationPageNames.Dosimetry, "Dosimetry", Physicist),

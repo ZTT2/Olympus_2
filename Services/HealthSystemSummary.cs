@@ -11,28 +11,49 @@ using QuestPDF.Infrastructure;
 
 namespace Olympus_2.Services;
 
-/// <summary>The year of a health system (Q31): the annual summary of each of its sites in use, and the totals over them.</summary>
-public sealed record HealthSystemSummary(HealthSystem System, AnnualPeriod Period, DateTime Generated, IReadOnlyList<AnnualSiteSummary> Sites, int ArchivedSites)
+/// <summary>One site group of an annual roll-up: the sites directly in it, the groups in it, and the totals over every site below it.</summary>
+public sealed record HealthSystemSummaryGroup(HealthSystemNode Node, IReadOnlyList<AnnualSiteSummary> OwnSites, IReadOnlyList<HealthSystemSummaryGroup> Groups, int OwnArchivedSites)
 {
-    public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+    /// <summary>Every site in use below the group, in the order of the table. A site is in one group, so it is here once.</summary>
+    public IReadOnlyList<AnnualSiteSummary> Sites { get; } = [.. OwnSites, .. Groups.SelectMany(g => g.Sites)];
+
+    public int ArchivedSites => OwnArchivedSites + Groups.Sum(g => g.ArchivedSites);
 
     public AnnualSummaryCounts Total => new(Sites.Sum(s => s.Counts.Units), Sites.Sum(s => s.Counts.Tested), Sites.Sum(s => s.Counts.DueSoon), Sites.Sum(s => s.Counts.Overdue),
         Sites.Sum(s => s.Counts.FailedTests), Sites.Sum(s => s.Counts.SessionsWithFailures),
         Sites.SelectMany(s => s.Counts.OpenBySeverity).GroupBy(s => s.Severity).Select(g => (g.Key, g.Sum(s => s.Count))).ToList()) { Scheduled = Sites.Sum(s => s.Counts.Scheduled) };
+}
 
-    /// <summary>Reads every site of the system in use; null when the system is gone. Staff only. Any thread.</summary>
+/// <summary>The year of a site group (Q31): the annual summary of each site in use below it, a subtotal for each group in it, and the totals.</summary>
+public sealed record HealthSystemSummary(HealthSystemSummaryGroup Group, AnnualPeriod Period, DateTime Generated)
+{
+    public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+
+    public HealthSystem System => Group.Node.System;
+    public IReadOnlyList<AnnualSiteSummary> Sites => Group.Sites;
+    public int ArchivedSites => Group.ArchivedSites;
+    public AnnualSummaryCounts Total => Group.Total;
+
+    /// <summary>Reads every site in use below the group; null when the group is gone. Staff only. Any thread.</summary>
     public static HealthSystemSummary? Read(int systemId, AnnualPeriod period, DateTime now)
     {
         ClientAccess.EnsureCanEdit();
-        if (HealthSystems.Get(systemId) is not { } system) return null;
-        var sites = EquipmentManager.GetAllSites().Where(s => s.HealthSystemID == systemId && s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        return new HealthSystemSummary(system, period, now,
-            sites.Where(s => !s.IsArchived).Select(s => AnnualSiteSummaryData.Read(s.SiteID!.Value, period, now)).OfType<AnnualSiteSummary>().ToList(),
-            sites.Count(s => s.IsArchived)) { Letterhead = PracticeBrandManager.LoadLetterhead() };
+        var tree = HealthSystemTree.Read();
+        if (tree.Find(systemId) is not { } node) return null;
+        var sites = EquipmentManager.GetAllSites().Where(s => s.SiteID is not null).ToLookup(s => tree.GroupOf(s.SiteID)?.System.Id);
+        var units = EquipmentManager.GetUnits();
+        HealthSystemSummaryGroup Read(HealthSystemNode group)
+        {
+            var own = sites[group.System.Id].OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return new HealthSystemSummaryGroup(group, own.Where(s => !s.IsArchived).Select(s => AnnualSiteSummaryData.Read(s, units, period, now)).ToList(),
+                group.Children.Select(Read).ToList(), own.Count(s => s.IsArchived));
+        }
+
+        return new HealthSystemSummary(Read(node), period, now) { Letterhead = PracticeBrandManager.LoadLetterhead() };
     }
 
     public static string DefaultFileName(HealthSystem system, AnnualPeriod period) =>
-        $"{GlobalConfig.SafeFileName(system.Name, "Health system")}_Annual Summary_{GlobalConfig.SafeFileName(period.FileLabel, "Period")}.pdf";
+        $"{GlobalConfig.SafeFileName(system.Name, "Site group")}_Annual Summary_{GlobalConfig.SafeFileName(period.FileLabel, "Period")}.pdf";
 
     /// <summary>The roll-up PDF: the totals and a line for each site first, then every site's own annual summary on a new page.</summary>
     public byte[] ToPdf()
@@ -41,7 +62,7 @@ public sealed record HealthSystemSummary(HealthSystem System, AnnualPeriod Perio
         TestReportService.Configure();
         Document.Create(document =>
             {
-                document.Page(page => AnnualSiteSummaryService.Page(page, "Health system annual summary", System.Name, Period, Generated, Letterhead, col =>
+                document.Page(page => AnnualSiteSummaryService.Page(page, "Site group annual summary", Group.Node.Path, Period, Generated, Letterhead, col =>
                 {
                     col.Item().Element(c => AnnualSiteSummaryService.Summary(c, Total));
                     col.Item().Element(SiteTable);
@@ -55,12 +76,23 @@ public sealed record HealthSystemSummary(HealthSystem System, AnnualPeriod Perio
         return output.ToArray();
     }
 
+    /// <summary>One line of the table: a site, the name of a group (no numbers), or the subtotal of a group.</summary>
+    internal sealed record Line(int Depth, string Name, AnnualSummaryCounts? Counts, bool IsStrong);
+
+    internal IReadOnlyList<Line> Lines()
+    {
+        static IEnumerable<Line> Of(HealthSystemSummaryGroup group, int depth) =>
+            group.OwnSites.Select(s => new Line(depth, s.Site.Name.TextOr("Site"), s.Counts, false))
+                .Concat(group.Groups.SelectMany(g => Of(g, depth + 1).Prepend(new Line(depth, g.Node.System.Name, null, true)).Append(new Line(depth, $"Subtotal {g.Node.System.Name}", g.Total, true))));
+        return [.. Of(Group, 0), new Line(0, "All sites", Total, true)];
+    }
+
     private void SiteTable(IContainer container) => container.Column(col =>
     {
         AnnualSiteSummaryService.Heading(col, "Sites");
         if (Sites.Count == 0)
         {
-            col.Item().PaddingTop(4).Text("No sites in this health system.");
+            col.Item().PaddingTop(4).Text("No sites in this site group.");
             return;
         }
 
@@ -76,13 +108,19 @@ public sealed record HealthSystemSummary(HealthSystem System, AnnualPeriod Perio
                 foreach (var title in new[] { "Site", "Units", "Tested in period", "Up to date", "Due in 30 days", "Overdue", "Failed tests", "Open follow-ups" })
                     h.Cell().Element(AnnualSiteSummaryService.HeaderCell).Text(title).SemiBold();
             });
-            foreach (var (name, counts) in Sites.Select(s => (s.Site.Name.TextOr("Site"), s.Counts)).Append(("All sites", Total)))
+            foreach (var line in Lines())
             {
-                string[] cells = [name, N(counts.Units), N(counts.Tested), UpToDate(counts), N(counts.DueSoon), N(counts.Overdue), N(counts.FailedTests), N(counts.OpenFollowUps)];
-                foreach (var cell in cells)
+                if (line.Counts is not { } counts)
                 {
-                    var text = table.Cell().Element(AnnualSiteSummaryService.Cell).Text(cell);
-                    if (name == "All sites") text.SemiBold();
+                    table.Cell().ColumnSpan(8).Element(AnnualSiteSummaryService.Cell).PaddingLeft(line.Depth * 10).Text(line.Name).SemiBold();
+                    continue;
+                }
+
+                string[] cells = [line.Name, N(counts.Units), N(counts.Tested), UpToDate(counts), N(counts.DueSoon), N(counts.Overdue), N(counts.FailedTests), N(counts.OpenFollowUps)];
+                for (var i = 0; i < cells.Length; i++)
+                {
+                    var text = table.Cell().Element(AnnualSiteSummaryService.Cell).PaddingLeft(i == 0 ? line.Depth * 10 : 0).Text(cells[i]);
+                    if (line.IsStrong) text.SemiBold();
                 }
             }
         });

@@ -109,9 +109,7 @@ public sealed partial class SyncConflictsViewModel : ViewModelBase
     {
         if (row is not { CanUseThisVersion: true }) return;
         _confirm()("Use your version?",
-            $"{row.Title} goes back to the version you saved here, and the next sync sends it to every computer as the newest change. " +
-            "The other computer's version is replaced.",
-            "Use This Version", () =>
+            row.UseThisVersionQuestion, "Use This Version", () =>
             {
                 if (SyncConflictActions.UseThisVersion(_connectionString(), _assetsRoot(), row.Entry, _user()?.Username) is { } problem)
                     _notify(Title, problem, false);
@@ -178,6 +176,7 @@ public sealed partial class SyncConflictRow : ObservableObject
             "Not sent: rows you added to a list of this record, which another account's sync had left incomplete here. Use This Version sends them.",
         ChangeStatus.Lost => "Another computer saved a later change, so its version is the one kept everywhere.",
         ChangeStatus.Rejected when MergeRefusals.Explanation(Entry) is { } merge => merge,
+        ChangeStatus.Rejected when SiteGroupRefusals.Explanation(Entry) is { } place => place,
         ChangeStatus.Rejected => Entry.Reason switch
         {
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",
@@ -214,6 +213,10 @@ public sealed partial class SyncConflictRow : ObservableObject
 
     public bool CanUseThisVersion => SyncConflictActions.CanUseThisVersion(Entry);
 
+    /// <summary>What Use This Version asks first.</summary>
+    public string UseThisVersionQuestion =>
+        $"{Title} goes back to the version you saved here, and the next sync sends it to every computer as the newest change. The other computer's version is replaced." + SiteGroupRefusals.PlaceStays(Entry);
+
     public bool CanRename => SyncConflictActions.CanRename(Entry);
 
     public bool CanSaveFile => SyncConflictActions.CanSaveFile(Entry);
@@ -229,6 +232,7 @@ public sealed partial class SyncConflictRow : ObservableObject
     private static string RecordKind(string table) => table switch
     {
         "Sites" => "Site",
+        "HealthSystems" => "Site group",
         "RecordAttachments" => "Photo or file",
         "Units" => "Unit",
         "TestSessions" => "Test session",

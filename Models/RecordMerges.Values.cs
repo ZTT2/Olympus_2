@@ -22,7 +22,7 @@ public static partial class RecordMerges
     [
         new("SiteName", "Site name"), new("FacilityName", "Facility"), new("Shortcode", "Short code"), new("AddressLine1", "Address"), new("AddressLine2", "Address line 2"),
         new("City", "City"), new("State", "State"), new("ZIP", "ZIP"), new("Owner", "Primary physicist"), new("Latitude", "Latitude"), new("Longitude", "Longitude"),
-        new("HealthSystemID", "Health system", HealthSystems.SiteField), new("Photopath", "Photo")
+        new("HealthSystemID", "Site group", HealthSystems.SiteField), new("Photopath", "Photo")
     ];
 
     private static readonly Field[] UnitFields =

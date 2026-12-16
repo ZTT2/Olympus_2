@@ -114,6 +114,7 @@ public sealed partial class ResourceLibraryViewModel
         SelectedManufacturer = AllManufacturers;
         SelectedProductLine = AllProductLines;
         SelectedSite = AllSites;
+        GroupChoice.Clear();
         NeedsSpecs = false;
         HealthFilter = null;
         _buildingFilters = false;

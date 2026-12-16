@@ -187,7 +187,7 @@ public partial class DosimetryViewModel
     {
         var query = Filters.Query;
         var keep = Selected;
-        var shown = Items.Where(r => Keep(r, query) && TagChip.Keep(query, r.Report.SiteId, null)).ToList();
+        var shown = Items.Where(r => Keep(r, query) && TagChip.Keep(query, r.Report.SiteId, null) && GroupChip.Keep(query, r.Report.SiteId)).ToList();
         _shown = shown.ToHashSet();
         _shownCount = shown.Count;
         Groups.ReplaceAll(GroupedRows.Build(shown, r => r.ExamDateText, MonthOf, order: shown.Select(MonthOf).Distinct().ToList()));
@@ -200,6 +200,8 @@ public partial class DosimetryViewModel
         OnPropertyChanged(nameof(ChartHint));
         OnPropertyChanged(nameof(SummaryYears));
         OnPropertyChanged(nameof(CanYearSummary));
+        OnPropertyChanged(nameof(ScopeLabel));
+        if (IsMonitoring && _monitoringLoaded) ApplyMonitoring();   // the group limits the studies too
     }
 
     private void Select(DoseReportDisplay? item)

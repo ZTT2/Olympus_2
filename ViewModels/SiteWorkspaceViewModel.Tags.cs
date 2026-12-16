@@ -44,7 +44,7 @@ public sealed partial class SiteWorkspaceViewModel
 
     private bool PassesTag(int? siteId, int? unitId) => !IsTagFiltered || _tags.Has(TagChoice, siteId, unitId);
 
-    /// <summary>The site's health system (Q31) beside its state.</summary>
+    /// <summary>The site group the site is in (Q31) beside its state.</summary>
     private static IEnumerable<WorkspaceBadge> SystemBadge(WorkspaceRecordData record) =>
         record is { Unit: null, HealthSystemName: { } name } ? [WorkspaceBadge.Of(StatusBadgeCell.Neutral, "Part of " + name)] : [];
 

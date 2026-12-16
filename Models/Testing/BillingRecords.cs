@@ -11,6 +11,9 @@ namespace Olympus_2.Models.Testing;
 public sealed record BillingRow(string Site, string Unit, string Modality, string? TestType, string? Suite, DateTime TestDate,
     DateTime? SignedDate, string? Physicist, bool IsRetest)
 {
+    /// <summary>The unit's site; null when the unit is in none or no longer exists.</summary>
+    public int? SiteId { get; init; }
+
     /// <summary>The first day of the test date's month.</summary>
     public DateTime Month => new(TestDate.Year, TestDate.Month, 1);
 }
@@ -37,7 +40,7 @@ public static class BillingRecords
         var source = Db.HasColumn(connection, "TestSessions", "AssignmentSource") ? "s.AssignmentSource" : "NULL";
         return Db.Query(connection, $"""
                                      SELECT st.SiteName, u.Make, u.Model, u.SerialNumber, COALESCE(u.Modality, s.UnitType), s.TestType,
-                                            s.ProtocolName, s.TestDate, s.SignedDate, s.Physicist, s.RetestOfSessionID, {source}, u.ID
+                                            s.ProtocolName, s.TestDate, s.SignedDate, s.Physicist, s.RetestOfSessionID, {source}, u.ID, st.ID
                                      FROM TestSessions s
                                      LEFT JOIN Units u ON u.ID = s.UnitID
                                      LEFT JOIN Sites st ON st.ID = CAST(u.SiteID AS INTEGER)
@@ -54,7 +57,7 @@ public static class BillingRecords
                 r.Date(7) ?? from,
                 r.Date(8),
                 r.Str(9),
-                r.Int(10) is not null || string.Equals(r.Str(11), AssignmentSources.Retest, StringComparison.Ordinal)),
+                r.Int(10) is not null || string.Equals(r.Str(11), AssignmentSources.Retest, StringComparison.Ordinal)) { SiteId = r.Int(13) },
             ("$complete", TestSession.Complete), ("$signedOnly", signedOnly ? 1 : 0),
             ("$from", Day(from)), ("$to", Day(to)));
     }

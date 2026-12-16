@@ -37,6 +37,12 @@ public sealed class ListSnapshot
     /// <summary>The filters in words, one each ("Search: MRI", "Status: Overdue"); empty when the list is not filtered.</summary>
     public IReadOnlyList<string> Filters { get; init; } = [];
 
+    /// <summary>
+    /// True when <see cref="Filters"/> has every filter of the list. A list says so itself: without it the list may be narrower than its words, so
+    /// it is never scheduled (a run would hold every site).
+    /// </summary>
+    public bool NamesFilters { get; init; }
+
     /// <summary>The sort levels, first level first; empty when the list is in its own order.</summary>
     public IReadOnlyList<ListSortLevel> Sort { get; init; } = [];
 
@@ -74,7 +80,7 @@ public sealed class ListSnapshot
     /// <summary>The same list with only <paramref name="rows"/> (a selection) and the same description.</summary>
     public ListSnapshot WithRows(IReadOnlyList<IReadOnlyList<string>> rows) => new(Title, Headers, rows)
     {
-        Filters = Filters, Sort = Sort, SortNote = SortNote, Date = Date
+        Filters = Filters, NamesFilters = NamesFilters, Sort = Sort, SortNote = SortNote, Date = Date
     };
 
     /// <summary>A snapshot from a list's own column definitions (the CSV export's headers and row builder).</summary>

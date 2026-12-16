@@ -22,7 +22,8 @@ public static class NewerColumns
         ["TestSessions.ImportedBy"] = 68, ["TestSessions.OriginalDateText"] = 68, ["TestSessions.ComparedImports"] = 68,
         ["Units.MergedIntoID"] = 69, ["Units.MergedDate"] = 69, ["Units.MergedBy"] = 69, ["Units.MergedValues"] = 69,
         ["Sites.MergedIntoID"] = 69, ["Sites.MergedDate"] = 69, ["Sites.MergedBy"] = 69, ["Sites.MergedValues"] = 69,
-        ["Sites.ArchivedDate"] = 69, ["Sites.ArchivedBy"] = 69, ["Sites.ArchivedReason"] = 69, ["Sites.HealthSystemID"] = 69
+        ["Sites.ArchivedDate"] = 69, ["Sites.ArchivedBy"] = 69, ["Sites.ArchivedReason"] = 69, ["Sites.HealthSystemID"] = 69,
+        ["HealthSystems.ParentID"] = 70, ["HealthSystems.Kind"] = 70
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public static IEnumerable<string> All => Since.Keys;

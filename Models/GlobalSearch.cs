@@ -14,6 +14,9 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     public const string Unit = "Unit";
     public const string Test = "Test";
 
+    /// <summary>A site group (Q31, staff only): opens the Site Groups page on it.</summary>
+    public const string SiteGroup = "Site group";
+
     /// <summary>A document whose text matches (<see cref="Olympus_2.Services.DocumentIndex"/>): <see cref="FilePath"/> is opened.</summary>
     public const string Document = "Document";
 
@@ -71,7 +74,7 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
 
     public string Icon => Kind switch
     {
-        Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Ask => "Sparkles", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
+        Site => "Hospital", SiteGroup => "Building", Unit => "Monitor", ActionKind => "Play", Ask => "Sparkles", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
     };
 }
 
@@ -114,6 +117,13 @@ public static class GlobalSearch
                     string.Join(", ", new[] { site.FacilityName, site.City, site.State }.Where(x => !string.IsNullOrWhiteSpace(x))),
                     site.SiteID ?? 0, site.SiteID) { Archived = site.IsArchived },
                 new[] { site.Name, site.Shortcode, site.FacilityName, site.City, site.State }.Concat(tags.OfSite(site.SiteID)).Select(Norm).ToArray()));
+
+        // The site groups come after the sites; none for a client or a trainee.
+        var groups = visible is null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystemTree.Read() : HealthSystemTree.Empty;
+        foreach (var group in groups.Nodes)
+            index.Entries.Add((new SearchHit(SearchHit.SiteGroup, group.System.Name,
+                    string.Join(" · ", new[] { group.System.Kind, group.Parent?.Path, groups.SitesBelow(group.System.Id).Count.Plural("site") }.Where(x => !string.IsNullOrWhiteSpace(x))), group.System.Id),
+                new[] { group.System.Name, group.System.Kind, "site group" }.Select(Norm).ToArray()));
 
         var units = EquipmentManager.GetAllUnits().Where(u => InSite(u.SiteID)).ToList();
         var unitsById = new Dictionary<int, Units>();

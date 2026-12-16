@@ -16,6 +16,6 @@ public sealed class ListSource<T>(string title, IReadOnlyList<string> headers, F
         var chosen = selected.OfType<T>().ToList();
         var rows = (chosen.Count > 0 ? chosen : items().ToList()).Select(item => row(item).Select(c => c ?? string.Empty).ToList());
         var list = ListSnapshot.Of(title, headers, rows);
-        return new ListSnapshot(list.Title, list.Headers, list.Rows) { Filters = filters?.Invoke() ?? [], SortNote = sortNote?.Invoke() };
+        return new ListSnapshot(list.Title, list.Headers, list.Rows) { Filters = filters?.Invoke() ?? [], NamesFilters = filters is not null, SortNote = sortNote?.Invoke() };
     }
 }

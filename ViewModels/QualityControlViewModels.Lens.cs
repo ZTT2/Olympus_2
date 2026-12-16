@@ -129,9 +129,9 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
 
     void IQcLensHost.ShowHere(int siteId, int? unitId) => ShowHere(siteId, unitId);
 
-    void IQcLensHost.ScheduleWeeklyDigest(int? siteId, string? siteName)
+    void IQcLensHost.ScheduleWeeklyDigest(int? siteId, string? siteName, string? groupKey)
     {
-        if (ScheduleExportViewModel.OpenForReport(Dialog, ExportSource.QcWeeklyDigest, siteId, siteName) is { } problem) NotifyUser("Schedule this report", problem, false);
+        if (ScheduleExportViewModel.OpenForReport(Dialog, ExportSource.QcWeeklyDigest, siteId, siteName, groupKey) is { } problem) NotifyUser("Schedule this report", problem, false);
     }
 
     private void ShowHere(int siteId, int? unitId)
@@ -180,18 +180,18 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
 
     void IQcLensHost.Reload() => LoadSites();
 
-    /// <summary>QC.12: last week's digest of one site or every site, saved as a PDF (one page per site).</summary>
-    void IQcLensHost.SaveWeeklyDigest(int? siteId) => _ = TryAsync("Weekly QC digest", async () =>
+    /// <summary>QC.12: last week's digest of one site, the sites of a group or every site, saved as a PDF (one page per site).</summary>
+    void IQcLensHost.SaveWeeklyDigest(int? siteId, IReadOnlySet<int>? groupSites, string? groupName) => _ = TryAsync("Weekly QC digest", async () =>
     {
         var week = Olympus_2.Models.Qc.QcWeeklyDigest.LastWeek(DateTime.Today);
-        var digests = await Loader.Heavy(() => Olympus_2.Models.Qc.QcWeeklyDigest.Read(week, DateTime.Today, siteId));
+        var digests = await Loader.Heavy(() => Olympus_2.Models.Qc.QcWeeklyDigest.Read(week, DateTime.Today, siteId, groupSites));
         if (digests.Count == 0)
         {
             NotifyUser("Weekly QC digest", "No site has QC checks for last week.", false);
             return;
         }
 
-        var name = digests.Count == 1 ? digests[0].SiteName : "All sites";
+        var name = digests.Count == 1 ? digests[0].SiteName : groupName ?? "All sites";
         var saved = await ExportService.SaveAsync(null, "Save the weekly QC digest", QcDigestPdfService.FileName(name, week), ExportService.PdfFile,
             () => System.Threading.Tasks.Task.Run(() => QcDigestPdfService.GeneratePdf(digests)));
         if (saved is not null) NotifyUser("Weekly QC digest", $"{digests.Count.Plural("site")} saved: {saved}");

@@ -28,10 +28,26 @@ public sealed partial class SiteWorkspaceViewModel
     private SitePickerCards? _sitePicker;
     private string _siteFilterString = string.Empty;
 
-    private SitePickerCards Picker => _sitePicker ??= new SitePickerCards(BuildCard, OnSitePickerChanged);
+    private SitePickerCards Picker => _sitePicker ??= NewPicker();
 
     /// <summary>The cards: the sites shown after the picker's filter text and state, in name order.</summary>
     public BulkObservableCollection<SiteCard> SiteCards => Picker.Cards;
+
+    /// <summary>The site group chosen above the tree or above the site cards: one choice for both.</summary>
+    public SiteGroupChoice GroupChoice => Picker.Groups;
+
+    private SitePickerCards NewPicker()
+    {
+        var picker = new SitePickerCards(BuildCard, OnSitePickerChanged);
+        picker.Groups.Changed += OnSiteGroupChosen;
+        return picker;
+    }
+
+    private void OnSiteGroupChosen()
+    {
+        RebuildSitePicker();
+        RebuildTree();
+    }
 
     /// <summary>The states that have sites (the picker's drop-down adds "All states").</summary>
     public IReadOnlyList<string> SiteStates => Picker.States;
@@ -65,6 +81,7 @@ public sealed partial class SiteWorkspaceViewModel
     private void ClearSiteFilter()
     {
         SelectedSiteState = null;
+        GroupChoice.Clear();
         SiteFilterString = string.Empty;
     }
 

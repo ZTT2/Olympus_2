@@ -136,7 +136,7 @@ public static partial class DemoDataService
                 DoseReports = AddDoseReports(siteIds[MainSite], mainUnits, now)
             };
         }
-        extras = extras with { Contacts = AddContacts(siteIds), CalendarTasks = AddCalendarTasks(now) };
+        extras = extras with { Contacts = AddContacts(siteIds), CalendarTasks = AddCalendarTasks(now), SiteGroups = EnsureDemoGroups() };
 
         // Existing units of the same makes and models are linked too, so they join the comparisons.
         DatabaseSchema.LinkUnitsToReferenceModels();
@@ -181,15 +181,16 @@ public static partial class DemoDataService
         ClearFilledFields();
 
         var instruments = RemoveDemoInstruments();
+        var groups = RemoveDemoGroups();
         var sites = RemoveDemoSites();
         RemoveDemoPhotos();
 
         return new DemoDataResult(units.Count, sessions, models.Count,
-            units.Count == 0 && models.Count == 0 && instruments == 0 && sites == 0
+            units.Count == 0 && models.Count == 0 && instruments == 0 && sites == 0 && groups == 0
                 ? "There is no demonstration data to remove."
                 : $"Removed {units.Count} units, {sessions} tests, {models.Count} reference models, {instruments} test instruments and " +
                   $"{sites.Plural("facility", "facilities")}, with their photos, image series, QC, follow-ups, shielding designs, " +
-                  "dosimetry reports, site contacts and calendar tasks.");
+                  "dosimetry reports, site contacts, calendar tasks and site groups.");
     }
 
     // ------------------------------------------------------------------ image series

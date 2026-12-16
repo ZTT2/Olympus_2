@@ -36,10 +36,11 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
         _practice = practiceAddresses ?? ExportSchedules.PracticeAddresses;
         _saved = saved;
         ChooseSource = chooseSource;
-        // The schedule's own site stays a choice when it is archived, and is the kept one after a merge: never "Every site" by itself.
+        // The schedule's own site stays a choice when it is archived or gone, and is the kept one after a merge: never "Every site" by itself.
         var siteId = sites is null ? RecordMerges.KeptSite(schedule.SiteId) : schedule.SiteId;
         var siteList = sites ?? SafeSites();
-        Sites = [new ExportChoice<int?>(null, "Every site"), .. siteList.Where(s => s.SiteID is { } id && (!s.IsArchived || id == siteId)).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+        var gone = siteId is not null && siteList.All(s => s.SiteID != siteId);
+        Sites = [new ExportChoice<int?>(null, "Every site"), .. gone ? [new ExportChoice<int?>(siteId, $"{schedule.SiteName ?? "The site of this schedule"} (no longer here)")] : Array.Empty<ExportChoice<int?>>(), .. siteList.Where(s => s.SiteID is { } id && (!s.IsArchived || id == siteId)).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(s => new ExportChoice<int?>(s.SiteID, (s.Name ?? "") + (s.IsArchived ? " (archived)" : "")))];
         _source = Sources.First(s => s.Value == schedule.Source);
         _frequency = Frequencies.First(f => f.Value == schedule.Frequency);
@@ -47,9 +48,28 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
         _monthDay = MonthDays.First(d => d.Value == Math.Clamp(schedule.MonthDay, 1, 28));
         _format = Formats.First(f => f.Value == schedule.Format);
         _site = Sites.FirstOrDefault(s => s.Value == siteId) ?? Sites[0];
+        // A group that is gone stays chosen as a key: Save then keeps it, and the run says that it is gone; it is never "Every site" by itself.
+        GroupChoice.Use(SafeGroups());
+        GroupChoice.Key = schedule.GroupKey ?? string.Empty;
+        GroupChoice.Changed += () =>
+        {
+            foreach (var name in new[] { nameof(CanChooseSite), nameof(WhatIsSent), nameof(OutsideWarning), nameof(HasOutsideWarning) }) OnPropertyChanged(name);
+        };
         _timeText = schedule.TimeOfDay;
         _recipientsText = string.Join(", ", schedule.Recipients);
         People = ExportSchedules.PickableRecipients().Select(p => new ExportChoice<string>(p.Address, $"{p.Label} · {p.Address}")).ToArray();
+    }
+
+    private static HealthSystemTree SafeGroups()
+    {
+        try
+        {
+            return HealthSystemTree.Read();
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return HealthSystemTree.Empty;
+        }
     }
 
     private static IReadOnlyList<Models.Sites> SafeSites()
@@ -65,6 +85,13 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     }
 
     public bool ChooseSource { get; }
+
+    /// <summary>A report can be of a site group: the sites that are in it at each run. With one chosen, the site does not count.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
+    public bool ShowGroup => ExportSchedules.TakesGroup(Source.Value) && (GroupChoice.HasOptions || GroupKey is not null);
+    public bool CanChooseSite => GroupKey is null;
+    private string? GroupKey => ExportSchedules.TakesGroup(Source.Value) && GroupChoice.Key is { Length: > 0 } key ? key : null;
 
     public ExportChoice<ExportSource>[] Sources { get; } = Enum.GetValues<ExportSource>().Select(s => new ExportChoice<ExportSource>(s, ExportSchedules.SourceLabel(s))).ToArray();
     public ExportChoice<ExportFrequency>[] Frequencies { get; } =
@@ -82,7 +109,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     public string Lead => ExportSchedules.IsReport(Source.Value) ? ExportSchedules.SourceLabel(Source.Value) : _schedule.ListName ?? ExportSchedules.SourceLabel(Source.Value);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsReport), nameof(ShowFormat), nameof(ShowSite), nameof(WhatIsSent), nameof(Lead))]
+    [NotifyPropertyChangedFor(nameof(IsReport), nameof(ShowFormat), nameof(ShowSite), nameof(ShowGroup), nameof(CanChooseSite), nameof(OutsideWarning), nameof(HasOutsideWarning), nameof(WhatIsSent), nameof(Lead))]
     private ExportChoice<ExportSource> _source;
 
     [ObservableProperty]
@@ -108,7 +135,8 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     public bool ShowSite => ExportSchedules.IsReport(Source.Value);
     public bool ShowWeekday => Frequency.Value is ExportFrequency.Weekly or ExportFrequency.MonthlyFirstMonday;
     public bool ShowMonthDay => Frequency.Value == ExportFrequency.MonthlyOnDate;
-    public string? OutsideWarning => ExportSchedules.OutsideWarning(ExportSchedules.ParseAddresses(RecipientsText), _practice());
+    public string? OutsideWarning => ExportSchedules.OutsideWarning(ExportSchedules.ParseAddresses(RecipientsText), _practice())
+        ?? (GroupKey is null ? null : ExportSchedules.GroupWarning(ExportSchedules.ParseAddresses(RecipientsText), ExportSchedules.GroupReaders()));
     public bool HasOutsideWarning => OutsideWarning is not null;
 
     /// <summary>The rule for who may be written to, in the same words the service applies, and what happens when no mail server works.</summary>
@@ -148,9 +176,10 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
             Id = _schedule.Id, Source = Source.Value, Frequency = Frequency.Value, Weekday = Weekday.Value, MonthDay = MonthDay.Value,
             TimeOfDay = (TimeText ?? "").Trim().PadLeft(5, '0'), Format = ExportSchedules.IsReport(Source.Value) ? ExportFormat.Pdf : Format.Value,
             Recipients = ExportSchedules.ParseAddresses(RecipientsText), Active = _schedule.Active, LastPeriod = _schedule.LastPeriod, ListName = _schedule.ListName,
-            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, Sort = _schedule.Sort,
-            SiteId = ExportSchedules.IsReport(Source.Value) ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Value == _schedule.SiteId ? _schedule.SiteName : Site.Label : null
+            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, NamesFilters = true, Sort = _schedule.Sort,
+            GroupKey = GroupKey, SiteId = ExportSchedules.IsReport(Source.Value) && GroupKey is null ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Value == _schedule.SiteId ? _schedule.SiteName : Site.Label : null
         };
+        if (GroupKey is not null) s.SiteName = GroupChoice.Chosen ?? _schedule.SiteName;
         return s;
     }
 
@@ -223,9 +252,9 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     }
 
     /// <summary>"Schedule this report…" on a page: the dialog for a report of the site (or of every site).</summary>
-    public static string? OpenForReport(DialogManager dialog, ExportSource source, int? siteId, string? siteName)
+    public static string? OpenForReport(DialogManager dialog, ExportSource source, int? siteId, string? siteName, string? groupKey = null)
     {
-        var draft = new ExportSchedule { Source = source, SiteId = siteId, SiteName = siteName, Format = ExportFormat.Pdf };
+        var draft = new ExportSchedule { Source = source, SiteId = siteId, SiteName = siteName, GroupKey = groupKey, Format = ExportFormat.Pdf };
         if (GlobalConfig.currentUser?.EMail?.Trim() is { Length: > 0 } address) draft.Recipients.Add(address);
         return Open(dialog, draft, true);
     }

@@ -117,14 +117,24 @@ public partial class DashboardViewModel
         _ = Loading.Run(CalendarLoad, () => CalendarTaskRepository.GetTasksInRange(days[0], days[^1], user), tasks =>
         {
             if (month != CalendarMonth) return;   // the user moved on while this was read
-            _calendarTasks = tasks;
-            CalendarDays = days.Select(day => new CalendarDayCell(day, day.Month == month.Month)
-            {
-                TaskCount = tasks.Count(t => IsOn(t, day)),
-                IsSelected = day == CalendarDay,
-            }).ToList();
-            ShowCalendarDay();
+            _allCalendarTasks = tasks;
+            ShowCalendarMonth();
         });
+    }
+
+    private IReadOnlyList<CalendarTask>? _allCalendarTasks;
+
+    /// <summary>The month's grid with the tasks of the chosen site group (a task's own site, else its unit's, as on Boards).</summary>
+    private void ShowCalendarMonth()
+    {
+        if (_allCalendarTasks is not { } all) return;
+        _calendarTasks = all.Where(t => GroupChoice.Keep(t.WorkSiteId)).ToList();
+        CalendarDays = MonthGrid.Days(CalendarMonth).Select(day => new CalendarDayCell(day, day.Month == CalendarMonth.Month)
+        {
+            TaskCount = _calendarTasks.Count(t => IsOn(t, day)),
+            IsSelected = day == CalendarDay,
+        }).ToList();
+        ShowCalendarDay();
     }
 
     private void ShowCalendarDay()

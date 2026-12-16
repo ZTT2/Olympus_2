@@ -94,12 +94,14 @@ public static class RegulatoryClock
         (Modalities.Normalize(modality) ?? modality ?? string.Empty).StartsWith("Mammography", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads the sites' documents with an expiry and builds the clock from the given schedule (any thread).</summary>
-    public static IReadOnlyList<RegulatoryDeadline> Read(IEnumerable<DueItem> schedule, IReadOnlyDictionary<int, string> siteNames, DateTime today)
+    /// <param name="sites">Only the documents of these sites; null for every site.</param>
+    public static IReadOnlyList<RegulatoryDeadline> Read(IEnumerable<DueItem> schedule, IReadOnlyDictionary<int, string> siteNames, DateTime today,
+        IReadOnlySet<int>? sites = null)
     {
         var documents = Db.Query("""
                                  SELECT ID, SiteID, DocumentType, ExpiryDate FROM SiteDocuments WHERE ExpiryDate IS NOT NULL
                                  """, r => new SiteDocument { Id = r.Int(0) ?? 0, SiteId = r.Int(1) ?? 0, DocumentType = r.Str(2) ?? string.Empty, ExpiryDate = r.Date(3) })
-            .Select(d => (d, siteNames.GetValueOrDefault(d.SiteId) ?? string.Empty));
+            .Where(d => sites is null || sites.Contains(d.SiteId)).Select(d => (d, siteNames.GetValueOrDefault(d.SiteId) ?? string.Empty));
         return Build(documents, schedule, today);
     }
 }
