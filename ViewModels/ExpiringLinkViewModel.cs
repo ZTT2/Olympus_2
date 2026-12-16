@@ -20,7 +20,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>What a link is made for: one signed report with its client copy (<see cref="Pdf"/>), or one follow-up with the text an engineer sees.</summary>
-public sealed record ExpiringLinkSubject(string Purpose, string RecordUid, string Lead, IReadOnlyList<string> Facts, string EmailSubject, byte[]? Pdf = null, string? PdfName = null, string? Problem = null)
+public sealed record ExpiringLinkSubject(string Purpose, string RecordUid, string Lead, IReadOnlyList<string> Facts, string EmailSubject, byte[]? Pdf = null, string? PdfName = null, string? Problem = null, long? RecordSeq = null)
 {
     public bool IsReport => Purpose == ExpiringLinks.Report;
 }
@@ -34,7 +34,8 @@ public sealed record LinkDaysChoice(int Days)
 
 /// <summary>
 /// Share Report Link and Ask Engineer (Q87, Q91): the person looks at the PDF that goes out, or edits the text the engineer sees, then makes
-/// an expiring link. The address is shown once, to copy or to put in an email draft; Olympus sends nothing and does not keep it.
+/// an expiring link. The address is shown once, to copy or to put in an email draft; Olympus sends nothing. The draft file holds the address,
+/// and the PDF that was looked at stays in a temporary folder: <see cref="TempReportFile.Purge"/> removes both at sign-out, at exit and at the next start.
 /// </summary>
 public sealed partial class ExpiringLinkViewModel : ViewModelBase
 {
@@ -103,9 +104,8 @@ public sealed partial class ExpiringLinkViewModel : ViewModelBase
         string? path = null;
         if (Attempt(() =>
             {
-                var folder = Path.Combine(Path.GetTempPath(), "Olympus", "Links", Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(folder);
-                File.WriteAllBytes(path = Path.Combine(folder, _subject.PdfName ?? "report.pdf"), pdf);
+                path = TempReportFile.PathFor(_subject.PdfName ?? "report.pdf", TempReportFile.Links);
+                File.WriteAllBytes(path, pdf);
             }, "Could not write the PDF.") is { } failure)
         {
             ValidationMessage = failure;
@@ -133,6 +133,8 @@ public sealed partial class ExpiringLinkViewModel : ViewModelBase
         ? $"The link works until {link.EndsAt.ToString("g", CultureInfo.CurrentCulture)}. Copy it now: Olympus does not show it again. You can revoke it in Multi-user Sync › Expiring links."
         : string.Empty;
 
+    internal const string ChangedText = "This test changed after the PDF was made. Close this window, sync, then make the link again.";
+
     private bool CanMake => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanMake))]
@@ -141,9 +143,15 @@ public sealed partial class ExpiringLinkViewModel : ViewModelBase
         if (IsMade) return;
         ValidationMessage = Missing();
         if (ValidationMessage is not null) return;
+        // The test may have changed while the dialog was open: the PDF is then no longer its report.
+        if (Attempt(() =>
+            {
+                if (_subject.RecordSeq is { } seq && ExpiringLinkCalls.SyncedSeq("TestSessions", _subject.RecordUid) != seq) ValidationMessage = ChangedText;
+            }, "Could not read the test.") is { } unread) ValidationMessage = unread;
+        if (ValidationMessage is not null) return;
         IsBusy = true;
         NewLink? made = null;
-        var request = new CreateLinkRequest(_subject.Purpose, _subject.RecordUid, Days.Days, Problem: IsEngineer ? Problem.Trim() : null);
+        var request = new CreateLinkRequest(_subject.Purpose, _subject.RecordUid, Days.Days, Problem: IsEngineer ? Problem.Trim() : null, RecordSeq: _subject.RecordSeq);
         var failure = await CallAsync(async () => made = await _calls.CreateAsync(request, _subject.Pdf, CancellationToken.None), "make");
         IsBusy = false;
         if (failure is null) Link = made;

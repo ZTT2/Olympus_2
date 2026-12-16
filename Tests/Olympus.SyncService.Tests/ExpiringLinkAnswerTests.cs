@@ -71,7 +71,13 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         Assert.Equal(issueBefore, _w.S.Get<IRowStore>().Find(_w.Issue));
         Assert.Equal(unitBefore, _w.S.Get<IRowStore>().Find(_w.Unit));
 
-        // One answer: the link has ended.
+        // One answer: the link has ended. A second send just after it is told so, and never that nothing was sent; later it is the neutral page.
+        var again = await _w.AnswerAsync(link.Token);
+        var page = await again.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Contains("An answer was received", page);
+        Assert.DoesNotContain("not sent", page);
+        _w.S.Time.Advance(TimeSpan.FromMinutes(3));
         Assert.Equal(HttpStatusCode.NotFound, (await _w.AnswerAsync(link.Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
         Assert.Equal(LinkEnd.Answered, Assert.Single(await _w.ListAsync()).End);
@@ -85,6 +91,7 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         var link = await _w.EngineerLinkAsync();
         var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => _w.AnswerAsync(link.Token, name: "Engineer " + i)));
         Assert.Single(answers, a => a.StatusCode == HttpStatusCode.OK);
+        Assert.Equal(3, answers.Count(a => a.StatusCode == HttpStatusCode.Conflict));   // each is told that an answer was received
         Fix();
     }
 
@@ -151,7 +158,9 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         var seen = HttpStatusCode.OK;
         for (var i = 0; i < 40 && seen != HttpStatusCode.ServiceUnavailable; i++)
         {
-            seen = (await _w.AnswerAsync(slow.Token, name: " ")).StatusCode;
+            var second = await _w.AnswerAsync(slow.Token, name: " ");
+            seen = second.StatusCode;
+            if (seen == HttpStatusCode.ServiceUnavailable) Assert.Contains("still being sent", await second.Content.ReadAsStringAsync());
             await Task.Delay(25);
         }
 
@@ -159,7 +168,7 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await _w.AnswerAsync(other.Token)).StatusCode);
         release.SetResult();
         Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _w.AnswerAsync(slow.Token)).StatusCode);   // the place is free again and the link is answered
+        Assert.Equal(HttpStatusCode.Conflict, (await _w.AnswerAsync(slow.Token)).StatusCode);   // the place is free again and the link is answered
     }
 
     [Fact]

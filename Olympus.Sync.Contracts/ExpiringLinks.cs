@@ -9,8 +9,16 @@ namespace Olympus.Sync.Contracts;
 /// </summary>
 public static class ExpiringLinks
 {
-    /// <summary>The practice setting that turns the feature on ("1"); administrators only, off until one turns it on.</summary>
+    /// <summary>The practice setting that turns the feature on (<see cref="IsOnValue"/>); administrators only, off until one turns it on.</summary>
     public const string SettingKey = "ExpiringLinksEnabled";
+
+    /// <summary>
+    /// A value that turns the feature on, another one each time: off and on again before a sync then still reaches the service as a change, so
+    /// every link from before has ended.
+    /// </summary>
+    public static string NewOnValue() => "1-" + Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+
+    public static bool IsOnValue(string? value) => value is "1" || value?.StartsWith("1-", StringComparison.Ordinal) == true;
 
     /// <summary>One signed test report as a PDF (Q87), and one service engineer's fix of one follow-up (Q91).</summary>
     public const string Report = "Report", EngineerFix = "EngineerFix";
@@ -64,8 +72,11 @@ public static class LinkEnd
     };
 }
 
-/// <summary>Staff ask for a link. <see cref="FileSha256"/>: the report PDF, already in the file store. <see cref="Problem"/>: the text the engineer sees.</summary>
-public sealed record CreateLinkRequest(string? Purpose, string? RecordUid, int? Days = null, string? FileSha256 = null, string? Problem = null);
+/// <summary>
+/// Staff ask for a link. <see cref="FileSha256"/>: the report PDF, already in the file store. <see cref="Problem"/>: the text the engineer sees.
+/// <see cref="RecordSeq"/>: the change number of the record that the PDF was made from; a report link needs it, and the service refuses another one.
+/// </summary>
+public sealed record CreateLinkRequest(string? Purpose, string? RecordUid, int? Days = null, string? FileSha256 = null, string? Problem = null, long? RecordSeq = null);
 
 /// <summary>The new link. <see cref="Token"/> is given here only; the service keeps its hash.</summary>
 public sealed record CreatedLink(string Uid, string Token, DateTimeOffset ExpiresAt);

@@ -27,8 +27,11 @@ public partial class UnitTestingViewModel
         {
             var session = TestManager.GetSession(id) ?? throw new InvalidOperationException(TestGone);
             if (!session.IsSigned || !session.IsComplete) throw new InvalidOperationException("Only a signed, complete test can have a link.");
+            var uid = ExpiringLinkDialogs.UidOf("TestSessions", id);
+            var seq = ExpiringLinkDialogs.SyncedSeq(uid);   // the version the PDF is made from
             var pdf = await TestReportService.GeneratePdfAsync(site, unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
-            return ExpiringLinkDialogs.ForReport(site, unit, session, pdf);
+            if (ExpiringLinkDialogs.SyncedSeq(uid) != seq) throw new InvalidOperationException(ExpiringLinkDialogs.WaitsForSync);
+            return ExpiringLinkDialogs.ForReport(site, unit, session, uid, seq, pdf);
         });
     }
 }

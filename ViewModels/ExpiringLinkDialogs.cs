@@ -56,8 +56,14 @@ public sealed class ExpiringLinkDialogs : ViewModelBase
         _dialog.CreateDialog(Open).WithSuccessCallback(_ => Open = null).WithCancelCallback(() => Open = null).Show();
     }
 
-    private static string UidOf(string table, int id) =>
+    internal const string WaitsForSync = "This test has changes that are not on the sync server yet. Sync now, then make the link again.";
+
+    internal static string UidOf(string table, int id) =>
         Reminders.UidOf(table, id) ?? throw new InvalidOperationException("This record is not on the sync server yet. Sync now, then try again.");
+
+    /// <summary>The change number of a test that the sync service has as it is here; otherwise the link has to wait for a sync.</summary>
+    internal static long SyncedSeq(string sessionUid) =>
+        ExpiringLinkCalls.SyncedSeq("TestSessions", sessionUid) ?? throw new InvalidOperationException(WaitsForSync);
 
     /// <summary>A follow-up: the facts of its unit and a first text from the finding, which the physicist edits.</summary>
     public static ExpiringLinkSubject ForFollowUp(ServiceDeskSource source, int issueId)
@@ -71,11 +77,11 @@ public sealed class ExpiringLinkDialogs : ViewModelBase
             $"Service record: {ExportService.UnitLabel(unit)}{(unit.SerialNumber.NullIfBlank() is { } s ? $", serial {s}" : "")}", Problem: problem.Length > ExpiringLinks.MaxProblemLength ? problem[..ExpiringLinks.MaxProblemLength] : problem);
     }
 
-    /// <summary>A signed, complete test: its client copy is made now, so the person sees the bytes that go out.</summary>
-    public static ExpiringLinkSubject ForReport(Sites site, Units unit, TestSession session, byte[] pdf)
+    /// <summary>A signed, complete test: its client copy is made now, so the person sees the bytes that go out. <paramref name="seq"/> is the version it was made from.</summary>
+    internal static ExpiringLinkSubject ForReport(Sites site, Units unit, TestSession session, string uid, long seq, byte[] pdf)
     {
         var label = ExportService.UnitLabel(unit);
-        return new ExpiringLinkSubject(ExpiringLinks.Report, UidOf("TestSessions", session.Id!.Value), $"{label} · {session.TestType} · {session.TestDate.ToIsoDay()}", [],
-            ReportEmail.Subject(site.Name.TextOr("Site"), label, session.TestDate), pdf, TestReportService.DefaultFileName(site, unit, session));
+        return new ExpiringLinkSubject(ExpiringLinks.Report, uid, $"{label} · {session.TestType} · {session.TestDate.ToIsoDay()}", [],
+            ReportEmail.Subject(site.Name.TextOr("Site"), label, session.TestDate), pdf, TestReportService.DefaultFileName(site, unit, session), RecordSeq: seq);
     }
 }

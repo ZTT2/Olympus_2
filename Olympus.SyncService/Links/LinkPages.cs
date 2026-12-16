@@ -43,6 +43,14 @@ public static class LinkPages
 
     public static readonly string NoRoom = Page("Not sent", "<h1>Your answer was not sent</h1><p>The practice can not receive it now. Go back and try again later, or call the person who gave you the link.</p>");
 
+    /// <summary>Send was pressed again while the first answer still comes in: whether that one is taken is not known yet.</summary>
+    public static readonly string Sending = Page("Still sending",
+        "<h1>Your answer is still being sent</h1><p>Wait a minute, then open the link again. If the link is not valid any more, your answer was received.</p>");
+
+    /// <summary>Send was pressed again after the first answer was taken.</summary>
+    public static readonly string Received = Page("Received",
+        "<h1>An answer was received</h1><p>The practice has an answer through this link. If you pressed Send twice, all is in order and you can close this page.</p>");
+
     public static readonly string Thanks = Page("Sent", "<h1>Your answer was sent</h1><p>The medical physicist sees it and plans the next step. You can close this page.</p>");
 
     public static string Report(OpenedLink opened, string token) => Page("Test report",

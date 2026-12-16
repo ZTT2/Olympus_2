@@ -28,7 +28,7 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>The report preview pane (made on first use; its pictures exist only while it is shown).</summary>
     public SessionReportPreviewViewModel ReportPreview => _reportPreview ??= new SessionReportPreviewViewModel(
-        CurrentState, () => BuildSession(_existing?.Status ?? TestSession.Draft), ReportPreviewRenderer ?? RenderReportPreview)
+        CurrentState, BuildPreviewSession, ReportPreviewRenderer ?? RenderReportPreview)
     {
         TimerFactory = () => ReportPreviewTimerFactory?.Invoke()
     };

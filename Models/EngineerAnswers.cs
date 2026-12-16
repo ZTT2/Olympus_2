@@ -131,9 +131,18 @@ public static class EngineerAnswers
         transaction.Commit();
     }
 
-    /// <summary>The text of the service call: what was done and the parts, with who wrote it and that it came from outside.</summary>
+    /// <summary>
+    /// The text of the service call: who wrote it and that it came from outside, then what was done and the parts. Each line from outside
+    /// starts with a quote mark, so that none of them reads as an entry of the practice.
+    /// </summary>
     internal static string Entry(EngineerAnswer answer) =>
-        $"{answer.FixDay}, written by {answer.Who} through a link: {answer.WorkDone}" + (answer.Parts is null ? "" : $"\nParts: {answer.Parts}");
+        $"{answer.FixDay}, written by {Line(answer.Who)} through a link:\n{Quoted(answer.WorkDone)}" + (answer.Parts is null ? "" : $"\nParts:\n{Quoted(answer.Parts)}");
+
+    private static readonly string[] LineEnds = ["\r\n", "\n", "\r", "\v", "\f", "\u0085", "\u2028", "\u2029"];
+
+    private static string Quoted(string text) => string.Join("\n", text.Split(LineEnds, StringSplitOptions.None).Select(l => ("> " + l).TrimEnd()));
+
+    private static string Line(string text) => string.Join(" ", text.Split(LineEnds, StringSplitOptions.RemoveEmptyEntries));
 
     private static EngineerAnswer Undecided(SqliteTransaction transaction, int id)
     {

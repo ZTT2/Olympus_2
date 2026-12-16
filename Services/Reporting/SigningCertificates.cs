@@ -49,7 +49,7 @@ public sealed class SigningCertificates(string installationId, IDeviceSecrets se
     private string Name => $"signing-certificate-{installationId}-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(username.Trim().ToUpperInvariant())))[..24]}";
 
     /// <summary>True when the account has put a certificate on this computer, also one that can no longer sign.</summary>
-    public bool Exists => secrets.Read(Name) is { Length: > 0 };
+    public bool Exists => secrets.Has(Name);
 
     /// <summary>Checks the file and keeps the certificate with its key.</summary>
     /// <exception cref="InvalidOperationException">What is wrong with the file, for the person (never the password).</exception>

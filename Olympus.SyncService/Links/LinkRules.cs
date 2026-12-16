@@ -29,7 +29,7 @@ public static class LinkRules
     /// under, so turning the setting off ends every link for good, also when it is turned on again.
     /// </summary>
     public static long? OnSince(Func<string, StoredRow?> find) =>
-        find(SettingUid) is { Deleted: false, Table: "AppSettings" } setting && Text(RowOf(setting), "Value") == "1" ? setting.Seq : null;
+        find(SettingUid) is { Deleted: false, Table: "AppSettings" } setting && ExpiringLinks.IsOnValue(Text(RowOf(setting), "Value")) ? setting.Seq : null;
 
     /// <summary>Why the link has ended (<see cref="LinkEnd"/>); null while it works.</summary>
     public static string? EndOf(ExpiringLinkRow link, Func<string, StoredRow?> find, Account? maker, string restoreId, DateTimeOffset now)

@@ -668,26 +668,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task ExportPdf(Control? anchor)
-    {
-        if (IsTrial) return;
-        var failed = await AttemptAsync(async () =>
-        {
-            var session = BuildSession(_existing?.Status ?? TestSession.Draft);
-            // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
-            var saved = await ExportService.SaveAsync(anchor, "Export test report",
-                TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                () => CreateExportPdfAsync(session), ExportContext.For(Site, Unit, session.TestType, session.TestDate, "Report"));
-            if (saved is not null) ValidationMessage = $"Report saved: {saved}";
-        }, "Could not create the report.");
-        if (failed is not null) ValidationMessage = failed;
-    }
-
-    /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>
-    internal Task<byte[]> CreateExportPdfAsync(TestSession session) =>
-        TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
-
-    [RelayCommand]
     private void Cancel() { if (_surveyLeave is { } leave) leave(); else RequestClose(); }   // in the survey: leave the survey
 
     /// <summary>True when something entered differs from what was last saved (or, if never saved, from what the dialog opened with) and can still be saved.</summary>

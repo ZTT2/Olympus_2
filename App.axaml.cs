@@ -151,6 +151,8 @@ public partial class App : Application
         var serviceProvider = BuildServices();
         // Q18: drag-out copies left by an earlier run (best effort, off the UI thread).
         System.Threading.Tasks.Task.Run(() => Services.DragOutFiles.Purge(TimeSpan.FromDays(1)));
+        // Q87: reports and email drafts left by an earlier run, before anything can write a new one.
+        Services.TempReportFile.Purge();
 
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
@@ -291,6 +293,7 @@ public partial class App : Application
                 Services.StartupTasks.RunOnExit(DateTime.Now);
                 // Q18: copies dragged out today stay (Outlook may still read them); older ones go.
                 Services.DragOutFiles.Purge(TimeSpan.FromDays(1));
+                Services.TempReportFile.Purge();
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
                 // A switch of practice starts Olympus again the same way, or here when there is no update (Q86).
                 Services.AppStart.StartAgain(updateStartsIt: Services.AppUpdates.Current.ApplyOnExit());
@@ -365,4 +368,4 @@ public partial class App : Application
         // The DICOM listener (DCM.19) binds its port only when Settings › DICOM Listener turns it on; off by default.
         Dispatcher.UIThread.Post(() => Task.Run(Services.Dicom.DicomListener.StartAtStartup), DispatcherPriority.Background);
     }
-}
+}

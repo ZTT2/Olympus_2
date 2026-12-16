@@ -309,6 +309,7 @@ public partial class MainViewModel : PageViewModel
         // Page windows too: each keeps its filters for the account and disposes its page.
         PageWindow.CloseAll();
         SiteMapWindow.CloseAll();
+        TempReportFile.Purge();   // reports and email drafts of the account that signs out
         _waitingRequest = null;   // nothing the last account asked for runs for the next one (Q85)
         UserAuthentication.Logout();
         CurrentUser = null;

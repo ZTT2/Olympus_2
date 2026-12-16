@@ -55,6 +55,7 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
         if (problem is { Length: 0 }) return (null, 400, "invalid_request");
         if (isReport)
         {
+            if (request.RecordSeq is null) return (null, 400, "invalid_request");
             if (!BlobStore.IsValidHash(request.FileSha256) || blobs.Missing([request.FileSha256!]).Count > 0) return (null, 409, "missing_file");
             if (!IsReportFile(request.FileSha256!)) return (null, 400, "not_a_pdf");
         }
@@ -64,6 +65,8 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
         if (LinkRules.OnSince(w.Find) is not { } onSince) return (null, 403, "links_off");
         if (LinkRules.RecordProblem(request.Purpose!, request.RecordUid!, null, w.Find) is { } refusal)
             return (null, 409, refusal switch { LinkEnd.RecordGone => "record_gone", LinkEnd.ReportChanged => "report_not_signed", _ => "follow_up_resolved" });
+        // The PDF was made from another version of the test: its readings are not those of the report the link would stand for.
+        if (request.RecordSeq is { } seq && seq != w.Find(request.RecordUid!)!.Seq) return (null, 409, "record_changed");
         // The service can't look into a PDF, but a file that a record names (a site's document) is no report made for this link.
         if (isReport && w.IsFileNamed(request.FileSha256!)) return (null, 409, "file_in_use");
         var working = w.LinksEndingAfter(now).Where(l => l.RevokedAt is null && l.UsedAt is null).ToList();
@@ -117,6 +120,13 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
 
     /// <summary>True when the secret is one of a link, also an ended one: only an unknown one counts as a guess.</summary>
     public bool IsKnown(string? token) => ExpiringLinkRow.IsTokenShape(token) && store.FindLinkByHash(ExpiringLinkRow.Hash(token!)) is not null;
+
+    /// <summary>How long after an answer a second send is told that one was received: a double click on Send is no refused answer.</summary>
+    private static readonly TimeSpan JustNow = TimeSpan.FromMinutes(2);
+
+    /// <summary>True when the engineer's link with this secret took its answer a moment ago. Only who holds the secret can ask.</summary>
+    public bool WasAnsweredJustNow(string? token) =>
+        ExpiringLinkRow.IsTokenShape(token) && store.FindLinkByHash(ExpiringLinkRow.Hash(token!)) is { RevokedAt: null, UsedAt: { } used } && time.GetUtcNow() - used < JustNow;
 
     /// <summary>Counts one view of the page (or of the file) and gives what it shows; null when the link has ended meanwhile.</summary>
     public OpenedLink? Open(string? token, bool file)

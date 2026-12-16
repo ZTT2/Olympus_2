@@ -148,6 +148,56 @@ public sealed class ExpiringLinkTests : IDisposable
     }
 
     [Fact]
+    public async Task Off_and_on_again_before_the_next_sync_ends_every_link_too()
+    {
+        await _w.SetUpAsync(on: false);
+        var first = ExpiringLinks.NewOnValue();
+        await _w.SettingAsync(first);
+        var link = await _w.ReportLinkAsync();
+        Assert.Equal(HttpStatusCode.OK, (await _w.OpenAsync(link.Token)).StatusCode);
+        var second = ExpiringLinks.NewOnValue();   // the computer sends only the last of its changes
+        Assert.NotEqual(first, second);
+        await _w.SettingAsync(second);
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
+        Assert.Equal(LinkEnd.Off, Assert.Single(await _w.ListAsync()).End);
+        Assert.True(ExpiringLinks.IsOnValue(second));
+        Assert.All(new[] { null, "", "0", "10", "0-1" }, v => Assert.False(ExpiringLinks.IsOnValue(v)));
+    }
+
+    [Fact]
+    public async Task A_pdf_made_from_another_version_of_the_test_gets_no_link()
+    {
+        await _w.SetUpAsync();
+        var request = _w.ReportRequest();
+        var none = await _w.CreateAsync(request with { RecordSeq = null }, _w.Pat);
+        Assert.Equal((HttpStatusCode.BadRequest, "invalid_request"), (none.StatusCode, await _w.S.ErrorOf(none)));
+        var amended = await _w.Admin.PushOneAsync(TestSession(_w.Session, _w.Unit, "Complete", "2026-11-09", version: 2, baseSeq: _w.SessionSeq, notes: "Amended"));
+        Assert.Equal(ChangeStatus.Accepted, amended.Status);
+        var old = await _w.CreateAsync(request, _w.Pat);
+        Assert.Equal((HttpStatusCode.Conflict, "record_changed"), (old.StatusCode, await _w.S.ErrorOf(old)));
+        Assert.Empty(await _w.ListAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _w.CreateAsync(request with { RecordSeq = amended.Seq }, _w.Pat)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_links_table_without_the_setting_column_gets_it_and_its_links_have_ended()
+    {
+        await _w.SetUpAsync();
+        var link = await _w.ReportLinkAsync();
+        using (var connection = _w.S.Get<SqliteDatabase>().Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "ALTER TABLE ExpiringLinks DROP COLUMN SettingSeq";
+            command.ExecuteNonQuery();
+        }
+
+        _w.S.Get<SqliteDatabase>().EnsureCreated();
+        Assert.Equal(LinkEnd.Off, Assert.Single(await _w.ListAsync()).End);
+        Assert.Equal(HttpStatusCode.NotFound, (await _w.OpenAsync(link.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _w.OpenAsync((await _w.ReportLinkAsync()).Token)).StatusCode);
+    }
+
+    [Fact]
     public async Task An_engineers_link_ends_when_the_follow_up_moves_and_not_at_a_note()
     {
         await _w.SetUpAsync();
@@ -414,7 +464,8 @@ internal sealed class LinkWorld : IDisposable
         return sha;
     }
 
-    public CreateLinkRequest ReportRequest() => new(ExpiringLinks.Report, Session, null, PdfSha);
+    /// <summary>A link for the report as the service holds it now.</summary>
+    public CreateLinkRequest ReportRequest() => new(ExpiringLinks.Report, Session, null, PdfSha, RecordSeq: S.Get<IRowStore>().Find(Session)?.Seq);
 
     public Task<HttpResponseMessage> CreateAsync(CreateLinkRequest request, Session? session) =>
         S.SendAsync(HttpMethod.Post, "/links", session, JsonContent.Create(request, options: Json));

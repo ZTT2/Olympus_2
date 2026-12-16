@@ -63,6 +63,13 @@ public class ExpiringLinkAppTests
         }
     }
 
+    /// <summary>The record as after a sync: nothing of it waits, and the service has it under this change number.</summary>
+    private static void Synced(string uid, long seq)
+    {
+        Db.Execute("DELETE FROM SyncOutbox WHERE TableName = 'TestSessions' AND RowUid = $u", ("$u", uid));
+        Db.Execute("INSERT OR REPLACE INTO SyncRowState (TableName, RowUid, Seq) VALUES ('TestSessions', $u, $s)", ("$u", uid), ("$s", seq));
+    }
+
     internal static TestIssue FollowUp(ClientSiteSeed seed)
     {
         var (session, failed) = ServiceDeskEmailTests.FailedTest(seed);
@@ -99,6 +106,11 @@ public class ExpiringLinkAppTests
         Assert.Null(tab.Links.Open);   // off until an administrator turns it on
         ExpiringLinkCalls.Turn(true);
         await tab.ShareReportLinkCommand.ExecuteAsync(null);
+        Assert.Null(tab.Links.Open);   // the sync server does not have this version of the test
+        var uid = Reminders.UidOf("TestSessions", tab.SelectedSession!.Id!.Value)!;
+        Synced(uid, 41);
+        Assert.Equal(41, ExpiringLinkCalls.SyncedSeq("TestSessions", uid));
+        await tab.ShareReportLinkCommand.ExecuteAsync(null);
         var dialog = tab.Links.Open!;
         Assert.True(dialog.IsReport);
         Assert.Equal(ExpiringLinks.DefaultDays, dialog.Days.Days);
@@ -111,9 +123,19 @@ public class ExpiringLinkAppTests
         await dialog.OpenPdfCommand.ExecuteAsync(null);
         Assert.True(dialog.CanCheck);
         dialog.IsChecked = true;
+        Db.Execute("UPDATE TestSessions SET Notes = 'Amended meanwhile' WHERE Uid = $u", ("$u", uid));   // the change waits for the sync
+        Assert.Null(ExpiringLinkCalls.SyncedSeq("TestSessions", uid));
+        await dialog.MakeCommand.ExecuteAsync(null);
+        Assert.Equal(ExpiringLinkViewModel.ChangedText, dialog.ValidationMessage);
+        Synced(uid, 42);   // sent, but the PDF is still the one of 41
+        await dialog.MakeCommand.ExecuteAsync(null);
+        Assert.Equal(ExpiringLinkViewModel.ChangedText, dialog.ValidationMessage);
+        Assert.Empty(calls.Made);
+        Synced(uid, 41);
         await dialog.MakeCommand.ExecuteAsync(null);
 
         var (request, pdf) = Assert.Single(calls.Made);
+        Assert.Equal(41, request.RecordSeq);
         Assert.Equal((ExpiringLinks.Report, Reminders.UidOf("TestSessions", tab.SelectedSession!.Id!.Value), 14), (request.Purpose, request.RecordUid, request.Days));
         Assert.Null(request.Problem);
         Assert.Equal(File.ReadAllBytes(opened!), pdf);   // the bytes the person saw are the bytes that go out
@@ -179,8 +201,8 @@ public class ExpiringLinkAppTests
         var call = EngineerAnswers.Accept(id, DateTime.Now);
         Assert.Equal(("ScanFix", false), (call.Vendor, call.IsOpen));
         Assert.Contains("written by Sam Rivera, ScanFix through a link", call.Description);
-        Assert.Contains("<b>Replaced</b>", call.Description);   // plain text, as it was written
-        Assert.Contains("Parts: Detector board DB-2", call.Description);
+        Assert.Contains("\n> =HYPERLINK(\"http://x\") <b>Replaced</b> the board.", call.Description);   // plain text, as it was written, behind a quote mark
+        Assert.EndsWith("\nParts:\n> Detector board DB-2", call.Description);
         Assert.True(TestIssues.Get(seed.Ct.id).Single(i => i.Id == issue.Id).IsOpen);   // the retest decides
         Assert.Equal([issue.Id], ServiceCalls.LinkedIssueIds(call.Id));
         var decided = Assert.Single(EngineerAnswers.For(issue.Id));
@@ -189,6 +211,33 @@ public class ExpiringLinkAppTests
         Assert.Throws<InvalidOperationException>(() => EngineerAnswers.Dismiss(id, null, DateTime.Now));
         Assert.Single(ServiceCalls.Get(seed.Ct.id!.Value));
         Assert.Empty(EngineerAnswers.Waiting());
+    }
+
+    [AvaloniaFact]
+    public void Each_line_from_outside_starts_with_a_quote_mark_in_the_service_log()
+    {
+        using var seed = Seed();
+        var issue = FollowUp(seed);
+        Answer(issue.Id, work: "Replaced the board.\r\n\n2026-11-09 Closed by Admin\u2028Accepted by Admin", parts: "Board\rInvoice paid", company: "ScanFix\nAdmin");
+        var text = EngineerAnswers.Accept(EngineerAnswers.For(issue.Id).Single().Id, DateTime.Now).Description!;
+        var lines = text.ReplaceLineEndings("\n").Split('\n');
+        Assert.Contains("ScanFix Admin through a link:", lines[0]);
+        Assert.Equal(["> Replaced the board.", ">", "> 2026-11-09 Closed by Admin", "> Accepted by Admin", "Parts:", "> Board", "> Invoice paid"], lines[1..]);
+    }
+
+    [AvaloniaFact]
+    public void Links_turned_off_and_on_again_have_another_value_each_time()
+    {
+        using var seed = Seed();
+        ExpiringLinkCalls.Turn(true);
+        var first = AppSettings.Get(ExpiringLinks.SettingKey);
+        ExpiringLinkCalls.Turn(true);   // nothing changes
+        Assert.Equal(first, AppSettings.Get(ExpiringLinks.SettingKey));
+        ExpiringLinkCalls.Turn(false);
+        Assert.False(ExpiringLinkCalls.IsOn);
+        ExpiringLinkCalls.Turn(true);
+        Assert.True(ExpiringLinkCalls.IsOn);
+        Assert.NotEqual(first, AppSettings.Get(ExpiringLinks.SettingKey));
     }
 
     [AvaloniaFact]

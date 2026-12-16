@@ -104,6 +104,30 @@ public sealed class DialogExportTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
+    public async Task A_signed_test_with_unsaved_changes_has_no_report_of_the_values_on_the_screen()
+    {
+        var (site, unit) = _db.AddSiteAndUnit();
+        var (_, resolved) = TestingTestData.Resolve(unit);
+        var stored = TestingTestData.CompleteSession(unit, new DateTime(2026, 3, 1));
+        TestManager.Sign(stored.Id!.Value, "Tester", "PhD");
+        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, resolved, TestManager.GetSession(stored.Id!.Value)!);
+        Assert.False(editor.HasUnsavedChanges);
+        Assert.True(editor.BuildPreviewSession().IsSigned);
+        var before = await ExportTextAsync(editor, editor.BuildSession(TestSession.Complete));
+        Assert.Contains("Tester", before);
+
+        editor.Physicist = "Somebody Else";
+        Assert.True(editor.HasUnsavedChanges);
+        await editor.ExportPdfCommand.ExecuteAsync(null);
+        Assert.Equal(TestSessionEditorViewModel.SaveAmendmentFirst, editor.ValidationMessage);
+        var preview = editor.BuildPreviewSession();
+        Assert.Equal((false, "Somebody Else"), (preview.IsSigned, preview.Physicist));
+
+        // The report service itself reads a signed test again: what is on the screen can't get into it.
+        Assert.Equal(before, await ExportTextAsync(editor, editor.BuildSession(TestSession.Complete)));
+    }
+
+    [AvaloniaFact]
     public async Task A_session_without_a_template_version_exports_the_Standard_template()
     {
         PublishedTemplate();

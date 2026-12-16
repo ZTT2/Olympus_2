@@ -19,6 +19,9 @@ public interface IDeviceSecrets
     /// <summary>The secret, or null when there is none (or it can no longer be read, e.g. another Windows account).</summary>
     byte[]? Read(string name);
 
+    /// <summary>True when there is a secret, also one that can no longer be read.</summary>
+    bool Has(string name) => Read(name) is { Length: > 0 };
+
     /// <summary>Stores or replaces the secret.</summary>
     void Write(string name, byte[] value);
 
@@ -105,6 +108,8 @@ public sealed class DpapiSecrets : IDeviceSecrets
         return Path.Combine(folder, name + ".dpapi");
     }
 
+    public bool Has(string name) => File.Exists(PathOf(name));
+
     public byte[]? Read(string name)
     {
         var path = PathOf(name);
@@ -150,6 +155,8 @@ public sealed class UserOnlyFileSecrets : IDeviceSecrets
         DeviceSecrets.CheckName(name);
         return Path.Combine(folder, name + ".secret");
     }
+
+    public bool Has(string name) => File.Exists(PathOf(name));
 
     public byte[]? Read(string name)
     {

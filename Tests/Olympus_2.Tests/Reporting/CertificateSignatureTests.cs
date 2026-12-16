@@ -5,9 +5,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Services.Reporting;
+using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 using Xunit;
@@ -129,7 +131,7 @@ public partial class CertificateSignatureTests
     {
         using var seed = new ClientSiteSeed();
         var id = seed.Session(seed.Ct, DateTime.Today.AddDays(-5), physicist: seed.Admin.DisplayName!);
-        Db.Execute("UPDATE TestSessions SET SignedBy = $n WHERE ID = $i", ("$n", seed.Admin.DisplayName), ("$i", id));
+        Entry(id, AuditTrail.Signed, "Admin");
         var session = TestManager.GetSession(id)!;
         var site = EquipmentManager.GetSite(seed.Site)!;
         var secrets = new InMemorySecrets();
@@ -153,27 +155,94 @@ public partial class CertificateSignatureTests
             Assert.Equal(Text(plain), Text(PdfCertificateSignature.Without(signed)));
             Assert.False(PdfCertificateSignature.IsIn(PdfPassword.Protect(signed, "lock-1234")));
 
-            // Another person's report never gets this certificate.
-            Db.Execute("UPDATE TestSessions SET SignedBy = 'Pat Example' WHERE ID = $i", ("$i", id));
-            session = TestManager.GetSession(id)!;
-            Assert.False(PdfCertificateSignature.IsIn(await Make()));
-            Db.Execute("UPDATE TestSessions SET SignedBy = $n WHERE ID = $i", ("$n", seed.Admin.DisplayName), ("$i", id));
-            session = TestManager.GetSession(id)!;
+            // Values that are only on the screen are never in a signed report: it is made from the stored test.
+            session.Notes = "Changed on the screen only";
+            var again = await Make();
+            Assert.True(PdfCertificateSignature.IsIn(again));
+            Assert.Equal(Text(plain), Text(again));
 
             store.Remove();
             store.Save(Pfx(to: DateTimeOffset.Now.AddDays(2)), Password, DateTime.Now);
-            var late = await ReportSigning.RenderAsync([session], seed.Admin, DateTime.Now.AddDays(3), (plainPdf, note) => Encoding.UTF8.GetBytes($"{plainPdf}|{note}"));
+            var late = await ReportSigning.RenderAsync([StoredReport.Read(id)], seed.Admin, DateTime.Now.AddDays(3), (plainPdf, note) => Encoding.UTF8.GetBytes($"{plainPdf}|{note}"));
             Assert.StartsWith("False|No certificate signature: the certificate ended on", Encoding.UTF8.GetString(late));
 
             secrets.Write($"signing-certificate-test-{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(seed.Admin.Username!.ToUpperInvariant())))[..24]}", "damaged"u8.ToArray());
             var without = await Make();
             Assert.False(PdfCertificateSignature.IsIn(without));
             Assert.Contains("No certificate signature", Text(without));
+
+            ReportSigning.Store = user => new SigningCertificates("test", new UnreadableSecrets(refuses: false), user!);
+            Assert.Contains("No certificate signature: the certificate could not be read", Text(await Make()));
+            ReportSigning.Store = user => new SigningCertificates("test", new UnreadableSecrets(refuses: true), user!);
+            Assert.Contains("No certificate signature: the certificate could not sign", Text(await Make()));
         }
         finally
         {
             ReportSigning.Store = before;
         }
+    }
+
+    /// <summary>A secret that is there and can't be read (another Windows account's), or a store that refuses even to look (a locked keychain).</summary>
+    private sealed class UnreadableSecrets(bool refuses) : IDeviceSecrets
+    {
+        public string Kind => "Unreadable";
+        public bool Has(string name) => refuses ? throw new InvalidOperationException("The store refused.") : true;
+        public byte[]? Read(string name) => null;
+        public void Write(string name, byte[] value) { }
+        public void Delete(string name) { }
+    }
+
+    [Fact]
+    public void A_windows_secret_that_can_not_be_read_is_still_there()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Path.Combine(TestEnvironment.Root, Guid.NewGuid().ToString("N"));
+        IDeviceSecrets secrets = new DpapiSecrets(folder);
+        Assert.False(secrets.Has("one"));
+        secrets.Write("one", [1, 2, 3]);
+        Assert.True(secrets.Has("one"));
+        File.WriteAllBytes(Directory.GetFiles(Path.Combine(folder, "Secrets")).Single(), [9, 9, 9]);   // as from another account
+        Assert.Null(secrets.Read("one"));
+        Assert.True(secrets.Has("one"));
+    }
+
+    private static void Entry(int session, string action, string user, string? field = null, string? value = null)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        AuditTrail.Record(transaction, "TestSession", session.ToString(), action, field, null, value, user: user);
+        transaction.Commit();
+    }
+
+    [Fact]
+    public void The_accounts_of_the_audit_trail_decide_whose_report_it_is_and_not_the_printed_name()
+    {
+        using var seed = new ClientSiteSeed();
+        bool Mine(int id) => StoredReport.Read(id)!.IsBy(seed.Admin);
+        int Signed() => seed.Session(seed.Ct, DateTime.Today.AddDays(-5), physicist: seed.Admin.DisplayName!);
+        void Version(int id, int version) => Db.Execute("UPDATE TestSessions SET Version = $v WHERE ID = $i", ("$v", version), ("$i", id));
+
+        var unknown = Signed();
+        Assert.False(Mine(unknown));   // the right name, but no entry says who signed
+        var namesake = Signed();
+        Entry(namesake, AuditTrail.Signed, "dana2");   // another account with the same name
+        Assert.False(Mine(namesake));
+
+        var own = Signed();
+        Entry(own, AuditTrail.Signed, "Admin");
+        Assert.True(Mine(own));
+        Version(own, 2);
+        Assert.False(Mine(own));   // the amendment's entry has not arrived: its account is not known
+        Entry(own, AuditTrail.Amended, "Admin", "Version", "2");
+        Entry(own, AuditTrail.Amended, "Admin", "Reason", "Typo");
+        Assert.True(Mine(own));
+        Version(own, 3);
+        Entry(own, AuditTrail.Amended, "pat", "Version", "3");
+        Assert.False(Mine(own));   // another person's readings
+
+        Assert.Null(StoredReport.Read(seed.Session(seed.Ct, DateTime.Today, signed: false)));
+        Assert.Null(StoredReport.Read(null));
+        Assert.Null(StoredReport.Read(987654));
     }
 
     [Fact]

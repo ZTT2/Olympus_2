@@ -357,7 +357,7 @@ public sealed partial class SyncClient(SyncContext context)
         "invalid_request", "forbidden", "not_found", "upgrade_required",
         "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash",
         "mail_not_set", "no_email", "rate_limited", "mail_failed", "email_not_confirmed", "confirm_needed", "invalid_code",
-        "links_off", "not_a_pdf", "missing_file", "record_gone", "report_not_signed", "follow_up_resolved", "file_in_use", "too_many_links"
+        "links_off", "not_a_pdf", "missing_file", "record_gone", "record_changed", "report_not_signed", "follow_up_resolved", "file_in_use", "too_many_links"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -381,6 +381,7 @@ public sealed partial class SyncClient(SyncContext context)
         "invalid_code" => "The code is wrong or has expired. Send a new code.",
         "links_off" => ExpiringLinkCalls.OffText,
         "record_gone" => "The sync server does not have this record. Sync now, then make the link again.",
+        "record_changed" => "The sync server has another version of this test. Sync now, then make the link again.",
         "report_not_signed" => "The sync server does not have this report as signed and complete. Sync now, then make the link again.",
         "follow_up_resolved" => "This follow-up is resolved on the sync server, so it takes no more answers.",
         "not_a_pdf" or "missing_file" or "file_in_use" => "The sync server did not take the report's PDF. Make the link again.",

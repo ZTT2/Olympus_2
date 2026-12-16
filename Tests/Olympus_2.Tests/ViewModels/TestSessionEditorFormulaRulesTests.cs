@@ -356,7 +356,8 @@ public sealed class TestSessionEditorFormulaRulesTests
                 GlobalConfig.currentUser = AddAccount("client", AccessLevels.Client);
                 var viewer = new UnitTestingViewModel(new DialogManager(), readOnly: true, (_, _, _) => { });
                 Assert.Contains("Kept by the original rules", Text(await viewer.CreateReportPdfAsync(site, unit, session)));
-                Assert.DoesNotContain("Kept by the original rules", Text(await viewer.CreateReportPdfAsync(site, unit, revised)));
+                Db.Execute("UPDATE TestSessions SET FormulaRules = 2 WHERE ID = $id", ("$id", id));   // a signed test's report reads the stored test
+                Assert.DoesNotContain("Kept by the original rules", Text(await viewer.CreateReportPdfAsync(site, unit, session)));
             }
             finally { GlobalConfig.currentUser = previous; }
         }
