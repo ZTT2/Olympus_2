@@ -13,7 +13,7 @@ namespace Olympus_2.Tests.Integration;
 /// <summary>Equipment kits (Use Kit, visit plan warnings), instrument checkouts and bookings.</summary>
 public class InstrumentKitsAndBookingsTests
 {
-    private static readonly DateTime Visit = new(2026, 12, 15);
+    private static readonly DateTime Visit = DateTime.Today;   // a booking that is over is not named
 
     private static TestInstrument Save(string name, DateTime? due, bool retired = false)
     {
@@ -79,7 +79,7 @@ public class InstrumentKitsAndBookingsTests
         Assert.Equal(new[] { "CT chamber", "Piranha 657" }, ticked);
         Assert.Contains("ticked 2 instruments", equipment.KitNote);
         Assert.Contains("Skipped (calibration expired by the test date): Old pencil", equipment.KitNote);
-        Assert.Contains("CT chamber is booked by Ann Lee from 2026-12-15 to 2026-12-15", equipment.KitNote);
+        Assert.Contains($"CT chamber is booked by Ann Lee from {Visit:yyyy-MM-dd} to {Visit:yyyy-MM-dd}", equipment.KitNote);
         Assert.Equal("2 instruments used", equipment.InstrumentsSummary);
 
         // Again: nothing more to tick.
