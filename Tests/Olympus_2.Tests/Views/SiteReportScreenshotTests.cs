@@ -93,6 +93,7 @@ public class SiteReportScreenshotTests
                 Staff(seed);
                 ServiceDesk(seed);
                 Limits(seed);
+                Groups(seed, client);
             }
         }
         finally
@@ -192,6 +193,38 @@ public class SiteReportScreenshotTests
             compose.SendCommand.Execute(null);
             ScrollDown(dialog);
         }));
+    }
+
+    /// <summary>Two sites with a mark each: every number of the Dashboard is the group's once one is chosen; and a unit that stayed Out of service after an answer.</summary>
+    private static void Groups(ClientSiteSeed seed, User client)
+    {
+        seed.As(seed.Admin);
+        var (other, unit) = seed.Db.AddSiteAndUnit("Valley Clinic", "SN-VC");
+        ClientAccess.SetSites(client.UserId!.Value, [seed.Site, other.SiteID!.Value]);
+        var north = HealthSystems.Save(null, "Harbor Group", null, [seed.Site], null, "Region");
+        var tested = seed.Session(unit, Today.AddDays(-15), acknowledged: true);
+        seed.As(client);
+        UnitDownMarks.MarkAsClient(unit.id!.Value, SiteReportWrites.Down, "Table does not move", DateTime.Now);
+        VisitRatings.Rate(tested, 2, "Came late", DateTime.Now);
+        seed.As(seed.Admin);
+        UnitDownMarks.Answer(seed.Ct.id!.Value, SiteReportWrites.Returned, null, seed.Admin, DateTime.Now);
+        Db.Execute("UPDATE Units SET ServiceStatus = 'Out of service' WHERE ID = $id", ("$id", seed.Ct.id!.Value));   // another edit won
+        var page = new DashboardViewModel();
+        Shoot("staff-dashboard", new DashboardView { DataContext = page }, ("all-groups", None),
+            ("one-group", () => page.GroupChoice.Selected = page.GroupChoice.Options.Single(o => o.Label.Contains("Harbor Group"))),
+            ("one-group-still-out", () => page.AnswerDownMarkCommand.Execute(page.DownMarkRows.Single())));
+        var ratings = new DashboardViewModel();
+        Shoot("staff-dashboard", new DashboardView { DataContext = ratings }, ("one-group-ratings", () =>
+        {
+            ratings.GroupChoice.Selected = ratings.GroupChoice.Options.Single(o => o.Label.Contains("Harbor Group"));
+            ratings.ShowVisitRatingsCommand.Execute(null);
+        }));
+        Assert.True(north > 0);
+
+        var invite = InviteClientViewModel.Create(new ShadUI.DialogManager());
+        Shoot("staff-invite-client", new InviteClientView { DataContext = invite }, ("access", () => invite.Current = InviteClientViewModel.Step.Access));
+        Shoot("staff-plan-test", new PlanUnitTestView { DataContext = new PlanUnitTestViewModel(new ShadUI.DialogManager(), seed.Mr, "Plan the Acceptance Test",
+            "The unit is in the register. Test it before patients are imaged.", "New unit", "Acceptance test") }, ("acceptance", None));
     }
 
     private static void Limits(ClientSiteSeed seed)

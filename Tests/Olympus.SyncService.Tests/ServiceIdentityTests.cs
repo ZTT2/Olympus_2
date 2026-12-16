@@ -12,7 +12,7 @@ public sealed class ServiceIdentityTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        foreach (var file in Directory.GetFiles(_folder, "*.db")) ServiceFixture.ClearPool(file);
         try
         {
             Directory.Delete(_folder, recursive: true);
@@ -34,7 +34,7 @@ public sealed class ServiceIdentityTests : IDisposable
     {
         var first = Open("rows.db").ServiceId;
         Assert.Matches("^[0-9a-f]{32}$", first);
-        SqliteConnection.ClearAllPools();
+        ServiceFixture.ClearPool(Path.Combine(_folder, "rows.db"));
         Assert.Equal(first, Open("rows.db").ServiceId);
     }
 

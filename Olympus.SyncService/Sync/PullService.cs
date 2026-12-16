@@ -63,17 +63,31 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
-        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope, table);
-        var page = rows.Take(take).ToList();
-        // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row
-        // that is left out.
         var pageScope = scope;
         var area = ClientAreaFilter.For(account, store);
-        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
-            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion))
-            .Where(row => area?.Allows(row) != false)
-            .Select(row => Change(row, account, pageScope)).Select(change => area?.Trimmed(change) ?? change).ToList();
-        return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
+        // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row that
+        // is left out. An app up to catalogue 70 ends its pull at an empty page, so a page with none of its rows left reads on: an empty
+        // page always means that nothing more waits.
+        var cursor = Math.Max(after, 0);
+        var changes = new List<PulledChange>();
+        for (var batch = take; ; batch = MaxLimit)
+        {
+            var rows = store.ReadAfter(cursor, batch + 1, scope, table);
+            foreach (var row in rows.Take(batch))
+            {
+                if (changes.Count == take) return new PullResponse(changes, true, cursor);
+                cursor = row.Seq;
+                if (!Shows(row)) continue;
+                var change = Change(row, account, pageScope);
+                changes.Add(area?.Trimmed(change) ?? change);
+            }
+
+            if (changes.Count > 0 || rows.Count <= batch) return new PullResponse(changes, rows.Count > batch, cursor);
+        }
+
+        bool Shows(StoredRow row) => (SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
+                                     && !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion)
+                                     && area?.Allows(row) != false;
     }
 
     /// <summary>

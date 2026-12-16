@@ -250,6 +250,58 @@ public sealed class SiteReportWritesTests : IDisposable
             Up("VisitRatings", uid, Row([("Stars", stars), .. more]), Store.Find(uid)!.Seq, _s.Time.GetUtcNow());
     }
 
+    /// <summary>A site merged into another (Q72) is the same site for a contact: one visit, one rating, whichever of the two sites the rating names.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_visit_at_a_merged_site_is_rated_once(bool ratedBefore)
+    {
+        await SetUpAsync();
+        await AcknowledgeAsync();
+        if (ratedBefore) Accepted(await _client.PushOneAsync(Rating(_me, _session)));
+        // The site was entered twice: Harbor goes into the other one. The contact is assigned to both.
+        Accepted(await _admin.PushOneAsync(User(_me, "cli", AccessLevel.Client, _site, _siteB) with { BaseSeq = Store.Find(_me)!.Seq, ChangedAt = Clock.At(2) }));
+        var merged = Site(_site, "Harbor", Store.Find(_site)!.Seq, Clock.At(3));
+        merged.Row!["MergedIntoID"] = Link(_siteB);
+        merged.Row["MergedDate"] = "2026-11-08 10:00:00";
+        merged.Row["MergedBy"] = "admin";
+        Accepted(await _admin.PushOneAsync(merged));
+
+        PushChange At(string site)
+        {
+            var rating = Rating(_me, _session);
+            rating.Row!["SiteID"] = Link(site);
+            return rating;
+        }
+        Assert.Equal(ChangeStatus.Rejected, (await _client.PushOneAsync(At(_site))).Status);
+        Assert.Equal(ratedBefore ? ChangeStatus.Rejected : ChangeStatus.Accepted, (await _client.PushOneAsync(At(_siteB))).Status);
+        Assert.Equal(ChangeStatus.Rejected, (await _client.PushOneAsync(At(_site))).Status);
+        Assert.Single(Store.LiveRows("VisitRatings"));
+    }
+
+    [Fact]
+    public async Task Nobody_deletes_a_mark_or_a_rating_on_its_own_and_it_goes_with_its_unit_or_site()
+    {
+        await SetUpAsync();
+        await AcknowledgeAsync();
+        var (rating, mark) = (Rating(_me, _session), Up("UnitDownMarks", NewUid(), Row(("UnitID", Link(_unitB)), ("Kind", SiteReportWrites.Down), ("Note", "x"),
+            ("MarkedByUserID", Link(_me)), ("MarkedByName", "x"), ("MarkedDate", "2026-11-08 10:00:00"), ("ReceivedDate", null))));
+        Accepted(await _admin.PushOneAsync(User(_me, "cli", AccessLevel.Client, _site, _siteB) with { BaseSeq = Store.Find(_me)!.Seq, ChangedAt = Clock.At(2) }));
+        Accepted(await _client.PushOneAsync(rating));
+        Accepted(await _client.PushOneAsync(mark));
+        foreach (var staff in new[] { _pat, _admin })
+            foreach (var (table, uid) in new[] { ("VisitRatings", rating.Uid!), ("UnitDownMarks", mark.Uid!) })
+            {
+                Assert.Equal(ChangeStatus.Rejected, (await staff.PushOneAsync(Del(table, uid, Store.Find(uid)!.Seq, at: Clock.At(5)))).Status);
+                Assert.False(Store.Find(uid)!.Deleted);
+            }
+
+        var group = await _admin.PushAsync(Del("UnitDownMarks", mark.Uid!, Store.Find(mark.Uid!)!.Seq, _unitB, Clock.At(6)),
+            Del("Units", _unitB, Store.Find(_unitB)!.Seq, at: Clock.At(6)));
+        Assert.All(group.Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
+        Assert.True(Store.Find(mark.Uid!)!.Deleted);
+    }
+
     [Fact]
     public async Task A_contact_gets_only_its_own_ratings_and_staff_write_none()
     {

@@ -419,6 +419,57 @@ public sealed class ClientAreaTests : IDisposable
         Assert.Contains(_mr, Live(await first.PullAllAsync()));
     }
 
+    /// <summary>An app stops at an empty page: it must get a change, or know that there is nothing more.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task A_page_is_never_empty_while_more_rows_wait(int limit)
+    {
+        await SetUpAsync();
+        var (ct, _) = await ContactAsync("ct", "CT");
+        for (var i = 0; i < 5; i++) await _admin.PushOneAsync(UnitOf(NewUid(), "MRI"));
+        var last = NewUid();
+        await _admin.PushOneAsync(UnitOf(last, "CT"));
+        for (var i = 0; i < 4; i++) await _admin.PushOneAsync(UnitOf(NewUid(), "MRI"));
+
+        var got = new List<string>();
+        for (long after = 0; ;)
+        {
+            var page = await ct.PullAsync(after, limit);
+            Assert.True(page.Changes.Count > 0 || !page.More);
+            Assert.True(page.Changes.Count <= limit);
+            got.AddRange(page.Changes.Select(c => c.Uid));
+            if (!page.More)
+            {
+                Assert.Equal(Store.CurrentSeq(), page.LastSeq);
+                break;
+            }
+            Assert.True(page.LastSeq > after);
+            after = page.LastSeq;
+        }
+
+        Assert.Contains(last, got);
+        Assert.Equal((await ct.PullAllAsync()).Select(c => c.Uid), got);
+    }
+
+    /// <summary>A pull takes the write lock for the scope state only when that state changes.</summary>
+    [Fact]
+    public async Task A_computer_without_a_waiting_reset_does_not_write_its_scope_state()
+    {
+        await SetUpAsync();
+        var (ct, _) = await ContactAsync("ct", "CT");
+        await ct.PullAllAsync();
+        Assert.False(await ResetAskedAsync(ct));
+        var accounts = _s.Get<AccountStore>();
+        using var writer = Store.BeginWrite();   // another computer pushes
+        await Task.Run(() =>
+        {
+            accounts.BeginScopeReset(ct.Session.DeviceUid);
+            accounts.EndScopeReset(ct.Session.DeviceUid);
+        }).WaitAsync(TimeSpan.FromSeconds(3));
+    }
+
     [Fact]
     public async Task A_unit_whose_modality_is_corrected_leaves_or_enters_the_area()
     {

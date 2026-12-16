@@ -3,6 +3,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.TestSupport;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.Integration;
 
@@ -100,6 +101,38 @@ public class SiteReportsTests
         UnitDownMarks.Answer(seed.Ct.id!.Value, SiteReportWrites.Returned, null, seed.Admin, Now.AddMinutes(9));
         Assert.Empty(UnitDownMarks.Current());
         Assert.Equal(5 + 1, UnitDownMarks.For(seed.Ct.id!.Value).Count);
+    }
+
+    /// <summary>The answer came in, but the unit stayed Out of service (another edit won): the due date waits, so staff must look at it.</summary>
+    [Theory]
+    [InlineData(SiteReportWrites.NotDown)]
+    [InlineData(SiteReportWrites.Returned)]
+    public void A_unit_that_stays_out_of_service_after_an_answer_asks_for_one_again(string answer)
+    {
+        using var seed = new ClientSiteSeed();
+        var client = seed.AddAccount("jo", AccessLevels.Client);
+        var unit = seed.Ct.id!.Value;
+        seed.As(client);
+        UnitDownMarks.MarkAsClient(unit, SiteReportWrites.Down, "No X-rays", Now);
+        seed.As(seed.Admin);
+        if (answer == SiteReportWrites.Returned) UnitDownMarks.Answer(unit, SiteReportWrites.Confirmed, null, seed.Admin, Now.AddMinutes(1));
+        UnitDownMarks.Answer(unit, answer, null, seed.Admin, Now.AddMinutes(2));
+        Assert.Empty(UnitDownMarks.Current());
+        Olympus_2.Data.Db.Execute("UPDATE Units SET ServiceStatus = $s WHERE ID = $id", ("$s", UnitServiceStatus.OutOfService), ("$id", unit));
+
+        var waiting = UnitDownMarks.Current()[unit];
+        Assert.Equal((UnitDownState.StillOutOfService, true), (waiting.State, waiting.NeedsAnswer));
+        var row = Assert.Single(DownMarkRow.Read(new Dictionary<int, Units> { [unit] = EquipmentManager.GetUnit(unit)! }, new Dictionary<int, string>()));
+        Assert.Contains("still out of service", row.Title);
+        var dialog = new AnswerDownMarkViewModel(new ShadUI.DialogManager(), seed.Ct, waiting);
+        Assert.Equal([SiteReportWrites.Returned, SiteReportWrites.Confirmed], dialog.Choices.Select(c => c.Answer));
+
+        seed.As(client);   // the site reads the answer it got, not the practice's loose end
+        Assert.DoesNotContain(UnitDownMarks.Current().Values, d => d.NeedsAnswer);
+        seed.As(seed.Admin);
+        UnitDownMarks.Answer(unit, SiteReportWrites.Returned, null, seed.Admin, Now.AddMinutes(3));
+        Assert.True(EquipmentManager.GetUnit(unit)!.IsInService);
+        Assert.Empty(UnitDownMarks.Current());
     }
 
     [Fact]

@@ -25,7 +25,7 @@ public sealed record SyncRunResult(int Pushed, int Pulled, int Conflicts, string
 /// <see cref="SyncContext"/> and writes only through the applier and the packer. Errors end the run and come back in the
 /// result; they never reach the UI as exceptions (§11.1).
 /// </summary>
-public static class SyncEngine
+public static partial class SyncEngine
 {
     /// <summary>Changes per pull page (§6.3).</summary>
     public const int PullLimit = 500;
@@ -108,7 +108,7 @@ public static class SyncEngine
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.
-            if (hello.ScopeResetRequired && context.LocalAccessLevel == AccessLevels.Client)
+            if (context.LocalAccessLevel == AccessLevels.Client && (hello.ScopeResetRequired || GetState(context, ScopeResetPendingKey) == "1"))
                 await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
@@ -572,21 +572,6 @@ public static class SyncEngine
 
     // ------------------------------------------------------------------ pull (§6.3)
 
-    /// <summary>
-    /// A client account's scope reset (§6.5): pull the whole scope from <c>after=0</c>, then remove every local record the
-    /// pull did not name (its children and files' registry entries with it), under <c>SyncApplying</c>. Records with an
-    /// unsent change, local-only rows and the signed-in account's own row stay.
-    /// </summary>
-    private static async Task ScopeResetAsync(SyncContext context, SyncClient client, SyncApplier applier, string? ownUserUid, CancellationToken cancel)
-    {
-        context.Log.Info("Scope reset: pulling this account's whole scope");
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        await PullAllAsync(context, client, applier, cancel, from: 0, seen).ConfigureAwait(false);
-        cancel.ThrowIfCancellationRequested();
-        var removed = applier.RemoveOutsideScope(seen, ownUserUid);
-        context.Log.Info($"Scope reset: {removed} records outside the scope removed");
-    }
-
     private static async Task PullAllAsync(SyncContext context, SyncClient client, SyncApplier applier, CancellationToken cancel, long? from = null,
         HashSet<string>? seen = null)
     {
@@ -610,14 +595,15 @@ public static class SyncEngine
             if (seen is not null)
                 foreach (var change in page.Changes.Where(c => c.Op == SyncOp.Upsert)) seen.Add(change.Uid);
             if (page.Changes.Count > 0) await applier.ApplyAsync(page.Changes, cancel).ConfigureAwait(false);
-            if (page.LastSeq > after)
+            var moved = page.LastSeq > after;
+            if (moved)
             {
                 after = page.LastSeq;
                 SetState(context, LastPulledSeqKey, after.ToString(CultureInfo.InvariantCulture));
                 PruneMarkers(context, after);
             }
 
-            if (!page.More || page.Changes.Count == 0) break;
+            if (!page.More || !moved) break;   // an empty page with more after it is no end: its rows were not for this account
         }
 
         applier.SettlePulled();

@@ -196,6 +196,11 @@ public sealed partial class AnswerDownMarkViewModel : ViewModelBase
                 new DownAnswerChoice(SiteReportWrites.Returned, "The unit is back in service", "Its due date counts again, from the last test."),
                 new DownAnswerChoice(SiteReportWrites.Confirmed, "The unit is still down", "The unit is Out of service. Its due date waits.")
             ],
+            UnitDownState.StillOutOfService =>
+            [
+                new DownAnswerChoice(SiteReportWrites.Returned, "The unit is back in service", "Its due date counts again, from the last test."),
+                new DownAnswerChoice(SiteReportWrites.Confirmed, "The unit is out of service", "Its due date waits until the unit is back.")
+            ],
             _ =>
             [
                 new DownAnswerChoice(SiteReportWrites.Returned, "The unit is back in service", "Its due date counts again, from the last test."),

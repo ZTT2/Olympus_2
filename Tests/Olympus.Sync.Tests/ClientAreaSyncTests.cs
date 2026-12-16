@@ -103,6 +103,47 @@ public sealed class ClientAreaSyncTests
     }
 
     [Fact]
+    public async Task A_small_page_of_other_units_does_not_stop_the_reset_before_the_clients_own_later_rows()
+    {
+        using var h = new SyncHarness();
+        var (office, clinic, site, _, _) = await OfficeAndClinicAsync(h);
+        for (var i = 0; i < 4; i++) h.AddUnit(office, site, "SN-XR-" + i);
+        var late = AddCt(h, office, site, "SN-CT-LATE");
+        h.AddSession(office, late, "late", TestSession.Complete, "noise");
+        await h.SyncAsync(office);
+        await h.SyncAsync(clinic);
+        Assert.Contains("SN-CT-LATE", Serials(clinic));
+
+        Limit(h, office, "jo", site, Modalities.CT);
+        await h.SyncAsync(office);
+        clinic.Context = clinic.Context with { PullPageSize = 2 };
+        await h.SyncAsync(clinic);
+        Assert.Equal("SN-CT,SN-CT-LATE", Serials(clinic));
+        Assert.Equal(2, Sessions(clinic));
+    }
+
+    /// <summary>The service gave its last page, but the computer never got it: the reset is not done.</summary>
+    [Fact]
+    public async Task A_reset_whose_last_page_was_lost_runs_again()
+    {
+        using var h = new SyncHarness();
+        var (office, clinic, site, _, _) = await OfficeAndClinicAsync(h);
+        Limit(h, office, "jo", site, Modalities.CT);
+        await h.SyncAsync(office);
+        var lost = 0;
+        clinic.Interceptor.Faults = (request, _) => request.RequestUri!.AbsolutePath == "/sync/pull" && lost++ == 0 ? Fault.AfterResponse : Fault.None;
+        await h.SyncAsync(clinic, expectSuccess: false);
+        Assert.Equal("SN-CT,SN-XR", Serials(clinic));
+        clinic.Interceptor.Faults = null;
+        await h.SyncAsync(clinic);
+        Assert.Equal("SN-CT", Serials(clinic));
+        Assert.Equal(1, Sessions(clinic));
+        var log = clinic.Log.Lines.Count(l => l.Contains("Scope reset: pulling"));
+        await h.SyncAsync(clinic);
+        Assert.Equal(log, clinic.Log.Lines.Count(l => l.Contains("Scope reset: pulling")));   // once is enough
+    }
+
+    [Fact]
     public async Task Use_this_version_changes_neither_the_limit_nor_the_status_that_staff_gave_with_an_answer()
     {
         using var h = new SyncHarness();

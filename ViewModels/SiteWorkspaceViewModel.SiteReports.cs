@@ -31,7 +31,8 @@ public sealed partial class SiteWorkspaceViewModel
         {
             if ((r.Unit ?? r.UnitById(down.Mark.UnitId)) is not { } unit) continue;
             var due = down.State == UnitDownState.ConfirmedDown && r.Units.FirstOrDefault(d => d.Unit.id == unit.id)?.PausedDue is { } was
-                ? $" The test that was due on {was.ToIsoDay()} waits." : down.State == UnitDownState.ReportedDown ? " Its due date runs on until you answer." : "";
+                ? $" The test that was due on {was.ToIsoDay()} waits." : down.State == UnitDownState.ReportedDown ? " Its due date runs on until you answer."
+                : down.State == UnitDownState.StillOutOfService ? " But the unit is out of service and its due date waits. Answer again." : "";
             rows.Add(new SiteReportRow(down.Tone == "Neutral" ? "Info" : down.Tone, (r.Unit is null ? Units.MakeModelLabel(unit) + ": " : "") + down.Mark.Text + "." + due,
                 canAnswer ? "Answer…" : null, canAnswer ? new RelayCommand(() => SiteReportAnswers.Answer(ReportHost, unit, down)) : null));
         }

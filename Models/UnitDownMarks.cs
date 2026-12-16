@@ -43,24 +43,28 @@ public enum UnitDownState
     ConfirmedDown,
 
     /// <summary>The site says the unit works again; the practice has not answered.</summary>
-    ReportedBack
+    ReportedBack,
+
+    /// <summary>The practice answered Not down or Returned, but the unit is Out of service (another edit won): its due date waits, so staff answer again.</summary>
+    StillOutOfService
 }
 
 /// <summary>A unit's newest mark and the state it gives.</summary>
 public sealed record UnitDownStatus(UnitDownState State, UnitDownMark Mark)
 {
     /// <summary>Waits for the practice: confirm or dismiss the site's mark.</summary>
-    public bool NeedsAnswer => State is UnitDownState.ReportedDown or UnitDownState.ReportedBack;
+    public bool NeedsAnswer => State is UnitDownState.ReportedDown or UnitDownState.ReportedBack or UnitDownState.StillOutOfService;
 
     public string Short => State switch
     {
         UnitDownState.ReportedDown => "Reported down by the site",
         UnitDownState.ReportedBack => "Reported back by the site",
+        UnitDownState.StillOutOfService => "Still out of service",
         UnitDownState.ConfirmedDown => UnitServiceStatus.OutOfService,
         _ => string.Empty
     };
 
-    public string Tone => State == UnitDownState.ReportedDown ? "Bad" : State == UnitDownState.ReportedBack ? "Info" : "Neutral";
+    public string Tone => State == UnitDownState.ReportedDown ? "Bad" : State == UnitDownState.ReportedBack ? "Info" : State == UnitDownState.StillOutOfService ? "Warn" : "Neutral";
 }
 
 /// <summary>
@@ -119,11 +123,13 @@ public static class UnitDownMarks
         var inService = Db.Query(connection, "SELECT ID, ServiceStatus FROM Units WHERE ID IN (SELECT UnitID FROM UnitDownMarks)",
             r => (Id: r.Int(0) ?? 0, Status: r.Str(1))).ToDictionary(u => u.Id, u => u.Status);
         var area = ClientAccess.AreaRowsOf(GlobalConfig.currentUser);   // Q77
+        var isClient = ClientAccess.IsClient(GlobalConfig.currentUser);
         return Db.Query(connection, $"SELECT {Columns} FROM UnitDownMarks", Read)
             .Where(m => inService.ContainsKey(m.UnitId) && (area is null || area.Shows(connection, "UnitDownMarks", m.Id)))
             .GroupBy(m => m.UnitId)
             .Select(g => Newest(g))
             .Select(m => new UnitDownStatus(StateOf(m.Kind, inService[m.UnitId]), m))
+            .Select(s => isClient && s.State == UnitDownState.StillOutOfService ? s with { State = UnitDownState.None } : s)   // the site reads its answer
             .Where(s => s.State != UnitDownState.None || (answeredSince is { } since && s.Mark.MarkedDate >= since && s.Mark.Kind is SiteReportWrites.NotDown or SiteReportWrites.Returned))
             .ToDictionary(s => s.Mark.UnitId);
     }
@@ -155,6 +161,7 @@ public static class UnitDownMarks
         SiteReportWrites.Back => UnitDownState.ReportedBack,
         // Staff put the unit back with the unit editor or the register: the confirmed mark says nothing more.
         SiteReportWrites.Confirmed when !UnitServiceStatus.IsInService(serviceStatus) => UnitDownState.ConfirmedDown,
+        SiteReportWrites.NotDown or SiteReportWrites.Returned when !UnitServiceStatus.IsInService(serviceStatus) => UnitDownState.StillOutOfService,
         _ => UnitDownState.None
     };
 

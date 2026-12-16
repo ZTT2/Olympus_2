@@ -43,6 +43,11 @@ public static class SiteReportWriteCheck
 
         if (Text(row, "VisitDate") is not { Length: 10 } visit || ClientWrites.ParseDate(visit) is null) return false;
         if (SyncPayload.LinkUid(row, "SessionID") is not { } sessionUid || rows.Find(sessionUid) is not { Deleted: false, Table: "TestSessions" } session) return false;
+        // The site of that test, by the record that stays when it was merged (Q72): the natural key is the site, so each other Uid of the same
+        // site would take a rating of its own. One that the contact gave before the merge still counts.
+        if (SyncPayload.LinkUid(row, "SiteID") is not { } site || session.SiteUid != site) return false;
+        if (SyncPayload.LinkUid(row, "RatedByUserID") is not { } by || rows.LiveNaming(Ratings, null, "RatedByUserID", [by]).Select(rows.Find).OfType<StoredRow>()
+                .Any(r => r.SiteUid == site && Text(SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject()), "VisitDate") == visit && SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(r.Payload)!.AsObject()), "SiteID") != site)) return false;
         if (Text(SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject()), "TestDate") is not { Length: >= 10 } tested || tested[..10] != visit) return false;
         return rows.ChildStubs(sessionUid, "ReportDeliveries", "AcknowledgedDate").Any(d => !string.IsNullOrWhiteSpace(d[0]));
     }

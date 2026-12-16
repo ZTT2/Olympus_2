@@ -107,5 +107,16 @@
       { "page": "FollowUps", "title": "A scheduled list keeps its filters", "text": "A filter that a scheduled list cannot keep is refused. Before, the email could hold every site. Schedules made from a filtered list may stop: save them again." },
       { "page": "QualityControl", "title": "Scheduled reports of a group", "text": "Schedule the weekly QC digest or the site summary for a site group. Each run takes the sites that are in it then." }
     ]
+  },
+  {
+    "version": "2.97.0",
+    "items": [
+      { "page": "Admin", "title": "Contacts who see one modality", "text": "Limit a client account to the modalities it works with. Its units, reports, messages and emails follow the limit at the next sync." },
+      { "page": "Dashboard", "title": "Sites report a unit that is down", "text": "A contact marks a unit down or back in use. You see who and when, and you answer. The test stays due until you confirm it." },
+      { "page": "Dashboard", "title": "Sites report a new or removed unit", "text": "A contact tells you about a unit that came or went. Accept it in one click and Olympus suggests the acceptance test." },
+      { "page": "Dashboard", "title": "Visit ratings", "text": "A contact rates a visit from 1 to 5 with one line. Administrators see each physicist, and a physicist sees only their own." },
+      { "page": "SiteWorkspace", "title": "All signed reports in one ZIP", "text": "Download the signed reports of a site for a year, or of one unit, with a list. Clients can do this too." },
+      { "page": "FollowUps", "title": "Email the service desk", "text": "Make the draft for the service company from a follow-up, with the photos that you choose. After you send it, the service call is logged." }
+    ]
   }
 ]

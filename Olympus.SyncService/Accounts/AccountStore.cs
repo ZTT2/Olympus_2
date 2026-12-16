@@ -110,6 +110,14 @@ public sealed class AccountStore
     private void MoveScopeState(string deviceUid, int from, int to)
     {
         using var connection = _db.Open();
+        using (var read = connection.CreateCommand())
+        {
+            // Read first: the update takes the write lock also when it changes nothing, and nearly every pull has nothing to change.
+            read.CommandText = "SELECT ScopeState FROM Devices WHERE DeviceUid = $d";
+            read.Parameters.AddWithValue("$d", deviceUid);
+            if (read.ExecuteScalar() is not long state || state != from) return;
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText = "UPDATE Devices SET ScopeState = $to WHERE DeviceUid = $d AND ScopeState = $from";
         command.Parameters.AddWithValue("$d", deviceUid);

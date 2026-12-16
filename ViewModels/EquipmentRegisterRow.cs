@@ -63,7 +63,7 @@ public sealed record EquipmentRegisterRow(Units Unit, int SiteId, string SiteNam
     public string? StatusTip => Down is null ? Due?.StateText : Due is null ? Down.Mark.Text : Due.StateText + Environment.NewLine + Down.Mark.Text;
 
     /// <summary>The second pill of the Status column: "Reported down", "Reported back".</summary>
-    public string? DownText => Down?.State switch { UnitDownState.ReportedDown => "Reported down", UnitDownState.ReportedBack => "Reported back", _ => null };
+    public string? DownText => Down?.State switch { UnitDownState.ReportedDown => "Reported down", UnitDownState.ReportedBack => "Reported back", UnitDownState.StillOutOfService => "Needs an answer", _ => null };
 
     /// <summary>Overdue or never tested, in service and not retired.</summary>
     public bool IsOverdue => StatusWord is UnitStatusWord.Overdue or UnitStatusWord.NeverTested;

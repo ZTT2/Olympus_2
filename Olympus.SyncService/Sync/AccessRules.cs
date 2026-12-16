@@ -125,6 +125,9 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
+        // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48); administrators too.
+        if (SiteReportWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } above && deletedWith?.Contains(above) == true;
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;
@@ -139,9 +142,6 @@ public static class AccessRules
         // delete takes its conversations along), never on its own (D309): nobody deletes a sent message.
         if (StaffMessageCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } parent && deletedWith?.Contains(parent) == true;
-        // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48).
-        if (SiteReportWriteCheck.Covers(table.Name) && stored is { Deleted: false })
-            return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } above && deletedWith?.Contains(above) == true;
         // A competency sign-off is deleted by an administrator only (its account's delete takes it along, D318).
         if (string.Equals(table.Name, TrainingWrites.SignOffs, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }) return false;
         // A test session a trainee started or asked about is deleted by an administrator only (D326): a physicist can't
