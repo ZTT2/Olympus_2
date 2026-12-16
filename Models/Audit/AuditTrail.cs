@@ -153,7 +153,7 @@ public static class AuditTrail
         var also = string.Concat(merged.Select(m => $", '{m.ToString(System.Globalization.CultureInfo.InvariantCulture)}'"));
         return Db.Query(connection, $"""
                  SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
-                 FROM AuditLog WHERE Entity = $e AND EntityID IN ($id{also}) ORDER BY ID DESC
+                 FROM AuditLog WHERE Entity = $e AND EntityID IN ($id{also}) AND {Money.PriceAccess.AuditFilter()} ORDER BY ID DESC
                  """, Read, ("$e", entity), ("$id", entityId));
     }
 
@@ -189,9 +189,9 @@ public static class AuditTrail
 
     /// <summary>The newest entries across the whole database (for the admin view), newest first.</summary>
     public static List<AuditEntry> Recent(int limit = 500) =>
-        Db.Query("""
+        Db.Query($"""
                  SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
-                 FROM AuditLog ORDER BY ID DESC LIMIT $n
+                 FROM AuditLog WHERE {Money.PriceAccess.AuditFilter()} ORDER BY ID DESC LIMIT $n
                  """, Read, ("$n", limit));
 
     /// <summary>
@@ -227,14 +227,14 @@ public static class AuditTrail
             parameters.Add(($"$t{i}", "%" + terms![i].Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%"));
         }
 
-        sql.Append(" ORDER BY ID DESC LIMIT $n");
+        sql.Append(" AND ").Append(Money.PriceAccess.AuditFilter()).Append(" ORDER BY ID DESC LIMIT $n");
         return Db.Query(sql.ToString(), Read, parameters.ToArray());
     }
 
     /// <summary>The user names and record kinds that appear in the trail, for its filter chips.</summary>
     public static (List<string> Users, List<string> Entities) Names() =>
         (Db.Query("SELECT DISTINCT UserName FROM AuditLog ORDER BY UserName", r => r.Str(0) ?? string.Empty),
-         Db.Query("SELECT DISTINCT Entity FROM AuditLog ORDER BY Entity", r => r.Str(0) ?? string.Empty));
+         Db.Query($"SELECT DISTINCT Entity FROM AuditLog WHERE {Money.PriceAccess.AuditFilter()} ORDER BY Entity", r => r.Str(0) ?? string.Empty));
 
     /// <summary>
     /// The records changed at or after <paramref name="sinceUtc"/>: each distinct (entity, record id) once. Restoring a backup

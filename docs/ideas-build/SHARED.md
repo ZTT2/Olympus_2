@@ -90,6 +90,8 @@ Rules for every worker:
 | 75 | Hold a client account to a modality limit (service filter from the catalogue, app filter) | QoL Q77 (any new client-visible table) | QoL D2 | `ClientScopes`, `ClientAccess` | Olympus.SyncService/Sync/ClientAreaFilter.cs, Olympus.Sync.Contracts/ClientAreas.cs, Models/ClientAccess.Area.cs |
 | 76 | Keep named columns when a push was made on an old row | QoL Q76, Q77 (any state an offline edit must not undo) | QoL D2 | `PushService` | Olympus.SyncService/Sync/KeptColumns.cs |
 | 77 | Draft an email with photos (JPEG without camera notes, patient-data check, photo PDF for Send later) | QoL Q90 | QoL D2 | `LetterDrafts`, `ScheduledSends` (52) | Services/ServiceDeskEmail.cs, ViewModels/ServiceDeskEmailing.cs |
+| 78 | Receipt or document photo: turned upright, smaller, no metadata, and one check that the app and the sync service share | QoL Q47 (any later photo of a paper) | QoL D3 | `ImageMetadata` | Services/Imaging/ReceiptPhoto.cs (From), Olympus.Sync.Contracts/ReceiptRules.cs (Problem) |
+| 79 | Money: decimal amounts, rounding per line, currency and tax of the practice, and who sees prices | QoL Q30, Q92, Q93 (any later price) | QoL D3 | none | Olympus.Sync.Contracts/MoneyMath.cs, Models/Money/MoneySettings.cs (MoneyText, PriceAccess) |
 
 ## Order changes made for reuse
 

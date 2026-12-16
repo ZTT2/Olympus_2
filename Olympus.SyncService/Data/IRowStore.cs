@@ -27,6 +27,9 @@ public sealed record StoredRow(
     string ChangedBy,
     string DeviceUid);
 
+/// <summary>One page of rows in <c>Seq</c> order, and whether more follow it.</summary>
+public sealed record RowPage(IReadOnlyList<StoredRow> Rows, bool More);
+
 /// <summary>Where a record is, whose it is, its parent and whether it is deleted, without its payload.</summary>
 public sealed record RowHead(string Table, string? OwnerUid, bool Deleted, string? ParentUid);
 
@@ -98,6 +101,12 @@ public interface IRowStore
 
     /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>, of <paramref name="table"/> only when it is given.</summary>
     IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null);
+
+    /// <summary>
+    /// The same as a page: at most <paramref name="take"/> rows, and it stops before the row that takes the payloads over
+    /// <paramref name="maxBytes"/> (at least one row). <see cref="RowPage.More"/> says that rows are left.
+    /// </summary>
+    RowPage ReadPage(long after, int take, long maxBytes, RowScope? scope, string? table = null);
 
     /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
     IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);
@@ -180,6 +189,21 @@ public interface IRowWriter : IDisposable
     IReadOnlyList<string> LiveNaming(string table, string? childTable, string column, IReadOnlyCollection<string> uids);
 
     StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid);
+
+    /// <summary>
+    /// The numbers (<c>Number</c>) given out in <paramref name="table"/>, of rows of <paramref name="kind"/> (<c>Kind</c>) when it is given: deleted rows
+    /// count too, so a number is never given out twice. Two short values are read in SQL, never a payload.
+    /// </summary>
+    IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind);
+
+    /// <summary>
+    /// True while the store can still be in the founding upload of <paramref name="deviceUid"/> (Q93): no push came that was not part of one
+    /// (<see cref="EndFounding"/>), and no row comes from another device.
+    /// </summary>
+    bool IsFounding(string deviceUid);
+
+    /// <summary>Notes, once and for good, that the founding upload is over: a push came that was not part of it.</summary>
+    void EndFounding();
 
     /// <summary>
     /// How many records of <paramref name="table"/> the client account <paramref name="changedBy"/> (username) added at or after

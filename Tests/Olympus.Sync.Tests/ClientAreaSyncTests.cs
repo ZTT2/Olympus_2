@@ -312,4 +312,46 @@ public sealed class ClientAreaSyncTests
         }
         Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE Deleted = 1"));
     }
+
+    /// <summary>The limit and the status that the service kept come with the answer: a second edit before the next pull does not undo them.</summary>
+    [Fact]
+    public async Task A_second_edit_before_the_pull_undoes_neither_the_limit_nor_the_status_that_staff_gave()
+    {
+        using var h = new SyncHarness();
+        var (office, clinic, site, ct, _) = await OfficeAndClinicAsync(h);
+        Limit(h, office, "jo", site, Modalities.XRayRoom, Modalities.CT);
+        await h.SyncAsync(office);
+        var laptop = await h.AddAsync("Laptop");
+        await h.SyncAsync(laptop);
+        h.As(clinic, () => UnitDownMarks.MarkAsClient((int)Count(clinic, "SELECT ID FROM Units WHERE SerialNumber = 'SN-CT'"), SiteReportWrites.Down, "No X-rays", DateTime.Now), Person(h, clinic, "jo"));
+        await h.SyncAsync(clinic);
+        await h.SyncAsync(office);
+        Limit(h, office, "jo", site, Modalities.CT);
+        h.As(office, () => UnitDownMarks.Answer(ct, SiteReportWrites.Confirmed, null, Person(h, office, SyncHarness.AdminUsername), DateTime.Now));
+        await h.SyncAsync(office);
+        await Later();
+
+        void Edit(string name, string room) => h.As(laptop, () =>
+        {
+            var jo = UserManager.GetUsers().Single(u => u.Username == "jo");
+            jo.FirstName = name;
+            UserManager.UpdateUser(jo);
+            var own = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-CT");
+            own.Room = room;
+            Assert.True(EquipmentManager.EditUnit(own));
+        });
+        Edit("Joanna", "Laptop 7");
+        laptop.Interceptor.Faults = (request, _) => request.RequestUri?.AbsolutePath == "/sync/pull" ? Fault.BeforeSend : Fault.None;
+        await h.SyncAsync(laptop, expectSuccess: false);
+        laptop.Interceptor.Faults = null;
+        await Later();
+        Edit("Johanna", "Laptop 8");
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { office, laptop })
+        {
+            Assert.Equal(("Johanna", ClientArea.Store([Modalities.CT])), (Person(h, at, "jo").FirstName, Person(h, at, "jo").ClientModalities));
+            Assert.Equal(("Laptop 8", UnitServiceStatus.OutOfService), (Scalar(at, "SELECT Room FROM Units WHERE SerialNumber = 'SN-CT'"), Scalar(at, "SELECT ServiceStatus FROM Units WHERE SerialNumber = 'SN-CT'")));
+        }
+    }
 }

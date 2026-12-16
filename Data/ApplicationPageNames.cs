@@ -28,5 +28,6 @@ public enum ApplicationPageNames
     ClientDashboard,
     DailyQc,
     Messages,
-    HealthSystems
+    HealthSystems,
+    ServiceAgreements
 }

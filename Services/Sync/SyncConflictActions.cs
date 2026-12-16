@@ -75,6 +75,15 @@ public static class SyncConflictActions
                 // So do a contact's modality limit (Q77) and the status that staff gave when they answered the site's down mark (Q76).
                 if (translator.Read(table, conflict.RowUid) is { } held) KeptStates.Keep(transaction, table.Name, conflict.RowUid, SyncPayload.Row(held), SyncPayload.Row(payload));
                 if (translator.Read(table, conflict.RowUid) is { } placed) SiteGroupRefusals.KeepPlace(table.Name, SyncPayload.Row(placed), SyncPayload.Row(payload));
+                // D3: an issued quote or invoice keeps its content, its number and its marks, whatever the older version has.
+                if (MoneyDocuments.Covers(table.Name) && translator.Read(table, conflict.RowUid) is { } document && MoneyDocuments.IsIssued(SyncPayload.Row(document)))
+                {
+                    if (!MoneyDocuments.SameContent(table.Name, payload, document)) return ("This document is issued and locked, so your version can't replace it. Correct it with a credit note or a new quote.", 0L);
+                    MoneyDocuments.KeepMarks(table.Name, SyncPayload.Row(payload), SyncPayload.Row(document));
+                }
+                // The renewal date of an agreement stays as it is here now: the older version would undo a renewal.
+                if (table.Name == MoneyTables.Agreements && translator.Read(table, conflict.RowUid) is { } agreement)
+                    SyncPayload.Row(payload)["EndDate"] = SyncPayload.Row(agreement)["EndDate"]?.DeepClone();
                 // Rows a push had to leave out go next to the ones the record has here now, not in place of them.
                 if (conflict.Reason == PassedRows.LeftOutReason && translator.Read(table, conflict.RowUid) is { } now)
                 {

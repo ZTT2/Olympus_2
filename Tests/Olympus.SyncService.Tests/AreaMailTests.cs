@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -128,5 +129,25 @@ public sealed class AreaMailTests : IDisposable
         await Bridge.ReceiveAsync(CancellationToken.None);
         Assert.Equal(before, Store.LiveRows("Messages").Count);
         Assert.Single(Bridge.Held());
+    }
+
+    /// <summary>An agreement, a quote or an invoice is the practice's own record (QoL D3): Olympus sends none of them to a contact.</summary>
+    [Fact]
+    public async Task An_agreement_a_quote_and_an_invoice_send_a_contact_nothing()
+    {
+        await SetUpAsync();
+        JsonObject Lines(string child, params (string, JsonNode?)[] line) => new() { [child] = new JsonArray(Row(line)) };
+        (string, JsonNode?)[] Price() =>
+            [("SortOrder", 0), ("SiteID", Link(_site)), ("Description", "Annual survey"), ("Quantity", "1"), ("UnitPrice", "100"), ("NoTax", 0), ("Amount", "100"), ("TaxAmount", "0")];
+        var r = await _admin.PushAsync(
+            Up(MoneyTables.Agreements, NewUid(), Row(("Title", "Annual testing"), ("SiteID", Link(_site)), ("StartDate", "2026-01-01"), ("EndDate", "2026-11-30"), ("Renews", 1), ("NoticeDays", 60)), children:
+                Lines("ServiceAgreementLines", ("LineKey", "a"), ("SortOrder", 0), ("Description", "CT survey"), ("Covers", "Modality"), ("Modality", "CT"), ("Per", "Test"))),
+            Up(MoneyTables.Quotes, NewUid(), Row(("State", "Issued"), ("ClientName", "Harbor"), ("Currency", "USD"), ("QuoteDate", "2026-11-08")), children: Lines("QuoteLines", Price())),
+            Up(MoneyTables.Invoices, NewUid(), Row(("Kind", "Invoice"), ("State", "Issued"), ("SiteID", Link(_site)), ("ClientName", "Harbor"), ("Currency", "USD"), ("InvoiceDate", "2026-11-08"),
+                ("SentDate", "2026-11-08")), children: Lines("InvoiceLines", Price())));
+        Assert.All(r.Results, x => Assert.Equal((ChangeStatus.Accepted, null), (x.Status, x.Reason)));
+        await Bridge.SendPendingAsync(CancellationToken.None);
+        Assert.Empty(_mail.Sent);
+        Assert.Equal(2, (await SentForAsync(_whole)).Length);   // the bridge itself works: a message goes to both contacts
     }
 }

@@ -73,6 +73,7 @@ public static class DailySummary
                 NotificationKind.Calibration => $"{n.Plural("calibration")} due",
                 NotificationKind.FollowUp => n.Plural("escalated follow-up"),
                 NotificationKind.SiteDocument => $"{n.Plural("site document")} expiring",
+                NotificationKind.AgreementRenewal => $"{n.Plural("agreement")} to renew",
                 NotificationKind.Task => $"{n.Plural("task")} due today",
                 NotificationKind.QcOutOfLimit => $"{n.Plural("QC result")} out of limit",
                 NotificationKind.QcMissedStreak => $"{n.Plural("QC check")} missed days running",

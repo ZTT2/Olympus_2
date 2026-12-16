@@ -23,7 +23,7 @@ public static class SyncConflictList
     {
         if (!isAdministrator && string.IsNullOrEmpty(username)) return 0;
         return Read(connectionString, 0, connection =>
-            (int)Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncConflicts WHERE Dismissed = 0" + Filter(isAdministrator),
+            (int)Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncConflicts WHERE Dismissed = 0" + Filter(isAdministrator) + Prices(),
                 ("$a", username)));
     }
 
@@ -34,7 +34,7 @@ public static class SyncConflictList
         return Read<IReadOnlyList<SyncConflictEntry>>(connectionString, [], connection =>
             Db.Query(connection,
                 "SELECT Uid, TableName, RowUid, Kind, Reason, CreatedAt, Account, LocalPayload, ServerPayload, OtherUid FROM SyncConflicts " +
-                "WHERE Dismissed = 0" + Filter(isAdministrator) + " ORDER BY CreatedAt DESC, Uid",
+                "WHERE Dismissed = 0" + Filter(isAdministrator) + Prices() + " ORDER BY CreatedAt DESC, Uid",
                 r => new SyncConflictEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.Str(4),
                     DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal), r.Str(6))
                 {
@@ -102,6 +102,10 @@ public static class SyncConflictList
     }
 
     private static string Filter(bool isAdministrator) => isAdministrator ? string.Empty : " AND Account = $a";
+
+    /// <summary>A conflict on a price list, a quote or an invoice holds the whole document: not for an account that may not see prices (D3).</summary>
+    private static string Prices() =>
+        Models.Money.PriceAccess.CanSee() ? string.Empty : $" AND TableName NOT IN ({string.Join(", ", MoneyTables.WithPrices.Select(t => $"'{t}'"))})";
 
     private static T Read<T>(string connectionString, T none, Func<SqliteConnection, T> read)
     {

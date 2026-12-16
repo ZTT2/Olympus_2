@@ -95,6 +95,9 @@ public sealed class ExportSchedule
     public bool NamesFilters { get; set; }
 
     public List<string> Sort { get; set; } = [];
+
+    /// <summary>Mileage only (Q47): the visit expenses too. False until a person chooses it, so a schedule from before the expenses never starts to send them.</summary>
+    public bool IncludeExpenses { get; set; }
 }
 
 /// <summary>The schedules of one account (file <c>export-schedules.json</c>; on this computer, never synced).</summary>
@@ -256,8 +259,9 @@ public static partial class ExportSchedules
             ? $"This report names the site group and shows all its sites. {string.Join(", ", outside)} {(outside.Count == 1 ? "is" : "are")} not an account of a physicist or administrator. Tick the box to send it there anyway."
             : null;
 
+    /// <param name="includeExpenses">Mileage only: the visit expenses too (<see cref="ExportSchedule.IncludeExpenses"/>).</param>
     /// <summary>The export as a plain list for the last full month (or all open follow-ups).</summary>
-    public static ListSnapshot Build(ExportSource source, DateTime now)
+    public static ListSnapshot Build(ExportSource source, DateTime now, bool includeExpenses = false)
     {
         var lastMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-1);
         switch (source)
@@ -267,7 +271,7 @@ public static partial class ExportSchedules
                 var table = BillingCsv.Build(billing);
                 return FromCsv("Billing " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), table);
             case ExportSource.Mileage:
-                return FromCsv("Mileage " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), MileageCsv.Build(MileageCsv.Read(lastMonth, lastMonth)));
+                return MileageList(lastMonth, includeExpenses);
             case ExportSource.Units:
                 return UnitsList();
             case ExportSource.DueTests:

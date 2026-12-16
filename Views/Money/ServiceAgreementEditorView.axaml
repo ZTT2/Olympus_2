@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.ServiceAgreementEditorView"
+             x:DataType="vm:ServiceAgreementEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Add or edit a service agreement (Q30) -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox x:Name="ClientBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Client" IsTextSearchEnabled="True" ItemsSource="{Binding Clients}" SelectedItem="{Binding Client}" IsEnabled="{Binding CanChooseClient}"
+                              ToolTip.Tip="A site, or a site group: its agreement then counts for every site in the group and in the groups below it" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Name of the agreement" MaxLength="200" Text="{Binding AgreementTitle}" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Reference (optional)" MaxLength="120" Text="{Binding Reference}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <controls:DateField Label="First day" SelectedDate="{Binding Start}" />
+                    <controls:DateField Grid.Column="1" Label="Last day or renewal" SelectedDate="{Binding End}" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Notice period (days)" Text="{Binding NoticeDays}" ToolTip.Tip="Olympus warns from this many days before the last day" />
+                    <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Currency" ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" />
+                    <CheckBox Grid.Column="4" VerticalAlignment="Bottom" Content="It renews" IsChecked="{Binding Renews}" />
+                </Grid>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="2.2*,1.8*,144,110,140,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" Text="What is included" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="For" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Times a year" ToolTip.Tip="For each unit. Empty: as often as needed" />
+                        <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Price" />
+                    </Grid>
+                    <ItemsControl x:Name="LineList" ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AgreementLineItem">
+                                <Grid ColumnDefinitions="2.2*,1.8*,144,110,140,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox MaxLength="200" Text="{Binding Description}" PlaceholderText="Annual survey" AutomationProperties.Name="What is included" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" ItemsSource="{Binding Covers}" SelectedItem="{Binding Cover}" AutomationProperties.Name="For" />
+                                    <TextBox Grid.Column="2" Text="{Binding Times}" PlaceholderText="As needed" AutomationProperties.Name="Times a year for each unit" />
+                                    <TextBox Grid.Column="3" Text="{Binding Price}" AutomationProperties.Name="Price" />
+                                    <ComboBox Grid.Column="4" HorizontalAlignment="Stretch" ItemsSource="{Binding Pers}" SelectedItem="{Binding Per}" AutomationProperties.Name="The price is per" />
+                                    <CheckBox Grid.Column="5" VerticalAlignment="Center" Content="No tax" IsChecked="{Binding NoTax}" />
+                                    <Button Grid.Column="6" Classes="Icon" Command="{Binding $parent[views:ServiceAgreementEditorView].((vm:ServiceAgreementEditorViewModel)DataContext).RemoveLineCommand}" CommandParameter="{Binding}"
+                                            ToolTip.Tip="Delete this line" AutomationProperties.Name="Delete line">
+                                        <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddLineCommand}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Add Line" /></StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBox shadUi:ControlAssist.Label="Notes (optional)" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" Text="{Binding Notes}" ToolTip.Tip="Every staff account reads the notes. Write no price here" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

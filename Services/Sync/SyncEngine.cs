@@ -277,7 +277,7 @@ public static partial class SyncEngine
             PushResponse response;
             try
             {
-                response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
+                response = await client.PushAsync(batch.Request with { Founding = GetState(context, FoundingKey) == "1" }, cancel).ConfigureAwait(false);
             }
             catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request" or "too_large")
             {
@@ -462,7 +462,7 @@ public static partial class SyncEngine
                             break;
                         }
 
-                        var from = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload);   // with the place the service kept
+                        var from = KeptValues.Settle(transaction, translator, table, result, sent.Payload);   // with the values and the place the service kept
                         if (moved) Rebase(transaction, tableName, result.Uid, from); else Drop(transaction, tableName, result.Uid);
                         SyncApplier.SetRowState(transaction, tableName, result.Uid, from, null, null, result.Payload is { } kept ? SyncPayload.Hash(kept) : sent.Hash);
                         // Sent from here (D213): its change time on the service's clock and the run's account, to send it again
@@ -491,7 +491,7 @@ public static partial class SyncEngine
                         {
                             // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2), with any
                             // shared input page the winner had at a higher revision merged in (P5, D168).
-                            Rebase(transaction, tableName, result.Uid, seq = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload));
+                            Rebase(transaction, tableName, result.Uid, seq = KeptValues.Settle(transaction, translator, table, result, sent.Payload));
                             if (translator.Read(table, result.Uid) is { } local && SharedPages.Merge(table, local, winner) is { } merged)
                                 translator.Write(table, result.Uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
                             SyncApplier.SetRowState(transaction, tableName, result.Uid, seq, null, null, SyncPayload.Hash(winner));

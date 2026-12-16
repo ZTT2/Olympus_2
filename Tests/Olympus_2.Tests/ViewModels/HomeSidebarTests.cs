@@ -31,7 +31,7 @@ public class HomeSidebarTests
     private static readonly (string Route, string Label)[] SidebarPages =
     [
         ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
-        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Site Groups"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Site Groups"), ("ServiceAgreements", "Agreements"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
@@ -80,6 +80,7 @@ public class HomeSidebarTests
             (home.GoToQualityControlCommand, ApplicationPageNames.QualityControl, "QC"),
             (home.GoToFollowUpsCommand, ApplicationPageNames.FollowUps, "Follow-ups"),
             (home.GoToHealthSystemsCommand, ApplicationPageNames.HealthSystems, "Site Groups"),
+            (home.GoToServiceAgreementsCommand, ApplicationPageNames.ServiceAgreements, "Agreements"),
             (home.GoToTestEquipmentCommand, ApplicationPageNames.TestEquipment, "Test Equipment"),
             (home.GoToShieldingCommand, ApplicationPageNames.Shielding, "Shielding"),
             (home.GoToDosimetryCommand, ApplicationPageNames.Dosimetry, "Dosimetry"),
@@ -336,7 +337,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Site Groups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Site Groups", "Agreements", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => SidebarLabels.Of(i)));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

@@ -75,7 +75,7 @@ public enum WorkAction
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
     int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null,
-    bool StartsSurvey = false, ListViewState? LensView = null, string? ConversationKey = null)
+    bool StartsSurvey = false, ListViewState? LensView = null, string? ConversationKey = null, int? AgreementId = null)
 {
     /// <summary>A row of the Messages page (item 30): a conversation, a request or a follow-up by its <see cref="Models.Messages.ConversationList"/> key.</summary>
     public static DashboardDestination Conversation(string key, int? siteId = null) =>

@@ -22,7 +22,7 @@ public static class AdministratorTables
 
     /// <summary>
     /// <c>AppSettings</c> keys only an administrator sets (the practice default release; peer review before signing, D306; the reviewer rule, D326; the
-    /// practice's answer time for messages, D309; the calendar app registration, BRD.19; second-admin suite approval, SUI.13; the requirement dataset verification, SUI.04; the DICOM fields of detector and tube serials, Q13).
+    /// practice's answer time for messages, D309; the calendar app registration, BRD.19; second-admin suite approval, SUI.13; the requirement dataset verification, SUI.04; the DICOM fields of detector and tube serials, Q13; the settings of money, D3).
     /// </summary>
     public static FrozenSet<string> SettingKeys { get; } =
         new[]
@@ -30,7 +30,7 @@ public static class AdministratorTables
             "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",   // Q14, Q67
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
-        }.ToFrozenSet(StringComparer.Ordinal);
+        }.Concat(MoneyTables.SettingKeys).ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>True when only an administrator may change or delete this row. A keyed setting travels without its key, under
     /// the key's deterministic Uid, so the setting is recognised by <paramref name="uid"/>.</summary>

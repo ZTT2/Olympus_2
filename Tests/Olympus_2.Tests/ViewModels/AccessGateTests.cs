@@ -72,6 +72,7 @@ public class AccessGateTests
         ("DicomViewer", ApplicationPageNames.DicomViewer, h => h.GoToDicomViewerCommand),
         ("FollowUps", ApplicationPageNames.FollowUps, h => h.GoToFollowUpsCommand),
         ("HealthSystems", ApplicationPageNames.HealthSystems, h => h.GoToHealthSystemsCommand),
+        ("ServiceAgreements", ApplicationPageNames.ServiceAgreements, h => h.GoToServiceAgreementsCommand),
         ("Resource", ApplicationPageNames.Resource, h => h.GoToResourcesCommand)
     ];
 

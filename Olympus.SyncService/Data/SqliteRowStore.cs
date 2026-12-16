@@ -106,13 +106,37 @@ public sealed class SqliteRowStore : IRowStore
     public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null)
     {
         using var connection = _db.Open();
-        using var command = connection.CreateCommand();
+        using var command = After(connection, after, limit, scope, table);
+        return Read(command);
+    }
+
+    public RowPage ReadPage(long after, int take, long maxBytes, RowScope? scope, string? table = null)
+    {
+        using var connection = _db.Open();
+        using var command = After(connection, after, take + 1, scope, table);
+        using var reader = command.ExecuteReader();
+        var rows = new List<StoredRow>();
+        long bytes = 0;
+        while (reader.Read())
+        {
+            if (rows.Count == take) return new RowPage(rows, true);
+            var row = RowOf(reader);   // one at a time: the rows after the limit are never loaded
+            bytes += row.Payload.Length;
+            if (rows.Count > 0 && bytes > maxBytes) return new RowPage(rows, true);
+            rows.Add(row);
+        }
+        return new RowPage(rows, false);
+    }
+
+    private static SqliteCommand After(SqliteConnection connection, long after, int limit, RowScope? scope, string? table)
+    {
+        var command = connection.CreateCommand();
         command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (table is null ? "" : " AND TableName = $table") +
                               (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) + " ORDER BY Seq LIMIT $limit";
         if (table is not null) command.Parameters.AddWithValue("$table", table);
         command.Parameters.AddWithValue("$after", after);
         command.Parameters.AddWithValue("$limit", limit);
-        return Read(command);
+        return command;
     }
 
     public IReadOnlyList<RowStub> LiveStubs(string table, params string[] columns)
@@ -250,12 +274,13 @@ public sealed class SqliteRowStore : IRowStore
     {
         var rows = new List<StoredRow>();
         using var r = command.ExecuteReader();
-        while (r.Read())
-            rows.Add(new StoredRow(r.GetString(0), r.GetString(1), r.GetInt64(2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7),
-                r.GetInt64(8) != 0, r.GetInt64(9) != 0, Str(r, 10), r.GetString(11), r.GetString(12),
-                SqliteDatabase.FromText(r.GetString(13)), SqliteDatabase.FromText(r.GetString(14)), r.GetString(15), r.GetString(16)));
+        while (r.Read()) rows.Add(RowOf(r));
         return rows;
     }
+
+    private static StoredRow RowOf(SqliteDataReader r) => new(r.GetString(0), r.GetString(1), r.GetInt64(2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7),
+        r.GetInt64(8) != 0, r.GetInt64(9) != 0, Str(r, 10), r.GetString(11), r.GetString(12),
+        SqliteDatabase.FromText(r.GetString(13)), SqliteDatabase.FromText(r.GetString(14)), r.GetString(15), r.GetString(16));
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
@@ -393,6 +418,25 @@ public sealed class SqliteRowStore : IRowStore
             while (reader.Read()) found.Add(reader.GetString(0));
             return found;
         }
+
+        public IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid, json_extract(Payload, '$.row.Number') FROM Rows WHERE TableName = $a AND typeof(json_extract(Payload, '$.row.Number')) = 'integer' " +
+                                  "AND ($b IS NULL OR json_extract(Payload, '$.row.Kind') = $b)";
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", (object?)kind ?? DBNull.Value);
+            var numbers = new List<(string, long)>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) numbers.Add((reader.GetString(0), reader.GetInt64(1)));
+            return numbers;
+        }
+
+        public bool IsFounding(string deviceUid) =>
+            Convert.ToInt64(Scalar("SELECT FoundingDone = 0 AND NOT EXISTS (SELECT 1 FROM Rows WHERE DeviceUid <> $a) FROM ServerState WHERE Id = 1", deviceUid), CultureInfo.InvariantCulture) != 0;
+
+        public void EndFounding() => Execute("UPDATE ServerState SET FoundingDone = 1 WHERE Id = 1 AND FoundingDone = 0");
 
         private static string JsonKey(string name) =>
             name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));

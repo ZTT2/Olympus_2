@@ -37,9 +37,9 @@ public static class ChangeFeed
         // One query per entity kind keeps the (Entity, EntityID) index in use; the ids are filtered here.
         foreach (var entity in entities ?? new List<string> { "" })
         {
-            var rows = Db.Query("""
+            var rows = Db.Query($"""
                                 SELECT At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
-                                FROM AuditLog WHERE ($e = '' OR Entity = $e) AND At >= $from AND At < $until
+                                FROM AuditLog WHERE ($e = '' OR Entity = $e) AND At >= $from AND At < $until AND {Money.PriceAccess.AuditFilter()}
                                 ORDER BY ID DESC LIMIT $n
                                 """, r => (At: r.Date(0) ?? DateTime.MinValue, User: r.Str(1) ?? "", Entity: r.Str(2) ?? "", Id: r.Str(3) ?? "",
                     Action: r.Str(4) ?? "", Field: r.Str(5), Old: r.Str(6), New: r.Str(7)),
@@ -66,9 +66,9 @@ public static class ChangeFeed
         var from = fromUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
         var all = new List<ChangeFeedEntry>();
         foreach (var entity in entities)
-            all.AddRange(Db.Query("""
+            all.AddRange(Db.Query($"""
                                   SELECT At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
-                                  FROM AuditLog WHERE Entity = $e AND At >= $from ORDER BY ID DESC LIMIT $n
+                                  FROM AuditLog WHERE Entity = $e AND At >= $from AND {Money.PriceAccess.AuditFilter()} ORDER BY ID DESC LIMIT $n
                                   """, r => new ChangeFeedEntry(r.Date(0) ?? DateTime.MinValue, r.Str(1) ?? "", r.Str(2) ?? "", r.Str(3) ?? "",
                     r.Str(4) ?? "", r.Str(5), r.Str(6), r.Str(7)), ("$e", entity), ("$from", from), ("$n", limit)));
         return all.OrderByDescending(e => e.At).ToList();

@@ -23,6 +23,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
+    /// <summary>A page stops before the row that takes its payloads over this (always at least one row): 500 receipt photos or files would fill the server's memory.</summary>
+    public const long MaxPageBytes = 20 * 1024 * 1024;
     /// <summary>The first catalogue whose app says that a pull is its scope reset, and goes on after an empty page that has more after it.</summary>
     public const int SaysResetSince = 71;
 
@@ -83,8 +85,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         var changes = new List<PulledChange>();
         for (var batch = take; ; batch = MaxLimit)
         {
-            var rows = store.ReadAfter(cursor, batch + 1, scope, table);
-            foreach (var row in rows.Take(batch))
+            var (rows, more) = store.ReadPage(cursor, batch, MaxPageBytes, scope, table);   // a page of receipts ends at a size too: more can wait after few rows
+            foreach (var row in rows)
             {
                 if (changes.Count == take) return new PullResponse(changes, true, cursor);
                 cursor = row.Seq;
@@ -93,13 +95,14 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                 changes.Add(area?.Trimmed(change) ?? change);
             }
 
-            if (changes.Count > 0 || rows.Count <= batch) return new PullResponse(changes, rows.Count > batch, cursor);
+            if (changes.Count > 0 || !more) return new PullResponse(changes, more, cursor);
             cancel.ThrowIfCancellationRequested();   // nobody waits for the answer any more
             if (catalogueVersion >= SaysResetSince && Stopwatch.GetElapsedTime(started) >= ReadOnFor) return new PullResponse(changes, true, cursor);
         }
 
         bool Shows(StoredRow row) => (SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
                                      && !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion)
+                                     && !PriceReadCheck.IsTooNew(row, catalogueVersion)
                                      && area?.Allows(row) != false;
     }
 
@@ -119,6 +122,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                 return mark.Role == CommentRole.WithdrawnAnswer || IsPrivateToAnother(row, account) || (!row.Deleted && !IsCbtAnswerShape(row)) ? GoneUnnamed(row)
                     : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
         }
+        // A price list, a quote, an invoice or the history of one, for a physicist while the practice keeps prices to administrators (D3).
+        if (scope is null && PriceReadCheck.IsHidden(row, account, store.Find, store.FindHead)) return GoneUnnamed(row);
         return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
@@ -163,6 +168,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
         if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
         if (account.AccessLevel == AccessLevel.Administrator && SyncSchema.Find(row.Table)!.AdministratorsReadPrivate) return false;
+        if (filter.Text == "1 = 1") return true;   // every row of the table: a receipt photo is not read for it
         return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
     }
 }

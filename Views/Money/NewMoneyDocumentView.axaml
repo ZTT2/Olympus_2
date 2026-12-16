@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.NewMoneyDocumentView"
+             x:DataType="vm:NewMoneyDocumentViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CreateCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- New Invoice and New Quote: the client, and what goes in -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <ComboBox x:Name="ClientBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Client" IsTextSearchEnabled="True" ItemsSource="{Binding Clients}" SelectedItem="{Binding Client}" />
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Start with" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" IsVisible="{Binding IsQuote}" />
+                <TextBlock Classes="FieldLabel" Text="Completed visits that are on no invoice" IsVisible="{Binding HasVisits}" />
+                <ItemsControl x:Name="VisitList" ItemsSource="{Binding Visits}" IsVisible="{Binding HasVisits}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BillableVisitItem">
+                            <CheckBox IsChecked="{Binding IsTicked}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding NoVisitsText}" IsVisible="{Binding HasNoVisits}" />
+                <CheckBox Content="Add the yearly prices of the agreement" IsChecked="{Binding AddYearlyPrices}" IsVisible="{Binding HasYearlyPrices}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Continue" PrimaryIcon="ArrowRight" PrimaryCommand="{Binding CreateCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.VisitExpensesView"
+             x:DataType="vm:VisitExpensesViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Visit Expenses (Q47): the costs of one visit, each with a receipt photo -->
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    </UserControl.Styles>
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Visit Expenses" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <controls:DateField Label="Day of the visit" SelectedDate="{Binding Day}" />
+                    <TextBlock Grid.Column="1" x:Name="Total" Classes="ItemTitle" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="{Binding TotalText}" />
+                </Grid>
+                <TextBlock Classes="Caption" Text="No expenses on this day yet." IsVisible="{Binding HasNoItems}" />
+                <ListBox x:Name="ExpenseList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasItems}" MaxHeight="200" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Expenses of the visit">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExpenseItem">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Caption}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Amount}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Rectangle Classes="HDivider" />
+                <Grid ColumnDefinitions="*,220" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="SectionLabel" Text="{Binding FormTitle}" />
+                        <Grid ColumnDefinitions="*,*,120" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" />
+                            <TextBox x:Name="AmountBox" Grid.Column="1" shadUi:ControlAssist.Label="Amount" Text="{Binding Amount}" />
+                            <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Currency" ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" />
+                        </Grid>
+                        <TextBox shadUi:ControlAssist.Label="Note (optional)" MaxLength="300" Text="{Binding Note}" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Secondary" Command="{Binding ChooseReceiptCommand}" ToolTip.Tip="The photo is made smaller and loses its location before it is kept">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Receipt" /><TextBlock Text="Receipt Photo…" /></StackPanel>
+                            </Button>
+                            <Button Classes="Ghost" Command="{Binding RemoveReceiptCommand}" IsVisible="{Binding HasReceipt}">
+                                <TextBlock Text="Remove Photo" />
+                            </Button>
+                            <Button Classes="Ghost" Command="{Binding NewExpenseCommand}" IsVisible="{Binding IsEditing}">
+                                <TextBlock Text="New Expense" />
+                            </Button>
+                            <Button Classes="Ghost" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}" AutomationProperties.Name="Delete expense">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete" /></StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <Border Classes="PhotoFrame" Height="190">
+                            <Panel>
+                                <LucideIcon Kind="Receipt" Foreground="{DynamicResource MutedColor}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasReceipt}" />
+                                <Image x:Name="ReceiptImage" Source="{Binding ReceiptPicture}" Stretch="Uniform" AutomationProperties.Name="Receipt photo" />
+                            </Panel>
+                        </Border>
+                        <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Text="{Binding ReceiptText}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="{Binding SaveText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

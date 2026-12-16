@@ -280,6 +280,20 @@
                                 </Button>
                                 <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Visit.TravelSavedText}" />
                             </StackPanel>
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                                <Button Classes="Outline" Command="{Binding Visit.ShowExpensesCommand}" ToolTip.Tip="Parking, hotel and meals of this visit, with receipt photos">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Receipt" />
+                                        <TextBlock Text="Visit Expenses…" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Outline" Command="{Binding Visit.ShowAgreementCommand}" ToolTip.Tip="What the agreement includes; mark work outside it">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Handshake" />
+                                        <TextBlock Text="Agreement…" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

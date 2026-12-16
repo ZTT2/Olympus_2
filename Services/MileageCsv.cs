@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Olympus_2.Data;
+using Olympus.Sync.Contracts;
 using Olympus_2.Models;
+using Olympus_2.Models.Money;
 
 namespace Olympus_2.Services;
 
@@ -25,7 +27,8 @@ public static class MileageCsv
     public const string AmountHeader = "Amount";
 
     /// <param name="rate">The exporting account's mileage rate (amount per mile); with one, both tables get an Amount column.</param>
-    public static string Build(IReadOnlyCollection<VisitTravelEntry> rows, double? rate = null)
+    /// <param name="expenses">The visit expenses of the same months (Q47), as their own table below; nothing is added when there are none.</param>
+    public static string Build(IReadOnlyCollection<VisitTravelEntry> rows, double? rate = null, IReadOnlyCollection<VisitExpense>? expenses = null)
     {
         var headers = rate is null ? Headers : Headers.Append(AmountHeader).ToArray();
         var builder = new StringBuilder(CsvWriter.Build(headers, rows.Select(r => WithAmount(new string?[]
@@ -38,8 +41,32 @@ public static class MileageCsv
         {
             s.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture), Whole(s.Visits), Number(s.Miles), Whole(s.Minutes)
         }, s.Miles, rate))));
+        if (expenses is { Count: > 0 }) AddExpenses(builder, expenses);
         return builder.ToString();
     }
+
+    public static readonly string[] ExpenseHeaders = { "Visit date", "Site", "Person", "Expense", "Amount", "Currency", "Note", "Receipt" };
+    public const string ExpenseTitle = "Visit expenses", ExpenseTotalTitle = "Total expenses per person";
+
+    /// <summary>One line for each expense, then the total of each person in each currency. Amounts are exact, in the currency's own digits.</summary>
+    private static void AddExpenses(StringBuilder builder, IReadOnlyCollection<VisitExpense> expenses)
+    {
+        static string Amount(decimal value, string currency) => value.ToString("F" + MoneyMath.DigitsOf(currency).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        builder.AppendLine();
+        builder.AppendLine(CsvWriter.Field(ExpenseTitle));
+        builder.Append(CsvWriter.Build(ExpenseHeaders, expenses.OrderBy(e => e.Day).ThenBy(e => e.SiteName, StringComparer.CurrentCultureIgnoreCase).Select(e => new string?[]
+        {
+            e.Day.ToIsoDay(), e.SiteName, e.PersonName, e.Kind.ToString(), Amount(e.Amount, e.Currency), e.Currency, e.Note, e.HasReceipt ? "Yes" : "No"
+        })));
+        builder.AppendLine();
+        builder.AppendLine(CsvWriter.Field(ExpenseTotalTitle));
+        builder.Append(CsvWriter.Build(["Person", "Amount", "Currency"], expenses.GroupBy(e => (e.PersonName, e.Currency)).OrderBy(g => g.Key.PersonName, StringComparer.CurrentCultureIgnoreCase).ThenBy(g => g.Key.Currency)
+            .Select(g => new string?[] { g.Key.PersonName, Amount(g.Sum(e => e.Amount), g.Key.Currency), g.Key.Currency })));
+    }
+
+    /// <summary>The expenses of the same months: the signed-in account's own, all of them for an administrator.</summary>
+    public static List<VisitExpense> ReadExpenses(DateTime firstMonth, DateTime lastMonth) =>
+        VisitExpenses.Between(new DateTime(firstMonth.Year, firstMonth.Month, 1), new DateTime(lastMonth.Year, lastMonth.Month, 1).AddMonths(1).AddDays(-1));
 
     /// <summary>The row, plus miles × rate to two decimals when there is a rate (empty without miles).</summary>
     private static string?[] WithAmount(string?[] row, double? miles, double? rate) =>

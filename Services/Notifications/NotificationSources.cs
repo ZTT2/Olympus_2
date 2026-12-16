@@ -46,6 +46,9 @@ public sealed record NotificationSources(
     /// <summary>Changes by others at the units and sites the account watches (Watch, Q22).</summary>
     public IReadOnlyList<WatchChange> Watched { get; init; } = Array.Empty<WatchChange>();
 
+    /// <summary>Service agreements to renew (Q30), with the notice period of each one.</summary>
+    public IReadOnlyList<Models.Money.ServiceAgreement> Agreements { get; init; } = Array.Empty<Models.Money.ServiceAgreement>();
+
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
 
@@ -126,6 +129,7 @@ public sealed record NotificationSources(
             LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
             Reminders = Models.Reminders.Notices(userId, now),
             Watched = Watches.Notices(UserManager.GetUser(userId), now),
+            Agreements = Models.Money.ServiceAgreements.Renewing(today),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0
