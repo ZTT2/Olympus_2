@@ -70,7 +70,7 @@ public sealed partial class ExpiringLinkViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ProblemCount))] private string _problem;
 
     public string ProblemCount => $"{Problem.Trim().Length} of {ExpiringLinks.MaxProblemLength} characters";
-    public string CheckText => IsReport ? "I looked at the PDF: it may go out *" : "I checked: no patient data and no names in the text *";
+    public string CheckText => IsReport ? "I looked at the PDF: it may go out *" : "I checked it: no patient data and no names *";
 
     /// <summary>The person looked at the PDF or the text. A report's tick waits until the PDF was opened; a change of the text takes it off.</summary>
     [ObservableProperty] private bool _isChecked;
