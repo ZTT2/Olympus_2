@@ -88,6 +88,7 @@ internal sealed class SyncApplier(SyncContext context)
 
     /// <summary>Set with the first pulled record of a run and cleared with the settle: a run that stops between the two leaves it for the next one.</summary>
     private const string UnsettledKey = "MergesUnsettled";
+    private const string UnitsRepairedKey = "UnitStatusRepaired";
 
     /// <summary>
     /// Settles the merges once for everything pulled since the last time (Q72, D361): at the end of a pull, and at the start of a run for one
@@ -105,12 +106,25 @@ internal sealed class SyncApplier(SyncContext context)
             // A unit that another computer moved without its duplicates (an older app, or before it heard of the merge): staff send the repair.
             if (context.LocalAccessLevel is Models.AccessLevels.Administrator or Models.AccessLevels.Physicist)
                 MergedLinks.Tracked(transaction, () => Models.RecordMerges.MoveMergedUnits(transaction));
+            RepairUnits(transaction);
             SyncStore.SetState(transaction, UnsettledKey, null);
             return 0;
         });
         if (touched.Uids.Count == 0) return;
         touched.Tables.UnionWith(["Sites", "TestSessions"]);
         Notify(touched);   // a page that read them during the pull reads them again
+    }
+
+    /// <summary>
+    /// Once on each computer: before 2.101.0 a pulled test left the last test and status of its unit as they were, so a unit tested on another
+    /// computer could stay due here. Every unit with a test that counts is computed again.
+    /// </summary>
+    private static void RepairUnits(SqliteTransaction transaction)
+    {
+        if (SyncStore.GetState(transaction.Connection!, UnitsRepairedKey) is not null) return;
+        foreach (var unit in Db.Query(transaction, "SELECT DISTINCT UnitID FROM TestSessions WHERE UnitID IS NOT NULL AND Status IN ('Complete', 'Imported')", r => r.GetInt32(0)))
+            TestManager.UpdateUnitStatus(transaction, unit);
+        SyncStore.SetState(transaction, UnitsRepairedKey, "1");
     }
 
     /// <summary>
@@ -210,6 +224,7 @@ internal sealed class SyncApplier(SyncContext context)
     {
         // The local version before the write, for the shared input pages of a draft session (P5, D168).
         var before = table.Name == "TestSessions" ? translator.Read(table, uid) : null;
+        var unitBefore = CountedUnit(transaction, table, uid);
         var outcome = translator.Write(table, uid, row, children, out var localId);
         if (outcome == WriteOutcome.MissingParent) return outcome;
 
@@ -218,6 +233,7 @@ internal sealed class SyncApplier(SyncContext context)
 
         ResolveLinksTo(transaction, table, uid, localId);
         RecomputeDerived(transaction, table, localId);
+        RecomputeUnits(transaction, unitBefore, CountedUnit(transaction, table, uid));
         var hash = Hash(translator, table, uid);
         SetRowState(transaction, table.Name, uid, seq, changedAt, changedBy, hash);
         if (before is not null && translator.Read(table, uid) is { } written && SharedPages.Merge(table, written, before) is { } merged)
@@ -282,8 +298,21 @@ internal sealed class SyncApplier(SyncContext context)
     /// <summary>The last test and status of a test's unit again, when the test counts for them (one that came back after a refused delete).</summary>
     internal static void RecomputeUnitOf(SqliteTransaction transaction, string sessionUid)
     {
-        foreach (var unit in Db.Query(transaction, "SELECT UnitID FROM TestSessions WHERE Uid = $u AND Status IN ('Complete', 'Imported')", r => r.Int(0), ("$u", sessionUid)))
-            if (unit is { } id) TestManager.UpdateUnitStatus(transaction, id);
+        foreach (var unit in CountedUnits(transaction, sessionUid)) TestManager.UpdateUnitStatus(transaction, unit);
+    }
+
+    private static List<int> CountedUnits(SqliteTransaction transaction, string sessionUid) =>
+        Db.Query(transaction, "SELECT UnitID FROM TestSessions WHERE Uid = $u AND UnitID IS NOT NULL AND Status IN ('Complete', 'Imported')", r => r.GetInt32(0), ("$u", sessionUid));
+
+    /// <summary>The unit a test counts for, when the record is a test that counts (complete or imported).</summary>
+    private static int? CountedUnit(SqliteTransaction transaction, TableDef table, string uid) =>
+        table.Name == "TestSessions" && CountedUnits(transaction, uid) is [var unit, ..] ? unit : null;
+
+    /// <summary>A test that arrives, moves, opens again or goes changes the last test and status of the unit it counted for and of the one it counts for now.</summary>
+    private static void RecomputeUnits(SqliteTransaction transaction, int? before, int? now)
+    {
+        if (before is { } old && before != now) TestManager.UpdateUnitStatus(transaction, old);
+        if (now is { } unit) TestManager.UpdateUnitStatus(transaction, unit);
     }
 
     /// <summary>
@@ -413,10 +442,12 @@ internal sealed class SyncApplier(SyncContext context)
     private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
     {
         SiteGroupRefusals.MoveUp(transaction, table.Name, localId);
+        var counted = CountedUnit(transaction, table, uid);
         foreach (var child in SyncSchema.ChildrenOf(table.Name))
             if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
                 Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
         Db.Execute(transaction, $"DELETE FROM {table.Name} WHERE {SyncSchema.UidColumn} = $u", ("$u", uid));
+        RecomputeUnits(transaction, counted, null);
         Forget(transaction, table.Name, uid);
     }
 

@@ -208,10 +208,10 @@ public sealed class SiteGroupImageAgainTests
     public async Task A_stored_batch_with_an_edit_and_a_delete_of_one_record_goes_through_and_loses_nothing(bool answered, bool deletedSince)
     {
         using var h = new SyncHarness();
-        var a = await h.AddAsync("A");
+        var a = await h.AddAsync("A", suites: true);
         h.As(a, () => HealthSystems.Save(null, "Alpha", null, null));
         Set(h, a, Red);
-        var session = Fixtures.Uid(a, "TestSessions", h.AddSession(a, h.AddSiteAndUnit(a), "draft", TestSession.Draft, "kvp"));
+        var session = Fixtures.Uid(a, "TestSessions", h.AddSession(a, h.AddSiteAndUnit(a), "to sign", TestSession.Complete, "kvp"));
         await h.SyncAsync(a);
         var b = await h.AddAsync("B", join: true);
         await h.SyncAsync(b);
@@ -241,7 +241,7 @@ public sealed class SiteGroupImageAgainTests
             Assert.Equal(0, Markers(a));
         }
 
-        foreach (var at in new[] { a, b }) Assert.Equal(TestSession.Complete, Fixtures.Scalar(at, "SELECT Status FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        foreach (var at in new[] { a, b }) Assert.Equal("Dr Test", Fixtures.Scalar(at, "SELECT SignedBy FROM TestSessions WHERE Uid = $u", ("$u", session)));
         Projection.AssertConverged(a, b, "TestSessions", "HealthSystems", Table);
     }
 

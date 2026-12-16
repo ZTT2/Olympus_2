@@ -168,3 +168,4 @@ InvoiceLines: ID InvoiceID SortOrder VisitDate SiteID Description Quantity UnitP
 OutsideWork: ID Kind SiteID VisitDate SessionID Reason MarkedBy MarkedDate Uid
 VisitExpenses: ID SiteID VisitDate UserID PersonName Kind Amount Currency Note ReceiptName Receipt CreatedDate ModifiedDate Uid
 UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear ReplaceByReason ModifiedBy ModifiedDate Uid
+SiteGroupImages: ID HealthSystemID Image ModifiedDate ModifiedBy Uid
