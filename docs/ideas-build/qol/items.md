@@ -19,7 +19,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | merged 2.93.0 (3cb676c3), D357 and D358 |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | merged 2.94.0 (04266f94), D359 and D360 |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | merged 2.95.0 (ed326f41), D361 and D362 |
-| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | building |
+| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | merged 2.97.0 (c3d02bac), D365 and D366 |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | building |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | building |
 | E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
@@ -55,7 +55,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | merged (2.90.2, 84ff65a2) |
 | Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | merged (2.95.0, ed326f41) |
 | Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | merged (2.95.0, ed326f41) |
-| Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | todo |
+| Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | merged (2.97.0, c3d02bac) |
 | Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | todo |
 | Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | merged (2.95.0, ed326f41) |
 | Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
@@ -72,7 +72,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q45 | M | Staff dosimetry badge results | Import a site's badge vendor report each quarter through a column mapper; check against investigation levels; flag anyone over for the RSO | Staff badge doses are not covered. Confidential: staff only, never to clients | todo |
 | Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | todo |
 | Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | todo |
-| Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | todo |
+| Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | merged (2.97.0, c3d02bac) |
 | Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | merged (2.90.0, c6f13a43) |
 | Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
 | Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | merged (2.90.1, 33b1bad9) |
@@ -92,9 +92,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q72 | M | Merge duplicate sites or units | Pick two records; show what each holds; keep both histories under one; fix every link | Reference models can be merged (RES.08) | merged (2.95.0, ed326f41) |
 | Q73 | S | Replace a contact everywhere | Name the replacement once; every site, notice rule, report recipient and open thread moves | Contacts are edited site by site | merged (2.95.0, ed326f41) |
 | Q75 | S-M | Archive a client who has left | Set a whole site aside: leaves every list, count and due date, keeps its history, searchable and restorable | Units retire one by one | merged (2.95.0, ed326f41) |
-| Q76 | S-M | Clients flag a unit as down | The site marks a unit down or back with a reason; the physicist sees it, due dates pause, a retest is suggested on return | Staff set Out of service | todo |
-| Q77 | S-M | Client contacts see only their area | Limit a client account to certain modalities at the same site | A client sees every unit at its sites. The service must enforce it | todo |
-| Q78 | S | Clients download a year's reports | Every signed report for a year, or one unit, as one ZIP | One report at a time | todo |
+| Q76 | S-M | Clients flag a unit as down | The site marks a unit down or back with a reason; the physicist sees it, due dates pause, a retest is suggested on return | Staff set Out of service | merged (2.97.0, c3d02bac) |
+| Q77 | S-M | Client contacts see only their area | Limit a client account to certain modalities at the same site | A client sees every unit at its sites. The service must enforce it | merged (2.97.0, c3d02bac) |
+| Q78 | S | Clients download a year's reports | Every signed report for a year, or one unit, as one ZIP | One report at a time | merged (2.97.0, c3d02bac) |
 | Q80 | S-M | Schedule any export by email | Any list or report export runs on a schedule and emails itself | Only digests are scheduled | merged (2.91.0, 59ef8520) |
 | Q83 | S | Practice-wide notice banner | An admin posts one line every staff member sees at the top until dismissed | Team channels only. Button: Got it | merged (2.91.0, 59ef8520) |
 | Q84 | S-M | Wall display mode | Due this week, overdue, today's visits, team whereabouts; refreshes itself; no one signed in at the keyboard | The Dashboard locks when idle. Leaving it needs a sign-in | merged (2.91.0, 59ef8520) |
@@ -103,7 +103,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | todo |
 | Q88 | M | Digitally signed PDFs | Signed reports carry a certificate signature from a user-supplied certificate | Drawn signature and QR verify. Settings field for a PFX file | todo |
 | Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | merged (2.90.2, 84ff65a2) |
-| Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | todo |
+| Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | merged (2.97.0, c3d02bac) |
 | Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | todo |
 | Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | todo |
 | Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | todo |
@@ -168,6 +168,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q31 (2.96.0, asked for by Zack on 2026-12-15): a group holds sites and groups, up to 5 levels; on screen Site Groups, in the code HealthSystems. Deleting a group moves its sites and groups up.
 - Q31: a group filter works where many sites are listed; Test Equipment, My Day and team capacity stay for the whole practice. Scheduled lists refuse a group filter; the site summary and the weekly QC digest can be of a group.
 - Q31: saved schedules of Units, Follow-ups and Open follow-ups from before 2.96.0 stop until their owner opens and saves them once, because the old file does not show if a filter was lost.
+- Q29: staff accept all of a reported unit change or nothing; nothing in the register changes before that. A missing serial number gets TBC-.
+- Q48: one rating for each contact, site and test day, changeable for 7 days; sums only for administrators and the physicist concerned.
+- Q76: the mark of a site never pauses a due date; only the staff answer does.
+- Q77: the limit goes through the unit. When one account of a site has a limit, contacts without an account get no email about conversations of the whole site or of other modalities. Each computer of the contact needs 2.97.0 first.
+- Q78: the ZIP holds signed client copies only; a report that fails is named in the index.
+- Q90: drafts only; the address comes only from units of the same site; photos are never preselected.
 
 ## Sync server redeploy
 
