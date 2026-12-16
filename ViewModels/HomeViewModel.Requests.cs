@@ -9,6 +9,7 @@ public partial class HomeViewModel
 {
     internal void Take(AppRequest request)
     {
+        _commandBar?.Close();   // it would cover what the request opens
         switch (request.Kind)
         {
             case AppRequestKind.OpenUnit when request.Value is { } uid:

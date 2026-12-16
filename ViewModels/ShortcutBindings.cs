@@ -76,7 +76,7 @@ public static class ShortcutBindings
         var isFunctionKey = normal.Key is >= Key.F1 and <= Key.F24;
         if (!isFunctionKey && (normal.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) == 0)
             return "Use Ctrl or Alt with the key (or a function key), so typing is never taken.";
-        var other = KeyboardShortcuts.Map.FirstOrDefault(s => s.Id != shortcut.Id && s.Gestures.Any(g => KeyboardShortcuts.Normal(g).Equals(normal)));
+        var other = KeyboardShortcuts.Map.FirstOrDefault(s => s.Id != shortcut.Id && !(shortcut.GivesWay && s.Scope == KeyScope.Field) && s.Gestures.Any(g => KeyboardShortcuts.Normal(g).Equals(normal)));
         return other is null ? null : $"Already used: {other.Action} ({other.Area}).";
     }
 

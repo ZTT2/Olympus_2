@@ -254,8 +254,11 @@
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
                          per section with its tests done); at the right the layout toggle (Tabs | Side by side), the Report preview
                          switch and Focus mode, the drop-down to jump to a test of the section shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
+                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand">
+                      <!-- The tabs take the width they need first. The tools stand beside them when both fit, else on the next line;
+                           they never squeeze the tabs (a tools column beside a star column did, down to no tabs at all). -->
+                      <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                        <WrapPanel Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
                             <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"
                                     IsVisible="{Binding ShowDataEntryTab}" Command="{Binding SelectDataEntryCommand}"
@@ -294,8 +297,9 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </WrapPanel>
+                        <WrapPanel Name="BandTools" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
                         <!-- Layout toggle: Tabs, or Side by side (Data Entry left, the section right); remembered per account -->
-                        <Border Grid.Column="1" Name="LayoutToggle" Classes="Segmented" VerticalAlignment="Top" IsVisible="{Binding CanChooseLayout}">
+                        <Border Name="LayoutToggle" Classes="Segmented" VerticalAlignment="Top" IsVisible="{Binding CanChooseLayout}">
                             <StackPanel>
                                 <RadioButton Classes="Segment" GroupName="TestingLayout" Content="Tabs" IsChecked="{Binding IsTabsLayout}"
                                              ToolTip.Tip="Data Entry and each section on their own tab" />
@@ -305,11 +309,11 @@
                         </Border>
                         <!-- Report preview: the report of what is entered now in a pane at the right; Focus mode: the dialog takes the
                              whole screen (F11; Esc leaves it). Both remembered per account -->
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
-                            <ToggleButton Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Report preview"
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                            <ToggleButton Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Center" Content="Report preview"
                                           IsChecked="{Binding IsReportPreviewShown}" IsVisible="{Binding CanShowReportPreview}"
                                           ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
-                            <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top"
+                            <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Center"
                                           IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}" AutomationProperties.Name="Focus mode"
                                           ToolTip.Tip="Full screen, nothing else on screen, one table at a time (F11); Esc or F11 goes back. Options: the layout and features">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -323,7 +327,7 @@
                                 <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><views:FocusModeOptionsView DataContext="{Binding FocusModePanel}" /></Flyout></Button.Flyout>
                             </Button>
                             <!-- TST.03: the optional test timer (time per section is on Summary) -->
-                            <ToggleButton Name="TimerToggle" Classes="ChoiceChip" VerticalAlignment="Top" IsVisible="{Binding CanUseTimer}"
+                            <ToggleButton Name="TimerToggle" Classes="ChoiceChip" VerticalAlignment="Center" IsVisible="{Binding CanUseTimer}"
                                           IsChecked="{Binding IsTimerOn}"
                                           ToolTip.Tip="Time this test, section by section; the time is kept with the test when it is saved">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -332,7 +336,7 @@
                                 </StackPanel>
                             </ToggleButton>
                             <!-- TST.17: trainee guidance on each test card (on by default for a trainee account) -->
-                            <ToggleButton Name="GuidanceToggle" Classes="ChoiceChip" VerticalAlignment="Top" IsVisible="{Binding HasAnyGuidance}"
+                            <ToggleButton Name="GuidanceToggle" Classes="ChoiceChip" VerticalAlignment="Center" IsVisible="{Binding HasAnyGuidance}"
                                           IsChecked="{Binding ShowTraineeGuidance}"
                                           ToolTip.Tip="Show a Guidance hint on each test: the set-up, what to watch out for and the step image, from the walkthrough">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -409,7 +413,7 @@
                                 <LucideIcon Kind="ScanLine" />
                             </Button>
                         </StackPanel>
-                        <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
+                        <ComboBox Name="JumpToTest" MinWidth="{DynamicResource DialogWidthSm}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
                                   PlaceholderText="{Binding GroupJumpPlaceholder}"
                                   ToolTip.Tip="Scroll to a test of the group shown">
@@ -427,7 +431,7 @@
                              its anchor in code-behind (the item itself is in a popup). -->
                         <!-- Undo and Redo of what is entered (Ctrl+Z, Ctrl+Y), and Copy previous readings (also in the Data menu)
                              as a visible button: the most used time-saver should not hide in a menu. -->
-                        <StackPanel Grid.Column="4" Name="EditActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
+                        <StackPanel Name="EditActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
                                     IsVisible="{Binding CanEdit}">
                             <Button Name="UndoButton" Classes="Ghost IconButton" Command="{Binding UndoCommand}"
                                     ToolTip.Tip="Undo the last change (Ctrl+Z)" AutomationProperties.Name="Undo">
@@ -446,7 +450,7 @@
                                 </StackPanel>
                             </Button>
                         </StackPanel>
-                        <Button Grid.Column="5" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                        <Button Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                     <Binding Path="CanEdit" />
@@ -505,6 +509,8 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        </WrapPanel>
+                      </WrapPanel>
                     </Grid>
                     <!-- The body: the Data Entry pane and the section pane. Tabs shows one of them across the width; Side by side
                          puts Data Entry in the left column and the section in the right one, each scrolling on its own

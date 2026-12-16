@@ -72,6 +72,7 @@ public partial class HomeView : UserControl
         if (_connected is not null || ViewModel is not { } home) return;
         _connected = home;
         home.TakeWindowPicture = _takePicture ??= () => Olympus_2.Services.WindowPicture.Take(this);   // Report a Problem (Q23)
+        ConnectCommandBar(home);
         Services.SidebarLayoutStore.Changed += OnSidebarLayoutChanged;
         // The header clock reads the time again on each whole minute.
         home.Clock.AttachTimer(_clockTimer);
@@ -93,6 +94,7 @@ public partial class HomeView : UserControl
         if (_connected is not { } home) return;
         _connected = null;
         if (ReferenceEquals(home.TakeWindowPicture, _takePicture)) home.TakeWindowPicture = static () => null;
+        DisconnectCommandBar(home);
         _notificationCentre = null;
         Services.SidebarLayoutStore.Changed -= OnSidebarLayoutChanged;
         home.Clock.DetachTimer(_clockTimer);
@@ -267,8 +269,7 @@ public partial class HomeView : UserControl
         }
         if (HandleShellIdeaKeys(e)) return;
         if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
-        SearchBox.Focus();
-        SearchBox.SelectAll();
+        GoToSearchBox();
         e.Handled = true;
     }
 

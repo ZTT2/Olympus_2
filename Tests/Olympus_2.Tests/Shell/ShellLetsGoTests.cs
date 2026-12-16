@@ -73,6 +73,45 @@ public sealed class ShellLetsGoTests
     }
 
     [AvaloniaFact]
+    public void The_command_bar_keeps_nothing_of_a_shell_that_left_its_window()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var home = NewHome();   // one for the whole run of the app, so it outlives each view
+            var view = new HomeView { DataContext = home };
+            var window = new Window { Width = 1600, Height = 1000, Content = view };
+            window.Show();
+            Assert.Equal(1, BarListeners(home));
+            Assert.NotNull(home.ShellView);
+            home.CommandBar.Open();
+            Assert.Contains(home.CommandBar.Rows, r => r.Command.Id == "exit");   // made from the view's own actions
+
+            window.Content = null;
+            Assert.Equal(0, BarListeners(home));
+            Assert.Null(home.ShellView);
+            Assert.False(home.CommandBar.IsOpen);
+            Assert.Empty(home.CommandBar.Rows);
+
+            window.Content = view;
+            Assert.Equal(1, BarListeners(home));
+            Assert.NotNull(home.ShellView);
+            window.Close();
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    private static int BarListeners(HomeViewModel home) =>
+        ((Delegate?)typeof(CommunityToolkit.Mvvm.ComponentModel.ObservableObject)
+            .GetField("PropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(home.CommandBar))
+        ?.GetInvocationList().Count(d => d.Target is CommandBarView) ?? 0;
+
+    [AvaloniaFact]
     public void The_jobs_indicator_is_not_held_by_the_jobs_event()
     {
         var indicator = new JobsIndicatorViewModel(() => null);

@@ -156,6 +156,12 @@
     ]
   },
   {
+    "version": "2.100.0",
+    "items": [
+      { "page": "Settings", "title": "Command bar", "text": "Press Ctrl+Space or Ctrl+Shift+P and type what to do, such as open settings or sign out. You can leave letters out." }
+    ]
+  },
+  {
     "version": "2.101.0",
     "items": [
       { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },

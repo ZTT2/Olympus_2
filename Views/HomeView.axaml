@@ -805,5 +805,8 @@
                 DataContext="{x:Static viewmodel:FocusLayer.Shared}" x:DataType="viewmodel:FocusLayer" IsVisible="{Binding IsShown}">
             <ContentControl Content="{Binding Content}" />
         </Border>
+
+        <!-- The command bar (Ctrl+Space): over everything in the shell, focus mode too -->
+        <views:CommandBarView Grid.Column="0" Grid.ColumnSpan="2" DataContext="{Binding CommandBar}" />
     </Grid>
 </UserControl>
