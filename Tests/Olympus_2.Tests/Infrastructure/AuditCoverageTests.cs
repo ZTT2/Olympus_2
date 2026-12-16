@@ -117,6 +117,28 @@ public class AuditCoverageTests
         return text[start.Index..end];
     }
 
+    /// <summary>
+    /// The text of the one overload of the method that holds the UPDATE of the table: a method may open the connection and leave the work to
+    /// an overload inside the caller's transaction. Two overloads that each update the table fail here, so none goes unread.
+    /// </summary>
+    internal static string UpdatingMethodText(string file, string method, string table)
+    {
+        var text = File.ReadAllText(Path.Combine(Root.Value, file)).Replace("\r\n", "\n");
+        var starts = Regex.Matches(text, $@"\n    [a-z ]*static [^\n=]*?\b{Regex.Escape(method)}\(").Select(m => m.Index).ToList();
+        Assert.True(starts.Count > 0, $"{file}: no method {method}");
+        // An expression body has no closing brace of its own, so its text runs into the next method: each UPDATE counts for the last start before it.
+        var holding = new Dictionary<int, string>();
+        foreach (var start in starts)
+        {
+            var end = text.IndexOf("\n    }\n", start, StringComparison.Ordinal);
+            Assert.True(end > start, $"{file}: {method} has no closing brace");
+            if (Regex.Match(text[start..end], $@"UPDATE\s+{table}\s+SET\s") is { Success: true } update) holding[start + update.Index] = text[start..end];
+        }
+
+        Assert.True(holding.Count == 1, $"{file}: {holding.Count} overloads of {method} update {table}; the guard reads exactly one");
+        return holding.Values.Single();
+    }
+
     /// <summary>The columns the method's UPDATE of the table sets.</summary>
     internal static List<string> SetColumns(string methodText, string table)
     {
@@ -131,7 +153,7 @@ public class AuditCoverageTests
     public void Every_updated_column_is_audited_or_listed_as_not_audited_with_a_reason(string entity)
     {
         var u = Updates.Single(x => x.Entity == entity);
-        var sql = MethodText(u.File, u.Method);
+        var sql = UpdatingMethodText(u.File, u.Method, u.Table);
         var audit = u.AuditFile is null ? sql : MethodText(u.AuditFile, u.AuditMethod!);
         Assert.Contains("RecordChanges", u.AuditFile is null ? sql : sql + audit, StringComparison.Ordinal);
         var columns = SetColumns(sql, u.Table);
@@ -159,7 +181,7 @@ public class AuditCoverageTests
     [Fact]
     public void The_guard_reads_a_known_update()
     {
-        var columns = SetColumns(MethodText("Models/ServiceCalls.cs", "Update"), "ServiceCalls");
+        var columns = SetColumns(UpdatingMethodText("Models/ServiceCalls.cs", "Update", "ServiceCalls"), "ServiceCalls");
         Assert.Equal(["OpenedDate", "ClosedDate", "Vendor", "Description"], columns);
     }
 }

@@ -19,6 +19,8 @@ public sealed class MergedLinksCoverageTests
     {
         ["AuditLog.EntityUid"] = "The history stays where it was written; AuditTrail.For reads the merged records' entries too.",
         ["BadgeReaders.SiteID"] = "A right to read badge doses stays on the site it was given for: a merge gives nobody a new right (Q45).",
+        ["EngineerFixes.UnitUid"] = "What the sync service noted when the answer came in; nothing reads it. The answer shows on the unit of its follow-up, which a merge moves " +
+                                    "(ExpiringLinkAppTests.After_a_merge_of_two_units_the_answer_stands_on_the_kept_unit).",
         ["SimulatedStudies.SimulatedUnitID"] = "A link to SimulatedUnits, not to Units."
     };
 

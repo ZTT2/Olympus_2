@@ -111,6 +111,7 @@ public static class LinkEndpoints
             if (links.Find(token) is not { Link.Purpose: ExpiringLinks.EngineerFix } opened) return Ended(context, links, token);
             entered = await Answering.WaitAsync(TimeSpan.Zero, cancel.Token);
             if (!entered) return Page(context, LinkPages.NoRoom, 503);
+            links.AnswerHasPlace?.Invoke();
 
             var form = new FixForm();
             byte[]? file = null;

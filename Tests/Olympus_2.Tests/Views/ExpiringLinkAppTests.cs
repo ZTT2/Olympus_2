@@ -45,12 +45,13 @@ public class ExpiringLinkAppTests
         }
     }
 
-    /// <summary>The test database has no settings table.</summary>
+    /// <summary>The test database has no settings table: it gets the one of the app, whose start adds the Uid column right after the table.</summary>
     internal static ClientSiteSeed Seed()
     {
         var seed = new ClientSiteSeed();
         using var connection = Db.Open();
         Db.Execute(connection, AppSettings.TableSql);
+        SyncStore.EnsureSchema(connection);
         return seed;
     }
 
@@ -223,6 +224,53 @@ public class ExpiringLinkAppTests
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         Assert.Contains("ScanFix Admin through a link:", lines[0]);
         Assert.Equal(["> Replaced the board.", ">", "> 2026-11-09 Closed by Admin", "> Accepted by Admin", "Parts:", "> Board", "> Invoice paid"], lines[1..]);
+    }
+
+    /// <summary>The app's own start, on a computer that never joined a sync: a new database, and one whose settings table is from before sync.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_switch_works_on_a_database_that_was_never_synced(bool oldSettingsTable)
+    {
+        using var seed = new ClientSiteSeed();
+        using (var connection = Db.Open())
+        {
+            Db.Execute(connection, "DROP TABLE IF EXISTS AppSettings");
+            if (oldSettingsTable) Db.Execute(connection, AppSettings.TableSql);
+            if (oldSettingsTable) Db.Execute(connection, "INSERT INTO AppSettings (Key, Value) VALUES ('Probe', 'kept')");
+        }
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);
+        Assert.False(ExpiringLinkCalls.IsOn);
+        ExpiringLinkCalls.Turn(true);
+        Assert.True(ExpiringLinkCalls.IsOn);
+        ExpiringLinkCalls.Turn(false);
+        Assert.False(ExpiringLinkCalls.IsOn);
+        if (oldSettingsTable) Assert.Equal("kept", AppSettings.Get("Probe"));
+    }
+
+    /// <summary>An answer names its follow-up, and the follow-up moves with its unit: EngineerFixes.UnitUid itself stays as the sync service wrote it.</summary>
+    [AvaloniaFact]
+    public void After_a_merge_of_two_units_the_answer_stands_on_the_kept_unit()
+    {
+        using var seed = Seed();
+        var issue = FollowUp(seed);
+        var (duplicate, kept) = (seed.Ct.id!.Value, seed.AddUnit("SN-CT3", "CT", "Optima 660", "3").id!.Value);
+        var id = Answer(issue.Id);
+        Db.Execute("UPDATE EngineerFixes SET UnitUid = (SELECT Uid FROM Units WHERE ID = $u) WHERE ID = $id", ("$u", duplicate), ("$id", id));
+        Assert.Equal(duplicate, Assert.Single(EngineerAnswers.Waiting()).UnitId);
+
+        RecordMerges.Merge(MergeKind.Unit, kept, duplicate, new Dictionary<string, MergeTake>());
+        Assert.Equal((id, kept), (Assert.Single(EngineerAnswers.Waiting()).Id, Assert.Single(EngineerAnswers.For(issue.Id)).UnitId));
+        Assert.Contains(TestIssues.Get(kept), i => i.Id == issue.Id);
+
+        RecordMerges.Undo(MergeKind.Unit, duplicate);
+        Assert.Equal(duplicate, Assert.Single(EngineerAnswers.Waiting()).UnitId);
+
+        RecordMerges.Merge(MergeKind.Unit, kept, duplicate, new Dictionary<string, MergeTake>());
+        var call = EngineerAnswers.Accept(id, DateTime.Now);
+        Assert.Equal(call.Id, Assert.Single(ServiceCalls.Get(kept)).Id);
+        Assert.Equal([issue.Id], ServiceCalls.LinkedIssueIds(call.Id));
     }
 
     [AvaloniaFact]

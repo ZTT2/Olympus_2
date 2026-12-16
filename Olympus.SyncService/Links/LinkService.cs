@@ -36,6 +36,9 @@ public sealed class LinkService(IRowStore store, AccountStore accounts, BlobStor
     /// <summary>No answer is taken when the data volume would have less than this left, with the files that wait in the store and in each nightly copy.</summary>
     public long MinFreeBytes { get; set; } = 1024L * 1024 * 1024;
 
+    /// <summary>Called each time an answer has taken its place and before its fields are read. Null in the service: a test waits for it instead of for a time.</summary>
+    public Action? AnswerHasPlace { get; set; }
+
     /// <summary>How long an ended link stays in the list.</summary>
     private static readonly TimeSpan ListedFor = TimeSpan.FromDays(90);
 

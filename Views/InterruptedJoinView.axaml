@@ -38,7 +38,7 @@
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanPutBack}">
                         <TextBlock Classes="SectionLabel" Text="Go back to before joining" />
                         <TextBlock x:Name="LossText" Classes="Caption" TextWrapping="Wrap" Text="{Binding LossText}" IsVisible="{Binding HasLossText}" />
-                        <TextBox x:Name="WordBox" shadUi:ControlAssist.Label="{Binding WordLabel}" Text="{Binding TypedWord}" IsVisible="{Binding NeedsWord}" />
+                        <TextBox x:Name="WordBox" shadUi:ControlAssist.Label="{x:Static vm:InterruptedJoinViewModel.WordLabel}" Text="{Binding TypedWord}" IsVisible="{Binding NeedsWord}" />
                         <Button x:Name="PutBackButton" Classes="Primary" HorizontalAlignment="Left" Command="{Binding PutBackCommand}" Content="Put Back the Database from Before Joining" />
                     </StackPanel>
                     <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasBackups}">

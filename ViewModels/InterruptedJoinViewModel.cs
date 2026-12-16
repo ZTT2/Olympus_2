@@ -79,7 +79,7 @@ public sealed partial class InterruptedJoinViewModel : PageViewModel
     /// <summary>The put-back takes work away that is nowhere else: it asks for the word.</summary>
     public bool NeedsWord => CanPutBack && _join?.NeedsWord == true;
 
-    public string WordLabel => $"To go on, type {DatabaseEncryption.PutBackWord}";
+    public static string WordLabel => $"To go on, type {DatabaseEncryption.PutBackWord}";
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(PutBackCommand))]
     private string _typedWord = string.Empty;

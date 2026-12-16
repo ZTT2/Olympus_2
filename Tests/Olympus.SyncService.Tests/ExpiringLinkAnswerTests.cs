@@ -151,20 +151,16 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         var body = new HeldBody(Encoding.UTF8.GetBytes(Part("t", slow.Token) + Part("name", "Sam Rivera")),
             Encoding.UTF8.GetBytes(Part("work", "Done") + Part("date", "2026-11-08") + "--held--\r\n"), release.Task);
         body.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=held");
-        var first = _w.S.Client.PostAsync("/link/answer", body);
-        await Task.Delay(300);   // the slow answer takes its place before the next one asks for it
+        var hasPlace = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _w.S.Get<LinkService>().AnswerHasPlace = () => hasPlace.TrySetResult();
+        using var client = _w.S.StreamingClient();
+        var first = client.PostAsync("/link/answer", body);
+        if (await Task.WhenAny(hasPlace.Task, first).WaitAsync(TimeSpan.FromMinutes(1)) == first) Assert.Fail($"The slow answer ended before it had its place: {(await first).StatusCode}");
 
-        // A blank name keeps the link, so this can be asked until the slow answer holds its place.
-        var seen = HttpStatusCode.OK;
-        for (var i = 0; i < 40 && seen != HttpStatusCode.ServiceUnavailable; i++)
-        {
-            var second = await _w.AnswerAsync(slow.Token, name: " ");
-            seen = second.StatusCode;
-            if (seen == HttpStatusCode.ServiceUnavailable) Assert.Contains("still being sent", await second.Content.ReadAsStringAsync());
-            await Task.Delay(25);
-        }
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, seen);
+        var second = await _w.AnswerAsync(slow.Token, name: " ");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, second.StatusCode);
+        Assert.Contains("still being sent", await second.Content.ReadAsStringAsync());
+        Assert.False(first.IsCompleted);
         Assert.Equal(HttpStatusCode.OK, (await _w.AnswerAsync(other.Token)).StatusCode);
         release.SetResult();
         Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);

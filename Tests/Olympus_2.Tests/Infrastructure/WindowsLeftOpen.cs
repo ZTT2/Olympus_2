@@ -18,6 +18,7 @@ internal static class WindowsLeftOpen
     private static readonly List<Window> Open = [];
     private static readonly List<Window> Pending = [];
     private static readonly Dictionary<Type, (int Closed, int Refused)> Counts = [];
+    private const double EmptySize = 100;
     private static Type? _pendingClass;
     private static bool _tracking;
 
@@ -109,8 +110,12 @@ internal static class WindowsLeftOpen
                 Counts[testClass] = (closed + 1, refused);
                 continue;
             }
-            // It asks before it closes, or it failed: at least its views let go of the theme and the style.
+            // It asks before it closes, or it failed: at least its views let go of the theme and the style. It keeps a size of its own:
+            // a window sized to its content would shrink to nothing, and a window without a size stops every later render of the process.
             Counts[testClass] = (closed, refused + 1);
+            window.SizeToContent = SizeToContent.Manual;
+            (window.MinWidth, window.MinHeight) = (EmptySize, EmptySize);
+            (window.Width, window.Height) = (EmptySize, EmptySize);
             window.Content = null;
         }
     }
