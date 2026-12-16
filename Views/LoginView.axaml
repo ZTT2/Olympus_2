@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.LoginView"
              x:DataType="viewmodel:LoginViewModel">
@@ -30,6 +31,8 @@
                         <Image Source="../Assets/Logos/Olympus Logo-on-light.png"
                                IsVisible="{Binding !#LogoOnDark.IsVisible}" />
                     </Panel>
+                    <!-- Q86: which practice this sign-in is for, while this computer has two or more -->
+                    <views:PracticeSwitcher HorizontalAlignment="Left" />
                     <shadUi:CardTitle Content="{Binding Title}" />
                     <shadUi:CardDescription>
                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />

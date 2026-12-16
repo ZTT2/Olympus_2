@@ -144,7 +144,7 @@ flowchart TB
 
 ### 2.2 Start-up sequence
 
-`Program.Main` → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
+`Program.Main` (Velopack, then `AppStart.Begin`: one Olympus at a time and the open practice's data folder, D-NEW-E1a) → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
 
 1. Builds the DI container (`App.BuildServices`). `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation); the six `IDisposable` pages (Admin, Test Suites, Report Templates, Settings, DICOM Viewer, Simulation) are created with `new` so the container does not keep them, and `HomeViewModel` disposes each when it leaves it.
 2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.
@@ -186,6 +186,8 @@ Each page owns a ShadUI `DialogManager` and `ToastManager` (exposed as `Dialog` 
 | Windows | `%APPDATA%\Olympus\Olympus2` |
 | macOS | `~/Library/Application Support/Olympus/Olympus2` |
 | Linux | `$XDG_DATA_HOME/Olympus/Olympus2` |
+
+A second practice on the computer (Q86) has a data folder with the same contents in `Olympus/Practices/<id>`; beside them are `practices.json` (ids, names, which opens) and `olympus.lock`. Only `GlobalConfig`, `PracticeStore` and `AppStart` know these places: take every other path from `GlobalConfig.appFolder`.
 
 Contents: `Olympus2_Test.db` (the one database file, encrypted with the device key since 2.19.0, D148; the name is historical and kept so existing data is found); `database-encryption.json` (installation id; whether the recovery key was saved) and, on Windows and the Linux fallback, `Secrets/` (the device secret store, §3.1, never backed up); `Backups/Before encryption/` (the one-time upgrade's plain original, deleted after 7 days); `Assets/` (Sites, Units, Personnel, Shielding — with verification photos in `Shielding/Verifications/<id>/` —, Resources, Reports, Practice, Images, `TestSuites/images/` for walkthrough step pictures and `ReportTemplates/images/` for test report template pictures, both content-named PNGs written by `ContentImageStore`, §10); `TestProtocols/*.json`; `shielding-constants.json`; `radionuclide-data.json`; `display-settings.json`; `Recovery/` (the testing dialog's autosave files, `test-u<user>-unit<unit>-<session id or new>.json`, §8.7); `Cache/MapTiles/{z}/{x}/{y}.png` (the Site Map's OpenStreetMap tiles, refetched after 7 days, §8.9).
 

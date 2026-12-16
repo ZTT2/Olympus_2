@@ -442,6 +442,12 @@
                                     <LucideIcon Kind="MonitorPlay" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <!-- Q86: the other practices of this computer; filled each time the menu opens -->
+                            <MenuItem Name="SwitchPracticeMenuItem" Header="Switch Practice" IsVisible="False">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Building" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="Sign out" InputGesture="Ctrl+Shift+Q" Click="OnLogoutClick">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />

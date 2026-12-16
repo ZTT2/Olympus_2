@@ -104,6 +104,7 @@ public partial class AdminViewModel
         {
             DatabaseSize = data.Size;
             Counts = data.Counts;
+            PracticesOnComputer.Load();
             if (data.Health is { } health) ApplyHealth(health, data.Errors);
         });
         Tabs = new LazyTabs(null, PracticeContent, BackupsContent, SecurityContent, SyncContent, MaintenanceContent);

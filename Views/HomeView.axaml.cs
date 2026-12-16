@@ -140,6 +140,11 @@ public partial class HomeView : UserControl
         var isAdministrator = Main?.IsAdministrator == true;
         foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "AdministrationMenuItem"))
             item.IsVisible = isAdministrator;
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "SwitchPracticeMenuItem"))
+        {
+            item.ItemsSource = PracticeSwitcher.Items(Main);
+            item.IsVisible = Main?.HasSeveralPractices == true;
+        }
     }
 
     private void OnLogoutClick(object? sender, RoutedEventArgs e) => Main?.LogoutCommand.Execute(null);

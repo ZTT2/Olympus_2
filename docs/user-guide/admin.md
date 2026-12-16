@@ -141,6 +141,22 @@ The **Security** tab lists the **Audit Trail**: who changed what and when, with 
 - An existing reference model of the same make and model is used as it is; only its empty capability fields are filled in.
 - **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests, pictures and the reference models added with them, empties the capability fields it filled in, and removes the facilities once nothing else is at them. Nothing else changes.
 
+## Keep two practices on one computer
+
+If you work for two practices, Olympus can keep both on this computer. Each practice has its own database, accounts, settings, backups and sync server. No record goes from one to the other.
+
+1. Open **Administration › Maintenance › Practices on this Computer**.
+2. Type the name of the other practice, then press **Add Practice**.
+3. Press your name in the sidebar, then **Switch Practice** and the practice to open.
+
+Olympus asks about unsaved work, closes and opens again with the other practice. The first time, that practice is empty: sign in as on a new computer, or join its sync server. The window title, the header and the sign-in page show which practice is open.
+
+- Olympus opens the practice that was open last.
+- The practice that you had before stays where it was. Nothing in it changes.
+- **Remove from List** deletes nothing. The practice stays on the computer, and **Put Back** shows it again.
+- Save the recovery key and make backups in each practice.
+- If scanners send to this computer, they reach the practice that is open.
+
 ## Open the data and log folders
 
 On the **Maintenance** tab, under **Folders and Checks**, **Open Data Folder** opens the folder holding the database, backups and settings. **Open Log Folder** opens the daily log files (the last 14 days are kept), which hold the details of any error.

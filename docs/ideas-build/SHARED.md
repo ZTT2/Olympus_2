@@ -92,6 +92,7 @@ Rules for every worker:
 | 77 | Draft an email with photos (JPEG without camera notes, patient-data check, photo PDF for Send later) | QoL Q90 | QoL D2 | `LetterDrafts`, `ScheduledSends` (52) | Services/ServiceDeskEmail.cs, ViewModels/ServiceDeskEmailing.cs |
 | 78 | Receipt or document photo: turned upright, smaller, no metadata, and one check that the app and the sync service share | QoL Q47 (any later photo of a paper) | QoL D3 | `ImageMetadata` | Services/Imaging/ReceiptPhoto.cs (From), Olympus.Sync.Contracts/ReceiptRules.cs (Problem) |
 | 79 | Money: decimal amounts, rounding per line, currency and tax of the practice, and who sees prices | QoL Q30, Q92, Q93 (any later price) | QoL D3 | none | Olympus.Sync.Contracts/MoneyMath.cs, Models/Money/MoneySettings.cs (MoneyText, PriceAccess) |
+| 80 | Practices on this computer: the open data folder, one Olympus at a time, requests from a second start | QoL Q86, Q85 (any later start argument) | QoL E1 | `GlobalConfig` | Data/PracticeStore.cs, Services/Practices.cs, Services/AppInstance.cs, Services/AppRequest.cs |
 
 ## Order changes made for reuse
 

@@ -244,6 +244,8 @@ public partial class App : Application
             // exit if the database changed since.
             desktopLifetime.Exit += (_, _) =>
             {
+                // A start from now on waits for the end of this process instead of passing its request on (Q86).
+                Services.AppInstance.Current?.BeginClosing();
                 // Simulation jobs stop first (Exit already asked about a running one), so no job writes during the exit backup.
                 Services.Simulation.SimulationJobs.CancelAllAndWait();
                 Services.SyncAttachmentHasher.Stop();
@@ -260,7 +262,8 @@ public partial class App : Application
                 // Q18: copies dragged out today stay (Outlook may still read them); older ones go.
                 Services.DragOutFiles.Purge(TimeSpan.FromDays(1));
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
-                Services.AppUpdates.Current.ApplyOnExit();
+                // A switch of practice starts Olympus again the same way, or here when there is no update (Q86).
+                Services.AppStart.StartAgain(updateStartsIt: Services.AppUpdates.Current.ApplyOnExit());
             };
         }
 
@@ -292,10 +295,14 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             using (Services.LogService.Time("Start-up: window"))
-                desktop.MainWindow = new MainWindow
+            {
+                var window = new MainWindow
                 {
                     DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
                 };
+                desktop.MainWindow = window;
+                window.TakeRequests(Services.AppInstance.Current);
+            }
 
             // A locked database starts them when it is unlocked (above).
             if (!locked) StartBackgroundWork();

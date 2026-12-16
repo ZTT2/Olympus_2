@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:MainViewModel"
+             x:Class="Olympus_2.Views.PracticeSwitcher">
+    <!-- Which practice is open, and the others of this computer (Q86): the header, the sign-in page and the Unlock Database page.
+         Hidden while there is one practice. The DataContext is the main window's view model. -->
+    <Panel IsVisible="{Binding HasSeveralPractices, FallbackValue=False}">
+        <Button x:Name="SwitchButton" Classes="Ghost PillButton" AutomationProperties.Name="Switch Practice"
+                ToolTip.Tip="The practice that is open. Press to switch to another one on this computer.">
+            <Border Classes="Pill Info">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <LucideIcon Kind="Building" />
+                    <TextBlock x:Name="PracticeName" MaxWidth="{DynamicResource ComboMinWidth}" TextTrimming="CharacterEllipsis"
+                               Text="{Binding OpenPracticeName, FallbackValue=''}" />
+                    <LucideIcon Kind="ChevronDown" />
+                </StackPanel>
+            </Border>
+        </Button>
+    </Panel>
+</UserControl>

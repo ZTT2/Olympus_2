@@ -146,6 +146,25 @@ public static class GlobalConfig
     internal static IDisposable UseDataFolder(string folder)
     {
         var scope = new DataFolderScope();
+        SetDataFolder(folder);
+        return scope;
+    }
+
+    /// <summary>
+    /// Opens another practice's data folder for the life of the process (Q86, <see cref="PracticeStore"/>). Called once, first in
+    /// <c>Main</c>: before the database, a log, a settings file or an account has been touched. A switch of practice starts Olympus
+    /// again instead of calling this a second time.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The process already opened a database or an account.</exception>
+    internal static void OpenDataFolder(string folder)
+    {
+        if (databaseKey is not null || currentUser is not null)
+            throw new InvalidOperationException("The data folder can't change while Olympus is open.");
+        SetDataFolder(folder);
+    }
+
+    private static void SetDataFolder(string folder)
+    {
         appFolder = Path.GetFullPath(folder);
         assetsRoot = Path.Combine(appFolder, "Assets");
         assetPath_Sites = Path.Combine(assetsRoot, "Sites");
@@ -157,8 +176,14 @@ public static class GlobalConfig
         assetPath_Images = Path.Combine(assetsRoot, "Images");
         dbLocation_test = Path.Combine(appFolder, "Olympus2_Test.db");
         Models.Testing.TestProtocolService.Folder = Path.Combine(appFolder, "TestProtocols");
-        return scope;
     }
+
+    /// <summary>
+    /// The folder that holds the practice list and the folders of the second and later practices (Q86): the parent of the
+    /// shipped data folder. Null while <c>OLYMPUS_DATA_DIR</c> fixes the data folder: there is one practice then.
+    /// </summary>
+    internal static string? PracticesRoot =>
+        string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OLYMPUS_DATA_DIR")) ? Path.Combine(appDataFolder, "Olympus") : null;
 
     /// <summary>What <see cref="UseDataFolder"/> replaced, restored on dispose.</summary>
     private sealed class DataFolderScope : IDisposable
