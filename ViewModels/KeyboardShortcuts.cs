@@ -20,6 +20,9 @@ public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, s
     /// <summary>The item or wave that will use this key; while set, the key is kept free but not shown in the list.</summary>
     public string? ReservedFor { get; init; }
 
+    /// <summary>A focused control that takes this key for itself (<see cref="KeyScope.Field"/>) keeps it; the key works everywhere else.</summary>
+    public bool GivesWay { get; init; }
+
     /// <summary>The shortcut's name for a rebinding (SET.14): its area and action.</summary>
     public string Id => Area + "|" + Action;
 
@@ -105,6 +108,7 @@ public static class KeyboardShortcuts
             S(TestingDialog, "Go to the next failed or unanswered test", "F8"),
             S(TestingDialog, "Find a reading by its test or field name", "Ctrl+F"),
             S(TestingDialog, "Read the entered values of the section aloud (again: stop)", "Ctrl+R"),
+            new(TestingDialog, ["Ctrl+Space"], "Voice entry: hold the key and say the reading or the note") { Scope = KeyScope.Field },
             S(TestingDialog, "Focus mode on or off (the dialog takes the whole screen)", "F11"),
             S(TestingDialog, "Leave focus mode, else close the dialog", "Esc"),
 
@@ -191,6 +195,7 @@ public static class KeyboardShortcuts
         var key = parts[^1] switch
         {
             "Esc" => "Escape",
+            "Backspace" => "Back",
             "/" => "OemQuestion",
             "," => "OemComma",
             var k when k.Length == 1 && char.IsDigit(k[0]) => "D" + k,

@@ -76,6 +76,13 @@ Press **F1** on any page to open that page's guide inside Olympus (in the testin
 testing). Press **Ctrl+/** for the list of every keyboard shortcut, grouped by where it works. Both are also in the
 account menu: **User Guide** and **Keyboard Shortcuts**.
 
+Press **Ctrl+Space** or **Ctrl+Shift+P** to open the command bar, and type what to do: "open settings", "sign out",
+"dark". You can leave letters out ("opset"). **Up** and **Down** choose a row, **Enter** runs it, and **Esc** or a click
+outside closes the bar. With nothing typed, the commands you used last come first. The bar runs commands only; to find a
+site, unit or test, use the search box (**Ctrl+K**). On a Mac use **Cmd+Space** or **Cmd+Shift+P** (macOS normally keeps
+Cmd+Space for Spotlight). In a formula box, on a board card and in the testing dialog Ctrl+Space keeps its own job:
+use Ctrl+Shift+P there. The bar does not open over a dialog or in a page you popped out.
+
 The keys mean the same on every page: **Ctrl+N** adds (the page's main create), **Ctrl+Shift+N** is the page's second
 add where it has one, **F2** edits, **Delete** deletes, **Enter** opens, **F5** reloads and **Ctrl+F** goes to the
 filter box. On one page a key has one meaning only. **Ctrl+W** closes a page you popped out into its own window.

@@ -102,12 +102,12 @@ public class StateFormTests
     }
 
     [Fact]
-    public void The_form_file_is_filled_only_when_it_is_the_one_the_map_was_made_for_and_an_unsigned_test_asks_first_and_names_the_file_a_draft()
+    public async Task The_form_file_is_filled_only_when_it_is_the_one_the_map_was_made_for_and_an_unsigned_test_asks_first_and_names_the_file_a_draft()
     {
         using var db = TestDatabase.Create();
         GlobalConfig.currentUser = Admin;
         var (site, unit) = db.AddSiteAndUnit();
-        var session = TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7));
+        TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7));
         var folder = Path.Combine(GlobalConfig.assetsRoot, "StateForms");
         Directory.CreateDirectory(folder);
         var pdf = FormPdf();
@@ -120,15 +120,14 @@ public class StateFormTests
         panel.Site = site.Name;
         panel.Test = Assert.Single(panel.TestChoices);
         Assert.True(panel.HasNotice);                                              // not signed
-        panel.SaveFilledCommand.Execute(null);
+        await panel.SaveFilledCommand.ExecuteAsync(null);
         Assert.True(panel.IsAsking);                                               // asks first, nothing is written yet
         Assert.Contains("DRAFT-not-signed", panel.Question);
         panel.NoCommand.Execute(null);
         Assert.False(panel.IsAsking);
         File.WriteAllBytes(Path.Combine(folder, "t-form.pdf"), FormPdf(active: true));   // the file changed after the map was made
-        panel.YesCommand.Execute(null);
+        await panel.YesCommand.ExecuteAsync(null);
         Assert.Contains("not the one this map was made for", panel.Message);
-        Assert.Equal(session.Id, session.Id);
     }
     [Fact]
     public void A_pdf_without_fillable_fields_says_so_and_a_file_that_is_no_pdf_is_refused()

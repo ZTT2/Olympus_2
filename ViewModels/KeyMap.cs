@@ -49,6 +49,14 @@ public static class KeyMap
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open the user guide for this page (or for the testing dialog)", "F1");
     public static readonly KeyboardShortcut ShowShortcuts = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Show these keyboard shortcuts", "Ctrl+/");
     public static readonly KeyboardShortcut Search = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Go to the search box", "Ctrl+K");
+
+    /// <summary>
+    /// The command bar. Ctrl+Space gives way to a focused control that has its own use for it (<c>IKeepsCtrlSpace</c>); the second key
+    /// always opens the bar, also on a Mac, where the system takes Cmd+Space for Spotlight.
+    /// </summary>
+    public static readonly KeyboardShortcut CommandBar =
+        new(KeyboardShortcuts.Everywhere, ["Ctrl+Space", "Ctrl+Shift+P"], "Open the command bar: type what to do, such as open settings")
+            { Scope = KeyScope.App, GivesWay = true };
     public static readonly KeyboardShortcut PopOut =
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O");
     public static readonly KeyboardShortcut SwitchSite =
@@ -125,6 +133,10 @@ public static class KeyMap
     public static readonly KeyboardShortcut ToggleSitesTree =
         K(SiteWorkspace, KeyScope.Page, "Fold or unfold the Sites and units tree", "Ctrl+B");
 
+    /// <summary>In the list of sites with Show site groups first. Alt+Left does the same there while there is a level to go up to; else it is Back.</summary>
+    public static readonly KeyboardShortcut UpOneSiteGroup =
+        K(SiteWorkspace, KeyScope.Row, "Go up one site group in the list of sites (Alt+Left too)", "Backspace");
+
     /// <summary>Every named entry of the map, in declaration order.</summary>
     public static IReadOnlyList<KeyboardShortcut> Entries { get; } =
         typeof(KeyMap).GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -143,7 +155,7 @@ public static class KeyMap
 
     /// <summary>
     /// Every key in <paramref name="shortcuts"/> that means two things: an Everywhere key used again anywhere, or one key for two
-    /// shortcuts in one area (keys a focused box takes are left out). Each conflict as one line naming the key, area and actions.
+    /// shortcuts in one area (keys a focused box takes are left out, also against an Everywhere key that gives way). Each conflict as one line naming the key, area and actions.
     /// </summary>
     public static IReadOnlyList<string> Conflicts(IEnumerable<KeyboardShortcut> shortcuts)
     {
@@ -155,8 +167,9 @@ public static class KeyMap
         {
             var all = byKey.Select(u => u.Shortcut).Distinct().ToList();
             var app = all.Where(s => s.Scope == KeyScope.App).ToList();
-            if (app.Count > 0 && all.Count > 1)
-                conflicts.Add($"{byKey.Key}: works everywhere ({app[0].Action}) but is also {string.Join("; ", all.Except([app[0]]).Select(Describe))}");
+            var others = app.Count == 0 ? [] : all.Except([app[0]]).Where(s => !(app[0].GivesWay && s.Scope == KeyScope.Field)).ToList();
+            if (others.Count > 0)
+                conflicts.Add($"{byKey.Key}: works everywhere ({app[0].Action}) but is also {string.Join("; ", others.Select(Describe))}");
             foreach (var inArea in all.Where(s => s.Scope != KeyScope.Field).GroupBy(s => s.Area).Where(g => g.Count() > 1))
                 conflicts.Add($"{byKey.Key} in {inArea.Key}: {string.Join("; ", inArea.Select(s => s.Action))}");
         }

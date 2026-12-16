@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.CommandBarView"
+             x:DataType="vm:CommandBarViewModel">
+    <!-- The command bar (Ctrl+Space, Ctrl+Shift+P): over the whole shell, at the top centre. A click outside closes it. The keys are in
+         the code-behind; the commands in ViewModels/AppCommands.cs. -->
+    <Panel x:Name="Layer" IsVisible="{Binding IsOpen}">
+        <Border x:Name="Outside" Background="Transparent" PointerPressed="OnOutsidePressed" />
+        <Border x:Name="Card" Classes="Panel Floating" Width="{DynamicResource DialogWidthLg}" MaxHeight="{DynamicResource DialogBodyMaxHeight}"
+                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{DynamicResource PagePadding}" Padding="{DynamicResource CardPadding}">
+            <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBox x:Name="QueryBox" Classes="Search" Text="{Binding Query}"
+                         PlaceholderText="Type what to do, such as open settings" AutomationProperties.Name="Command bar">
+                    <TextBox.InnerLeftContent>
+                        <LucideIcon Kind="ChevronRight" Classes="SearchIcon" />
+                    </TextBox.InnerLeftContent>
+                    <TextBox.InnerRightContent>
+                        <Border Classes="KeyChip"><TextBlock Text="Esc" /></Border>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBlock Grid.Row="1" x:Name="NoMatch" Classes="Hint" Margin="{DynamicResource CardPadding}" TextWrapping="Wrap" IsVisible="{Binding HasNoMatch}"
+                           Text="No command matches. Try a page name. To find a site, unit or test, use the search box (Ctrl+K)." />
+                <ListBox Grid.Row="1" x:Name="CommandList" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsVisible="{Binding !HasNoMatch}"
+                         AutomationProperties.Name="Commands" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Tapped="OnListTapped">
+                    <ListBox.Styles>
+                        <!-- The keyboard stays in the box -->
+                        <Style Selector="ListBoxItem" x:DataType="vm:CommandBarRow">
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CommandBarRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <LucideIcon Kind="{Binding Icon}" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                <controls:MatchedText Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                      Source="{Binding Title}" Matched="{Binding Matched}" />
+                                <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Category}" />
+                                <Border Grid.Column="3" Classes="KeyChip" IsVisible="{Binding HasKey}">
+                                    <TextBlock Text="{Binding KeyText}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

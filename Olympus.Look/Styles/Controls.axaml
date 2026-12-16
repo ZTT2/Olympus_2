@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
-    <!-- Shared Olympus styles, for the desktop app and the browser client (Olympus.Look, D-NEW). Use these classes in views instead of per-control
+    <!-- Shared Olympus styles, for the desktop app and the browser client (Olympus.Look, D379). Use these classes in views instead of per-control
          font sizes/colors. What styles a control of the desktop app itself, or a TreeDataGrid, is in Olympus_2/Styles/DesktopControls.axaml. -->
 
     <!-- ===== Style materials =====
@@ -2438,6 +2438,11 @@
     </Style>
     <Style Selector="Button.RailSite.Selected">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+    </Style>
+    <!-- A site group on the rail (Show site groups first): an edge tells it from a site -->
+    <Style Selector="Button.RailSite.SiteGroup">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="Ellipse.RailDot">
         <Setter Property="Width" Value="{DynamicResource RailDotSize}" />

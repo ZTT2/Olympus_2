@@ -55,20 +55,21 @@ public class InstrumentKitsAndBookingsTests
     public void Use_kit_ticks_every_instrument_in_calibration_and_names_the_expired_ones()
     {
         using var db = TestDatabase.Create();
-        var piranha = Save("Piranha 657", Visit.AddYears(1));
-        var chamber = Save("CT chamber", Visit.AddYears(1));
-        var expired = Save("Old pencil", Visit.AddDays(-3));
-        var other = Save("Light meter", Visit.AddYears(1));
+        var visit = DateTime.Today;   // the app reads only bookings that are not over
+        var piranha = Save("Piranha 657", visit.AddYears(1));
+        var chamber = Save("CT chamber", visit.AddYears(1));
+        var expired = Save("Old pencil", visit.AddDays(-3));
+        var other = Save("Light meter", visit.AddYears(1));
         InstrumentKits.Save(new InstrumentKit
         {
             Name = "CT kit", Modality = Modalities.CT, InstrumentIds = { piranha.Id!.Value, chamber.Id!.Value, expired.Id!.Value }
         });
         InstrumentKits.Save(new InstrumentKit { Name = "MRI kit", Modality = Modalities.MRI, InstrumentIds = { other.Id!.Value } });
         InstrumentKits.Save(new InstrumentKit { Name = "Any kit", InstrumentIds = { other.Id!.Value } });
-        InstrumentBookings.Book(chamber.Id!.Value, Visit, Visit, userId: 99, "Ann Lee", null);
+        InstrumentBookings.Book(chamber.Id!.Value, visit, visit, userId: 99, "Ann Lee", null);
 
         var equipment = new SessionEquipmentViewModel(() => true) { CurrentUserId = () => 1 };
-        equipment.Load(null, readOnly: false, Visit, Modalities.CT);
+        equipment.Load(null, readOnly: false, visit, Modalities.CT);
 
         Assert.Equal(new[] { "Any kit", "CT kit" }, equipment.Kits.Select(k => k.Name));
         Assert.True(equipment.ShowKits);
@@ -79,7 +80,7 @@ public class InstrumentKitsAndBookingsTests
         Assert.Equal(new[] { "CT chamber", "Piranha 657" }, ticked);
         Assert.Contains("ticked 2 instruments", equipment.KitNote);
         Assert.Contains("Skipped (calibration expired by the test date): Old pencil", equipment.KitNote);
-        Assert.Contains("CT chamber is booked by Ann Lee from 2026-12-15 to 2026-12-15", equipment.KitNote);
+        Assert.Contains($"CT chamber is booked by Ann Lee from {visit:yyyy-MM-dd} to {visit:yyyy-MM-dd}", equipment.KitNote);
         Assert.Equal("2 instruments used", equipment.InstrumentsSummary);
 
         // Again: nothing more to tick.

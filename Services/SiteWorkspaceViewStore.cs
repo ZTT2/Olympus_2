@@ -27,6 +27,11 @@ public static class SiteWorkspaceViewStore
 
     private const string Rail = "rail";
 
+    /// <summary>Whether the lists of sites open with the site groups (<c>SiteWorkspace.&lt;user id&gt;.SiteGroupsFirst</c>; off unless turned on).</summary>
+    public static bool LoadSiteGroupsFirst() => Read("SiteGroupsFirst") == "on";
+
+    public static void SaveSiteGroupsFirst(bool on) => Write("SiteGroupsFirst", on ? "on" : "off");
+
     /// <summary>Whether the Units tab shows each unit's trend column (SWS.10; on unless turned off).</summary>
     public static bool LoadShowUnitTrends() => Read("UnitTrends") != "off";
 

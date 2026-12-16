@@ -651,7 +651,7 @@ The browser client (D363): an Avalonia WebAssembly app (`net10.0-browser`) that 
 
 ## Olympus.Look
 
-The look the desktop app and the browser client share (D-NEW). It references Avalonia, ShadUI and Lucide.Avalonia only.
+The look the desktop app and the browser client share (D379). It references Avalonia, ShadUI and Lucide.Avalonia only.
 
 | File or folder | What it does |
 |---|---|
