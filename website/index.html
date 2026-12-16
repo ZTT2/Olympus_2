@@ -8,7 +8,6 @@ a{color:#9db3f7;text-decoration:none}a:hover{color:#c3d1fa}
 .o-display{font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .o-eyebrow{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#2bb3a6}
 .o-muted{color:#a3a3a8}
-.o-dim{color:#8b8b91}
 
 /* nav */
 .o-nav{position:sticky;top:0;z-index:5;background:rgba(12,12,13,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1f1f22}
@@ -29,36 +28,23 @@ a{color:#9db3f7;text-decoration:none}a:hover{color:#c3d1fa}
 
 /* hero */
 .o-hero{position:relative;overflow:hidden;border-bottom:1px solid #1f1f22}
-.o-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:64px;align-items:center;padding:96px 32px 112px}
+.o-hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:64px;padding:88px 32px 112px}
 .o-hero h1{margin:20px 0 0;font-size:64px;line-height:1.04;letter-spacing:-.022em;font-weight:600}
 .o-hero h1 em{font-style:normal;color:#2bb3a6}
-.o-lede{margin:24px 0 0;font-size:19px;line-height:1.6;color:#b4b4b9;max-width:520px}
+.o-lede{margin:24px 0 0;font-size:19px;line-height:1.6;color:#b4b4b9;max-width:640px}
 .o-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
 .o-hero-note{margin-top:20px;font-size:14px;color:#8b8b91}
 .o-line{white-space:nowrap}
 .o-glow{position:absolute;right:-10%;top:10%;width:70%;height:80%;background:radial-gradient(closest-side,rgba(43,179,166,.10),rgba(43,179,166,0));pointer-events:none}
 .o-horizon{position:absolute;left:0;right:0;bottom:0;width:100%;height:260px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
 
-/* app window */
-.o-win{border:1px solid #2c2c30;border-radius:14px;background:#151516;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02)}
-.o-win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #232326;background:#111112;font-size:12px;color:#8b8b91}
-.o-dot{width:10px;height:10px;border-radius:999px;background:#2e2e32}
-.o-win-body{display:flex;min-height:380px}
-.o-side{width:156px;flex:none;background:#111112;border-right:1px solid #232326;padding:14px 0;font-size:12.5px;color:#a3a3a8;display:flex;flex-direction:column;gap:1px}
-.o-side div{padding:7px 16px}
-.o-side .on{color:#ededed;background:#1c1c1f;box-shadow:inset 2px 0 0 #9db3f7;font-weight:500}
-.o-main{flex:1;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px}
-.o-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.o-stat{border:1px solid #232326;border-radius:10px;padding:10px 12px;background:#131314}
-.o-stat b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em;color:#ededed}
-.o-stat span{font-size:11.5px;color:#8b8b91}
-.o-table{border:1px solid #232326;border-radius:10px;overflow:hidden;font-size:12.5px}
-.o-row{display:grid;grid-template-columns:1.5fr 1fr .9fr;padding:9px 12px;border-top:1px solid #232326;align-items:center}
-.o-row:first-child{border-top:0;background:#1a1a1c;color:#8b8b91;font-weight:600;font-size:11.5px}
-.o-pill{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 9px;border-radius:999px;font-weight:600;font-size:11.5px}
-.o-pass{background:rgba(62,155,106,.18);color:#6fd09b}
-.o-warn{background:rgba(201,138,30,.18);color:#f2bb5c}
-.o-fail{background:rgba(224,104,106,.18);color:#f58a8c}
+/* app screenshots */
+.o-win{margin:0;border:1px solid #2c2c30;border-radius:14px;background:#151516;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02)}
+.o-win img{display:block;width:100%;max-width:100%;height:auto}
+.o-shots{display:flex;flex-direction:column;gap:72px;margin-top:88px}
+.o-shot-head{max-width:620px;margin-bottom:28px}
+.o-shot-head h3{margin:0;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+.o-shot-head p{margin:10px 0 0;color:#a3a3a8}
 
 .o-band{background:#0f0f10}
 .o-summit::after{content:"";position:absolute;inset:0;border-radius:999px;border:2px solid #2bb3a6;animation:o-ring 3s ease-out infinite}
@@ -97,10 +83,6 @@ p{text-wrap:pretty}
 .o-url{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;color:#cfcfd3;background:#18181a;border:1px solid #29292c;border-radius:8px;padding:8px 12px;width:fit-content}
 .o-icon{width:44px;height:44px;border-radius:12px;border:1px solid #2c2c30;display:flex;align-items:center;justify-content:center;color:#ededed;background:#151516}
 
-/* sign bar */
-.o-sign{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid rgba(43,179,166,.35);background:rgba(43,179,166,.07);border-radius:10px;padding:10px 12px;font-size:12.5px}
-.o-sign b{font-weight:600}
-.o-sign-btn{white-space:nowrap;background:#2bb3a6;color:#06201d;font-weight:600;border-radius:7px;padding:5px 11px;font-size:12px}
 .o-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;color:#cfcfd3}
 .o-facts li{display:flex;gap:10px;align-items:flex-start}
 .o-facts li svg{margin-top:4px;flex:none;color:#2bb3a6}
@@ -131,7 +113,7 @@ p{text-wrap:pretty}
 .o-foot-col a{color:#a3a3a8}.o-foot-col a:hover{color:#ededed}
 
 @media (max-width:960px){
-.o-wrap.o-hero-in{grid-template-columns:minmax(0,1fr);padding:56px 24px 72px;gap:48px}
+.o-wrap.o-hero-in{padding:56px 24px 72px;gap:48px}
 .o-hero h1{font-size:46px}
 .o-pillars,.o-access,.o-roles{grid-template-columns:minmax(0,1fr)}
 .o-role+.o-role{padding-left:0;border-left:0;border-top:1px solid #1f1f22;margin-top:28px}
@@ -142,13 +124,11 @@ p{text-wrap:pretty}
 }
 @media (max-width:420px){.o-hero h1{font-size:35px !important}}
 @media (max-width:560px){
-.o-side{display:none}
 .o-wide{display:none}
 .o-actions{gap:8px}
 .o-hero .o-cta .o-btn{flex:1 1 100%}
 .o-line{white-space:normal}
 .o-hero h1{font-size:40px}
-.o-wide2{display:none}
 }
 </style></head><body><div class="o-page">
 
@@ -181,40 +161,13 @@ p{text-wrap:pretty}
 <p class="o-hero-note">Prefer the browser? <a class="o-textlink" href="https://sync.olympusmedicalphysics.com/app">Open Olympus online<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></p>
 </div>
 
-<div class="o-win" role="img" aria-label="The Olympus Site Workspace, showing one client site's units and their latest test results">
-<div class="o-win-bar"><span class="o-dot"></span><span class="o-dot"></span><span class="o-dot"></span><span style="margin-left:10px">Olympus · Site Workspace</span></div>
-<div class="o-win-body">
-<div class="o-side">
-<div>Dashboard</div>
-<div class="on">Site Workspace</div>
-<div>Boards</div>
-<div>Daily QC</div>
-<div>Shielding</div>
-<div>Dosimetry</div>
-<div>DICOM Viewer</div>
-<div>Reports</div>
-</div>
-<div class="o-main">
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-<div><div style="font-size:17px;font-weight:600">Riverside Imaging Centre</div><div style="font-size:12px;color:#8b8b91">Sample site · 6 units</div></div>
-<span style="font-size:12px;color:#cfcfd3;border:1px solid #333337;border-radius:8px;padding:5px 10px">Plan visit</span>
-</div>
-<div class="o-stats">
-<div class="o-stat"><span>Due soon</span><b>3</b></div>
-<div class="o-stat"><span>Follow-ups</span><b>1</b></div>
-<div class="o-stat"><span>Daily QC</span><b>96%</b></div>
-</div>
-<div class="o-table">
-<div class="o-row"><span>Unit</span><span>Last test</span><span>Result</span></div>
-<div class="o-row"><span>CT 1 · 128-slice</span><span class="o-dim">12 Nov</span><span class="o-pill o-pass">Pass</span></div>
-<div class="o-row"><span>Mammography 2</span><span class="o-dim">3 Oct</span><span class="o-pill o-warn">Warning</span></div>
-<div class="o-row"><span>MRI 1.5T</span><span class="o-dim">28 Aug</span><span class="o-pill o-fail">Fail</span></div>
-<div class="o-row"><span>Fluoroscopy C-arm</span><span class="o-dim">19 Nov</span><span class="o-pill o-pass">Pass</span></div>
-</div>
-<div class="o-sign"><span><b>CT 1 annual survey</b><span class="o-dim o-wide2"> · report ready</span></span><span class="o-sign-btn">Sign report</span></div>
-</div>
-</div>
-</div>
+<figure class="o-win">
+<picture>
+<source media="(max-width:560px)" type="image/webp" srcset="img/site-workspace-phone.webp" width="690" height="1060">
+<source type="image/webp" srcset="img/site-workspace.webp">
+<img src="img/site-workspace.png" width="2240" height="1400" alt="The Site Workspace in Olympus: a sample site with its units by modality, the next due tests, open follow-ups, dose reports and recent activity" fetchpriority="high">
+</picture>
+</figure>
 </div>
 </section>
 
@@ -262,6 +215,28 @@ p{text-wrap:pretty}
 <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Failed tests turn into follow-ups</li>
 <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Clients check their results online</li>
 </ul>
+</div>
+</div>
+<div class="o-shots">
+<div>
+<div class="o-shot-head"><h3 class="o-display">Every reading, checked as you type</h3><p>Enter a reading and see the result at once, next to its limit.</p></div>
+<figure class="o-win">
+<picture>
+<source media="(max-width:560px)" type="image/webp" srcset="img/test-readings-phone.webp" width="760" height="1140">
+<source type="image/webp" srcset="img/test-readings.webp">
+<img src="img/test-readings.png" width="2400" height="1200" alt="A radiographic room survey in Olympus: the table of exposure readings, with kVp, timer and output results marked Pass against their limits" loading="lazy">
+</picture>
+</figure>
+</div>
+<div>
+<div class="o-shot-head"><h3 class="o-display">Each unit's history, year over year</h3><p>See how a result has moved since the last survey, and how close it is to its limit.</p></div>
+<figure class="o-win">
+<picture>
+<source media="(max-width:560px)" type="image/webp" srcset="img/unit-performance-phone.webp" width="1080" height="1348">
+<source type="image/webp" srcset="img/unit-performance.webp">
+<img src="img/unit-performance.png" width="2240" height="1400" alt="The performance page of a CT scanner in Olympus: CT number of water over three years between its limits, and a table of results by test" loading="lazy">
+</picture>
+</figure>
 </div>
 </div>
 </div>
