@@ -184,6 +184,7 @@ One line per choice: `Q<n>: choice (why)`.
 - Q96 and all evidence tables: only an administrator deletes. A deliberate step back in a state wins over an old copy.
 - Q98: the logbook takes hours only from recorded time. An account with logbook lines cannot be deleted, only suspended.
 - Q41 to Q98: the site in an add form stays empty unless only one site is possible.
+- **Wishes of 2026-12-16 (not in the 85), merged 2.99.2 (9e7a27fa):** Site Workspace can show only site groups first (a click on a group shows its sites); the Dashboard's Site Map opens in its own large window, the wheel zooms about the pointer and nothing around the map scrolls; a site without a location gets one by a click on the map. No server change.
 
 ## Sync server redeploy
 
