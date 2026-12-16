@@ -4,6 +4,18 @@ Fixed-and-merged, verified or won't-do entries moved from [backlog.md](backlog.m
 same entry format. Agents: do not read this file unless asked or checking whether a
 problem was seen before (`grep -n` first).
 
+### ADD-019 · QoL rounds two and three (85 items)
+- Kind: ADD
+- Status: fixed (ee531430)
+- Priority: P2
+- Area: whole app
+- Where: many pages; one row per item in [ideas-build/qol/items.md](ideas-build/qol/items.md)
+- Expected: The 85 quality-of-life ideas Zack picked on 2026-12-15 ("Build these Olympus QoL ideas")
+- Evidence: mock-ups https://claude.ai/artifact/HdGBPCVnaT81sFtN5K7kLd
+- Acceptance: every row in items.md is merged, or is listed there as skipped with the reason
+- Size: large
+- Notes: 84 of 85 live (2.102.0, 2026-12-16). Q100 is covered by the browser client (ADD-020). Open: the Mac release has to run on the Mac; the email route of the server waits for a clear answer.
+
 ### ADD-021 · App shell: command bar with fuzzy matching
 - Kind: ADD
 - Status: fixed (2.100.0, claude/command-bar, D374)

@@ -22,8 +22,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | merged 2.97.0 (c3d02bac), D365 and D366 |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | merged 2.98.0 (900d19de), D367 and D368 |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | merged 2.99.0 (4f37432a), D369, D370 |
-| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | merged 2.102.0 (ee531430), D371 to D373 and D375 to D377 |
-| E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | merged 2.102.0 (ee531430), SyncSchema 75 and 76 |
+| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | live 2.102.0 (ee531430), D371 to D373 and D375 to D377 |
+| E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | live 2.102.0 (ee531430), SyncSchema 75 and 76 |
 
 ## Items
 
@@ -50,7 +50,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q20 | S-M | Mark up photos | Draw arrows, circles and short labels on a test or follow-up photo; the original is kept | Services/ImageMarkup.cs and Controls/MarkupCanvas.cs exist for messages: reuse | merged (2.90.2, 84ff65a2) |
 | Q21 | S | One finding for several units | Raise the same follow-up for every unit it touches in one step, each linked and tracked on its own | Follow-ups are made one at a time. Button: "Create 3 follow-ups" | merged (2.93.0, 3cb676c3) |
 | Q22 | S-M | Watch a unit or site | Watch on a unit or site: a notice when anyone signs a test, opens a follow-up, changes its status or uploads a document there | The bell covers your own work only | merged (2.91.0, 59ef8520) |
-| Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | merged 2.102.0 (ee531430) |
+| Q23 | S-M | Report a problem from inside the app | Help › Report a problem: page screenshot, version, recent log lines; a line in the backlog Inbox (through sync or email) | Recent errors viewer is admin-only. Show what is sent; scrub personal data from log lines | live 2.102.0 (ee531430) |
 | Q24 | S | What's new after an update | After an update, one card lists what changed in plain words, each with a Show me link to the page | Updates install quietly (D340) | merged (2.95.0, ed326f41) |
 | Q25 | S-M | Spell check with a physics dictionary | Notes, findings and report text are checked; the dictionary knows CTDIvol, mAs, HVL, kerma, collimator and every model name in Resources | No text box checks spelling. Menu: suggestions, Add to dictionary | merged (2.90.2, 84ff65a2) |
 | Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | merged (2.95.0, ed326f41) |
@@ -58,8 +58,8 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | merged (2.97.0, c3d02bac) |
 | Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | merged (2.98.0, 900d19de) |
 | Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | merged (2.95.0, ed326f41) |
-| Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | merged 2.102.0 (ee531430) |
-| Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | merged 2.102.0 (ee531430) |
+| Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | live 2.102.0 (ee531430) |
+| Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | live 2.102.0 (ee531430) |
 | Q34 | S | Send later | Write a message, report email or client notice now; send it at a set time | Messages and the email bridge send at once | merged (2.91.0, 59ef8520) |
 | Q35 | S | Warn when a visit misses site hours | A visit outside a site's best hours, on a closed day or on a unit's closed days warns when it is booked | SiteAccess hours are stored, nothing checks them | merged (2.92.0, 36a645c3) |
 | Q36 | S | Catch a duplicate site | Adding a site with a name or address like an existing one shows the match first | Only unit serials are checked. Buttons: Open it, Add anyway | merged (2.90.2, 84ff65a2) |
@@ -98,13 +98,13 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q80 | S-M | Schedule any export by email | Any list or report export runs on a schedule and emails itself | Only digests are scheduled | merged (2.91.0, 59ef8520) |
 | Q83 | S | Practice-wide notice banner | An admin posts one line every staff member sees at the top until dismissed | Team channels only. Button: Got it | merged (2.91.0, 59ef8520) |
 | Q84 | S-M | Wall display mode | Due this week, overdue, today's visits, team whereabouts; refreshes itself; no one signed in at the keyboard | The Dashboard locks when idle. Leaving it needs a sign-in | merged (2.91.0, 59ef8520) |
-| Q85 | S-M | Taskbar jump list and a global capture key | Recent units and New follow-up on the taskbar right-click; Win+Alt+O opens Quick capture | Quick capture works inside the app only. Quiet on macOS | merged 2.102.0 (ee531430) |
-| Q86 | M | Switch between practices | Two practices on one computer, switch from the account menu, data kept apart | One install, one data folder | merged 2.102.0 (ee531430) |
-| Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | merged 2.102.0 (ee531430) |
-| Q88 | M | Digitally signed PDFs | Signed reports carry a certificate signature from a user-supplied certificate | Drawn signature and QR verify. Settings field for a PFX file | merged 2.102.0 (ee531430) |
+| Q85 | S-M | Taskbar jump list and a global capture key | Recent units and New follow-up on the taskbar right-click; Win+Alt+O opens Quick capture | Quick capture works inside the app only. Quiet on macOS | live 2.102.0 (ee531430) |
+| Q86 | M | Switch between practices | Two practices on one computer, switch from the account menu, data kept apart | One install, one data folder | live 2.102.0 (ee531430) |
+| Q87 | M | Share a report by expiring link | A link to one report that opens in a browser for 14 days, no account | Client accounts or attachments only. Service code; needs a redeploy | live 2.102.0 (ee531430) |
+| Q88 | M | Digitally signed PDFs | Signed reports carry a certificate signature from a user-supplied certificate | Drawn signature and QR verify. Settings field for a PFX file | live 2.102.0 (ee531430) |
 | Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | merged (2.90.2, 84ff65a2) |
 | Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | merged (2.97.0, c3d02bac) |
-| Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | merged 2.102.0 (ee531430) |
+| Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | live 2.102.0 (ee531430) |
 | Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | merged (2.98.0, 900d19de) |
 | Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | merged (2.98.0, 900d19de) |
 | Q94 | M | Capital planning report for clients | Per site: each unit's age, end-of-support date, failure trend, replace-by year, as a PDF | Install dates and fleet analytics exist | merged (2.98.0, 900d19de) |
@@ -210,6 +210,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | 2026-12-16 04:10 UTC | 2.98.0 (5150f1b5, before: 0476bff2) | 72 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.98.0`. Caution: after the first agreement, quote or invoice, a server older than 2.98.0 does not know these tables. |
 | 2026-12-16 06:52 UTC | 2.99.0 (65c02c4f, before: 5150f1b5) | 73 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites, 580 units, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.99.0`. Caution: after the first compliance record, a server older than 2.99.0 does not know these tables. |
 | 2026-12-16 11:40 UTC | 2.101.0 (eacbddff, before: 65c02c4f) | 74 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites, 580 units, 3 site groups, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.101.0`. Caution: after the first site group picture, an older server does not know that table. |
+| 2026-12-16 12:45 UTC | 2.102.0 (a2f70160, before: ccad97ed) | 76 | Done: `/health`, `/app/` and `/link` good, no errors in the log, backup current, 144 sites, 580 units, 3 site groups, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.102.0`. Caution: after the first problem report or expiring link, an older server does not know these tables. Not checked: a real link opened by a person outside, a sync from a real computer. |
 
 ## Leftovers
 
