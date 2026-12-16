@@ -325,17 +325,20 @@ public static partial class SyncEngine
         var progress = false;
         var packed = batch.Changes.ToDictionary(c => (c.Table, c.Uid));
         var deletes = (batch.Deletes ?? []).ToDictionary(d => d.Uid, StringComparer.Ordinal);
-        var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
-        var changedAt = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
+        var answers = new BatchAnswers(batch.Request.Changes!);
+        var upserts = batch.Request.Changes!.Where(c => c.Op == SyncOp.Upsert).ToList();   // a delete of the same record can be in the batch too
+        var tables = upserts.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
+        var changedAt = upserts.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
         // Edits of a record the service has: such a row is never dropped as a duplicate (a holiday given another one's name).
-        var sentBefore = batch.Request.Changes!.Where(c => c.BaseSeq is not null).Select(c => c.Uid!).ToHashSet(StringComparer.Ordinal);
+        var sentBefore = upserts.Where(c => c.BaseSeq is not null).Select(c => c.Uid!).ToHashSet(StringComparer.Ordinal);
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
             var merges = new MergeRefusals(transaction, translator);
             foreach (var result in response.Results)
             {
-                if (deletes.TryGetValue(result.Uid, out var marker))
+                var op = answers.Next(result.Uid);
+                if (op == SyncOp.Delete && deletes.TryGetValue(result.Uid, out var marker))
                 {
                     if (result.Status != ChangeStatus.Retry) progress = true;
                     Db.Execute(transaction, "SAVEPOINT push_result");
@@ -356,7 +359,7 @@ public static partial class SyncEngine
                     continue;
                 }
 
-                if (!tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;
+                if (op != SyncOp.Upsert || !tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;
                 var table = SyncSchema.Find(tableName)!;
                 var version = Db.Query(transaction, "SELECT LocalVersion FROM SyncOutbox WHERE TableName = $t AND RowUid = $u",
                     r => (long?)r.GetInt64(0), ("$t", tableName), ("$u", result.Uid)).FirstOrDefault();
@@ -387,11 +390,14 @@ public static partial class SyncEngine
             // comes back at once from the answer (its old Seq values can be below the pull cursor) and is listed as a conflict.
             void HandleDelete(ChangeResult result, PackedDelete marker)
             {
+                var here = BatchAnswers.IsHereAgain(translator, marker.Table, marker.Uid);   // made again since the delete: the one here stays
+                var waits = here && BatchAnswers.Waits(transaction, marker.Table, marker.Uid);
                 switch (result.Status)
                 {
                     case ChangeStatus.Accepted:
                         accepted++;
-                        if (result.Seq is { } seq)
+                        if (here && result.Seq is { } gone) BatchAnswers.SendAgain(transaction, marker.Table, marker.Uid, gone, context.Account);
+                        else if (result.Seq is { } seq)
                             Db.Execute(transaction, "UPDATE SyncDeleteMarkers SET PushedSeq = $s WHERE TableName = $t AND RowUid = $u",
                                 ("$s", seq), ("$t", marker.Table), ("$u", marker.Uid));
                         else   // the service never held it: nothing to confirm
@@ -399,14 +405,21 @@ public static partial class SyncEngine
                         Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
                         break;
 
+                    case ChangeStatus.Rejected when !here && tables.ContainsKey(marker.Uid) && BatchAnswers.IsDeletedSince(transaction, result, marker):
+                        break;
+
                     case ChangeStatus.Rejected:
-                        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
+                        BatchAnswers.RemoveMarker(transaction, marker.Table, marker.Uid);
                         if (result.Uid == marker.Top)
                         {
-                            lost++;
-                            AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
+                            if (!here)
+                            {
+                                lost++;
+                                AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
+                            }
                             foreach (var back in result.Restored ?? [])
                             {
+                                if (waits && back.Uid == marker.Uid) continue;   // an edit here that has not gone yet
                                 if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
                                 Restore(table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back);
                             }
@@ -416,7 +429,7 @@ public static partial class SyncEngine
                         // member moved under another record, a refusal without a group): its current version, so nothing that is
                         // live on the service stays deleted here (review, findings 4 and 7).
                         if (result.Payload is { } current && result.Seq is { } currentSeq && SyncSchema.Find(marker.Table) is { IsRecord: true } own
-                            && translator.Exists(own.Name) && translator.LocalId(own, marker.Uid) is null)
+                            && translator.Exists(own.Name) && (translator.LocalId(own, marker.Uid) is null || (here && !waits)))
                             Restore(own, marker.Uid, SyncPayload.Row(current), SyncPayload.Children(current), currentSeq,
                                 new PulledChange(own.Name, marker.Uid, currentSeq, SyncOp.Upsert, context.Time.GetUtcNow(), null, SyncPayload.Row(current), SyncPayload.Children(current)));
                         break;

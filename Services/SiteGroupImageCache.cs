@@ -56,7 +56,14 @@ public static class SiteGroupImageCache
     {
         if (string.IsNullOrEmpty(key) || !Stamps().TryGetValue(key, out var stamp)) return null;
         if (Decoded.TryGetValue(key, out var held) && held.Stamp == stamp) return held.Picture;
-        var picture = Decode(stamp);
+        var picture = Decode(stamp, out var gone);
+        if (gone)
+        {
+            _stamps = null;   // sync put another row in its place
+            if (!Stamps().TryGetValue(key, out stamp)) return null;
+            picture = Decode(stamp, out _);
+        }
+
         Decoded[key] = new Entry(stamp, picture);
         return picture;
     }
@@ -83,11 +90,14 @@ public static class SiteGroupImageCache
         }
     }
 
-    private static Bitmap? Decode(SiteGroupImageStamp stamp)
+    private static Bitmap? Decode(SiteGroupImageStamp stamp, out bool gone)
     {
+        gone = false;
         try
         {
-            if (SiteGroupImages.Read(stamp.RowId) is not { } png || SiteGroupImageRules.Problem(png) is not null) return null;
+            var png = SiteGroupImages.Read(stamp.RowId);
+            gone = png is null;
+            if (png is null || SiteGroupImageRules.Problem(png) is not null) return null;
             Decodes++;
             return ImageService.TryDecode(png);
         }

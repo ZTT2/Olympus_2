@@ -93,6 +93,9 @@ public sealed class SiteGroupImageWriteTests : IDisposable
         var text = Picture(NewUid(), other, Png());
         text.Row!["Image"] = "iVBORw0KGgo=";
         await RefusedAsync(text);
+        var more = Picture(NewUid(), other, Png());
+        more.Row!["Comment"] = "a column that the table does not have";
+        await RefusedAsync(more);
         var talk = Picture(NewUid(), other, Png());
         talk.Row!["ModifiedBy"] = new string('x', SiteGroupImageRules.MaxText + 1);
         await RefusedAsync(talk);

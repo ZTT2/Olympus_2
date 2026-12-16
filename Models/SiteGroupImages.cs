@@ -82,12 +82,26 @@ public static class SiteGroupImages
         var rows = Db.Query(transaction, "SELECT ID, Image FROM SiteGroupImages WHERE HealthSystemID = $g ORDER BY ModifiedDate DESC, ID DESC", r => (Id: r.GetInt32(0), Png: r.GetValue(1) as byte[]), ("$g", groupId));
         if (png is null ? rows.Count == 0 : rows is [var same, ..] && same.Png is { } now && now.AsSpan().SequenceEqual(png)) return;   // nothing to send
         foreach (var row in png is null ? rows : rows.Skip(1)) Db.Execute(transaction, "DELETE FROM SiteGroupImages WHERE ID = $id", ("$id", row.Id));
-        if (png is not null)
+        if (png is not null && rows.Count == 0 && RemovedUid(transaction, groupId) is { } uid)
+            Db.Execute(transaction, "INSERT INTO SiteGroupImages (HealthSystemID, Image, ModifiedDate, ModifiedBy, Uid) VALUES ($g, $p, $at, $by, $u)",
+                ("$g", groupId), ("$p", png), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$by", AuditTrail.CurrentUserName), ("$u", uid));
+        else if (png is not null)
             Db.Execute(transaction, rows.Count == 0 ? "INSERT INTO SiteGroupImages (HealthSystemID, Image, ModifiedDate, ModifiedBy) VALUES ($g, $p, $at, $by)"
                     : "UPDATE SiteGroupImages SET Image = $p, ModifiedDate = $at, ModifiedBy = $by WHERE ID = $id",
                 ("$g", groupId), ("$p", png), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$by", AuditTrail.CurrentUserName), ("$id", rows.FirstOrDefault().Id));
         AuditTrail.Record(transaction, HealthSystems.Entity, groupId.ToString(CultureInfo.InvariantCulture), png is null ? PictureRemoved : PictureSet, "Name", null, groupName);
     }
+
+    /// <summary>
+    /// The Uid of a picture of this group that was removed here, when the sync service has not heard of it yet: the next picture takes that Uid, so it
+    /// goes out as the next version of the same row. Under another Uid the service would hold two rows for one group.
+    /// </summary>
+    private static string? RemovedUid(SqliteTransaction transaction, int groupId) =>
+        !Db.TableExists(transaction.Connection!, "SyncDeleteMarkers") ? null
+            : Db.Query(transaction, """
+                                    SELECT m.RowUid FROM SyncDeleteMarkers m JOIN HealthSystems g ON g.Uid = m.ParentUid
+                                    WHERE m.TableName = 'SiteGroupImages' AND m.PushedSeq IS NULL AND g.ID = $g ORDER BY m.DeletedAt DESC LIMIT 1
+                                    """, r => r.Str(0), ("$g", groupId)).FirstOrDefault();
 
     internal static void DeleteWithGroup(SqliteTransaction transaction, int groupId) =>
         Db.Execute(transaction, "DELETE FROM SiteGroupImages WHERE HealthSystemID = $g", ("$g", groupId));
