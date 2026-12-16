@@ -66,6 +66,8 @@ public static class AccessRules
         if (OwnRowsWriteCheck.Covers(table.Name)) return OwnRowsWriteCheck.Allows(account, table.Name, uid, merged, stored, storedPayload, rows);
         // An account's own preferences (SET.17, SET.09): only its own row, administrators included; a trainee's too.
         if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
+        // Compliance and people (Q41 to Q46, Q95 to Q98): staff only; credentials are their account's own, a badge result is the site's primary physicist's.
+        if (ComplianceWriteCheck.Covers(table.Name)) return ComplianceWriteCheck.Allows(account, table.Name, uid, merged, stored, storedPayload, rows);
         // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
@@ -127,6 +129,7 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
+        if (ComplianceWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ComplianceWriteCheck.MayDelete(account, table.Name, stored, rows);
         if (MoneyWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return MoneyWriteCheck.MayDelete(account, table.Name, stored, deletedWith);
         // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48); administrators too.
         if (SiteReportWriteCheck.Covers(table.Name) && stored is { Deleted: false })

@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:local="clr-namespace:Olympus_2.Views.Compliance"
+             x:Class="Olympus_2.Views.Compliance.ComplianceTabView"
+             x:DataType="vm:ComplianceTabViewModel">
+    <!-- One tab of the Compliance page (QoL D4): a lead, the list (or what to do first), and one form to add or change a line -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{DynamicResource ScrollGutterMargin}" Spacing="{DynamicResource SpaceLg}">
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Lead}" />
+            <Border Classes="Callout Warning" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding ErrorMessage}" />
+            </Border>
+            <!-- A question that waits for Yes or No before a line, a result or an import goes -->
+            <Border Classes="Callout Warning" IsVisible="{Binding IsAsking}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Question}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Primary" Content="Yes, Delete" Command="{Binding YesCommand}" />
+                        <Button Classes="Ghost" Content="Keep It" Command="{Binding NoCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel">
+                <StackPanel>
+                    <Border Classes="PanelBar">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" />
+                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Summary}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmptyText}" IsVisible="{Binding HasNoRows}" />
+                        <Button x:Name="ExportButton" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanExport}" Content="{Binding ExportText}"
+                                Command="{Binding ExportCommand}" CommandParameter="{Binding #ExportButton}" />
+                        <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding !HasNoRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComplianceRow">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel VerticalAlignment="Center" Spacing="0" Margin="{Binding Indent}">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Status}" VerticalAlignment="Center" IsVisible="{Binding HasStatus}" />
+                                        <ItemsControl Grid.Column="2" ItemsSource="{Binding Buttons}" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ComplianceAction"><Button Classes="Secondary" Content="{Binding Label}" Command="{Binding Command}" /></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Grid.Column="3" IsVisible="{Binding CanEdit}" Classes="Ghost" VerticalAlignment="Center" ToolTip.Tip="Change this line" AutomationProperties.Name="Change"
+                                                Command="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                            <LucideIcon Kind="Pencil" />
+                                        </Button>
+                                        <Button Grid.Column="4" IsVisible="{Binding CanDelete}" Classes="Ghost" VerticalAlignment="Center" ToolTip.Tip="Delete this line" AutomationProperties.Name="Delete"
+                                                Command="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
+                                            <LucideIcon Kind="Trash" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel" IsVisible="{Binding ShowForm}">
+                <StackPanel>
+                    <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="{Binding SaveText}" /></Border>
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <ItemsControl ItemsSource="{Binding Fields}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComplianceField">
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBox IsVisible="{Binding IsText}" Text="{Binding Text}" MaxLength="1000" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
+                                                 shadUi:ControlAssist.Hint="{Binding Hint}" />
+                                        <controls:DateField IsVisible="{Binding IsDate}" Label="{Binding Label}" SelectedDate="{Binding Date}" />
+                                        <ComboBox IsVisible="{Binding IsChoice}" IsEnabled="{Binding HasChoices}" PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
+                                                  ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- Q42: the photos of the line being changed -->
+                        <views:RecordAttachmentList DataContext="{Binding Photos}" IsVisible="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).IsEditing}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Primary" Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
+                            <Button Classes="Ghost" Content="Cancel Change" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsEditing}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <local:BadgeImportPanel DataContext="{Binding ImportPanel}" IsVisible="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).ImportPanel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <local:StateFormPanel DataContext="{Binding FormPanel}" IsVisible="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).FormPanel, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <!-- The list under this one (Below) is made only when there is one: a view that holds itself would never end. -->
+            <ContentControl Content="{Binding $parent[UserControl].((vm:ComplianceTabViewModel)DataContext).Below}">
+                <ContentControl.DataTemplates>
+                    <DataTemplate x:DataType="vm:ComplianceTabViewModel"><local:ComplianceTabView /></DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

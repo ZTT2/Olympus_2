@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +20,9 @@ internal static class PrivateRowReader
     /// <summary>The note of a time off (Q14): the one private table whose rows of other accounts are also removed before a run.</summary>
     public const string NotesTable = "TimeOffNotes";
 
+    /// <summary>The badge results (Q45): read only by administrators and the primary physicist of the site.</summary>
+    public const string BadgeTable = "BadgeResults";
+
     /// <summary>The account and level the private rows here were last pulled for ("uid|Administrator").</summary>
     private const string ReaderKey = "PrivateRowsReader";
 
@@ -37,23 +41,87 @@ internal static class PrivateRowReader
     {
         PriceRows.Begin(context, applier, hello);   // the same for prices, quotes and invoices (QoL D3)
         ExpenseHistory.Begin(context, applier, hello);
-        var changed = SyncEngine.GetState(context, ReaderKey) != Reader(hello);
+        var stored = SyncEngine.GetState(context, ReaderKey);
+        var changed = stored is null || !stored.StartsWith(Reader(hello) + "|", StringComparison.Ordinal);   // the key also holds the readable sites: see PullAgainAsync
         if (changed) SyncEngine.SetState(context, ReaderKey, null);
-        if (hello.AccessLevel == Administrator || SyncSchema.Find(NotesTable) is not { } table) return;
+        if (hello.AccessLevel == Administrator) return;
+        // The tables whose private rows belong to one account (time-off notes, credentials, continuing education): another account's rows leave this computer.
+        var tables = SyncSchema.Tables.Where(t => t.PrivateFilter is not null && t.Owner is not null).ToList();
+        if (tables.Count == 0 && SyncSchema.Find(BadgeTable) is null) return;
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
-            if (!translator.Exists(NotesTable)) return;
-            var others = Db.Query(transaction, $"""
-                                                SELECT n.Uid FROM {NotesTable} n LEFT JOIN Users u ON u.ID = n.UserID
-                                                WHERE n.Uid IS NOT NULL AND (u.Uid IS NULL OR $me IS NULL OR u.Uid <> $me)
-                                                  AND NOT EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{NotesTable}' AND o.RowUid = n.Uid)
-                                                """, r => r.GetString(0), ("$me", hello.UserUid));
-            foreach (var uid in others) SyncApplier.RemoveLocal(transaction, translator, table, uid);
-            // Pulled for another account, a note that waits for its time off is text in the inbox; the pull again brings back what may be read.
-            if (changed) Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", NotesTable));
-            if (others.Count > 0) context.Log.Info($"Removed {others.Count} {NotesTable} rows that this account may not read");
+            foreach (var table in tables)
+            {
+                if (!translator.Exists(table.Name)) continue;
+                var others = Db.Query(transaction, $"""
+                                                    SELECT n.Uid FROM {table.Name} n LEFT JOIN Users u ON u.ID = n.{table.Owner}
+                                                    WHERE n.Uid IS NOT NULL AND (u.Uid IS NULL OR $me IS NULL OR u.Uid <> $me)
+                                                      AND NOT EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{table.Name}' AND o.RowUid = n.Uid)
+                                                    """, r => r.GetString(0), ("$me", hello.UserUid));
+                foreach (var uid in others) SyncApplier.RemoveLocal(transaction, translator, table, uid);
+                // Pulled for another account, a row that waits for its parent is text in the inbox; the pull again brings back what may be read.
+                if (changed) Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", table.Name));
+                if (others.Count > 0) context.Log.Info($"Removed {others.Count} {table.Name} rows that this account may not read");
+            }
+
+            RemoveUnreadableBadges(context, transaction, translator, hello, changed);
         }, pulled: false);
+    }
+
+    /// <summary>
+    /// Badge results (Q45) of sites this account has no right for leave this computer, and with them the conflicts and refused pushes that name them. An administrator reads every site.
+    /// The right is a local <c>BadgeReaders</c> row for the account and the very site the result stands under; a name gives none. Rows not sent yet stay: they are the only copy.
+    /// </summary>
+    private static void RemoveUnreadableBadges(SyncContext context, SqliteTransaction transaction, SyncTranslator translator, SyncHello hello, bool changed)
+    {
+        if (hello.AccessLevel == Administrator || SyncSchema.Find(BadgeTable) is not { } table || !translator.Exists(BadgeTable)) return;
+        var rows = Db.Query(transaction, $"""
+                                          SELECT b.Uid, CASE WHEN $level = '{Physicist}' AND b.SiteID IN (WITH RECURSIVE readable(ID) AS (SELECT r.SiteID FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE u.Uid = $me UNION SELECT m.ID FROM Sites m JOIN readable x ON m.MergedIntoID = x.ID) SELECT ID FROM readable) THEN 1 ELSE 0 END,
+                                                 EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{BadgeTable}' AND o.RowUid = b.Uid AND o.State = 'Pending')
+                                          FROM {BadgeTable} b WHERE b.Uid IS NOT NULL
+                                          """, r => (Uid: r.GetString(0), Right: r.GetInt32(1) == 1, Pending: r.GetInt32(2) == 1), ("$me", hello.UserUid), ("$level", hello.AccessLevel));
+        var removed = 0;
+        foreach (var row in rows.Where(r => !r.Right))
+        {
+            // A refused or blocked push of a row the account may no longer touch goes too; only a push that is still waiting keeps the row.
+            if (!row.Pending)
+            {
+                Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", BadgeTable), ("$u", row.Uid));
+                Db.Execute(transaction, "DELETE FROM SyncConflicts WHERE TableName = $t AND RowUid = $u", ("$t", BadgeTable), ("$u", row.Uid));
+            }
+
+            if (row.Pending) continue;
+            SyncApplier.RemoveLocal(transaction, translator, table, row.Uid);
+            removed++;
+        }
+
+        if (changed) Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", BadgeTable));
+        if (removed > 0) context.Log.Info($"Removed {removed} {BadgeTable} rows that this account may not read");
+    }
+
+    /// <summary>Removes the unreadable badge results once more, after a pull that may have taken a right away.</summary>
+    private static void RemoveUnreadableBadges(SyncContext context, SyncApplier applier, SyncHello hello) =>
+        applier.Run(transaction => RemoveUnreadableBadges(context, transaction, new SyncTranslator(transaction, context.AssetsRoot), hello, false), pulled: false);
+
+    /// <summary>The sites this account holds the badge right for, by Uid: part of the reader key, so a right given or taken away makes the private rows be read again.</summary>
+    private static string ReadableSites(SyncApplier applier, SyncHello hello)
+    {
+        var sites = "";
+        if (hello.AccessLevel != Physicist) return sites;
+        applier.Run(transaction =>
+        {
+            if (!Db.TableExists(transaction.Connection!, "BadgeReaders")) return;
+            // A site merged into a readable site is read through it, so a merge makes the results of the merged site be read again too.
+            sites = string.Join(",", Db.Query(transaction, """
+                                                          WITH RECURSIVE readable(ID) AS (
+                                                              SELECT r.SiteID FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE u.Uid = $me
+                                                              UNION
+                                                              SELECT m.ID FROM Sites m JOIN readable x ON m.MergedIntoID = x.ID)
+                                                          SELECT s.Uid FROM Sites s JOIN readable x ON x.ID = s.ID WHERE s.Uid IS NOT NULL ORDER BY s.Uid
+                                                          """, r => r.GetString(0), ("$me", hello.UserUid)));
+        }, pulled: false);
+        return sites;
     }
 
     /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>
@@ -62,8 +130,10 @@ internal static class PrivateRowReader
         var audit = await PriceRows.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
         await ExpenseHistory.PullAgainAsync(context, client, applier, hello, audit, cancel).ConfigureAwait(false);
         var reader = Reader(hello);
+        reader = $"{reader}|{ReadableSites(applier, hello)}";
         if (hello.AccessLevel is not (Administrator or Physicist or Trainee) || SyncEngine.GetState(context, ReaderKey) == reader) return;
-        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
+        RemoveUnreadableBadges(context, applier, hello);
+        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null || t.Name == BadgeTable)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
         SyncEngine.SetState(context, ReaderKey, reader);   // only now: a run that stopped half-way pulls them again
     }
 
@@ -87,17 +157,29 @@ internal static class PrivateRowReader
     /// </summary>
     public static void Adopt(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
     {
-        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", NotesTable), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
         if (translator.LocalId(table, serviceUid) is not null || translator.LocalId(table, uid) is null)
         {
-            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", NotesTable), ("$u", uid));
+            KeepState(transaction, translator, table, uid, serviceUid);   // the service's row is here: a state set on this copy moves forward on it
+            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
             SyncApplier.RemoveLocal(transaction, translator, table, uid);
             return;
         }
 
-        Db.Execute(transaction, $"UPDATE {NotesTable} SET Uid = $s WHERE Uid = $u", ("$s", serviceUid), ("$u", uid));
-        Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $s", ("$t", NotesTable), ("$s", serviceUid));
+        Db.Execute(transaction, $"UPDATE {table.Name} SET Uid = $s WHERE Uid = $u", ("$s", serviceUid), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $s", ("$t", table.Name), ("$s", serviceUid));
         Db.Execute(transaction, "UPDATE SyncOutbox SET RowUid = $s, BaseSeq = NULL, State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u",
-            ("$t", NotesTable), ("$s", serviceUid), ("$u", uid));
+            ("$t", table.Name), ("$s", serviceUid), ("$u", uid));
+    }
+
+    /// <summary>A state or done mark set on the copy that goes (two computers pressed Find Units): it moves forward on the service's row by the compliance rule, and is sent from there.</summary>
+    private static void KeepState(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
+    {
+        if (!ComplianceWrites.StateColumns.TryGetValue(table.Name, out var columns) || translator.Read(table, uid) is not { } copy || translator.Read(table, serviceUid) is not { } theirs) return;
+        var wanted = SyncPayload.Row(copy);
+        var current = SyncPayload.Row(theirs);
+        ComplianceStateRules.Merge(table.Name, wanted, current);
+        foreach (var column in columns.Where(c => !System.Text.Json.Nodes.JsonNode.DeepEquals(wanted[c], current[c])))
+            Db.Execute(transaction, $"UPDATE {table.Name} SET {column} = $v WHERE Uid = $u", ("$v", wanted[column] is { } v ? v.ToString() : null), ("$u", serviceUid));
     }
 }

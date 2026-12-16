@@ -102,6 +102,9 @@ public static class RecordAttachments
         if (!ClientWrites.IsAllowedAttachment(name)) throw new ArgumentException($"{fileName}: the file needs a plain file name.", nameof(fileName));
         if (data.Length == 0) throw new ArgumentException($"{name} is empty.", nameof(data));
         if (data.LongLength > SyncPayload.MaxBlobColumnBytes) throw new ArgumentException($"{name} is over 10 MB.", nameof(data));
+        // Q42: a photo of a lead item is kept as a new JPEG, upright and without the camera data (place, time, device) of the original; a picture that can not be decoded is refused
+        if (TableOf(table) == "LeadApronChecks" && Services.AttachableFileTypes.Images.Contains(Path.GetExtension(name).TrimStart('.'), StringComparer.OrdinalIgnoreCase))
+            (data, name) = Services.Imaging.CleanPhoto.Make(data, name);
         var uid = Db.Query(transaction, $"SELECT Uid FROM \"{TableOf(table)}\" WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault()
                   ?? throw new InvalidOperationException("That record no longer exists.");
         var attachmentId = (int)Db.Insert(transaction, """

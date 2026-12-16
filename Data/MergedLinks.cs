@@ -72,7 +72,7 @@ public static class MergedLinks
     public static IReadOnlyList<string> Mergeable { get; } = ["Sites", "Units"];
 
     /// <summary>Every link column to a site or unit the catalogue lists, records and child tables, without <c>MergedIntoID</c> itself.</summary>
-    public static IReadOnlyList<MergeLink> Links { get; } = SyncSchema.Tables
+    public static IReadOnlyList<MergeLink> Links { get; } = SyncSchema.Tables.Where(t => !string.Equals(t.Name, "BadgeReaders", StringComparison.Ordinal))   // a right to read badge doses never moves with a merge (Q45)
         .SelectMany(t => t.Columns.Where(c => c.Kind == ColumnKind.Link && c.Target is { } target && Mergeable.Contains(target, StringComparer.OrdinalIgnoreCase)
                                               && !string.Equals(c.Name, MergedColumn, StringComparison.OrdinalIgnoreCase)
                                               && !(t.IsChild && string.Equals(c.Name, t.ParentColumn, StringComparison.OrdinalIgnoreCase)))

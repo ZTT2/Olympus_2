@@ -55,6 +55,9 @@ public sealed record NotificationSources(
     /// <summary>Last week's QC digest of each site with checks (QC.12).</summary>
     public IReadOnlyList<QcWeeklyDigest> QcDigests { get; init; } = Array.Empty<QcWeeklyDigest>();
 
+    /// <summary>What the Compliance page wants looked at, as counts (QoL D4).</summary>
+    public Models.Compliance.ComplianceAttention Compliance { get; init; } = Models.Compliance.ComplianceAttention.None;
+
     /// <summary>Visits and tasks moved here whose move lost against another computer's change (Q15).</summary>
     public IReadOnlyList<Sync.LostMove> LostMoves { get; init; } = Array.Empty<Sync.LostMove>();
 
@@ -132,6 +135,7 @@ public sealed record NotificationSources(
             Agreements = Models.Money.ServiceAgreements.Renewing(today),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
+            Compliance = Models.Compliance.ComplianceAttention.Read(UserManager.GetUser(userId), EquipmentManager.GetSites().Select(s => s.SiteID).OfType<int>(), today),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0
         };
     }
