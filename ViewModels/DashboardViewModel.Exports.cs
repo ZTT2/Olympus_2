@@ -85,7 +85,8 @@ public partial class DashboardViewModel
         BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly).Where(r => request.Holds(r.SiteId)).ToList());
 
     internal static string MileageText(BillingExportRequest request, double? rate) =>
-        MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth).Where(r => request.Holds(r.SiteId)).ToList(), rate);
+        MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth).Where(r => request.Holds(r.SiteId)).ToList(), rate,
+            MileageCsv.ReadExpenses(request.FirstMonth, request.LastMonth).Where(e => request.Holds(e.SiteId)).ToList());
 
     /// <summary>The site groups as the Dashboard read them, for a dialog.</summary>
     private HealthSystemTree Groups => _inputs?.Groups ?? HealthSystemTree.Empty;

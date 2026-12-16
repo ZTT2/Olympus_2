@@ -50,6 +50,21 @@ public partial class HomeViewModel
         if (CanOpenPhysicistApplications) Open(ApplicationPageNames.HealthSystems, "Site Groups");
     }
 
+    /// <summary>Agreements (Q30, Q92, Q93), physicists and administrators only.</summary>
+    [RelayCommand]
+    private void GoToServiceAgreements()
+    {
+        if (CanOpenPhysicistApplications) Open(ApplicationPageNames.ServiceAgreements, "Agreements");
+    }
+
+    /// <summary>One client's agreement (a notification, the Site Workspace).</summary>
+    internal void OpenServiceAgreement(int agreementId)
+    {
+        if (!CanOpenPhysicistApplications) return;
+        GoToServiceAgreements();
+        if (CurrentView is Money.AgreementsViewModel page) page.ShowAgreement(agreementId);
+    }
+
     /// <summary>A site group found with Ctrl+K: the Site Groups page with that group shown. False for any other result.</summary>
     private bool OpenSiteGroup(SearchHit hit)
     {

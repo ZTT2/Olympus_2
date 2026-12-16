@@ -268,8 +268,8 @@ public partial class HomeViewModel : PageViewModel
                 GoToTestEquipmentCommand.Execute(null);
                 break;
             case ApplicationPageNames.Dashboard:
-                GoToDashboardCommand.Execute(null);
-                break;
+                GoToDashboardCommand.Execute(null); break;
+            case ApplicationPageNames.ServiceAgreements when destination.AgreementId is { } agreement: OpenServiceAgreement(agreement); break;
             case ApplicationPageNames.QualityControl:
                 OpenCrossSiteList(GoToQualityControlCommand, destination);
                 break;
@@ -731,6 +731,7 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.Messages: GoToMessages(); break;
             case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
             case ApplicationPageNames.HealthSystems: GoToHealthSystems(); break;
+            case ApplicationPageNames.ServiceAgreements: GoToServiceAgreements(); break;
             case ApplicationPageNames.TestEquipment: GoToTestEquipment(); break;
             case ApplicationPageNames.Shielding: GoToShielding(); break;
             case ApplicationPageNames.Dosimetry: GoToDosimetry(); break;

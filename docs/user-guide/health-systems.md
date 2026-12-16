@@ -39,6 +39,7 @@ Under it, each group and each site has its own share with the units due soon and
 ## Reports and exports
 
 - **Annual Summary…** makes one PDF for the year: the totals first, then a subtotal for each group and each site's summary.
+- **Export › Capital Plan…** lists every unit of the group with its age, end of support and replace-by year ([Agreements](agreements.md#capital-plan)).
 - **Export** saves the compliance by site with the subtotals, every unit or every test result of the group as a spreadsheet (CSV).
 
 ## Show one group in a list

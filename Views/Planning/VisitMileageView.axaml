@@ -20,6 +20,12 @@
                 </Grid>
                 <TextBox shadUi:ControlAssist.Label="Travel notes" PlaceholderText="Flight, ferry, rental car, lodging…" AcceptsReturn="True"
                          TextWrapping="Wrap" Text="{Binding Notes}" />
+                <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding ShowExpensesCommand}" ToolTip.Tip="Parking, hotel and meals of this visit, with receipt photos">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Receipt" />
+                        <TextBlock Text="Visit Expenses…" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>

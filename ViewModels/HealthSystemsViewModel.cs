@@ -235,6 +235,15 @@ public sealed partial class HealthSystemsViewModel : PageViewModel, IKeptPage
         if (Selected?.Compliance.System is { } system) SiteAnnualExportViewModel.Show(Dialog, system, (title, message) => NotifyUser(title, message));
     }
 
+    /// <summary>The capital plan (Q94) of every site below the group.</summary>
+    [RelayCommand]
+    private void CapitalPlan()
+    {
+        if (Selected?.Compliance is not { } group) return;
+        var sites = group.Sites.Select(s => s.SiteId).ToList();
+        Money.CapitalPlanViewModel.Open(Dialog, group.System.Name, () => sites, (title, message) => NotifyUser(title, message));
+    }
+
     /// <summary>The table on the page as a spreadsheet.</summary>
     [RelayCommand]
     private Task ExportCompliance() => Export("Export compliance", "compliance", HealthSystemCompliance.Csv);

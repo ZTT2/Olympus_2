@@ -194,6 +194,7 @@ public static class DatabaseSchema
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();
+        Models.Money.MoneySchema.CreateTables();   // agreements, quotes, invoices, visit expenses (QoL D3)
         SiteAccess.CreateTables();   // a site's access and rules card (SWS.02)
         SiteTestRules.CreateTables();   // a site's own test intervals and required tests (SWS.07)
         Models.Cbt.CbtLibrary.CreateTables();

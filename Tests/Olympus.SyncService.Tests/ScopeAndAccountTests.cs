@@ -354,7 +354,8 @@ public sealed class ScopeAndAccountTests : IDisposable
         // So are a site's visit answers and requested documents (D325, VisitAndDocumentWritesTests): staff never write in a site's name.
         // So are the past result imports (Q37, PastResultWritesTests): always in the account's own name.
         var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName)
-            || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports;   // leave and cover (Q14, Q16): PlanningWritesTests
+            || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports   // leave and cover (Q14, Q16): PlanningWritesTests
+            || MoneyTables.Covers(tableName);   // agreements and money (QoL D3): MoneyWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.
         Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));

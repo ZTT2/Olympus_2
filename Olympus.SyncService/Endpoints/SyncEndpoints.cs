@@ -237,6 +237,7 @@ public static partial class SyncEndpoints
                 accountUid = account.AccountUid,
                 userUid = account.UserUid,
                 accessLevel = account.AccessLevel,
+                seesPrices = PriceReadCheck.SeesPrices(account, store.Find),   // D3: prices leave the computer of an account that may not have them
                 assignedSiteUids = client ? scopes.AssignedSites(account) : Array.Empty<string>(),
                 scopeResetRequired = client && account.ScopeResetRequired,
                 pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),

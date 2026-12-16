@@ -40,7 +40,7 @@ public sealed class ClientScopes(IRowStore store)
     /// trainee or client account pulls none of them, also not a row that names it as the owner.
     /// </summary>
     public static IReadOnlyList<string> StaffOnlyTables { get; } =
-        [PlanningWriteCheck.TimeOff, PlanningWriteCheck.TimeOffNotes, PlanningWriteCheck.WorkCover, "PublicHolidays"];
+        [PlanningWriteCheck.TimeOff, PlanningWriteCheck.TimeOffNotes, PlanningWriteCheck.WorkCover, "PublicHolidays", .. MoneyTables.All];
 
     /// <summary>The site Uids in the account's synced <c>ClientSites</c>; none before its <c>Users</c> record has synced.</summary>
     public IReadOnlyList<string> AssignedSites(Account account)

@@ -267,7 +267,7 @@ public static partial class ExportSchedules
                 var table = BillingCsv.Build(billing);
                 return FromCsv("Billing " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), table);
             case ExportSource.Mileage:
-                return FromCsv("Mileage " + lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), MileageCsv.Build(MileageCsv.Read(lastMonth, lastMonth)));
+                return MileageList(lastMonth);
             case ExportSource.Units:
                 return UnitsList();
             case ExportSource.DueTests:

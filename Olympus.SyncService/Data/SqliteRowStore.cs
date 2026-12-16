@@ -374,6 +374,20 @@ public sealed class SqliteRowStore : IRowStore
             return found;
         }
 
+        public IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid, json_extract(Payload, '$.row.Number') FROM Rows WHERE TableName = $a AND json_extract(Payload, '$.row.Number') IS NOT NULL " +
+                                  "AND ($b IS NULL OR json_extract(Payload, '$.row.Kind') = $b)";
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", (object?)kind ?? DBNull.Value);
+            var numbers = new List<(string, long)>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) numbers.Add((reader.GetString(0), Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture)));
+            return numbers;
+        }
+
         private static string JsonKey(string name) =>
             name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));
 

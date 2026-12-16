@@ -112,7 +112,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
         private bool IsKeptBack(StoredRow row) =>
-            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find);
+            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
+            || PriceReadCheck.IsTooNew(row, request.CatalogueVersion) || PriceReadCheck.IsHidden(row, () => PriceReadCheck.SeesPrices(auth.Account, w.Find));
 
         // ------------------------------------------------------------------ upserts
 
@@ -192,12 +193,16 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
             placed |= stored is not null && SiteGroupNesting.PutRight(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), target => InThisPush(table, target));
 
+            // D3: an edit made on an older version never takes back that a quote or invoice was sent, paid, voided or accepted.
+            MoneyWriteCheck.KeepMarks(w, table.Name, merged, stored, storedPayload, change.BaseSeq);
+
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).
                 if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }
                     || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid)
+                    || (MoneyWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored))
                     // An imported test or import that an older app edited or signed (Q37): the version here puts that copy right.
                     || (PastResultWriteCheck.Concerns(table, merged, storedPayload) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored)))
                     return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);
@@ -241,11 +246,24 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
+            // D3: a locked quote or invoice, a visit that is billed already, and the number of an issued document.
+            if (MoneyWriteCheck.Covers(table.Name))
+            {
+                if (MoneyWriteCheck.Problem(w, table.Name, uid, merged, stored, storedPayload) is { } money)
+                    return money.Reason == ChangeReason.MissingParent
+                        ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: money.Reason, OtherUid: money.OtherUid), false)
+                        : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, money.Reason, storedPayload, OtherUid: money.OtherUid)
+                            : Rejected(uid, money.Reason, money.OtherUid), false);
+                if (MoneyWriteCheck.GiveNumber(w, table.Name, uid, merged, storedPayload) is { } taken) return (Rejected(uid, ChangeReason.Duplicate, otherUid: taken), false);
+            }
+
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
             var hash = SyncPayload.Hash(merged);
             var resolution = ConflictResolver.ResolveUpsert(table, new IncomingRecord(dropsValues ? null : change.BaseSeq, changedAt, merged, hash, change.InsertOnly),
                 stored is null ? null : new StoredRecord(stored.Seq, stored.Deleted, stored.ChangedAt, storedPayload!, stored.PayloadHash));
             if (dropsValues && resolution is { Status: ChangeStatus.Accepted, Unchanged: false }) resolution = resolution with { Overwrites = true };
+            // What is left of a change to a locked document only adds a mark to the stored one, so it never loses to it (D3).
+            if (resolution.Status == ChangeStatus.Lost && stored is not null && MoneyWriteCheck.IsLocked(stored)) resolution = Resolution.Accept;
             if (table.Name == "RecordAttachments" && !resolution.Unchanged && OnTestSignedElsewhere(row))
                 return (Rejected(uid, ChangeReason.SignedConflict), false);
 
@@ -374,7 +392,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 {
                     // An undo of imported past results comes back on the computer that tried (Q37), so it gets the full answer below. Only to
                     // staff, who pull these rows, and only when the group is nothing else: the answer is no way to read another record.
-                    forbidden = AccessLevel.IsStaff(auth.Account.AccessLevel) && markers.All(m => w.Find(m.Change.Uid!) is { } row && PastResultDeletes.Covers(row));
+                    // So does a draft invoice or quote that another computer issued meanwhile (D3).
+                    forbidden = AccessLevel.IsStaff(auth.Account.AccessLevel) && markers.All(m => w.Find(m.Change.Uid!) is { } row && (PastResultDeletes.Covers(row) || (MoneyWriteCheck.IsLocked(row) && !IsKeptBack(row))));
                     if (!forbidden) return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
                 }
                 if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name))
@@ -408,7 +427,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).
             var stillLinked = false;
             foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
-                foreach (var referrer in w.LiveReferrers(member.Uid, [.. SyncSchema.RequiredLinksTo(member.Table.Name), .. MergedRecords.LinksTo(member.Table.Name)]))
+                foreach (var referrer in w.LiveReferrers(member.Uid, [.. SyncSchema.RequiredLinksTo(member.Table.Name), .. MergedRecords.LinksTo(member.Table.Name), .. MoneyWriteCheck.LinksTo(member.Table.Name)]))
                 {
                     if (inGroup.Contains(referrer.Uid) || visited.Contains(referrer.Uid)) continue;
                     judgeFirst(referrer.Uid);

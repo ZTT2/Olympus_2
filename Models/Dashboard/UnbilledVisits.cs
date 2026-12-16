@@ -47,7 +47,8 @@ public sealed record UnbilledSummary(IReadOnlyList<CompletedVisit> Visits, bool 
 
 /// <summary>
 /// Completed visits not yet in a Billing Export (DSH.13). A visit is a site and a day with completed tests (as the visit travel log
-/// keys it); it is billed when a Billing Export saved on this computer (<c>BillingExportLog</c>) covered its month. Only the last
+/// keys it); it is billed when a Billing Export saved on this computer (<c>BillingExportLog</c>) covered its month, or when it is on an invoice
+/// (<see cref="Money.Invoices.BilledVisits"/>, Q93). Only the last
 /// <see cref="WindowMonths"/> months are counted, so old work from before the log does not swamp the tile.
 /// </summary>
 public static class UnbilledVisits
@@ -66,11 +67,12 @@ public static class UnbilledVisits
         return new UnbilledSummary(open, billed.Count > 0, from);
     }
 
-    /// <summary>Reads the completed tests, their time entries and the visit travel of the window (any thread).</summary>
-    public static IReadOnlyList<CompletedVisit> Read(DateTime today)
+    /// <summary>Reads the completed tests, their time entries and the visit travel of the window (any thread); a visit on an invoice is left out.</summary>
+    public static IReadOnlyList<CompletedVisit> Read(DateTime today, int months = WindowMonths)
     {
-        var from = FromOf(today);
+        var from = new DateTime(today.Year, today.Month, 1).AddMonths(1 - months);
         using var connection = Db.Open();
+        var invoiced = Money.Invoices.BilledVisits(connection);
         var sessions = Db.Query(connection, $"""
                                             SELECT s.Uid, s.TestDate, CAST(u.SiteID AS INTEGER), si.SiteName
                                             FROM TestSessions s JOIN Units u ON u.ID = s.UnitID LEFT JOIN Sites si ON si.ID = CAST(u.SiteID AS INTEGER)
@@ -85,7 +87,7 @@ public static class UnbilledVisits
         var travel = Db.TableExists(connection, "VisitTravel")
             ? VisitTravel.Between(from, today).ToDictionary(t => (t.SiteId, t.VisitDate.Date))
             : new Dictionary<(int, DateTime), VisitTravelEntry>();
-        return sessions.GroupBy(s => (Site: s.Site!.Value, Day: s.Day!.Value.Date)).Select(g =>
+        return sessions.GroupBy(s => (Site: s.Site!.Value, Day: s.Day!.Value.Date)).Where(g => !invoiced.ContainsKey(g.Key)).Select(g =>
         {
             var trip = travel.GetValueOrDefault((g.Key.Site, g.Key.Day));
             return new CompletedVisit(g.Key.Site, g.First().Name ?? string.Empty, g.Key.Day, g.Count(),

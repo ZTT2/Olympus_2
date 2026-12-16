@@ -43,6 +43,7 @@ public static class NotificationBuilder
                 $"document:{d.Document.Id}:{d.State}:{Day(d.Document.ExpiryDate)}", row.Title, row.Detail, row.StateText,
                 row.IsFail, d.Document.ExpiryDate ?? today, row.Destination);
         }));
+        items.AddRange(AgreementRenewals.Items(sources.Agreements, today));
         items.AddRange(Tasks(sources, now));
         // Q8: the account's own reminders, due now; each is its own notice, keyed by the reminder
         items.AddRange(sources.Reminders.Select(r => new NotificationItem(NotificationKind.Reminder, $"reminder:{r.Id}", r.Text,

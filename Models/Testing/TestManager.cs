@@ -649,6 +649,7 @@ public static partial class TestManager
         RecordAttachments.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         TimeEntries.DeleteFor(transaction, "TestSessions", "ID = $id", ("$id", sessionId));
         OpenTestTimes.DeleteFor(transaction, sessionId);
+        Money.OutsideWork.DeleteForSession(transaction, sessionId);
         // The reviewers' comments pinned to its tests (TST.15).
         if (Db.TableExists(transaction.Connection!, Records.RecordComments.Table))
             Records.RecordComments.DeleteAll(transaction, TestComments.Entity, sessionId);

@@ -10,6 +10,7 @@ The Dashboard is the first page administrators and physicists see after signing 
 - The page title, when it was last updated, **Reload** (F5), and **Open Site Workspace** (Ctrl+Shift+W).
 - The scope chip: **All sites**, **My units** (units where you are the physicist), or one physicist. Every number on the page follows it.
 - The **⋯** menu holds **Customise Cards**, **Export to Calendar (.ics)**, **Billing Export**, **Mileage Export**, **Plan Week on Boards** (opens [Boards](boards.md) with Plan Week), **Site Map** and, for administrators, **Physicist Workload** (with Reassign).
+- **Mileage Export** also lists the [visit expenses](agreements.md#visit-expenses) of the months you choose.
 - When you open the page it shows the numbers from your last visit at once, marked "Updated 08:42, refreshing…", then swaps in fresh ones. While the page stays open it reads again every 10 minutes.
 
 ## The headline and the tiles

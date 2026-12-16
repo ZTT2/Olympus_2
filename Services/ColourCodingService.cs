@@ -103,6 +103,7 @@ public static class ColourCodingService
         new(nameof(ApplicationPageNames.QualityControl), "AcrossAllSites", -8, LucideIconKind.ClipboardCheck),
         new(nameof(ApplicationPageNames.FollowUps), "AcrossAllSites", 0, LucideIconKind.Wrench),
         new(nameof(ApplicationPageNames.HealthSystems), "AcrossAllSites", -15, LucideIconKind.Building),
+        new(nameof(ApplicationPageNames.ServiceAgreements), "AcrossAllSites", 29, LucideIconKind.Handshake),
         new(nameof(ApplicationPageNames.TestEquipment), "AcrossAllSites", 8, LucideIconKind.Gauge),
         new(nameof(ApplicationPageNames.Shielding), "AcrossAllSites", 15, LucideIconKind.ShieldCheck),
         new(nameof(ApplicationPageNames.Dosimetry), "AcrossAllSites", 22, LucideIconKind.Activity),

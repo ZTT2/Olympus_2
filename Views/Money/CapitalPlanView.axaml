@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.CapitalPlanView"
+             x:DataType="vm:CapitalPlanViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SavePdfCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- The capital plan of a site or a site group (Q94) -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Capital Plan" Lead="{Binding Name}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <controls:EmptyState IsVisible="{Binding HasNoUnits}" Icon="CalendarClock" Title="No units in use" Hint="The plan lists the units that are in use at the site." />
+                <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,90" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnits}" Margin="{DynamicResource InsetRowPadding}">
+                    <TextBlock Classes="FieldLabel" Text="Unit" />
+                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Age" />
+                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="End of support" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Failure trend" />
+                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Replace by" />
+                </Grid>
+                <ListBox x:Name="UnitList" ItemsSource="{Binding Units}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasUnits}" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Units">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CapitalPlanItem">
+                            <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,90" ColumnSpacing="{DynamicResource SpaceMd}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Age}" />
+                                <TextBlock Grid.Column="2" Classes="FieldValue" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Support}" />
+                                <TextBlock Grid.Column="3" Classes="FieldValue" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Trend}" />
+                                <TextBlock Grid.Column="4" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding ReplaceBy}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Border Classes="Panel Padded" IsVisible="{Binding HasSelected}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SelectedTitle}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SupportText}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RuleText}" />
+                        <Grid ColumnDefinitions="180,*,140,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding CanEdit}">
+                            <controls:DateField Label="End of support" SelectedDate="{Binding EndOfSupport}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Source of this date" PlaceholderText="Letter of the maker" MaxLength="200" Text="{Binding Source}" />
+                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Replace by (year)" MaxLength="4" Text="{Binding ReplaceByYear}" />
+                            <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Reason for this year" MaxLength="300" Text="{Binding Reason}" />
+                            <Button Grid.Column="4" Classes="Secondary" VerticalAlignment="Bottom" Content="Save Unit" Command="{Binding SaveUnitCommand}" ToolTip.Tip="Empty fields take the typed value off" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save PDF…" PrimaryIcon="FileDown" PrimaryCommand="{Binding SavePdfCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

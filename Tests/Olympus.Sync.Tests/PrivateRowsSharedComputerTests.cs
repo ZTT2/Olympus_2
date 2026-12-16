@@ -60,6 +60,7 @@ public sealed class PrivateRowsSharedComputerTests
                 case "Watches": Watches.Add(id, null, site); break;
                 case "ScheduledSends": ScheduledSends.AddEmail($"{user.Username} {n}", "The report follows.", ["front.desk@example.com"], Soon); break;
                 case "TimeOffNotes": TimeOffStore.Save(0, id, Soon.Date.AddDays(10 * n), Soon.Date.AddDays(10 * n + 1), $"{user.Username} {n}", user); break;
+                case "VisitExpenses": Olympus_2.Models.Money.VisitExpenses.Save(0, site, Soon.Date, Olympus_2.Models.Money.ExpenseKind.Parking, 12.5m, "USD", $"{user.Username} {n}", null); break;
                 default: throw new InvalidOperationException($"{table} is a new private table: add its row here, and check that its owner gets it back.");
             }
         }, user);

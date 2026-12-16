@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.MoneyDocumentEditorView"
+             x:DataType="vm:MoneyDocumentEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- The editor of a draft quote, invoice or credit note (Q92, Q93) -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox shadUi:ControlAssist.Label="Client" MaxLength="200" Text="{Binding ClientName}" />
+                    <controls:DateField Grid.Column="1" Label="Date" SelectedDate="{Binding Date}" />
+                    <controls:DateField Grid.Column="2" Label="{Binding LastDayLabel}" SelectedDate="{Binding LastDay}" IsVisible="{Binding HasLastDay}" />
+                    <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Currency" ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" IsEnabled="{Binding !IsCredit}" />
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="Address" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxLength="500" Text="{Binding BillTo}" />
+                <TextBox shadUi:ControlAssist.Label="Reason for the correction *" MaxLength="500" Text="{Binding Reason}" IsVisible="{Binding IsCredit}" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,80,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" Text="Description" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Quantity" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Price" />
+                        <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Amount" HorizontalAlignment="Right" />
+                    </Grid>
+                    <ItemsControl x:Name="LineList" ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MoneyLineItem">
+                                <Grid ColumnDefinitions="*,80,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox MaxLength="300" Text="{Binding Description}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="Description" />
+                                    <TextBox Grid.Column="1" Text="{Binding Quantity}" AutomationProperties.Name="Quantity" />
+                                    <TextBox Grid.Column="2" Text="{Binding Price}" AutomationProperties.Name="Price" />
+                                    <TextBlock Grid.Column="3" Classes="FieldValue" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding AmountText}" />
+                                    <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                                        <CheckBox Content="No tax" IsChecked="{Binding NoTax}" IsVisible="{Binding $parent[views:MoneyDocumentEditorView].((vm:MoneyDocumentEditorViewModel)DataContext).HasTax}" />
+                                        <CheckBox Content="Work" IsChecked="{Binding IsWork}" ToolTip.Tip="This line becomes planned work when the client accepts the quote"
+                                                  IsVisible="{Binding $parent[views:MoneyDocumentEditorView].((vm:MoneyDocumentEditorViewModel)DataContext).IsQuote}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="5" Classes="Icon" Command="{Binding $parent[views:MoneyDocumentEditorView].((vm:MoneyDocumentEditorViewModel)DataContext).RemoveLineCommand}" CommandParameter="{Binding}"
+                                            ToolTip.Tip="Delete this line" AutomationProperties.Name="Delete line">
+                                        <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Button Classes="Secondary" Command="{Binding AddLineCommand}">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Add Line" /></StackPanel>
+                        </Button>
+                        <TextBlock Grid.Column="1" Classes="ItemTitle" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding TotalText}" />
+                    </Grid>
+                </StackPanel>
+                <TextBox shadUi:ControlAssist.Label="Notes on the document (optional)" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" Text="{Binding Notes}" />
+                <TextBox shadUi:ControlAssist.Label="Payment text (optional)" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="2000" Text="{Binding PaymentText}" IsVisible="{Binding IsInvoice}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Draft" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

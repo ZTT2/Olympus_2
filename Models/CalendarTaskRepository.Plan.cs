@@ -24,23 +24,23 @@ public static partial class CalendarTaskRepository
     /// Inserts <paramref name="task"/> (a new row) in its column, or in the column <see cref="ColumnForNewTask"/> picks, with its
     /// visit units, and records it in the audit trail (<paramref name="note"/> after the name, for a copy or a repeat).
     /// </summary>
-    private static void InsertTaskRow(SqliteTransaction transaction, CalendarTask task, int actingUserId, string? note)
+    private static void InsertTaskRow(SqliteTransaction transaction, CalendarTask task, int actingUserId, string? note, string? uid = null)
     {
         var (boardId, columnId) = ColumnForNewTask(transaction, task.ColumnId);
         task.BoardId = boardId;
         task.ColumnId = columnId;
         task.CardOrder = (int)Db.ScalarLong(transaction, "SELECT COALESCE(MAX(CardOrder), -1) + 1 FROM CalendarTasks WHERE ColumnID = $c", ("$c", columnId));
-        task.Id = (int)Db.Insert(transaction, """
+        task.Id = (int)Db.Insert(transaction, $"""
                                               INSERT INTO CalendarTasks
                                                   (Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt,
                                                    IsScheduled, UnitID, SiteID, FollowUpID, BoardID, ColumnID, CardOrder, Kind,
-                                                   Checklist, RepeatMonths, BlockedReason, BlockedNote, EstimateHours, WaitingOnTaskID, ColumnSince)
+                                                   Checklist, RepeatMonths, BlockedReason, BlockedNote, EstimateHours, WaitingOnTaskID, ColumnSince{(uid is null ? "" : ", Uid")})
                                               VALUES
                                                   ($name, $description, $startAt, $endAt, $notes, $assignedUserId, $createdBy, $createdAt,
                                                    $isScheduled, $unitId, $siteId, $followUpId, $boardId, $columnId, $cardOrder, $kind,
-                                                   $checklist, $repeat, $blocked, $blockedNote, $estimate, $waitingOn, $createdAt)
+                                                   $checklist, $repeat, $blocked, $blockedNote, $estimate, $waitingOn, $createdAt{(uid is null ? "" : ", $uid")})
                                               """,
-            [.. TaskFieldParameters(task), ("$boardId", boardId), ("$columnId", columnId), ("$cardOrder", task.CardOrder),
+            [.. TaskFieldParameters(task), .. uid is null ? System.Array.Empty<(string, object?)>() : [("$uid", uid)], ("$boardId", boardId), ("$columnId", columnId), ("$cardOrder", task.CardOrder),
              ("$createdBy", actingUserId), ("$createdAt", Iso(DateTime.Now))]);
         if (!string.IsNullOrWhiteSpace(task.Labels)) RecordTags.Set(transaction, TaskLabels.Entity, task.Id, RecordTags.Split(task.Labels));
         var created = ReadAuditFields(transaction, task.Id);

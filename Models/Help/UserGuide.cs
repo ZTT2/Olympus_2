@@ -33,6 +33,7 @@ public static class UserGuide
         [ApplicationPageNames.QualityControl] = new("daily-qc.md"),
         [ApplicationPageNames.FollowUps] = new("follow-ups.md"),
         [ApplicationPageNames.HealthSystems] = new("health-systems.md"),
+        [ApplicationPageNames.ServiceAgreements] = new("agreements.md"),
         [ApplicationPageNames.TestEquipment] = new("test-equipment.md"),
         [ApplicationPageNames.Shielding] = new("shielding.md"),
         [ApplicationPageNames.Dosimetry] = new("dosimetry.md"),

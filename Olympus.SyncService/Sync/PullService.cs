@@ -63,7 +63,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         // that is left out.
         var pageScope = scope;
         var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
-            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find))
+            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !PriceReadCheck.IsTooNew(row, catalogueVersion))
             .Select(row => Change(row, account, pageScope)).ToList();
         return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }
@@ -84,6 +84,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                 return mark.Role == CommentRole.WithdrawnAnswer || IsPrivateToAnother(row, account) || (!row.Deleted && !IsCbtAnswerShape(row)) ? GoneUnnamed(row)
                     : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
         }
+        // A price list, a quote, an invoice or the history of one, for a physicist while the practice keeps prices to administrators (D3).
+        if (scope is null && PriceReadCheck.IsHidden(row, () => PriceReadCheck.SeesPrices(account, store.Find))) return GoneUnnamed(row);
         return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)

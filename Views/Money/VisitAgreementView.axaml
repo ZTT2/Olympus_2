@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.VisitAgreementView"
+             x:DataType="vm:VisitAgreementViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CloseCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- The agreement of a visit (Q30): what is included, and the marks for work outside it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Agreement of the Visit" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <controls:DateField Label="Day of the visit" SelectedDate="{Binding Day}" />
+                    <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Bottom" TextWrapping="Wrap" Text="{Binding AgreementText}" />
+                </Grid>
+                <TextBox x:Name="ReasonBox" shadUi:ControlAssist.Label="Reason" MaxLength="300" PlaceholderText="Why this work is outside the agreement" Text="{Binding Reason}" IsVisible="{Binding CanMark}" />
+                <ItemsControl x:Name="WorkList" ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VisitWorkItem">
+                            <Border Classes="Panel Padded">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel>
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                        <TextBlock Classes="Caption" Classes.Outside="{Binding IsOutside}" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                        <TextBlock Classes="Caption" Classes.Outside="{Binding IsMarked}" TextWrapping="Wrap" Text="{Binding MarkText}" IsVisible="{Binding IsMarked}" />
+                                    </StackPanel>
+                                    <Panel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding $parent[views:VisitAgreementView].((vm:VisitAgreementViewModel)DataContext).CanMark}">
+                                        <Button Classes="Secondary" Content="Mark as Outside" IsVisible="{Binding IsNotMarked}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title, StringFormat='Mark as outside: {0}'}"
+                                                Command="{Binding $parent[views:VisitAgreementView].((vm:VisitAgreementViewModel)DataContext).MarkCommand}" />
+                                        <Button Classes="Ghost" Content="Take Mark Off" IsVisible="{Binding IsMarked}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title, StringFormat='Take mark off: {0}'}"
+                                                Command="{Binding $parent[views:VisitAgreementView].((vm:VisitAgreementViewModel)DataContext).UnmarkCommand}" />
+                                    </Panel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Done" PrimaryIcon="Check" PrimaryCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

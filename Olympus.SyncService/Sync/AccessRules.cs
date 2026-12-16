@@ -65,6 +65,8 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name)) return AccountPreferencesWriteCheck.Allows(account, merged, stored, storedPayload);
         // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
+        // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
+        if (MoneyWriteCheck.Covers(table.Name)) return MoneyWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
         if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
         // Q69: whoever takes a colleague's test session over, or gives it back, is named among its holders; administrators too.
@@ -122,6 +124,7 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
+        if (MoneyWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return MoneyWriteCheck.MayDelete(account, table.Name, stored, deletedWith);
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;

@@ -76,6 +76,9 @@ public sealed record WorkspaceRecordData(
     /// <summary>The site group the site is in, with the groups above it (Q31); null for an account that is not staff.</summary>
     public string? HealthSystemName { get; init; }
 
+    /// <summary>The service agreements that count for the site (Q30); none on a unit's record.</summary>
+    public IReadOnlyList<Models.Money.ServiceAgreement> Agreements { get; init; } = Array.Empty<Models.Money.ServiceAgreement>();
+
     /// <summary>The record's tags with their colours (Q70); a unit has its site's too.</summary>
     public IReadOnlyList<Models.Records.TagDefinition> Tags { get; init; } = [];
 
@@ -230,6 +233,7 @@ public static class SiteWorkspaceData
             Trends = trends,
             ImportedTests = imported.Select(Counted).ToList(),
             HealthSystemName = site.HealthSystemID is not null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystemTree.Read().GroupOf(siteId)?.Path : null,
+            Agreements = unit is null ? Models.Money.ServiceAgreements.ForSite(siteId) : Array.Empty<Models.Money.ServiceAgreement>(),
             Tags = ReadTags(siteId, unitId)
         };
     }

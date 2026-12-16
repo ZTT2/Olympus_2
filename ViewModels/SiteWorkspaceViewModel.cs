@@ -603,6 +603,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
         siteActions.AddRange(SiteIdeaActions(record));
+        siteActions.AddRange(SiteMoneyActions(record));
         siteActions.AddRange(SiteTools(record));
         MoreActions = siteActions;
     }

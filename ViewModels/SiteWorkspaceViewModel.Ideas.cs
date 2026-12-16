@@ -342,6 +342,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (documentsAt >= 0) l[documentsAt] = DocumentsCard(r, l[documentsAt]);
         if (PinnedNotesCard(r) is { } pinned) l.Insert(0, pinned);
         if (AccessCard(r) is { } access) rr.Insert(Math.Min(1, rr.Count), access);
+        if (AgreementCard(r) is { } agreement) rr.Insert(0, agreement);
         return (l, rr);
     }
 

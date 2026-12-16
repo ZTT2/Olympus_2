@@ -176,6 +176,12 @@ public interface IRowWriter : IDisposable
     StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid);
 
     /// <summary>
+    /// The numbers (<c>Number</c>) given out in <paramref name="table"/>, of rows of <paramref name="kind"/> (<c>Kind</c>) when it is given: deleted rows
+    /// count too, so a number is never given out twice. Two short values are read in SQL, never a payload.
+    /// </summary>
+    IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind);
+
+    /// <summary>
     /// How many records of <paramref name="table"/> the client account <paramref name="changedBy"/> (username) added at or after
     /// <paramref name="since"/> (service time, <see cref="LogClientWrite"/>), and their files' bytes: a client's daily limit (D309).
     /// </summary>

@@ -179,7 +179,8 @@ public static partial class MergeLabels
         ("SiteFloorMaps", "Floor maps"), ("UnitMapMarkers", "Floor map markers"), ("FloorMapNotes", "Floor map notes"), ("UnitComponents", "Components"), ("QcHolds", "QC holds"),
         ("QcClosedDays", "QC closed days"), ("SiteAccess", "Access and rules"), ("SiteTestRules", "Site test rules"), ("DoseSiteNotificationLevels", "Dose notification levels"),
         ("ResourceShares", "Shared documents"), ("TeamChannels", "Team channels"), ("VisitReminders", "Visit prep lists"), ("Watches", "Watches"), ("SimulatedUnits", "Simulated units"),
-        ("TestIssues", "Follow-ups")
+        ("TestIssues", "Follow-ups"), ("ServiceAgreements", "Service agreements"), ("ServiceAgreementLines", "Service agreements"), ("Quotes", "Quotes"), ("QuoteLines", "Quotes"),
+        ("Invoices", "Invoices"), ("InvoiceLines", "Invoices"), ("OutsideWork", "Work outside an agreement"), ("VisitExpenses", "Visit expenses"), ("UnitReplacementPlans", "Replacement plans")
     ];
 
     public static string Of(string table) => Known.FirstOrDefault(k => k.Table == table).Label ?? Words(table);

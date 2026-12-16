@@ -57,6 +57,8 @@ public static partial class EquipmentManager
                 $"The site \"{name}\" still has {string.Join(", ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
         }
 
+        if (Money.ServiceAgreements.CountForSite(transaction, id) + Money.VisitExpenses.CountForSite(transaction, id) > 0)
+            throw new InvalidOperationException($"The site \"{name}\" has a service agreement, a quote, an invoice or visit expenses, so it can't be deleted. Archive it instead.");
         return name;
     }
 
