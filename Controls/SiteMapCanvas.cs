@@ -159,6 +159,7 @@ public sealed partial class SiteMapCanvas : Control
         if (Viewport is { } viewport) viewport.Changed -= OnViewportChanged;
         ThemeService.Changed -= InvalidateVisual;
         StopMoving();
+        ForgetFrame();
         OnZoomRests();
         ForgetTiles();
     }
@@ -215,6 +216,11 @@ public sealed partial class SiteMapCanvas : Control
 
         public bool IsSameAs(Shown? other) => other is not null && ReferenceEquals(Mark, other.Mark) && ReferenceEquals(Pin, other.Pin);
     }
+
+    /// <summary>The tooltip, with what a click on a pin does on this map: "Click to open in Site Workspace".</summary>
+    internal string TooltipOf(Shown shown) => shown.Pin is null || PinCommand is null || PinCommandText.Length == 0
+        ? shown.Tooltip
+        : $"{shown.Tooltip}{Environment.NewLine}Click to {char.ToLowerInvariant(PinCommandText[0])}{PinCommandText[1..]}";
 
     private static string CountTooltip(SiteMark mark)
     {

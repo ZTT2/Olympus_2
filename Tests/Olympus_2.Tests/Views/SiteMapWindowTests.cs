@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -67,13 +68,34 @@ public sealed class SiteMapWindowTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Runs the window until the map keeps its size and answers the pointer. Both lag behind a layout: what a pointer hits is
+    /// looked up in the picture drawn last. A map that never answers fails here.
+    /// </summary>
+    private static void SettleMap(SiteMapCanvas canvas)
+    {
+        var window = TopLevel.GetTopLevel(canvas)!;
+        var (size, same, hit) = (default(Size), 0, default(IInputElement));
+        for (var i = 0; i < 300 && same < 5; i++)
+        {
+            Settle();
+            Thread.Sleep(5);   // the drawn picture is handed over on another thread
+            hit = window.InputHitTest(InWindow(canvas, canvas.Bounds.Width / 2, canvas.Bounds.Height / 2));
+            same = canvas.Bounds.Size == size && ReferenceEquals(hit, canvas) ? same + 1 : 0;
+            size = canvas.Bounds.Size;
+        }
+        Assert.True(same >= 5, $"the map does not answer the pointer: size {canvas.Bounds}, hit {hit}");
+    }
+
     private (SiteMapWindow Window, SiteMapViewModel Map, SiteMapCanvas Canvas) Open(double width = 1200, double height = 800)
     {
         var map = new SiteMapViewModel(GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), _tiles, new Geocoder(_server));
         var window = SiteMapWindow.Show(map);
         (window.Width, window.Height) = (width, height);
         Settle();
-        return (window, map, window.GetVisualDescendants().OfType<SiteMapCanvas>().Single());
+        var canvas = window.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
+        SettleMap(canvas);
+        return (window, map, canvas);
     }
 
     /// <summary>The same content in a plain window, which has the layer tooltips and menus need without a desktop.</summary>
@@ -83,7 +105,9 @@ public sealed class SiteMapWindowTests : IDisposable
         var window = TestWindows.Show(new SiteMapView { DataContext = map }, 1200, 800);
         _windows.Add(window);
         Settle();
-        return (window, map, window.GetVisualDescendants().OfType<SiteMapCanvas>().Single());
+        var canvas = window.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
+        SettleMap(canvas);
+        return (window, map, canvas);
     }
 
     /// <summary>Where a point of the map is in its window.</summary>
@@ -180,6 +204,7 @@ public sealed class SiteMapWindowTests : IDisposable
         _windows.Add(window);
         Settle();
         var canvas = pane.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
+        SettleMap(canvas);
         var under = viewport.PlaceAt(600, 300, canvas.Bounds.Width, canvas.Bounds.Height);
 
         window.MouseWheel(InWindow(canvas, 600, 300), new Vector(0, 1));
@@ -364,6 +389,7 @@ public sealed class SiteMapWindowTests : IDisposable
         Assert.Contains("Clinic 2", (string)ToolTip.GetTip(canvas)!);   // the one most to the left
         window.KeyPress(Key.N, RawInputModifiers.None, PhysicalKey.N, "n");
         Assert.Contains("Clinic 1", (string)ToolTip.GetTip(canvas)!);
+        Assert.EndsWith("Click to open in Site Workspace", (string)ToolTip.GetTip(canvas)!);
 
         var pin = map.Pins.Single(p => p.Name == "Clinic 1");
         var items = canvas.MenuFor(pin)!.Items.Cast<MenuItem>().ToList();
@@ -498,6 +524,70 @@ public sealed class SiteMapWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void A_map_taken_out_of_its_window_in_the_middle_of_a_zoom_zooms_again_when_it_comes_back()
+    {
+        Motion.Override = false;
+        var viewport = new MapViewport(47, -122, 6);
+        var pane = new SiteMapPane { Viewport = viewport, TileSource = _tiles };
+        var window = TestWindows.Show(pane, 800, 600);
+        _windows.Add(window);
+        var canvas = pane.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
+        SettleMap(canvas);
+        canvas.ZoomSmoothly(2, new Point(400, 300));   // asks for a frame that this window never draws
+        window.Close();
+
+        window.Content = null;
+        var second = TestWindows.Show(pane, 800, 600);
+        _windows.Add(second);
+        SettleMap(canvas);
+        var zoom = viewport.Zoom;
+        canvas.ZoomSmoothly(1, new Point(400, 300));
+        for (var i = 0; i < 400 && Math.Abs(viewport.Zoom - zoom - 1) > 1e-6; i++)
+        {
+            Settle();
+            Thread.Sleep(2);
+        }
+        Assert.Equal(zoom + 1, viewport.Zoom, 6);
+    }
+
+    /// <summary>A server that never answers: a request ends only when it is cancelled.</summary>
+    private sealed class SilentServer : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_idle_lock_stops_Find_All_Missing_and_says_so()
+    {
+        AddSite("Clinic 1", 47.6, -122.3);
+        var second = AddSite("Clinic 2");
+        AddSite("Clinic 3");
+        var server = new SilentServer();
+        var map = new SiteMapViewModel(GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), _tiles, new Geocoder(server));
+        var window = SiteMapWindow.Show(map);
+        Settle();
+        var run = map.FindAllMissingCommand.ExecuteAsync(null);
+        Assert.True(map.IsFindingAll);
+
+        window.Hide();
+        await run;
+
+        Assert.False(map.IsFindingAll);
+        Assert.Equal("Found 0 of 2 sites; stopped because Olympus locked.", map.FindAllProgress);
+        Assert.Null(EquipmentManager.GetSite(second)!.Latitude);
+        Assert.Equal(1, server.Requests);
+        window.Show();
+        Assert.True(map.FindAllMissingCommand.CanExecute(null));   // it can be started again
+    }
+
+    [AvaloniaFact]
     public void Signing_out_closes_the_window_and_drops_a_marker_that_was_not_saved()
     {
         AddSite("Clinic 1", 47.6, -122.3);
@@ -549,11 +639,13 @@ public sealed class SiteMapWindowTests : IDisposable
         _windows.Add(window);
         Settle();
         var canvas = window.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
+        SettleMap(canvas);
         Assert.Equal(2, canvas.ShownNow().Count);
         Assert.Null(register.MapSite);
 
         Click(window, OnMap(canvas, 61.2, -149.9));
 
+        Assert.EndsWith("Click to show Floor Maps", canvas.TooltipOf(canvas.ShownNow()[0]));
         Assert.Equal("Beta Clinic", register.MapSite?.Name);
         Assert.Equal(second.SiteID, register.FloorMaps?.SiteId);
 

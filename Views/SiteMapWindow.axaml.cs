@@ -1,4 +1,5 @@
 using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
@@ -11,7 +12,7 @@ namespace Olympus_2.Views;
 /// <summary>
 /// The Site Map window (glossary: Site Map), one at a time, over the main window. Esc steps back (placing mode, then the offer of
 /// the next site, then the window); Ctrl+S is Save Location. Sign-out closes it (<see cref="CloseAll"/>), so also a restored
-/// backup or joining a sync service; the idle lock hides it like every other window, with a marker not yet saved.
+/// backup or joining a sync service; the idle lock hides it like every other window, which stops Find All Missing and keeps a marker not yet saved.
 /// </summary>
 public partial class SiteMapWindow : ShadUI.Window
 {
@@ -29,6 +30,12 @@ public partial class SiteMapWindow : ShadUI.Window
     }
 
     private SiteMapViewModel? Model => DataContext as SiteMapViewModel;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && !change.GetNewValue<bool>()) Model?.OnCovered();   // the idle lock hides the window
+    }
 
     private void ApplyMinimumSize(double scale)
     {

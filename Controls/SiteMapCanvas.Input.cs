@@ -107,7 +107,7 @@ public sealed partial class SiteMapCanvas
     {
         if (shown is null ? _hovered is null : shown.IsSameAs(_hovered)) return;
         _hovered = shown;
-        ToolTip.SetTip(this, shown?.Tooltip);
+        ToolTip.SetTip(this, shown is null ? null : TooltipOf(shown));
         ToolTip.SetIsOpen(this, shown is not null);
         if (!IsPlacing) Cursor = shown is null ? Cursor.Default : HandCursor;
         InvalidateVisual();

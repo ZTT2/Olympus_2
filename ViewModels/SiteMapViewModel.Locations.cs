@@ -25,11 +25,14 @@ public sealed partial class SiteMapViewModel
     /// <summary>"Looking up 3 of 12…" while Find All Missing runs, then what it found.</summary>
     [ObservableProperty] private string? _findAllProgress;
 
+    /// <summary>The idle lock ended the run under way.</summary>
+    private bool _stoppedByLock;
+
     private bool CanFindAll => !IsFindingAll;
 
     /// <summary>
     /// Looks up every site without coordinates that has an address, one request a second (the geocoder spaces them), and
-    /// saves each place found; a site that got a location meanwhile keeps it. Stop ends it after the current site.
+    /// saves each place found; a site that got a location meanwhile keeps it. Stop and the idle lock end it; what was found stays saved.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanFindAll))]
     private async Task FindAllMissing()
@@ -45,6 +48,7 @@ public sealed partial class SiteMapViewModel
         CancelPlacing();
         NextToPlace = null;
         IsFindingAll = true;
+        _stoppedByLock = false;
         _findAll = new CancellationTokenSource();
         var token = _findAll.Token;
         var found = 0;
@@ -76,7 +80,7 @@ public sealed partial class SiteMapViewModel
         var notFound = done - found;
         FindAllProgress = failure
                           ?? $"Found {found} of {sites.Count} sites" + (notFound > 0 ? $"; {notFound} not found (check the address, or add the location by hand)" : string.Empty)
-                          + (done < sites.Count ? "; stopped" : string.Empty) + ".";
+                          + (done < sites.Count ? _stoppedByLock ? "; stopped because Olympus locked" : "; stopped" : string.Empty) + ".";
         if (failure is not null && found > 0) FindAllProgress = $"{failure} {found.Plural("site")} found before that were saved.";
         if (found > 0 && !IsClosed) ReadAgain();
     }
@@ -99,4 +103,12 @@ public sealed partial class SiteMapViewModel
 
     [RelayCommand]
     private void CancelFindAll() => _findAll?.Cancel();
+
+    /// <summary>The idle lock has hidden the window: nothing is looked up or saved for an account that is not there.</summary>
+    public void OnCovered()
+    {
+        if (_findAll is null || IsClosed) return;
+        _stoppedByLock = true;
+        _findAll.Cancel();
+    }
 }

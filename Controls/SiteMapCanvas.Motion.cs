@@ -22,7 +22,15 @@ public sealed partial class SiteMapCanvas
     private Point _zoomAbout;
     private (MapPosition From, MapPosition To, TimeSpan? Start)? _flight;
     private TimeSpan? _lastFrame;
-    private bool _frameAsked;
+
+    /// <summary>When the frame under way was asked for (<see cref="Environment.TickCount64"/>); null while none is.</summary>
+    private long? _frameAsked;
+
+    /// <summary>Counts the frames asked for, so one that was given up does nothing when it comes after all.</summary>
+    private int _frameNumber;
+
+    /// <summary>A frame that has not come after this many milliseconds never will (its window was hidden or closed): another is asked for.</summary>
+    private const long FrameLost = 1000;
 
     /// <summary>Zooms by a number of levels (a fraction too) about a screen point; more calls while it moves add up.</summary>
     public void ZoomSmoothly(double steps, Point about)
@@ -58,14 +66,26 @@ public sealed partial class SiteMapCanvas
 
     private void AskForFrame()
     {
-        if (_frameAsked || TopLevel.GetTopLevel(this) is not { } top) return;
-        _frameAsked = true;
-        top.RequestAnimationFrame(OnFrame);
+        if (TopLevel.GetTopLevel(this) is not { } top) return;
+        if (_frameAsked is { } asked && Environment.TickCount64 - asked < FrameLost) return;
+        _frameAsked = Environment.TickCount64;
+        var number = ++_frameNumber;
+        top.RequestAnimationFrame(now =>
+        {
+            if (number == _frameNumber) OnFrame(now);
+        });
+    }
+
+    /// <summary>The map left its window: a frame asked for there may never come, and must not stop the next one.</summary>
+    private void ForgetFrame()
+    {
+        _frameNumber++;
+        (_frameAsked, _lastFrame) = (null, null);
     }
 
     private void OnFrame(TimeSpan now)
     {
-        _frameAsked = false;
+        _frameAsked = null;
         // The first frame of a movement has no frame before it: it counts as one at 60 a second.
         var passed = _lastFrame is { } last && now > last ? now - last : TimeSpan.FromMilliseconds(16);
         _lastFrame = now;
