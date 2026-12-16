@@ -40,9 +40,9 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
             .WithWrappedText("Limit", r => r.Limit, TrimmedGridColumns.Share(1.6), 160)
             .WithWrappedText("How often", r => r.Frequency, TrimmedGridColumns.Share())
             .WithWrappedText("Citation", r => r.Citation, TrimmedGridColumns.Share(1.2), 190)
-            .WithTemplateColumn<RegulatoryRequirement>("Status", new FuncDataTemplate<RegulatoryRequirement>((r, _) => StatusCell(r?.Status)))
             .WithWrappedText("Jurisdiction", r => r.Jurisdiction, TrimmedGridColumns.Share(0.8), 150)
             .WithWrappedText("Modality", r => r.Modality, TrimmedGridColumns.Share(0.8), 150)
+            .WithTemplateColumn<RegulatoryRequirement>("Status", new FuncDataTemplate<RegulatoryRequirement>((r, _) => StatusCell(r?.Status)))
             .WithWrappedText("Topic", r => r.Topic, TrimmedGridColumns.Share(0.8), 150);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem;
         Filters.AddChoice(JurisdictionKey, "Jurisdiction", RegulationLibrary.All.Select(j => j.Name));

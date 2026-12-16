@@ -9,7 +9,7 @@
     <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
     <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Height="{Binding #Scroll.Bounds.Height}" MinHeight="480"
           controls:ListShortcuts.FilterBox="{Binding #Bar}" controls:ListShortcuts.AddCommand="{Binding AddCommand}">
-        <controls:FilterBar x:Name="Bar" IsVisible="{Binding ShowsTools}" State="{Binding Filters}" Watermark="Search the requirements" SearchTip="Search every column (Ctrl+F)" />
+        <controls:FilterBar x:Name="Bar" IsVisible="{Binding ShowsTools}" State="{Binding Filters}" Watermark="Search requirements" SearchTip="Search every column (Ctrl+F)" />
 
         <WrapPanel Grid.Row="1" IsVisible="{Binding ShowsTools}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
             <Button Classes="Outline" IsEnabled="{Binding HasUrl}" Command="{Binding OpenLinkCommand}" ToolTip.Tip="Open the regulation of the selected row in your browser">

@@ -60,6 +60,12 @@ public static class RegulatoryRequirements
 
     public const string StaleMessage = "A colleague changed this requirement while you had it open. Close this and open it again.";
 
+    public const int MaxRequirement = 2000;
+    public const int MaxLimit = 500;
+    /// <summary>Of How often and Citation.</summary>
+    public const int MaxShortText = 200;
+    public const int MaxUrl = 1000;
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
@@ -146,6 +152,9 @@ public static class RegulatoryRequirements
         if (string.IsNullOrWhiteSpace(entry.Requirement)) return "Enter the requirement.";
         if (string.IsNullOrWhiteSpace(entry.Citation)) return "Enter the citation.";
         if (entry.Url.NullIfBlank() is { } url && !LauncherService.TryMakeWebUri(url, out _)) return "The web address doesn't look right (e.g. https://www.ecfr.gov/…).";
+        if (entry.Requirement.Length > MaxRequirement || (entry.Limit?.Length ?? 0) > MaxLimit || (entry.Frequency?.Length ?? 0) > MaxShortText || entry.Citation.Length > MaxShortText
+            || (entry.Url?.Length ?? 0) > MaxUrl)
+            return "A text is too long.";
         return null;
     }
 
@@ -169,8 +178,10 @@ public static class RegulatoryRequirements
         if (entry.Id is not { } id) return;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        if (Db.Execute(transaction, "DELETE FROM RegulatoryRequirements WHERE ID = $id AND BuiltInKey IS NULL", ("$id", id)) > 0)
-            AuditTrail.Record(transaction, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null, Named(entry), null);
+        if (Db.Query(transaction, $"SELECT {Columns} FROM RegulatoryRequirements WHERE ID = $id AND BuiltInKey IS NULL", Read, ("$id", id)).FirstOrDefault() is not { } stored) return;
+        if (stored.Stamp != entry.Stamp) throw new InvalidOperationException(StaleMessage);
+        Db.Execute(transaction, "DELETE FROM RegulatoryRequirements WHERE ID = $id", ("$id", id));
+        AuditTrail.Record(transaction, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, null, Named(stored), null);
         transaction.Commit();
     }
 
@@ -217,6 +228,8 @@ public static class RegulatoryRequirements
                                                  """, [.. p, ("$uid", clean.BuiltInKey is { } key ? SyncStore.Seeded("RegulatoryRequirements", key) : null)]);   // null: the Uid trigger gives one
             clean = clean with { Id = id };
             AuditTrail.Record(transaction, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null, $"{clean.Status}: {Named(clean)}");
+            // The first change of a built-in requirement: what differs from the text that comes with Olympus.
+            if (BuiltIn(clean.BuiltInKey) is { } original && clean.Status == RequirementStatus.Changed) RecordChanges(transaction, original, clean);
         }
         else
         {
@@ -226,20 +239,23 @@ public static class RegulatoryRequirements
                                         Frequency = $frequency, Citation = $citation, Url = $url, Status = $status, ModifiedDate = $now
                                     WHERE ID = $id
                                     """, p);
-            AuditTrail.RecordChanges(transaction, AuditEntity, before.Id!.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
-            {
-                ("Jurisdiction", before.Jurisdiction, clean.Jurisdiction),
-                ("Modality", before.Modality, clean.Modality),
-                ("Topic", before.Topic, clean.Topic),
-                ("Requirement", before.Requirement, clean.Requirement),
-                ("LimitText", before.Limit, clean.Limit),
-                ("Frequency", before.Frequency, clean.Frequency),
-                ("Citation", before.Citation, clean.Citation),
-                ("Url", before.Url, clean.Url),
-                ("Status", before.Status.ToString(), clean.Status.ToString())
-            });
+            RecordChanges(transaction, before, clean);
         }
         transaction.Commit();
         return clean;
     }
+
+    private static void RecordChanges(SqliteTransaction transaction, RegulatoryRequirement before, RegulatoryRequirement after) =>
+        AuditTrail.RecordChanges(transaction, AuditEntity, after.Id!.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+        {
+            ("Jurisdiction", before.Jurisdiction, after.Jurisdiction),
+            ("Modality", before.Modality, after.Modality),
+            ("Topic", before.Topic, after.Topic),
+            ("Requirement", before.Requirement, after.Requirement),
+            ("LimitText", before.Limit, after.Limit),
+            ("Frequency", before.Frequency, after.Frequency),
+            ("Citation", before.Citation, after.Citation),
+            ("Url", before.Url, after.Url),
+            ("Status", before.Status.ToString(), after.Status.ToString())
+        });
 }

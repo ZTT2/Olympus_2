@@ -45,7 +45,8 @@ public class RegulatoryRequirementsTests
             {
                 Assert.Null(RegulatoryRequirements.Problem(new RegulatoryRequirement
                 {
-                    Jurisdiction = s.Jurisdiction, Modality = r.Modality, Topic = r.Topic, Requirement = r.Requirement, Citation = r.Citation, Url = r.Url
+                    Jurisdiction = s.Jurisdiction, Modality = r.Modality, Topic = r.Topic, Requirement = r.Requirement, Limit = r.Limit, Frequency = r.Frequency,
+                    Citation = r.Citation, Url = r.Url
                 }));
                 Assert.False(string.IsNullOrWhiteSpace(r.Url), r.Key);
                 Assert.StartsWith(s.Jurisdiction.ToLowerInvariant().Replace(' ', '-') + "/", r.Key);
@@ -67,6 +68,7 @@ public class RegulatoryRequirementsTests
         Assert.Contains(AuditTrail.For(RegulatoryRequirements.AuditEntity, id), a => a.Field == "LimitText");
 
         Assert.Throws<InvalidOperationException>(() => RegulatoryRequirements.Save(added with { Limit = "3 HU" }));   // opened before the change
+        Assert.Throws<InvalidOperationException>(() => RegulatoryRequirements.Remove(added));
         RegulatoryRequirements.Remove(changed);
         Assert.Empty(RegulatoryRequirements.Stored());
         Assert.Contains(AuditTrail.For(RegulatoryRequirements.AuditEntity, id), a => a.Action == AuditTrail.Deleted);
@@ -81,6 +83,9 @@ public class RegulatoryRequirementsTests
         Assert.Equal((null, RequirementStatus.BuiltIn), (original.Id, original.Status));
         RegulatoryRequirements.Save(original with { Limit = "Our limit" });
         Assert.Equal(("Our limit", RequirementStatus.Changed), (BuiltIn().Limit, BuiltIn().Status));
+        var id = BuiltIn().Id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var entry = Assert.Single(AuditTrail.For(RegulatoryRequirements.AuditEntity, id), a => a.Field == "LimitText");   // the first edit too says what it changed
+        Assert.Equal((original.Limit, "Our limit"), (entry.OldValue, entry.NewValue));
         Assert.Equal(SyncStore.Seeded("RegulatoryRequirements", FluoroRate), Db.Query("SELECT Uid FROM RegulatoryRequirements", r => r.Str(0)).Single());
 
         Assert.Throws<InvalidOperationException>(() => RegulatoryRequirements.Remove(original));   // a colleague's edit is not lost without a word
@@ -103,6 +108,16 @@ public class RegulatoryRequirementsTests
         using var db = TestDatabase.Create();
         Assert.Throws<ArgumentException>(() => RegulatoryRequirements.Save(
             new RegulatoryRequirement { Jurisdiction = place, Modality = modality, Topic = topic, Requirement = text, Citation = citation, Url = url }));
+    }
+
+    [Fact]
+    public void A_text_that_is_too_long_is_refused()
+    {
+        var own = Own("Policy 12");
+        Assert.Null(RegulatoryRequirements.Problem(own));
+        Assert.NotNull(RegulatoryRequirements.Problem(own with { Requirement = new string('x', RegulatoryRequirements.MaxRequirement + 1) }));
+        Assert.NotNull(RegulatoryRequirements.Problem(own with { Limit = new string('x', RegulatoryRequirements.MaxLimit + 1) }));
+        Assert.NotNull(RegulatoryRequirements.Problem(own with { Citation = new string('x', RegulatoryRequirements.MaxShortText + 1) }));
     }
 
     [AvaloniaTheory]

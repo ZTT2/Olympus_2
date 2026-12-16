@@ -25,9 +25,27 @@ One filter bar under the header serves both views: **Search the library** (Ctrl+
 
 ## Federal and state regulations
 
-The page has two tabs: **Reference Library** (everything above) and **Regulations**.
+The page has two tabs: **Reference Library** (everything above) and **Regulations**. The Regulations tab has two views.
 
-1. Open **Regulations** and choose **Federal** or a state in the first box. Each has its own page.
+### Requirements
+
+One table of what the regulations ask for: the requirement, its limit, how often, and the citation. It works without a network.
+
+1. Type in the search box: part of a requirement, a limit or a citation.
+2. Choose a **Jurisdiction**, **Modality** or **Topic** to make the table shorter. With a state, **Federal as well** keeps the federal rows on the table.
+3. **Open Web Page** shows the regulation of the selected row on the official website (this needs a network).
+
+The table is a summary in Olympus's own words, with the day it was read at the source. It doesn't hold every rule, and rules change: read the regulation itself before you rely on it. A line under the table says so when a state has no built-in requirements yet.
+
+Administrators can also change the table for the whole team:
+
+- **Add Requirement** (Ctrl+N): your own row. It shows **Added**.
+- **Edit**, or a double click: changes a row. A built-in row then shows **Edited**; **Restore** puts the original text back.
+- **Remove**: takes a row that doesn't apply to you off the table. To see removed rows, turn on **Removed** next to the search box; **Restore** puts one back. A row your team added is deleted instead.
+
+### Agencies and links
+
+1. Choose **Agencies and Links**, then **Federal** or a state in the first box. Each has its own page.
 2. The top card names the agencies for X-ray machines and radioactive materials. **Open Website** opens the agency's page. An **Agreement State** licenses radioactive materials itself; elsewhere the NRC does.
 3. Below, the regulations are grouped: **General** first, then each modality. The second box keeps one modality. **Open** shows the regulation on the official website.
 

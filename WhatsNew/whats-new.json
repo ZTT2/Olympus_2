@@ -194,5 +194,12 @@
     "items": [
       { "page": "Resource", "title": "Federal and state regulations", "text": "Open Resources, then Regulations. Choose Federal or a state to see its agencies and rules by modality, and add your team's own rules, notes and review dates." }
     ]
+  },
+  {
+    "version": "2.104.0",
+    "items": [
+      { "page": "Resource", "title": "The rules themselves, without a network", "text": "Resources, Regulations now has a table of requirements. Search it, or filter by state, modality and topic. It works without a network." },
+      { "page": "Resource", "title": "Make the table of requirements yours", "text": "Administrators add, edit and remove requirements for the whole team. A removed or edited one can be restored at any time." }
+    ]
   }
 ]
