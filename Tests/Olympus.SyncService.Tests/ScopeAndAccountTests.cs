@@ -388,7 +388,7 @@ public sealed class ScopeAndAccountTests : IDisposable
                 "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
-        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications", "SiteAccess", "HealthSystems", "SiteGroupImages" })
+        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications", "SiteAccess", "HealthSystems", "SiteGroupImages", "Regulations" })
             Assert.DoesNotContain(never, ClientScopes.SiteTables.Concat(ClientScopes.GlobalTables));
     }
 }

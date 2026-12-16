@@ -104,7 +104,7 @@ public sealed partial class RegulationEditorViewModel : ViewModelBase
             return;
         }
 
-        ValidationMessage = Attempt(() => Result = Regulations.Save(entry), "Could not save the regulation.");
+        ValidationMessage = Attempt(() => Result = Regulations.Save(entry, _existing), "Could not save the regulation.");
         if (ValidationMessage is null) Closer?.Invoke(true);
     }
 

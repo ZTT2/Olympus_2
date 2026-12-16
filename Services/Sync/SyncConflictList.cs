@@ -69,7 +69,7 @@ public static class SyncConflictList
         { "Uid", "ID", "ModifiedDate", "ModifiedAt", "Version", "CreatedDate", "CreatedAt" };
 
     /// <summary>Columns that name a record, in the order the list tries them.</summary>
-    private static readonly string[] NameColumns = ["SiteName", "SerialNumber", "Name", "Username", "ProtocolName", "Key", "Modality", "Title", "FileName"];
+    private static readonly string[] NameColumns = ["SiteName", "SerialNumber", "Name", "Username", "ProtocolName", "Key", "Citation", "Modality", "Title", "FileName"];
 
     /// <summary>
     /// What the list shows of a conflict's payloads: the record's name (from either version) and the columns where this

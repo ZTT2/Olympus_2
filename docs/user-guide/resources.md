@@ -37,7 +37,7 @@ Physicists and administrators can also:
 
 - **Add Regulation** (Ctrl+N): your team's own entry for a state and modality, with a citation, title, requirement, web address, dates and notes. It shows **Added by your team** and can be edited or deleted.
 - Add **notes** and a **review date** to any entry with the pencil button. On the review date the entry shows **Review due**, and the state's name in the box shows how many are waiting.
-- **Mark as checked** with the tick button: it records today and your name, and takes off a review date that has come.
+- **Mark as Reviewed** with the tick button: it records today and your name, and takes off a review date that has come.
 
 Your team's entries, notes and dates sync to your colleagues. Trainees see the built-in entries only.
 

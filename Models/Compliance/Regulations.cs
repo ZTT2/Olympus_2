@@ -27,8 +27,8 @@ public sealed record Regulation
     public DateTime? EffectiveDate { get; init; }
     /// <summary>The day to check the regulation again.</summary>
     public DateTime? ReviewDate { get; init; }
-    public DateTime? CheckedDate { get; init; }
-    public string? CheckedBy { get; init; }
+    public DateTime? ReviewedDate { get; init; }
+    public string? ReviewedBy { get; init; }
     public string? Notes { get; init; }
     public string? BuiltInKey { get; init; }
     public DateTime? CreatedDate { get; init; }
@@ -64,8 +64,8 @@ public static class Regulations
                                    Url  TEXT,
                                    EffectiveDate  TEXT,
                                    ReviewDate  TEXT,
-                                   CheckedDate  TEXT,
-                                   CheckedBy  TEXT,
+                                   ReviewedDate  TEXT,
+                                   ReviewedBy  TEXT,
                                    Notes  TEXT,
                                    BuiltInKey  TEXT,
                                    CreatedDate  TEXT,
@@ -74,13 +74,13 @@ public static class Regulations
                                """);
     }
 
-    private const string Columns = "ID, Jurisdiction, Modality, Citation, Title, Requirement, Url, EffectiveDate, ReviewDate, CheckedDate, CheckedBy, Notes, BuiltInKey, CreatedDate";
+    private const string Columns = "ID, Jurisdiction, Modality, Citation, Title, Requirement, Url, EffectiveDate, ReviewDate, ReviewedDate, ReviewedBy, Notes, BuiltInKey, CreatedDate";
 
     private static Regulation Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), Jurisdiction = r.Str(1) ?? RegulationLibrary.Federal, Modality = r.Str(2) ?? ModalityGroup.General, Citation = r.Str(3) ?? string.Empty,
-        Title = r.Str(4) ?? string.Empty, Requirement = r.Str(5), Url = r.Str(6), EffectiveDate = r.Date(7), ReviewDate = r.Date(8), CheckedDate = r.Date(9),
-        CheckedBy = r.Str(10), Notes = r.Str(11), BuiltInKey = r.Str(12), CreatedDate = r.Date(13)
+        Title = r.Str(4) ?? string.Empty, Requirement = r.Str(5), Url = r.Str(6), EffectiveDate = r.Date(7), ReviewDate = r.Date(8), ReviewedDate = r.Date(9),
+        ReviewedBy = r.Str(10), Notes = r.Str(11), BuiltInKey = r.Str(12), CreatedDate = r.Date(13)
     };
 
     /// <summary>Every stored row as it is (the practice's entries and its tracking of built-in ones).</summary>
@@ -89,11 +89,12 @@ public static class Regulations
     /// <summary>
     /// Every regulation: the built-in ones with the practice's notes and dates on them, and the practice's own entries. Ordered by jurisdiction, modality
     /// (<see cref="RegulationLibrary.Modalities"/>), then built-in ones in file order before own entries by citation. A row about a built-in regulation that
-    /// this version no longer has is shown as it was stored, so notes are never lost.
+    /// this version no longer has is shown as it was stored, so notes are never lost. An account that can't edit (a trainee on a shared computer) gets the
+    /// built-in ones only, without the practice's records.
     /// </summary>
     public static List<Regulation> All()
     {
-        var stored = Stored();
+        var stored = GlobalConfig.currentUser is { } user && !ClientAccess.CanEdit(user) ? [] : Stored();
         var tracking = new Dictionary<string, Regulation>(StringComparer.Ordinal);
         foreach (var row in stored)
             if (row.BuiltInKey is { } key) tracking[key] = row;
@@ -133,10 +134,19 @@ public static class Regulations
     /// Adds or updates a regulation and returns it as stored. For a built-in one only the notes and the dates of the practice are taken from
     /// <paramref name="entry"/>; the rest comes from Olympus. Physicists and administrators only; audited.
     /// </summary>
-    public static Regulation Save(Regulation entry)
+    /// <param name="opened">The entry as the editor opened it. A field the person did not change keeps its stored value, which a colleague's sync may have
+    /// changed since; a field that both changed is refused. Null: everything in <paramref name="entry"/> is written.</param>
+    public static Regulation Save(Regulation entry, Regulation? opened = null)
     {
         ClientAccess.EnsureCanEdit();
-        if (entry.BuiltInKey is not null && RegulationLibrary.FindRule(entry.BuiltInKey) is { } known) entry = FromBuiltIn(known.Jurisdiction, known.Rule, entry);
+        var current = opened is null ? null : Find(entry);
+        if (entry.BuiltInKey is not null && RegulationLibrary.FindRule(entry.BuiltInKey) is { } known)
+        {
+            entry = FromBuiltIn(known.Jurisdiction, known.Rule, entry);
+            if (opened is not null) opened = FromBuiltIn(known.Jurisdiction, known.Rule, opened);
+            if (current is not null) current = FromBuiltIn(known.Jurisdiction, known.Rule, current);
+        }
+        if (opened is not null && current is not null) entry = Merge(entry, opened, current);
         if (Problem(entry) is { } problem) throw new ArgumentException(problem);
 
         var now = DateTime.UtcNow;
@@ -144,8 +154,8 @@ public static class Regulations
         {
             Jurisdiction = RegulationLibrary.Find(entry.Jurisdiction)!.Name, Modality = ModalityGroup.FindResourceTab(entry.Modality)!.Name,
             Citation = entry.Citation.Trim(), Title = entry.Title.Trim(), Requirement = entry.Requirement.NullIfBlank(), Url = entry.Url.NullIfBlank(),
-            EffectiveDate = entry.EffectiveDate?.Date, ReviewDate = entry.ReviewDate?.Date, CheckedDate = entry.CheckedDate?.Date,
-            CheckedBy = entry.CheckedDate is null ? null : entry.CheckedBy.NullIfBlank(), Notes = entry.Notes.NullIfBlank(), CreatedDate = entry.CreatedDate ?? now
+            EffectiveDate = entry.EffectiveDate?.Date, ReviewDate = entry.ReviewDate?.Date, ReviewedDate = entry.ReviewedDate?.Date,
+            ReviewedBy = entry.ReviewedDate is null ? null : entry.ReviewedBy.NullIfBlank(), Notes = entry.Notes.NullIfBlank(), CreatedDate = entry.CreatedDate ?? now
         };
 
         using var connection = Db.Open();
@@ -161,13 +171,13 @@ public static class Regulations
         [
             ("$id", clean.Id), ("$place", clean.Jurisdiction), ("$modality", clean.Modality), ("$citation", clean.Citation), ("$title", clean.Title),
             ("$requirement", clean.Requirement), ("$url", clean.Url), ("$effective", clean.EffectiveDate), ("$review", clean.ReviewDate),
-            ("$checked", clean.CheckedDate), ("$by", clean.CheckedBy), ("$notes", clean.Notes), ("$key", clean.BuiltInKey), ("$created", clean.CreatedDate), ("$modified", now)
+            ("$reviewed", clean.ReviewedDate), ("$by", clean.ReviewedBy), ("$notes", clean.Notes), ("$key", clean.BuiltInKey), ("$created", clean.CreatedDate), ("$modified", now)
         ];
         if (before is null)
         {
             var id = (int)Db.Insert(transaction, """
-                                                 INSERT INTO Regulations (Jurisdiction, Modality, Citation, Title, Requirement, Url, EffectiveDate, ReviewDate, CheckedDate, CheckedBy, Notes, BuiltInKey, CreatedDate, ModifiedDate, Uid)
-                                                 VALUES ($place, $modality, $citation, $title, $requirement, $url, $effective, $review, $checked, $by, $notes, $key, $created, $modified, $uid)
+                                                 INSERT INTO Regulations (Jurisdiction, Modality, Citation, Title, Requirement, Url, EffectiveDate, ReviewDate, ReviewedDate, ReviewedBy, Notes, BuiltInKey, CreatedDate, ModifiedDate, Uid)
+                                                 VALUES ($place, $modality, $citation, $title, $requirement, $url, $effective, $review, $reviewed, $by, $notes, $key, $created, $modified, $uid)
                                                  """, [.. p, ("$uid", clean.BuiltInKey is { } key ? SyncStore.Seeded("Regulations", key) : null)]);   // null: the Uid trigger gives one
             clean = clean with { Id = id };
             AuditTrail.Record(transaction, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null, $"{clean.Jurisdiction}: {clean.Citation}");
@@ -176,7 +186,7 @@ public static class Regulations
         {
             Db.Execute(transaction, """
                                     UPDATE Regulations SET Jurisdiction = $place, Modality = $modality, Citation = $citation, Title = $title, Requirement = $requirement, Url = $url,
-                                        EffectiveDate = $effective, ReviewDate = $review, CheckedDate = $checked, CheckedBy = $by, Notes = $notes, ModifiedDate = $modified
+                                        EffectiveDate = $effective, ReviewDate = $review, ReviewedDate = $reviewed, ReviewedBy = $by, Notes = $notes, ModifiedDate = $modified
                                     WHERE ID = $id
                                     """, p);
             AuditTrail.RecordChanges(transaction, AuditEntity, clean.Id!.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
@@ -189,8 +199,8 @@ public static class Regulations
                 ("Url", before.Url, clean.Url),
                 ("EffectiveDate", Day(before.EffectiveDate), Day(clean.EffectiveDate)),
                 ("ReviewDate", Day(before.ReviewDate), Day(clean.ReviewDate)),
-                ("CheckedDate", Day(before.CheckedDate), Day(clean.CheckedDate)),
-                ("CheckedBy", before.CheckedBy, clean.CheckedBy),
+                ("ReviewedDate", Day(before.ReviewedDate), Day(clean.ReviewedDate)),
+                ("ReviewedBy", before.ReviewedBy, clean.ReviewedBy),
                 ("Notes", before.Notes, clean.Notes)
             });
         }
@@ -199,11 +209,41 @@ public static class Regulations
         return clean;
     }
 
-    /// <summary>Records that the signed-in person read the regulation today and it is as Olympus shows it. A review date that has come is taken off.</summary>
-    public static Regulation MarkChecked(Regulation entry, DateTime today) => Save(entry with
+    /// <summary>The stored row of an entry, as it is now; null when nothing is stored.</summary>
+    private static Regulation? Find(Regulation entry) =>
+        Stored().FirstOrDefault(r => entry.BuiltInKey is { } key ? r.BuiltInKey == key : r.Id == entry.Id);
+
+    /// <summary>The person's changes to <paramref name="opened"/> put on the row as it is now.</summary>
+    private static Regulation Merge(Regulation mine, Regulation opened, Regulation now)
     {
-        CheckedDate = today.Date, CheckedBy = GlobalConfig.currentUser?.DisplayName, ReviewDate = entry.IsReviewDue(today) ? null : entry.ReviewDate
-    });
+        return now with
+        {
+            Jurisdiction = Pick(r => r.Jurisdiction), Modality = Pick(r => r.Modality), Citation = Pick(r => r.Citation.Trim()), Title = Pick(r => r.Title.Trim()),
+            Requirement = Pick(r => r.Requirement.NullIfBlank()), Url = Pick(r => r.Url.NullIfBlank()), EffectiveDate = Pick(r => r.EffectiveDate?.Date),
+            ReviewDate = Pick(r => r.ReviewDate?.Date), ReviewedDate = Pick(r => r.ReviewedDate?.Date), ReviewedBy = Pick(r => r.ReviewedBy.NullIfBlank()),
+            Notes = Pick(r => r.Notes.NullIfBlank())
+        };
+
+        T Pick<T>(Func<Regulation, T> field)
+        {
+            var (a, b, c) = (field(mine), field(opened), field(now));
+            var same = EqualityComparer<T>.Default;
+            if (same.Equals(a, b)) return c;
+            if (same.Equals(c, b) || same.Equals(c, a)) return a;
+            throw new InvalidOperationException("A colleague changed the same field while you were editing. Copy your text, close this and open the regulation again.");
+        }
+    }
+
+    /// <summary>Records that the signed-in person read the regulation today. Only the review fields of the stored row change; a review date that has come is taken off.</summary>
+    public static Regulation MarkReviewed(Regulation entry, DateTime today)
+    {
+        var current = Find(entry) ?? entry;
+        return Save(current with
+        {
+            BuiltInKey = entry.BuiltInKey, ReviewedDate = today.Date, ReviewedBy = GlobalConfig.currentUser?.DisplayName,
+            ReviewDate = current.IsReviewDue(today) ? null : current.ReviewDate
+        }, current);
+    }
 
     /// <summary>Deletes an entry of the practice; audited. A built-in regulation can't be deleted.</summary>
     public static void Delete(Regulation entry)

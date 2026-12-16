@@ -171,3 +171,4 @@ OutsideWork: ID Kind SiteID VisitDate SessionID Reason MarkedBy MarkedDate Uid
 VisitExpenses: ID SiteID VisitDate UserID PersonName Kind Amount Currency Note ReceiptName Receipt CreatedDate ModifiedDate Uid
 UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear ReplaceByReason ModifiedBy ModifiedDate Uid
 EngineerFixes: ID TestIssueUid UnitUid LinkUid FollowUp UnitLabel ProblemText AskedBy EngineerName Company WorkDone Parts FixDate FileName ReceivedDate State DecidedBy DecidedDate DecisionNote ServiceCallUid Uid
+Regulations: ID Jurisdiction Modality Citation Title Requirement Url EffectiveDate ReviewDate ReviewedDate ReviewedBy Notes BuiltInKey CreatedDate ModifiedDate Uid

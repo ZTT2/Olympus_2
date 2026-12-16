@@ -87,7 +87,7 @@ public class RegulationsTests
     }
 
     [Fact]
-    public void Mark_as_checked_names_the_person_and_takes_off_a_review_date_that_has_come()
+    public void Mark_as_reviewed_names_the_person_and_takes_off_a_review_date_that_has_come()
     {
         using var db = TestDatabase.Create();
         var today = new DateTime(2026, 12, 16);
@@ -96,15 +96,34 @@ public class RegulationsTests
         GlobalConfig.currentUser = new User { UserId = 1, Username = "ada", FirstName = "Ada", LastName = "Min", AccessLevel = AccessLevels.Physicist };
         try
         {
-            var done = Regulations.MarkChecked(due, today);
-            Assert.Equal((today, "Ada Min", null), (done.CheckedDate, done.CheckedBy, done.ReviewDate));
-            var later = Regulations.MarkChecked(Regulations.Save(done with { ReviewDate = today.AddYears(1) }), today);
+            var done = Regulations.MarkReviewed(due, today);
+            Assert.Equal((today, "Ada Min", null), (done.ReviewedDate, done.ReviewedBy, done.ReviewDate));
+            var later = Regulations.MarkReviewed(Regulations.Save(done with { ReviewDate = today.AddYears(1) }), today);
             Assert.Equal(today.AddYears(1), later.ReviewDate);
         }
         finally
         {
             GlobalConfig.currentUser = null;
         }
+    }
+
+    [Fact]
+    public void A_change_from_an_old_page_keeps_what_a_colleague_changed_since()
+    {
+        using var db = TestDatabase.Create();
+        var page = BuiltIn(TexasXRay);   // read before the colleague's note arrives
+        Regulations.Save(page with { Notes = "Colleague's note." });
+        Regulations.MarkReviewed(page, DateTime.Today);
+        Assert.Equal(("Colleague's note.", (DateTime?)DateTime.Today), (BuiltIn(TexasXRay).Notes, BuiltIn(TexasXRay).ReviewedDate));
+        Regulations.Save(page with { ReviewDate = DateTime.Today.AddYears(1) }, page);
+        Assert.Equal(("Colleague's note.", (DateTime?)DateTime.Today.AddYears(1)), (BuiltIn(TexasXRay).Notes, BuiltIn(TexasXRay).ReviewDate));
+        Assert.Throws<InvalidOperationException>(() => Regulations.Save(page with { Notes = "Mine." }, page));   // both wrote a note
+        Assert.Equal("Colleague's note.", BuiltIn(TexasXRay).Notes);
+        Assert.Single(Regulations.Stored());
+
+        var own = Regulations.Save(Own());
+        Regulations.Delete(own);
+        Assert.Throws<InvalidOperationException>(() => Regulations.MarkReviewed(own, DateTime.Today));
     }
 
     [Theory]
@@ -133,6 +152,7 @@ public class RegulationsTests
             Assert.Throws<UnauthorizedAccessException>(() => Regulations.Delete(own));
             var page = new ResourceViewModel { SelectedSection = 1 };
             Assert.Null(page.HeaderAddCommand);
+            Assert.DoesNotContain(Regulations.All(), r => r.Id is not null);   // the practice's records stay with its staff
             Assert.All(page.Regulations.Groups.SelectMany(g => g.Rows), r => Assert.False(r.CanEdit || r.CanDelete));
         }
         finally
@@ -204,7 +224,7 @@ public class RegulationsTests
         page.RegulationSheet.Editor.SaveCommand.Execute(null);
         Assert.Equal("Our note", tab.Groups.SelectMany(g => g.Rows).Single(r => r.Regulation.BuiltInKey == TexasXRay).Notes);
 
-        tab.MarkCheckedCommand.Execute(row);
+        tab.MarkReviewedCommand.Execute(row);
         Assert.Equal("Texas", tab.SelectedJurisdiction!.Label);
     }
 
@@ -217,7 +237,7 @@ public class RegulationsTests
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
         Regulations.Save(Own() with { Requirement = "Equipment performance evaluation every four years.", ReviewDate = DateTime.Today, EffectiveDate = new DateTime(2025, 1, 1) });
-        Regulations.Save(BuiltIn(TexasXRay) with { Notes = "Send the evaluation report to the site within 30 days.", CheckedDate = DateTime.Today, CheckedBy = "Ada Min" });
+        Regulations.Save(BuiltIn(TexasXRay) with { Notes = "Send the evaluation report to the site within 30 days.", ReviewedDate = DateTime.Today, ReviewedBy = "Ada Min" });
         GlobalConfig.currentUser = UserManager.GetUsers().First(u => u.Username == "Admin");
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;

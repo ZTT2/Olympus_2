@@ -73,7 +73,7 @@ public class AuditCoverageTests
             new Dictionary<string, string>
             {
                 ["Jurisdiction"] = "Jurisdiction", ["Modality"] = "Modality", ["Citation"] = "Citation", ["Title"] = "Title", ["Requirement"] = "Requirement", ["Url"] = "Url",
-                ["EffectiveDate"] = "EffectiveDate", ["ReviewDate"] = "ReviewDate", ["CheckedDate"] = "CheckedDate", ["CheckedBy"] = "CheckedBy", ["Notes"] = "Notes"
+                ["EffectiveDate"] = "EffectiveDate", ["ReviewDate"] = "ReviewDate", ["ReviewedDate"] = "ReviewedDate", ["ReviewedBy"] = "ReviewedBy", ["Notes"] = "Notes"
             },
             new Dictionary<string, string> { ["ModifiedDate"] = Bookkeeping }),
         new("StandardFinding", "Models/Testing/StandardFindings.cs", "Save", "StandardFindings",

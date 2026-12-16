@@ -41,14 +41,14 @@ public sealed class RegulationRow(Regulation regulation, bool canEdit, DateTime 
     public bool CanDelete => canEdit && IsOwn;
     public string EditTip => IsOwn ? "Edit this regulation" : "Add notes or a review date";
 
-    /// <summary>"In force from … · Checked … by … · Review on …"; empty when nothing is recorded.</summary>
+    /// <summary>"In force from … · Reviewed … by … · Review on …"; empty when nothing is recorded.</summary>
     public string Dates
     {
         get
         {
             var parts = new List<string>();
             if (Regulation.EffectiveDate is { } effective) parts.Add($"In force from {effective.ToShortDateString()}");
-            if (Regulation.CheckedDate is { } day) parts.Add($"Checked {day.ToShortDateString()}" + (Regulation.CheckedBy is { Length: > 0 } by ? $" by {by}" : ""));
+            if (Regulation.ReviewedDate is { } day) parts.Add($"Reviewed {day.ToShortDateString()}" + (Regulation.ReviewedBy is { Length: > 0 } by ? $" by {by}" : ""));
             if (Regulation.ReviewDate is { } review) parts.Add($"Review on {review.ToShortDateString()}");
             return string.Join(" · ", parts);
         }
@@ -66,7 +66,7 @@ public sealed record RegulationGroup(string Name, IReadOnlyList<RegulationRow> R
 /// <summary>
 /// The Regulations tab of the Resources page (D381): one page for Federal and for each state, chosen in a drop-down, with its agencies and its regulations
 /// grouped by modality. The built-in citations are read only; physicists and administrators add their own, write notes, set a review date and mark a
-/// regulation as checked. The editor opens in the Resources page's side sheet.
+/// regulation as reviewed. The editor opens in the Resources page's side sheet.
 /// </summary>
 public sealed partial class RegulationsViewModel : ViewModelBase
 {
@@ -216,12 +216,12 @@ public sealed partial class RegulationsViewModel : ViewModelBase
         });
     }
 
-    /// <summary>Mark as Checked: the signed-in person read the regulation today.</summary>
+    /// <summary>Mark as Reviewed: the signed-in person read the regulation today.</summary>
     [RelayCommand]
-    private void MarkChecked(RegulationRow? row)
+    private void MarkReviewed(RegulationRow? row)
     {
         if (row is not { CanEdit: true }) return;
-        if (Attempt(() => Regulations.MarkChecked(row.Regulation, DateTime.Today)) is { } problem) NotifyUser("Regulations", problem, success: false);
+        if (Attempt(() => Regulations.MarkReviewed(row.Regulation, DateTime.Today)) is { } problem) NotifyUser("Regulations", problem, success: false);
         Reload();
     }
 

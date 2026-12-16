@@ -103,9 +103,9 @@
                                                                 <TextBlock Text="Open" />
                                                             </StackPanel>
                                                         </Button>
-                                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Mark as checked today" AutomationProperties.Name="Mark as Checked"
+                                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Mark as reviewed today" AutomationProperties.Name="Mark as Reviewed"
                                                                 AutomationProperties.HelpText="{Binding Citation}" IsVisible="{Binding CanEdit}"
-                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).MarkCheckedCommand}" CommandParameter="{Binding}">
+                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).MarkReviewedCommand}" CommandParameter="{Binding}">
                                                             <LucideIcon Kind="Check" />
                                                         </Button>
                                                         <Button Classes="Ghost IconButton" ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="{Binding EditTip}"
