@@ -32,7 +32,7 @@ public sealed partial class AgreementsViewModel
     [RelayCommand]
     private void ReopenQuote()
     {
-        if (QuoteWaits && Try(Page, () => Models.Money.Quotes.BackToDraft(Quote!.Id), "The quote is a draft again")) Refresh();
+        if (QuoteWaits) BackToDraft(Quote!, Models.Money.Quotes.BackToDraft, "The quote is a draft again");
     }
 
     [RelayCommand]
@@ -81,7 +81,21 @@ public sealed partial class AgreementsViewModel
     [RelayCommand]
     private void ReopenInvoice()
     {
-        if (InvoiceWaits && Try(Page, () => Models.Money.Invoices.BackToDraft(Invoice!.Id), "It is a draft again")) Refresh();
+        if (InvoiceWaits) BackToDraft(Invoice!, Models.Money.Invoices.BackToDraft, "It is a draft again");
+    }
+
+    /// <summary>A document without a number goes back at once. One with a number, which the sync service refused, may be with the client already: the user is told first.</summary>
+    private void BackToDraft(MoneyDocument document, Action<int> back, string done)
+    {
+        if (document.Number is null)
+        {
+            if (Try(Page, () => back(document.Id), done)) Refresh();
+            return;
+        }
+
+        Confirm($"Take {document.NumberText} back to a draft?",
+            $"The sync service did not accept this document. It gets a new number when you issue it again. A copy that the client already has keeps the old one, {document.NumberText}: look at the number on that copy first, and send the new document to the client.",
+            "Back to Draft", () => back(document.Id), done);
     }
 
     [RelayCommand]

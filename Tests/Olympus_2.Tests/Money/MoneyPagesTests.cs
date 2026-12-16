@@ -299,6 +299,41 @@ public sealed class MoneyPagesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Back_to_draft_of_a_refused_invoice_first_says_that_it_gets_a_new_number()
+    {
+        var invoice = Invoices.Issue(Invoices.SaveDraft(_f.Draft()));
+        Assert.NotNull(invoice.Number);
+        SyncStore.EnsureSchema();
+        using (var connection = Db.Open())
+            Db.Execute(connection, $"""
+                                    INSERT INTO SyncOutbox (TableName, RowUid, ChangedAt, LocalVersion, State, BlockReason)
+                                    SELECT 'Invoices', Uid, '2026-12-15T00:00:00.000Z', 1, 'Blocked', 'duplicate' FROM Invoices WHERE ID = {invoice.Id}
+                                    ON CONFLICT (TableName, RowUid) DO UPDATE SET State = 'Blocked', BlockReason = 'duplicate'
+                                    """);
+        var page = new AgreementsViewModel();
+        page.SelectedInvoice = page.Invoices.Single(i => i.Document.Id == invoice.Id);
+        Assert.True(page.InvoiceWaits);
+        var window = new Window { Width = 1300, Height = 1000, Content = new DialogHost { Manager = page.Dialog } };
+        window.Show();
+        try
+        {
+            void Run() { for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs(); }
+            page.ReopenInvoiceCommand.Execute(null);
+            Run();
+            var texts = string.Join(" ", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
+            Assert.Contains("gets a new number", texts);
+            Assert.Contains($"keeps the old one, {invoice.NumberText}", texts);
+            Assert.Equal(invoice.Number, Invoices.Get(invoice.Id)!.Number);   // nothing changes before the answer
+            var answer = window.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Back to Draft");
+            answer.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            answer.Command?.Execute(answer.CommandParameter);
+            Run();
+            Assert.True(Invoices.Get(invoice.Id) is { IsDraft: true, Number: null });
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void An_account_that_cannot_change_agreements_gets_no_add_button()
     {
         _f.Agreement(_f.NorthId);
