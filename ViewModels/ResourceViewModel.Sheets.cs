@@ -20,9 +20,13 @@ public partial class ResourceViewModel : IPageLeaveGuard
     /// <summary>Create or edit a catalogue entry (X-ray detector, transducer or collimator).</summary>
     public SideSheetState<ReferenceComponentEditorViewModel> ComponentSheet { get; } = new();
 
+    /// <summary>Add or edit a regulation, or note a built-in one (D381).</summary>
+    public SideSheetState<RegulationEditorViewModel> RegulationSheet { get; } = new();
+
     /// <summary>True when the open sheet has changes that are not saved.</summary>
     public bool SheetIsDirty =>
-        ModelSheet.Editor?.IsDirty == true || DocumentSheet.Editor?.IsDirty == true || ComponentSheet.Editor?.IsDirty == true;
+        ModelSheet.Editor?.IsDirty == true || DocumentSheet.Editor?.IsDirty == true || ComponentSheet.Editor?.IsDirty == true ||
+        RegulationSheet.Editor?.IsDirty == true;
 
     /// <summary>Opens a reference model editor in the wide sheet; <paramref name="closed"/> runs once it closes (true: saved).</summary>
     internal void OpenSheet(ReferenceModelEditorViewModel editor, Action<bool> closed)
@@ -51,6 +55,15 @@ public partial class ResourceViewModel : IPageLeaveGuard
         editor.TrackChanges();
     }
 
+    /// <summary>Opens a regulation editor in the sheet; <paramref name="closed"/> runs once it closes (true: saved).</summary>
+    internal void OpenSheet(RegulationEditorViewModel editor, Action<bool> closed)
+    {
+        if (!CanReplaceSheet()) return;
+        editor.Closer = saved => RegulationSheet.Close(saved);
+        RegulationSheet.Open(editor, (_, saved) => closed(saved));
+        editor.TrackChanges();
+    }
+
     /// <summary>Another sheet may open: the open one (if any) has nothing unsaved, and is closed.</summary>
     private bool CanReplaceSheet()
     {
@@ -69,6 +82,7 @@ public partial class ResourceViewModel : IPageLeaveGuard
         ModelSheet.Close(saved: false);
         DocumentSheet.Close(saved: false);
         ComponentSheet.Close(saved: false);
+        RegulationSheet.Close(saved: false);
     }
 
     /// <summary>Leaving the page with unsaved changes in a side sheet asks first: Discard closes the sheet and leaves, Keep Editing stays.</summary>

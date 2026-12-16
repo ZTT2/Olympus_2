@@ -111,7 +111,7 @@
             </controls:PageHeader.MenuItems>
             <controls:PageHeader.Scope>
                 <!-- S8 scope chip (RES-09): all sites, the sites you see, or one site; narrows the reference models in both views -->
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsReferenceLibrary}">
                 <views:SiteGroupBox DataContext="{Binding Library.GroupChoice}" IsVisible="{Binding HasOptions}" />
                 <ComboBox AutomationProperties.Name="Site" MinWidth="{DynamicResource ComboMinWidth}"
                           ItemsSource="{Binding Library.SiteOptions}" SelectedItem="{Binding Library.SelectedSite, Mode=TwoWay}"
@@ -147,7 +147,10 @@
 
         <!-- The page body, and a side sheet at its right while a record is created or edited (RES-03) -->
         <Grid Grid.Row="2" Classes="ScreenBody" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}"
+        <!-- The page's two sections: the reference library (models, parts, documents) and the regulations (D381) -->
+        <TabControl Grid.Column="0" x:Name="SectionTabs" Classes="Tabs" SelectedIndex="{Binding SelectedSection, Mode=TwoWay}">
+        <TabItem Header="Reference Library">
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}"
               controls:ListShortcuts.FilterBox="{Binding #Filters}">
             <!-- S2 filter bar shared by both views (RES-02): search (Ctrl+F), Kind, Manufacturer, Product line, Needs specs, Type,
                  Clear all, the count, then the Library/Simple switch -->
@@ -435,6 +438,11 @@
                 </TabControl.ContentTemplate>
             </TabControl>
         </Grid>
+        </TabItem>
+        <TabItem Header="Regulations">
+            <views:RegulationsView DataContext="{Binding Regulations}" />
+        </TabItem>
+        </TabControl>
 
             <!-- Side sheets (S4, RES-03): a reference model (wide: its fields sit in two columns), a document, a catalogue entry -->
             <controls:SideSheet x:Name="ModelSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidthWide}"
@@ -462,6 +470,15 @@
                                 CancelCommand="{Binding ComponentSheet.Editor.CancelCommand}"
                                 PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding ComponentSheet.Editor.SaveCommand}">
                 <views:ReferenceComponentEditorView DataContext="{Binding ComponentSheet.Editor}" />
+            </controls:SideSheet>
+
+            <controls:SideSheet x:Name="RegulationSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding RegulationSheet.IsOpen}" Title="{Binding RegulationSheet.Editor.Title}"
+                                Lead="{Binding RegulationSheet.Editor.Lead}"
+                                Message="{Binding RegulationSheet.Editor.ValidationMessage}" IsDirty="{Binding RegulationSheet.Editor.IsDirty}"
+                                CancelCommand="{Binding RegulationSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding RegulationSheet.Editor.SaveCommand}">
+                <views:RegulationEditorView DataContext="{Binding RegulationSheet.Editor}" />
             </controls:SideSheet>
         </Grid>
 

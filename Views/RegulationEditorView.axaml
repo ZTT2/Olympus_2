@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.RegulationEditorView"
+             x:DataType="vm:RegulationEditorViewModel">
+    <!-- The fields of a regulation in the Resources page's side sheet (D381); the sheet has the title, Save and Cancel -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <!-- A built-in regulation: what it is, as text -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsBuiltIn}">
+            <TextBlock Classes="Caption" Text="{Binding BuiltInPlace}" />
+            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Citation}" />
+            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding RegulationTitle}" />
+        </StackPanel>
+
+        <!-- The practice's own regulation -->
+        <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsOwn}">
+            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Jurisdiction *"
+                      ItemsSource="{Binding JurisdictionOptions}" SelectedItem="{Binding Jurisdiction}" />
+            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality *"
+                      ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding Modality}" />
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBox PlaceholderText="e.g. 25 TAC 289.227" MaxLength="200" shadUi:ControlAssist.Label="Citation *" Text="{Binding Citation}"
+                         Classes.Error="{Binding CitationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ErrorText" Text="{Binding CitationError}"
+                           IsVisible="{Binding CitationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBox PlaceholderText="e.g. Use of radiation machines" MaxLength="300" shadUi:ControlAssist.Label="Title *" Text="{Binding RegulationTitle}"
+                         Classes.Error="{Binding RegulationTitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ErrorText" Text="{Binding RegulationTitleError}"
+                           IsVisible="{Binding RegulationTitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" MaxLength="4000"
+                     PlaceholderText="What it requires, in your words" shadUi:ControlAssist.Label="Requirement" Text="{Binding Requirement}" />
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBox PlaceholderText="https://…" MaxLength="1000" shadUi:ControlAssist.Label="Web address" Text="{Binding Url}"
+                         Classes.Error="{Binding UrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding UrlError}"
+                           IsVisible="{Binding UrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <controls:DateField Label="In force from" SelectedDate="{Binding EffectiveDate}" />
+        </StackPanel>
+
+        <controls:DateField Label="Review date" SelectedDate="{Binding ReviewDate}" ToolTip.Tip="The day to check that the regulation is still the same" />
+        <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" MaxLength="4000"
+                 PlaceholderText="How your team meets it, exceptions, contacts" shadUi:ControlAssist.Label="Notes" Text="{Binding Notes}" />
+    </StackPanel>
+</UserControl>

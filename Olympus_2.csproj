@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.102.1</Version>
+        <Version>2.103.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -37,6 +37,8 @@
         <EmbeddedResource Include="Glossary\*.txt" LogicalName="Glossary.%(Filename)%(Extension)" />
         <!-- Accreditation worksheets (DCM.20): the ACR CT and MRI data sheet field lists, data so a field can be corrected without code; requirement-sets.json is the SUI.04 requirement dataset. -->
         <EmbeddedResource Include="Accreditation\*.json" LogicalName="Accreditation.%(Filename)%(Extension)" />
+        <!-- Regulations (D381): the federal and state citations and links of the Resources page, with a fixed key for each (RegulationLibrary). -->
+        <EmbeddedResource Include="Regulations\*.json" LogicalName="Regulations.%(Filename)%(Extension)" />
         <!-- Demonstration Data: the practice readings and the facility and unit photos (made by DemoData/build-readings.py and make-photos.py). -->
         <EmbeddedResource Include="DemoData\demo-readings.json;DemoData\photos\*.jpg" LogicalName="DemoData.%(Filename)%(Extension)" />
         <!-- Built-in colour themes (Settings › Appearance); the data folder's Themes folder can add more. -->

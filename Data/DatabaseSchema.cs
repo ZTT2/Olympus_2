@@ -205,6 +205,7 @@ public static class DatabaseSchema
         Models.Compliance.TrainingLog.CreateTables();
         Models.Compliance.StateFormMaps.CreateTables();
         Models.Compliance.StandardRevisions.CreateTables();
+        Models.Compliance.Regulations.CreateTables();   // the Regulations tab of Resources (D381)
         Models.Compliance.RegulatorInspections.CreateTables();
         Models.Compliance.TeamSkills.CreateTables();
         Models.Compliance.Logbook.CreateTables();

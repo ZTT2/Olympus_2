@@ -1,0 +1,1905 @@
+{
+  "collected": "2026-12-16",
+  "jurisdictions": [
+    {
+      "name": "Federal",
+      "programs": [
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        },
+        {
+          "scope": "X-ray equipment and mammography",
+          "agency": "U.S. Food and Drug Administration, Radiation-Emitting Products",
+          "url": "https://www.fda.gov/radiation-emitting-products"
+        }
+      ],
+      "note": "State rules apply as well. Choose a state to see its page.",
+      "rules": [
+        {
+          "key": "federal/general/10-cfr-part-19",
+          "modality": "General",
+          "citation": "10 CFR Part 19",
+          "title": "Notices, Instructions and Reports to Workers: Inspection and Investigations",
+          "requirement": "Posting and worker instruction for NRC licensees. Agreement States have matching rules.",
+          "url": "https://www.ecfr.gov/current/title-10/part-19"
+        },
+        {
+          "key": "federal/general/10-cfr-part-20",
+          "modality": "General",
+          "citation": "10 CFR Part 20",
+          "title": "Standards for Protection Against Radiation",
+          "requirement": "Dose limits, surveys, monitoring, posting, waste and reports for NRC licensees. Agreement States have matching rules.",
+          "url": "https://www.ecfr.gov/current/title-10/part-20"
+        },
+        {
+          "key": "federal/general/10-cfr-20-1201",
+          "modality": "General",
+          "citation": "10 CFR 20.1201",
+          "title": "Occupational dose limits for adults",
+          "url": "https://www.ecfr.gov/current/title-10/section-20.1201"
+        },
+        {
+          "key": "federal/general/10-cfr-20-1208",
+          "modality": "General",
+          "citation": "10 CFR 20.1208",
+          "title": "Dose equivalent to an embryo/fetus",
+          "url": "https://www.ecfr.gov/current/title-10/section-20.1208"
+        },
+        {
+          "key": "federal/general/10-cfr-20-1301",
+          "modality": "General",
+          "citation": "10 CFR 20.1301",
+          "title": "Dose limits for individual members of the public",
+          "url": "https://www.ecfr.gov/current/title-10/section-20.1301"
+        },
+        {
+          "key": "federal/general/10-cfr-20-1502",
+          "modality": "General",
+          "citation": "10 CFR 20.1502",
+          "title": "Conditions requiring individual monitoring of external and internal occupational dose",
+          "url": "https://www.ecfr.gov/current/title-10/section-20.1502"
+        },
+        {
+          "key": "federal/general/29-cfr-1910-1096",
+          "modality": "General",
+          "citation": "29 CFR 1910.1096",
+          "title": "Ionizing radiation",
+          "requirement": "The OSHA rule for worker protection.",
+          "url": "https://www.ecfr.gov/current/title-29/section-1910.1096"
+        },
+        {
+          "key": "federal/general/42-cfr-482-26",
+          "modality": "General",
+          "citation": "42 CFR 482.26",
+          "title": "Condition of participation: Radiologic services",
+          "requirement": "For hospitals in Medicare.",
+          "url": "https://www.ecfr.gov/current/title-42/section-482.26"
+        },
+        {
+          "key": "federal/general/42-cfr-410-33",
+          "modality": "General",
+          "citation": "42 CFR 410.33",
+          "title": "Independent diagnostic testing facility",
+          "url": "https://www.ecfr.gov/current/title-42/section-410.33"
+        },
+        {
+          "key": "federal/general/21-cfr-part-1002",
+          "modality": "General",
+          "citation": "21 CFR Part 1002",
+          "title": "Records and Reports",
+          "requirement": "Records and reports for electronic products, with accidental radiation occurrences (1002.20).",
+          "url": "https://www.ecfr.gov/current/title-21/part-1002"
+        },
+        {
+          "key": "federal/general/21-cfr-part-1010",
+          "modality": "General",
+          "citation": "21 CFR Part 1010",
+          "title": "Performance Standards for Electronic Products: General",
+          "url": "https://www.ecfr.gov/current/title-21/part-1010"
+        },
+        {
+          "key": "federal/x-ray/21-cfr-1020-30",
+          "modality": "X-Ray",
+          "citation": "21 CFR 1020.30",
+          "title": "Diagnostic x-ray systems and their major components",
+          "requirement": "The federal performance standard for manufacturers and assemblers.",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.30"
+        },
+        {
+          "key": "federal/x-ray/21-cfr-1020-31",
+          "modality": "X-Ray",
+          "citation": "21 CFR 1020.31",
+          "title": "Radiographic equipment",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.31"
+        },
+        {
+          "key": "federal/fluoroscopy/21-cfr-1020-32",
+          "modality": "Fluoroscopy",
+          "citation": "21 CFR 1020.32",
+          "title": "Fluoroscopic equipment",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.32"
+        },
+        {
+          "key": "federal/ct/21-cfr-1020-33",
+          "modality": "CT",
+          "citation": "21 CFR 1020.33",
+          "title": "Computed tomography (CT) equipment",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.33"
+        },
+        {
+          "key": "federal/ct/42-cfr-414-68",
+          "modality": "CT",
+          "citation": "42 CFR 414.68",
+          "title": "Imaging accreditation",
+          "requirement": "For suppliers of advanced diagnostic imaging, such as CT.",
+          "url": "https://www.ecfr.gov/current/title-42/section-414.68"
+        },
+        {
+          "key": "federal/mri/42-cfr-414-68",
+          "modality": "MRI",
+          "citation": "42 CFR 414.68",
+          "title": "Imaging accreditation",
+          "requirement": "For suppliers of advanced diagnostic imaging, such as MRI.",
+          "url": "https://www.ecfr.gov/current/title-42/section-414.68"
+        },
+        {
+          "key": "federal/ultrasound/21-cfr-part-892",
+          "modality": "Ultrasound",
+          "citation": "21 CFR Part 892",
+          "title": "Radiology Devices",
+          "requirement": "Device classification, with ultrasonic imaging systems.",
+          "url": "https://www.ecfr.gov/current/title-21/part-892"
+        },
+        {
+          "key": "federal/mammography/21-cfr-part-900",
+          "modality": "Mammography",
+          "citation": "21 CFR Part 900",
+          "title": "Mammography",
+          "requirement": "The MQSA rules.",
+          "url": "https://www.ecfr.gov/current/title-21/part-900"
+        },
+        {
+          "key": "federal/mammography/21-cfr-900-11",
+          "modality": "Mammography",
+          "citation": "21 CFR 900.11",
+          "title": "Requirements for certification",
+          "url": "https://www.ecfr.gov/current/title-21/section-900.11"
+        },
+        {
+          "key": "federal/mammography/21-cfr-900-12",
+          "modality": "Mammography",
+          "citation": "21 CFR 900.12",
+          "title": "Quality standards",
+          "requirement": "Personnel, equipment, quality control, medical physicist survey and records.",
+          "url": "https://www.ecfr.gov/current/title-21/section-900.12"
+        },
+        {
+          "key": "federal/mammography/fda-mqsa-program",
+          "modality": "Mammography",
+          "citation": "FDA MQSA program",
+          "title": "Mammography Quality Standards Act (MQSA) and MQSA Program",
+          "requirement": "FDA guidance for facilities and physicists.",
+          "url": "https://www.fda.gov/radiation-emitting-products/mammography-quality-standards-act-mqsa-and-mqsa-program"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-part-35",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR Part 35",
+          "title": "Medical Use of Byproduct Material",
+          "requirement": "Applies to NRC licensees. Agreement States have matching rules.",
+          "url": "https://www.ecfr.gov/current/title-10/part-35"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-51",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.51",
+          "title": "Training for an authorized medical physicist",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.51"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-60",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.60",
+          "title": "Possession, use, and calibration of instruments used to measure the activity of unsealed byproduct material",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.60"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-61",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.61",
+          "title": "Calibration of survey instruments",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.61"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-67",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.67",
+          "title": "Requirements for possession of sealed sources and brachytherapy sources",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.67"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-75",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.75",
+          "title": "Release of individuals containing unsealed byproduct material or implants containing byproduct material",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.75"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-35-3045",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR 35.3045",
+          "title": "Report and notification of a medical event",
+          "url": "https://www.ecfr.gov/current/title-10/section-35.3045"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-part-37",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR Part 37",
+          "title": "Physical Protection of Category 1 and Category 2 Quantities of Radioactive Material",
+          "url": "https://www.ecfr.gov/current/title-10/part-37"
+        },
+        {
+          "key": "federal/nuclear-medicine/10-cfr-part-71",
+          "modality": "Nuclear Medicine",
+          "citation": "10 CFR Part 71",
+          "title": "Packaging and Transportation of Radioactive Material",
+          "url": "https://www.ecfr.gov/current/title-10/part-71"
+        },
+        {
+          "key": "federal/nuclear-medicine/42-cfr-482-53",
+          "modality": "Nuclear Medicine",
+          "citation": "42 CFR 482.53",
+          "title": "Condition of participation: Nuclear medicine services",
+          "requirement": "For hospitals in Medicare.",
+          "url": "https://www.ecfr.gov/current/title-42/section-482.53"
+        },
+        {
+          "key": "federal/nuclear-medicine/42-cfr-414-68",
+          "modality": "Nuclear Medicine",
+          "citation": "42 CFR 414.68",
+          "title": "Imaging accreditation",
+          "requirement": "For suppliers of advanced diagnostic imaging, such as nuclear medicine and PET.",
+          "url": "https://www.ecfr.gov/current/title-42/section-414.68"
+        },
+        {
+          "key": "federal/dental/21-cfr-1020-31",
+          "modality": "Dental",
+          "citation": "21 CFR 1020.31",
+          "title": "Radiographic equipment",
+          "requirement": "The federal performance standard also covers dental X-ray systems.",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.31"
+        },
+        {
+          "key": "federal/bone-densitometry/21-cfr-1020-30",
+          "modality": "Bone Densitometry",
+          "citation": "21 CFR 1020.30",
+          "title": "Diagnostic x-ray systems and their major components",
+          "requirement": "The federal performance standard for manufacturers and assemblers.",
+          "url": "https://www.ecfr.gov/current/title-21/section-1020.30"
+        }
+      ]
+    },
+    {
+      "name": "Alabama",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Alabama Department of Public Health, Office of Radiation Control",
+          "url": "https://www.alabamapublichealth.gov/radiation/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "alabama/general/ala-admin-code-r-420-3-26-03",
+          "modality": "General",
+          "citation": "Ala. Admin. Code r. 420-3-26-.03",
+          "title": "Standards for Protection Against Radiation",
+          "url": "https://www.alabamapublichealth.gov/radiation/assets/part_03.pdf"
+        },
+        {
+          "key": "alabama/x-ray/ala-admin-code-r-420-3-26-05",
+          "modality": "X-Ray",
+          "citation": "Ala. Admin. Code r. 420-3-26-.05",
+          "title": "Registration of X-Ray Producing Machines",
+          "url": "https://www.alabamapublichealth.gov/radiation/assets/part_05.pdf"
+        },
+        {
+          "key": "alabama/x-ray/ala-admin-code-r-420-3-26-06",
+          "modality": "X-Ray",
+          "citation": "Ala. Admin. Code r. 420-3-26-.06",
+          "title": "Radiation Safety Requirements for Users of X-Ray in Healing Arts",
+          "url": "https://www.alabamapublichealth.gov/radiation/assets/part_06.pdf"
+        },
+        {
+          "key": "alabama/nuclear-medicine/ala-admin-code-r-420-3-26-07",
+          "modality": "Nuclear Medicine",
+          "citation": "Ala. Admin. Code r. 420-3-26-.07",
+          "title": "Use of Radionuclides in the Healing Arts",
+          "url": "https://www.alabamapublichealth.gov/radiation/assets/part_07.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Alaska",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Alaska Department of Health, Radiological Health",
+          "url": "https://health.alaska.gov/en/division-of-public-health/alaska-public-laboratories/radiological-health/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "alaska/general/7-aac-18",
+          "modality": "General",
+          "citation": "7 AAC 18",
+          "title": "Radiation Control Regulations",
+          "url": "https://health.alaska.gov/en/division-of-public-health/alaska-public-laboratories/radiological-health/"
+        }
+      ]
+    },
+    {
+      "name": "Arizona",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Arizona Department of Health Services, Bureau of Radiation Control",
+          "url": "https://www.azdhs.gov/licensing/radiation-regulatory/index.php"
+        }
+      ],
+      "rules": [
+        {
+          "key": "arizona/general/9-a-a-c-7",
+          "modality": "General",
+          "citation": "9 A.A.C. 7",
+          "title": "Department of Health Services, Radiation Control",
+          "url": "https://www.azdhs.gov/documents/licensing/radiation-regulatory/rules/rules-aac-9-7.pdf"
+        },
+        {
+          "key": "arizona/x-ray/9-a-a-c-7-article-6",
+          "modality": "X-Ray",
+          "citation": "9 A.A.C. 7, Article 6",
+          "title": "Use of X-Rays in the Healing Arts",
+          "url": "https://www.azdhs.gov/documents/licensing/radiation-regulatory/rules/rules-aac-9-7.pdf"
+        },
+        {
+          "key": "arizona/mammography/9-a-a-c-7-article-2",
+          "modality": "Mammography",
+          "citation": "9 A.A.C. 7, Article 2",
+          "title": "Registration of machines and certification of mammography facilities",
+          "url": "https://www.azdhs.gov/documents/licensing/radiation-regulatory/rules/rules-aac-9-7.pdf"
+        },
+        {
+          "key": "arizona/nuclear-medicine/9-a-a-c-7-article-7",
+          "modality": "Nuclear Medicine",
+          "citation": "9 A.A.C. 7, Article 7",
+          "title": "Medical Uses of Radioactive Material",
+          "url": "https://www.azdhs.gov/documents/licensing/radiation-regulatory/rules/rules-aac-9-7.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Arkansas",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Arkansas Department of Health, Radiation Control",
+          "url": "https://healthy.arkansas.gov/programs-services/licensing-military-member-licensure-permits-plan-reviews/radiation-control/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "arkansas/general/20-car-part-3",
+          "modality": "General",
+          "citation": "20 CAR Part 3",
+          "title": "Rules for Control of Sources of Ionizing Radiation",
+          "url": "https://healthy.arkansas.gov/programs-services/licensing-military-member-licensure-permits-plan-reviews/radiation-control/"
+        },
+        {
+          "key": "arkansas/x-ray/x-ray-registration",
+          "modality": "X-Ray",
+          "citation": "X-ray registration",
+          "title": "X-Ray Registration Information",
+          "url": "https://healthy.arkansas.gov/programs-services/licensing-military-member-licensure-permits-plan-reviews/x-ray-program/registration-information/"
+        }
+      ]
+    },
+    {
+      "name": "California",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "California Department of Public Health, Radiologic Health Branch",
+          "url": "https://www.cdph.ca.gov/ceh/drsem/rhb/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "california/general/title-17-california-code-of-regulations",
+          "modality": "General",
+          "citation": "Title 17, California Code of Regulations",
+          "title": "Radiation rules",
+          "url": "https://www.cdph.ca.gov/ceh/drsem/rhb/"
+        },
+        {
+          "key": "california/x-ray/17-ccr-30108",
+          "modality": "X-Ray",
+          "citation": "17 CCR 30108",
+          "title": "Radiation Machine Registration",
+          "url": "https://www.cdph.ca.gov/ceh/drsem/rhb-x-ray/registration/"
+        }
+      ]
+    },
+    {
+      "name": "Colorado",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Colorado Department of Public Health and Environment, X-ray Certification Unit",
+          "url": "https://cdphe.colorado.gov/hm/xray-machine-facilities"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Colorado Department of Public Health and Environment",
+          "url": "https://cdphe.colorado.gov/radiation-regulations"
+        }
+      ],
+      "rules": [
+        {
+          "key": "colorado/general/6-ccr-1007-1",
+          "modality": "General",
+          "citation": "6 CCR 1007-1",
+          "title": "Radiation control regulations",
+          "url": "https://cdphe.colorado.gov/radiation-regulations"
+        },
+        {
+          "key": "colorado/x-ray/x-ray-certification",
+          "modality": "X-Ray",
+          "citation": "X-ray certification",
+          "title": "X-ray machine facilities",
+          "url": "https://cdphe.colorado.gov/hm/xray-machine-facilities"
+        },
+        {
+          "key": "colorado/fluoroscopy/fluoroscopy-operators",
+          "modality": "Fluoroscopy",
+          "citation": "Fluoroscopy operators",
+          "title": "Fluoroscopy operator requirements",
+          "url": "https://cdphe.colorado.gov/hm/fluoroscopy-operator-requirements-application-faqs"
+        },
+        {
+          "key": "colorado/bone-densitometry/bone-densitometry-operators",
+          "modality": "Bone Densitometry",
+          "citation": "Bone densitometry operators",
+          "title": "Bone densitometry operator requirements",
+          "url": "https://cdphe.colorado.gov/hm/bdo-requirements-application-faqs"
+        }
+      ]
+    },
+    {
+      "name": "Connecticut",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Connecticut Department of Energy and Environmental Protection, Radiation Division",
+          "url": "https://portal.ct.gov/deep/radiation"
+        }
+      ],
+      "note": "The department proposed new sections (22a-153) to replace these. Check which ones are in force.",
+      "rules": [
+        {
+          "key": "connecticut/general/rcsa-19-24-1-to-19-24-14",
+          "modality": "General",
+          "citation": "RCSA 19-24-1 to 19-24-14",
+          "title": "Radiation sources and radioactive materials",
+          "url": "https://portal.ct.gov/deep/laws/deep-regulations-sorted-by-subject"
+        },
+        {
+          "key": "connecticut/x-ray/rcsa-19-25a-and-19-25d",
+          "modality": "X-Ray",
+          "citation": "RCSA 19-25a and 19-25d",
+          "title": "Diagnostic and therapeutic X-ray devices",
+          "url": "https://portal.ct.gov/DEEP/Permits-and-Licenses/Factsheets-Air/Diagnostic-and-Therapeutic-X-Ray-Source-Registrations-Fact-Sheet"
+        }
+      ]
+    },
+    {
+      "name": "Delaware",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Delaware Division of Public Health, Office of Radiation Control",
+          "url": "https://dhss.delaware.gov/dph/homepage/about/sections/hsp/licenses-and-permits/radiation-control/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "delaware/general/16-del-admin-code-4465",
+          "modality": "General",
+          "citation": "16 Del. Admin. Code 4465",
+          "title": "Delaware Radiation Control Regulations",
+          "url": "https://regulations.delaware.gov/AdminCode/title16/4465"
+        }
+      ]
+    },
+    {
+      "name": "District of Columbia",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "DC Health, Radiation Control and Medical Devices Division",
+          "url": "https://dchealth.dc.gov/service/radiation-control-medical-devices-division"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "district-of-columbia/general/20-dcmr-chapters-20-to-22",
+          "modality": "General",
+          "citation": "20 DCMR Chapters 20 to 22",
+          "title": "Radiation Protection Standards",
+          "url": "https://dchealth.dc.gov/service/radiation-protection-services-and-forms"
+        }
+      ]
+    },
+    {
+      "name": "Florida",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Florida Department of Health, Bureau of Radiation Control",
+          "url": "https://www.floridahealth.gov/licensing-regulations/radiation-control/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "florida/general/f-a-c-64e-5",
+          "modality": "General",
+          "citation": "F.A.C. 64E-5",
+          "title": "Control of Radiation Hazards",
+          "url": "https://flrules.org/gateway/ChapterHome.asp?Chapter=64E-5"
+        },
+        {
+          "key": "florida/x-ray/f-a-c-64e-5-501-to-64e-5-511",
+          "modality": "X-Ray",
+          "citation": "F.A.C. 64E-5.501 to 64E-5.511",
+          "title": "Diagnostic X-ray systems and registration of radiation machines",
+          "url": "https://flrules.org/gateway/ChapterHome.asp?Chapter=64E-5"
+        },
+        {
+          "key": "florida/mammography/f-a-c-64e-5-510",
+          "modality": "Mammography",
+          "citation": "F.A.C. 64E-5.510",
+          "title": "Mammographic Systems",
+          "url": "https://flrules.org/gateway/ChapterHome.asp?Chapter=64E-5"
+        },
+        {
+          "key": "florida/nuclear-medicine/f-a-c-64e-5-601-and-after",
+          "modality": "Nuclear Medicine",
+          "citation": "F.A.C. 64E-5.601 and after",
+          "title": "Medical use of radioactive materials",
+          "url": "https://flrules.org/gateway/ChapterHome.asp?Chapter=64E-5"
+        }
+      ]
+    },
+    {
+      "name": "Georgia",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Georgia Department of Community Health, Healthcare Facility Regulation",
+          "url": "https://dch.georgia.gov/divisionsoffices/hfrd/facilities-provider-information/x-ray"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Georgia Environmental Protection Division",
+          "url": "https://epd.georgia.gov/air-protection-branch/radiation-and-radioactive-materials"
+        }
+      ],
+      "rules": [
+        {
+          "key": "georgia/x-ray/ga-comp-r-regs-111-8-90",
+          "modality": "X-Ray",
+          "citation": "Ga. Comp. R. & Regs. 111-8-90",
+          "title": "Rules and Regulations for X-Ray",
+          "url": "https://rules.sos.ga.gov/gac/111-8-90"
+        },
+        {
+          "key": "georgia/nuclear-medicine/ga-comp-r-regs-391-3-17",
+          "modality": "Nuclear Medicine",
+          "citation": "Ga. Comp. R. & Regs. 391-3-17",
+          "title": "Radioactive Materials",
+          "url": "https://rules.sos.ga.gov/gac/391-3-17"
+        }
+      ]
+    },
+    {
+      "name": "Hawaii",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Hawaii Department of Health, Indoor and Radiological Health Branch",
+          "url": "https://health.hawaii.gov/irhb/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "hawaii/general/har-11-45",
+          "modality": "General",
+          "citation": "HAR 11-45",
+          "title": "Radiation control rules",
+          "url": "https://health.hawaii.gov/opppd/files/2015/06/11-45.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Idaho",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Idaho Department of Health and Welfare, Radiation Control Program",
+          "url": "https://healthandwelfare.idaho.gov/providers/idaho-laboratories-and-testing/x-ray-licensure"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "idaho/general/idapa-16-02-27",
+          "modality": "General",
+          "citation": "IDAPA 16.02.27",
+          "title": "Idaho Radiation Control Rules",
+          "url": "https://adminrules.idaho.gov/rules/current/16/160227.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Illinois",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Illinois Emergency Management Agency and Office of Homeland Security, Nuclear and Radiation Safety",
+          "url": "https://iemaohs.illinois.gov/nrs.html"
+        }
+      ],
+      "rules": [
+        {
+          "key": "illinois/general/32-ill-adm-code",
+          "modality": "General",
+          "citation": "32 Ill. Adm. Code",
+          "title": "Nuclear and radiation safety rules",
+          "url": "https://iemaohs.illinois.gov/laws.html"
+        },
+        {
+          "key": "illinois/x-ray/32-ill-adm-code-360",
+          "modality": "X-Ray",
+          "citation": "32 Ill. Adm. Code 360",
+          "title": "Use of X-Rays in the Healing Arts",
+          "url": "https://iemaohs.illinois.gov/laws.html"
+        },
+        {
+          "key": "illinois/nuclear-medicine/32-ill-adm-code-335",
+          "modality": "Nuclear Medicine",
+          "citation": "32 Ill. Adm. Code 335",
+          "title": "Medical Use of Radioactive Material",
+          "url": "https://iemaohs.illinois.gov/laws.html"
+        }
+      ]
+    },
+    {
+      "name": "Indiana",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Indiana Department of Health, Radiology, Weights, and Measures",
+          "url": "https://www.in.gov/health/cshcr/radiology-weights-and-measures/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Indiana Department of Homeland Security",
+          "url": "https://www.in.gov/dhs/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "indiana/general/410-iac-5",
+          "modality": "General",
+          "citation": "410 IAC 5",
+          "title": "Radiological Health",
+          "url": "https://iar.iga.in.gov/latestArticle/410/5"
+        },
+        {
+          "key": "indiana/x-ray/410-iac-5-6-1",
+          "modality": "X-Ray",
+          "citation": "410 IAC 5-6.1",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://iar.iga.in.gov/latestArticle/410/5"
+        },
+        {
+          "key": "indiana/x-ray/410-iac-5-2",
+          "modality": "X-Ray",
+          "citation": "410 IAC 5.2",
+          "title": "Radiography, Nuclear Medicine, and Radiation Therapy Licensing",
+          "url": "https://iar.iga.in.gov/latestArticle/410/5.2"
+        },
+        {
+          "key": "indiana/nuclear-medicine/290-iac-3",
+          "modality": "Nuclear Medicine",
+          "citation": "290 IAC 3",
+          "title": "Radioactive materials",
+          "url": "https://iar.iga.in.gov/code/current/290/3"
+        }
+      ]
+    },
+    {
+      "name": "Iowa",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Iowa Health and Human Services, Bureau of Radiological Health",
+          "url": "https://hhs.iowa.gov/health-prevention/providers-professionals/radiological-health"
+        }
+      ],
+      "rules": [
+        {
+          "key": "iowa/general/641-iac-37",
+          "modality": "General",
+          "citation": "641 IAC 37",
+          "title": "General Provisions for Radiation and Radiation Protection Standards",
+          "url": "https://hhs.iowa.gov/health-prevention/providers-professionals/radiological-health"
+        },
+        {
+          "key": "iowa/x-ray/641-iac-40",
+          "modality": "X-Ray",
+          "citation": "641 IAC 40",
+          "title": "Radiation Emitting Machines in the Healing Arts",
+          "url": "https://www.legis.iowa.gov/docs/iac/chapter/641.40.pdf"
+        },
+        {
+          "key": "iowa/mammography/641-iac-41",
+          "modality": "Mammography",
+          "citation": "641 IAC 41",
+          "title": "Mammography and Stereotactic Breast Biopsy",
+          "url": "https://www.legis.iowa.gov/docs/iac/chapter/641.41.pdf"
+        },
+        {
+          "key": "iowa/nuclear-medicine/641-iac-39",
+          "modality": "Nuclear Medicine",
+          "citation": "641 IAC 39",
+          "title": "Radioactive Materials",
+          "url": "https://hhs.iowa.gov/health-prevention/providers-professionals/radiological-health"
+        }
+      ]
+    },
+    {
+      "name": "Kansas",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Kansas Department of Health and Environment, Radiation Control Program",
+          "url": "https://www.kdhe.ks.gov/1135/X-Ray-Equipment-Registration"
+        }
+      ],
+      "rules": [
+        {
+          "key": "kansas/general/k-a-r-28-35",
+          "modality": "General",
+          "citation": "K.A.R. 28-35",
+          "title": "Radiation regulations and statutes",
+          "url": "https://www.kdhe.ks.gov/1124/Regulations-Statutes"
+        },
+        {
+          "key": "kansas/x-ray/x-ray-registration",
+          "modality": "X-Ray",
+          "citation": "X-ray registration",
+          "title": "X-Ray Equipment Registration",
+          "url": "https://www.kdhe.ks.gov/1135/X-Ray-Equipment-Registration"
+        }
+      ]
+    },
+    {
+      "name": "Kentucky",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Kentucky Cabinet for Health and Family Services, Radiation Health Branch",
+          "url": "https://www.chfs.ky.gov/agencies/dph/dphps/rhb/Pages/default.aspx"
+        }
+      ],
+      "rules": [
+        {
+          "key": "kentucky/general/902-kar-100",
+          "modality": "General",
+          "citation": "902 KAR 100",
+          "title": "Radiology",
+          "url": "https://apps.legislature.ky.gov/law/kar/titles/902/100/"
+        }
+      ]
+    },
+    {
+      "name": "Louisiana",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Louisiana Department of Environmental Quality, Radiation",
+          "url": "https://www.deq.louisiana.gov/page/radiation"
+        }
+      ],
+      "rules": [
+        {
+          "key": "louisiana/general/lac-33-xv",
+          "modality": "General",
+          "citation": "LAC 33:XV",
+          "title": "Radiation Protection",
+          "url": "https://www.deq.louisiana.gov/resources/category/regulations-lac-title-33"
+        }
+      ]
+    },
+    {
+      "name": "Maine",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Maine Center for Disease Control and Prevention, Radiation Control Program",
+          "url": "https://www1.maine.gov/dhhs/mecdc/services/radiation-control-nuclear-safety/x-ray-licensing"
+        }
+      ],
+      "rules": [
+        {
+          "key": "maine/general/10-144-cmr-chapter-220",
+          "modality": "General",
+          "citation": "10-144 CMR Chapter 220",
+          "title": "Rules Relating to Radiation Protection",
+          "url": "https://www.maine.gov/sos/rulemaking/agency-rules/radiation-protection-regulations"
+        },
+        {
+          "key": "maine/x-ray/10-144-cmr-chapter-220-part-f",
+          "modality": "X-Ray",
+          "citation": "10-144 CMR Chapter 220, Part F",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://www.maine.gov/sos/rulemaking/agency-rules/radiation-protection-regulations"
+        }
+      ]
+    },
+    {
+      "name": "Maryland",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Maryland Department of the Environment, Radiological Health Program",
+          "url": "https://mde.maryland.gov/programs/air/RadiologicalHealth/Pages/index.aspx"
+        }
+      ],
+      "rules": [
+        {
+          "key": "maryland/general/comar-26-12-01-01",
+          "modality": "General",
+          "citation": "COMAR 26.12.01.01",
+          "title": "Regulations for the Control of Ionizing Radiation",
+          "url": "https://mde.maryland.gov/programs/air/radiologicalhealth/pages/regulationsforcontrolofionizingradiation.aspx"
+        }
+      ]
+    },
+    {
+      "name": "Massachusetts",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Massachusetts Department of Public Health, Radiation Control Program",
+          "url": "https://www.mass.gov/radiation-control-program"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Massachusetts Department of Public Health",
+          "url": "https://www.mass.gov/info-details/radioactive-materials-program"
+        }
+      ],
+      "rules": [
+        {
+          "key": "massachusetts/general/105-cmr-120-000",
+          "modality": "General",
+          "citation": "105 CMR 120.000",
+          "title": "The Control of Radiation",
+          "url": "https://www.mass.gov/regulations/105-CMR-12000-the-control-of-radiation"
+        },
+        {
+          "key": "massachusetts/x-ray/105-cmr-120-400",
+          "modality": "X-Ray",
+          "citation": "105 CMR 120.400",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://www.mass.gov/regulations/105-CMR-12000-the-control-of-radiation"
+        },
+        {
+          "key": "massachusetts/fluoroscopy/105-cmr-120-405-k",
+          "modality": "Fluoroscopy",
+          "citation": "105 CMR 120.405(K)",
+          "title": "Fluoroscopy",
+          "url": "https://www.mass.gov/info-details/fluoroscopy"
+        }
+      ]
+    },
+    {
+      "name": "Michigan",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Michigan MIOSHA, Radiation Safety Section",
+          "url": "https://www.michigan.gov/leo/bureaus-agencies/miosha/divisions/technical-services-division/rad-safety"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "note": "Some machines, such as CT scanners, can also need a Certificate of Need.",
+      "rules": [
+        {
+          "key": "michigan/general/ionizing-radiation-rules",
+          "modality": "General",
+          "citation": "Ionizing Radiation Rules",
+          "title": "Radiation Safety Rules",
+          "url": "https://www.michigan.gov/leo/bureaus-agencies/miosha/divisions/technical-services-division/rad-safety/radiation-safety-rules2"
+        },
+        {
+          "key": "michigan/mammography/ionizing-radiation-rules-rule-605",
+          "modality": "Mammography",
+          "citation": "Ionizing Radiation Rules, Rule 605",
+          "title": "Mammography machine authorization",
+          "url": "https://www.michigan.gov/leo/bureaus-agencies/miosha/divisions/technical-services-division/rad-safety/radiation-safety-rules2"
+        }
+      ]
+    },
+    {
+      "name": "Minnesota",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Minnesota Department of Health, X-ray Program",
+          "url": "https://www.health.state.mn.us/communities/environment/radiation/xray/index.html"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Minnesota Department of Health",
+          "url": "https://www.revisor.mn.gov/rules/4731/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "minnesota/general/minn-r-4732",
+          "modality": "General",
+          "citation": "Minn. R. 4732",
+          "title": "Ionizing radiation rules",
+          "url": "https://www.revisor.mn.gov/rules/4732/"
+        },
+        {
+          "key": "minnesota/fluoroscopy/minn-r-4732-0825",
+          "modality": "Fluoroscopy",
+          "citation": "Minn. R. 4732.0825",
+          "title": "Fluoroscopic X-Ray Systems Except Radiation Therapy Simulators",
+          "url": "https://www.revisor.mn.gov/rules/4732.0825/"
+        },
+        {
+          "key": "minnesota/ct/minn-r-4732-0860",
+          "modality": "CT",
+          "citation": "Minn. R. 4732.0860",
+          "title": "Computed Tomography Requirements",
+          "url": "https://www.revisor.mn.gov/rules/4732.0860/"
+        },
+        {
+          "key": "minnesota/dental/minn-r-4732-0880",
+          "modality": "Dental",
+          "citation": "Minn. R. 4732.0880",
+          "title": "Intraoral Dental Radiographic Systems",
+          "url": "https://www.revisor.mn.gov/rules/4732.0880/"
+        },
+        {
+          "key": "minnesota/dental/minn-r-4732-0895",
+          "modality": "Dental",
+          "citation": "Minn. R. 4732.0895",
+          "title": "Dental Computed Tomography Systems",
+          "url": "https://www.revisor.mn.gov/rules/4732.0895/"
+        },
+        {
+          "key": "minnesota/bone-densitometry/minn-r-4732-0850",
+          "modality": "Bone Densitometry",
+          "citation": "Minn. R. 4732.0850",
+          "title": "Bone Densitometry Systems",
+          "url": "https://www.revisor.mn.gov/rules/4732.0850/"
+        },
+        {
+          "key": "minnesota/nuclear-medicine/minn-r-4731",
+          "modality": "Nuclear Medicine",
+          "citation": "Minn. R. 4731",
+          "title": "Radioactive materials rules",
+          "url": "https://www.revisor.mn.gov/rules/4731/"
+        }
+      ]
+    },
+    {
+      "name": "Mississippi",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Mississippi State Department of Health, Division of Radiological Health",
+          "url": "https://msdh.ms.gov/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "mississippi/general/15-miss-admin-code-pt-21",
+          "modality": "General",
+          "citation": "15 Miss. Admin. Code Pt. 21",
+          "title": "Regulations for Control of Radiation in Mississippi",
+          "url": "https://www.sos.ms.gov/adminsearch/ACCode/00000213c.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Missouri",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Missouri Department of Health and Senior Services, Radiation Control",
+          "url": "https://health.mo.gov/providers/radiation-control"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "missouri/general/19-csr-20-10",
+          "modality": "General",
+          "citation": "19 CSR 20-10",
+          "title": "Protection Against Ionizing Radiation",
+          "url": "https://www.sos.mo.gov/cmsimages/adrules/csr/current/19csr/19c20-10.pdf"
+        },
+        {
+          "key": "missouri/mammography/mammography",
+          "modality": "Mammography",
+          "citation": "Mammography",
+          "title": "Laws, Regulations & Manuals",
+          "url": "https://health.mo.gov/providers/radiation-control/laws-regulations-manuals"
+        }
+      ]
+    },
+    {
+      "name": "Montana",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Montana Department of Public Health and Human Services",
+          "url": "https://dphhs.mt.gov/oig/radiationmachineregistration"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "montana/general/arm-37-14",
+          "modality": "General",
+          "citation": "ARM 37.14",
+          "title": "Radiation control rules",
+          "url": "https://rules.mt.gov/"
+        },
+        {
+          "key": "montana/x-ray/arm-37-14-307",
+          "modality": "X-Ray",
+          "citation": "ARM 37.14.307",
+          "title": "Radiation Machine Registration",
+          "url": "https://dphhs.mt.gov/oig/radiationmachineregistration"
+        },
+        {
+          "key": "montana/x-ray/arm-37-14-1003",
+          "modality": "X-Ray",
+          "citation": "ARM 37.14.1003",
+          "title": "General Safety Provisions",
+          "url": "https://rules.mt.gov/"
+        }
+      ]
+    },
+    {
+      "name": "Nebraska",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Nebraska Department of Health and Human Services, Radiation Control",
+          "url": "https://dhhs.ne.gov/Pages/Radiation-Control.aspx"
+        }
+      ],
+      "rules": [
+        {
+          "key": "nebraska/general/180-nac",
+          "modality": "General",
+          "citation": "180 NAC",
+          "title": "Radiation control regulations",
+          "url": "https://dhhs.ne.gov/Pages/Radiation-Control-Regulations.aspx"
+        },
+        {
+          "key": "nebraska/x-ray/x-ray-registration",
+          "modality": "X-Ray",
+          "citation": "X-ray registration",
+          "title": "X-ray Registrations",
+          "url": "https://dhhs.ne.gov/Pages/Radiation-Control-X-Ray-Registrations.aspx"
+        }
+      ]
+    },
+    {
+      "name": "Nevada",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Nevada Division of Public and Behavioral Health, Radiation Control Programs",
+          "url": "https://www.dpbh.nv.gov/regulatory/radiation-control-programs/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "nevada/general/nac-459",
+          "modality": "General",
+          "citation": "NAC 459",
+          "title": "Hazardous Materials (with the radiation control rules)",
+          "url": "https://www.leg.state.nv.us/nac/nac-459.html"
+        },
+        {
+          "key": "nevada/x-ray/nac-459-150-and-after",
+          "modality": "X-Ray",
+          "citation": "NAC 459.150 and after",
+          "title": "Registration of Radiation Machines",
+          "url": "https://www.leg.state.nv.us/nac/nac-459.html"
+        }
+      ]
+    },
+    {
+      "name": "New Hampshire",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "New Hampshire Department of Health and Human Services, Radiological Health",
+          "url": "https://www.dhhs.nh.gov/programs-services/environmental-health-and-you/radiological-health/new-hampshire-radiation-machines"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "New Hampshire Department of Health and Human Services",
+          "url": "https://www.dhhs.nh.gov/programs-services/environmental-health-and-you/radiological-health/new-hampshire-radioactive"
+        }
+      ],
+      "rules": [
+        {
+          "key": "new-hampshire/general/he-p-4001-to-4022",
+          "modality": "General",
+          "citation": "He-P 4001 to 4022",
+          "title": "General provisions and standards for radiation protection",
+          "url": "https://gc.nh.gov/rules/state_agencies/he-p4001-4022.html"
+        },
+        {
+          "key": "new-hampshire/x-ray/he-p-4040-to-4061",
+          "modality": "X-Ray",
+          "citation": "He-P 4040 to 4061",
+          "title": "Possession and use of radiation-producing equipment",
+          "url": "https://gc.nh.gov/rules/state_agencies/he-p4040-4061.html"
+        },
+        {
+          "key": "new-hampshire/mri/he-p-4040",
+          "modality": "MRI",
+          "citation": "He-P 4040",
+          "title": "Registration of ionizing radiation and MRI machines",
+          "url": "https://gc.nh.gov/rules/state_agencies/he-p4040-4061.html"
+        },
+        {
+          "key": "new-hampshire/nuclear-medicine/he-p-4023-to-4039",
+          "modality": "Nuclear Medicine",
+          "citation": "He-P 4023 to 4039",
+          "title": "Possession and use of radioactive materials",
+          "url": "https://www.dhhs.nh.gov/programs-services/environmental-health-and-you/radiological-health"
+        }
+      ]
+    },
+    {
+      "name": "New Jersey",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "New Jersey Department of Environmental Protection, Radiation Protection",
+          "url": "https://dep.nj.gov/rpp/"
+        }
+      ],
+      "note": "The department proposed changes to subchapters 3, 14, 15 and 16 in 2025. Check which text is in force.",
+      "rules": [
+        {
+          "key": "new-jersey/general/n-j-a-c-7-28",
+          "modality": "General",
+          "citation": "N.J.A.C. 7:28",
+          "title": "Radiation Protection",
+          "url": "https://dep.nj.gov/wp-content/uploads/rules/rules/njac_7_28.pdf"
+        },
+        {
+          "key": "new-jersey/x-ray/n-j-a-c-7-28-15",
+          "modality": "X-Ray",
+          "citation": "N.J.A.C. 7:28-15",
+          "title": "Medical Diagnostic X-ray Installations",
+          "url": "https://dep.nj.gov/wp-content/uploads/rules/rules/njac_7_28.pdf"
+        },
+        {
+          "key": "new-jersey/x-ray/n-j-a-c-7-28-22",
+          "modality": "X-Ray",
+          "citation": "N.J.A.C. 7:28-22",
+          "title": "Quality assurance programs for medical diagnostic X-ray",
+          "url": "https://dep.nj.gov/wp-content/uploads/rules/rules/njac_7_28.pdf"
+        },
+        {
+          "key": "new-jersey/dental/n-j-a-c-7-28-16",
+          "modality": "Dental",
+          "citation": "N.J.A.C. 7:28-16",
+          "title": "Dental Radiographic Installations",
+          "url": "https://dep.nj.gov/wp-content/uploads/rules/rules/njac_7_28.pdf"
+        }
+      ]
+    },
+    {
+      "name": "New Mexico",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "New Mexico Environment Department, Radiation Control Bureau",
+          "url": "https://www.env.nm.gov/rcb/"
+        }
+      ],
+      "note": "The bureau proposed changes to 20.3.2, 20.3.3 and 20.3.6 NMAC in 2026. Check which text is in force.",
+      "rules": [
+        {
+          "key": "new-mexico/general/20-3-nmac",
+          "modality": "General",
+          "citation": "20.3 NMAC",
+          "title": "Radiation Protection",
+          "url": "https://www.srca.nm.gov/nmac-home/nmac-titles/title-20-environmental-protection/"
+        },
+        {
+          "key": "new-mexico/x-ray/20-3-6-nmac",
+          "modality": "X-Ray",
+          "citation": "20.3.6 NMAC",
+          "title": "X-ray equipment in the healing arts",
+          "url": "https://www.srca.nm.gov/nmac-home/nmac-titles/title-20-environmental-protection/"
+        }
+      ]
+    },
+    {
+      "name": "New York",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "New York State Department of Health, Bureau of Environmental Radiation Protection",
+          "url": "https://www.health.ny.gov/environmental/radiological/radon/registration.htm"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "New York State Department of Health",
+          "url": "https://www.health.ny.gov/environmental/radiological/radon/radioactive_material_licensing/"
+        }
+      ],
+      "note": "X-ray facilities in New York City register with the city health department.",
+      "rules": [
+        {
+          "key": "new-york/general/10-nycrr-part-16",
+          "modality": "General",
+          "citation": "10 NYCRR Part 16",
+          "title": "Ionizing Radiation",
+          "url": "https://regs.health.ny.gov/content/part-16-ionizing-radiation"
+        }
+      ]
+    },
+    {
+      "name": "North Carolina",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "North Carolina Department of Health and Human Services, Radiation Protection Section",
+          "url": "https://radiation.ncdhhs.gov/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "north-carolina/general/10a-ncac-15",
+          "modality": "General",
+          "citation": "10A NCAC 15",
+          "title": "Radiation Protection Rules",
+          "url": "https://info.ncdhhs.gov/dhsr/rules/rpr2025.html"
+        },
+        {
+          "key": "north-carolina/x-ray/10a-ncac-15-0600",
+          "modality": "X-Ray",
+          "citation": "10A NCAC 15 .0600",
+          "title": "X-ray equipment in the healing arts",
+          "url": "https://info.ncdhhs.gov/dhsr/rules/rps2015.html"
+        },
+        {
+          "key": "north-carolina/ct/10a-ncac-15-0611",
+          "modality": "CT",
+          "citation": "10A NCAC 15 .0611",
+          "title": "Computed Tomography (CT) X-Ray Systems",
+          "url": "https://info.ncdhhs.gov/dhsr/rules/rps2015.html"
+        }
+      ]
+    },
+    {
+      "name": "North Dakota",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "North Dakota Department of Environmental Quality, Radiation Control",
+          "url": "https://deq.nd.gov/wm/radiation/x-ray.aspx"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "North Dakota Department of Environmental Quality",
+          "url": "https://deq.nd.gov/wm/radiation/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "north-dakota/general/n-d-a-c-33-1-10",
+          "modality": "General",
+          "citation": "N.D.A.C. 33.1-10",
+          "title": "Radiation control rules",
+          "url": "https://ndlegis.gov/information/acdata/html/33.1-10.html"
+        },
+        {
+          "key": "north-dakota/x-ray/n-d-a-c-33-1-10-06",
+          "modality": "X-Ray",
+          "citation": "N.D.A.C. 33.1-10-06",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://ndlegis.gov/information/acdata/pdf/33.1-10-06.pdf"
+        },
+        {
+          "key": "north-dakota/nuclear-medicine/n-d-a-c-33-1-10-07-2",
+          "modality": "Nuclear Medicine",
+          "citation": "N.D.A.C. 33.1-10-07.2",
+          "title": "Medical Use of Byproduct Material",
+          "url": "https://ndlegis.gov/information/acdata/pdf/33.1-10-07.2.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Ohio",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Ohio Department of Health, X-ray Equipment",
+          "url": "https://odh.ohio.gov/know-our-programs/x-ray-equipment/welcome"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Ohio Department of Health",
+          "url": "https://odh.ohio.gov/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "ohio/general/oac-3701-1",
+          "modality": "General",
+          "citation": "OAC 3701:1",
+          "title": "Radiation control rules",
+          "url": "https://codes.ohio.gov/ohio-administrative-code/3701:1"
+        },
+        {
+          "key": "ohio/x-ray/oac-3701-1-66",
+          "modality": "X-Ray",
+          "citation": "OAC 3701:1-66",
+          "title": "Radiation Generating Equipment",
+          "url": "https://codes.ohio.gov/ohio-administrative-code/chapter-3701:1-66"
+        },
+        {
+          "key": "ohio/nuclear-medicine/oac-3701-1-58",
+          "modality": "Nuclear Medicine",
+          "citation": "OAC 3701:1-58",
+          "title": "Medical Use of Radioactive Materials",
+          "url": "https://codes.ohio.gov/ohio-administrative-code/chapter-3701:1-58"
+        }
+      ]
+    },
+    {
+      "name": "Oklahoma",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Oklahoma State Department of Health",
+          "url": "https://oklahoma.gov/health.html"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Oklahoma Department of Environmental Quality, Radiation Management",
+          "url": "https://oklahoma.gov/deq.html"
+        }
+      ],
+      "rules": [
+        {
+          "key": "oklahoma/x-ray/oac-310-281",
+          "modality": "X-Ray",
+          "citation": "OAC 310:281",
+          "title": "Diagnostic X-Ray Systems",
+          "url": "https://oklahoma.gov/content/dam/ok/en/health/health2/aem-documents/protective-health/consumer-health-services/xray/cpd.diagnostic-x-ray-systems-title310.chapter281.pdf"
+        },
+        {
+          "key": "oklahoma/nuclear-medicine/oac-252-410",
+          "modality": "Nuclear Medicine",
+          "citation": "OAC 252:410",
+          "title": "Radiation Management",
+          "url": "https://oklahoma.gov/content/dam/ok/en/deq/documents/deqmainresources/410.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Oregon",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Oregon Health Authority, Radiation Protection Services",
+          "url": "https://www.oregon.gov/oha/PH/HEALTHYENVIRONMENTS/RADIATIONPROTECTION/XRAY/Pages/index.aspx"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Oregon Health Authority",
+          "url": "https://www.oregon.gov/oha/ph/HealthyEnvironments/RadiationProtection/Pages/index.aspx"
+        }
+      ],
+      "rules": [
+        {
+          "key": "oregon/general/oar-chapter-333",
+          "modality": "General",
+          "citation": "OAR Chapter 333",
+          "title": "Radiation protection rules and statutes",
+          "url": "https://www.oregon.gov/oha/PH/HEALTHYENVIRONMENTS/RADIATIONPROTECTION/Pages/rules.aspx"
+        },
+        {
+          "key": "oregon/x-ray/x-ray-registration",
+          "modality": "X-Ray",
+          "citation": "X-ray registration",
+          "title": "X-ray Device Registration",
+          "url": "https://www.oregon.gov/oha/ph/HealthyEnvironments/RadiationProtection/xray/Pages/registration.aspx"
+        }
+      ]
+    },
+    {
+      "name": "Pennsylvania",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Pennsylvania Department of Environmental Protection, Radiation Protection",
+          "url": "https://www.pa.gov/agencies/dep/programs-and-services/radiation-protection"
+        }
+      ],
+      "rules": [
+        {
+          "key": "pennsylvania/general/25-pa-code-article-v",
+          "modality": "General",
+          "citation": "25 Pa. Code, Article V",
+          "title": "Radiological Health",
+          "url": "https://www.pacodeandbulletin.gov/Display/pacode?titleNumber=025&file=/secure/pacode/data/025/articleVtoc.html"
+        },
+        {
+          "key": "pennsylvania/x-ray/25-pa-code-chapter-221",
+          "modality": "X-Ray",
+          "citation": "25 Pa. Code Chapter 221",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/025/chapter221/chap221toc.html"
+        },
+        {
+          "key": "pennsylvania/nuclear-medicine/25-pa-code-chapter-224",
+          "modality": "Nuclear Medicine",
+          "citation": "25 Pa. Code Chapter 224",
+          "title": "Medical Use of Radioactive Material",
+          "url": "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/025/chapter224/chap224toc.html"
+        }
+      ]
+    },
+    {
+      "name": "Rhode Island",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Rhode Island Department of Health, Radiation Control Program",
+          "url": "https://health.ri.gov/about-us/ridoh-programs-centers-divisions/radiation-control-program"
+        }
+      ],
+      "rules": [
+        {
+          "key": "rhode-island/general/216-ricr-40-20",
+          "modality": "General",
+          "citation": "216-RICR-40-20",
+          "title": "Radiation rules",
+          "url": "https://rules.sos.ri.gov/organizations/subchapter/216-40-20"
+        },
+        {
+          "key": "rhode-island/x-ray/216-ricr-40-20-3",
+          "modality": "X-Ray",
+          "citation": "216-RICR-40-20-3",
+          "title": "Registration of X-Ray Equipment Facilities and Radiation Physics Services",
+          "url": "https://rules.sos.ri.gov/regulations/part/216-40-20-3"
+        }
+      ]
+    },
+    {
+      "name": "South Carolina",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "South Carolina Department of Environmental Services, Radiation Protection Program",
+          "url": "https://des.sc.gov/programs/bureau-land-waste-management/radiation-protection-program"
+        }
+      ],
+      "rules": [
+        {
+          "key": "south-carolina/x-ray/s-c-code-regs-61-64",
+          "modality": "X-Ray",
+          "citation": "S.C. Code Regs. 61-64",
+          "title": "X-Rays (Title B)",
+          "url": "https://des.sc.gov/sites/des/files/Library/Regulations/R.61-64.pdf"
+        },
+        {
+          "key": "south-carolina/x-ray/x-ray-registration",
+          "modality": "X-Ray",
+          "citation": "X-ray registration",
+          "title": "Register an X-Ray Facility",
+          "url": "https://www.des.sc.gov/programs/bureau-land-waste-management/radiation-protection-program/register-x-ray-facility"
+        }
+      ]
+    },
+    {
+      "name": "South Dakota",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "South Dakota Department of Health",
+          "url": "https://doh.sd.gov/healthcare-professionals/health-facility-licensure/prepare-for-x-ray-facility-inspection/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "rules": [
+        {
+          "key": "south-dakota/general/arsd-44-03",
+          "modality": "General",
+          "citation": "ARSD 44:03",
+          "title": "Radiation Safety",
+          "url": "https://sdlegislature.gov/Rules/Administrative/44:03"
+        },
+        {
+          "key": "south-dakota/x-ray/x-ray-inspection",
+          "modality": "X-Ray",
+          "citation": "X-ray inspection",
+          "title": "Prepare for X-ray Facility Inspection",
+          "url": "https://doh.sd.gov/healthcare-professionals/health-facility-licensure/prepare-for-x-ray-facility-inspection/"
+        }
+      ]
+    },
+    {
+      "name": "Tennessee",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Tennessee Department of Environment and Conservation, Division of Radiological Health",
+          "url": "https://www.tn.gov/environment/program-areas/radiological-health.html"
+        }
+      ],
+      "rules": [
+        {
+          "key": "tennessee/general/tenn-comp-r-regs-0400-20",
+          "modality": "General",
+          "citation": "Tenn. Comp. R. & Regs. 0400-20",
+          "title": "Radiological health rules",
+          "url": "https://publications.tnsosfiles.com/rules/0400/0400-20/0400-20.htm"
+        },
+        {
+          "key": "tennessee/x-ray/rule-0400-20-10-24",
+          "modality": "X-Ray",
+          "citation": "Rule 0400-20-10-.24",
+          "title": "X-Ray Registration",
+          "url": "https://www.tn.gov/environment/permits/radiological-health/xray-registration/xray-registration.html"
+        }
+      ]
+    },
+    {
+      "name": "Texas",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Texas Department of State Health Services, Radiation Control",
+          "url": "https://www.dshs.texas.gov/texas-radiation-control/x-ray-machines-x-ray-services"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Texas Department of State Health Services",
+          "url": "https://www.dshs.texas.gov/texas-radiation-control"
+        }
+      ],
+      "rules": [
+        {
+          "key": "texas/general/25-tac-289",
+          "modality": "General",
+          "citation": "25 TAC 289",
+          "title": "Radiation control laws and rules",
+          "url": "https://www.dshs.texas.gov/texas-radiation-control/laws-rules-radiation-control-program"
+        },
+        {
+          "key": "texas/x-ray/25-tac-289-227",
+          "modality": "X-Ray",
+          "citation": "25 TAC 289.227",
+          "title": "Use of Radiation Machines in the Healing Arts",
+          "url": "https://www.dshs.texas.gov/texas-radiation-control/x-ray-machines-x-ray-services/laws-rules-x-ray"
+        }
+      ]
+    },
+    {
+      "name": "Utah",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Utah Department of Environmental Quality, Division of Waste Management and Radiation Control",
+          "url": "https://deq.utah.gov/dwmrc/x-ray"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Utah Department of Environmental Quality",
+          "url": "https://deq.utah.gov/division-waste-management-radiation-control"
+        }
+      ],
+      "rules": [
+        {
+          "key": "utah/general/r313",
+          "modality": "General",
+          "citation": "R313",
+          "title": "Utah Radiation Control Rules",
+          "url": "https://deq.utah.gov/dwmrc/radiation-control-rules"
+        },
+        {
+          "key": "utah/x-ray/r313-16",
+          "modality": "X-Ray",
+          "citation": "R313-16",
+          "title": "Installation, registration and inspection of radiation machines",
+          "url": "https://deq.utah.gov/dwmrc/radiation-control-rules"
+        },
+        {
+          "key": "utah/x-ray/r313-28",
+          "modality": "X-Ray",
+          "citation": "R313-28",
+          "title": "X-ray machines used in the healing arts",
+          "url": "https://deq.utah.gov/dwmrc/radiation-control-rules"
+        },
+        {
+          "key": "utah/nuclear-medicine/r313-32",
+          "modality": "Nuclear Medicine",
+          "citation": "R313-32",
+          "title": "Medical use of radioactive material",
+          "url": "https://deq.utah.gov/dwmrc/radiation-control-rules"
+        }
+      ]
+    },
+    {
+      "name": "Vermont",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Vermont Department of Health, Radiological Health",
+          "url": "https://www.healthvermont.gov/environment/radiological-health"
+        }
+      ],
+      "rules": [
+        {
+          "key": "vermont/general/radiological-health-rule",
+          "modality": "General",
+          "citation": "Radiological Health Rule",
+          "title": "Chapter 6, Subchapter 5",
+          "url": "https://www.healthvermont.gov/sites/default/files/document/reg-radiological-health.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Virginia",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines and radioactive materials",
+          "agency": "Virginia Department of Health, Radiological Health",
+          "url": "https://www.vdh.virginia.gov/radiological-health/"
+        }
+      ],
+      "rules": [
+        {
+          "key": "virginia/general/12vac5-481",
+          "modality": "General",
+          "citation": "12VAC5-481",
+          "title": "Virginia Radiation Protection Regulations",
+          "url": "https://law.lis.virginia.gov/admincode/title12/agency5/chapter481/"
+        }
+      ]
+    },
+    {
+      "name": "Washington",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Washington State Department of Health, X-Ray",
+          "url": "https://doh.wa.gov/community-and-environment/radiation/x-ray"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Washington State Department of Health",
+          "url": "https://doh.wa.gov/community-and-environment/radiation"
+        }
+      ],
+      "rules": [
+        {
+          "key": "washington/general/wac-246-221",
+          "modality": "General",
+          "citation": "WAC 246-221",
+          "title": "Radiation protection standards",
+          "url": "https://app.leg.wa.gov/wac/default.aspx?cite=246-221"
+        },
+        {
+          "key": "washington/x-ray/wac-246-225",
+          "modality": "X-Ray",
+          "citation": "WAC 246-225",
+          "title": "X-Rays in the Healing Arts",
+          "url": "https://app.leg.wa.gov/wac/default.aspx?cite=246-225"
+        },
+        {
+          "key": "washington/nuclear-medicine/wac-246-240",
+          "modality": "Nuclear Medicine",
+          "citation": "WAC 246-240",
+          "title": "Medical Use of Radioactive Material",
+          "url": "https://app.leg.wa.gov/wac/default.aspx?cite=246-240"
+        }
+      ]
+    },
+    {
+      "name": "West Virginia",
+      "agreementState": false,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "West Virginia Office of Environmental Health Services, Radiological Health Program",
+          "url": "https://oehs.wvdhhr.org/rtia/radiological-health/"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "note": "The state sent the NRC a letter of intent in 2023 to become an Agreement State.",
+      "rules": [
+        {
+          "key": "west-virginia/general/64-csr-23",
+          "modality": "General",
+          "citation": "64 CSR 23",
+          "title": "Radiological Health Rule",
+          "url": "https://apps.sos.wv.gov/adlaw/csr/rule.aspx?rule=64-23"
+        }
+      ]
+    },
+    {
+      "name": "Wisconsin",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "X-ray machines",
+          "agency": "Wisconsin Department of Health Services, Radiation Protection",
+          "url": "https://www.dhs.wisconsin.gov/radiation/xray/index.htm"
+        },
+        {
+          "scope": "Radioactive materials",
+          "agency": "Wisconsin Department of Health Services",
+          "url": "https://www.dhs.wisconsin.gov/radiation/index.htm"
+        }
+      ],
+      "rules": [
+        {
+          "key": "wisconsin/general/wis-admin-code-ch-dhs-157",
+          "modality": "General",
+          "citation": "Wis. Admin. Code ch. DHS 157",
+          "title": "Radiation Protection",
+          "url": "https://docs.legis.wisconsin.gov/code/admin_code/dhs/110/157"
+        },
+        {
+          "key": "wisconsin/nuclear-medicine/dhs-157-subchapter-vi",
+          "modality": "Nuclear Medicine",
+          "citation": "DHS 157, Subchapter VI",
+          "title": "Medical Use of Radioactive Material",
+          "url": "https://docs.legis.wisconsin.gov/code/admin_code/dhs/110/157/vi"
+        }
+      ]
+    },
+    {
+      "name": "Wyoming",
+      "agreementState": true,
+      "programs": [
+        {
+          "scope": "Radioactive materials",
+          "agency": "U.S. Nuclear Regulatory Commission",
+          "url": "https://www.nrc.gov/agreement-states"
+        }
+      ],
+      "note": "Olympus found no state page for an X-ray program. Ask the Wyoming Department of Health which rules apply. The Wyoming agreement with the NRC covers only certain source material and mill tailings, so the NRC licenses medical use.",
+      "rules": []
+    }
+  ]
+}

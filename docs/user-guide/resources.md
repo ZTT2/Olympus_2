@@ -23,6 +23,24 @@ One filter bar under the header serves both views: **Search the library** (Ctrl+
 
 **Needs specs** (with its count) keeps only the reference models that still have an empty core field or an unconfirmed name. Turn it on with a site chosen to work through the models your sites use first.
 
+## Federal and state regulations
+
+The page has two tabs: **Reference Library** (everything above) and **Regulations**.
+
+1. Open **Regulations** and choose **Federal** or a state in the first box. Each has its own page.
+2. The top card names the agencies for X-ray machines and radioactive materials. **Open Website** opens the agency's page. An **Agreement State** licenses radioactive materials itself; elsewhere the NRC does.
+3. Below, the regulations are grouped: **General** first, then each modality. The second box keeps one modality. **Open** shows the regulation on the official website.
+
+The built-in entries are citations and links, with the day Olympus collected them. They don't list every rule, and rules change: read the regulation itself before you rely on it.
+
+Physicists and administrators can also:
+
+- **Add Regulation** (Ctrl+N): your team's own entry for a state and modality, with a citation, title, requirement, web address, dates and notes. It shows **Added by your team** and can be edited or deleted.
+- Add **notes** and a **review date** to any entry with the pencil button. On the review date the entry shows **Review due**, and the state's name in the box shows how many are waiting.
+- **Mark as checked** with the tick button: it records today and your name, and takes off a review date that has come.
+
+Your team's entries, notes and dates sync to your colleagues. Trainees see the built-in entries only.
+
 ## Built-in reference models
 
 Olympus comes with about 800 makes and models from the major manufacturers (CT, MRI, X-ray, fluoroscopy, mammography and monitors, ultrasound, gamma cameras and PET), each on its modality tab with its unit type, other names and the source it came from. They are added once, the first time this version starts; a unit already in the Equipment Manager with the same make and model is linked to its model straight away. Their specifications are empty: fill them in from the spec sheet. A model whose notes say "Name not yet confirmed on a real unit" came from a weaker source and shows a **Name unconfirmed** pill; correct or delete it. A model you delete is not added back, and a model you had already entered yourself is left as it is.

@@ -188,5 +188,11 @@
       { "page": "SiteWorkspace", "title": "Repaired: words on a marked picture", "text": "Captions on a picture now have a solid ground while you draw, so you can read them on any photo." },
       { "page": "SiteWorkspace", "title": "Repaired: long names in Plan a Route", "text": "A long site name in the Site Map's route list ends in … and shows in full when you point at it." }
     ]
+  },
+  {
+    "version": "2.103.0",
+    "items": [
+      { "page": "Resource", "title": "Federal and state regulations", "text": "Open Resources, then Regulations. Choose Federal or a state to see its agencies and rules by modality, and add your team's own rules, notes and review dates." }
+    ]
   }
 ]

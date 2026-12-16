@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:compliance="clr-namespace:Olympus_2.Models.Compliance"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.RegulationsView"
+             x:DataType="vm:RegulationsViewModel"
+             x:Name="Root">
+    <!-- The Regulations tab of the Resources page (D381): a page for Federal and for each state, its agencies, then its regulations by modality -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}"
+          controls:ListShortcuts.AddCommand="{Binding AddCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <ComboBox x:Name="JurisdictionBox" AutomationProperties.Name="Jurisdiction" MinWidth="{DynamicResource ComboMinWidth}"
+                      ItemsSource="{Binding Jurisdictions}" SelectedItem="{Binding SelectedJurisdiction, Mode=TwoWay}"
+                      ToolTip.Tip="Federal, or a state: each has its own page" />
+            <ComboBox AutomationProperties.Name="Modality" MinWidth="{DynamicResource ComboMinWidth}"
+                      ItemsSource="{Binding Modalities}" SelectedItem="{Binding SelectedModality, Mode=TwoWay}"
+                      ToolTip.Tip="Show the regulations of one modality" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="{DynamicResource ScrollGutterMargin}" Spacing="{DynamicResource SpaceLg}">
+                <!-- The jurisdiction: who regulates what -->
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="PanelBar">
+                            <TextBlock Classes="PanelTitle" Text="{Binding PageTitle}" />
+                        </Border>
+                        <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                            <ItemsControl ItemsSource="{Binding Programs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="compliance:RegulationProgram">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Classes="Caption" Text="{Binding Scope}" />
+                                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Agency}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" ToolTip.Tip="{Binding Url}"
+                                                    AutomationProperties.HelpText="{Binding Agency}"
+                                                    Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Url}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="ExternalLink" />
+                                                    <TextBlock Text="Open Website" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding AgreementText}" IsVisible="{Binding IsState}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsState}">
+                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="Federal regulations apply as well." />
+                                <Button Classes="Link" VerticalAlignment="Center" Content="Show Federal" Command="{Binding ShowFederalCommand}" />
+                            </WrapPanel>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SourceText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmptyText}" IsVisible="{Binding HasNoGroups}" />
+
+                <!-- General first, then the modalities -->
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegulationGroup">
+                            <Border Classes="Panel">
+                                <StackPanel>
+                                    <Border Classes="PanelBar">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="PanelTitle" Text="{Binding Name}" />
+                                            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="{DynamicResource SectionPadding}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RegulationRow">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                                    <StackPanel VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Citation}" />
+                                                            <controls:StatusPill Tone="Warn" Text="Review due" VerticalAlignment="Center" IsVisible="{Binding IsReviewDue}" />
+                                                            <controls:StatusPill Tone="Neutral" Text="Added by your team" VerticalAlignment="Center" IsVisible="{Binding IsOwn}" />
+                                                        </WrapPanel>
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Requirement}" IsVisible="{Binding HasRequirement}" />
+                                                        <Border Classes="Callout" IsVisible="{Binding HasNotes}">
+                                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Notes}" />
+                                                        </Border>
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Dates}" IsVisible="{Binding HasDates}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                                        <Button Classes="Outline" ToolTip.Tip="{Binding Regulation.Url}" AutomationProperties.HelpText="{Binding Citation}"
+                                                                IsVisible="{Binding HasUrl}"
+                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Regulation.Url}">
+                                                            <StackPanel Classes="ButtonContent">
+                                                                <LucideIcon Kind="ExternalLink" />
+                                                                <TextBlock Text="Open" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Mark as checked today" AutomationProperties.Name="Mark as Checked"
+                                                                AutomationProperties.HelpText="{Binding Citation}" IsVisible="{Binding CanEdit}"
+                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).MarkCheckedCommand}" CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Check" />
+                                                        </Button>
+                                                        <Button Classes="Ghost IconButton" ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="{Binding EditTip}"
+                                                                AutomationProperties.HelpText="{Binding Citation}" IsVisible="{Binding CanEdit}"
+                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Pencil" />
+                                                        </Button>
+                                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Delete this regulation" AutomationProperties.Name="Delete"
+                                                                AutomationProperties.HelpText="{Binding Citation}" IsVisible="{Binding CanDelete}"
+                                                                Command="{Binding #Root.((vm:RegulationsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Trash" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

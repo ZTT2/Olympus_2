@@ -15,7 +15,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Resources page: reference models, component catalogues and resources for each resource tab (a modality group or
-/// General), shown two ways by the page's View switch (the detail-pane rule): Library (search, a category tree and a reading view of
+/// General), and the regulations in a tab of their own (D381). The library is shown two ways by the page's View switch (the detail-pane rule): Library (search, a category tree and a reading view of
 /// the selected entry) and Simple (modality tabs, a table per category and a pushed detail pane). Both views share the
 /// tabs' lists and selection, so the selected entry carries over when the view changes.
 /// </summary>
@@ -38,6 +38,19 @@ public partial class ResourceViewModel : PageViewModel
     private bool _isLibraryView = true;
 
     protected override ToastManager? Toasts => Toast;
+
+    /// <summary>The page's section on screen: 0 Reference Library (the two views), 1 Regulations (D381).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRegulations), nameof(IsReferenceLibrary))]
+    private int _selectedSection;
+
+    public bool IsRegulations => SelectedSection == 1;
+    public bool IsReferenceLibrary => !IsRegulations;
+
+    partial void OnSelectedSectionChanged(int value) => RaiseHeaderChanged();
+
+    /// <summary>The Regulations tab: a page for Federal and for each state.</summary>
+    public RegulationsViewModel Regulations { get; }
 
     public ObservableCollection<ModalityResourcesViewModel> Tabs { get; } = new();
 
@@ -67,6 +80,7 @@ public partial class ResourceViewModel : PageViewModel
         foreach (var group in ModalityGroup.ResourceTabs)
             Tabs.Add(new ModalityResourcesViewModel(group, this));
         Library = new ResourceLibraryViewModel(this);
+        Regulations = new RegulationsViewModel(this);
         foreach (var tab in Tabs)
             tab.PropertyChanged += (_, e) =>
             {
@@ -170,6 +184,7 @@ public partial class ResourceViewModel : PageViewModel
             () => (Models: ReferenceDataManager.GetReferenceModels(), Resources: ReferenceDataManager.GetResources(),
                 Components: ReferenceComponents.GetComponents(),
                 Groups: HealthSystemTree.Read(),
+                Regulations: Models.Compliance.Regulations.All(),
                 // Nobody signed in is the test suite (as CanChange); in the app a page is only reached signed in.
                 Usage: ReferenceUsage.Load(user is null ? null : ClientAccess.VisibleSiteIds(user))),
             loaded =>
@@ -182,6 +197,7 @@ public partial class ResourceViewModel : PageViewModel
                         loaded.Components.Where(c => c.Kind == tab.ComponentKind));
                 OnPropertyChanged(nameof(HeaderSummary));
                 Library.Refresh();
+                Regulations.Use(loaded.Regulations);
             });
     }
 }
