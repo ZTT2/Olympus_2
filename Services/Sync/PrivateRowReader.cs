@@ -36,6 +36,7 @@ internal static class PrivateRowReader
     public static void Begin(SyncContext context, SyncApplier applier, SyncHello hello)
     {
         PriceRows.Begin(context, applier, hello);   // the same for prices, quotes and invoices (QoL D3)
+        ExpenseHistory.Begin(context, applier, hello);
         var changed = SyncEngine.GetState(context, ReaderKey) != Reader(hello);
         if (changed) SyncEngine.SetState(context, ReaderKey, null);
         if (hello.AccessLevel == Administrator || SyncSchema.Find(NotesTable) is not { } table) return;
@@ -58,7 +59,8 @@ internal static class PrivateRowReader
     /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>
     public static async Task PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
     {
-        await PriceRows.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
+        var audit = await PriceRows.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
+        await ExpenseHistory.PullAgainAsync(context, client, applier, hello, audit, cancel).ConfigureAwait(false);
         var reader = Reader(hello);
         if (hello.AccessLevel is not (Administrator or Physicist or Trainee) || SyncEngine.GetState(context, ReaderKey) == reader) return;
         foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);

@@ -27,6 +27,9 @@ public sealed record StoredRow(
     string ChangedBy,
     string DeviceUid);
 
+/// <summary>One page of rows in <c>Seq</c> order, and whether more follow it.</summary>
+public sealed record RowPage(IReadOnlyList<StoredRow> Rows, bool More);
+
 /// <summary>Where a record is, whose it is and whether it is deleted, without its payload.</summary>
 public sealed record RowHead(string Table, string? OwnerUid, bool Deleted);
 
@@ -95,6 +98,12 @@ public interface IRowStore
 
     /// <summary>Rows with <c>Seq</c> after <paramref name="after"/> in <c>Seq</c> order, at most <paramref name="limit"/>, within <paramref name="scope"/>, of <paramref name="table"/> only when it is given.</summary>
     IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null);
+
+    /// <summary>
+    /// The same as a page: at most <paramref name="take"/> rows, and it stops before the row that takes the payloads over
+    /// <paramref name="maxBytes"/> (at least one row). <see cref="RowPage.More"/> says that rows are left.
+    /// </summary>
+    RowPage ReadPage(long after, int take, long maxBytes, RowScope? scope, string? table = null);
 
     /// <summary>The live records of <paramref name="table"/> that belong to the site (the email bridge reads a site's contacts, MSG.20).</summary>
     IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid);

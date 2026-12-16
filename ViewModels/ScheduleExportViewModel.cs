@@ -55,6 +55,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
         {
             foreach (var name in new[] { nameof(CanChooseSite), nameof(WhatIsSent), nameof(OutsideWarning), nameof(HasOutsideWarning) }) OnPropertyChanged(name);
         };
+        _includeExpenses = schedule.IncludeExpenses;
         _timeText = schedule.TimeOfDay;
         _recipientsText = string.Join(", ", schedule.Recipients);
         People = ExportSchedules.PickableRecipients().Select(p => new ExportChoice<string>(p.Address, $"{p.Label} · {p.Address}")).ToArray();
@@ -109,7 +110,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     public string Lead => ExportSchedules.IsReport(Source.Value) ? ExportSchedules.SourceLabel(Source.Value) : _schedule.ListName ?? ExportSchedules.SourceLabel(Source.Value);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsReport), nameof(ShowFormat), nameof(ShowSite), nameof(ShowGroup), nameof(CanChooseSite), nameof(OutsideWarning), nameof(HasOutsideWarning), nameof(WhatIsSent), nameof(Lead))]
+    [NotifyPropertyChangedFor(nameof(IsReport), nameof(ShowFormat), nameof(ShowExpenses), nameof(ShowSite), nameof(ShowGroup), nameof(CanChooseSite), nameof(OutsideWarning), nameof(HasOutsideWarning), nameof(WhatIsSent), nameof(Lead))]
     private ExportChoice<ExportSource> _source;
 
     [ObservableProperty]
@@ -126,12 +127,15 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(OutsideWarning), nameof(HasOutsideWarning), nameof(RecipientNotes), nameof(HasRecipientNotes))]
     private string? _recipientsText;
 
+    /// <summary>A mileage list sends the visit expenses (Q47) only when the person ticks it.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(WhatIsSent))] private bool _includeExpenses;
     [ObservableProperty] private ExportChoice<string>? _picked;
     [ObservableProperty] private bool _confirmOutside;
     [ObservableProperty] private string? _validationMessage;
 
     public bool IsReport => ExportSchedules.IsReport(Source.Value);
     public bool ShowFormat => !IsReport;
+    public bool ShowExpenses => Source.Value == ExportSource.Mileage;
     public bool ShowSite => ExportSchedules.IsReport(Source.Value);
     public bool ShowWeekday => Frequency.Value is ExportFrequency.Weekly or ExportFrequency.MonthlyFirstMonday;
     public bool ShowMonthDay => Frequency.Value == ExportFrequency.MonthlyOnDate;
@@ -176,7 +180,7 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
             Id = _schedule.Id, Source = Source.Value, Frequency = Frequency.Value, Weekday = Weekday.Value, MonthDay = MonthDay.Value,
             TimeOfDay = (TimeText ?? "").Trim().PadLeft(5, '0'), Format = ExportSchedules.IsReport(Source.Value) ? ExportFormat.Pdf : Format.Value,
             Recipients = ExportSchedules.ParseAddresses(RecipientsText), Active = _schedule.Active, LastPeriod = _schedule.LastPeriod, ListName = _schedule.ListName,
-            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, NamesFilters = true, Sort = _schedule.Sort,
+            Search = _schedule.Search, ColumnFilters = _schedule.ColumnFilters, NamesFilters = true, Sort = _schedule.Sort, IncludeExpenses = ShowExpenses && IncludeExpenses,
             GroupKey = GroupKey, SiteId = ExportSchedules.IsReport(Source.Value) && GroupKey is null ? Site.Value : null, SiteName = ExportSchedules.IsReport(Source.Value) ? Site.Value is null ? null : Site.Value == _schedule.SiteId ? _schedule.SiteName : Site.Label : null
         };
         if (GroupKey is not null) s.SiteName = GroupChoice.Chosen ?? _schedule.SiteName;

@@ -70,6 +70,7 @@ public sealed partial class AgreementsViewModel : PageViewModel, IKeptPage
 
     public bool CanAdd => CanChange;
     public string? PrimaryText => !CanChange ? null : SelectedTab switch { 1 => "New Quote…", 2 => "New Invoice…", _ => "Add Agreement…" };
+    public System.Windows.Input.ICommand? PrimaryCommand => CanChange ? AddCommand : null;
     public string PrimaryTip => SelectedTab switch { 1 => "Make a quote from an agreement's prices, or an empty one", 2 => "Make a draft invoice from completed visits", _ => "Add a client's service agreement" };
 
     public bool HasAgreement => SelectedAgreement is not null;
@@ -117,6 +118,7 @@ public sealed partial class AgreementsViewModel : PageViewModel, IKeptPage
         GroupChoice.Use(read.Groups);
         Show();
         OnPropertyChanged(nameof(PrimaryText));
+        OnPropertyChanged(nameof(PrimaryCommand));
     });
 
     /// <inheritdoc />

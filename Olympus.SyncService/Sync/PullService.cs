@@ -20,6 +20,9 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
+    /// <summary>A page stops before the row that takes its payloads over this (always at least one row): 500 receipt photos or files would fill the server's memory.</summary>
+    public const long MaxPageBytes = 20 * 1024 * 1024;
+
     /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
     /// <param name="catalogueVersion">The app's catalogue version; null (an app from before the parameter) is old (<see cref="PastResultReadCheck"/>).</param>
     public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null)
@@ -57,15 +60,14 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
-        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope, table);
-        var page = rows.Take(take).ToList();
+        var (page, more) = store.ReadPage(Math.Max(after, 0), take, MaxPageBytes, scope, table);
         // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row
         // that is left out.
         var pageScope = scope;
         var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
             .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !PriceReadCheck.IsTooNew(row, catalogueVersion))
             .Select(row => Change(row, account, pageScope)).ToList();
-        return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
+        return new PullResponse(changes, more, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
     }
 
     /// <summary>
@@ -85,7 +87,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                     : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
         }
         // A price list, a quote, an invoice or the history of one, for a physicist while the practice keeps prices to administrators (D3).
-        if (scope is null && PriceReadCheck.IsHidden(row, () => PriceReadCheck.SeesPrices(account, store.Find))) return GoneUnnamed(row);
+        if (scope is null && PriceReadCheck.IsHidden(row, account, store.Find)) return GoneUnnamed(row);
         return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
@@ -130,6 +132,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
         if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
         if (account.AccessLevel == AccessLevel.Administrator && SyncSchema.Find(row.Table)!.AdministratorsReadPrivate) return false;
+        if (filter.Text == "1 = 1") return true;   // every row of the table: a receipt photo is not read for it
         return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
     }
 }

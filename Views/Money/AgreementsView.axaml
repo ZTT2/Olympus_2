@@ -49,6 +49,7 @@
         </DataTemplate>
     </UserControl.Resources>
     <UserControl.Styles>
+        <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
         <Style Selector="TextBlock.Late"><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /></Style>
         <Style Selector="TextBlock.Soon"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
     </UserControl.Styles>
@@ -57,7 +58,7 @@
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
         <controls:PageHeader Grid.Row="1" Title="Agreements" Lead="{x:Static vm:AgreementsViewModel.Lead}"
                              PrimaryText="{Binding PrimaryText}" PrimaryIcon="Plus" PrimaryKey="Create" PrimaryTip="{Binding PrimaryTip}"
-                             PrimaryCommand="{Binding AddCommand}" RefreshCommand="{Binding RefreshCommand}">
+                             PrimaryCommand="{Binding PrimaryCommand}" RefreshCommand="{Binding RefreshCommand}">
             <controls:PageHeader.Secondary>
                 <Button Classes="Secondary" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding CanChange}" ToolTip.Tip="Currency, tax, payment text, first numbers, and who sees prices">
                     <StackPanel Classes="ButtonContent"><LucideIcon Kind="Settings" /><TextBlock Text="Money Settings…" /></StackPanel>
@@ -65,7 +66,7 @@
             </controls:PageHeader.Secondary>
         </controls:PageHeader>
         <Grid Grid.Row="2" ColumnDefinitions="320,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-            <TextBox x:Name="SearchBox" PlaceholderText="Filter by client, name or number" Text="{Binding Search}" AutomationProperties.Name="Filter" />
+            <TextBox x:Name="SearchBox" PlaceholderText="Filter by client or number" Text="{Binding Search}" AutomationProperties.Name="Filter" />
             <views:SiteGroupBox Grid.Column="1" DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
         </Grid>
         <TabControl x:Name="Tabs" Grid.Row="3" Classes="Tabs" SelectedIndex="{Binding SelectedTab}">

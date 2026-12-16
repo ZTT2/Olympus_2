@@ -71,10 +71,10 @@ public sealed record DocumentItem(MoneyDocument Document, DateTime Today)
     public bool IsMuted => Invoice is { IsVoid: true } || Quote?.State is Olympus.Sync.Contracts.MoneyDocuments.Declined or Olympus.Sync.Contracts.MoneyDocuments.Withdrawn;
     public string AccessibleName => $"{Title}: {Caption}, {Amount}";
 
-    public string Heading => $"{(Invoice?.KindText ?? "Quote")} {Document.NumberText}";
+    public string Heading => Document.Number is null ? $"{Invoice?.KindText ?? "Quote"}, draft" : $"{Invoice?.KindText ?? "Quote"} {Document.NumberText}";
 
     public IReadOnlyList<DocumentLineRow> Lines => Document.Lines.Select(l => new DocumentLineRow(l.Description,
-        l is { Quantity: { } q, UnitPrice: { } p } ? $"{MoneyText.Plain(q)} × {MoneyText.Plain(p)}{(l.NoTax && Document.TaxRate > 0 ? " · no tax" : "")}" : "No price yet",
+        l is { Quantity: { } q, UnitPrice: { } p } ? $"{MoneyText.Plain(q)} × {MoneyText.Price(p, Document.Currency)}{(l.NoTax && Document.TaxRate > 0 ? " · no tax" : "")}" : "No price yet",
         l.Amounts(Document.TaxRate, Document.Currency) is { } a ? MoneyText.Number(a.Amount, Document.Currency) : "—")).ToList();
 
     public string TotalText => $"Total {MoneyText.Amount(Document.Totals.Total, Document.Currency)}" +

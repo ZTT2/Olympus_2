@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Money;
@@ -114,6 +115,17 @@ public sealed class MoneyScreenshotTests
             VisitExpenses.Save(0, f.NorthId, today, ExpenseKind.Meal, 23.90m, "USD", null, null);
             ReplacementPlans.Save(new ReplacementPlan(f.SouthUnit, new DateTime(today.Year + 2, 6, 30), "Letter of the maker, 3 March", today.Year + 3, "The new wing opens in that year"));
 
+            var credit = Invoices.SaveDraft(Invoices.Get(open)!.NewCreditNote() with { Reason = "One test was not done" });
+            Invoices.Issue(credit);
+            var gone = Invoices.SaveDraft(f.Draft(75.5m));
+            Invoices.Issue(gone);
+            Invoices.Void(gone, "Made for the wrong client");
+            var longOne = Invoices.SaveDraft(f.Draft(33.35m) with
+            {
+                TaxRate = 8.25m, TaxLabel = "Sales tax", BillTo = "1 Example Road\nAnchorage, Alaska 99501", PaymentText = "Pay by bank transfer within 30 days.", Notes = "Purchase order 5512.",
+                Lines = Enumerable.Range(1, 45).Select(n => new MoneyLine($"Survey of unit {n}, example room {n}, with a longer text that needs its space", n % 3 + 1, 33.35m, n % 7 == 0)).ToList()
+            });
+
             PageScreenshotTests.ApplyShotStyle();
             foreach (var theme in new[] { "Light", "Dark" })
             {
@@ -133,17 +145,21 @@ public sealed class MoneyScreenshotTests
                 GlobalConfig.currentUser = f.Admin;
 
                 var dialogs = new DialogManager();
-                Shoot(new ServiceAgreementEditorView(), new ServiceAgreementEditorViewModel(dialogs, ServiceAgreements.Get(north)), folder, "agreement-editor", theme);
+                Shoot(new ServiceAgreementEditorView(), new ServiceAgreementEditorViewModel(dialogs, ServiceAgreements.Get(north)), folder, "agreement-editor", theme, 1400, 860);
                 Shoot(new MoneySettingsView(), new MoneySettingsViewModel(dialogs), folder, "settings", theme);
                 Shoot(new NewMoneyDocumentView(), new NewMoneyDocumentViewModel(dialogs, false, today, []) { }, folder, "new-invoice", theme);
                 Shoot(new MoneyDocumentEditorView(), new MoneyDocumentEditorViewModel(dialogs, Invoices.Get(draft)!), folder, "invoice-editor", theme);
-                Shoot(new MoneyMarkView(), new MoneyMarkViewModel(dialogs, "Mark as Paid", "Invoice 3 of North Clinic, 640.00 USD.", "Mark as Paid", (_, _) => { }) { DateLabel = "Paid on", Date = today, TextLabel = "Reference (optional)" }, folder, "mark", theme);
+                Shoot(new MoneyDocumentEditorView(), new MoneyDocumentEditorViewModel(dialogs, Quotes.All().First(q => q.State == MoneyDocuments.Draft)), folder, "quote-editor", theme);
+                Shoot(new MoneyDocumentEditorView(), new MoneyDocumentEditorViewModel(dialogs, Invoices.Get(open)!.NewCreditNote()), folder, "credit-editor", theme);
+                Shoot(new MoneyMarkView(), new MoneyMarkViewModel(dialogs, "Mark as Paid", "INV-0003, North Clinic, 640.00 USD.", "Mark as Paid", (_, _) => { }) { DateLabel = "Paid on", Date = today, TextLabel = "Reference (optional)" }, folder, "mark", theme);
                 var expenses = new VisitExpensesViewModel(dialogs, f.NorthId, "North Clinic", today);
                 expenses.Selected = expenses.Items.Single(i => i.Expense.HasReceipt);
                 Shoot(new VisitExpensesView(), expenses, folder, "expenses", theme);
                 Shoot(new VisitAgreementView(), new VisitAgreementViewModel(dialogs, f.NorthId, "North Clinic", today), folder, "visit-agreement", theme);
                 Shoot(new CapitalPlanView(), new CapitalPlanViewModel(dialogs, "Lakeside Health", () => CapitalPlan.Build("Lakeside Health", [f.NorthId, f.SouthId], today), (_, _) => { }), folder, "capital-plan", theme, 1280, 860);
                 Shoot(new VisitMileageView(), new VisitMileageViewModel(dialogs, f.NorthId, "North Clinic", today), folder, "mileage", theme);
+                var schedule = new ExportSchedule { Source = ExportSource.Mileage, ListName = "Mileage", Format = ExportFormat.Csv, Recipients = ["office@practice.test"], IncludeExpenses = true };
+                Shoot(new ScheduleExportView(), new ScheduleExportViewModel(dialogs, schedule, true, practiceAddresses: () => ["office@practice.test"]), folder, "schedule-mileage", theme);
                 var workspace = new SiteWorkspaceViewModel();
                 workspace.Show(f.NorthId, null);
                 Shoot(new SiteWorkspaceView(), workspace, folder, "site-overview", theme, 1500, 900);
@@ -154,11 +170,15 @@ public sealed class MoneyScreenshotTests
                 Shoot(new HealthSystemsView(), groups, folder, "site-groups", theme, 1400, 860);
             }
 
+            PracticeBrandManager.Save("Example Physics Group", ["12 Sample Street, Anchorage", "office@practice.test"]);
             var letterhead = PracticeBrandManager.LoadLetterhead();
             ShootPdf(MoneyDocumentPdf.Generate(Quotes.Get(quote)!, letterhead), folder, "quote");
             ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(late)!, letterhead), folder, "invoice");
             ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(draft)!, letterhead), folder, "invoice-draft");
             ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(paid)!, letterhead), folder, "invoice-paid");
+            ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(credit)!, letterhead), folder, "credit");
+            ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(gone)!, letterhead), folder, "void");
+            ShootPdf(MoneyDocumentPdf.Generate(Invoices.Get(longOne)!, letterhead), folder, "long");
             ShootPdf(CapitalPlanPdf.Generate(CapitalPlan.Build("Lakeside Health", [f.NorthId, f.SouthId], today), letterhead), folder, "capital-plan");
             await Task.CompletedTask;
         }

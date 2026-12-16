@@ -52,7 +52,7 @@ To correct an issued invoice, open **Correct** and choose **Credit Note…**, or
 
 ## Money settings
 
-**Money Settings…** holds the currency, one optional tax with its label, the days to pay, the first numbers and the payment text on the invoice. Each line is rounded to the smallest unit of the currency, and the total is the sum of the rounded lines. Do not type a bank account or card number of a client anywhere in Olympus.
+**Money Settings…** holds the currency, one optional tax with its label, the days to pay, the first numbers and the payment text on the invoice. Each line is rounded to the smallest unit of the currency, and the total is the sum of the rounded lines. Do not type a bank account or card number of a client anywhere in Olympus. A text with a card number is not saved.
 
 ## Visit expenses
 
@@ -63,7 +63,9 @@ Record parking, hotel and meals with a photo of the receipt:
 3. Click **Receipt Photo…** if you have one. Olympus makes the photo smaller and removes its location before it keeps it.
 4. Click **Add Expense**.
 
-You see your own expenses; administrators see all. **Mileage Export** on the Dashboard lists them as their own lines.
+You see your own expenses and their history; administrators see all. You can change or delete your own expense at any time. **Mileage Export** on the Dashboard lists them as their own lines.
+
+A scheduled Mileage export sends the mileage only. To send the expenses too, open the schedule, tick **Send the visit expenses too** and save it.
 
 ## Capital plan
 

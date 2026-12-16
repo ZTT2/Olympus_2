@@ -18,7 +18,7 @@
             <StackPanel Spacing="{DynamicResource SpaceMd}">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Classes="StackSm">
-                        <TextBlock Classes="FieldLabel" Text="Currency" />
+                        <TextBlock Classes="FormLabel" Text="Currency" />
                         <AutoCompleteBox x:Name="CurrencyBox" FilterMode="StartsWith" MinimumPrefixLength="0" MaxLength="3" Text="{Binding Currency}" ItemsSource="{Binding Currencies}" AutomationProperties.Name="Currency"
                                          ToolTip.Tip="Three letters, for example USD or EUR. A document keeps the currency it was made in" />
                     </StackPanel>

@@ -19,10 +19,13 @@ public static class MoneyTables
     /// <summary>The first number of a series when none was given out yet (a practice that moves over from other software).</summary>
     public const string FirstInvoiceNumberKey = "MoneyFirstInvoiceNumber", FirstCreditNumberKey = "MoneyFirstCreditNumber", FirstQuoteNumberKey = "MoneyFirstQuoteNumber";
 
+    /// <summary>The practice's own text about payment on an invoice.</summary>
+    public const string PaymentTextKey = "MoneyPaymentText";
+
     /// <summary>Every practice setting of money: administrators change them; no client account ever gets one.</summary>
     public static IReadOnlyList<string> SettingKeys { get; } =
     [
-        PhysicistsSeePricesKey, "MoneyCurrency", "MoneyTaxLabel", "MoneyTaxRate", "MoneyPaymentText", "MoneyPaymentDays",
+        PhysicistsSeePricesKey, "MoneyCurrency", "MoneyTaxLabel", "MoneyTaxRate", PaymentTextKey, "MoneyPaymentDays",
         FirstInvoiceNumberKey, FirstCreditNumberKey, FirstQuoteNumberKey
     ];
 
@@ -40,6 +43,9 @@ public static class MoneyTables
 
     /// <summary>The <c>AuditLog</c> entities that tell about prices, quotes and invoices; their history goes to the same accounts as they do.</summary>
     public static IReadOnlyList<string> AuditEntitiesWithPrices { get; } = ["AgreementPrice", "Quote", "Invoice"];
+
+    /// <summary>The <c>AuditLog</c> entity of a visit expense: its history names a person, so it goes to that person, the one who wrote it and administrators.</summary>
+    public const string ExpenseAuditEntity = "VisitExpense";
 }
 
 /// <summary>
@@ -69,6 +75,9 @@ public static class MoneyDocuments
     private static readonly string[][] QuoteMarks = [["DecidedDate", "DecidedBy", "DecisionNote"], ["PlannedDate"]];
     private static readonly string[][] InvoiceMarks = [["SentDate"], ["PaidDate", "PaidReference"], ["VoidedDate", "VoidedBy", "VoidReason"]];
 
+    /// <summary>The columns of a document that a person types freely.</summary>
+    private static readonly string[] FreeTexts = ["Notes", "PaymentText", "Reason", "PaidReference", "VoidReason", "DecisionNote"];
+
     /// <summary>Columns that no comparison of two versions looks at.</summary>
     private static readonly string[] Ignored = ["ModifiedDate"];
 
@@ -76,7 +85,14 @@ public static class MoneyDocuments
 
     public static bool IsIssued(JsonObject row) => StateOf(row) != Draft;
 
-    public static long? NumberOf(JsonObject row) => SyncPayload.Integer(row, "Number");
+    /// <summary>The highest number of a series.</summary>
+    public const int LastNumber = 99_999_999;
+
+    /// <summary>The document's number, or null: a whole number from 1 to <see cref="LastNumber"/>. Anything else is no number (<see cref="HasBadNumber"/>).</summary>
+    public static long? NumberOf(JsonObject row) =>
+        row["Number"] is JsonValue v && v.ToJsonString() is { Length: <= 8 } text && long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
+    public static bool HasBadNumber(JsonObject row) => row["Number"] is not null && NumberOf(row) is null;
 
     /// <summary>The series a document takes its number from.</summary>
     public static string SeriesOf(string table, JsonObject row) => IsQuote(table) ? "Quote" : Text(row, "Kind") ?? InvoiceKind;
@@ -88,15 +104,25 @@ public static class MoneyDocuments
         _ => MoneyTables.FirstInvoiceNumberKey
     };
 
-    /// <summary>True when the two versions of an issued document differ in nothing but the marks, the state and the number.</summary>
+    /// <summary>What may differ between two versions of an issued document: the marks, the state and the number.</summary>
+    private static HashSet<string> Free(string table) =>
+        MarksOf(table).SelectMany(g => g).Concat(Ignored).Append("State").Append("Number").ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsLink(string table, string column) => SyncSchema.Find(table)?.Column(column)?.Kind == ColumnKind.Link;
+
+    /// <summary>
+    /// True when the two versions of an issued document differ in nothing but the marks, the state and the number. The links are not compared:
+    /// an app sends none for a record that is gone (a deleted agreement or unit) and another one after a merge of two sites, and neither
+    /// changes the document. <see cref="KeepContent"/> puts the stored ones back.
+    /// </summary>
     public static bool SameContent(string table, JsonObject payload, JsonObject stored)
     {
-        var free = MarksOf(table).SelectMany(g => g).Concat(Ignored).Append("State").Append("Number").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var free = Free(table);
         JsonObject Fixed(JsonObject from)
         {
             var copy = new JsonObject();
             foreach (var (name, value) in SyncPayload.Row(from))
-                if (!free.Contains(name) && value is not null) copy[name] = value.DeepClone();
+                if (!free.Contains(name) && value is not null && !IsLink(table, name)) copy[name] = value.DeepClone();
             return copy;
         }
 
@@ -104,13 +130,23 @@ public static class MoneyDocuments
         {
             var copy = new JsonArray();
             foreach (var line in SyncPayload.Children(from)?[child] as JsonArray ?? [])
-                if (line is JsonObject o) copy.Add(new JsonObject(o.Where(p => p.Value is not null).Select(p => KeyValuePair.Create(p.Key, p.Value?.DeepClone()))));
+                if (line is JsonObject o) copy.Add(new JsonObject(o.Where(p => p.Value is not null && !IsLink(child, p.Key)).Select(p => KeyValuePair.Create(p.Key, p.Value?.DeepClone()))));
             return copy;
         }
 
         var child = LinesOf(table);
         return SyncPayload.Canonical(Fixed(payload)) == SyncPayload.Canonical(Fixed(stored))
                && SyncPayload.Canonical(new JsonObject { ["l"] = Lines(payload, child) }) == SyncPayload.Canonical(new JsonObject { ["l"] = Lines(stored, child) });
+    }
+
+    /// <summary>For a change of an issued document with the same content: every locked column, the links and the lines are the stored ones again.</summary>
+    public static void KeepContent(string table, JsonObject payload, JsonObject stored)
+    {
+        if (!SameContent(table, payload, stored)) return;
+        var free = Free(table);
+        var (row, before) = (SyncPayload.Row(payload), SyncPayload.Row(stored));
+        foreach (var column in row.Select(p => p.Key).Union(before.Select(p => p.Key), StringComparer.Ordinal).Where(c => !free.Contains(c)).ToList()) Copy(row, before, column);
+        if (SyncPayload.Children(payload) is { } children && SyncPayload.Children(stored)?[LinesOf(table)] is { } lines) children[LinesOf(table)] = lines.DeepClone();
     }
 
     /// <summary>
@@ -149,6 +185,8 @@ public static class MoneyDocuments
         var quote = IsQuote(table);
         if (quote ? state is not (Draft or Issued or Accepted or Declined or Withdrawn) : state is not (Draft or Issued or Void)) return "The state is not known.";
         if (!quote && Text(row, "Kind") is not (InvoiceKind or CreditKind)) return "The kind is not known.";
+        if (HasBadNumber(row)) return $"A number is a whole number from 1 to {LastNumber}.";
+        if (FreeTexts.Any(c => CardNumbers.IsIn(Text(row, c)))) return CardNumbers.Refusal;
         if (lines.Count > MostLines) return $"A document has at most {MostLines} lines.";
         if (Text(row, "TaxRate") is { } rateText && (MoneyMath.Parse(rateText) is not { } r || r is < 0 or > 100)) return "The tax rate is not a percentage.";
         var rate = MoneyMath.Parse(Text(row, "TaxRate")) ?? 0m;
@@ -201,5 +239,6 @@ public static class MoneyDocuments
     private static bool Flag(JsonObject row, string column) =>
         row[column] is JsonValue v && v.ToJsonString() is { } text && (text == "true" || (long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) && n != 0));
 
-    internal static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+    /// <summary>A text column's value, or null when it is empty or no text.</summary>
+    public static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
 }

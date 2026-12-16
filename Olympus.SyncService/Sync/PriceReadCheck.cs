@@ -19,6 +19,8 @@ public static class PriceReadCheck
     /// <summary>The wire text of each entity name in an audit row, so most rows are passed by without reading their JSON.</summary>
     private static readonly string[] AuditMarks = [.. MoneyTables.AuditEntitiesWithPrices.Select(e => $"\"{e}\"")];
 
+    private const string ExpenseMark = "\"" + MoneyTables.ExpenseAuditEntity + "\"";
+
     /// <summary>True when the account may have prices now, by the service's own copy of the setting.</summary>
     public static bool SeesPrices(Account account, Func<string, StoredRow?> find) =>
         account.AccessLevel == AccessLevel.Administrator
@@ -37,6 +39,22 @@ public static class PriceReadCheck
     /// <summary>True when an app of <paramref name="catalogueVersion"/> does not know the row's table.</summary>
     public static bool IsTooNew(StoredRow row, int? catalogueVersion) => MoneyTables.Covers(row.Table) && !(catalogueVersion >= MoneyTables.FirstCatalogue);
 
-    /// <param name="sees">Whether the account may have prices; asked only for a row that has them.</param>
-    public static bool IsHidden(StoredRow row, Func<bool> sees) => Concerns(row) && !sees();
+    /// <summary>True for a row that this staff account does not get: prices and their history, or the history of another person's visit expense.</summary>
+    public static bool IsHidden(StoredRow row, Account account, Func<string, StoredRow?> find) =>
+        (Concerns(row) && !SeesPrices(account, find)) || IsExpenseHistoryOfAnother(row, account, find);
+
+    /// <summary>
+    /// An audit entry of a visit expense names the person, the kind and the day (Q47): it goes to the account that wrote it, the account whose expense
+    /// it is, and administrators.
+    /// </summary>
+    private static bool IsExpenseHistoryOfAnother(StoredRow row, Account account, Func<string, StoredRow?> find)
+    {
+        if (account.AccessLevel == AccessLevel.Administrator || !string.Equals(row.Table, "AuditLog", StringComparison.OrdinalIgnoreCase)
+            || !row.Payload.Contains(ExpenseMark, StringComparison.Ordinal)) return false;
+        var entry = SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject());
+        if (MoneyDocuments.Text(entry, "Entity") != MoneyTables.ExpenseAuditEntity) return false;
+        if (string.Equals(MoneyDocuments.Text(entry, "UserName"), account.Username, StringComparison.OrdinalIgnoreCase)) return false;
+        return account.UserUid is null || MoneyDocuments.Text(entry, "EntityUid") is not { } expense
+               || find(expense) is not { Table: MoneyTables.Expenses } about || about.OwnerUid != account.UserUid;
+    }
 }

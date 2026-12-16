@@ -21,10 +21,13 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
     /// <summary>False: a pull names no catalogue version, as every app before catalogue 68.</summary>
     public bool PullNamesCatalogue { get; set; } = true;
 
+    /// <summary>True: the pushes are of a founding upload.</summary>
+    public bool Founding { get; set; }
+
     public string NextBatchId() => $"{session.DeviceUid}:{++_batch}";
 
     public Task<HttpResponseMessage> PushRawAsync(string batchId, params PushChange[] changes) =>
-        service.SendAsync(HttpMethod.Post, "/sync/push", session, JsonContent.Create(new PushRequest(batchId, CatalogueVersion, changes), options: Json));
+        service.SendAsync(HttpMethod.Post, "/sync/push", session, JsonContent.Create(new PushRequest(batchId, CatalogueVersion, changes, Founding), options: Json));
 
     public async Task<PushResponse> PushAsync(params PushChange[] changes) => await PushBatchAsync(NextBatchId(), changes);
 

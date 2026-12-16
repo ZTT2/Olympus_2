@@ -24,7 +24,7 @@ public sealed record MoneySettings(
     int FirstQuoteNumber = 1)
 {
     public const string Entity = "MoneySettings";
-    private const string CurrencyKey = "MoneyCurrency", TaxLabelKey = "MoneyTaxLabel", TaxRateKey = "MoneyTaxRate", PaymentTextKey = "MoneyPaymentText", PaymentDaysKey = "MoneyPaymentDays";
+    private const string CurrencyKey = "MoneyCurrency", TaxLabelKey = "MoneyTaxLabel", TaxRateKey = "MoneyTaxRate", PaymentTextKey = MoneyTables.PaymentTextKey, PaymentDaysKey = "MoneyPaymentDays";
 
     public const int DefaultPaymentDays = 30;
 
@@ -67,6 +67,8 @@ public sealed record MoneySettings(
         : TaxRate > 0 && string.IsNullOrWhiteSpace(TaxLabel) ? "Type the name of the tax, as it must show on an invoice."
         : PaymentDays is < 0 or > 365 ? "The days to pay are from 0 to 365."
         : FirstInvoiceNumber < 1 || FirstCreditNumber < 1 || FirstQuoteNumber < 1 ? "A first number is 1 or more."
+        : FirstInvoiceNumber > MoneyDocuments.LastNumber || FirstCreditNumber > MoneyDocuments.LastNumber || FirstQuoteNumber > MoneyDocuments.LastNumber ? "A first number is at most 99999999."
+        : CardNumbers.IsIn(PaymentText) ? CardNumbers.Refusal
         : PaymentText is { Length: > 2000 } ? "Keep the payment text to 2000 characters."
         : null;
 
@@ -130,9 +132,20 @@ public static class PriceAccess
     /// <summary>For the account that is signed in (nobody: start-up and tests).</summary>
     public static bool CanSee() => CanSee(GlobalConfig.currentUser);
 
-    /// <summary>The SQL condition that keeps the history of prices, quotes and invoices from an account that may not see them.</summary>
-    public static string AuditFilter(string entity = "Entity") =>
-        CanSee() ? "1 = 1" : $"{entity} NOT IN ({string.Join(", ", MoneyTables.AuditEntitiesWithPrices.Select(e => $"'{e}'"))})";
+    /// <summary>
+    /// The SQL condition on <c>AuditLog</c> for what the signed-in account may read of its money entries: the history of prices, quotes and invoices
+    /// only with the prices, and the history of a visit expense only when it is its own or it wrote the entry (administrators: all).
+    /// </summary>
+    public static string AuditFilter()
+    {
+        var prices = CanSee() ? "1 = 1" : $"Entity NOT IN ({string.Join(", ", MoneyTables.AuditEntitiesWithPrices.Select(e => $"'{e}'"))})";
+        if (GlobalConfig.currentUser is not { IsAdministrator: false } me) return prices;
+        var id = (me.UserId ?? 0).ToString(CultureInfo.InvariantCulture);   // a row ID: safe inside the SQL, and the name is read from its row
+        return $"""
+                {prices} AND (Entity <> '{MoneyTables.ExpenseAuditEntity}' OR UserName = (SELECT u.Username FROM Users u WHERE u.ID = {id})
+                              OR EntityUid IN (SELECT x.Uid FROM VisitExpenses x WHERE x.UserID = {id}))
+                """;
+    }
 
     public static bool CanChange => GlobalConfig.currentUser is not { IsAdministrator: false };
 
@@ -150,6 +163,10 @@ public static class MoneyText
 
     public static string Number(decimal amount, string currency) =>
         amount.ToString("N" + MoneyMath.DigitsOf(currency).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+
+    /// <summary>A price with more digits than the currency has (12.505 for each) is shown whole, so the line can be checked.</summary>
+    public static string Price(decimal price, string currency) =>
+        Math.Round(price, MoneyMath.DigitsOf(currency)) == price ? Number(price, currency) : price.ToString("#,##0.00##", CultureInfo.CurrentCulture);
 
     /// <summary>A quantity or a rate, without zeros that say nothing.</summary>
     public static string Plain(decimal value) => value.ToString("0.####", CultureInfo.CurrentCulture);

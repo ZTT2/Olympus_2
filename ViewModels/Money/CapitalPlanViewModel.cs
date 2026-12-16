@@ -60,7 +60,7 @@ public sealed partial class CapitalPlanViewModel : ViewModelBase
 
     public bool HasSelected => Selected is not null;
     public string SelectedTitle => Selected is { } s ? $"{s.Title} · {s.Caption}" : string.Empty;
-    public string RuleText => Selected is { } s ? $"Replace by {s.ReplaceBy}. {s.Unit.ReplaceByRule}" : string.Empty;
+    public string RuleText => Selected is { } s ? $"Replace by: {(s.Unit.ReplaceByYear is null ? "not known" : s.ReplaceBy)}. {s.Unit.ReplaceByRule}" : string.Empty;
     public string SupportText => Selected?.Unit.Support is { } e ? $"End of support {e.Text}. {e.Source}" : "End of support: not known. Type it here, or on the reference model for every unit of the model.";
 
     private void Read(int? select)

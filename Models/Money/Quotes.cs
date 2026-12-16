@@ -276,6 +276,7 @@ public static class Quotes
     /// </summary>
     public static int Decide(int id, string state, string? note, User actor)
     {
+        if (CardNumbers.IsIn(note)) throw new ArgumentException(CardNumbers.Refusal);
         PriceAccess.EnsureCanChange();
         if (state is not (MoneyDocuments.Accepted or MoneyDocuments.Declined or MoneyDocuments.Withdrawn)) throw new ArgumentException("Unknown answer.", nameof(state));
         using var connection = Db.Open();

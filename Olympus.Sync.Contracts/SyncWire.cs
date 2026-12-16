@@ -14,7 +14,8 @@ public static class SyncOp
 /// answer. Up to <see cref="MaxUpserts"/> upserts, parents before children; a delete group is never split, so its markers
 /// may take the batch past that, up to <see cref="MaxDeleteMarkers"/> markers.
 /// </summary>
-public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes)
+/// <param name="Founding">True only in the founding upload: the computer worked alone until now, so its quotes and invoices keep the numbers it gave them (Q93).</param>
+public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes, bool Founding = false)
 {
     public const int MaxUpserts = 200;
     public const int MaxDeleteMarkers = 2000;

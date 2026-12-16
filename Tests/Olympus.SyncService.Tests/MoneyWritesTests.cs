@@ -213,8 +213,10 @@ public sealed partial class MoneyWritesTests : IDisposable
         Accepted(await _admin.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", MoneyTables.FirstInvoiceNumberKey), Row(("Value", "500")))));
         string a = NewUid(), alone = NewUid(), next = NewUid();
         Accepted(await _admin.PushOneAsync(Invoice(a, "Issued", [Line("100")])));
+        (_admin.Founding, _second.Founding) = (true, true);
         Accepted(await _admin.PushOneAsync(Invoice(alone, "Issued", [Line("100")], number: 510)));   // issued on a computer that worked alone
         Refused(ChangeReason.Duplicate, await _second.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 500)));
+        (_admin.Founding, _second.Founding) = (false, false);
         var last = await _second.PushOneAsync(Invoice(next, "Issued", [Line("100")]));
         Accepted(last);
         Assert.Equal(511, SyncPayload.Integer((await LatestAsync(_admin, next))!.Row!, "Number"));

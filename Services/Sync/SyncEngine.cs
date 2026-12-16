@@ -277,7 +277,7 @@ public static class SyncEngine
             PushResponse response;
             try
             {
-                response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
+                response = await client.PushAsync(batch.Request with { Founding = GetState(context, FoundingKey) == "1" }, cancel).ConfigureAwait(false);
             }
             catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request" or "too_large")
             {

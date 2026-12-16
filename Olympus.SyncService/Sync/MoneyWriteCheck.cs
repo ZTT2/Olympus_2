@@ -77,17 +77,20 @@ public static class MoneyWriteCheck
     };
 
     /// <summary>
-    /// Before the rules and the hash: an edit made on an older version keeps the marks the service holds, and the renewal of an agreement.
+    /// Before the rules and the hash: a mark on an issued document keeps its locked columns, links and lines as they are stored, also when a linked record
+    /// is gone or merged on the sending computer. An edit made on an older version keeps the marks the service holds, and the renewal of an agreement.
     /// </summary>
     public static void KeepMarks(IRowWriter w, string table, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, long? baseSeq)
     {
-        if (stored is not { Deleted: false } || storedPayload is null || baseSeq == stored.Seq) return;
+        if (stored is not { Deleted: false } || storedPayload is null) return;
         var before = SyncPayload.Row(storedPayload);
+        var older = baseSeq != stored.Seq;
         // A renewal moves the end date; an edit that still has the date from before it does not undo the renewal.
-        if (Is(table, MoneyTables.Agreements) && Text(SyncPayload.Row(merged), "EndDate") is { } end && end != Text(before, "EndDate") && w.HadValue(stored.Uid, "EndDate", end))
+        if (older && Is(table, MoneyTables.Agreements) && Text(SyncPayload.Row(merged), "EndDate") is { } end && end != Text(before, "EndDate") && w.HadValue(stored.Uid, "EndDate", end))
             SyncPayload.Row(merged)["EndDate"] = before["EndDate"]?.DeepClone();
-        if (!MoneyDocuments.Covers(table)) return;
-        if (MoneyDocuments.IsIssued(before)) MoneyDocuments.KeepMarks(table, SyncPayload.Row(merged), before);
+        if (!MoneyDocuments.Covers(table) || !MoneyDocuments.IsIssued(before)) return;
+        MoneyDocuments.KeepContent(table, merged, storedPayload);
+        if (older) MoneyDocuments.KeepMarks(table, SyncPayload.Row(merged), before);
     }
 
     /// <summary>
@@ -138,6 +141,8 @@ public static class MoneyWriteCheck
     {
         if (MoneyDocuments.StateOf(row) == MoneyDocuments.Void)
             return before is null || MoneyDocuments.StateOf(before) == MoneyDocuments.Void || CreditsOf(w, uid).All(c => c.Uid == uid) ? null : (ChangeReason.Forbidden, null);
+        // Only a mark: what the document bills was checked when it was issued, and a merge of sites or a new invoice after a credit came later.
+        if (before is not null && MoneyDocuments.IsIssued(before)) return null;
         return BilledElsewhere(w, uid, merged) is { } other ? (ChangeReason.Duplicate, other) : null;
     }
 
@@ -180,7 +185,7 @@ public static class MoneyWriteCheck
         if (MoneyDocuments.StateOf(row) == MoneyDocuments.Void)
             return before is not null && MoneyDocuments.StateOf(before) == MoneyDocuments.Issued && SyncPayload.LinkUid(row, "CreditsID") is { } credited && w.Find(credited) is { Deleted: false } billed
                    && BilledElsewhere(w, credited, JsonNode.Parse(billed.Payload)!.AsObject()) is { } other ? (ChangeReason.Duplicate, other) : null;
-        if (MoneyDocuments.StateOf(row) != MoneyDocuments.Issued) return null;
+        if (MoneyDocuments.StateOf(row) != MoneyDocuments.Issued || (before is not null && MoneyDocuments.IsIssued(before))) return null;
         var target = SyncPayload.LinkUid(row, "CreditsID")!;
         if (w.Find(target) is not { } invoice) return (ChangeReason.MissingParent, target);
         var payload = JsonNode.Parse(invoice.Payload)!.AsObject();
@@ -192,11 +197,11 @@ public static class MoneyWriteCheck
     }
 
     /// <summary>
-    /// Gives an issued document its number. One the service holds already keeps its own. A new one with a number (given on a computer that worked
-    /// alone, and sent when it joined) keeps it when nobody has it; else the next one of its series follows. A draft has none. Returns the
-    /// document that has the number already, or null.
+    /// Gives an issued document its number. One the service holds already keeps its own. One of a founding upload (<see cref="PushRequest.Founding"/>: the
+    /// computer worked alone and gave numbers itself) that is new here keeps it when nobody has it; every other one gets the next of its series,
+    /// whatever was sent. A draft has none. Returns why it can't have one, or null.
     /// </summary>
-    public static string? GiveNumber(IRowWriter w, string table, string uid, JsonObject merged, JsonObject? storedPayload)
+    public static (string Reason, string? OtherUid)? GiveNumber(IRowWriter w, string table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, long? baseSeq, bool founding)
     {
         if (!MoneyDocuments.Covers(table)) return null;
         var row = SyncPayload.Row(merged);
@@ -214,20 +219,37 @@ public static class MoneyWriteCheck
 
         var series = MoneyDocuments.SeriesOf(table, row);
         var given = w.NumbersOf(table, Is(table, MoneyTables.Quotes) ? null : series).Where(n => n.Uid != uid).ToList();
-        if (MoneyDocuments.NumberOf(row) is { } own && own > 0)
-            return given.FirstOrDefault(n => n.Number == own).Uid;
-        var first = w.Find(SyncUid.Deterministic("AppSettings", MoneyDocuments.FirstNumberKey(series))) is { Deleted: false } setting
-                    && long.TryParse(Text(RowOf(setting), "Value"), NumberStyles.None, CultureInfo.InvariantCulture, out var from) && from > 0 ? from : 1;
-        row["Number"] = given.Count == 0 ? first : Math.Max(first, given.Max(n => n.Number) + 1);
+        if (founding && stored is null && baseSeq is null && MoneyDocuments.NumberOf(row) is { } own)
+        {
+            row["Number"] = own;
+            return given.FirstOrDefault(n => n.Number == own).Uid is { } taken ? (ChangeReason.Duplicate, taken) : null;
+        }
+
+        var first = w.Find(SyncUid.Deterministic("AppSettings", MoneyDocuments.FirstNumberKey(series))) is { Deleted: false } setting ? FirstNumber(RowOf(setting)) ?? 1 : 1;
+        var next = given.Count == 0 ? first : Math.Max(first, given.Max(n => n.Number) + 1);
+        if (next > MoneyDocuments.LastNumber) return (ChangeReason.Invalid, null);
+        row["Number"] = next;
         return null;
     }
+
+    private static long? FirstNumber(JsonObject setting) =>
+        long.TryParse(Text(setting, "Value"), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n is >= 1 and <= MoneyDocuments.LastNumber ? n : null;
+
+    private static readonly Dictionary<string, bool> CheckedSettings =
+        new (string Key, bool Number)[] { (MoneyTables.FirstInvoiceNumberKey, true), (MoneyTables.FirstCreditNumberKey, true), (MoneyTables.FirstQuoteNumberKey, true), (MoneyTables.PaymentTextKey, false) }
+            .ToDictionary(s => SyncUid.Deterministic("AppSettings", s.Key), s => s.Number, StringComparer.Ordinal);
+
+    /// <summary>True for a practice setting that the app would not save: a first number outside its range, or a payment text with a card number.</summary>
+    public static bool IsBadSetting(string table, string uid, JsonObject row) =>
+        Is(table, "AppSettings") && CheckedSettings.TryGetValue(uid, out var number) && row["Value"] is not null
+        && (number ? FirstNumber(row) is null : CardNumbers.IsIn(Text(row, "Value")));
 
     private static bool AgreementIsSound(string table, JsonObject merged)
     {
         var row = SyncPayload.Row(merged);
         if (Is(table, MoneyTables.Prices))
             return MoneyMath.IsCurrency(Text(row, "Currency")) && Lines(merged, "AgreementPriceLines").All(l => Text(l, "LineKey") is not null && MoneyMath.Parse(Text(l, "Price")) is not null);
-        return Text(row, "Title") is not null && MoneyMath.IsDay(Text(row, "StartDate")) && MoneyMath.IsDay(Text(row, "EndDate"))
+        return Text(row, "Title") is not null && !CardNumbers.IsIn(Text(row, "Notes")) && MoneyMath.IsDay(Text(row, "StartDate")) && MoneyMath.IsDay(Text(row, "EndDate"))
                && string.CompareOrdinal(Text(row, "StartDate"), Text(row, "EndDate")) <= 0
                && Lines(merged, "ServiceAgreementLines").All(l => Text(l, "LineKey") is not null && Text(l, "Covers") is "Unit" or "Modality" or "Any");
     }
@@ -236,7 +258,7 @@ public static class MoneyWriteCheck
 
     private static bool ExpenseIsSound(JsonObject row) =>
         MoneyMath.IsDay(Text(row, "VisitDate")) && MoneyMath.Parse(Text(row, "Amount")) is >= 0 && MoneyMath.IsCurrency(Text(row, "Currency"))
-        && ExpenseKinds.Contains(Text(row, "Kind")) && (Text(row, "Note")?.Length ?? 0) <= MaxText && ReceiptIsSound(row["Receipt"]);
+        && ExpenseKinds.Contains(Text(row, "Kind")) && (Text(row, "Note")?.Length ?? 0) <= MaxText && !CardNumbers.IsIn(Text(row, "Note")) && ReceiptIsSound(row["Receipt"]);
 
     /// <summary>No receipt, or one JPEG without metadata (<see cref="ReceiptRules"/>): the place a photo was taken never reaches the service.</summary>
     private static bool ReceiptIsSound(JsonNode? value)

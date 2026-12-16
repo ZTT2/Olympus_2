@@ -250,7 +250,7 @@ public static class Invoices
     /// <summary>Marks an invoice paid on a day with a reference; a null day takes the mark off. The reference is never a card or account number.</summary>
     public static void MarkPaid(int id, DateTime? day, string? reference)
     {
-        if (MoneyDocumentStore.HoldsCardNumber(reference)) throw new ArgumentException("This looks like a card number. Type another reference: Olympus keeps no card or account numbers.");
+        if (CardNumbers.IsIn(reference)) throw new ArgumentException(CardNumbers.Refusal);
         Change(id, "UPDATE Invoices SET PaidDate = $v, PaidReference = $r, ModifiedDate = $now WHERE ID = $id", "Paid", day?.ToIsoDay(),
             i => i.IsCredit ? "A credit note is not paid." : i.Number is null || i.IsVoid ? "Only an issued invoice is marked paid." : null, ("$v", day?.ToIsoDay()), ("$r", day is null ? null : reference.NullIfBlank()));
     }
@@ -259,6 +259,7 @@ public static class Invoices
     public static void Void(int id, string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("Type why the document is void.");
+        if (CardNumbers.IsIn(reason)) throw new ArgumentException(CardNumbers.Refusal);
         Change(id, "UPDATE Invoices SET State = 'Void', VoidedDate = $d, VoidedBy = $by, VoidReason = $r, ModifiedDate = $now WHERE ID = $id", "State", $"Void: {reason.Trim()}",
             i => i.IsDraft ? "Delete the draft instead." : i.IsVoid ? "This document is void already." : i.IsWaitingForNumber ? "This document has no number yet. Take it back to a draft instead."
                 : i.IsPaid ? "A paid invoice is not voided. Make a credit note." : i.Credited > 0 ? "This invoice has a credit note, so it is not voided." : null,

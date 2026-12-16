@@ -148,6 +148,96 @@ public sealed class MoneySyncTests
     }
 
     [Fact]
+    public async Task An_invoice_is_marked_paid_after_its_agreement_is_deleted_and_its_two_sites_are_merged()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = (await ComputerAsync(h, "A"), await ComputerAsync(h, "B"));
+        h.AddSite(a, "North");
+        h.AddSite(a, "South");
+        await h.SyncAllAsync();
+        var (north, south) = (Site(a, "North"), Site(a, "South"));
+        var agreement = h.As(a, () => Agreement(north));
+        var id = h.As(a, () => Invoices.Issue(Invoices.SaveDraft(Draft(north) with
+        {
+            AgreementId = agreement,
+            Lines = [new MoneyLine("CT at North", 1, 850m, VisitDay: Day, SiteId: north), new MoneyLine("CT at South", 1, 100m, VisitDay: Day, SiteId: south)]
+        }))).Id;
+        await h.SyncAllAsync();
+        h.As(a, () => ServiceAgreements.Delete(agreement));
+        h.As(a, () => Invoices.MarkSent(id, Day.AddDays(1)));
+        await h.SyncAllAsync();
+        h.As(a, () => RecordMerges.Merge(MergeKind.Site, north, south, new Dictionary<string, MergeTake>()));
+        await h.SyncAllAsync();
+        h.As(a, () => Invoices.MarkPaid(id, Day.AddDays(9), "Transfer 12"));
+        await h.SyncAllAsync();
+        Assert.Equal(0, Fixtures.Count(a, "SELECT COUNT(*) FROM SyncConflicts"));
+        foreach (var at in new[] { a, b })
+        {
+            var invoice = h.As(at, () => Invoices.All().Single());
+            Assert.Equal((Day.AddDays(1), Day.AddDays(9), 950m), (invoice.SentDate, invoice.PaidDate, invoice.Totals.Total));
+        }
+    }
+
+    [Fact]
+    public async Task A_conflict_with_prices_is_not_listed_for_an_account_that_may_not_see_them_and_leaves_the_computer()
+    {
+        using var h = new SyncHarness();
+        var at = await ComputerAsync(h, "A");
+        h.As(at, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "Pat", LastName = "X", AccessLevel = AccessLevels.Physicist }, "local-password-1", [], null, false));
+        await h.SyncAllAsync();
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        accounts.SetPassword(accounts.FindByUserUid(Fixtures.Scalar(at, "SELECT Uid FROM Users WHERE Username = 'pat'")!)!.AccountUid, PasswordHasher.Hash(SyncHarness.ServicePassword, 1000));
+        var pat = Person(h, at, "pat");
+        using (var connection = at.Open())   // recorded by a run of pat while the practice let physicists see prices
+            foreach (var table in new[] { "Invoices", "Sites" })
+                Db.Execute(connection, "INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, LocalPayload, CreatedAt, Account) VALUES ($t, $t, $t, 'lost', '{\"row\":{\"ClientName\":\"Secret 850.25\"}}', '2026-11-08T12:00:00Z', 'pat')", ("$t", table));
+        await SignInAsync(h, at, pat, AccessLevels.Physicist);
+        h.As(at, () =>
+        {
+            Assert.Equal("Sites", Assert.Single(SyncConflictList.For(at.Context.ConnectionString, "pat", false)).TableName);
+            Assert.Equal(1, SyncConflictList.CountFor(at.Context.ConnectionString, "pat", false));
+        }, pat);
+        await h.SyncAsync(at);
+        Assert.Equal("Sites", Fixtures.Scalar(at, "SELECT GROUP_CONCAT(TableName) FROM SyncConflicts WHERE LocalPayload LIKE '%Secret%'"));
+    }
+
+    [Fact]
+    public async Task The_history_of_an_expense_leaves_a_shared_computer_with_its_person_and_comes_back()
+    {
+        using var h = new SyncHarness();
+        var at = await ComputerAsync(h, "A");
+        h.AddSite(at, "North");
+        h.As(at, () =>
+        {
+            foreach (var name in new[] { "pat", "sam" })
+                UserManager.SaveAccount(new User { Username = name, FirstName = name, LastName = "X", AccessLevel = AccessLevels.Physicist }, "local-password-1", [], null, false);
+        });
+        await h.SyncAllAsync();
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        foreach (var name in new[] { "pat", "sam" })
+            accounts.SetPassword(accounts.FindByUserUid(Fixtures.Scalar(at, $"SELECT Uid FROM Users WHERE Username = '{name}'")!)!.AccountUid, PasswordHasher.Hash(SyncHarness.ServicePassword, 1000));
+        var (pat, sam, admin) = (Person(h, at, "pat"), Person(h, at, "sam"), Person(h, at, SyncHarness.AdminUsername));
+        string Held() => Fixtures.Scalar(at, "SELECT COALESCE(GROUP_CONCAT(UserName, ','), '') FROM (SELECT UserName FROM AuditLog WHERE Entity = 'VisitExpense' ORDER BY UserName)")!;
+        void Spend() => VisitExpenses.Save(0, Site(at, "North"), Day, ExpenseKind.Hotel, 99m, "USD", null, null);
+
+        await SignInAsync(h, at, pat, AccessLevels.Physicist);
+        h.As(at, Spend, pat);
+        await h.SyncAsync(at);
+        await SignInAsync(h, at, sam, AccessLevels.Physicist);
+        h.As(at, Spend, sam);
+        h.As(at, () => Assert.All(AuditTrail.Recent().Where(e => e.Entity == VisitExpenses.Entity), e => Assert.Equal("sam", e.UserName)), sam);   // before the first sync already
+        await h.SyncAsync(at);
+        Assert.Equal("sam", Held());
+        await SignInAsync(h, at, pat, AccessLevels.Physicist);
+        await h.SyncAsync(at);
+        Assert.Equal("pat", Held());
+        await SignInAsync(h, at, admin, AccessLevels.Administrator);
+        await h.SyncAsync(at);
+        Assert.Equal("pat,sam", Held());
+        Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncDeleteMarkers"));
+    }
+
+    [Fact]
     public async Task Prices_leave_a_shared_computer_when_a_physicist_uses_it_and_come_back_for_the_administrator()
     {
         using var h = new SyncHarness();

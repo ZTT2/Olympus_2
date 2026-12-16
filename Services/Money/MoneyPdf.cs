@@ -153,16 +153,12 @@ public static class MoneyDocumentPdf
                 var amounts = line.Amounts(document.TaxRate, document.Currency);
                 table.Cell().Element(MoneyPdf.Cell).Text(line.Description);
                 table.Cell().Element(MoneyPdf.Cell).AlignRight().Text(line.Quantity is { } q ? MoneyText.Plain(q) : "—");
-                table.Cell().Element(MoneyPdf.Cell).AlignRight().Text(line.UnitPrice is { } p ? UnitPrice(p, document.Currency) : "—");
+                table.Cell().Element(MoneyPdf.Cell).AlignRight().Text(line.UnitPrice is { } p ? MoneyText.Price(p, document.Currency) : "—");
                 if (showTax) table.Cell().Element(MoneyPdf.Cell).AlignRight().Text(line.NoTax ? "No tax" : amounts is { } a ? MoneyText.Number(a.Tax, document.Currency) : "—");
                 table.Cell().Element(MoneyPdf.Cell).AlignRight().Text(amounts is { } sum ? MoneyText.Number(sum.Amount, document.Currency) : "—");
             }
         });
     }
-
-    /// <summary>A price with more digits than the currency has (12.505 for each) is shown whole, so the line can be checked.</summary>
-    private static string UnitPrice(decimal price, string currency) =>
-        MoneyText.Number(price, currency) is var shown && Math.Round(price, Olympus.Sync.Contracts.MoneyMath.DigitsOf(currency)) == price ? shown : price.ToString("#,##0.00##", CultureInfo.CurrentCulture);
 
     private static void Sums(IContainer container, MoneyDocument document)
     {

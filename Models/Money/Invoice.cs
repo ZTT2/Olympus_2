@@ -67,6 +67,7 @@ public sealed record Invoice : MoneyDocument
         row["InvoiceDate"] = InvoiceDate.ToIsoDay();
         row["DueDate"] = DueDate?.ToIsoDay();
         row["Reason"] = Reason.NullIfBlank();
+        row["PaymentText"] = PaymentText.NullIfBlank();
         row["SentDate"] = SentDate?.ToIsoDay();
         row["PaidDate"] = PaidDate?.ToIsoDay();
         row["VoidedDate"] = VoidedDate?.ToIsoDay();

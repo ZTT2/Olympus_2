@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Money;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -13,7 +14,10 @@ using Olympus_2.Services.Notifications;
 using Olympus_2.ViewModels;
 using Olympus_2.ViewModels.Money;
 using Olympus_2.ViewModels.Notifications;
+using Olympus_2.ViewModels.Planning;
+using Olympus_2.Views;
 using Olympus_2.Views.Money;
+using Olympus_2.Views.Planning;
 using ShadUI;
 using Window = Avalonia.Controls.Window;
 
@@ -190,5 +194,116 @@ public sealed class MoneyPagesTests : IDisposable
         Assert.Equal("%PDF"u8.ToArray(), pdf![..4]);
         Assert.StartsWith("Saved ", told);
         Assert.Contains(Texts(new CapitalPlanView { DataContext = dialog }), t => t.Contains("The client moves in that year"));
+    }
+
+    [AvaloniaFact]
+    public void Visit_expenses_open_over_the_mileage_dialog_and_closing_them_leaves_it_open()
+    {
+        var dialogs = new DialogManager();
+        var window = new Window { Width = 1300, Height = 1000, Content = new DialogHost { Manager = dialogs } };
+        window.Show();
+        try
+        {
+            void Run() { for (var i = 0; i < 5; i++) Dispatcher.UIThread.RunJobs(); }
+            T? Shown<T>() where T : Control => window.GetVisualDescendants().OfType<T>().FirstOrDefault(v => v.IsEffectivelyVisible);
+            VisitMileageViewModel.Show(dialogs, new VisitMileageViewModel(dialogs, _f.NorthId, "North Clinic", Today), () => { });
+            Run();
+            var mileage = Shown<VisitMileageView>();
+            Assert.NotNull(mileage);
+            ((VisitMileageViewModel)mileage.DataContext!).ShowExpensesCommand.Execute(null);
+            Run();
+            var expenses = Shown<VisitExpensesView>();
+            Assert.NotNull(expenses);
+            ((VisitExpensesViewModel)expenses.DataContext!).CloseCommand.Execute(null);
+            Run();
+            Assert.Null(Shown<VisitExpensesView>());
+            Assert.NotNull(Shown<VisitMileageView>());
+        }
+        finally { window.Close(); }
+    }
+
+    private static string Mileage(ExportSchedule schedule) => System.Text.Encoding.UTF8.GetString(ExportSchedules.MakeFile(schedule, DateTime.Now).Data);
+
+    private void TwoExpensesLastMonth()
+    {
+        var lastMonth = new DateTime(Today.Year, Today.Month, 1).AddMonths(-1);
+        VisitExpenses.Save(0, _f.NorthId, lastMonth.AddDays(3), ExpenseKind.Hotel, 120.50m, "USD", "North night", null);
+        VisitExpenses.Save(0, _f.SouthId, lastMonth.AddDays(4), ExpenseKind.Meal, 18m, "USD", "South lunch", null);
+    }
+
+    [AvaloniaFact]
+    public void A_mileage_schedule_from_before_the_expenses_never_sends_them_until_a_person_chooses_it()
+    {
+        TwoExpensesLastMonth();
+        var folder = Directory.CreateTempSubdirectory("olympus-mileage").FullName;
+        try
+        {
+            // The file as the version before this one wrote it.
+            File.WriteAllText(Path.Combine(folder, ExportScheduleStore.FileName), $$$"""
+                {"{{{_f.Admin.UserId}}}":{"Schedules":[{"Id":"old","Source":{{{(int)ExportSource.Mileage}}},"Frequency":0,"TimeOfDay":"08:00","Format":1,"ListName":"Mileage","Recipients":["pat@example.test"],"NamesFilters":true,"ColumnFilters":[],"Active":true}]}}
+                """);
+            var store = new ExportScheduleStore(() => Path.Combine(folder, ExportScheduleStore.FileName));
+            ExportSchedule Stored() => Assert.Single(store.Load(_f.Admin.UserId!.Value).Schedules);
+            ScheduleExportViewModel Dialog() => new(new DialogManager(), Stored(), false, store: store, userId: () => _f.Admin.UserId, practiceAddresses: () => ["pat@example.test"]);
+            Assert.Equal(ExportSource.Mileage, Stored().Source);
+            Assert.DoesNotContain("North night", Mileage(Stored()));
+            Assert.DoesNotContain("120.5", Mileage(Stored()));
+
+            var untouched = Dialog();
+            Assert.Contains("without the visit expenses", untouched.WhatIsSent);
+            untouched.SaveCommand.Execute(null);   // saved again without choosing: still mileage only
+            Assert.DoesNotContain("North night", Mileage(Stored()));
+
+            var dialog = Dialog();
+            Assert.Contains(Texts(new ScheduleExportView { DataContext = dialog }), t => t.Contains("expenses"));
+            dialog.IncludeExpenses = true;
+            Assert.Contains("with the visit expenses that you may see: hotel, meals and other costs, with names and notes", dialog.WhatIsSent);
+            dialog.SaveCommand.Execute(null);
+            Assert.Contains("North night", Mileage(Stored()));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [AvaloniaFact]
+    public void A_scheduled_mileage_list_has_the_chosen_expenses_and_a_site_filter_holds_for_them()
+    {
+        TwoExpensesLastMonth();
+        string File(params string[] filters) => Mileage(new ExportSchedule
+        {
+            Source = ExportSource.Mileage, Format = ExportFormat.Csv, ListName = "Mileage", NamesFilters = true, ColumnFilters = [.. filters], Recipients = ["pat@example.test"], IncludeExpenses = true
+        });
+        var all = File();
+        Assert.Contains("North night", all);
+        Assert.Contains("120.5", all);
+        Assert.Contains("South lunch", all);
+        var north = File("Site: North Clinic");
+        Assert.Contains("North night", north);
+        Assert.DoesNotContain("South lunch", north);
+    }
+
+    [AvaloniaFact]
+    public void The_history_of_an_expense_shows_to_its_own_account_and_the_administrators_only()
+    {
+        UserManager.SaveAccount(new User { Username = "o'neil", FirstName = "Oona", LastName = "Example", AccessLevel = AccessLevels.Physicist }, "local-password-1", [], null, false);
+        GlobalConfig.currentUser = _f.Physicist;
+        VisitExpenses.Save(0, _f.NorthId, Today, ExpenseKind.Hotel, 99m, "USD", null, null);
+        Assert.Contains(AuditTrail.Recent(), e => e.Entity == VisitExpenses.Entity);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "o'neil");
+        Assert.DoesNotContain(AuditTrail.Recent(), e => e.Entity == VisitExpenses.Entity);
+        GlobalConfig.currentUser = _f.Admin;
+        VisitExpenses.Save(VisitExpenses.OfVisit(_f.NorthId, Today).Single().Id, _f.NorthId, Today, ExpenseKind.Hotel, 89m, "USD", null, null);   // a correction is in the history of its person too
+        GlobalConfig.currentUser = _f.Physicist;
+        Assert.Equal(["Admin", "pat"], AuditTrail.Recent().Where(e => e.Entity == VisitExpenses.Entity).Select(e => e.UserName).Order(StringComparer.Ordinal));
+        GlobalConfig.currentUser = _f.Admin;
+        Assert.Contains(AuditTrail.Recent(), e => e.Entity == VisitExpenses.Entity);
+    }
+
+    [AvaloniaFact]
+    public void An_account_that_cannot_change_agreements_gets_no_add_button()
+    {
+        _f.Agreement(_f.NorthId);
+        Assert.NotNull(new AgreementsViewModel().PrimaryCommand);
+        GlobalConfig.currentUser = _f.Physicist;
+        Assert.Null(new AgreementsViewModel().PrimaryCommand);
     }
 }

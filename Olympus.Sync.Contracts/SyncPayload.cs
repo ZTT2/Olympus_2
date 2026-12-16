@@ -105,6 +105,7 @@ public static class SyncPayload
     {
         if (!row.TryGetPropertyValue(column, out var node) || node is not JsonValue value) return null;
         if (value.TryGetValue<long>(out var l)) return l;
+        if (value.TryGetValue<int>(out var i)) return i;   // a row made in code, not read from JSON
         if (value.TryGetValue<double>(out var d) && d == Math.Floor(d)) return (long)d;
         return value.TryGetValue<string>(out var s) && long.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var p) ? p : null;
     }

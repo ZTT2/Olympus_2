@@ -86,13 +86,14 @@ public static partial class ExportSchedules
     private static string CannotKeep(string filter) => $"This list has a filter that a scheduled export cannot keep ({filter}). Take the filter off, or filter by a column of the list, then schedule it again.";
 
     /// <summary>
-    /// The month's travel, and each visit expense (Q47) as its own line in the same columns: date, site, note and person, with the amount in
+    /// The month's travel and, when a person chose it, each visit expense (Q47) as its own line in the same columns: date, site, note and person, with the amount in
     /// columns of its own. So a filter that the schedule keeps, such as one site, holds for the expenses too.
     /// </summary>
-    private static ListSnapshot MileageList(DateTime month)
+    private static ListSnapshot MileageList(DateTime month, bool includeExpenses)
     {
         var travel = Services.MileageCsv.Read(month, month);
         var list = FromCsv("Mileage " + month.ToString("yyyy-MM", CultureInfo.InvariantCulture), Services.MileageCsv.Build(travel));
+        if (!includeExpenses) return list;
         var expenses = Services.MileageCsv.ReadExpenses(month, month);
         if (expenses.Count == 0) return list;
         var rows = list.Rows.ToList();

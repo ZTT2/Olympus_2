@@ -10,6 +10,9 @@
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <!-- Visit Expenses (Q47): the costs of one visit, each with a receipt photo -->
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    </UserControl.Styles>
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Visit Expenses" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
@@ -21,7 +24,7 @@
                     <TextBlock Grid.Column="1" x:Name="Total" Classes="ItemTitle" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="{Binding TotalText}" />
                 </Grid>
                 <TextBlock Classes="Caption" Text="No expenses on this day yet." IsVisible="{Binding HasNoItems}" />
-                <ListBox x:Name="ExpenseList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasItems}" MaxHeight="200" AutomationProperties.Name="Expenses of the visit">
+                <ListBox x:Name="ExpenseList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasItems}" MaxHeight="200" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Expenses of the visit">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ExpenseItem">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" AutomationProperties.Name="{Binding AccessibleName}">
@@ -54,8 +57,8 @@
                             <Button Classes="Ghost" Command="{Binding NewExpenseCommand}" IsVisible="{Binding IsEditing}">
                                 <TextBlock Text="New Expense" />
                             </Button>
-                            <Button Classes="Ghost" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
-                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Expense" /></StackPanel>
+                            <Button Classes="Ghost" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}" AutomationProperties.Name="Delete expense">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete" /></StackPanel>
                             </Button>
                         </WrapPanel>
                     </StackPanel>
@@ -72,7 +75,7 @@
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CloseCommand}"
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
                                    PrimaryText="{Binding SaveText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>

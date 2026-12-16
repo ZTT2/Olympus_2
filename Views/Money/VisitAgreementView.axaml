@@ -10,6 +10,9 @@
              controls:DialogKeys.SaveCommand="{Binding CloseCommand}"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
     <!-- The agreement of a visit (Q30): what is included, and the marks for work outside it -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.Outside"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
+    </UserControl.Styles>
     <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Agreement of the Visit" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
@@ -46,8 +49,7 @@
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CloseCommand}"
-                                   PrimaryText="Done" PrimaryIcon="Check" PrimaryCommand="{Binding CloseCommand}" />
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
 </UserControl>

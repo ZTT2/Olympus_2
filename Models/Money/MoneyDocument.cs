@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
@@ -88,7 +87,7 @@ public abstract record MoneyDocument
     {
         var row = new JsonObject
         {
-            ["State"] = State, ["Number"] = Number, ["ClientName"] = ClientName.NullIfBlank(), ["Currency"] = Currency, ["TaxRate"] = MoneyMath.Store(TaxRate), ["IssuedDate"] = IssuedDate?.ToIsoDay()
+            ["State"] = State, ["Number"] = Number, ["ClientName"] = ClientName.NullIfBlank(), ["Currency"] = Currency, ["TaxRate"] = MoneyMath.Store(TaxRate), ["IssuedDate"] = IssuedDate?.ToIsoDay(), ["Notes"] = Notes.NullIfBlank()
         };
         AddTo(row);
         var lines = new JsonArray();
@@ -113,7 +112,7 @@ public abstract record MoneyDocument
 }
 
 /// <summary>The database work a quote and an invoice share.</summary>
-internal static partial class MoneyDocumentStore
+internal static class MoneyDocumentStore
 {
     public const string ChangedElsewhere = "This draft changed on another computer after you opened it. Open it again, then make your change.";
 
@@ -126,8 +125,9 @@ internal static partial class MoneyDocumentStore
     {
         if (joined) return null;
         var highest = Db.ScalarLong(transaction, $"SELECT COALESCE(MAX(Number), 0) FROM {table}{(kind is null ? string.Empty : " WHERE Kind = $k")}", kind is null ? [] : [("$k", kind)]);
-        var first = int.TryParse(AppSettings.Get(transaction, MoneyDocuments.FirstNumberKey(series)), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : 1;
-        return (int)Math.Max(first, highest + 1);
+        var first = int.TryParse(AppSettings.Get(transaction, MoneyDocuments.FirstNumberKey(series)), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n is > 0 and <= MoneyDocuments.LastNumber ? n : 1;
+        var next = Math.Max(first, highest + 1);
+        return next <= MoneyDocuments.LastNumber ? (int)next : throw new InvalidOperationException("This series has no number left.");
     }
 
     public static string Now => DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
@@ -142,31 +142,4 @@ internal static partial class MoneyDocumentStore
         if (stored.State != state) throw new InvalidOperationException(refusal);
         if (opened is not null && stored.Modified != opened) throw new InvalidOperationException(ChangedElsewhere);
     }
-
-    /// <summary>
-    /// True when the text holds what looks like a card number (13 to 19 digits that pass the card check digit). Olympus keeps none, so a reference
-    /// with one is refused.
-    /// </summary>
-    public static bool HoldsCardNumber(string? text)
-    {
-        if (text is null) return false;
-        var digits = new string(text.Where(c => c is not (' ' or '-')).ToArray());
-        foreach (Match run in LongNumber().Matches(digits))
-        {
-            var sum = 0;
-            for (var i = 0; i < run.Value.Length; i++)
-            {
-                var d = run.Value[^(i + 1)] - '0';
-                if (i % 2 == 1) d = d * 2 > 9 ? d * 2 - 9 : d * 2;
-                sum += d;
-            }
-
-            if (sum % 10 == 0) return true;
-        }
-
-        return false;
-    }
-
-    [GeneratedRegex(@"(?<!\d)\d{13,19}(?!\d)", RegexOptions.CultureInvariant)]
-    private static partial Regex LongNumber();
 }

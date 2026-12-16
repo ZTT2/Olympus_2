@@ -30,7 +30,7 @@
                     <CheckBox Grid.Column="4" VerticalAlignment="Bottom" Content="It renews" IsChecked="{Binding Renews}" />
                 </Grid>
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                    <Grid ColumnDefinitions="2*,2*,90,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="2.2*,1.8*,144,110,140,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="FieldLabel" Text="What is included" />
                         <TextBlock Grid.Column="1" Classes="FieldLabel" Text="For" />
                         <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Times a year" ToolTip.Tip="For each unit. Empty: as often as needed" />
@@ -40,7 +40,7 @@
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:AgreementLineItem">
-                                <Grid ColumnDefinitions="2*,2*,90,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="2.2*,1.8*,144,110,140,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBox MaxLength="200" Text="{Binding Description}" PlaceholderText="Annual survey" AutomationProperties.Name="What is included" />
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" ItemsSource="{Binding Covers}" SelectedItem="{Binding Cover}" AutomationProperties.Name="For" />
                                     <TextBox Grid.Column="2" Text="{Binding Times}" PlaceholderText="As needed" AutomationProperties.Name="Times a year for each unit" />

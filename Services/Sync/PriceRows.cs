@@ -44,18 +44,22 @@ internal static class PriceRows
                 }
 
                 // Pulled for the other account and still waiting for a parent: text in the inbox.
-                if (name != "AuditLog") Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", name));
+                if (name == "AuditLog") continue;
+                Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", name));
+                // A conflict keeps both whole documents. One whose record still waits here to be sent stays: it may hold the only copy.
+                Db.Execute(transaction, "DELETE FROM SyncConflicts WHERE TableName = $t AND NOT EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = $t AND o.RowUid = SyncConflicts.RowUid)", ("$t", name));
             }
 
             if (removed > 0) context.Log.Info($"Removed {removed} rows with prices that this account may not read");
         }, pulled: false);
     }
 
-    /// <summary>After a run's pull: the tables with prices and the audit trail again, when an account without price access synced here before.</summary>
-    public static async Task PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
+    /// <summary>After a run's pull: the tables with prices and the audit trail again, when an account without price access synced here before. True when it did.</summary>
+    public static async Task<bool> PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
     {
-        if (!Sees(hello) || SyncEngine.GetState(context, StateKey) is not "0") return;
+        if (!Sees(hello) || SyncEngine.GetState(context, StateKey) is not "0") return false;
         foreach (var table in MoneyTables.WithPrices.Append("AuditLog")) await PrivateRowReader.PullTableAsync(context, client, applier, table, cancel).ConfigureAwait(false);
         SyncEngine.SetState(context, StateKey, "1");   // only now: a run that stopped half-way pulls them again
+        return true;
     }
 }

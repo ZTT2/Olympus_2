@@ -113,7 +113,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
         private bool IsKeptBack(StoredRow row) =>
             PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
-            || PriceReadCheck.IsTooNew(row, request.CatalogueVersion) || PriceReadCheck.IsHidden(row, () => PriceReadCheck.SeesPrices(auth.Account, w.Find));
+            || PriceReadCheck.IsTooNew(row, request.CatalogueVersion) || PriceReadCheck.IsHidden(row, auth.Account, w.Find);
 
         // ------------------------------------------------------------------ upserts
 
@@ -254,8 +254,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                         ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: money.Reason, OtherUid: money.OtherUid), false)
                         : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, money.Reason, storedPayload, OtherUid: money.OtherUid)
                             : Rejected(uid, money.Reason, money.OtherUid), false);
-                if (MoneyWriteCheck.GiveNumber(w, table.Name, uid, merged, storedPayload) is { } taken) return (Rejected(uid, ChangeReason.Duplicate, otherUid: taken), false);
+                if (MoneyWriteCheck.GiveNumber(w, table.Name, uid, merged, stored, storedPayload, change.BaseSeq, request.Founding) is { } refused) return (Rejected(uid, refused.Reason, otherUid: refused.OtherUid), false);
             }
+            else if (MoneyWriteCheck.IsBadSetting(table.Name, uid, row))
+                return (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Invalid, storedPayload) : Rejected(uid, ChangeReason.Invalid), false);
 
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
             var hash = SyncPayload.Hash(merged);

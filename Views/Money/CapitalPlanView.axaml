@@ -10,6 +10,9 @@
              controls:DialogKeys.SaveCommand="{Binding SavePdfCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <!-- The capital plan of a site or a site group (Q94) -->
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+    </UserControl.Styles>
     <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Capital Plan" Lead="{Binding Name}" CloseCommand="{Binding CancelCommand}" />
@@ -17,7 +20,7 @@
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
                 <controls:EmptyState IsVisible="{Binding HasNoUnits}" Icon="CalendarClock" Title="No units in use" Hint="The plan lists the units that are in use at the site." />
-                <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,90" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnits}" Margin="{DynamicResource InsetRowPadding}">
+                <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,120" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnits}" Margin="{DynamicResource InsetRowPadding}">
                     <TextBlock Classes="FieldLabel" Text="Unit" />
                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Age" />
                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="End of support" />
@@ -27,7 +30,7 @@
                 <ListBox x:Name="UnitList" ItemsSource="{Binding Units}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasUnits}" MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Units">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:CapitalPlanItem">
-                            <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,90" ColumnSpacing="{DynamicResource SpaceMd}" AutomationProperties.Name="{Binding AccessibleName}">
+                            <Grid ColumnDefinitions="2.4*,1.4*,1.1*,1.2*,120" ColumnSpacing="{DynamicResource SpaceMd}" AutomationProperties.Name="{Binding AccessibleName}">
                                 <StackPanel>
                                     <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                                     <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
@@ -57,7 +60,7 @@
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CancelCommand}"
                                    PrimaryText="Save PDF…" PrimaryIcon="FileDown" PrimaryCommand="{Binding SavePdfCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>

@@ -28,7 +28,7 @@ public sealed record ReceiptFile(string Name, byte[] Jpeg);
 /// </summary>
 public static class VisitExpenses
 {
-    public const string Entity = "VisitExpense";
+    public const string Entity = MoneyTables.ExpenseAuditEntity;
 
     public static void CreateTables()
     {
@@ -92,6 +92,7 @@ public static class VisitExpenses
         amount is not { } a || a <= 0 ? "Type the amount as a number above zero."
         : !MoneyMath.IsCurrency(currency) ? "Type the currency as three capital letters, for example USD."
         : MoneyMath.Round(a, currency) != a ? $"{currency} has {MoneyMath.DigitsOf(currency).Plural("digit")} after the point."
+        : CardNumbers.IsIn(note) ? CardNumbers.Refusal
         : note is { Length: > 500 } ? "Keep the note to 500 characters."
         : null;
 

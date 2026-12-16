@@ -25,7 +25,7 @@
                 <TextBox shadUi:ControlAssist.Label="Address" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxLength="500" Text="{Binding BillTo}" />
                 <TextBox shadUi:ControlAssist.Label="Reason for the correction *" MaxLength="500" Text="{Binding Reason}" IsVisible="{Binding IsCredit}" />
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                    <Grid ColumnDefinitions="*,80,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="*,100,110,110,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="FieldLabel" Text="Description" />
                         <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Quantity" />
                         <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Price" />
@@ -35,7 +35,7 @@
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:MoneyLineItem">
-                                <Grid ColumnDefinitions="*,80,110,110,84,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="*,100,110,110,96,36" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBox MaxLength="300" Text="{Binding Description}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="Description" />
                                     <TextBox Grid.Column="1" Text="{Binding Quantity}" AutomationProperties.Name="Quantity" />
                                     <TextBox Grid.Column="2" Text="{Binding Price}" AutomationProperties.Name="Price" />
