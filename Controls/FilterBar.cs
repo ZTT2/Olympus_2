@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Olympus_2.Services;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Controls;
@@ -177,11 +179,12 @@ public class FilterBar : TemplatedControl
     /// <summary>A choice chip's menu: Any, then each value; the current one is checked.</summary>
     internal static MenuFlyout MenuFor(FilterChip chip)
     {
+        var pictures = chip.Key == SiteGroupFilter.Key && SiteGroupImageCache.HasAny;
         var items = new[] { (Text: "Any", Value: (string?)null, Level: 1) }
             .Concat(chip.Choices.Select(o => (o.Text, Value: (string?)o.Value, o.Level)))
             .Select(o => new MenuItem
             {
-                Header = o.Level == 1 ? o.Text : new TextBlock { Text = o.Text, Margin = Views.TreeIndent.Of(o.Level) },
+                Header = pictures ? WithPicture(o.Value, o.Text, o.Level) : o.Level == 1 ? o.Text : new TextBlock { Text = o.Text, Margin = Views.TreeIndent.Of(o.Level) },
                 [AutomationProperties.NameProperty] = o.Text,
                 Command = chip.ChooseCommand,
                 CommandParameter = o.Value,
@@ -190,5 +193,17 @@ public class FilterBar : TemplatedControl
             })
             .ToList();
         return new MenuFlyout { ItemsSource = items, Placement = PlacementMode.BottomEdgeAlignedLeft };
+    }
+
+    /// <summary>A site group in the menu with its picture before its name; a group without one keeps the place.</summary>
+    private static StackPanel WithPicture(string? groupKey, string text, int level)
+    {
+        var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = Views.TreeIndent.Of(level) };
+        line.Bind(StackPanel.SpacingProperty, line.GetResourceObservable("SpaceSm"));
+        var picture = new SiteGroupImageView { GroupKey = groupKey, KeepsPlace = true };
+        picture.Bind(SiteGroupImageView.SizeProperty, line.GetResourceObservable("IconSizeMd"));
+        line.Children.Add(picture);
+        line.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        return line;
     }
 }

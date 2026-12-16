@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="vm:SiteGroupChoice"
              x:Class="Olympus_2.Views.SiteGroupBox">
     <!-- The drop-down of site groups (SiteGroupChoice): a group is indented under the group it is in -->
@@ -9,12 +10,18 @@
               ToolTip.Tip="Show the sites of one site group, and of the groups in it" AutomationProperties.Name="Site group">
         <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SiteGroupOption">
-                <TextBlock Text="{Binding Label}" Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}" TextTrimming="CharacterEllipsis" />
+                <DockPanel Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}">
+                    <controls:SiteGroupImageView DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding Key}" Size="{DynamicResource IconSizeMd}" KeepsPlace="True" />
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
             </DataTemplate>
         </ComboBox.ItemTemplate>
         <ComboBox.SelectionBoxItemTemplate>
             <DataTemplate x:DataType="vm:SiteGroupOption">
-                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                <DockPanel>
+                    <controls:SiteGroupImageView DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding Key}" Size="{DynamicResource IconSizeMd}" />
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
             </DataTemplate>
         </ComboBox.SelectionBoxItemTemplate>
     </ComboBox>

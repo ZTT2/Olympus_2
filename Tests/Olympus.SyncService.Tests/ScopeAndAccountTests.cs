@@ -355,6 +355,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         // So are the past result imports (Q37, PastResultWritesTests): always in the account's own name.
         var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName) || SiteReportWriteCheck.Covers(tableName)   // Q76, Q48: SiteReportWritesTests
             || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports   // leave and cover (Q14, Q16): PlanningWritesTests
+            || SiteGroupImageCheck.Covers(tableName)   // a site group's picture (D378): SiteGroupImageWriteTests
             || MoneyTables.Covers(tableName)
             || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests   // agreements and money (QoL D3): MoneyWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
@@ -385,7 +386,7 @@ public sealed class ScopeAndAccountTests : IDisposable
                 "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
-        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications", "SiteAccess" })
+        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications", "SiteAccess", "HealthSystems", "SiteGroupImages" })
             Assert.DoesNotContain(never, ClientScopes.SiteTables.Concat(ClientScopes.GlobalTables));
     }
 }

@@ -17,6 +17,7 @@ namespace Olympus_2.ViewModels;
 public sealed record HealthSystemItem(SystemCompliance Compliance)
 {
     public int Id => Compliance.System.Id;
+    public string Key => Compliance.Node.Key;
     public string Name => Compliance.System.Name;
     public int Level => Compliance.Node.Level;
     public string Caption => Compliance.Sites.Count.Plural("site") + (Compliance.Percent is { } p ? $" · {p} %" : "") + (Compliance.Overdue > 0 ? $" · {Compliance.Overdue} overdue" : "");
@@ -29,8 +30,17 @@ public sealed record SystemSiteItem(int Id, bool IsGroup, string Name, int? Perc
     public static SystemSiteItem Of(SystemSiteRow row) =>
         new(row.SiteId, false, row.Name, row.Percent, Numbers(null, row.Units, row.Scheduled, row.UpToDate, row.DueSoon, row.Overdue, row.OpenFollowUps, row.NextDue));
 
-    public static SystemSiteItem Of(SystemCompliance group) =>
-        new(group.System.Id, true, group.System.Name, group.Percent, Numbers(group, group.Units, group.Scheduled, group.UpToDate, group.DueSoon, group.Overdue, group.OpenFollowUps, group.NextDue));
+    public static SystemSiteItem Of(SystemCompliance group, bool keepsPicturePlace = false) =>
+        new(group.System.Id, true, group.System.Name, group.Percent, Numbers(group, group.Units, group.Scheduled, group.UpToDate, group.DueSoon, group.Overdue, group.OpenFollowUps, group.NextDue))
+        {
+            GroupKey = group.Node.Key, KeepsPicturePlace = keepsPicturePlace
+        };
+
+    /// <summary>The group's key, for its picture; null for a site.</summary>
+    public string? GroupKey { get; private init; }
+
+    /// <summary>A group in the same list has a picture: the line keeps the place, so the names stay in one column.</summary>
+    public bool KeepsPicturePlace { get; private init; }
 
     /// <summary>The numbers in one line; with a group, its kind and its sites first.</summary>
     internal static string Numbers(SystemCompliance? group, int units, int scheduled, int upToDate, int dueSoon, int overdue, int followUps, DateTime? nextDue) => string.Join(" · ", new[]
@@ -85,7 +95,7 @@ public sealed partial class HealthSystemsViewModel : PageViewModel, IKeptPage
     public ObservableCollection<SystemSiteItem> Sites { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SystemName), nameof(OverallText), nameof(OverallDetail), nameof(OverallPercent), nameof(Notes), nameof(CanAddInside))]
+    [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SystemKey), nameof(SystemName), nameof(OverallText), nameof(OverallDetail), nameof(OverallPercent), nameof(Notes), nameof(CanAddInside))]
     private HealthSystemItem? _selected;
 
     /// <summary>The sites that are in no group.</summary>
@@ -110,6 +120,7 @@ public sealed partial class HealthSystemsViewModel : PageViewModel, IKeptPage
     /// <summary>The lowest level holds sites only.</summary>
     public bool CanAddInside => Selected is { } s && s.Level < HealthSystemTree.MaxLevels;
 
+    public string? SystemKey => Selected?.Key;
     public string SystemName => Selected?.Name ?? string.Empty;
     public string? Notes => Selected?.Compliance.System is { } s ? string.Join(" · ", new[] { s.Kind, s.Notes }.Where(t => !string.IsNullOrWhiteSpace(t))) : null;
     public int OverallPercent => Selected?.Compliance.Percent ?? 0;
@@ -151,7 +162,8 @@ public sealed partial class HealthSystemsViewModel : PageViewModel, IKeptPage
         {
             foreach (var above in compliance.Node.Trail.SkipLast(1))
                 if (Find(above.System.Id) is { } item) Above.Add(item);
-            foreach (var group in compliance.Groups) Groups.Add(SystemSiteItem.Of(group));
+            var pictures = compliance.Groups.Any(g => SiteGroupImageCache.Has(g.Node.Key));
+            foreach (var group in compliance.Groups) Groups.Add(SystemSiteItem.Of(group, pictures));
             foreach (var site in compliance.OwnSites) Sites.Add(SystemSiteItem.Of(site));
         }
 

@@ -17,10 +17,14 @@
                     Command="{Binding $parent[views:HealthSystemsView].((vm:HealthSystemsViewModel)DataContext).OpenLineCommand}" CommandParameter="{Binding}"
                     ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding AccessibleName}">
                 <Grid ColumnDefinitions="*,200,110,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <StackPanel>
-                        <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
-                    </StackPanel>
+                    <DockPanel>
+                        <controls:SiteGroupImageView DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding GroupKey}" Size="{DynamicResource SiteGroupImageSize}"
+                                                     KeepsPlace="{Binding KeepsPicturePlace}" VerticalAlignment="Center" />
+                        <StackPanel>
+                            <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                        </StackPanel>
+                    </DockPanel>
                     <ProgressBar Grid.Column="1" Classes.Good="{Binding IsGood}" Classes.Warn="{Binding IsWarn}" Classes.Bad="{Binding IsBad}"
                                  Minimum="0" Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center" IsVisible="{Binding HasPercent}"
                                  AutomationProperties.Name="{Binding PercentText}" />
@@ -50,10 +54,14 @@
                 <ListBox x:Name="Tree" ItemsSource="{Binding Systems}" SelectedItem="{Binding Selected}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Site groups">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:HealthSystemItem">
-                            <StackPanel Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}" AutomationProperties.Name="{Binding AccessibleName}">
-                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Compliance.Node.Path}" />
-                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
-                            </StackPanel>
+                            <DockPanel Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <controls:SiteGroupImageView DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding Key}" Size="{DynamicResource SiteGroupImageSize}" KeepsPlace="True"
+                                                             VerticalAlignment="Center" />
+                                <StackPanel>
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Compliance.Node.Path}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
+                                </StackPanel>
+                            </DockPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -72,6 +80,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:HealthSystemItem">
                                         <StackPanel Classes="Breadcrumb">
+                                            <controls:SiteGroupImageView GroupKey="{Binding Key}" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
                                             <Button Classes="Crumb" Command="{Binding $parent[views:HealthSystemsView].((vm:HealthSystemsViewModel)DataContext).GoToCommand}" CommandParameter="{Binding}"
                                                     ToolTip.Tip="Go up to this group">
                                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
@@ -81,12 +90,17 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SystemName}" />
-                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                            <!-- The buttons stand below: beside the name they left it no width on a narrow page. -->
+                            <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceMd}">
+                                <DockPanel>
+                                    <controls:SiteGroupImageView x:Name="HeaderPicture" DockPanel.Dock="Left" Margin="{DynamicResource FilterIconMargin}" GroupKey="{Binding SystemKey}" Size="{DynamicResource CardIconTileSize}"
+                                                                 VerticalAlignment="Top" />
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SystemName}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <WrapPanel Grid.Row="1" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                                     <Button Classes="Secondary" Command="{Binding AnnualSummaryCommand}" ToolTip.Tip="One PDF for the year: the totals, a subtotal for each group, a line for each site, then each site's summary">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="FileText" />
@@ -107,7 +121,7 @@
                                             <TextBlock Text="Export" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="Secondary" Command="{Binding EditSystemCommand}" ToolTip.Tip="Change the name, the kind, the sites, or the group it is in">
+                                    <Button Classes="Secondary" Command="{Binding EditSystemCommand}" ToolTip.Tip="Change the name, the picture, the kind, the sites, or the group it is in">
                                         <StackPanel Classes="ButtonContent">
                                             <LucideIcon Kind="Pencil" />
                                             <TextBlock Text="Edit or Move…" />
@@ -116,7 +130,7 @@
                                     <Button Classes="Ghost" Command="{Binding DeleteSystemCommand}" ToolTip.Tip="Delete this group; its sites and groups stay" AutomationProperties.Name="Delete site group">
                                         <LucideIcon Kind="Trash" />
                                     </Button>
-                                </StackPanel>
+                                </WrapPanel>
                             </Grid>
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="StatValue" Text="{Binding OverallText}" />

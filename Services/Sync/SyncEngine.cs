@@ -325,23 +325,27 @@ public static partial class SyncEngine
         var progress = false;
         var packed = batch.Changes.ToDictionary(c => (c.Table, c.Uid));
         var deletes = (batch.Deletes ?? []).ToDictionary(d => d.Uid, StringComparer.Ordinal);
-        var tables = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
-        var changedAt = batch.Request.Changes!.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
+        var answers = new BatchAnswers(batch.Request.Changes!);
+        var upserts = batch.Request.Changes!.Where(c => c.Op == SyncOp.Upsert).ToList();   // a delete of the same record can be in the batch too
+        var tables = upserts.ToDictionary(c => c.Uid!, c => c.Table!, StringComparer.Ordinal);
+        var changedAt = upserts.ToDictionary(c => c.Uid!, c => c.ChangedAt, StringComparer.Ordinal);
         // Edits of a record the service has: such a row is never dropped as a duplicate (a holiday given another one's name).
-        var sentBefore = batch.Request.Changes!.Where(c => c.BaseSeq is not null).Select(c => c.Uid!).ToHashSet(StringComparer.Ordinal);
+        var sentBefore = upserts.Where(c => c.BaseSeq is not null).Select(c => c.Uid!).ToHashSet(StringComparer.Ordinal);
         applier.Run(transaction =>
         {
             var translator = new SyncTranslator(transaction, context.AssetsRoot);
             var merges = new MergeRefusals(transaction, translator);
+            var deleteAnswers = new DeleteAnswers(context, applier, transaction, translator, batch);
             foreach (var result in response.Results)
             {
-                if (deletes.TryGetValue(result.Uid, out var marker))
+                var op = answers.Next(result.Uid);
+                if (op == SyncOp.Delete && deletes.TryGetValue(result.Uid, out var marker))
                 {
                     if (result.Status != ChangeStatus.Retry) progress = true;
                     Db.Execute(transaction, "SAVEPOINT push_result");
                     try
                     {
-                        HandleDelete(result, marker);
+                        deleteAnswers.Handle(result, marker);
                         Db.Execute(transaction, "RELEASE push_result");
                     }
                     catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
@@ -356,7 +360,7 @@ public static partial class SyncEngine
                     continue;
                 }
 
-                if (!tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;
+                if (op != SyncOp.Upsert || !tables.TryGetValue(result.Uid, out var tableName) || !packed.TryGetValue((tableName, result.Uid), out var sent)) continue;
                 var table = SyncSchema.Find(tableName)!;
                 var version = Db.Query(transaction, "SELECT LocalVersion FROM SyncOutbox WHERE TableName = $t AND RowUid = $u",
                     r => (long?)r.GetInt64(0), ("$t", tableName), ("$u", result.Uid)).FirstOrDefault();
@@ -382,54 +386,8 @@ public static partial class SyncEngine
 
             merges.SendKeptAgain();
             SyncStore.SetState(transaction, PendingBatchKey, null);
-
-            // §8.4 on the deleting installation: an accepted delete keeps its marker until the pull passes it; a refused group
-            // comes back at once from the answer (its old Seq values can be below the pull cursor) and is listed as a conflict.
-            void HandleDelete(ChangeResult result, PackedDelete marker)
-            {
-                switch (result.Status)
-                {
-                    case ChangeStatus.Accepted:
-                        accepted++;
-                        if (result.Seq is { } seq)
-                            Db.Execute(transaction, "UPDATE SyncDeleteMarkers SET PushedSeq = $s WHERE TableName = $t AND RowUid = $u",
-                                ("$s", seq), ("$t", marker.Table), ("$u", marker.Uid));
-                        else   // the service never held it: nothing to confirm
-                            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
-                        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
-                        break;
-
-                    case ChangeStatus.Rejected:
-                        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", marker.Table), ("$u", marker.Uid));
-                        if (result.Uid == marker.Top)
-                        {
-                            lost++;
-                            AddConflict(transaction, context, marker.Table, marker.Uid, result.Status, result.Reason, null, result.Payload, result.Seq, null);
-                            foreach (var back in result.Restored ?? [])
-                            {
-                                if (SyncSchema.Find(back.Table) is not { IsRecord: true } table || !translator.Exists(table.Name) || back.Op != SyncOp.Upsert) continue;
-                                Restore(table, back.Uid, back.Row ?? new JsonObject(), back.Children, back.Seq, back);
-                            }
-                        }
-
-                        // Any member the service still holds and the restored group did not bring back (the top deleted there, a
-                        // member moved under another record, a refusal without a group): its current version, so nothing that is
-                        // live on the service stays deleted here (review, findings 4 and 7).
-                        if (result.Payload is { } current && result.Seq is { } currentSeq && SyncSchema.Find(marker.Table) is { IsRecord: true } own
-                            && translator.Exists(own.Name) && translator.LocalId(own, marker.Uid) is null)
-                            Restore(own, marker.Uid, SyncPayload.Row(current), SyncPayload.Children(current), currentSeq,
-                                new PulledChange(own.Name, marker.Uid, currentSeq, SyncOp.Upsert, context.Time.GetUtcNow(), null, SyncPayload.Row(current), SyncPayload.Children(current)));
-                        break;
-                }
-
-                void Restore(TableDef table, string uid, JsonObject row, JsonObject? children, long seq, PulledChange asPulled)
-                {
-                    Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-                    if (applier.Upsert(transaction, translator, table, uid, row, children, seq, asPulled.ChangedAt, asPulled.ChangedBy) == WriteOutcome.MissingParent)
-                        SyncApplier.ToInbox(transaction, asPulled, translator.MissingUid);
-                    else if (table.Name == "TestSessions") SyncApplier.RecomputeUnitOf(transaction, uid);   // its delete here took the unit's last test date along
-                }
-            }
+            accepted += deleteAnswers.Accepted;
+            lost += deleteAnswers.Lost;
 
             void Handle(ChangeResult result, string tableName, TableDef table, PackedChange sent, bool moved)
             {
@@ -509,10 +467,11 @@ public static partial class SyncEngine
 
                         break;
 
-                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && (tableName == PrivateRowReader.NotesTable || tableName is "SafetyNoticeUnits" or "LogbookEntries") && result.OtherUid is { } noteUid:
-                        // Two computers wrote the note of one time off (Q14), or pressed Find Units for one notice, or signed the same test (QoL D4): the copy here becomes the service's row and is sent
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Duplicate && (tableName == PrivateRowReader.NotesTable || tableName is "SafetyNoticeUnits" or "LogbookEntries" or SiteGroupImageRules.Table) && result.OtherUid is { } noteUid:
+                        // Two computers wrote the note of one time off (Q14), or pressed Find Units for one notice, or signed the same test (QoL D4), or gave one site group a picture (D378): the copy here becomes the service's row and is sent
                         // again in this run, so the later text wins as for any record.
                         PrivateRowReader.Adopt(transaction, translator, table, result.Uid, noteUid);
+                        deleteAnswers.IsBack(table.Name, noteUid);
                         context.Log.Info($"{tableName} {result.Uid} is {noteUid} on the sync service: sent again as that row");
                         break;
 
@@ -560,7 +519,7 @@ public static partial class SyncEngine
     private static void Rebase(SqliteTransaction transaction, string table, string uid, long seq) =>
         Db.Execute(transaction, "UPDATE SyncOutbox SET BaseSeq = $s WHERE TableName = $t AND RowUid = $u", ("$s", seq), ("$t", table), ("$u", uid));
 
-    private static void AddConflict(SqliteTransaction transaction, SyncContext context, string table, string uid, string kind, string? reason,
+    internal static void AddConflict(SqliteTransaction transaction, SyncContext context, string table, string uid, string kind, string? reason,
         JsonObject? local, JsonObject? server, long? seq, string? otherUid) =>
         Db.Execute(transaction, """
                                 INSERT INTO SyncConflicts (Uid, TableName, RowUid, Kind, Reason, LocalPayload, ServerPayload, ServerSeq, OtherUid, CreatedAt, Account)
