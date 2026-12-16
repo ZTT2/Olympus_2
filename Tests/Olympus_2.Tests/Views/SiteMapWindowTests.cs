@@ -71,8 +71,7 @@ public sealed class SiteMapWindowTests : IDisposable
     {
         var map = new SiteMapViewModel(GlobalConfig.currentUser!, () => SiteMapViewModel.ReadInput(DateTime.Today), _tiles, new Geocoder(_server));
         var window = SiteMapWindow.Show(map);
-        // The tests' sizes are those of the content: an earlier test may have left another UI scale.
-        (window.Width, window.Height) = (width * UiScaleService.CurrentScale, height * UiScaleService.CurrentScale);
+        (window.Width, window.Height) = (width, height);
         Settle();
         return (window, map, window.GetVisualDescendants().OfType<SiteMapCanvas>().Single());
     }
@@ -115,12 +114,6 @@ public sealed class SiteMapWindowTests : IDisposable
         for (var i = 1; i <= 5; i++) window.MouseMove(At(i / 5.0));
         window.MouseUp(At(1), MouseButton.Left);
         Settle();
-    }
-
-    private static void Wheel(Window window, Point at, Vector delta)
-    {
-        window.MouseMove(at);
-        window.MouseWheel(at, delta);
     }
 
     private static T Named<T>(Visual root, string name) where T : Control => root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
@@ -189,25 +182,26 @@ public sealed class SiteMapWindowTests : IDisposable
         var canvas = pane.GetVisualDescendants().OfType<SiteMapCanvas>().Single();
         var under = viewport.PlaceAt(600, 300, canvas.Bounds.Width, canvas.Bounds.Height);
 
-        Wheel(window, InWindow(canvas, 600, 300), new Vector(0, 1));
+        window.MouseWheel(InWindow(canvas, 600, 300), new Vector(0, 1));
         Settle();
+        Assert.True(viewport.Zoom > 6, $"the wheel did nothing: page at {scroller.Offset}, map {canvas.Bounds}, hit {window.InputHitTest(InWindow(canvas, 600, 300))}");
         Assert.Equal(6 + SiteMapCanvas.StepsPerNotch, viewport.Zoom, 6);
         var after = viewport.ScreenOf(under.Latitude, under.Longitude, canvas.Bounds.Width, canvas.Bounds.Height);
         Assert.Equal((600, 300), (Math.Round(after.X, 3), Math.Round(after.Y, 3)));
 
         // A touchpad's small parts add up, over the zoom buttons too.
         var buttons = Named<Border>(pane, "ZoomButtons");
-        for (var i = 0; i < 10; i++) Wheel(window, InWindow(buttons, 20, 20), new Vector(0, -0.1));
+        for (var i = 0; i < 10; i++) window.MouseWheel(InWindow(buttons, 20, 20), new Vector(0, -0.1));
         Settle();
         Assert.Equal(6, viewport.Zoom, 6);
 
         // At the largest zoom the turn is still used up; beside the map the page scrolls.
         viewport.Show(new MapPosition(47, -122, WebMercator.MaxZoom));
-        Wheel(window, InWindow(canvas, 600, 300), new Vector(0, 1));
-        Wheel(window, InWindow(canvas, 600, 300), new Vector(1, 0));
+        window.MouseWheel(InWindow(canvas, 600, 300), new Vector(0, 1));
+        window.MouseWheel(InWindow(canvas, 600, 300), new Vector(1, 0));
         Settle();
         Assert.Equal(0, scroller.Offset.Y);
-        Wheel(window, new Point(400, 100), new Vector(0, -1));
+        window.MouseWheel(new Point(400, 100), new Vector(0, -1));
         Settle();
         Assert.True(scroller.Offset.Y > 0);
     }
@@ -226,7 +220,7 @@ public sealed class SiteMapWindowTests : IDisposable
         var zooms = new HashSet<double>();
         for (var i = 0; i < 12; i++)
         {
-            Wheel(window, InWindow(canvas, 500, 300), new Vector(0, 0.5));
+            window.MouseWheel(InWindow(canvas, 500, 300), new Vector(0, 0.5));
             Settle();
             zooms.Add(map.Viewport.Zoom);
         }
@@ -258,9 +252,11 @@ public sealed class SiteMapWindowTests : IDisposable
         var (window, map, canvas) = Open();
         var fitted = map.Viewport.Position;
         var before = map.Viewport.ScreenOf(47.6, -122.3, canvas.Bounds.Width, canvas.Bounds.Height);
+        var size = canvas.Bounds.Size;
 
         Drag(canvas, new Point(300, 500), new Vector(120, -60));
         var after = map.Viewport.ScreenOf(47.6, -122.3, canvas.Bounds.Width, canvas.Bounds.Height);
+        Assert.Equal((size, fitted.Zoom), (canvas.Bounds.Size, map.Viewport.Zoom));   // a drag changes neither
         Assert.Equal(before.X + 120, after.X, 3);
         Assert.Equal(before.Y - 60, after.Y, 3);
 
@@ -348,6 +344,17 @@ public sealed class SiteMapWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Opening_a_site_from_its_pin_closes_the_window()
+    {
+        AddSite("Clinic 1", 47.6, -122.3);
+        var (_, map, canvas) = Open();
+        canvas.PinCommand!.Execute(map.Pins[0]);
+        Settle();
+        Assert.Null(SiteMapWindow.OpenNow);
+        Assert.True(map.IsClosed);
+    }
+
+    [AvaloniaFact]
     public void A_pin_is_reached_with_the_keys_and_its_menu_has_Move_Pin_for_an_account_that_may_edit()
     {
         AddSite("Clinic 1", 47.6, -122.3);
@@ -396,7 +403,7 @@ public sealed class SiteMapWindowTests : IDisposable
 
         // The wheel still zooms, and a click on another place moves the marker there.
         var zoom = map.Viewport.Zoom;
-        Wheel(window, InWindow(canvas, 300, 450), new Vector(0, 1));
+        window.MouseWheel(InWindow(canvas, 300, 450), new Vector(0, 1));
         Settle();
         Assert.Equal(zoom + SiteMapCanvas.StepsPerNotch, map.Viewport.Zoom, 6);
         Click(window, InWindow(canvas, 420, 460));
@@ -483,7 +490,7 @@ public sealed class SiteMapWindowTests : IDisposable
         Assert.True(canvas.IsPlacing);
         Assert.Equal(marker, canvas.Marker);
         Assert.Equal(position, map.Viewport.Position);
-        Wheel(window, InWindow(canvas, 400, 500), new Vector(0, 1));   // the map still answers
+        window.MouseWheel(InWindow(canvas, 400, 500), new Vector(0, 1));   // the map still answers
         Settle();
         Assert.Equal(position.Zoom + SiteMapCanvas.StepsPerNotch, map.Viewport.Zoom, 6);
         map.SaveLocationCommand.Execute(null);
@@ -552,7 +559,7 @@ public sealed class SiteMapWindowTests : IDisposable
 
         // The same wheel, buttons and menu as the Site Map, without Move Pin.
         var zoom = register.MapViewport.Zoom;
-        Wheel(window, InWindow(canvas, 200, 200), new Vector(0, 1));
+        window.MouseWheel(InWindow(canvas, 200, 200), new Vector(0, 1));
         Assert.Equal(zoom + SiteMapCanvas.StepsPerNotch, register.MapViewport.Zoom, 6);
         Assert.Equal(["Show Floor Maps"], canvas.MenuFor(register.MapPins[0])!.Items.Cast<MenuItem>().Select(i => i.Header));
     }
