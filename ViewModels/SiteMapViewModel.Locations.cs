@@ -9,27 +9,13 @@ using Olympus_2.Services.Maps;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The Site Map's sites without coordinates: Add Location (one site) and Find All Missing (administrators).</summary>
+/// <summary>Find All Missing on the Site Map (administrators): every site without a location looked up from its address.</summary>
 public sealed partial class SiteMapViewModel
 {
     private CancellationTokenSource? _findAll;
 
-    /// <summary>Add Location is for administrators and physicists (it edits the site).</summary>
-    public bool CanEditLocations => _viewer.CanUsePhysicistApplications;
-
     /// <summary>Find All Missing is for administrators: it looks up every site without coordinates, one a second.</summary>
     public bool CanFindAllMissing => _viewer.IsAdministrator;
-
-    /// <summary>The Latitude and Longitude fields of the Add Location panel.</summary>
-    public SiteLocationEditorViewModel Location { get; }
-
-    /// <summary>The site Add Location was clicked on; its panel shows under the list until Save or Cancel.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLocating))]
-    [NotifyPropertyChangedFor(nameof(LocatingTitle))]
-    private SiteWithoutLocation? _locatingSite;
-
-    [ObservableProperty] private string? _locationMessage;
 
     /// <summary>Find All Missing is running.</summary>
     [ObservableProperty]
@@ -39,65 +25,11 @@ public sealed partial class SiteMapViewModel
     /// <summary>"Looking up 3 of 12…" while Find All Missing runs, then what it found.</summary>
     [ObservableProperty] private string? _findAllProgress;
 
-    public bool IsLocating => LocatingSite is not null;
-
-    public string LocatingTitle => LocatingSite is { } site
-        ? $"Location of {site.Name}" + (site.AddressText.Length > 0 ? $" ({site.AddressText})" : string.Empty)
-        : string.Empty;
-
-    [RelayCommand]
-    private void StartAddLocation(SiteWithoutLocation? site)
-    {
-        if (site is null || !CanEditLocations) return;
-        LocationMessage = null;
-        LocatingSite = site;
-        Location.Fill(site.Site.Latitude, site.Site.Longitude);
-    }
-
-    [RelayCommand]
-    private void CancelAddLocation()
-    {
-        LocatingSite = null;
-        LocationMessage = null;
-    }
-
-    /// <summary>Saves the coordinates to the site (recorded in the audit trail) and puts its pin on the map.</summary>
-    [RelayCommand]
-    private void SaveLocation()
-    {
-        LocationMessage = null;
-        if (LocatingSite is not { } missing) return;
-        if (!Location.TryRead(out var latitude, out var longitude)) return;
-        if (latitude is not { } lat || longitude is not { } lon)
-        {
-            LocationMessage = SiteLocation.BothOrNeither;
-            return;
-        }
-
-        LocationMessage = Attempt(() =>
-        {
-            SaveCoordinates(missing.Site, lat, lon);
-            LocatingSite = null;
-            Reload();
-        }, "Could not save the site's location.");
-    }
-
-    /// <summary>Writes a site's coordinates through the site editor's save (the other fields as stored).</summary>
-    private void SaveCoordinates(Sites site, double latitude, double longitude)
-    {
-        var copy = site.Clone();
-        copy.Latitude = latitude;
-        copy.Longitude = longitude;
-        if (!EquipmentManager.EditSite(copy)) throw new InvalidOperationException($"The site {site.Name} could not be saved.");
-        site.CopyFrom(copy);
-        Changed = true;
-    }
-
     private bool CanFindAll => !IsFindingAll;
 
     /// <summary>
     /// Looks up every site without coordinates that has an address, one request a second (the geocoder spaces them), and
-    /// saves each place found. Cancel stops after the current site.
+    /// saves each place found; a site that got a location meanwhile keeps it. Stop ends it after the current site.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanFindAll))]
     private async Task FindAllMissing()
@@ -110,7 +42,8 @@ public sealed partial class SiteMapViewModel
             return;
         }
 
-        LocatingSite = null;
+        CancelPlacing();
+        NextToPlace = null;
         IsFindingAll = true;
         _findAll = new CancellationTokenSource();
         var token = _findAll.Token;
@@ -132,9 +65,8 @@ public sealed partial class SiteMapViewModel
                     break;
                 }
                 done++;
-                if (result is null) continue;
-                SaveCoordinates(site.Site, Math.Round(result.Latitude, 6), Math.Round(result.Longitude, 6));
-                found++;
+                if (result is null || token.IsCancellationRequested) continue;
+                if (SaveFound(site.Site, result)) found++;
             }
         }, SiteLocationEditorViewModel.Unreachable);
 
@@ -146,7 +78,23 @@ public sealed partial class SiteMapViewModel
                           ?? $"Found {found} of {sites.Count} sites" + (notFound > 0 ? $"; {notFound} not found (check the address, or add the location by hand)" : string.Empty)
                           + (done < sites.Count ? "; stopped" : string.Empty) + ".";
         if (failure is not null && found > 0) FindAllProgress = $"{failure} {found.Plural("site")} found before that were saved.";
-        if (found > 0) Reload();
+        if (found > 0 && !IsClosed) ReadAgain();
+    }
+
+    /// <summary>Saves a place found; false when the site got a location from somebody else meanwhile (that one stays).</summary>
+    private bool SaveFound(Sites site, GeocodeResult place)
+    {
+        try
+        {
+            EquipmentManager.SetSiteLocation(site.SiteID!.Value,
+                new SiteCoordinates(SiteLocation.Rounded(place.Latitude), SiteLocation.Rounded(place.Longitude)), onlyIf: default(SiteCoordinates));
+        }
+        catch (InvalidOperationException e) when (e.Message == EquipmentManager.LocationChangedSince)
+        {
+            return false;
+        }
+        Changed = true;
+        return true;
     }
 
     [RelayCommand]

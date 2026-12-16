@@ -37,11 +37,12 @@ public static class UndoOffers
     /// Offers Undo for <paramref name="action"/> in a toast, when there is a window to show it, and records it in the undo journal
     /// (<see cref="UndoJournal.Shared"/>), so it can be taken back after the toast has gone.
     /// </summary>
-    public static void Offer(IUndoableAction action)
+    /// <param name="toast">Shows the toast in the window the action was made in, when that lies over the main window (the Site Map); null: <see cref="Toast"/>.</param>
+    public static void Offer(IUndoableAction action, Action<IUndoableAction>? toast = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         UndoJournal.Shared.Record(action);
-        Toast?.Invoke(action);
+        (toast ?? Toast)?.Invoke(action);
     }
 }
 

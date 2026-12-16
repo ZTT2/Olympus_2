@@ -100,15 +100,15 @@ public partial class DicomViewerWindow : ShadUI.Window
     }
 
     /// <summary>
-    /// 80 % of the owner window, at least 1000 × 700 of content (times <paramref name="uiScale"/>, the UI scale the
+    /// <paramref name="share"/> of the owner window (80 % unless the caller asks for more), at least 1000 × 700 of content (times <paramref name="uiScale"/>, the UI scale the
     /// content is drawn at), but never larger than the screen's working area (so a small or scaled display doesn't push
     /// the toolbar or the status line off screen). Width and Height are the client size, so the cap leaves room for the
     /// title bar and borders.
     /// </summary>
-    internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling, double uiScale = 1)
+    internal static (double Width, double Height) InitialSize(Size owner, PixelSize? workingArea, double scaling, double uiScale = 1, double share = 0.8)
     {
-        var width = Math.Max(MinInitialWidth * uiScale, owner.Width * 0.8);
-        var height = Math.Max(MinInitialHeight * uiScale, owner.Height * 0.8);
+        var width = Math.Max(MinInitialWidth * uiScale, owner.Width * share);
+        var height = Math.Max(MinInitialHeight * uiScale, owner.Height * share);
         if (workingArea is { } area && scaling > 0)
         {
             width = Math.Min(width, area.Width / scaling * 0.95);

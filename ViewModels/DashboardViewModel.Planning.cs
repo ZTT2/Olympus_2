@@ -25,7 +25,6 @@ public partial class DashboardViewModel
     private void RegisterPlanningDialogs()
     {
         Dialog.Register<WorkloadView, WorkloadViewModel>();
-        Dialog.Register<SiteMapView, SiteMapViewModel>();
     }
 
     /// <summary>Plan Week on Boards (next week, Plan Week's own default).</summary>
@@ -45,21 +44,19 @@ public partial class DashboardViewModel
     /// <summary>The Site Map is for administrators and physicists (clients don't see it).</summary>
     public bool CanShowSiteMap => CurrentUser.CanUsePhysicistApplications;
 
-    /// <summary>Opens the Site Map; after a location was saved there the page is read again.</summary>
+    /// <summary>Shows the Site Map window; the app's is <see cref="SiteMapWindow.Show"/>, tests replace it.</summary>
+    internal static Action<SiteMapViewModel> ShowSiteMapWindow { get; set; } = map => SiteMapWindow.Show(map);
+
+    /// <summary>Opens the Site Map window, or brings it to the front; after a location was saved there the page is read again.</summary>
     [RelayCommand]
     private void ShowSiteMap()
     {
-        if (!CanShowSiteMap) return;
+        if (!CanShowSiteMap || SiteMapWindow.TryActivate()) return;
         SiteMapViewModel? map = null;
-        if (!Try("Site Map", () => map = new SiteMapViewModel(Dialog, CurrentUser, () => SiteMapViewModel.ReadInput(DateTime.Today),
+        if (!Try("Site Map", () => map = new SiteMapViewModel(CurrentUser, () => SiteMapViewModel.ReadInput(DateTime.Today),
                 MapTileCache.ForApp(), Geocoder.ForApp()), failure: "Could not read the sites.") || map is null) return;
-        Dialog.CreateDialog(map)
-            .WithSuccessCallback(closed =>
-            {
-                if (closed.Changed) Refresh();
-            })
-            .Dismissible()
-            .Show();
+        map.RecordsChanged += Refresh;
+        ShowSiteMapWindow(map);
     }
 
     /// <summary>The Physicist Workload dialog is for administrators (Reassign changes units).</summary>

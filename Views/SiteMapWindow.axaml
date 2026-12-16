@@ -1,0 +1,23 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:views="clr-namespace:Olympus_2.Views"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
+               x:Class="Olympus_2.Views.SiteMapWindow"
+               x:DataType="vm:SiteMapViewModel"
+               Title="Site Map"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource WindowBackdropBrush}"
+               WindowStartupLocation="CenterOwner">
+    <!-- The Site Map in a window of its own over the main window, so the map has nearly all of the screen and can be maximised.
+         Scaled like the main window (UiScaleService.FollowScale). -->
+    <LayoutTransformControl x:Name="ScaleHost">
+        <Panel>
+            <views:SiteMapView x:Name="Map" />
+            <shadUi:ToastHost Manager="{Binding Toast}" />
+        </Panel>
+    </LayoutTransformControl>
+</shadUi:Window>
