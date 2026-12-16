@@ -246,6 +246,44 @@ public partial class CertificateSignatureTests
     }
 
     [Fact]
+    public void A_test_I_signed_in_another_name_gets_no_certificate()
+    {
+        using var seed = new ClientSiteSeed();
+        var other = seed.Session(seed.Ct, DateTime.Today.AddDays(-5), physicist: "Dr Somebody Else");
+        Entry(other, AuditTrail.Signed, "Admin");
+        Assert.False(StoredReport.Read(other)!.IsBy(seed.Admin));   // my account, but the report names another person
+        Db.Execute("UPDATE TestSessions SET SignedBy = $n WHERE ID = $i", ("$n", seed.Admin.DisplayName), ("$i", other));
+        Assert.True(StoredReport.Read(other)!.IsBy(seed.Admin));
+    }
+
+    /// <summary>Entries from two computers are in the order they arrived, not of time, so the newest one proves nothing.</summary>
+    [Theory]
+    [InlineData("Admin", "pat")]
+    [InlineData("pat", "Admin")]
+    public void Two_accounts_that_signed_or_amended_the_same_version_mean_no_certificate(string first, string second)
+    {
+        using var seed = new ClientSiteSeed();
+        bool Mine(int id) => StoredReport.Read(id)!.IsBy(seed.Admin);
+        int Signed() => seed.Session(seed.Ct, DateTime.Today.AddDays(-5), physicist: seed.Admin.DisplayName!);
+
+        var signed = Signed();
+        Entry(signed, AuditTrail.Signed, first);
+        Entry(signed, AuditTrail.Signed, second);
+        Assert.False(Mine(signed));
+
+        var amended = Signed();
+        Entry(amended, AuditTrail.Signed, "Admin");
+        Db.Execute("UPDATE TestSessions SET Version = 2 WHERE ID = $i", ("$i", amended));
+        Entry(amended, AuditTrail.Amended, first, "Version", "2");
+        Entry(amended, AuditTrail.Amended, second, "Version", "2");
+        Assert.False(Mine(amended));
+
+        Db.Execute("UPDATE TestSessions SET Version = 3 WHERE ID = $i", ("$i", amended));
+        Entry(amended, AuditTrail.Amended, "Admin", "Version", "3");
+        Assert.True(Mine(amended));   // only the accounts of the stored version count
+    }
+
+    [Fact]
     public void The_settings_use_the_password_once_and_show_the_end()
     {
         var store = Store();

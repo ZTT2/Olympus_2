@@ -293,7 +293,7 @@ public partial class App : Application
                 Services.StartupTasks.RunOnExit(DateTime.Now);
                 // Q18: copies dragged out today stay (Outlook may still read them); older ones go.
                 Services.DragOutFiles.Purge(TimeSpan.FromDays(1));
-                Services.TempReportFile.Purge();
+                Services.TempReportFile.Purge(Services.TempReportFile.StillRead);   // the start removes the rest
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
                 // A switch of practice starts Olympus again the same way, or here when there is no update (Q86).
                 Services.AppStart.StartAgain(updateStartsIt: Services.AppUpdates.Current.ApplyOnExit());

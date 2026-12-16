@@ -11,15 +11,14 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Services.Reporting;
 
 /// <summary>
-/// A signed test session as it is in the database, with the account that signed it and the one that saved its version. Only <see cref="Read"/>
+/// A signed test session as it is in the database, with the one account that signed it and saved its version. Only <see cref="Read"/>
 /// makes one, so a certificate never signs readings that are only on the screen (Q88).
 /// </summary>
 internal sealed class StoredReport
 {
-    private readonly string? _signedBy;
-    private readonly string? _versionBy;
+    private readonly string? _account;
 
-    private StoredReport(TestSession session, string? signedBy, string? versionBy) => (Session, _signedBy, _versionBy) = (session, signedBy, versionBy);
+    private StoredReport(TestSession session, string? account) => (Session, _account) = (session, account);
 
     public TestSession Session { get; }
 
@@ -27,23 +26,27 @@ internal sealed class StoredReport
     public static StoredReport? Read(int? id)
     {
         if (id is not { } key || TestManager.GetSession(key) is not { IsSigned: true, IsImported: false } session) return null;
-        // Newest first. The accounts come from the audit trail: two people may have the same name.
+        // The account comes from the audit trail: two people may have the same name.
         var entries = AuditTrail.For("TestSession", key.ToString(CultureInfo.InvariantCulture));
-        var signed = entries.FirstOrDefault(e => e.Action == AuditTrail.Signed);
-        var version = entries.FirstOrDefault(e => e.Action == AuditTrail.Signed || e is { Action: AuditTrail.Amended, Field: "Version" });
-        // An amendment whose entry has not come with the sync yet: nobody is known to have made this version.
-        var known = version?.Action == AuditTrail.Signed ? session.Version <= 1 : version?.NewValue == session.Version.ToString(CultureInfo.InvariantCulture);
-        return new StoredReport(session, signed?.UserName, known ? version?.UserName : null);
+        var number = session.Version.ToString(CultureInfo.InvariantCulture);
+        var signed = entries.Where(e => e.Action == AuditTrail.Signed).ToList();
+        var amended = entries.Where(e => e is { Action: AuditTrail.Amended, Field: "Version" } && e.NewValue == number).ToList();
+        // An entry that has not come with the sync yet: nobody is known to have signed, or to have made this version.
+        if (signed.Count == 0 || (session.Version > 1 && amended.Count == 0)) return new StoredReport(session, null);
+        // Two computers may have signed or amended before they synced. The entries are in the order they arrived here, not of time,
+        // so more than one account means that nobody is known.
+        var accounts = signed.Concat(amended).Select(e => e.UserName?.Trim() ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return new StoredReport(session, accounts.Count == 1 ? accounts[0] : null);
     }
 
     /// <summary>The stored session in place of <paramref name="given"/> when that is signed; a draft stays as it is given.</summary>
     public static (TestSession Session, StoredReport? Stored) InPlaceOf(TestSession given) =>
         Read(given.Id) is { } stored ? (stored.Session, stored) : (given, null);
 
-    /// <summary>True when <paramref name="user"/> signed the test and also made its last amendment.</summary>
-    public bool IsBy(User user) => Session.IsComplete && Same(_signedBy, user) && Same(_versionBy, user);
-
-    private static bool Same(string? name, User user) => !string.IsNullOrWhiteSpace(user.Username) && string.Equals(name, user.Username, StringComparison.OrdinalIgnoreCase);
+    /// <summary>True when <paramref name="user"/> signed the test, also made its last amendment, and is the person the report names as its signer.</summary>
+    public bool IsBy(User user) => Session.IsComplete
+                                   && !string.IsNullOrWhiteSpace(user.Username) && string.Equals(_account, user.Username.Trim(), StringComparison.OrdinalIgnoreCase)
+                                   && !string.IsNullOrWhiteSpace(user.DisplayName) && string.Equals(Session.SignedBy?.Trim(), user.DisplayName.Trim(), StringComparison.Ordinal);
 }
 
 /// <summary>

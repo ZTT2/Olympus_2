@@ -35,7 +35,8 @@ public sealed record LinkDaysChoice(int Days)
 /// <summary>
 /// Share Report Link and Ask Engineer (Q87, Q91): the person looks at the PDF that goes out, or edits the text the engineer sees, then makes
 /// an expiring link. The address is shown once, to copy or to put in an email draft; Olympus sends nothing. The draft file holds the address,
-/// and the PDF that was looked at stays in a temporary folder: <see cref="TempReportFile.Purge"/> removes both at sign-out, at exit and at the next start.
+/// and the PDF that was looked at stays in a temporary folder: <see cref="TempReportFile.Purge"/> removes both at sign-out
+/// and at exit when they are older than ten minutes, else at the next start.
 /// </summary>
 public sealed partial class ExpiringLinkViewModel : ViewModelBase
 {

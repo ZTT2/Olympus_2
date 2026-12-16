@@ -94,7 +94,7 @@ With your own certificate, the PDF of a test that you signed gets a certificate 
 2. Click **Choose Certificate…** and choose your PFX or P12 file. Type its password and click **Save Certificate**.
 3. Look at the name, the issuer and the end date. Olympus warns 30 days before the end.
 
-The certificate stays on this computer, for your sign-in only: add it again on another computer. The time in the signature is this computer's time. Such a PDF is not marked as PDF/A. A copy locked with a password has no certificate signature. When the certificate can't sign, the report is made without it and says so. If another person amended the test, its report has no certificate signature. A signed test with changes that are not saved can't be exported: save the amendment first.
+The certificate stays on this computer, for your sign-in only: add it again on another computer. The time in the signature is this computer's time. Such a PDF is not marked as PDF/A. A copy locked with a password has no certificate signature. When the certificate can't sign, the report is made without it and says so. If another person also signed or amended the test, or if you signed it in another name than the name of your account, its report has no certificate signature. A signed test with changes that are not saved can't be exported: save the amendment first.
 
 ## Change your password
 
