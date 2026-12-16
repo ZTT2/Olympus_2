@@ -200,7 +200,9 @@ public class FilterBar : TemplatedControl
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = Views.TreeIndent.Of(level) };
         line.Bind(StackPanel.SpacingProperty, line.GetResourceObservable("SpaceSm"));
-        line.Children.Add(new SiteGroupImageView { GroupKey = groupKey, Size = 20, KeepsPlace = true });
+        var picture = new SiteGroupImageView { GroupKey = groupKey, KeepsPlace = true };
+        picture.Bind(SiteGroupImageView.SizeProperty, line.GetResourceObservable("IconSizeMd"));
+        line.Children.Add(picture);
         line.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         return line;
     }
