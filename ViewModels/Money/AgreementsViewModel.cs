@@ -85,9 +85,9 @@ public sealed partial class AgreementsViewModel : PageViewModel, IKeptPage
     private Invoice? Invoice => SelectedInvoice?.Document as Invoice;
     public bool QuoteIsDraft => CanChange && Quote is { IsDraft: true };
     public bool QuoteIsOpen => CanChange && Quote is { IsOpen: true, IsWaitingForNumber: false };
-    public bool QuoteWaits => CanChange && Quote is { IsWaitingForNumber: true };
+    public bool QuoteWaits => CanChange && Quote is { IsOpen: true } q && (q.IsWaitingForNumber || Models.Money.Quotes.IsRefused(q.Id));
     public bool InvoiceIsDraft => CanChange && Invoice is { IsDraft: true };
-    public bool InvoiceWaits => CanChange && Invoice is { IsWaitingForNumber: true };
+    public bool InvoiceWaits => CanChange && Invoice is { IsDraft: false, IsVoid: false } i && (i.IsWaitingForNumber || Models.Money.Invoices.IsRefused(i.Id));
     private bool IsFinal => CanChange && Invoice is { IsDraft: false, IsWaitingForNumber: false, IsVoid: false };
     public bool CanMarkSent => IsFinal && Invoice!.SentDate is null;
     public bool CanMarkPaid => IsFinal && Invoice is { IsCredit: false, IsPaid: false, Outstanding: > 0 };

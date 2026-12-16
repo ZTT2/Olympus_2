@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
+using Olympus.SyncService.Accounts;
 using static Olympus.SyncService.Tests.SyncDriver;
 
 namespace Olympus.SyncService.Tests;
@@ -95,17 +96,55 @@ public sealed partial class MoneyWritesTests
             Refused(ChangeReason.Invalid, await _admin.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", MoneyTables.FirstInvoiceNumberKey), Row(("Value", first)))));
 
         string own = NewUid(), late = NewUid(), draft = NewUid();
-        _admin.Founding = true;   // a computer that worked alone until now keeps its numbers
-        Accepted(await _admin.PushOneAsync(Invoice(own, "Issued", [Line("100")], number: 7)));
-        _admin.Founding = false;
+        Accepted(await _admin.PushOneAsync(Invoice(own, "Issued", [Line("100")], number: 7)));   // free and near: the client may have it already
         Assert.Equal(7, SyncPayload.Integer((await LatestAsync(_admin, own))!.Row!, "Number"));
-        Accepted(await _admin.PushOneAsync(Invoice(late, "Issued", [Line("100")], number: 900)));   // any other computer gets the next one
+        Refused(ChangeReason.NumberTooHigh, await _admin.PushOneAsync(Invoice(late, "Issued", [Line("100")], number: 508)));   // never another number in silence
+        Accepted(await _admin.PushOneAsync(Invoice(late, "Issued", [Line("100")])));
         Assert.Equal(8, SyncPayload.Integer((await LatestAsync(_admin, late))!.Row!, "Number"));
-        // A draft that the service holds is numbered by the service alone.
+        // A draft that the service holds follows the same rule.
         var kept = await _admin.PushOneAsync(Invoice(draft, "Draft", [Line("100")]));
         Accepted(kept);
-        Accepted(await _admin.PushOneAsync(Invoice(draft, "Issued", [Line("100")], kept.Seq, 1, number: 5000)));
+        var refused = await _admin.PushOneAsync(Invoice(draft, "Issued", [Line("100")], kept.Seq, 1, number: 5000));
+        Refused(ChangeReason.NumberTooHigh, refused);
+        Assert.Null(refused.Payload);   // the draft would go over the issued document on the computer that sent it
+        Accepted(await _admin.PushOneAsync(Invoice(draft, "Issued", [Line("100")], kept.Seq, 1)));
         Assert.Equal(9, SyncPayload.Integer((await LatestAsync(_admin, draft))!.Row!, "Number"));
+    }
+
+    [Fact]
+    public async Task Only_the_first_computer_founds_the_numbers_and_only_until_it_works_as_any_other()
+    {
+        _s.AddAccount("admin", AccessLevel.Administrator);
+        _s.AddAccount("second", AccessLevel.Administrator);
+        _admin = new SyncDriver(_s, await _s.SignInAsync("admin")) { Founding = true };
+        string first = NewUid(), next = NewUid();
+        Accepted(await _admin.PushOneAsync(User(_adminUid, "admin", AccessLevel.Administrator)));
+        Accepted(await _admin.PushOneAsync(User(_secondUid, "second", AccessLevel.Administrator)));
+        Accepted(await _admin.PushOneAsync(Invoice(first, "Issued", [Line("100")], number: 99_000)));   // a practice that worked alone for years
+        _second = new SyncDriver(_s, await _s.SignInAsync("second", device: "second PC")) { Founding = true };
+        Refused(ChangeReason.NumberTooHigh, await _second.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 99_999_999)));   // it would close the series for good
+        Accepted(await _admin.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 99_600)));   // still the founding upload
+
+        _admin.Founding = false;
+        Accepted(await _admin.PushOneAsync(Site(_site, "North Clinic")));
+        _admin.Founding = true;   // the same computer says it again later
+        Refused(ChangeReason.NumberTooHigh, await _admin.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 99_999_999)));
+        Accepted(await _second.PushOneAsync(Invoice(next, "Issued", [Line("100")])));
+        Assert.Equal(99_601, SyncPayload.Integer((await LatestAsync(_admin, next))!.Row!, "Number"));
+    }
+
+    [Fact]
+    public async Task Another_computers_records_end_the_founding()
+    {
+        _s.AddAccount("admin", AccessLevel.Administrator);
+        _s.AddAccount("second", AccessLevel.Administrator);
+        _admin = new SyncDriver(_s, await _s.SignInAsync("admin")) { Founding = true };
+        Accepted(await _admin.PushOneAsync(User(_adminUid, "admin", AccessLevel.Administrator)));
+        Accepted(await _admin.PushOneAsync(User(_secondUid, "second", AccessLevel.Administrator)));
+        _second = new SyncDriver(_s, await _s.SignInAsync("second", device: "second PC")) { Founding = true };
+        Accepted(await _second.PushOneAsync(Site(_site, "North Clinic")));
+        Refused(ChangeReason.NumberTooHigh, await _second.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 99_999_999)));
+        Refused(ChangeReason.NumberTooHigh, await _admin.PushOneAsync(Invoice(NewUid(), "Issued", [Line("100")], number: 99_999_999)));
     }
 
     [Fact]
@@ -169,12 +208,22 @@ public sealed partial class MoneyWritesTests
         var issued = await _admin.PushOneAsync(Invoice(uid, "Issued", [Line("100")]));
         Accepted(issued);
         Refused(ChangeReason.Invalid, await _admin.PushOneAsync(Invoice(uid, "Issued", [Line("100")], issued.Seq, 1, paid: "2026-11-09", reference: card)));
-        foreach (var column in new[] { "Notes", "PaymentText", "Reason" })
+        foreach (var column in new[] { "Notes", "PaymentText", "Reason", "BillTo" })
         {
             var draft = Invoice(NewUid(), "Draft", [Line("100")]);
             draft.Row![column] = card;
             Refused(ChangeReason.Invalid, await _admin.PushOneAsync(draft));
         }
+
+        var line = Line("100");
+        line["Description"] = card;
+        Refused(ChangeReason.Invalid, await _admin.PushOneAsync(Invoice(NewUid(), "Draft", [line])));
+        var agreement = Agreement(NewUid(), _site);
+        agreement.Row!["Reference"] = card;
+        Refused(ChangeReason.Invalid, await _admin.PushOneAsync(agreement));
+        agreement = Agreement(NewUid(), _site);
+        agreement.Children!["ServiceAgreementLines"]![0]!["Description"] = card;
+        Refused(ChangeReason.Invalid, await _admin.PushOneAsync(agreement));
 
         var quote = await _admin.PushOneAsync(Quote(NewUid(), "Issued"));
         var decided = Quote(quote.Uid, "Accepted", quote.Seq, 1, "2026-11-09");

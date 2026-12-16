@@ -60,6 +60,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
         EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D229)
+        EnsureColumn(connection, "ServerState", "FoundingDone", "INTEGER NOT NULL DEFAULT 0");   // a push came that was no founding upload (Q93)
         EnsureColumn(connection, "Devices", "ResumeKey", "TEXT NULL");          // the device's public resume key, for resuming after a restore (D299)
         EnsureColumn(connection, "Accounts", "ActiveUntil", "TEXT NULL");      // the last day the account may sign in (ADM.10), from its Users record
         ServiceId = EnsureServiceId(connection);

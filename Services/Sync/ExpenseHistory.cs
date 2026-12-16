@@ -36,8 +36,6 @@ internal static class ExpenseHistory
                                                        """, r => r.GetString(0), ("$me", me)))
                 SyncApplier.RemoveLocal(transaction, translator, table, uid);
         }, pulled: false);
-        // Complete for everybody until now: this account's own entries are all here still.
-        if (state is null) SyncEngine.SetState(context, StateKey, me);
     }
 
     /// <param name="pulled">True when this run pulled the whole audit trail again already.</param>

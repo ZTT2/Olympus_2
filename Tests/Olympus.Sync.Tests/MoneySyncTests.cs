@@ -87,6 +87,79 @@ public sealed class MoneySyncTests
         Assert.Equal("INV-0002", h.As(b, () => Invoices.Get(late)!.NumberText));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_a_restore_every_invoice_that_was_issued_keeps_its_number(bool draftsInTheBackup)
+    {
+        using var h = new SyncHarness();
+        var (a, b) = (await ComputerAsync(h, "A"), await ComputerAsync(h, "B"));
+        h.AddSite(a, "North");
+        h.AddSite(a, "South");
+        await h.SyncAllAsync();
+        var backup = h.SnapshotService();
+        var first = h.As(a, () => Invoices.SaveDraft(Draft(Site(a, "North"))));
+        var second = h.As(b, () => Invoices.SaveDraft(Draft(Site(b, "South"), 900m)));
+        if (draftsInTheBackup)
+        {
+            await h.SyncAllAsync();
+            backup = h.SnapshotService();
+        }
+
+        h.As(a, () => Invoices.Issue(first));
+        await h.SyncAllAsync();
+        h.As(b, () => Invoices.Issue(second));
+        await h.SyncAllAsync();
+        Assert.Equal(("INV-0001", "INV-0002"), (h.As(a, () => Invoices.Get(first)!.NumberText), h.As(b, () => Invoices.Get(second)!.NumberText)));   // the clients have them
+
+        h.RestoreService(backup);
+        await h.SyncAsync(b);   // the other order
+        await h.SyncAsync(a);
+        await h.SyncAllAsync();
+        Assert.Equal(("INV-0001", "INV-0002"), (h.As(a, () => Invoices.Get(first)!.NumberText), h.As(b, () => Invoices.Get(second)!.NumberText)));
+        foreach (var at in new[] { a, b })
+        {
+            Assert.Equal([(1, 850m), (2, 900m)], h.As(at, () => Invoices.All().Select(i => (i.Number!.Value, i.Totals.Total)).Order().ToArray()));
+            Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncConflicts WHERE Dismissed = 0") + Fixtures.Count(at, "SELECT COUNT(*) FROM SyncOutbox"));
+        }
+
+        var third = h.As(a, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(a, "North"), 10m, visit: false)))).Id;
+        await h.SyncAllAsync();
+        Assert.Equal("INV-0003", h.As(a, () => Invoices.Get(third)!.NumberText));
+    }
+
+    [Fact]
+    public async Task A_number_that_went_to_another_invoice_after_a_restore_is_a_conflict_and_a_new_number_is_possible()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = (await ComputerAsync(h, "A"), await ComputerAsync(h, "B"));
+        h.AddSite(a, "North");
+        await h.SyncAllAsync();
+        var backup = h.SnapshotService();
+        var lost = h.As(a, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(a, "North"), visit: false)))).Id;
+        await h.SyncAsync(a);
+        h.As(a, () => Invoices.MarkSent(lost, Day));
+        await h.SyncAsync(a);
+        h.RestoreService(backup);
+        h.As(b, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(b, "North"), 30m, visit: false))));
+        await h.SyncAsync(b);   // b got number 1 before a came back
+        await h.SyncAsync(a);
+
+        Assert.Equal("INV-0001", h.As(a, () => Invoices.Get(lost)!.NumberText));   // not changed in silence
+        var conflict = Assert.Single(h.As(a, () => SyncConflictList.For(a.Context.ConnectionString, "admin", true)));
+        Assert.Contains("this number", new Olympus_2.ViewModels.SyncConflictRow(conflict, TimeZoneInfo.Utc, false).Explanation);
+        h.As(a, () =>
+        {
+            Invoices.BackToDraft(lost);
+            Assert.Null(Invoices.Get(lost)!.Number);
+            Invoices.Issue(lost);
+        });
+        await h.SyncAllAsync();
+        Assert.Equal("INV-0002", h.As(a, () => Invoices.Get(lost)!.NumberText));
+        Assert.Throws<ArgumentException>(() => h.As(a, () => Invoices.BackToDraft(lost)));
+        Assert.Equal([1, 2], h.As(b, () => Invoices.All().Select(i => i.Number!.Value).Order().ToArray()));
+    }
+
     [Fact]
     public async Task An_offline_mark_takes_no_other_mark_back_and_both_computers_end_the_same()
     {
@@ -235,6 +308,34 @@ public sealed class MoneySyncTests
         await h.SyncAsync(at);
         Assert.Equal("pat,sam", Held());
         Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncDeleteMarkers"));
+    }
+
+    [Fact]
+    public async Task The_first_run_of_a_person_fetches_the_history_of_their_own_expenses_that_is_missing_here()
+    {
+        using var h = new SyncHarness();
+        var at = await ComputerAsync(h, "A");
+        h.AddSite(at, "North");
+        h.As(at, () => UserManager.SaveAccount(new User { Username = "pat", FirstName = "pat", LastName = "X", AccessLevel = AccessLevels.Physicist }, "local-password-1", [], null, false));
+        h.As(at, () => VisitExpenses.Save(0, Site(at, "North"), Day, ExpenseKind.Hotel, 99m, "USD", null, null), Person(h, at, "pat"));
+        await h.SyncAllAsync();
+        var accounts = h.Service<Olympus.SyncService.Accounts.AccountStore>();
+        accounts.SetPassword(accounts.FindByUserUid(Fixtures.Scalar(at, "SELECT Uid FROM Users WHERE Username = 'pat'")!)!.AccountUid, PasswordHasher.Hash(SyncHarness.ServicePassword, 1000));
+        long Held() => Fixtures.Count(at, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'VisitExpense'");
+        Assert.Equal(1, Held());
+        using (var connection = at.Open())   // what an earlier pull of this computer did not have
+        using (var transaction = Db.BeginWrite(connection))
+        {
+            Db.Execute(transaction, "INSERT INTO SyncApplying (Id) VALUES (1)");
+            Db.Execute(transaction, "DELETE FROM SyncRowState WHERE RowUid IN (SELECT Uid FROM AuditLog WHERE Entity = 'VisitExpense')");
+            Db.Execute(transaction, "DELETE FROM AuditLog WHERE Entity = 'VisitExpense'");
+            Db.Execute(transaction, "DELETE FROM SyncApplying");
+            transaction.Commit();
+        }
+
+        await SignInAsync(h, at, Person(h, at, "pat"), AccessLevels.Physicist);
+        await h.SyncAsync(at);
+        Assert.Equal(1, Held());
     }
 
     [Fact]

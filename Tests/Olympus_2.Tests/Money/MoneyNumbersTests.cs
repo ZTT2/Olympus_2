@@ -149,6 +149,13 @@ public sealed class MoneyNumbersTests : IDisposable
         void Refused(Action save) => Assert.Contains("card number", Assert.Throws<ArgumentException>(save).Message);
         Refused(() => Invoices.SaveDraft(_f.Draft() with { Notes = card }));
         Refused(() => Invoices.SaveDraft(_f.Draft() with { PaymentText = card }));
+        Refused(() => Invoices.SaveDraft(_f.Draft() with { BillTo = card }));
+        Refused(() => Invoices.SaveDraft(_f.Draft() with { Lines = [new MoneyLine(card, 1, 10m)] }));
+        ServiceAgreement Plan(string? reference, string line) => new(0, "Annual testing", _f.NorthId, null, Today, Today.AddYears(1), true, 60, reference, null,
+            [new AgreementLine("a", line, AgreementScope.Modality, "CT", null, 1, PricePer.Test)], "");
+        Assert.Null(ServiceAgreements.Problem(Plan("LH-2026-014", "CT survey")));
+        Refused(() => ServiceAgreements.Save(Plan(card, "CT survey"), "USD", null));
+        Refused(() => ServiceAgreements.Save(Plan(null, card), "USD", null));
         Refused(() => (MoneySettings.Load() with { PaymentText = card }).Save());
         Refused(() => VisitExpenses.Save(0, _f.NorthId, Today, ExpenseKind.Hotel, 10m, "USD", card, null));
         var invoice = Invoices.Issue(Invoices.SaveDraft(_f.Draft()));

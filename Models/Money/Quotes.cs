@@ -257,17 +257,21 @@ public static class Quotes
         return Get(id)!;
     }
 
+    /// <summary>Takes an issued quote back to a draft that has no number yet, or that the sync service refused (<see cref="IsRefused"/>).</summary>
     public static void BackToDraft(int id)
     {
         PriceAccess.EnsureCanChange();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var quote = Read(transaction, "q.ID = $id", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("This document no longer exists.");
-        if (!quote.IsOpen || !quote.IsWaitingForNumber) throw new ArgumentException("This quote has its number. Withdraw it, and make a new one.");
-        Db.Execute(transaction, "UPDATE Quotes SET State = 'Draft', IssuedBy = NULL, IssuedDate = NULL, ModifiedDate = $now WHERE ID = $id", ("$now", MoneyDocumentStore.Now), ("$id", id));
+        if (!quote.IsOpen || (!quote.IsWaitingForNumber && !MoneyDocumentStore.IsRefused(transaction, MoneyTables.Quotes, id))) throw new ArgumentException("This quote has its number. Withdraw it, and make a new one.");
+        Db.Execute(transaction, "UPDATE Quotes SET State = 'Draft', Number = NULL, IssuedBy = NULL, IssuedDate = NULL, ModifiedDate = $now WHERE ID = $id", ("$now", MoneyDocumentStore.Now), ("$id", id));
         AuditTrail.RecordChanges(transaction, Entity, MoneyDocumentStore.Key(id), [("State", quote.State, MoneyDocuments.Draft)]);
         transaction.Commit();
     }
+
+    /// <summary>True when the sync service refused the issued quote, so that only this computer has it.</summary>
+    public static bool IsRefused(int id) => MoneyDocumentStore.IsRefused(MoneyTables.Quotes, id);
 
     /// <summary>
     /// Records the client's answer, once: accepted, declined or withdrawn. An accepted quote becomes planned work in the same step: tasks without a

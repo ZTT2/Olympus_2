@@ -33,7 +33,7 @@
                     <TextBox Grid.Column="2" shadUi:ControlAssist.Label="First credit note" Text="{Binding FirstCredit}" />
                     <TextBox Grid.Column="3" shadUi:ControlAssist.Label="First quote" Text="{Binding FirstQuote}" />
                 </Grid>
-                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A first number counts only until a higher number is used. Numbers then follow each other without a gap." />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A first number counts only until a higher number is used. Numbers then follow each other." />
                 <CheckBox IsChecked="{Binding PhysicistsSeePrices}" Content="Physicists see prices, quotes and invoices" />
                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Only administrators change them. While this is off, the sync service sends no price to a physicist. Clients and trainees never get them." />
             </StackPanel>

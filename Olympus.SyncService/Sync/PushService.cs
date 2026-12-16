@@ -40,6 +40,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return new PushOutcome(JsonSerializer.Deserialize<PushResponse>(replay, Json));
 
         var now = time.GetUtcNow();
+        if (!request.Founding) w.EndFounding();
         var run = new Run(w, auth, request, now);
         var results = new ChangeResult?[changes.Count];
         var groups = DeleteGroups(changes);
@@ -109,6 +110,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
     {
         private int _savepoints;
         private readonly PastResultDeletes _imports = new(auth.Account, w);
+        private bool? _founding;
+
+        /// <summary>True for a founding upload that can be one (Q93): read once, and only when a number depends on it.</summary>
+        private bool IsFounding() => _founding ??= request.Founding && w.IsFounding(auth.DeviceUid);
 
         /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
         private bool IsKeptBack(StoredRow row) =>
@@ -254,7 +259,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                         ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: money.Reason, OtherUid: money.OtherUid), false)
                         : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, money.Reason, storedPayload, OtherUid: money.OtherUid)
                             : Rejected(uid, money.Reason, money.OtherUid), false);
-                if (MoneyWriteCheck.GiveNumber(w, table.Name, uid, merged, stored, storedPayload, change.BaseSeq, request.Founding) is { } refused) return (Rejected(uid, refused.Reason, otherUid: refused.OtherUid), false);
+                if (MoneyWriteCheck.GiveNumber(w, table.Name, uid, merged, storedPayload, IsFounding) is { } refused) return (Rejected(uid, refused.Reason, otherUid: refused.OtherUid), false);
             }
             else if (MoneyWriteCheck.IsBadSetting(table.Name, uid, row))
                 return (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Invalid, storedPayload) : Rejected(uid, ChangeReason.Invalid), false);

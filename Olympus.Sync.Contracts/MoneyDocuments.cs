@@ -76,7 +76,7 @@ public static class MoneyDocuments
     private static readonly string[][] InvoiceMarks = [["SentDate"], ["PaidDate", "PaidReference"], ["VoidedDate", "VoidedBy", "VoidReason"]];
 
     /// <summary>The columns of a document that a person types freely.</summary>
-    private static readonly string[] FreeTexts = ["Notes", "PaymentText", "Reason", "PaidReference", "VoidReason", "DecisionNote"];
+    private static readonly string[] FreeTexts = ["BillTo", "Notes", "PaymentText", "Reason", "PaidReference", "VoidReason", "DecisionNote"];
 
     /// <summary>Columns that no comparison of two versions looks at.</summary>
     private static readonly string[] Ignored = ["ModifiedDate"];
@@ -87,6 +87,9 @@ public static class MoneyDocuments
 
     /// <summary>The highest number of a series.</summary>
     public const int LastNumber = 99_999_999;
+
+    /// <summary>How far above the last number of its series a number that a computer sends may be: a service restored from a backup gets its lost documents in any order.</summary>
+    public const int NumberReach = 500;
 
     /// <summary>The document's number, or null: a whole number from 1 to <see cref="LastNumber"/>. Anything else is no number (<see cref="HasBadNumber"/>).</summary>
     public static long? NumberOf(JsonObject row) =>
@@ -186,7 +189,7 @@ public static class MoneyDocuments
         if (quote ? state is not (Draft or Issued or Accepted or Declined or Withdrawn) : state is not (Draft or Issued or Void)) return "The state is not known.";
         if (!quote && Text(row, "Kind") is not (InvoiceKind or CreditKind)) return "The kind is not known.";
         if (HasBadNumber(row)) return $"A number is a whole number from 1 to {LastNumber}.";
-        if (FreeTexts.Any(c => CardNumbers.IsIn(Text(row, c)))) return CardNumbers.Refusal;
+        if (FreeTexts.Any(c => CardNumbers.IsIn(Text(row, c))) || lines.Any(l => CardNumbers.IsIn(Text(l, "Description")))) return CardNumbers.Refusal;
         if (lines.Count > MostLines) return $"A document has at most {MostLines} lines.";
         if (Text(row, "TaxRate") is { } rateText && (MoneyMath.Parse(rateText) is not { } r || r is < 0 or > 100)) return "The tax rate is not a percentage.";
         var rate = MoneyMath.Parse(Text(row, "TaxRate")) ?? 0m;

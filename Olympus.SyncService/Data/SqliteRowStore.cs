@@ -413,6 +413,11 @@ public sealed class SqliteRowStore : IRowStore
             return numbers;
         }
 
+        public bool IsFounding(string deviceUid) =>
+            Convert.ToInt64(Scalar("SELECT FoundingDone = 0 AND NOT EXISTS (SELECT 1 FROM Rows WHERE DeviceUid <> $a) FROM ServerState WHERE Id = 1", deviceUid), CultureInfo.InvariantCulture) != 0;
+
+        public void EndFounding() => Execute("UPDATE ServerState SET FoundingDone = 1 WHERE Id = 1 AND FoundingDone = 0");
+
         private static string JsonKey(string name) =>
             name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));
 

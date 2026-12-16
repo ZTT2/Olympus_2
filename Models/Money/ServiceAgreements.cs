@@ -131,7 +131,7 @@ public static class ServiceAgreements
         string.IsNullOrWhiteSpace(a.Title) ? "Type a name for the agreement."
         : a.SiteId is null == a.HealthSystemId is null ? "Choose the client: one site or one site group."
         : a.End.Date < a.Start.Date ? "The renewal date can't be before the start date."
-        : CardNumbers.IsIn(a.Notes) ? CardNumbers.Refusal
+        : CardNumbers.IsIn(a.Notes) || CardNumbers.IsIn(a.Reference) || a.Lines.Any(l => CardNumbers.IsIn(l.Description)) ? CardNumbers.Refusal
         : a.NoticeDays is < 0 or > 730 ? "The notice period is from 0 to 730 days."
         : a.Lines.Any(l => string.IsNullOrWhiteSpace(l.Description)) ? "Every line says what it includes."
         : a.Lines.Any(l => l.Scope == AgreementScope.Unit && l.UnitId is null) ? "Choose the unit of every line that is for one unit."

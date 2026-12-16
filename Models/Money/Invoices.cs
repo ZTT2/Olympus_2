@@ -237,10 +237,13 @@ public static class Invoices
         return Get(id)!;
     }
 
-    /// <summary>Takes an issued document that has no number yet back to a draft: the sync service did not accept it, or has not seen it.</summary>
+    /// <summary>Takes an issued document back to a draft that has no number yet, or that the sync service refused (<see cref="IsRefused"/>).</summary>
     public static void BackToDraft(int id) =>
-        Change(id, "UPDATE Invoices SET State = 'Draft', IssuedBy = NULL, IssuedDate = NULL, ModifiedDate = $now WHERE ID = $id", "State", MoneyDocuments.Draft,
-            i => i.IsWaitingForNumber ? null : "This document has its number. Correct it with a credit note, or void it.");
+        Change(id, "UPDATE Invoices SET State = 'Draft', Number = NULL, IssuedBy = NULL, IssuedDate = NULL, SentDate = NULL, PaidDate = NULL, PaidReference = NULL, ModifiedDate = $now WHERE ID = $id",
+            "State", MoneyDocuments.Draft, i => i.IsWaitingForNumber || IsRefused(id) ? null : "This document has its number. Correct it with a credit note, or void it.");
+
+    /// <summary>True when the sync service refused the issued document, so that only this computer has it.</summary>
+    public static bool IsRefused(int id) => MoneyDocumentStore.IsRefused(MoneyTables.Invoices, id);
 
     /// <summary>Marks the day the document went to the client; null takes the mark off. Olympus sends nothing itself.</summary>
     public static void MarkSent(int id, DateTime? day) =>

@@ -191,6 +191,15 @@ public interface IRowWriter : IDisposable
     IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind);
 
     /// <summary>
+    /// True while the store can still be in the founding upload of <paramref name="deviceUid"/> (Q93): no push came that was not part of one
+    /// (<see cref="EndFounding"/>), and no row comes from another device.
+    /// </summary>
+    bool IsFounding(string deviceUid);
+
+    /// <summary>Notes, once and for good, that the founding upload is over: a push came that was not part of it.</summary>
+    void EndFounding();
+
+    /// <summary>
     /// How many records of <paramref name="table"/> the client account <paramref name="changedBy"/> (username) added at or after
     /// <paramref name="since"/> (service time, <see cref="LogClientWrite"/>), and their files' bytes: a client's daily limit (D309).
     /// </summary>

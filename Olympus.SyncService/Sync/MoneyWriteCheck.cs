@@ -9,7 +9,8 @@ namespace Olympus.SyncService.Sync;
 /// <summary>
 /// The sync service's check of a write to the tables of agreements and money (QoL D3). Agreements, price lists, quotes and invoices are
 /// written by administrators only. A quote or an invoice gets its number here, when the service accepts it as issued
-/// (<see cref="GiveNumber"/>): pushes are one after the other, so two computers never get the same number and none is left out. An issued
+/// (<see cref="GiveNumber"/>): pushes are one after the other, so two computers never get the same number. A number that a
+/// computer sends with an issued document is kept or refused, never replaced: the client may have the document already. An issued
 /// document is locked (<see cref="MoneyDocuments"/>): a mark (sent, paid, void, accepted) comes once, a correction is a credit note or a
 /// void with a reason, and an edit made on an older version never takes a mark back (<see cref="MoneyDocuments.KeepMarks"/>). A visit is on one live
 /// invoice only. A visit's expenses are written by their own account or an administrator. Work outside an agreement and replacement plans
@@ -197,11 +198,12 @@ public static class MoneyWriteCheck
     }
 
     /// <summary>
-    /// Gives an issued document its number. One the service holds already keeps its own. One of a founding upload (<see cref="PushRequest.Founding"/>: the
-    /// computer worked alone and gave numbers itself) that is new here keeps it when nobody has it; every other one gets the next of its series,
-    /// whatever was sent. A draft has none. Returns why it can't have one, or null.
+    /// Gives an issued document its number. One the service holds as issued keeps its own. One that comes with a number had it before this service lost
+    /// it (a restore from a backup) or got it on a computer that worked alone: it keeps that number when nobody has it and it is at most
+    /// <see cref="MoneyDocuments.NumberReach"/> above the last one, so that no computer can use up the series; <paramref name="founding"/> takes this limit
+    /// off. One without a number gets the next of its series. A draft has none. Returns why it can't have one, or null.
     /// </summary>
-    public static (string Reason, string? OtherUid)? GiveNumber(IRowWriter w, string table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, long? baseSeq, bool founding)
+    public static (string Reason, string? OtherUid)? GiveNumber(IRowWriter w, string table, string uid, JsonObject merged, JsonObject? storedPayload, Func<bool> founding)
     {
         if (!MoneyDocuments.Covers(table)) return null;
         var row = SyncPayload.Row(merged);
@@ -219,14 +221,14 @@ public static class MoneyWriteCheck
 
         var series = MoneyDocuments.SeriesOf(table, row);
         var given = w.NumbersOf(table, Is(table, MoneyTables.Quotes) ? null : series).Where(n => n.Uid != uid).ToList();
-        if (founding && stored is null && baseSeq is null && MoneyDocuments.NumberOf(row) is { } own)
-        {
-            row["Number"] = own;
-            return given.FirstOrDefault(n => n.Number == own).Uid is { } taken ? (ChangeReason.Duplicate, taken) : null;
-        }
-
         var first = w.Find(SyncUid.Deterministic("AppSettings", MoneyDocuments.FirstNumberKey(series))) is { Deleted: false } setting ? FirstNumber(RowOf(setting)) ?? 1 : 1;
         var next = given.Count == 0 ? first : Math.Max(first, given.Max(n => n.Number) + 1);
+        if (MoneyDocuments.NumberOf(row) is { } own)
+        {
+            if (given.FirstOrDefault(n => n.Number == own).Uid is { } taken) return (ChangeReason.Duplicate, taken);
+            return own >= next + MoneyDocuments.NumberReach && !founding() ? (ChangeReason.NumberTooHigh, null) : null;
+        }
+
         if (next > MoneyDocuments.LastNumber) return (ChangeReason.Invalid, null);
         row["Number"] = next;
         return null;
@@ -249,9 +251,9 @@ public static class MoneyWriteCheck
         var row = SyncPayload.Row(merged);
         if (Is(table, MoneyTables.Prices))
             return MoneyMath.IsCurrency(Text(row, "Currency")) && Lines(merged, "AgreementPriceLines").All(l => Text(l, "LineKey") is not null && MoneyMath.Parse(Text(l, "Price")) is not null);
-        return Text(row, "Title") is not null && !CardNumbers.IsIn(Text(row, "Notes")) && MoneyMath.IsDay(Text(row, "StartDate")) && MoneyMath.IsDay(Text(row, "EndDate"))
+        return Text(row, "Title") is not null && !CardNumbers.IsIn(Text(row, "Notes")) && !CardNumbers.IsIn(Text(row, "Reference")) && MoneyMath.IsDay(Text(row, "StartDate")) && MoneyMath.IsDay(Text(row, "EndDate"))
                && string.CompareOrdinal(Text(row, "StartDate"), Text(row, "EndDate")) <= 0
-               && Lines(merged, "ServiceAgreementLines").All(l => Text(l, "LineKey") is not null && Text(l, "Covers") is "Unit" or "Modality" or "Any");
+               && Lines(merged, "ServiceAgreementLines").All(l => Text(l, "LineKey") is not null && Text(l, "Covers") is "Unit" or "Modality" or "Any" && !CardNumbers.IsIn(Text(l, "Description")));
     }
 
     private static IEnumerable<JsonObject> Lines(JsonObject payload, string child) => (SyncPayload.Children(payload)?[child] as JsonArray ?? []).OfType<JsonObject>();

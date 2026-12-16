@@ -179,6 +179,10 @@ public sealed partial class SyncConflictRow : ObservableObject
         ChangeStatus.Rejected when SiteGroupRefusals.Explanation(Entry) is { } place => place,
         ChangeStatus.Rejected => Entry.Reason switch
         {
+            ChangeReason.Duplicate when MoneyDocuments.Covers(Entry.TableName) =>
+                "Another document on the sync service has this number, or bills the same visit. On the Agreements page, take it back to a draft and correct it; it gets a new number when you issue it.",
+            ChangeReason.NumberTooHigh =>
+                "Its number is far above the last one on the sync service. On the Agreements page, take it back to a draft; it gets a new number when you issue it.",
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",
             ChangeReason.Duplicate => "Another record on the sync service already has this name. Rename it where it is edited, then sync.",
             ChangeReason.StillLinked => "Not deleted: another record still points to it.",

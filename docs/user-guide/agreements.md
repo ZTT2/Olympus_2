@@ -52,7 +52,9 @@ To correct an issued invoice, open **Correct** and choose **Credit Note…**, or
 
 ## Money settings
 
-**Money Settings…** holds the currency, one optional tax with its label, the days to pay, the first numbers and the payment text on the invoice. Each line is rounded to the smallest unit of the currency, and the total is the sum of the rounded lines. Do not type a bank account or card number of a client anywhere in Olympus. A text with a card number is not saved.
+**Money Settings…** holds the currency, one optional tax with its label, the days to pay, the first numbers and the payment text on the invoice. Each line is rounded to the smallest unit of the currency, and the total is the sum of the rounded lines. The numbers follow each other. In rare cases, for example after the sync service was restored from a backup, another document already has the number of your invoice. Olympus does not change your number: it shows the invoice under Sync Conflicts. Click **Back to Draft** on the Agreements page and issue it again to give it a new number, and send the new one to the client.
+
+Do not type a bank account or card number of a client anywhere in Olympus. A text with a card number is not saved.
 
 ## Visit expenses
 

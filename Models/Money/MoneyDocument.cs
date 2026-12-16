@@ -87,7 +87,7 @@ public abstract record MoneyDocument
     {
         var row = new JsonObject
         {
-            ["State"] = State, ["Number"] = Number, ["ClientName"] = ClientName.NullIfBlank(), ["Currency"] = Currency, ["TaxRate"] = MoneyMath.Store(TaxRate), ["IssuedDate"] = IssuedDate?.ToIsoDay(), ["Notes"] = Notes.NullIfBlank()
+            ["State"] = State, ["Number"] = Number, ["ClientName"] = ClientName.NullIfBlank(), ["BillTo"] = BillTo.NullIfBlank(), ["Currency"] = Currency, ["TaxRate"] = MoneyMath.Store(TaxRate), ["IssuedDate"] = IssuedDate?.ToIsoDay(), ["Notes"] = Notes.NullIfBlank()
         };
         AddTo(row);
         var lines = new JsonArray();
@@ -128,6 +128,23 @@ internal static class MoneyDocumentStore
         var first = int.TryParse(AppSettings.Get(transaction, MoneyDocuments.FirstNumberKey(series)), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n is > 0 and <= MoneyDocuments.LastNumber ? n : 1;
         var next = Math.Max(first, highest + 1);
         return next <= MoneyDocuments.LastNumber ? (int)next : throw new InvalidOperationException("This series has no number left.");
+    }
+
+    /// <summary>
+    /// True when the sync service refused the issued document for its number or its visit and has no issued version of it: it exists on this computer only,
+    /// so it may go back to a draft, also when it has a number (a service restored from a backup gave that number to another one).
+    /// </summary>
+    public static bool IsRefused(SqliteTransaction transaction, string table, int id) =>
+        Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'SyncOutbox'") > 0
+        && Db.ScalarLong(transaction, $"SELECT COUNT(*) FROM SyncOutbox o JOIN {table} d ON d.Uid = o.RowUid WHERE d.ID = $id AND d.State = 'Issued' AND o.TableName = '{table}' " +
+                                      $"AND o.State = 'Blocked' AND o.BlockReason IN ('{ChangeReason.Duplicate}', '{ChangeReason.NumberTooHigh}')", ("$id", id)) > 0;
+
+    /// <summary><see cref="IsRefused(SqliteTransaction, string, int)"/> for a page.</summary>
+    public static bool IsRefused(string table, int id)
+    {
+        using var connection = Db.Open();
+        using var transaction = connection.BeginTransaction(deferred: true);
+        return IsRefused(transaction, table, id);
     }
 
     public static string Now => DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
