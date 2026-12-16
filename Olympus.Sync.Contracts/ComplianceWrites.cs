@@ -34,7 +34,9 @@ public static class ComplianceWrites
         [NoticeUnits] = ["MatchState", "ActionState", "ActionDate", "ActionBy"],
         [Badges] = ["ReviewState", "ReviewedBy", "ReviewedDate"],
         [ReviewItems] = ["State", "ReviewedBy", "ReviewedDate"],
-        [Citations] = ["Status", "ResponseSentDate", "ClosedDate"]
+        [Citations] = ["Status", "ResponseSentDate", "ClosedDate"],
+        [Notices] = ["ClosedDate"],
+        [ApronItems] = ["RetiredDate", "RetiredReason"]
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The values a state column holds, by table and column (an empty or missing value is allowed where the state starts).</summary>

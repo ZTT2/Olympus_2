@@ -344,6 +344,21 @@ public sealed class ComplianceWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_done_set_on_an_old_copy_is_kept_when_nothing_was_set_meanwhile_and_the_other_new_state_columns_follow_the_rule()
+    {
+        await SetUpAsync();
+        var notice = await _phys.PushOneAsync(Notice(NewUid()));
+        var first = await _phys.PushOneAsync(NoticeUnit(NewUid(), notice.Uid));
+        var other = await _other.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "InProgress", baseSeq: first.Seq, at: 1));
+        Accepted(other);
+        // Done from the old copy goes forward; an earlier state from the old copy does not go back.
+        Accepted(await _phys.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Done", baseSeq: first.Seq, at: 2)));
+        Assert.Equal("Done", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
+        Accepted(await _other.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Open", baseSeq: other.Seq, at: 3)));
+        Assert.Equal("Done", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task A_stale_review_mark_of_a_badge_result_stays_with_the_service()
     {
         await SetUpAsync();

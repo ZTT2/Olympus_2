@@ -72,6 +72,9 @@ public static class SyncConflictActions
                 // The merge and the archive stay as they are here now (D361): the older version would undo them, or bring an undone one back.
                 if (RecordStates.Covers(table.Name) && translator.Read(table, conflict.RowUid) is { } current)
                     foreach (var (_, columns) in RecordStates.All) RecordStates.Copy(columns, SyncPayload.Row(current), SyncPayload.Row(payload));
+                // The state and done columns of the compliance tables stay as they are here now, or move forward (the same rule as the service has); an older version never takes back a Done.
+                if (ComplianceWrites.StateColumns.ContainsKey(table.Name) && translator.Read(table, conflict.RowUid) is { } currentState)
+                    ComplianceStateRules.Merge(table.Name, SyncPayload.Row(payload), SyncPayload.Row(currentState));
                 if (translator.Read(table, conflict.RowUid) is { } placed) SiteGroupRefusals.KeepPlace(table.Name, SyncPayload.Row(placed), SyncPayload.Row(payload));
                 // Rows a push had to leave out go next to the ones the record has here now, not in place of them.
                 if (conflict.Reason == PassedRows.LeftOutReason && translator.Read(table, conflict.RowUid) is { } now)
