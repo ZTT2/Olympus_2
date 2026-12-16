@@ -154,5 +154,11 @@
       { "page": "Dashboard", "title": "Place a site with a click", "text": "Click Add Location, then click the map where the site is. Right-click a pin to move it, and take a save back with Undo." },
       { "page": "EquipmentManager", "title": "Repaired: pins on the map", "text": "A click on a pin in the Map view gave an error. It now shows the floor maps of that site." }
     ]
+  },
+  {
+    "version": "2.100.0",
+    "items": [
+      { "page": "Settings", "title": "Command bar", "text": "Press Ctrl+Space or Ctrl+Shift+P and type what to do, such as open settings or sign out. You can leave letters out." }
+    ]
   }
 ]

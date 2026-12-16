@@ -9,8 +9,11 @@ namespace Olympus_2.Views;
 
 // Voice entry: the box that last had focus is the one filled; the microphone button (not focusable, so the box keeps
 // focus) and Ctrl+Space are held while talking.
-public partial class TestSessionEditorView
+public partial class TestSessionEditorView : Controls.IKeepsCtrlSpace
 {
+    /// <summary>While voice entry works, Ctrl+Space is its key, so the command bar leaves it to the testing dialog.</summary>
+    bool Controls.IKeepsCtrlSpace.KeepsCtrlSpace(object? source) => _viewModel is { CanUseVoice: true };
+
     private void AttachVoice()
     {
         AddHandler(GotFocusEvent, OnFocusForVoice, RoutingStrategies.Bubble, handledEventsToo: true);

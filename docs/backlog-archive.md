@@ -4,6 +4,17 @@ Fixed-and-merged, verified or won't-do entries moved from [backlog.md](backlog.m
 same entry format. Agents: do not read this file unless asked or checking whether a
 problem was seen before (`grep -n` first).
 
+### ADD-021 · App shell: command bar with fuzzy matching
+- Kind: ADD
+- Status: fixed (2.100.0, claude/command-bar, D374)
+- Archived: 2026-12-16, built on claude/command-bar.
+- Priority: P2
+- Area: App structure
+- Where: every page, over the app window
+- Expected: "a command bar (think vs codes command prompt) that can operate on the app (e.g. opening the prompt and typing open settings opens the settings)", with fuzzy autocomplete of the matching options, on Ctrl+Space (Cmd+Space on a Mac) (Zack, 2026-12-16).
+- Size: medium
+- Notes: Ctrl+Shift+P opens it too, because macOS normally keeps Cmd+Space for Spotlight and three controls already use Ctrl+Space. Focus mode belongs to the testing dialog and is not a command.
+
 ### CHG-016 · Whole app: unify the UI and UX, Site Workspace as the work hub
 - Kind: CHG
 - Status: fixed (2.70.0, claude/uix-r2-final)
