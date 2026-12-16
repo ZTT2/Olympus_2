@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models.Compliance;
 
@@ -101,11 +102,16 @@ public static class Logbook
         return list;
     }
     /// <summary>Brings the logbook lines up to date after a test was signed. The signature is already stored: a line that can't be written (a database without the table, an account that may not write) never undoes it.</summary>
-    internal static void RefreshAfterSigning()
+    internal static void RefreshAfterSigning(int sessionId)
     {
-        try { Refresh(); }
-        catch (Microsoft.Data.Sqlite.SqliteException) { }
-        catch (UnauthorizedAccessException) { }
+        try
+        {
+            // Only the trainee who started that test: the other trainees' tests are not read again.
+            var starter = Db.Query("SELECT s.CreatedByUserID FROM TestSessions s JOIN Users u ON u.ID = s.CreatedByUserID AND u.AccessLevel = $t WHERE s.ID = $i", r => r.Int(0), ("$t", AccessLevels.Trainee), ("$i", sessionId)).FirstOrDefault();
+            if (starter is { } trainee) Refresh(trainee);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex) { LogService.Warn("The logbook line was not brought up to date at signing: " + ex.Message); }
+        catch (UnauthorizedAccessException ex) { LogService.Warn("The logbook line was not brought up to date at signing: " + ex.Message); }
     }
 
 
@@ -113,12 +119,12 @@ public static class Logbook
     /// Writes the lines for the tests every trainee drafted, or brings the existing ones up to date (signature, hours): staff only. Run when the logbook opens and when a test is
     /// signed, so the trainee's own computer, which does not pull the tests back, has the lines. Writes only where something differs. Returns how many lines were added or changed.
     /// </summary>
-    public static int Refresh()
+    public static int Refresh(int? userId = null)
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
-        var derived = Derive(connection, null);
-        var stored = Db.Query(connection, $"SELECT {Columns} FROM LogbookEntries", Read).ToDictionary(e => (e.UserId, e.SessionUid));
+        var derived = Derive(connection, userId);
+        var stored = Db.Query(connection, $"SELECT {Columns} FROM LogbookEntries WHERE ($u IS NULL OR UserID = $u)", Read, ("$u", userId)).ToDictionary(e => (e.UserId, e.SessionUid));
         var changed = 0;
         using var transaction = Db.BeginWrite(connection);
         foreach (var s in derived)

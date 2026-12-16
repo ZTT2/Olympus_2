@@ -27,6 +27,9 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
     private Dictionary<string, int> _sites = [];
     private CsvTable? _table;
     private BadgeImportPlan? _plan;
+    private string? _planSignature;
+    private int? _planSite;
+    private const long MaxBytes = 10 * 1024 * 1024;
 
     public BadgeImportPanelViewModel(Func<DateTime> today, Action imported)
     {
@@ -35,6 +38,8 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
         End = new ComplianceField("Period end (when the file has none)", FieldKind.Date);
         Start.Clear();
         End.Clear();
+        Start.PropertyChanged += (_, _) => Invalidate();
+        End.PropertyChanged += (_, _) => Invalidate();
     }
 
     public ComplianceField Start { get; }
@@ -72,7 +77,7 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
     {
         _sites = sites;
         SiteChoices = sites.Keys.ToList();
-        if (Site is null || !sites.ContainsKey(Site)) Site = sites.Keys.FirstOrDefault();
+        if (Site is not null && !sites.ContainsKey(Site)) Site = null;   // never picked for the person: the report belongs to a site they choose
     }
 
     [RelayCommand]
@@ -89,6 +94,7 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
         try
         {
             await using var stream = await file.OpenReadAsync();
+            if (stream.CanSeek && stream.Length > MaxBytes) { Message = "The file is over 10 MB. A badge report is much smaller: check that it is the right file."; return; }
             using var memory = new MemoryStream();
             await stream.CopyToAsync(memory);
             Load(file.Name, memory.ToArray());
@@ -100,11 +106,12 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
     public void Load(string name, byte[] data)
     {
         Message = null;
+        if (data.Length > MaxBytes) { Message = "The file is over 10 MB. A badge report is much smaller: check that it is the right file."; return; }
         Reset();
         try
         {
             var table = data.AsSpan().StartsWith("PK"u8)
-                ? XlsxReader.Read(data, BadgeImport.MaxRows).FirstOrDefault(s => s.Table.Rows.Count > 0)?.Table
+                ? XlsxReader.Read(data, BadgeImport.MaxRows + 1).FirstOrDefault(s => s.Table.Rows.Count > 0)?.Table
                 : CsvReader.Read(System.Text.Encoding.UTF8.GetString(data));
             if (table is null || table.Headers.Count == 0 || table.Rows.Count == 0)
             {
@@ -112,6 +119,7 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
                 return;
             }
 
+            if (table.Rows.Count > BadgeImport.MaxRows) { Message = $"The file has more than {BadgeImport.MaxRows:N0} rows. Split it and import each part."; return; }
             _table = table;
             FileName = name;
             Columns = CsvColumnRow.For(table, BadgeImport.Fields, BadgeImport.GuessMapping(table.Headers).Select(BadgeImport.Info).ToList());
@@ -124,7 +132,8 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
 
     private void Reset()
     {
-        (_table, _plan) = (null, null);
+        (_table, _plan, _planSignature, _planSite) = (null, null, null, null);
+        Warning = null;
         FileName = null;
         Columns = [];
         Summary = "";
@@ -134,21 +143,57 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
 
     private IReadOnlyList<BadgeField> Mapping() => Columns.Select(c => c.Field is BadgeFieldInfo i ? i.Field : BadgeField.Ignore).ToList();
 
+    /// <summary>What the preview was made from: the site, the unit, the period and every column's field. A change of any of them drops the preview.</summary>
+    private string Signature() => string.Join("|", Site, Unit.Key, Start.Date?.ToString("yyyy-MM-dd"), End.Date?.ToString("yyyy-MM-dd"), string.Join(",", Mapping()));
+
+    private void Invalidate()
+    {
+        if (_plan is null) return;
+        (_plan, _planSignature, _planSite) = (null, null, null);
+        Summary = "";
+        Warning = null;
+        Skipped.Clear();
+        Planned = false;
+        OnPropertyChanged(nameof(CanImport));
+    }
+
+    partial void OnSiteChanged(string? value) => Invalidate();
+
+    partial void OnUnitChanged(BadgeDoseUnit value) => Invalidate();
+
+    partial void OnColumnsChanged(ObservableCollection<CsvColumnRow> value)
+    {
+        foreach (var column in value) column.PropertyChanged += (_, _) => Invalidate();
+    }
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasWarning))] private string? _warning;
+
+    public bool HasWarning => !string.IsNullOrEmpty(Warning);
+
     [RelayCommand]
     private void Preview()
     {
         Message = null;
         if (_table is null) return;
-        if (Site is null || !_sites.TryGetValue(Site, out var siteId)) { Message = "Choose the site."; return; }
+        if (Site is null || !_sites.TryGetValue(Site, out var siteId)) { Message = "Choose the site for this report first."; return; }
         var mapping = Mapping();
         if (BadgeImport.MappingProblem(mapping, Start.Date is not null && End.Date is not null) is { } problem) { Message = problem; return; }
         var user = GlobalConfig.currentUser;
         if (!BadgeResults.MayOpen(user, siteId)) { Message = BadgeResults.Refusal; return; }
         using var connection = Db.Open();
         _plan = BadgeImport.Plan(siteId, _table, mapping, Unit, Start.Date, End.Date, BadgeImport.StoredOf(connection, siteId), _today());
+        (_planSignature, _planSite) = (Signature(), siteId);
         Skipped.Clear();
         foreach (var row in _plan.Rows.Where(r => r.IsSkipped).Take(50)) Skipped.Add($"Row {row.RowNumber}: {string.Join("; ", row.Problems)}");
-        Summary = $"{_plan.Ready.Count} to import, {_plan.Skipped} skipped" + (_plan.ReadAsZero > 0 ? $", {_plan.ReadAsZero} read as zero (\"ND\", \"<0.1\")" : "") + ".";
+        var notImported = Columns.Where(c => c.Field is BadgeFieldInfo { IsNotImported: true }).Select(c => c.Header).ToList();
+        var notes = new List<string>();
+        if (notImported.Count > 0) notes.Add("Not imported: " + string.Join(", ", notImported.Select(h => $"\"{h}\"")) + ". Nothing from these columns is kept.");
+        if (_plan.UnitDoubt(BadgeLevels.Current()) is { } doubt) notes.Add(doubt);
+        Warning = notes.Count == 0 ? null : string.Join(" ", notes);
+        var period = _plan.Period;
+        Summary = $"Site {Site}, " + (period is { } p ? $"{p.Start:yyyy-MM-dd} to {p.End:yyyy-MM-dd}, " : "") + $"unit {Unit.Label}: {_plan.Ready.Count} result{(_plan.Ready.Count == 1 ? "" : "s")} for {_plan.People} " +
+                  $"{(_plan.People == 1 ? "person" : "people")} to import, {_plan.Skipped} skipped" + (_plan.Highest is { } top ? $", highest dose {top.ToString("0.###", System.Globalization.CultureInfo.CurrentCulture)} mSv" : "") +
+                  (_plan.ReadAsZero > 0 ? $", {_plan.ReadAsZero} read as zero (\"ND\", \"<0.1\")" : "") + ".";
         Planned = true;
         OnPropertyChanged(nameof(CanImport));
     }
@@ -156,7 +201,8 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
     [RelayCommand]
     private void Import()
     {
-        if (_plan is null || Site is null || !_sites.TryGetValue(Site, out var siteId)) return;
+        if (_plan is null || _planSite is not { } siteId) return;
+        if (_planSignature != Signature()) { Invalidate(); Message = "The site, unit, period or columns changed after the preview. Press Preview again."; return; }
         try
         {
             var added = BadgeResults.Add(GlobalConfig.currentUser, siteId, _plan.Ready, FileName, _today());

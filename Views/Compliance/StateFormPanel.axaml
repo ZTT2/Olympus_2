@@ -24,6 +24,15 @@
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Button x:Name="FillButton" Classes="Primary" HorizontalAlignment="Left" Content="Save Filled Form…" Command="{Binding SaveFilledCommand}" CommandParameter="{Binding #FillButton}" />
+                    <Border Classes="Callout Warning" IsVisible="{Binding IsAsking}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Question}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Primary" Content="Yes, Fill as Draft" Command="{Binding YesCommand}" />
+                                <Button Classes="Ghost" Content="No" Command="{Binding NoCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </StackPanel>
         </Border>

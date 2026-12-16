@@ -307,6 +307,31 @@ public sealed class ComplianceWritesTests : IDisposable
         Up(ComplianceWrites.Logbook, uid, Row(("UserID", Link(user)), ("SessionUid", session), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "CT"), ("TestType", null),
             ("TestDate", "2026-12-01"), ("DraftedDate", "2026-12-01"), ("SignedDate", signedDate), ("SignedBy", signedBy), ("Hours", hours), ("HoursSource", source)), baseSeq, Clock.At(at));
 
+
+    private static PushChange TimeOn(string uid, string session, int seconds, int at = 0) =>
+        Up("TimeEntries", uid, Row(("EntityTable", "TestSessions"), ("EntityUid", session), ("Part", null), ("StartedDate", "2026-12-01T09:00:00"), ("Seconds", seconds), ("AddedBy", "phys")), null, Clock.At(at));
+
+    [Fact]
+    public async Task A_logbook_line_with_hours_is_accepted_when_the_time_entry_is_in_the_same_push_or_comes_in_the_next_one()
+    {
+        await SetUpAsync();
+        var (same, _) = await TraineeSessionAsync(null);
+        var (later, _) = await TraineeSessionAsync(null);
+        // One push: the time entry comes first (it is before the logbook in the catalogue), then the line.
+        var one = await _phys.PushAsync(TimeOn(NewUid(), same, 7200), Entry(NewUid(), _traineeUid, same, null, hours: 2, source: "Time entries"));
+        Assert.All(one.Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
+        // Two pushes: the line waits, it is not refused for good, and is accepted once the time is in.
+        var line = Entry(NewUid(), _traineeUid, later, null, hours: 1.5, source: "Time entries");
+        Assert.Equal(ChangeStatus.Retry, (await _phys.PushOneAsync(line)).Status);
+        Accepted(await _phys.PushOneAsync(TimeOn(NewUid(), later, 5400, at: 1)));
+        Accepted(await _phys.PushOneAsync(line));
+        // More hours than were ever recorded stays refused for a physicist once there is time on the test but not enough.
+        var (few, _) = await TraineeSessionAsync(null);
+        Accepted(await _phys.PushOneAsync(TimeOn(NewUid(), few, 3600)));
+        Assert.Equal(ChangeStatus.Retry, (await _phys.PushOneAsync(Entry(NewUid(), _traineeUid, few, null, hours: 2, source: "Time entries"))).Status);
+        // Text that is wrong is refused at once, not kept waiting.
+        Forbidden(await _phys.PushOneAsync(Entry(NewUid(), _traineeUid, few, "2026-12-02", "phys", hours: 2, source: "Time entries")));
+    }
     [Fact]
     public async Task A_trainee_reads_its_own_logbook_rows_and_writes_none()
     {
@@ -326,7 +351,7 @@ public sealed class ComplianceWritesTests : IDisposable
         Forbidden(await _trainee.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 4, source: "Time entries", baseSeq: entry.Seq, at: 1)));
         Forbidden(await _trainee.PushOneAsync(Del(ComplianceWrites.Logbook, entry.Uid, entry.Seq, at: Clock.At(2))));
         Forbidden(await _client.PushOneAsync(Entry(NewUid(), _traineeUid, mine, null)));
-        Forbidden(await _phys.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3)));   // no time is recorded on that test
+        Assert.Equal(ChangeStatus.Retry, (await _phys.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3))).Status);   // no time is recorded on that test yet: it waits
         Accepted(await _admin.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3)));   // more than the record is for an administrator
         var (rightModality, _) = await TraineeSessionAsync(null);
         Accepted(await _phys.PushOneAsync(Up(ComplianceWrites.Logbook, NewUid(), Row(("UserID", Link(_traineeUid)), ("SessionUid", rightModality), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "CT"), ("TestType", null), ("TestDate", "2026-12-01")))));   // the same line with the right modality is fine, so the refusal below is the modality
@@ -399,6 +424,26 @@ public sealed class ComplianceWritesTests : IDisposable
         Assert.Equal("Open", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
     }
 
+
+    [Fact]
+    public async Task A_badge_result_of_a_merged_site_is_read_and_reviewed_by_the_reader_of_the_site_that_stays()
+    {
+        await SetUpAsync();
+        var x = NewUid();
+        Accepted(await _admin.PushOneAsync(Up("Sites", x, Row(("SiteName", "East Clinic"), ("State", "AK")))));
+        var badge = await _admin.PushOneAsync(Badge(NewUid(), site: x));
+        Accepted(badge);
+        Assert.DoesNotContain((await _phys.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+        var stored = (await _admin.PullAllAsync()).Single(c => c.Uid == x);
+        Accepted(await _admin.PushOneAsync(Up("Sites", x, Row(("SiteName", "East Clinic"), ("State", "AK"), ("MergedIntoID", Link(_siteUid)), ("MergedBy", "Ada"), ("MergedValues", "{}")), stored.Seq, Clock.At(10))));
+        // The reader of the site that stays reads the merged site's doses and marks one as reviewed; the row keeps its own site.
+        Assert.Contains(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Accepted(await _phys.PushOneAsync(Up(ComplianceWrites.Badges, badge.Uid, Row(("SiteID", Link(x)), ("PeriodStart", "2026-07-01"), ("PeriodEnd", "2026-09-30"),
+            ("WearerName", "A. Worker"), ("BadgeNumber", "B-17"), ("DeepMsv", 1.2), ("ReviewState", "ReportedToRso"), ("ReviewedBy", "phys"), ("ReviewedDate", "2026-12-06")), badge.Seq, Clock.At(11))));
+        Assert.Equal("ReportedToRso", (await _admin.PullAllAsync()).Single(c => c.Uid == badge.Uid).Row!["ReviewState"]!.GetValue<string>());
+        // The other physicist has no right on either site and reads nothing.
+        Assert.DoesNotContain((await _other.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+    }
     [Fact]
     public async Task A_stale_review_mark_of_a_badge_result_stays_with_the_service()
     {

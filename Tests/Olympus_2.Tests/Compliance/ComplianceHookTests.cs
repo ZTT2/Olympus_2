@@ -118,7 +118,7 @@ public class ComplianceHookTests
         tab.Reload();
         Assert.Contains(tab.Rows.Single(r => r.Title == "High").Buttons, a => a.Label == "Delete this import");
         Assert.NotNull(tab.Below);                                            // the administrator's list of who has the right
-        Assert.Contains(tab.Below!.Rows, r => r.Title == dana.DisplayName);
+        Assert.Contains(tab.Below!.Rows, r => r.Title == $"{dana.DisplayName} (dreyes)");
         Assert.Throws<UnauthorizedAccessException>(() => BadgeResults.DeleteOne(tina, lines["High"].Result.Id));
         BadgeResults.DeleteOne(admin, lines["High"].Result.Id);
         Assert.Single(BadgeResults.For(admin));
@@ -155,8 +155,11 @@ public class ComplianceHookTests
         panel!.Load("q3.csv", System.Text.Encoding.UTF8.GetBytes("Name,Badge,Period start,Period end,Deep\nAnn,B1,2026-07-01,2026-09-30,0.4\nBob,B2,2026-07-01,2026-09-30,ND\n,B3,2026-07-01,2026-09-30,1\n"));
         Assert.True(panel.HasFile);
         panel.PreviewCommand.Execute(null);
+        Assert.Contains("Choose the site", panel.Message);                      // the page never picks the site for the import
+        panel.Site = panel.SiteChoices[0];
+        panel.PreviewCommand.Execute(null);
         Assert.Null(panel.Message);
-        Assert.Contains("2 to import, 1 skipped", panel.Summary);              // the row without a name is skipped, with its reason
+        Assert.Contains("2 results for 2 people to import, 1 skipped", panel.Summary);              // the row without a name is skipped, with its reason
         Assert.Single(panel.Skipped);
         Assert.Empty(BadgeResults.For(admin));                                  // nothing is stored before Import
         panel.ImportCommand.Execute(null);
@@ -170,5 +173,90 @@ public class ComplianceHookTests
             Assert.Empty(theirs.Rows);
             Assert.Null(theirs.Below);
         }
+    }
+
+    private static Olympus_2.ViewModels.Compliance.BadgeImportPanelViewModel PanelWith(string csv)
+    {
+        var tab = new Olympus_2.ViewModels.Compliance.BadgesTabViewModel(() => Today);
+        tab.Reload();
+        var panel = tab.ImportPanel!;
+        panel.Load("q3.csv", System.Text.Encoding.UTF8.GetBytes(csv));
+        panel.Site = panel.SiteChoices[0];
+        return panel;
+    }
+
+    [Fact]
+    public void A_change_after_the_preview_drops_it_and_import_stores_only_what_the_preview_showed()
+    {
+        using var db = TestDatabase.Create();
+        SiteAndUnit(db);
+        GlobalConfig.currentUser = Admin;
+        var panel = PanelWith("Name,Period start,Period end,Deep\nAnn,2026-07-01,2026-09-30,0.4\n");
+        panel.PreviewCommand.Execute(null);
+        Assert.True(panel.CanImport);
+        Assert.Contains("highest dose 0.4 mSv", panel.Summary);
+        foreach (var change in new Action[]
+                 {
+                     () => panel.Unit = Olympus_2.Models.Compliance.BadgeImport.Units[1],
+                     () => panel.Start.Date = Today.AddDays(-5),
+                     () => panel.Columns[3].Field = Olympus_2.Models.Compliance.BadgeImport.Info(Olympus_2.Models.Compliance.BadgeField.Shallow),
+                     () => panel.Site = null
+                 })
+        {
+            panel.Unit = Olympus_2.Models.Compliance.BadgeImport.Units[0];
+            panel.Columns[3].Field = Olympus_2.Models.Compliance.BadgeImport.Info(Olympus_2.Models.Compliance.BadgeField.Deep);
+            panel.Site = panel.SiteChoices[0];
+            panel.PreviewCommand.Execute(null);
+            Assert.True(panel.CanImport);
+            change();
+            Assert.False(panel.CanImport);
+            Assert.Equal("", panel.Summary);
+            panel.ImportCommand.Execute(null);
+            Assert.Empty(BadgeResults.For(Admin));
+        }
+    }
+
+    [Fact]
+    public void A_column_the_import_cannot_place_is_named_and_a_lens_or_skin_dose_under_the_deep_dose_asks_if_the_unit_is_right()
+    {
+        using var db = TestDatabase.Create();
+        SiteAndUnit(db);
+        GlobalConfig.currentUser = Admin;
+        // LDE is the lens, SDE-ME is the extremity: neither is skin, and the extremity is kept nowhere.
+        var panel = PanelWith("Name,Period start,Period end,DDE,LDE,SDE,SDE-ME,Comment\nAnn,2026-07-01,2026-09-30,2,1,3,9,x\n");
+        Assert.Equal(["Name", "Period start", "Period end", "Whole body (deep, Hp(10))", "Lens of the eye", "Skin (shallow, Hp(0.07))", "Extremity (ring or wrist, not imported)", "(don't import)"],
+            panel.Columns.Select(c => c.Field.ToString()!));
+        panel.PreviewCommand.Execute(null);
+        Assert.Contains("Not imported: \"SDE-ME\", \"Comment\"", panel.Warning);
+        Assert.Contains("Is the unit right?", panel.Warning);                   // the lens dose is below the deep dose
+        var plausible = PanelWith("Name,Period start,Period end,DDE,LDE\nAnn,2026-07-01,2026-09-30,1,2\n");
+        plausible.PreviewCommand.Execute(null);
+        Assert.DoesNotContain("Is the unit right?", plausible.Warning ?? "");
+        var over = PanelWith("Name,Period start,Period end,DDE\nAnn,2026-07-01,2026-09-30,80\n");
+        over.PreviewCommand.Execute(null);
+        Assert.Contains("Is the unit right?", over.Warning);                     // over the 50 mSv annual limit
+    }
+
+    [Fact]
+    public void The_list_of_badge_rights_tells_two_people_of_one_name_apart_and_keeps_a_right_on_an_archived_site_so_it_can_be_taken_away()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = SiteAndUnit(db);
+        var admin = Admin;
+        var first = Account("pat1", "Pat", "Lee");
+        var second = Account("pat2", "Pat", "Lee");
+        GlobalConfig.currentUser = admin;
+        BadgeReaders.Grant(admin, site, second.UserId!.Value);
+        Db.Execute("UPDATE Sites SET ArchivedDate = '2026-11-01' WHERE ID = $s", ("$s", site));
+        var tab = new Olympus_2.ViewModels.Compliance.BadgesTabViewModel(() => Today);
+        tab.Reload();
+        var row = Assert.Single(tab.Below!.Rows);
+        Assert.Equal("Pat Lee (pat2)", row.Title);                              // not (pat1): the right is keyed by the account
+        Assert.Contains("(archived)", row.Detail);
+        tab.Below.DeleteCommand.Execute(row);
+        Assert.Contains("Pat Lee (pat2)", tab.Below.Question);
+        tab.Below.YesCommand.Execute(null);
+        Assert.Empty(BadgeReaders.SitesOf(second.UserId!.Value));
+        Assert.NotEqual(first.UserId, second.UserId);
     }
 }

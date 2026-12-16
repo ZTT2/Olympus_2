@@ -213,6 +213,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
+                // A logbook line whose hours are not recorded yet (the time entry comes in this push or the next): it waits, it is not refused for good.
+                if (ComplianceWriteCheck.WaitsForTime(auth.Account, table.Name, merged, stored, w) is { } waitingFor) return (new ChangeResult(uid, ChangeStatus.Retry, Reason: ChangeReason.MissingParent, OtherUid: waitingFor), false);
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).
                 if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }

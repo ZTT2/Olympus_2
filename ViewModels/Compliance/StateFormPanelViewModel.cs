@@ -100,6 +100,7 @@ public sealed partial class StateFormPanelViewModel : ObservableObject
         try
         {
             await using var stream = await file.OpenReadAsync();
+            if (stream.CanSeek && stream.Length > StateFormFiller.MaxBytes) { Message = "The file is over 25 MB."; return; }
             using var memory = new MemoryStream();
             await stream.CopyToAsync(memory);
             LoadForm(file.Name, memory.ToArray());
@@ -196,21 +197,58 @@ public sealed partial class StateFormPanelViewModel : ObservableObject
             Preview.Add($"{field} = {(data.Values.TryGetValue(key, out var value) && value.Length > 0 ? value : "(nothing for " + key + ")")}");
     }
 
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsAsking))] private string? _question;
+
+    public bool IsAsking => Question is not null;
+
+    private Control? _anchor;
+
     [RelayCommand]
     private async Task SaveFilled(Control? anchor)
     {
         Message = null;
+        _anchor = anchor;
         var (_, data) = Read();
         if (Map is null || data is null) { Message = "Choose the form and the test first."; return; }
+        // A form made from a test that is not signed is a draft: ask first, and the file name says so.
+        if (data.Notice is not null) { Question = "This test is not signed. Fill the form as a draft? The file name will say DRAFT-not-signed, and the form must not be filed until the test is signed."; return; }
+        await Fill(anchor, draft: false);
+    }
+
+    [RelayCommand]
+    private async Task Yes()
+    {
+        Question = null;
+        await Fill(_anchor, draft: true);
+    }
+
+    [RelayCommand]
+    private void No() => Question = null;
+
+    private async Task Fill(Control? anchor, bool draft)
+    {
+        var (_, data) = Read();
+        if (Map is null || data is null) return;
         try
         {
             var path = Path.Combine(GlobalConfig.assetsRoot, "StateForms", Path.GetFileName(Map.FormFile ?? ""));
             if (!File.Exists(path)) { Message = "The form file is not on this computer yet. Sync, or ask an administrator to open and save the map again."; return; }
+            if (new FileInfo(path).Length > StateFormFiller.MaxBytes) { Message = "The form file is over 25 MB."; return; }
+            var bytes = await File.ReadAllBytesAsync(path);
+            // The map was made for one file; a file that has changed since is not the form it describes.
+            if (!string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), Map.FormHash, StringComparison.OrdinalIgnoreCase))
+            {
+                Message = "The form file is not the one this map was made for. Ask an administrator to open the form and save the map again.";
+                return;
+            }
+
             var values = Map.Fields.Where(f => data.Values.TryGetValue(f.Value, out var v) && v.Length > 0).ToDictionary(f => f.Key, f => data.Values[f.Value]);
-            var result = StateFormFiller.Fill(await File.ReadAllBytesAsync(path), values);
-            var name = $"{GlobalConfig.SafeFileName(Map.Name, "form")}_{DateTime.Today:yyyy-MM-dd}.pdf";
+            var result = StateFormFiller.Fill(bytes, values);
+            var name = $"{GlobalConfig.SafeFileName(Map.Name, "form")}_{DateTime.Today:yyyy-MM-dd}{(draft ? "_DRAFT-not-signed" : "")}.pdf";
             var saved = await ExportService.SaveAsync(anchor, "Save the filled form", name, ExportService.PdfFile, () => Task.FromResult(result.Pdf));
-            if (saved is not null) Message = "Saved. Check it, then send it yourself; Olympus sends nothing." + (result.Left.Count > 0 ? " Left as they were: " + string.Join("; ", result.Left) : "");
+            if (saved is not null)
+                Message = "Saved. Check it, then send it yourself; Olympus sends nothing." + (result.Left.Count > 0 ? " Left as they were: " + string.Join("; ", result.Left) + "." : "")
+                          + (result.Removed.Count > 0 ? " Not copied into the filled form: " + string.Join(", ", result.Removed) + "." : "");
         }
         catch (InvalidDataException ex) { Message = ex.Message; }
         catch (IOException ex) { Message = "Could not save the form: " + ex.Message; }

@@ -9,13 +9,16 @@ using Olympus_2.Services;
 namespace Olympus_2.Models.Compliance;
 
 /// <summary>What a column of a badge vendor's report fills (Q45); <see cref="Ignore"/> fills nothing.</summary>
-public enum BadgeField { Ignore, Name, BadgeNumber, Group, PeriodStart, PeriodEnd, Period, Deep, Shallow, Lens }
+public enum BadgeField { Ignore, Name, BadgeNumber, Group, PeriodStart, PeriodEnd, Period, Deep, Shallow, Lens, Extremity }
 
 public sealed record BadgeFieldInfo(BadgeField Field, string Label, params string[] Headers) : ICsvField
 {
     IReadOnlyList<string> ICsvField.Headers => Headers;
 
     public bool IsIgnore => Field == BadgeField.Ignore;
+
+    /// <summary>True for a column the import reads and keeps nothing from: the page names it in a warning.</summary>
+    public bool IsNotImported => Field is BadgeField.Ignore or BadgeField.Extremity;
 
     public override string ToString() => Label;
 }
@@ -39,6 +42,30 @@ public sealed record BadgeImportPlan(IReadOnlyList<BadgeImportRow> Rows)
     public int Skipped => Rows.Count(r => r.IsSkipped);
 
     public int ReadAsZero => Rows.Count(r => !r.IsSkipped && r.ReadAsZero);
+
+    /// <summary>The number of different wearers among the rows to import.</summary>
+    public int People => Ready.Select(r => r.WearerName.Norm()).Distinct().Count();
+
+    /// <summary>The highest dose of any kind among the rows to import, in mSv; null when none.</summary>
+    public double? Highest { get { var doses = Ready.SelectMany(r => new[] { r.DeepMsv, r.ShallowMsv, r.LensMsv }).Where(d => d.HasValue).Select(d => d!.Value).ToList(); return doses.Count == 0 ? null : doses.Max(); } }
+
+    /// <summary>The first start and the last end of the rows to import, or null when none.</summary>
+    public (DateTime Start, DateTime End)? Period => Ready.Count == 0 ? null : (Ready.Min(r => r.PeriodStart), Ready.Max(r => r.PeriodEnd));
+
+    /// <summary>
+    /// "Is the unit right?" when the doses look wrong for the unit chosen: a lens or skin dose below the whole body dose of the same row (the usual order is the other way), or a dose over
+    /// the annual limit. Null when nothing looks wrong. A check only: the person decides.
+    /// </summary>
+    public string? UnitDoubt(BadgeLevels limits)
+    {
+        var order = Ready.Count(r => r.DeepMsv is { } d && (r.LensMsv is { } l && l < d || r.ShallowMsv is { } s && s < d));
+        var over = Ready.Count(r => r.DeepMsv > limits.WholeBodyAnnualMsv || r.LensMsv > limits.LensAnnualMsv || r.ShallowMsv > limits.SkinAnnualMsv);
+        if (order == 0 && over == 0) return null;
+        var parts = new List<string>();
+        if (order > 0) parts.Add($"{order} row{(order == 1 ? " has" : "s have")} a lens or skin dose below the whole body dose");
+        if (over > 0) parts.Add($"{over} row{(over == 1 ? " is" : "s are")} over an annual limit");
+        return "Is the unit right? " + string.Join(" and ", parts) + ". Check the dose unit and the columns before you import.";
+    }
 }
 
 /// <summary>
@@ -61,8 +88,9 @@ public static class BadgeImport
         new(BadgeField.PeriodEnd, "Period end", "periodend", "end", "enddate", "to", "wearend", "through"),
         new(BadgeField.Period, "Period (one column)", "period", "wearperiod", "monitoringperiod", "quarter", "reportperiod"),
         new(BadgeField.Deep, "Whole body (deep, Hp(10))", "deep", "dde", "hp10", "wholebody", "deepdose", "deepdosequivalent", "deepdoseequivalent", "tede", "eff", "effective", "wb", "dosewholebody", "ddehp10"),
-        new(BadgeField.Shallow, "Skin (shallow, Hp(0.07))", "shallow", "sde", "hp007", "skin", "shallowdose", "shallowdoseequivalent", "extremity", "ring", "lde", "sdehp007"),
-        new(BadgeField.Lens, "Lens of the eye", "lens", "lensdose", "eye", "lensofeye", "lensofeyedose", "ldehp3", "ldee", "lde3"),
+        new(BadgeField.Shallow, "Skin (shallow, Hp(0.07))", "shallow", "sde", "hp007", "skin", "shallowdose", "shallowdoseequivalent", "sdehp007", "hp0.07", "hp007skin"),
+        new(BadgeField.Lens, "Lens of the eye", "lens", "lensdose", "eye", "lensofeye", "lensofeyedose", "ldehp3", "ldee", "lde3", "lde", "hp3", "lensdoseequivalent", "lensofeyedoseequivalent"),
+        new(BadgeField.Extremity, "Extremity (ring or wrist, not imported)", "extremity", "extremitydose", "ring", "ringdose", "wrist", "sdeme", "sdeextremity", "sdeme", "hands"),
     };
 
     public static readonly IReadOnlyList<BadgeDoseUnit> Units =

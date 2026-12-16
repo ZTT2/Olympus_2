@@ -136,7 +136,20 @@ public static class ComplianceWriteCheck
         return parts.Length == 2 && rows.HadValue(me, "FirstName", parts[0]) && rows.HadValue(me, "LastName", parts[1]);
     }
 
-    private static bool LogbookAllowed(string me, bool administrator, JsonObject row, StoredRow? stored, IRowWriter rows)
+    /// <summary>
+    /// True when a logbook line is refused only because its hours are more than the time recorded so far on that test: the time entry may be in the same push, or come in the next
+    /// one, so the line waits (Retry) and is not refused for good. The session uid is returned for the answer.
+    /// </summary>
+    public static string? WaitsForTime(Account account, string table, JsonObject merged, StoredRow? stored, IRowWriter? rows)
+    {
+        if (!Is(table, ComplianceWrites.Logbook) || rows is null || account.AccessLevel != AccessLevel.Physicist || account.UserUid is not { } me) return null;
+        var row = SyncPayload.Row(merged);
+        if (Number(row, "Hours") is not { } claimed || Text(row, "SessionUid") is not { } session) return null;
+        if (!LogbookAllowed(me, false, row, stored, rows, assumeTimeRecorded: true)) return null;
+        return claimed > RecordedHours(rows, session) + 0.01 ? session : null;
+    }
+
+    private static bool LogbookAllowed(string me, bool administrator, JsonObject row, StoredRow? stored, IRowWriter rows, bool assumeTimeRecorded = false)
     {
         var trainee = SyncPayload.LinkUid(row, "UserID");
         var sessionUid = Text(row, "SessionUid");
@@ -163,7 +176,7 @@ public static class ComplianceWriteCheck
         if (row["Hours"] is not null && hours is not { } h) return false;
         if (hours is { } value && (value < 0 || value > ComplianceWrites.MaxLogbookHours || Text(row, "HoursSource") is not { Length: > 0 })) return false;
         // Hours are at most the time recorded on that test; more is for an administrator to set.
-        if (hours is { } claimed && !administrator && claimed > RecordedHours(rows, sessionUid) + 0.01) return false;
+        if (!assumeTimeRecorded && hours is { } claimed && !administrator && claimed > RecordedHours(rows, sessionUid) + 0.01) return false;
         // Hours need their source, and a source needs hours: no hours are guessed.
         return hours is not null || Text(row, "HoursSource") is null;
     }

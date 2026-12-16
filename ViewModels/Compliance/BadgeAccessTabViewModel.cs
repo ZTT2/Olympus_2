@@ -14,8 +14,9 @@ namespace Olympus_2.ViewModels.Compliance;
 public sealed class BadgeAccessTabViewModel : ComplianceTabViewModel
 {
     private Dictionary<string, int> _sites = [];
-    private readonly Dictionary<string, int> _people = new(StringComparer.CurrentCultureIgnoreCase);
+    private readonly Dictionary<string, int> _people = new(StringComparer.CurrentCultureIgnoreCase);   // "Name (username)" to the account id
     private readonly Dictionary<int, BadgeReader> _byId = [];
+    private readonly Dictionary<int, string> _siteOf = [];
 
     public BadgeAccessTabViewModel() : base("Who reads badge doses")
     {
@@ -37,16 +38,19 @@ public sealed class BadgeAccessTabViewModel : ComplianceTabViewModel
         if (me is not { IsAdministrator: true }) yield break;
         _sites = SiteNames(null, Sites);
         _people.Clear();
-        foreach (var user in UserManager.GetUsers().Where(u => u.AccessLevel == AccessLevels.Physicist)) _people[user.DisplayName] = user.UserId ?? 0;
+        foreach (var user in UserManager.GetUsers().Where(u => u.AccessLevel == AccessLevels.Physicist)) _people[BadgeReaders.PersonText(user.FirstName, user.LastName, user.Username)] = user.UserId ?? 0;
         Field("Physicist").Choices = _people.Keys.ToList();
         Field("Site").Choices = _sites.Keys.ToList();
         _byId.Clear();
-        foreach (var (name, siteId) in _sites)
-            foreach (var reader in BadgeReaders.For(me, siteId))
-            {
-                _byId[reader.Id] = reader;
-                yield return new ComplianceRow(reader.Id, reader.Person, $"{name}" + (reader.Granted is { } d ? $", given {d:d MMM yyyy}" : "") + (string.IsNullOrWhiteSpace(reader.GrantedBy) ? "" : $" by {reader.GrantedBy}"), "Reads the doses", "Neutral", NoEdit: true);
-            }
+        _siteOf.Clear();
+        foreach (var line in BadgeReaders.All(me).Where(l => l.SiteState is not null || _sites.ContainsValue(l.Reader.SiteId)))
+        {
+            var reader = line.Reader;
+            _byId[reader.Id] = reader;
+            _siteOf[reader.Id] = line.SiteName + (line.SiteState is null ? "" : $" ({line.SiteState})");
+            yield return new ComplianceRow(reader.Id, reader.Person, _siteOf[reader.Id] + (reader.Granted is { } d ? $", given {d:d MMM yyyy}" : "") + (string.IsNullOrWhiteSpace(reader.GrantedBy) ? "" : $" by {reader.GrantedBy}"),
+                line.SiteState is null ? "Reads the doses" : $"Site {line.SiteState}: take the right away", line.SiteState is null ? "Neutral" : "Warn", NoEdit: true);
+        }
     }
 
     protected override string Summarise(IReadOnlyList<ComplianceRow> rows) => rows.Count == 0 ? "" : $"{rows.Count} right{(rows.Count == 1 ? "" : "s")} given";
@@ -60,7 +64,7 @@ public sealed class BadgeAccessTabViewModel : ComplianceTabViewModel
 
     protected override void Change(ComplianceRow row) => throw new InvalidOperationException("A right is not changed. Take it away and give it again.");
 
-    protected override string? DeleteQuestion(ComplianceRow row) => _byId.TryGetValue(row.Id, out var r) ? $"Take away the right of {r.Person} to read the badge doses of this site?" : null;
+    protected override string? DeleteQuestion(ComplianceRow row) => _byId.TryGetValue(row.Id, out var r) ? $"Take away the right of {r.Person} to read the badge doses of {_siteOf.GetValueOrDefault(r.Id, "this site")}?" : null;
 
     protected override void Remove(ComplianceRow row)
     {

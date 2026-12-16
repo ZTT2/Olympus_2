@@ -33,6 +33,7 @@
                         <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelCommand}" />
                     </StackPanel>
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" IsVisible="{Binding HasPreview}" />
+                    <Border Classes="Callout Warning" IsVisible="{Binding HasWarning}"><TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Warning}" /></Border>
                     <ItemsControl ItemsSource="{Binding Skipped}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>

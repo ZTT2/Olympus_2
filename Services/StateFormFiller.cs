@@ -16,8 +16,8 @@ public sealed record FormFieldInfo(string Name, string Kind, IReadOnlyList<strin
     public bool IsFillable => Kind is "Text" or "Check box" or "Choice";
 }
 
-/// <summary>What a fill did: the PDF, and the fields that were left as they were with the reason.</summary>
-public sealed record FormFillResult(byte[] Pdf, IReadOnlyList<string> Left);
+/// <summary>What a fill did: the PDF, the fields that were left as they were with the reason, and what was taken out of the copy (an XFA part, JavaScript).</summary>
+public sealed record FormFillResult(byte[] Pdf, IReadOnlyList<string> Left, IReadOnlyList<string> Removed);
 
 /// <summary>
 /// Reads the AcroForm fields of a state's PDF form and fills them (Q50; PDFsharp, MIT licence). The filled form is a file for the person to check and save: Olympus never sends it, and it
@@ -51,7 +51,7 @@ public static class StateFormFiller
 
     public const int MaxBytes = 25 * 1024 * 1024;
 
-    public static IReadOnlyList<FormFieldInfo> Fields(byte[] pdf)
+    private static IReadOnlyList<FormFieldInfo> FieldsCore(byte[] pdf)
     {
         using var document = Open(pdf, PdfDocumentOpenMode.Import);
         var form = FormOf(document);
@@ -73,8 +73,23 @@ public static class StateFormFiller
         _ => []
     });
 
+    public static IReadOnlyList<FormFieldInfo> Fields(byte[] pdf) => Guard(() => FieldsCore(pdf));
+
+    /// <summary>Fills the fields named in <paramref name="values"/> (field name to text). A check box is ticked by "yes", "true", "1", "x" or "signed"; a choice takes a value it offers. An XFA part and JavaScript are not copied (<see cref="FormFillResult.Removed"/>).</summary>
+    public static FormFillResult Fill(byte[] pdf, IReadOnlyDictionary<string, string> values) => Guard(() => FillCore(pdf, values));
+
+    /// <summary>Reading and filling fail the same way on a damaged form: one message, never a stack trace.</summary>
+    private static T Guard<T>(Func<T> work)
+    {
+        try { return work(); }
+        catch (Exception ex) when (ex is not InvalidDataException and not OutOfMemoryException and not OperationCanceledException)   // PDFsharp throws a plain Exception for a damaged file
+        {
+            throw new InvalidDataException("Olympus can't read this PDF form (it may be damaged): " + ex.Message, ex);
+        }
+    }
+
     /// <summary>Fills the fields named in <paramref name="values"/> (field name to text). A check box is ticked by "yes", "true", "1", "x" or "signed"; a choice takes a value it offers.</summary>
-    public static FormFillResult Fill(byte[] pdf, IReadOnlyDictionary<string, string> values)
+    private static FormFillResult FillCore(byte[] pdf, IReadOnlyDictionary<string, string> values)
     {
         using var document = Open(pdf, PdfDocumentOpenMode.Modify);
         var form = FormOf(document);
@@ -105,10 +120,17 @@ public static class StateFormFiller
             }
         }
 
+        // An XFA form carries its own copy of the fields that a reader may show instead of these, and document JavaScript runs in a reader: neither goes into the copy.
+        var removed = new List<string>();
+        if (form.Elements.ContainsKey("/XFA")) { form.Elements.Remove("/XFA"); removed.Add("the XFA part (a reader shows the fields you see here)"); }
+        var catalog = document.Internals.Catalog;
+        if (catalog.Elements.GetDictionary("/Names") is { } names && names.Elements.ContainsKey("/JavaScript")) { names.Elements.Remove("/JavaScript"); removed.Add("document JavaScript"); }
+        if (catalog.Elements.ContainsKey("/AA")) { catalog.Elements.Remove("/AA"); removed.Add("document actions"); }
+        if (catalog.Elements.GetDictionary("/OpenAction") is { } open && open.Elements.GetName("/S") == "/JavaScript") { catalog.Elements.Remove("/OpenAction"); removed.Add("an action that runs when the form opens"); }
         if (!form.Elements.ContainsKey("/NeedAppearances")) form.Elements.SetBoolean("/NeedAppearances", true);   // the reader draws the values
         using var output = new MemoryStream();
         document.Save(output);
-        return new FormFillResult(output.ToArray(), left);
+        return new FormFillResult(output.ToArray(), left, removed);
     }
 
     /// <summary>The values a choice field offers (its /Opt list: a text, or a pair of export value and shown text).</summary>
@@ -132,6 +154,6 @@ public static class StateFormFiller
     {
         if (pdf.Length == 0 || pdf.Length > MaxBytes) throw new InvalidDataException("The PDF is empty or over 25 MB.");
         try { return PdfReader.Open(new MemoryStream(pdf), mode); }
-        catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or ArgumentException or IndexOutOfRangeException or NotImplementedException) { throw new InvalidDataException("Olympus can't read this PDF: " + ex.Message, ex); }
+        catch (PdfReaderException ex) { throw new InvalidDataException("Olympus can't read this PDF form (it may be damaged): " + ex.Message, ex); }
     }
 }

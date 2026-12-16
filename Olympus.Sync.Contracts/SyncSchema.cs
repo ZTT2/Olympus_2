@@ -558,12 +558,12 @@ public static partial class SyncSchema
                 note: "Q96: a citation of an inspection with the day the response is due and the proof sent (Status Open, Responded, Closed). Status, ResponseSentDate and ClosedDate are kept by the service on an old version. Staff only."),
             Root("TeamSkills", B, "ID# UserID>Users Modality TestKey QualifiedDate SignedOffBy ReviewDate Notes", natural: new[] { "UserID", "Modality", "TestKey" },
                 note: "Q97: an account qualified for a modality (TestKey empty) or for one test of it. Administrator-only writes; staff read."),
-            Root("LogbookEntries", B, "ID# UserID>Users SessionUid UnitLabel SiteName Modality TestType TestDate DraftedDate SignedDate SignedBy Hours HoursSource", owner: "UserID", natural: new[] { "UserID", "SessionUid" },
-                note: "Q98: one test of a trainee's residency logbook, written by staff from the trainee's own test session (ComplianceWriteCheck checks the test, its creator and its signature). The trainee account pulls its " +
-                      "own rows and nothing else; Hours come only from recorded time (TimeEntries), never from a guess."),
             Root("TimeEntries", B, "ID# EntityTable EntityUid Part StartedDate Seconds AddedBy",
                 note: "Time spent on any record and its parts (shared block 20; TST.03 first, the test timer of a test session and its sections): " +
                       "the record is its table and its own Uid, as RecordAttachments; Part names the section or stage (NULL the whole record). Staff only."),
+            Root("LogbookEntries", B, "ID# UserID>Users SessionUid UnitLabel SiteName Modality TestType TestDate DraftedDate SignedDate SignedBy Hours HoursSource", owner: "UserID", natural: new[] { "UserID", "SessionUid" },
+                note: "Q98: one test of a trainee's residency logbook, written by staff from the trainee's own test session (ComplianceWriteCheck checks the test, its creator and its signature). The trainee account pulls its " +
+                      "own rows and nothing else; Hours come only from recorded time (TimeEntries), never from a guess."),
             Root("QuickReplies", B, "ID# Name Body SortOrder CreatedDate",
                 note: "The practice's quick replies for messages (D309): a name and a text with {site}, {unit} and {date} placeholders. Staff only."),
             Root("TestInstruments", B,

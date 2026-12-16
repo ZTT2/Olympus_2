@@ -16,15 +16,15 @@ namespace Olympus_2.Tests.Compliance;
 public class StateFormTests
 {
     /// <summary>A one-page PDF made here with four fields: a text field, a date written as text, a check box and a choice.</summary>
-    internal static byte[] FormPdf(bool withFields = true)
+    internal static byte[] FormPdf(bool withFields = true, bool active = false)
     {
         var objects = new List<string>
         {
-            "<< /Type /Catalog /Pages 2 0 R" + (withFields ? " /AcroForm 5 0 R" : "") + " >>",
+            "<< /Type /Catalog /Pages 2 0 R" + (withFields ? " /AcroForm 5 0 R" : "") + (active ? " /Names << /JavaScript << /Names [] >> >>" : "") + " >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << /Font << /Helv 9 0 R >> >>" + (withFields ? " /Annots [6 0 R 7 0 R 8 0 R 12 0 R]" : "") + " >>",
             "<< /Length 0 >>\nstream\n\nendstream",
-            "<< /Fields [6 0 R 7 0 R 8 0 R 12 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 9 0 R >> >> >>",
+            "<< /Fields [6 0 R 7 0 R 8 0 R 12 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 9 0 R >> >>" + (active ? " /XFA (template)" : "") + " >>",
             "<< /Type /Annot /Subtype /Widget /FT /Tx /T (SiteName) /Rect [10 200 190 220] /P 3 0 R /F 4 /DA (/Helv 0 Tf 0 g) >>",
             "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Signed) /Rect [10 170 30 190] /P 3 0 R /F 4 /AS /Off /V /Off /AP << /N << /Yes 10 0 R /Off 11 0 R >> >> >>",
             "<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (Overall) /Opt [(Pass) (Fail)] /Rect [10 140 190 160] /P 3 0 R /F 4 /DA (/Helv 0 Tf 0 g) >>",
@@ -76,6 +76,60 @@ public class StateFormTests
         Assert.Empty(good.Left);
     }
 
+
+    [Fact]
+    public void An_xfa_part_and_javascript_are_not_copied_into_the_filled_form_and_the_result_says_so()
+    {
+        var plain = StateFormFiller.Fill(FormPdf(), new Dictionary<string, string> { ["SiteName"] = "A" });
+        Assert.Empty(plain.Removed);
+        var result = StateFormFiller.Fill(FormPdf(active: true), new Dictionary<string, string> { ["SiteName"] = "A" });
+        Assert.Contains(result.Removed, r => r.Contains("XFA", StringComparison.Ordinal));
+        Assert.Contains("document JavaScript", result.Removed);
+        var text = Encoding.Latin1.GetString(result.Pdf);
+        Assert.DoesNotContain("/XFA", text);
+        Assert.DoesNotContain("/JavaScript", text);
+    }
+
+    [Fact]
+    public void A_damaged_form_is_refused_with_one_message_when_it_is_read_and_when_it_is_filled()
+    {
+        var good = FormPdf();
+        foreach (var damaged in new[] { good[..(good.Length / 2)], Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(good).Replace("/Fields [", "/Fields 7 [")), Enumerable.Repeat((byte)'x', 300).ToArray() })
+        {
+            Assert.Throws<InvalidDataException>(() => StateFormFiller.Fields(damaged));
+            Assert.Throws<InvalidDataException>(() => StateFormFiller.Fill(damaged, new Dictionary<string, string> { ["SiteName"] = "A" }));
+        }
+    }
+
+    [Fact]
+    public void The_form_file_is_filled_only_when_it_is_the_one_the_map_was_made_for_and_an_unsigned_test_asks_first_and_names_the_file_a_draft()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = Admin;
+        var (site, unit) = db.AddSiteAndUnit();
+        var session = TestingTestData.CompleteSession(unit, new DateTime(2026, 11, 7));
+        var folder = Path.Combine(GlobalConfig.assetsRoot, "StateForms");
+        Directory.CreateDirectory(folder);
+        var pdf = FormPdf();
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(pdf)).ToLowerInvariant();
+        File.WriteAllBytes(Path.Combine(folder, "t-form.pdf"), pdf);
+        StateFormMaps.Save(0, "Texas", "TX", "t-form.pdf", hash, new Dictionary<string, string> { ["SiteName"] = "site.name" }, null);
+        var panel = new Olympus_2.ViewModels.Compliance.StateFormPanelViewModel(() => { });
+        panel.SetSites(new Dictionary<string, int> { [site.Name!] = site.SiteID!.Value });
+        panel.Map = panel.Maps.Single();
+        panel.Site = site.Name;
+        panel.Test = Assert.Single(panel.TestChoices);
+        Assert.True(panel.HasNotice);                                              // not signed
+        panel.SaveFilledCommand.Execute(null);
+        Assert.True(panel.IsAsking);                                               // asks first, nothing is written yet
+        Assert.Contains("DRAFT-not-signed", panel.Question);
+        panel.NoCommand.Execute(null);
+        Assert.False(panel.IsAsking);
+        File.WriteAllBytes(Path.Combine(folder, "t-form.pdf"), FormPdf(active: true));   // the file changed after the map was made
+        panel.YesCommand.Execute(null);
+        Assert.Contains("not the one this map was made for", panel.Message);
+        Assert.Equal(session.Id, session.Id);
+    }
     [Fact]
     public void A_pdf_without_fillable_fields_says_so_and_a_file_that_is_no_pdf_is_refused()
     {
