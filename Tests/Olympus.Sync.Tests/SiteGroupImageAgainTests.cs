@@ -136,6 +136,49 @@ public sealed class SiteGroupImageAgainTests
         Assert.Equal(1, h.ServiceCount($"SELECT COUNT(*) FROM Rows WHERE TableName = '{Table}' AND Deleted = 0"));
     }
 
+    [Fact]
+    public async Task The_remove_of_one_account_stays_wanted_when_the_other_one_takes_its_own_picture_away_while_it_is_sent()
+    {
+        using var h = new SyncHarness();
+        var (at, ann, bob) = await PrivateRowsSharedComputerTests.SharedAsync(h);
+        await PrivateRowsSharedComputerTests.SignInAsync(h, at, ann);
+        h.As(at, () => HealthSystems.Save(null, "Alpha", null, null), ann);
+        Set(h, at, Red, ann);
+        await h.SyncAsync(at);
+        Set(h, at, null, ann);
+
+        await PrivateRowsSharedComputerTests.SignInAsync(h, at, bob);
+        SetUnderAnotherUid(at, Blue);
+        at.Interceptor.BeforePush = () =>
+        {
+            Set(h, at, null, bob);
+            return Task.CompletedTask;
+        };
+        await h.SyncAsync(at);
+        Assert.Equal(1, Markers(at));
+
+        await PrivateRowsSharedComputerTests.SignInAsync(h, at, ann);
+        await h.SyncAsync(at);
+        Assert.Null(Shown(h, at));
+        Assert.Equal(0, Markers(at));
+        Assert.Equal(0, h.ServiceCount($"SELECT COUNT(*) FROM Rows WHERE TableName = '{Table}' AND Deleted = 0"));
+    }
+
+    [Theory]
+    [InlineData("TimeOffNotes")]
+    [InlineData("SafetyNoticeUnits")]
+    [InlineData("LogbookEntries")]
+    [InlineData(Table)]
+    public async Task A_duplicate_of_which_no_row_is_here_any_more_leaves_the_delete_of_the_services_row_waiting(string table)
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var (gone, held) = (SyncUid.New(), SyncUid.New());
+        Sql(a, "INSERT INTO SyncDeleteMarkers (TableName, RowUid, DeletedAt, BaseSeq) VALUES ($t, $u, '2026-12-16T09:00:00.000Z', 5)", ("$t", table), ("$u", held));
+        new SyncApplier(a.Context).Run(transaction => PrivateRowReader.Adopt(transaction, new SyncTranslator(transaction, a.Context.AssetsRoot), SyncSchema.Find(table)!, gone, held));
+        Assert.Equal(1, Fixtures.Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL", ("$t", table), ("$u", held)));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

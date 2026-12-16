@@ -160,8 +160,11 @@ internal static class PrivateRowReader
     public static void Adopt(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
     {
         Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
-        Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL", ("$t", table.Name), ("$u", serviceUid));
-        if (translator.LocalId(table, serviceUid) is not null || translator.LocalId(table, uid) is null)
+        var held = translator.LocalId(table, serviceUid) is not null;
+        var copy = translator.LocalId(table, uid) is not null;
+        if (held || copy)   // neither is here: the copy was deleted meanwhile, and the delete of the service's row is still wanted
+            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL", ("$t", table.Name), ("$u", serviceUid));
+        if (held || !copy)
         {
             KeepState(transaction, translator, table, uid, serviceUid);   // the service's row is here: a state set on this copy moves forward on it
             if (table.Name == SiteGroupImageRules.Table) KeepLaterPicture(transaction, uid, serviceUid);

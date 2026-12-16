@@ -9,7 +9,7 @@ namespace Olympus_2.Services.Sync;
 
 /// <summary>
 /// Which change each answer of one push batch belongs to. A batch can hold an upsert and a delete of one record: a record that was deleted and made
-/// again under the same Uid before its delete went out, in a batch stored by an app before 2.101.0. The answers come in the order of the changes.
+/// again under the same Uid before its delete went out, as in a batch that an earlier build stored. The answers come in the order of the changes.
 /// </summary>
 internal sealed class BatchAnswers(IReadOnlyList<PushChange> changes)
 {
@@ -30,27 +30,4 @@ internal sealed class BatchAnswers(IReadOnlyList<PushChange> changes)
 
     public static void RemoveMarker(SqliteTransaction transaction, string table, string uid) =>
         Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
-
-    /// <summary>The service deleted a record that is here again: the one here goes out as the next version after that delete.</summary>
-    public static void SendAgain(SqliteTransaction transaction, string table, string uid, long deletedAtSeq, string? account)
-    {
-        RemoveMarker(transaction, table, uid);
-        if (Waits(transaction, table, uid))
-        {
-            Db.Execute(transaction, "UPDATE SyncOutbox SET BaseSeq = $s WHERE TableName = $t AND RowUid = $u", ("$s", deletedAtSeq), ("$t", table), ("$u", uid));
-            return;
-        }
-
-        SyncApplier.Queue(transaction, table, uid, deletedAtSeq);
-        Db.Execute(transaction, "UPDATE SyncOutbox SET Account = $a WHERE TableName = $t AND RowUid = $u", ("$a", account), ("$t", table), ("$u", uid));
-    }
-
-    /// <summary>
-    /// The record was deleted once more after this batch was packed: the marker stands on the version that the service just took, so a refusal of the
-    /// older delete does not bring the record back, and the marker goes out in the next batch.
-    /// </summary>
-    public static bool IsDeletedSince(SqliteTransaction transaction, ChangeResult result, PackedDelete marker) =>
-        result is { Reason: ChangeReason.StaleDelete, Seq: { } seq }
-        && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SyncDeleteMarkers WHERE TableName = $t AND RowUid = $u AND PushedSeq IS NULL AND BaseSeq = $s",
-            ("$t", marker.Table), ("$u", marker.Uid), ("$s", seq)) != 0;
 }
