@@ -48,6 +48,14 @@
                 <Button x:Name="SwitchEntryButton" Classes="Link" HorizontalAlignment="Left"
                         IsVisible="{Binding CanSwitchEntry}" Command="{Binding SwitchEntryCommand}"
                         Content="{Binding SwitchEntryText}" />
+                <!-- Windows Hello (Q33), beside the password and never in its place -->
+                <Button x:Name="HelloButton" Classes="Secondary" HorizontalAlignment="Left"
+                        IsVisible="{Binding CanUseHello}" Command="{Binding UnlockWithHelloCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ScanFace" />
+                        <TextBlock Text="Use Windows Hello" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
 
             <shadUi:Card.Footer>

@@ -34,6 +34,14 @@
                         <TextBlock Classes="ErrorText" Text="{Binding CredentialsError}"
                                    IsVisible="{Binding CredentialsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
+                    <!-- Q33: only for a person who turned Windows Hello on; the password is always offered -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AsksToConfirm}">
+                        <TextBlock x:Name="ConfirmText" Classes="Hint" TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                        <TextBox x:Name="SignPasswordBox" shadUi:ControlAssist.Label="Your password *" PasswordChar="•" Text="{Binding Password}"
+                                 IsVisible="{Binding ShowsPassword}" />
+                        <Button x:Name="SwitchMethodButton" Classes="Link" HorizontalAlignment="Left" Command="{Binding SwitchMethodCommand}"
+                                Content="{Binding SwitchText}" IsVisible="{Binding CanSwitch}" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
             <!-- Not a default button: Enter must never sign. -->

@@ -58,6 +58,40 @@ public sealed class ShellQolScreenshotTests
         window.Close();
     }
 
+    private sealed class ReadyHello : IWindowsHello
+    {
+        public string? WindowsUser => "S-1-5-21-1";
+        public Task<bool> IsAvailableAsync() => Task.FromResult(true);
+        public Task<HelloResult> ConfirmAsync(string message) => Task.FromResult(HelloResult.Confirmed);
+    }
+
+    [AvaloniaFact]
+    public async Task Screenshots_of_windows_hello()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-hello-" + Guid.NewGuid().ToString("N"));
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var admin = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        GlobalConfig.currentUser = admin;
+        var hello = new HelloUnlock(new ReadyHello(), new HelloStore(() => Path.Combine(folder, HelloStore.FileName)), new PasswordSession(TimeProvider.System));
+        var off = new WindowsHelloViewModel(_ => { }, hello);
+        await off.Load();
+        Assert.Null(await hello.TurnOnAsync(admin, "any", (_, _) => Task.FromResult<bool?>(true)));
+        InBothThemes((shots, theme) =>
+        {
+            GlobalConfig.currentUser = admin;
+            Shoot(new Window { Width = 620, Height = 420, Content = new WindowsHelloView { DataContext = off, Margin = new Avalonia.Thickness(24) } }, shots, "hello-settings", theme);
+            var signer = new SignTestViewModel(new ShadUI.DialogManager(), "Sign Test", "Annual survey of 2026-12-15 · Pass", null, (_, _, _) => { }, hello: hello);
+            Shoot(new Window { Width = 900, Height = 760, Content = new SignTestView { DataContext = signer } }, shots, "hello-sign", theme);
+            signer.SwitchMethodCommand.Execute(null);
+            Shoot(new Window { Width = 900, Height = 760, Content = new SignTestView { DataContext = signer } }, shots, "hello-sign-password", theme);
+            var idle = new IdleLockViewModel(new IdleLock(TimeProvider.System, () => true, () => false, 15), () => admin, () => { }, hello: hello);
+            idle.Lock.LockNow();
+            Shoot(new Window { Width = 1000, Height = 800, Content = new IdleLockView { DataContext = idle } }, shots, "hello-lock", theme);
+        });
+        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+    }
+
     [AvaloniaFact]
     public void Screenshots_of_two_practices()
     {

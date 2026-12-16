@@ -302,6 +302,9 @@ public partial class App : Application
                 };
                 desktop.MainWindow = window;
                 window.TakeRequests(Services.AppInstance.Current);
+                // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello
+                if (OperatingSystem.IsWindowsVersionAtLeast(10))
+                    Services.HelloUnlock.Current = Services.HelloUnlock.For(new Services.WindowsHello(() => window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero));
             }
 
             // A locked database starts them when it is unlocked (above).

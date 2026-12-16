@@ -4,6 +4,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
@@ -197,6 +198,54 @@ public class BulkSignTests
             finally
             {
                 GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    private sealed class CountingHello(int confirms) : IWindowsHello
+    {
+        public List<string> Asked { get; } = [];
+        public string? WindowsUser => "S-1-5-21-1";
+        public Task<bool> IsAvailableAsync() => Task.FromResult(true);
+
+        public Task<HelloResult> ConfirmAsync(string message)
+        {
+            Asked.Add(message);
+            return Task.FromResult(Asked.Count <= confirms ? HelloResult.Confirmed : HelloResult.Cancelled);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Sign_All_with_Windows_Hello_asks_for_each_signature_and_stops_at_the_first_that_is_not_confirmed()
+    {
+        var (db, site, unit) = Setup();
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-hello-" + Guid.NewGuid().ToString("N"));
+        using (db)
+        {
+            try
+            {
+                GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");   // a stored account
+                db.SkipAdminPasswordChange();
+                foreach (var _ in Enumerable.Range(0, 3)) Complete(unit, DateTime.Today);
+                var windows = new CountingHello(confirms: 2);   // Turn On and the first signature
+                var session = new PasswordSession(TimeProvider.System);
+                HelloUnlock.Current = new HelloUnlock(windows, new HelloStore(() => Path.Combine(folder, HelloStore.FileName)), session);
+                Assert.Null(await HelloUnlock.Current.TurnOnAsync(GlobalConfig.currentUser!, "any", (_, _) => Task.FromResult<bool?>(true)));
+
+                var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
+                var rows = visit.DoneToday.ToList();
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+
+                Assert.Equal(3, windows.Asked.Count);   // the third test is not asked for after the second was refused
+                Assert.Equal(1, rows.Count(r => TestManager.GetSession(r.SessionId)!.IsSigned));
+                Assert.StartsWith("Signed 1 test. 2 tests not signed: Windows Hello did not confirm.", visit.Message);
+                Assert.Single(AuditTrail.Recent(), e => e.NewValue == "Dr Bulk, DABR (confirmed with Windows Hello)");
+            }
+            finally
+            {
+                HelloUnlock.Current = HelloUnlock.For(new NoWindowsHello());
+                GlobalConfig.currentUser = null;
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
             }
         }
     }

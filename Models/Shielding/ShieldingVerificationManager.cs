@@ -688,7 +688,7 @@ public static partial class ShieldingVerificationManager
     /// Signs a completed verification; it is locked from then on. It is read and signed in one write transaction, and
     /// the UPDATE only signs a row that is still unsigned (WP-68): otherwise nothing is written.
     /// </summary>
-    public static void Sign(int id, string signedBy, string? credentials, DateTime signedDate)
+    public static void Sign(int id, string signedBy, string? credentials, DateTime signedDate, string? confirmedWith = null)
     {
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("A signature needs a name.");
@@ -713,7 +713,8 @@ public static partial class ShieldingVerificationManager
         if (v.FloorplanSnapshot is null)
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "FloorplanSnapshot", null,
                 ShieldingManager.AuditAdded);
-        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, "SignedBy", null, signedBy.Trim());
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, "SignedBy", null,
+            signedBy.Trim() + AuditTrail.Confirmed(confirmedWith));
         transaction.Commit();
         copies.Keep();
     }

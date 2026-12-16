@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -56,7 +57,7 @@ public partial class SiteVisitViewModel
         var rows = ToSign;
         string? by = null, credentials = null;
         var signer = new SignTestViewModel(InnerDialog, "Sign All", $"{rows.Count.Plural("test")} completed at {Site.Name} on {DayText}",
-            rows[0].Session.Physicist, (b, c) => (by, credentials) = (b, c));
+            rows[0].Session.Physicist, (b, c, _) => (by, credentials) = (b, c), confirmsEachLater: true);
         Signer = signer;
         InnerDialog.CreateDialog(signer)
             .WithSuccessCallback(_ => CheckThenSign(rows, by!, credentials!))
@@ -82,20 +83,26 @@ public partial class SiteVisitViewModel
 
         if (groups.Count == 0)
         {
-            SignRows(rows, signedBy, credentials);
+            _ = SignRows(rows, signedBy, credentials);
             return;
         }
 
         var check = new SignCheckViewModel(InnerDialog, $"{rows.Count.Plural("test")} completed at {Site.Name} on {DayText}", groups,
-            () => SignRows(rows, signedBy, credentials));
+            () => _ = SignRows(rows, signedBy, credentials));
         Check = check;
         InnerDialog.CreateDialog(check).WithCancelCallback(() => Check = null).Dismissible().Show();
     }
 
     /// <summary>Signs every row (one transaction and audit entry each) and says which ones were not signed, and why.</summary>
-    private void SignRows(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials)
+    private async Task SignRows(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials)
     {
         Check = null;
+        if (HelloUnlock.Current.StateFor(GlobalConfig.currentUser) != HelloState.Off)
+        {
+            await SignEachWithHello(rows, signedBy, credentials);
+            return;
+        }
+
         IReadOnlyList<BulkOutcome> outcomes = Array.Empty<BulkOutcome>();
         if (Attempt(() => outcomes = BulkSign.SignAll(rows.Select(r => r.SessionId), signedBy, credentials), "Could not sign the tests.") is { } failure)
         {
@@ -104,6 +111,33 @@ public partial class SiteVisitViewModel
         }
 
         Message = Describe(outcomes, rows, "Signed", "Not signed");
+        AfterChange(outcomes);
+    }
+
+    /// <summary>
+    /// Sign All of a person with Windows Hello on (Q33): one question and one confirmation for each signature. The first one that is not
+    /// confirmed stops the rest.
+    /// </summary>
+    private async Task SignEachWithHello(IReadOnlyList<VisitSessionRow> rows, string signedBy, string credentials)
+    {
+        if (GlobalConfig.currentUser is not { } account) return;
+        var outcomes = new List<BulkOutcome>();
+        string? failure = null;
+        foreach (var row in rows)
+        {
+            if (await HelloUnlock.Current.ConfirmAsync(account, $"Sign {row.Heading}") != HelloResult.Confirmed
+                || GlobalConfig.currentUser?.UserId != account.UserId) break;
+            failure = Attempt(() => outcomes.AddRange(BulkSign.SignAll([row.SessionId], signedBy, credentials, confirmedWith: HelloUnlock.MethodName)),
+                "Could not sign the tests.");
+            if (failure is not null) break;
+        }
+
+        var left = rows.Count - outcomes.Count;
+        var parts = new List<string>();
+        if (outcomes.Count > 0) parts.Add(Describe(outcomes, rows, "Signed", "Not signed"));
+        if (failure is not null) parts.Add(failure);
+        else if (left > 0) parts.Add($"{left.Plural("test")} not signed: Windows Hello did not confirm. You can sign each test with your password.");
+        Message = string.Join(" ", parts);
         AfterChange(outcomes);
     }
 

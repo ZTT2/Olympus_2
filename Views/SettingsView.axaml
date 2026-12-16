@@ -203,6 +203,7 @@
                                                 IsVisible="{Binding HasUnlockPin}" Content="Remove PIN" />
                                     </StackPanel>
                                 </StackPanel>
+                                <views:WindowsHelloView DataContext="{Binding WindowsHello}" />
                             </StackPanel>
 
                             <!-- ===== Start page (your account, this computer): SET-08 ===== -->

@@ -25,6 +25,7 @@ public sealed partial class IdleLockViewModel : ObservableObject
     private readonly Func<User, string, bool?> _checkPassword;
     private readonly Action _signOut;
     private readonly UnlockPinStore _pins;
+    private readonly HelloUnlock? _hello;
     private int _failures;
     private int _pinFailures;
 
@@ -33,9 +34,11 @@ public sealed partial class IdleLockViewModel : ObservableObject
     /// <param name="signOut">The normal sign-out path (<see cref="MainViewModel"/>'s Logout, which asks about unsaved work).</param>
     /// <param name="checkPassword">True when the password is the account's own, null when it could not be checked; the app's checks it as sign-in does.</param>
     /// <param name="pins">The unlock PINs on this computer (SET.06); the data folder's by default.</param>
+    /// <param name="hello">Windows Hello (Q33); the app's by default.</param>
     public IdleLockViewModel(IdleLock idleLock, Func<User?> user, Action signOut, Func<User, string, bool?>? checkPassword = null,
-        UnlockPinStore? pins = null)
+        UnlockPinStore? pins = null, HelloUnlock? hello = null)
     {
+        _hello = hello;
         _pins = pins ?? UnlockPinStore.Default;
         Lock = idleLock;
         _user = user;
@@ -122,6 +125,7 @@ public sealed partial class IdleLockViewModel : ObservableObject
         OnPropertyChanged(nameof(EntryLabel));
         OnPropertyChanged(nameof(SwitchEntryText));
         OnPropertyChanged(nameof(CanSwitchEntry));
+        OnPropertyChanged(nameof(CanUseHello));
         OnPropertyChanged(nameof(IsLocked));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(AccountText));
@@ -175,6 +179,7 @@ public sealed partial class IdleLockViewModel : ObservableObject
         {
             case true:
                 LogService.Info($"Idle lock: unlocked by {account.Username}");
+                PasswordSession.Current.Note(account.UserId);   // Windows Hello counts from here (Q33)
                 Lock.Unlock();
                 return;
             case null:

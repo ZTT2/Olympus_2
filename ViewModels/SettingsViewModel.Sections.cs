@@ -193,6 +193,7 @@ public partial class SettingsViewModel
         switch (key)
         {
             case ProfileSection: LoadProfile(); break;
+            case PasswordSection: _ = WindowsHello.Load(); break;
             case StartSection: LoadStartPage(); break;
             case NotificationsSection: LoadNotificationSettings(); break;
             case SyncSection: LoadMultiUserSync(); break;

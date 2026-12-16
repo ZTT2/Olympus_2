@@ -1,0 +1,184 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Audit;
+
+namespace Olympus_2.Services;
+
+/// <summary>An account's Windows Hello choice on this computer: a salted mark of what it was turned on for, never a password or a key.</summary>
+public sealed class HelloMark
+{
+    public string Salt { get; set; } = string.Empty;
+    public string Mark { get; set; } = string.Empty;
+    public bool IsSet => Salt.Length > 0 && Mark.Length > 0;
+}
+
+/// <summary>Who turned Windows Hello on, per account, in <c>windows-hello.json</c> (local, never synced).</summary>
+public sealed class HelloStore(Func<string> path) : AccountStateStore<HelloMark>(path, FileName)
+{
+    public const string FileName = "windows-hello.json";
+}
+
+/// <summary>When the account of this session last gave its password (sign-in, the lock screen, a signature). Memory only: a new start has none.</summary>
+public sealed class PasswordSession(TimeProvider time)
+{
+    /// <summary>After this long without the password, Windows Hello waits for it once more.</summary>
+    public static readonly TimeSpan Longest = TimeSpan.FromHours(12);
+
+    private (int UserId, DateTimeOffset At)? _last;
+
+    public static PasswordSession Current { get; } = new(TimeProvider.System);
+
+    public void Note(int? userId) => _last = userId is { } id ? (id, time.GetUtcNow()) : null;
+
+    public void End() => _last = null;
+
+    public bool IsOpenFor(int userId)
+    {
+        if (_last is not { } last || last.UserId != userId) return false;
+        var age = time.GetUtcNow() - last.At;
+        return age >= TimeSpan.Zero && age < Longest;   // a clock that was set back asks for the password
+    }
+}
+
+/// <summary>Off: as if there were no Windows Hello. PasswordNeeded: on, but the password has to come first.</summary>
+public enum HelloState { Off, On, PasswordNeeded }
+
+/// <summary>
+/// The rules of Windows Hello in Olympus (Q33). It lifts the idle lock of a session that a password opened here for the same account,
+/// and confirms Sign and Lock for the signed-in person. It never signs in and gives no access to the database. The choice is bound to
+/// the account, its present password and the Windows user: when one of them changes, or the account may no longer sign in, it is off.
+/// </summary>
+public sealed class HelloUnlock(IWindowsHello hello, HelloStore store, PasswordSession session)
+{
+    /// <summary>How the audit trail names the two ways to confirm.</summary>
+    public const string MethodName = "Windows Hello";
+    public const string PasswordMethodName = "password";
+
+    /// <summary>The app's; <c>AppStart</c> puts Windows Hello in on Windows, so a test never reaches it.</summary>
+    public static HelloUnlock Current { get; set; } = For(new NoWindowsHello());
+
+    public static HelloUnlock For(IWindowsHello hello) =>
+        new(hello, new HelloStore(() => Path.Combine(GlobalConfig.appFolder, HelloStore.FileName)), PasswordSession.Current);
+
+    public Task<bool> IsAvailableAsync() => hello.IsAvailableAsync();
+
+    /// <summary>The account's choice, checked against the account as it is stored now; a choice that no longer holds is removed.</summary>
+    public HelloState StateFor(User? user)
+    {
+        if (user?.UserId is not { } id) return HelloState.Off;
+        var stored = store.Load(id);
+        if (!stored.IsSet) return HelloState.Off;
+        string? now;
+        try
+        {
+            now = Subject(id);
+        }
+        catch (SqliteException e)
+        {
+            LogService.Warn("Windows Hello: the account could not be read", e);
+            return HelloState.PasswordNeeded;
+        }
+
+        if (now is null || !Matches(stored, now))
+        {
+            LogService.Info($"Windows Hello: turned off for {user.Username}, because the password, the account or the Windows user changed");
+            TurnOff(id);
+            return HelloState.Off;
+        }
+
+        return session.IsOpenFor(id) ? HelloState.On : HelloState.PasswordNeeded;
+    }
+
+    /// <summary>
+    /// Asks Windows Hello for <paramref name="user"/>. Everything is checked again after the answer, because the account can change or
+    /// sign out while Windows asks.
+    /// </summary>
+    public async Task<HelloResult> ConfirmAsync(User user, string message)
+    {
+        if (StateFor(user) != HelloState.On) return HelloResult.Unavailable;
+        var result = await hello.ConfirmAsync(message);
+        return result == HelloResult.Confirmed && StateFor(user) != HelloState.On ? HelloResult.Unavailable : result;
+    }
+
+    /// <summary>
+    /// Turns it on after <paramref name="password"/> was checked and Windows Hello confirmed once. Null when it is on, otherwise what to tell the person.
+    /// </summary>
+    public async Task<string?> TurnOnAsync(User user, string password, Func<User, string, Task<bool?>> checkPassword)
+    {
+        if (user.UserId is not { } id) return "Sign in first.";
+        switch (await checkPassword(user, password))
+        {
+            case null: return "Could not check the password right now. Wait a moment and try again.";
+            case false: return "Incorrect password.";
+        }
+
+        switch (await hello.ConfirmAsync("Turn on Windows Hello for Olympus"))
+        {
+            case HelloResult.Cancelled: return "Windows Hello was cancelled, so it stays off.";
+            case HelloResult.Unavailable: return "Windows Hello is not ready on this computer. Set it up in Windows Settings › Accounts › Sign-in options.";
+        }
+
+        if (Subject(id) is not { } subject) return "This account can't use Windows Hello now.";
+        var salt = RandomNumberGenerator.GetBytes(32);
+        if (!store.Save(id, new HelloMark { Salt = Convert.ToBase64String(salt), Mark = Convert.ToBase64String(MarkOf(salt, subject)) }))
+            return "The choice could not be saved on this computer.";
+        session.Note(id);
+        return null;
+    }
+
+    public bool TurnOff(int userId) => !store.Load(userId).IsSet || store.Save(userId, new HelloMark());
+
+    /// <summary>Writes the audit row of a change or an unlock; false (logged) when it could not be written: the caller then does not go on.</summary>
+    public static bool TryAudit(User user, string field, string? before, string after)
+    {
+        try
+        {
+            Audit(user, field, before, after);
+            return true;
+        }
+        catch (SqliteException e)
+        {
+            LogService.Error("Windows Hello: the audit entry could not be written", e);
+            return false;
+        }
+    }
+
+    private static void Audit(User user, string field, string? before, string after)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        AuditTrail.Record(transaction, "User", user.UserId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), AuditTrail.Changed, field, before, after,
+            user: user.Username);
+        transaction.Commit();
+    }
+
+    /// <summary>What the choice is bound to, or null when the account may not sign in (gone, suspended, ended, a new password required).</summary>
+    private string? Subject(int userId)
+    {
+        if (hello.WindowsUser is not { Length: > 0 } windowsUser) return null;
+        if (UserManager.GetUser(userId) is not { PasswordResetRequired: false } account || !account.CanSignIn(DateTime.Today)) return null;
+        var stored = Db.Query("SELECT Password FROM Users WHERE ID = $id", r => r.Str(0), ("$id", userId)).FirstOrDefault();
+        return string.IsNullOrEmpty(stored) ? null : string.Join('\n', userId.ToString(System.Globalization.CultureInfo.InvariantCulture), account.Username, stored, windowsUser);
+    }
+
+    private static byte[] MarkOf(byte[] salt, string subject) => HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(subject));
+
+    private static bool Matches(HelloMark stored, string subject)
+    {
+        try
+        {
+            return CryptographicOperations.FixedTimeEquals(MarkOf(Convert.FromBase64String(stored.Salt), subject), Convert.FromBase64String(stored.Mark));
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+}

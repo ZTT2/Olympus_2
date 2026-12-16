@@ -95,6 +95,21 @@ Your **Username** and access level cannot be changed here. An administrator chan
 
 If your account is using a default or temporary password, a warning across the top of Settings says so, and Settings opens on **Password**; **Go to Password** brings you back to it (see the [README](README.md) for signing in).
 
+## Use Windows Hello
+
+On a Windows computer with Windows Hello, your face, finger or Windows PIN can unlock Olympus and confirm your signatures.
+
+1. Open **Settings › Password** and go to **Windows Hello**.
+2. Type your password, then press **Turn On Windows Hello**.
+3. Confirm in the Windows window.
+
+After the idle lock, press **Use Windows Hello**. When you press **Sign and Lock**, Windows asks you to confirm that one signature. **Sign All** asks once for each test. Your password works in each place too.
+
+- To sign in, you always need your password.
+- Twelve hours after you last gave your password, Olympus asks for it once more.
+- Windows Hello turns off when your password, your account or the Windows user changes.
+- Do not turn it on when other people can open your Windows account.
+
 ## Choose where Olympus starts
 
 Open **Start page** and choose **Start on**: **Dashboard** (the default), **Boards** or **Site Workspace**. Olympus opens that page each time you sign in on this computer.

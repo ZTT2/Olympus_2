@@ -131,7 +131,7 @@ public partial class ShieldingVerificationEditorViewModel
 
         var signer = new SignTestViewModel(Dialog, "Sign Shielding Verification",
             $"{_design.Name} · {_v.DateDisplay} · {_v.Result}", _v.Surveyor,
-            (by, credentials) => ShieldingVerificationManager.Sign(id, by, credentials, DateTime.UtcNow));
+            (by, credentials, confirmedWith) => ShieldingVerificationManager.Sign(id, by, credentials, DateTime.UtcNow, confirmedWith));
         Dialog.CreateDialog(signer)
             .WithSuccessCallback(_ => Signed())
             .Dismissible()

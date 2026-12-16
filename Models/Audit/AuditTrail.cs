@@ -63,6 +63,9 @@ public static class AuditTrail
         Db.EnsureColumns(connection, "AuditLog", ("EntityUid", "TEXT"));
     }
 
+    /// <summary>" (confirmed with Windows Hello)" behind the signer of a signature, or nothing without a method (Q33).</summary>
+    public static string Confirmed(string? method) => method is null ? string.Empty : $" (confirmed with {method})";
+
     /// <summary>The name recorded against changes: the signed-in account, or a fixed label when none is signed in.</summary>
     public static string CurrentUserName => NameOf(GlobalConfig.currentUser);
 
