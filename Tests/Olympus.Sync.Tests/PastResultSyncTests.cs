@@ -234,7 +234,9 @@ public sealed class PastResultSyncTests
 
         Assert.Equal(2, Imported(b));
         Assert.NotNull(lastTested);
-        Assert.Equal(lastTested, Fixtures.Scalar(b, "SELECT LastTested FROM Units"));
+        // The administrator's test came with the same run: it is the unit's last one now, on both computers.
+        Assert.NotEqual(lastTested, Fixtures.Scalar(b, "SELECT LastTested FROM Units"));
+        Assert.Equal(Fixtures.Scalar(a, "SELECT LastTested FROM Units"), Fixtures.Scalar(b, "SELECT LastTested FROM Units"));
         Assert.Equal(1, Fixtures.Count(b, "SELECT COUNT(*) FROM SyncConflicts"));
         var conflict = Assert.Single(SyncConflictList.For(b.Context.ConnectionString, "pat", false));
         Assert.Equal(("PastResultImports", ChangeReason.ImportUsed), (conflict.TableName, conflict.Reason));

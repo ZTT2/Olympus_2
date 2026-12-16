@@ -357,6 +357,7 @@ public sealed class ScopeAndAccountTests : IDisposable
             || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports   // leave and cover (Q14, Q16): PlanningWritesTests
             || tableName == ProblemReportRules.Table   // a problem report (Q23): ProblemReportWritesTests
             || EngineerFixes.Covers(tableName)   // a service engineer's answer (Q91): ExpiringLinkAnswerTests
+            || SiteGroupImageCheck.Covers(tableName)   // a site group's picture (D378): SiteGroupImageWriteTests
             || MoneyTables.Covers(tableName)   // agreements and money (QoL D3): MoneyWritesTests
             || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
