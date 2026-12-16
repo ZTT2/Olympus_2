@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Olympus_2.Models;
 using Olympus_2.Services.Maps;
 
@@ -31,10 +32,23 @@ public partial class SiteMapPane : UserControl
     public static readonly StyledProperty<string> MapNameProperty =
         AvaloniaProperty.Register<SiteMapPane, string>(nameof(MapName), "Site Map");
 
-    public SiteMapPane()
+    private TopLevel? _top;
+
+    public SiteMapPane() => InitializeComponent();
+
+    // At the top of the window and on the way down: a scroll viewer around the map takes the wheel before anything inside it sees it.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        InitializeComponent();
-        ZoomButtons.PointerWheelChanged += OnWheelOverButtons;
+        base.OnAttachedToVisualTree(e);
+        _top = TopLevel.GetTopLevel(this);
+        _top?.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _top?.RemoveHandler(PointerWheelChangedEvent, OnWheel);
+        _top = null;
     }
 
     public MapViewport? Viewport
@@ -100,5 +114,8 @@ public partial class SiteMapPane : UserControl
 
     private void OnFitAll(object? sender, RoutedEventArgs e) => Canvas.FitAll();
 
-    private void OnWheelOverButtons(object? sender, PointerWheelEventArgs e) => Canvas.ZoomByWheel(e);
+    private void OnWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.Source is Visual source && (ReferenceEquals(source, this) || this.IsVisualAncestorOf(source))) Canvas.ZoomByWheel(e);
+    }
 }

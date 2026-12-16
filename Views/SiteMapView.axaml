@@ -52,7 +52,7 @@
                                 <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding LocationMessage}"
                                            IsVisible="{Binding LocationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <Button Grid.Column="1" Classes="Outline" Content="Cancel" Command="{Binding CancelPlacingCommand}" ToolTip.Tip="Change nothing (Esc)" />
-                                <Button Grid.Column="2" Command="{Binding SaveLocationCommand}" ToolTip.Tip="Save the coordinates to the site (Ctrl+S); the change is recorded in the audit trail">
+                                <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveLocationCommand}" ToolTip.Tip="Save the coordinates to the site (Ctrl+S); the change is recorded in the audit trail">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Save" />
                                         <TextBlock Text="Save Location" />
