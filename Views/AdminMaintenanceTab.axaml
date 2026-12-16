@@ -158,7 +158,7 @@
                     </Border>
                     <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="Caption" TextWrapping="Wrap"
-                                   Text="Demonstration data adds five made-up facilities with about 200 units of every modality, with pictures, reference models and up to three years of tests on the practice suites, to try out testing, reports, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again, with their facilities (Danger Zone below)." />
+                                   Text="Demonstration data adds five made-up facilities with about 200 units of every modality, with pictures, reference models and up to three years of tests (for modalities with a released test suite), to try out testing, reports, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again, with their facilities (Danger Zone below)." />
                         <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Plus" />

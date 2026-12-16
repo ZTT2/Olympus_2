@@ -192,7 +192,7 @@ public static class ReportTemplateManager
     public static ReportTemplateVersion? GetVersion(int id) =>
         Read($"SELECT {VersionColumns} FROM ReportTemplateVersions WHERE ID = $id", ReadVersion, ("$id", id)).FirstOrDefault();
 
-    /// <summary>Standard version 1, the template version a null TemplateVersionID means; null when not seeded.</summary>
+    /// <summary>Standard version 1, the template version a null TemplateVersionID means; null when not seeded (a new database, D380).</summary>
     public static ReportTemplateVersion? GetStandardVersion1() =>
         Read($"""
               SELECT {string.Join(", ", VersionColumns.Split(", ").Select(c => "v." + c))} FROM ReportTemplateVersions v
@@ -514,9 +514,11 @@ public static class ReportTemplateManager
         {
             var version = templateVersionId is { } id ? GetVersion(id) : GetStandardVersion1();
             if (version is null)
-                LogService.Warn(templateVersionId is null
-                    ? "Standard template version 1 was not found; the embedded Standard layout is used"
-                    : $"Template version {templateVersionId} was not found; the embedded Standard layout is used");
+            {
+                // No Standard template is normal: a new database has none (D380).
+                if (templateVersionId is not null)
+                    LogService.Warn($"Template version {templateVersionId} was not found; the embedded Standard layout is used");
+            }
             else
             {
                 var read = LayoutJson.Read(version.Layout);
@@ -576,7 +578,7 @@ public static class ReportTemplateManager
     };
 
     /// <summary>
-    /// Creates the Standard template with published version 1 once (marker <c>ReportTemplateSeedCompleted</c>), by the
+    /// Creates the Standard template with published version 1 once (marker <c>ReportTemplateSeedCompleted</c>, which a new database gets without the template, D380), by the
     /// system and with deterministic Uids. Never throws: a failure is logged and the next start retries.
     /// </summary>
     internal static void SeedStandard(SqliteConnection connection)

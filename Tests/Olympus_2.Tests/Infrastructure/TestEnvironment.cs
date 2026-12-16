@@ -71,6 +71,8 @@ public static class TestEnvironment
         // Nor the starter standard findings (they would change what audit and sync tests count); StandardFindingsTests turn them on.
         Olympus_2.Models.Testing.StandardFindings.Enabled = false;
 
+        // The app starts a new database with no test suites (D380); most tests need the seeded ones, so only NewDatabaseSuitesTests turn this off.
+        Olympus_2.Models.Testing.Suites.SuiteSeeder.SeedNewDatabases = true;
         // No built-in practice defaults either: each seeded database would import about 20 MB of practice templates; PracticeDefaultsTests turn them on.
         Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;
         // The document search index is refreshed by the tests that need it, never by a background pass that outlives its test.

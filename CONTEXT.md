@@ -22,7 +22,7 @@ data and documents, a read-only client report viewer, and a dashboard.
 | Version | `<Version>` in `Olympus_2.csproj` (rules: AGENTS.md §0b) |
 | CI | None: the local final check (AGENTS.md §0a) is the gate. `ci.yml` is manual-only |
 | Code layout | `Models/` domain + SQLite managers · `Data/` schema and config · `Services/` cross-cutting · `ViewModels/` + `Views/` one per page or dialog · `Controls/` custom controls |
-| Status | The practice suites (`PracticeSuites/`) are built in and are the practice default release "Practice defaults" (D140); the old sample protocols stay as version 1. Accreditation layouts (roadmap item 11) wait on the ACR/MQSA forms. |
+| Status | The practice suites (`PracticeSuites/`) are built in as the release "Practice defaults" (D140), for the OHP sync server and existing databases only: a new database starts with no suite or template (D380); the old sample protocols stay as version 1. Accreditation layouts (roadmap item 11) wait on the ACR/MQSA forms. |
 
 **Read more, by section only** (the files are large; `grep -n "^##"` first):
 

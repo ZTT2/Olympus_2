@@ -9,6 +9,7 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
+using Olympus_2.Services.Sync;
 
 namespace Olympus_2.Models.Testing.Suites;
 
@@ -20,6 +21,9 @@ public enum SeedOutcome
 
     /// <summary>The marker was already set; nothing changed.</summary>
     AlreadySeeded,
+
+    /// <summary>A new database: the markers were written and nothing else, so it starts with no suite, release or report template (D380).</summary>
+    StartedEmpty,
 
     /// <summary>The seed failed and rolled back; the next start (or Try again) retries.</summary>
     Failed,
@@ -40,7 +44,7 @@ public sealed record SeedState(bool Pending, string? PostponedReason);
 /// <summary>
 /// First start-up after the upgrade: backs the database up, creates the suite tables and imports the 14
 /// effective test protocols as published version 1 of each suite, in one release, "Imported protocols", made
-/// the practice default (spec §2.3). <c>App</c> calls <see cref="PrepareStartup"/> and then
+/// the practice default (spec §2.3). A new database gets none of it and starts empty (D380, <see cref="GetsBuiltIns"/>). <c>App</c> calls <see cref="PrepareStartup"/> and then
 /// <see cref="DatabaseSchema.EnsureCreated(bool)"/>, so a database with test sessions is backed up first.
 /// </summary>
 public static class SuiteSeeder
@@ -56,6 +60,9 @@ public static class SuiteSeeder
     public static readonly DateTime SeedDate = new(2026, 11, 8, 0, 0, 0, DateTimeKind.Utc);
 
     private static readonly object Gate = new();
+
+    /// <summary>True only in the test run, where most tests need a seeded new database. The app never seeds one (<see cref="GetsBuiltIns"/>).</summary>
+    internal static bool SeedNewDatabases { get; set; }
 
     /// <summary>Set at start-up and updated by the seed; <see cref="DatabaseSchema.SuiteSeedPending"/> is its source.</summary>
     public static SeedState State { get; private set; } = new(false, null);
@@ -222,6 +229,12 @@ public static class SuiteSeeder
                 return Finish(new SeedResult(SeedOutcome.AlreadySeeded));
             }
 
+            if (!GetsBuiltIns(connection))
+            {
+                StartEmpty(connection);
+                return Finish(new SeedResult(SeedOutcome.StartedEmpty));
+            }
+
             var plan = ImportPlan.Build();
             Dictionary<string, int> versionIds;
             using (var transaction = Db.BeginWrite(connection))
@@ -247,12 +260,42 @@ public static class SuiteSeeder
         }
     }
 
+    /// <summary>
+    /// Whether a database with no <c>SuiteSeedCompleted</c> marker gets the built-in suites and report templates (D380). They are one
+    /// practice's own, so a new database does not: only one connected to that practice's sync server (whose records normally bring them
+    /// already, markers included), or one with test sessions from before suites, which need their version 1 to be read.
+    /// </summary>
+    internal static bool GetsBuiltIns(SqliteConnection connection) =>
+        SeedNewDatabases || IsOnPracticeServer(connection)
+        || Db.ScalarLong(connection, "SELECT COUNT(*) FROM (SELECT 1 FROM TestSessions LIMIT 1)") > 0;
+
+    /// <summary>True when the database is connected to the sync server of the practice the built-in suites belong to.</summary>
+    internal static bool IsOnPracticeServer(SqliteConnection connection) =>
+        SyncSettings.Normalise(SyncStore.GetState(connection, SyncSettings.ServerAddressKey), out var address) is null
+        && SyncSettings.Normalise(SyncServerSignIn.DefaultServer, out var practice) is null
+        && address is not null && address == practice;
+
+    /// <summary>
+    /// A new database's suite step: every marker of the built-in suites, practice defaults and Standard template, and no row of them.
+    /// All markers are written, so neither a later start nor an older Olympus on the same sync server adds them.
+    /// </summary>
+    private static void StartEmpty(SqliteConnection connection)
+    {
+        using var transaction = Db.BeginWrite(connection);
+        AppSettings.Set(transaction, AppSettings.SuiteSeedCompleted, DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        AppSettings.Set(transaction, ReportTemplateManager.SeedCompletedKey, PracticeDefaults.NotShipped);
+        PracticeDefaults.MarkNotShipped(transaction);
+        AppSettings.Remove(transaction, AppSettings.SuiteSeedLastError);
+        transaction.Commit();
+        LogService.Info("New database: no built-in test suites or report templates were added");
+    }
+
     private static SeedResult Finish(SeedResult result)
     {
         lock (Gate)
         {
             LastResult = result;
-            if (result.Outcome is SeedOutcome.Seeded or SeedOutcome.AlreadySeeded)
+            if (result.Outcome is SeedOutcome.Seeded or SeedOutcome.AlreadySeeded or SeedOutcome.StartedEmpty)
             {
                 State = new SeedState(false, null);
                 DatabaseSchema.SetSuiteSeedPendingCache(false);

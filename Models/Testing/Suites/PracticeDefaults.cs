@@ -27,7 +27,8 @@ public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadO
 }
 
 /// <summary>
-/// The practice defaults: the practice suites and their report templates (<c>PracticeSuites/</c>) are built into Olympus. Once per
+/// The practice defaults: the practice suites and their report templates (<c>PracticeSuites/</c>) are built into Olympus. They belong to
+/// one practice, so a new database does not get them (D380, <see cref="SuiteSeeder.GetsBuiltIns"/>). Once per other
 /// database, after the suite seed, this step adds each practice suite as a new published version of its modality's suite (every
 /// earlier version is kept), publishes the report templates, and creates the published release "Practice defaults" and makes it the
 /// practice default; each release item names its default template and its make templates (D141). Release pins are not touched. It runs
@@ -61,6 +62,9 @@ public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadO
 public static class PracticeDefaults
 {
     public const string ReleaseName = "Practice defaults";
+
+    /// <summary>The marker value of a database that started without the built-in suites and templates (D380): no step ever runs on it.</summary>
+    internal const string NotShipped = "none";
 
     /// <summary>The created / published date of the rows this step writes (fixed, so two installations write the same payload).</summary>
     public static readonly DateTime SeedDate = new(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
@@ -143,7 +147,8 @@ public static class PracticeDefaults
     /// X-ray suites' one shot table), "report layout" (the report layout fixes of 2.55.1), "report leftovers" (those of 2.56.1), or null. Every step publishes the current files, so a later marker is set with an earlier step.
     /// </summary>
     private static string? Step(SqliteConnection connection) =>
-        AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
+        AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) == NotShipped ? null
+        : AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
         : AppSettings.Get(connection, AppSettings.PracticeMakeTemplatesCompleted) is null ? "make templates"
         : AppSettings.Get(connection, AppSettings.PracticeShotTableCompleted) is null ? "shot table"
         : AppSettings.Get(connection, AppSettings.PracticeReportLayoutCompleted) is null ? "report layout"
@@ -348,6 +353,14 @@ public static class PracticeDefaults
         foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted, AppSettings.PracticeReportLayoutCompleted,
                      AppSettings.PracticeReportLeftoversCompleted })
             if (defaults || AppSettings.Get(t, marker) is null) AppSettings.Set(t, marker, stamp);
+    }
+
+    /// <summary>Writes every marker as <see cref="NotShipped"/>: this database never gets the practice defaults or a later step of them.</summary>
+    internal static void MarkNotShipped(SqliteTransaction t)
+    {
+        foreach (var marker in new[] { AppSettings.PracticeDefaultsCompleted, AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted,
+                     AppSettings.PracticeReportLayoutCompleted, AppSettings.PracticeReportLeftoversCompleted })
+            AppSettings.Set(t, marker, NotShipped);
     }
 
     /// <summary>The published version of the modality's suite with the practice suite's content: an existing one, or a new version after the last.</summary>

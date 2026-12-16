@@ -55,8 +55,8 @@ several.
 - **Testing.** Step-by-step tests with pass/fail evaluation, calculated values, signing,
   performance history and comparison with other units.
 - **Test suites.** Versioned suites with a [formula language](docs/formula-language.md),
-  published together as releases. The built-in
-  [practice suites](PracticeSuites/README.md) cover:
+  published together as releases. A new installation starts with none; import or make your
+  own. The [practice suites](PracticeSuites/README.md) of the practice Olympus was made for cover:
 
   | Area | Suites |
   |---|---|

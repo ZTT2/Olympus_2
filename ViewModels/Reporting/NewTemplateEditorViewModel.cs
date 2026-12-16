@@ -137,7 +137,7 @@ public sealed partial class NewTemplateEditorViewModel : ViewModelBase
             ValidationMessage = "Choose the version to start from.";
             return null;
         }
-        if (version is null) return new ReportLayout();
+        if (version is null) return ReportTemplateManager.StandardLayout();   // a new database has no Standard template (D380)
         var layout = LayoutJson.Read(version.Layout).Layout;
         if (layout is null) ValidationMessage = "That version's layout could not be read. Choose another start.";
         return layout;
