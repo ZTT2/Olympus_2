@@ -52,6 +52,8 @@ public sealed class SqliteDatabase
         {
             command.CommandText = Schema;
             command.ExecuteNonQuery();
+            command.CommandText = Links.ExpiringLinkTable.Schema;   // Q87, Q91
+            command.ExecuteNonQuery();
         }
 
         // Columns added after a store was first created (2-finish): added once, plain ALTER TABLE.

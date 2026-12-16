@@ -123,6 +123,12 @@ public interface IRowStore
     /// <summary>A comment's mark (<see cref="IRowWriter.MarkComment"/>), or null.</summary>
     CommentMark? FindCommentMark(string uid);
 
+    /// <summary>The expiring link whose secret has this hash (Q87, Q91), working or ended; null for none.</summary>
+    Links.ExpiringLinkRow? FindLinkByHash(string tokenHash);
+
+    /// <summary>The expiring links with an end date after <paramref name="at"/>, newest first.</summary>
+    IReadOnlyList<Links.ExpiringLinkRow> LinksEndingAfter(DateTimeOffset at);
+
     /// <summary>True when a live record in <paramref name="scope"/> (visible to a client account) names the file.</summary>
     bool IsFileInScope(string sha256, RowScope scope);
 
@@ -231,6 +237,20 @@ public interface IRowWriter : IDisposable
 
     /// <summary>The records under a site, live or deleted (a site was merged or a merge was undone, Q72).</summary>
     IReadOnlyList<string> UidsOfSite(string siteUid);
+
+    /// <summary>One expiring link (Q87, Q91), and those with an end date after a time.</summary>
+    Links.ExpiringLinkRow? FindLink(string uid);
+
+    IReadOnlyList<Links.ExpiringLinkRow> LinksEndingAfter(DateTimeOffset at);
+
+    /// <summary>Inserts or replaces an expiring link. The caller numbers a change in the same transaction, so the restore marker sees it.</summary>
+    void PutLink(Links.ExpiringLinkRow link);
+
+    /// <summary>The answers through links that nobody decided yet, and the bytes of their files.</summary>
+    (int Count, long Bytes) WaitingLinkAnswers();
+
+    /// <summary>True when a live record names the stored file.</summary>
+    bool IsFileNamed(string sha256);
 
     /// <summary>Sets <c>SiteUid</c> on one record.</summary>
     void SetSite(string uid, string siteUid);

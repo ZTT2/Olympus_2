@@ -356,6 +356,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName) || SiteReportWriteCheck.Covers(tableName)   // Q76, Q48: SiteReportWritesTests
             || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports   // leave and cover (Q14, Q16): PlanningWritesTests
             || MoneyTables.Covers(tableName)
+            || EngineerFixes.Covers(tableName)   // a service engineer's answer (Q91): ExpiringLinkAnswerTests
             || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests   // agreements and money (QoL D3): MoneyWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.

@@ -123,7 +123,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         private bool IsKeptBack(StoredRow row) =>
             PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
             || PriceReadCheck.IsTooNew(row, request.CatalogueVersion) || PriceReadCheck.IsHidden(row, auth.Account, w.Find, w.FindHead)
-            || UnitChangeReadCheck.IsHidden(row, request.CatalogueVersion) || _area.Value?.Allows(row) == false
+            || EngineerFixWriteCheck.IsTooNew(row, request.CatalogueVersion) || UnitChangeReadCheck.IsHidden(row, request.CatalogueVersion) || _area.Value?.Allows(row) == false
             || ComplianceReadCheck.IsHidden(row, auth.Account, w.Find, ComplianceReadCheck.From(w));
 
         // ------------------------------------------------------------------ upserts
@@ -220,6 +220,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false }
                     || (OwnRowsWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && stored.OwnerUid == auth.Account.UserUid)
                     || (MoneyWriteCheck.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored))
+                    // An engineer's answer that another computer decided first (Q91): that decision comes back.
+                    || (EngineerFixes.Covers(table.Name) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored))
                     // An imported test or import that an older app edited or signed (Q37): the version here puts that copy right.
                     || (PastResultWriteCheck.Concerns(table, merged, storedPayload) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false } && !IsKeptBack(stored)))
                     return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);

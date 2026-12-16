@@ -9,7 +9,7 @@ namespace Olympus.SyncService.Data;
 /// <see cref="IRowStore"/> on SQLite (Q-B3): WAL, one writer at a time (an in-process gate plus <c>BEGIN IMMEDIATE</c>),
 /// readers in parallel. Plain ANSI SQL, no <c>json_extract</c>: the columns a pull filters on are stored beside the payload.
 /// </summary>
-public sealed class SqliteRowStore : IRowStore
+public sealed partial class SqliteRowStore : IRowStore
 {
     internal const string RowColumns =
         "TableName, Uid, Seq, SiteUid, ParentUid, OwnerUid, VisibleVia, NaturalKey, ClientVisible, Deleted, DeleteGroup, PayloadHash, " +
@@ -284,7 +284,7 @@ public sealed class SqliteRowStore : IRowStore
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
-    private sealed class Writer : IRowWriter
+    private sealed partial class Writer : IRowWriter
     {
         private readonly SqliteConnection _connection;
         private readonly SqliteTransaction _transaction;

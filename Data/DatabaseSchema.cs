@@ -192,6 +192,7 @@ public static class DatabaseSchema
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
+        EngineerAnswers.CreateTables();   // what service engineers answered through an expiring link (Q91)
         Models.Testing.PastResults.PastResultImports.CreateTables();   // past results from before Olympus (Q37, Q38)
         TimeEntries.CreateTables();
         Models.Compliance.Credentials.CreateTables();   // QoL D4: compliance and people

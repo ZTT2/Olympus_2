@@ -109,10 +109,18 @@ public static class ServiceCalls
     public static int Add(int unitId, DateTime opened, DateTime? closed, string vendor, string? description,
         IReadOnlyCollection<int>? fixes = null)
     {
-        ClientAccess.EnsureCanEdit();
-        var (who, what) = Check(opened, closed, vendor, description);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var id = Add(transaction, unitId, opened, closed, vendor, description, fixes);
+        transaction.Commit();
+        return id;
+    }
+
+    /// <summary><c>Add</c> inside the caller's transaction.</summary>
+    internal static int Add(SqliteTransaction transaction, int unitId, DateTime opened, DateTime? closed, string vendor, string? description, IReadOnlyCollection<int>? fixes)
+    {
+        ClientAccess.EnsureCanEdit();
+        var (who, what) = Check(opened, closed, vendor, description);
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO ServiceCalls (UnitID, OpenedDate, ClosedDate, Vendor, Description, CreatedDate)
                                 VALUES ($u, $o, $c, $v, $d, $now)
@@ -121,7 +129,6 @@ public static class ServiceCalls
             null, null, $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {who}, opened {Day(opened)}");
         if (fixes is not null) LinkIssues(transaction, id, unitId, fixes, $"{who}, opened {Day(opened)}");
         if (closed is { } closedDay) Qc.QcServiceCalls.ResolveFollowUps(transaction, id, closedDay.Date);   // QC.19
-        transaction.Commit();
         return id;
     }
 
@@ -132,13 +139,20 @@ public static class ServiceCalls
     public static void Update(int id, DateTime opened, DateTime? closed, string vendor, string? description,
         IReadOnlyCollection<int>? fixes = null)
     {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        Update(transaction, id, opened, closed, vendor, description, fixes);
+        transaction.Commit();
+    }
+
+    /// <summary><c>Update</c> inside the caller's transaction.</summary>
+    internal static void Update(SqliteTransaction transaction, int id, DateTime opened, DateTime? closed, string vendor, string? description, IReadOnlyCollection<int>? fixes)
+    {
         ClientAccess.EnsureCanEdit();
         var (who, what) = Check(opened, closed, vendor, description);
-        using var connection = Db.Open();
-        var before = Db.Query(connection, $"SELECT {Columns} FROM ServiceCalls WHERE ID = $id", Read, ("$id", id));
+        var before = Db.Query(transaction, $"SELECT {Columns} FROM ServiceCalls WHERE ID = $id", Read, ("$id", id));
         if (before.Count == 0) throw new InvalidOperationException("That service call no longer exists.");
         var old = before[0];
-        using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, """
                                 UPDATE ServiceCalls SET OpenedDate = $o, ClosedDate = $c, Vendor = $v, Description = $d WHERE ID = $id
                                 """, ("$o", opened.Date), ("$c", closed?.Date), ("$v", who), ("$d", what), ("$id", id));
@@ -152,7 +166,6 @@ public static class ServiceCalls
         if (fixes is not null) LinkIssues(transaction, id, old.UnitId, fixes, $"{who}, opened {Day(opened)}");
         // QC.19: closing the call resolves the QC follow-ups it fixes.
         if (closed is { } closedDay && old.ClosedDate is null) Qc.QcServiceCalls.ResolveFollowUps(transaction, id, closedDay.Date);
-        transaction.Commit();
     }
 
     /// <summary>

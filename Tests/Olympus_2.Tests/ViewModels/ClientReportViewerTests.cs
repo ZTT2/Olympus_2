@@ -116,6 +116,8 @@ public class ClientReportViewerTests
         {
             Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.AddSite(new Sites { Name = "New" }));
             Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.EditSite(site));
+            Assert.Throws<UnauthorizedAccessException>(() => EngineerAnswers.Accept(1, DateTime.Now));
+            Assert.Throws<UnauthorizedAccessException>(() => EngineerAnswers.Dismiss(1, null, DateTime.Now));
             Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.DeleteSite(south));
             Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.AddUnit(new Units { SiteID = north, SerialNumber = "X" }));
             Assert.Throws<UnauthorizedAccessException>(() => EquipmentManager.EditUnit(unit));

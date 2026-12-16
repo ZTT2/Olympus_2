@@ -43,6 +43,8 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // A service engineer's answer and its file (Q91): added by the service only, decided once by staff.
+        if (EngineerFixWriteCheck.Concerns(table, merged, storedPayload)) return EngineerFixWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Imported past results (Q37): an import, its tests and its file, administrators too.
         if (PastResultWriteCheck.Concerns(table, merged, storedPayload))
             return PastResultWriteCheck.Allows(account, table, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
@@ -118,6 +120,7 @@ public static class AccessRules
     public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null,
         IRowWriter? rows = null)
     {
+        if (stored is { Deleted: false } && EngineerFixWriteCheck.Concerns(stored)) return EngineerFixWriteCheck.MayDelete(account);
         // A comment goes with its author, an administrator or its record; a CBT text version only with its text, administrators
         // included; a saved CBT item with its account, an administrator or its item (D321).
         if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false })
