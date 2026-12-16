@@ -59,6 +59,21 @@ For the address limit to see the real client, list the proxy's address in `Sync:
 the connection's own address; if a proxy is in front but not listed, every user shares the proxy's address and the
 20-per-address limit would throttle everyone at once.
 
+**Expiring links (Q87, Q91):** `/link`, `/link/open`, `/link/file` and `/link/answer` are for people without an account. Everything
+else of the service still needs a sign-in. They are off until an administrator turns on *Staff can make expiring links* in the app.
+
+- The secret of a link stands after the `#` of the address and goes in the body of a POST, so no log of the service or the proxy has
+  it. Do not log request bodies. The service stores only its SHA-256.
+- A link ends on its end date (30 days at most), when it is revoked or answered, when the setting goes off, when its maker can't sign
+  in, when its record is deleted, changed, resolved or moved, and after a restore. Every refusal is the same page (404);
+  only a second Send within two minutes after an accepted answer gets a page of its own (409: an answer was received).
+- A report link names the change number (`Seq`) that its PDF was made from. Another one is refused with 409 `record_changed`.
+- Limits, in memory: 120 requests in 15 minutes for each address, 60 for each link, 10 unknown secrets for each address. An answer is
+  at most 10 MB, one at a time for each link and 4 for the service, with half a minute plus the time for 32 KB a second.
+- At most 200 answers with 100 MB of files wait for a decision. No answer is taken when the volume would have less than 1 GB left,
+  with the nightly copies counted.
+- Proxy: allow bodies of 11 MB on `/link/answer`, and keep the headers of the service (CSP, `no-store`, `no-referrer`) as they are.
+
 ## Refresh tokens: clients must not retry
 
 Using a refresh token that was already replaced revokes that device (a stolen copy, or a client that refreshed twice), and there is no grace period: two refreshes with the same token at the same time revoke the device too. A client must therefore refresh single-flight (one refresh at a time, every request waiting for the same result) and must never retry a refresh automatically, for example after a timeout where it may not know whether the server processed it; it should sign in again instead.

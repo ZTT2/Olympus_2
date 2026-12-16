@@ -52,9 +52,12 @@ public sealed class SqliteDatabase
         {
             command.CommandText = Schema;
             command.ExecuteNonQuery();
+            command.CommandText = Links.ExpiringLinkTable.Schema;   // Q87, Q91
+            command.ExecuteNonQuery();
         }
 
         // Columns added after a store was first created (2-finish): added once, plain ALTER TABLE.
+        EnsureColumn(connection, "ExpiringLinks", "SettingSeq", "INTEGER NOT NULL DEFAULT 0");   // Q87: a link from before has ended (Off)
         EnsureColumn(connection, "Accounts", "UserUid", "TEXT NULL");
         EnsureColumn(connection, "Accounts", "ScopeResetRequired", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)

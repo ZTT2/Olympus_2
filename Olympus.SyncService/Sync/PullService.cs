@@ -102,7 +102,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
 
         bool Shows(StoredRow row) => (SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
                                      && !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion)
-                                     && !PriceReadCheck.IsTooNew(row, catalogueVersion)
+                                     && !PriceReadCheck.IsTooNew(row, catalogueVersion) && !EngineerFixWriteCheck.IsTooNew(row, catalogueVersion)
                                      && area?.Allows(row) != false;
     }
 

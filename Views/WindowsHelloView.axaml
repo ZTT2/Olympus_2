@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:WindowsHelloViewModel"
+             x:Class="Olympus_2.Views.WindowsHelloView">
+    <!-- Settings › Password › Windows Hello (Q33): only where Windows Hello is set up; on needs the password -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsShown}">
+        <Separator />
+        <TextBlock Classes="SectionLabel" Text="WINDOWS HELLO · THIS COMPUTER" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding StatusText}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsOff}"
+                   Text="Windows accepts the face, the fingers and the Windows PIN of this Windows account. Do not turn it on if another person can open this Windows account." />
+        <TextBox x:Name="HelloPasswordBox" PasswordChar="•" shadUi:ControlAssist.Label="Your password"
+                 Text="{Binding Password}" />
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+        <Panel HorizontalAlignment="Left">
+            <Button x:Name="TurnOnHelloButton" Classes="Secondary" Command="{Binding TurnOnCommand}" IsVisible="{Binding IsOff}"
+                    Content="Turn On Windows Hello" />
+            <Button x:Name="TurnOffHelloButton" Classes="Secondary" Command="{Binding TurnOffCommand}" IsVisible="{Binding IsOn}"
+                    Content="Turn Off Windows Hello" />
+        </Panel>
+    </StackPanel>
+</UserControl>

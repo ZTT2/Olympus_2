@@ -139,13 +139,20 @@ public partial class SettingsViewModel
     /// <summary>The password changed: the PIN goes with the old password.</summary>
     private void ClearUnlockPinAfterPasswordChange()
     {
-        if (GlobalConfig.currentUser is not { UserId: { } userId } || !HasUnlockPin) return;
+        if (GlobalConfig.currentUser is not { UserId: { } userId }) return;
+        _ = WindowsHello.Load();   // the new password turned it off (Q33)
+        if (!HasUnlockPin) return;
         UnlockPins.Clear(userId);
         RefreshUnlockPin();
     }
 
     /// <summary>The password check (the idle lock's); tests give their own.</summary>
     internal System.Func<Models.User, string, bool?> CheckPassword { get; set; } = IdleLock.IsOwnPassword;
+
+    private WindowsHelloViewModel? _windowsHello;
+
+    /// <summary>Windows Hello, under the PIN (Q33).</summary>
+    public WindowsHelloViewModel WindowsHello => _windowsHello ??= new WindowsHelloViewModel(text => Notify(text));
 
     private void RefreshUnlockPin()
     {

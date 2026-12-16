@@ -213,6 +213,7 @@ public static partial class SyncEndpoints
             ClientWrite(context, messages.MarkRead(context.Auth()!, uid, body ?? new ClientMarkRead()), log))
             .AddEndpointFilter(SignedIn);
         app.MapMailEndpoints();
+        app.MapLinkEndpoints();
         MapCalendar(app);
     }
 

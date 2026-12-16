@@ -84,6 +84,38 @@ public sealed class CommandBarTests : IDisposable
         Assert.DoesNotContain(AppCommands.For(Home(), Account("admin"), null), c => c.Id is "exit" or "search" or "wall-display");
     }
 
+    [AvaloniaFact]
+    public void The_shells_newer_actions_are_commands_too()
+    {
+        var switched = new List<string>();
+        var view = View with { OtherPractices = () => [new ShellPractice("p2", "North Physics", () => switched.Add("p2"))] };
+        List<AppCommand> Of(string who) => AppCommands.For(Home(), GlobalConfig.currentUser = Account(who), view);
+
+        foreach (var who in new[] { "client", "trainee", "physicist", "admin" }) Assert.Contains(Of(who), c => c.Id == "report-problem");
+        Assert.Contains(Of("physicist"), c => c.Id == "new-follow-up");
+        Assert.DoesNotContain(Of("client"), c => c.Id == "new-follow-up");
+        Assert.DoesNotContain(Of("trainee"), c => c.Id == "new-follow-up");
+        Assert.DoesNotContain(Of("physicist"), c => c.Id.StartsWith("tab-", StringComparison.Ordinal));   // no record on screen, no tabs
+
+        var practice = Assert.Single(Of("client"), c => c.Title == "Switch Practice to North Physics");
+        practice.Execute();
+        Assert.Equal(["p2"], switched);
+        Assert.DoesNotContain(AppCommands.For(Home(), Account("admin"), View), c => c.Id.StartsWith("practice.", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public void A_request_from_outside_the_window_closes_the_open_bar()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = Account("physicist");
+        var home = Home();
+        home.CommandBar.Store = new CommandBarStore(() => _file);
+        home.CommandBar.Open();
+        Assert.True(home.CommandBar.IsOpen);
+        home.Take(new AppRequest(AppRequestKind.QuickCapture));
+        Assert.Equal((false, true), (home.CommandBar.IsOpen, home.QuickCapture.IsOpen));
+    }
+
     [AvaloniaTheory]
     [InlineData("client")]
     [InlineData("trainee")]

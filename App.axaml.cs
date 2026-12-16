@@ -42,6 +42,8 @@ public partial class App : Application
         collection.AddSingleton<HomeViewModel>();
         collection.AddTransient<LoginViewModel>();
         collection.AddTransient<UnlockDatabaseViewModel>();
+        collection.AddTransient<MissingDatabaseViewModel>();
+        collection.AddTransient<InterruptedJoinViewModel>();
         collection.AddTransient<EquipmentManagerViewModel>();
         collection.AddTransient<DashboardViewModel>();
         collection.AddSingleton<DialogManager>();
@@ -65,7 +67,10 @@ public partial class App : Application
         collection.AddSingleton<Func<ApplicationPageNames, PageViewModel>>(x => names => names switch
         {
             ApplicationPageNames.Login => x.GetRequiredService<LoginViewModel>(),
-            ApplicationPageNames.UnlockDatabase => x.GetRequiredService<UnlockDatabaseViewModel>(),
+            ApplicationPageNames.UnlockDatabase => Services.DatabaseEncryption.IsMissing
+                ? x.GetRequiredService<MissingDatabaseViewModel>()
+                : Services.DatabaseEncryption.InterruptedJoin is not null ? x.GetRequiredService<InterruptedJoinViewModel>()
+                : x.GetRequiredService<UnlockDatabaseViewModel>(),
             ApplicationPageNames.Home => x.GetRequiredService<HomeViewModel>(),
             ApplicationPageNames.Dashboard => x.GetRequiredService<DashboardViewModel>(),
             ApplicationPageNames.EquipmentManager => x.GetRequiredService<EquipmentManagerViewModel>(),
@@ -102,6 +107,20 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Q86: Olympus is not sure which practice was open. It asks before anything reads or writes a practice's folder, stores the
+        // answer and starts again.
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime asking && Services.Practices.Question is not null)
+        {
+            asking.MainWindow = new PracticeQuestionWindow { DataContext = new PracticeQuestionViewModel(() => asking.Shutdown()) };
+            asking.Exit += (_, _) =>
+            {
+                Services.AppInstance.Current?.BeginClosing();
+                Services.AppStart.StartAgain(updateStartsIt: false);
+            };
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         // The launch update (Zack, 2026-12-13): a newer version on the update feed installs before anything else starts, and
         // Olympus starts again as that version with no clicks. The check waits at most 3 s; nothing on a dev build.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -132,6 +151,8 @@ public partial class App : Application
         var serviceProvider = BuildServices();
         // Q18: drag-out copies left by an earlier run (best effort, off the UI thread).
         System.Threading.Tasks.Task.Run(() => Services.DragOutFiles.Purge(TimeSpan.FromDays(1)));
+        // Q87: reports and email drafts left by an earlier run, before anything can write a new one.
+        Services.TempReportFile.Purge();
 
         // The desktop app logs to the data folder's Logs folder and catches unhandled errors (the headless
         // test runner has no desktop lifetime, so tests keep their own console and see errors directly).
@@ -166,19 +187,22 @@ public partial class App : Application
         // and the schema step waits for the recovery key.
         var locked = false;
         using (Services.LogService.Time("Start-up: encryption"))
-        try
         {
             // The data folder must exist before SQLite can create the database file
             // (it does not exist yet on a fresh macOS/Linux install).
-            GlobalConfig.EnsureFolders();
+            try
+            {
+                GlobalConfig.EnsureFolders();
+            }
+            catch (Exception e)
+            {
+                Services.LogService.Error("Could not make the data folders", e);
+            }
+
+            // Prepare fails closed by itself: without a key that opens the database, or with a database that is gone, it is locked.
             if (GlobalConfig.databaseKey is null)
                 locked = Services.DatabaseEncryption.Prepare(DeviceSecrets.ForThisComputer(GlobalConfig.appFolder), DateTime.Now)
-                         == Services.DatabaseLockState.Locked;
-        }
-        catch (Exception e)
-        {
-            // The database stays as it was (a failed upgrade leaves the plain file); the next start tries again.
-            Services.LogService.Error("Could not prepare database encryption", e);
+                         != Services.DatabaseLockState.Ready;
         }
 
         void OpenDatabase()
@@ -192,7 +216,11 @@ public partial class App : Application
 
             // Creates missing tables and upgrades older databases; safe to run every time, and also
             // repairs an empty/zero-byte file. Its last step creates the test suites.
-            DatabaseSchema.EnsureCreated(includeSuites);
+            var administrator = Services.DatabaseEncryption.NewAdministratorPasswordHash() ?? Services.Practices.NewAdministratorPasswordHash();
+            DatabaseSchema.EnsureCreated(includeSuites, administrator);
+            Services.DatabaseEncryption.ForgetNewAdministratorPassword();
+            if (administrator is not null) Services.Practices.ForgetNewAdministratorPassword();
+            Services.DatabaseEncryption.MarkUsed();
 
             // The orphan sweep of test suite pictures runs after the schema step, on the thread pool, so it never delays the first frame.
             // Only in the desktop app: a headless test run shares one test database with its tests, and a background read would race them.
@@ -248,6 +276,8 @@ public partial class App : Application
             // exit if the database changed since.
             desktopLifetime.Exit += (_, _) =>
             {
+                // A start from now on waits for the end of this process instead of passing its request on (Q86).
+                Services.AppInstance.Current?.BeginClosing();
                 // Simulation jobs stop first (Exit already asked about a running one), so no job writes during the exit backup.
                 Services.Simulation.SimulationJobs.CancelAllAndWait();
                 Services.SyncAttachmentHasher.Stop();
@@ -263,8 +293,10 @@ public partial class App : Application
                 Services.StartupTasks.RunOnExit(DateTime.Now);
                 // Q18: copies dragged out today stay (Outlook may still read them); older ones go.
                 Services.DragOutFiles.Purge(TimeSpan.FromDays(1));
+                Services.TempReportFile.Purge(Services.TempReportFile.StillRead);   // the start removes the rest
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
-                Services.AppUpdates.Current.ApplyOnExit();
+                // A switch of practice starts Olympus again the same way, or here when there is no update (Q86).
+                Services.AppStart.StartAgain(updateStartsIt: Services.AppUpdates.Current.ApplyOnExit());
             };
         }
 
@@ -296,10 +328,21 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             using (Services.LogService.Time("Start-up: window"))
-                desktop.MainWindow = new MainWindow
+            {
+                var window = new MainWindow();
+                desktop.MainWindow = window;
+                // Q85: before the view model, which tells it who is signed in. Only here, so no test can reach the taskbar or a key.
+                if (OperatingSystem.IsWindows())
                 {
-                    DataContext = serviceProvider.GetRequiredService<MainViewModel>(),
-                };
+                    Services.DesktopShortcuts.Current = Services.WindowsDesktopShortcuts.For(window);
+                    Services.DesktopShortcuts.Current.Start();
+                }
+                window.DataContext = serviceProvider.GetRequiredService<MainViewModel>();
+                window.TakeRequests(Services.AppInstance.Current);
+                // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello
+                if (OperatingSystem.IsWindowsVersionAtLeast(10))
+                    Services.HelloUnlock.Current = Services.HelloUnlock.For(new Services.WindowsHello(() => window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero));
+            }
 
             // A locked database starts them when it is unlocked (above).
             if (!locked) StartBackgroundWork();

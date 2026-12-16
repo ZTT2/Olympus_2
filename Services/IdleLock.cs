@@ -56,6 +56,20 @@ public sealed class IdleLock
 
     public bool IsLocked { get; private set; }
 
+    private static int _timesLocked;
+
+    /// <summary>
+    /// How often an Olympus of this process has locked. A question that waits for the person (a password, Windows Hello) reads it before
+    /// and after: when it changed, the answer is not used, because another person can sit there now.
+    /// </summary>
+    public static int TimesLocked => System.Threading.Volatile.Read(ref _timesLocked);
+
+    private void SetLocked()
+    {
+        IsLocked = true;
+        System.Threading.Interlocked.Increment(ref _timesLocked);
+    }
+
     /// <summary>Raised when <see cref="IsLocked"/> changes.</summary>
     public event EventHandler? LockChanged;
 
@@ -103,7 +117,7 @@ public sealed class IdleLock
             return false;
         }
         SetWarning(false);
-        IsLocked = true;
+        SetLocked();
         LogService.Info($"Idle lock: locked after {minutes} minutes without input");
         LockChanged?.Invoke(this, EventArgs.Empty);
         return true;
@@ -115,7 +129,7 @@ public sealed class IdleLock
         if (IsLocked) return true;
         if (!_isSignedIn()) return false;
         SetWarning(false);
-        IsLocked = true;
+        SetLocked();
         LogService.Info("Idle lock: locked for the wall display");
         LockChanged?.Invoke(this, EventArgs.Empty);
         return true;
@@ -159,6 +173,23 @@ public sealed class IdleLock
 
         LogService.Info($"Idle lock: set to {Format(minutes)}");
         SettingSaved?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// The account as it is stored now may sign in today: asked before a PIN or Windows Hello lifts the lock, because they do not
+    /// check the account themselves. Null when the database could not be read: the lock then stays.
+    /// </summary>
+    public static bool? MayContinue(Models.User account)
+    {
+        try
+        {
+            return account.UserId is { } id && Models.UserManager.GetUser(id) is { } stored && stored.CanSignIn(DateTime.Today);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Error("The idle lock could not read the account", e);
+            return null;
+        }
     }
 
     /// <summary>

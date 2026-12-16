@@ -39,6 +39,10 @@ public sealed class ExpenseAndCapitalPlanTests : IDisposable
         using var small = SKBitmap.Decode(receipt.Jpeg);
         Assert.Equal(ReceiptPhoto.MaxSide, Math.Max(small.Width, small.Height));
         Assert.Null(ReceiptPhoto.From("no picture"u8.ToArray(), "a.jpg"));
+        Assert.Null(ReceiptPhoto.From([], "a.heic"));
+        Assert.Equal("Receipt.jpg", ReceiptPhoto.From(PhonePicture(400, 300), " .jpg")!.Name);
+        using var asTaken = SKBitmap.Decode(ReceiptPhoto.From(PhonePicture(400, 300), "r.jpg")!.Jpeg);
+        Assert.Equal((400, 300), (asTaken.Width, asTaken.Height));   // a small picture is not made larger
         Assert.Throws<ArgumentException>(() => VisitExpenses.Save(0, _f.NorthId, Today, ExpenseKind.Parking, 5m, "USD", null, new ReceiptFile("a.jpg", picture)));
     }
 

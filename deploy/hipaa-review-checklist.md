@@ -39,6 +39,7 @@ it is not legal advice and does not replace the practice's own risk analysis.
 | 19 | Automatic lock on idle computers is set as the practice requires | Administration › Data › Idle Lock on each computer: locks after 15 min without input by default (5–60 min or Off; per computer, not synced); the password or *Sign out instead* lifts it; a running Sim Med scenario holds it (D227); `IdleLockTests` | ☐ | |
 | 20 | Someone is named to respond to a security incident, with the provider's breach contact | the practice's incident plan | ☐ | |
 | 21 | The practice's risk analysis covers the sync service | the risk analysis document | ☐ | |
+| 22 | Pages without an account (expiring links, Q87, Q91) are wanted, and the practice knows who may make links | Off at first; an administrator turns them on in Multi-user Sync. One link opens one signed report (client copy) or asks one service engineer; it ends on its date (30 days at most), by Revoke, with its record, with its maker's account, after one answer, or when the setting goes off. Opens are in the audit trail. `ExpiringLinkTests`, `ExpiringLinkAnswerTests` | ☐ | |
 
 ## Open items found while preparing this list
 

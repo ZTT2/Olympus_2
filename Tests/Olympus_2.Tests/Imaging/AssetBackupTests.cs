@@ -60,6 +60,31 @@ public class AssetBackupTests
         AssetBackupService.RunAsync(destination, null, TestContext.Current.CancellationToken);
 
     [Fact]
+    public async Task Two_practices_on_one_backup_drive_keep_their_own_folder()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample();
+        using var dest = new TempFolder();
+        Assert.Equal(AssetBackupService.DestinationFolderName, AssetBackupService.FolderName);   // the first keeps the name it always had
+        await Run(dest.Path);
+        var first = Target(dest.Path, sample.Files[0]);
+        var before = File.ReadAllBytes(first);
+
+        var north = new PracticeEntry("0123456789abcdef", "North");
+        using (Practices.UseForTests(null, new PracticeList([new PracticeEntry(PracticeStore.FirstId, "South"), north], north.Id)))
+        {
+            Assert.Null(AssetBackupService.RestoreFolder(dest.Path));   // the other practice's backup is not taken for this one
+            File.WriteAllText(sample.Files[0], "another practice");
+            Assert.True((await Run(dest.Path)).Completed);
+            Assert.Equal(Path.Combine(dest.Path, "Olympus Assets 0123456789abcdef"), AssetBackupService.RestoreFolder(dest.Path));
+        }
+
+        Assert.Equal(before, File.ReadAllBytes(first));
+        // A folder with another id (the practice's old computer) can be chosen itself.
+        Assert.Equal(Path.Combine(dest.Path, "Olympus Assets 0123456789abcdef"), AssetBackupService.RestoreFolder(Path.Combine(dest.Path, "Olympus Assets 0123456789abcdef")));
+    }
+
+    [Fact]
     public async Task First_run_copies_everything()
     {
         using var db = TestDatabase.Create();

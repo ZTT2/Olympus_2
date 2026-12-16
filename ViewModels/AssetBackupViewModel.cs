@@ -174,7 +174,7 @@ public sealed partial class AssetBackupViewModel : ViewModelBase
         if (anchor is null || TopLevel.GetTopLevel(anchor) is not { } top) return;
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Choose the folder that holds \"" + AssetBackupService.DestinationFolderName + "\""
+            Title = "Choose the folder that holds \"" + AssetBackupService.FolderName + "\""
         });
         if (folders.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is not { } folder) return;
         await RestoreAssetsFrom(folder);

@@ -150,6 +150,8 @@ public sealed class OperationsTests : IDisposable
         public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) => [];
         public IReadOnlyList<StoredRow> LiveRows(string table) => [];
 
+        public Olympus.SyncService.Links.ExpiringLinkRow? FindLinkByHash(string tokenHash) => null;
+        public IReadOnlyList<Olympus.SyncService.Links.ExpiringLinkRow> LinksEndingAfter(DateTimeOffset at) => [];
         public CommentMark? FindCommentMark(string uid) => null;
         public bool IsFileInScope(string sha256, RowScope scope) => false;
         public RowHead? FindHead(string uid) => null;

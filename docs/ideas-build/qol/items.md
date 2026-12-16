@@ -207,6 +207,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | 2026-12-16 03:05 UTC | 2.97.0 (0476bff2, before: aa9312fd) | 71 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.97.0`. Not checked: a real client computer with a modality limit. |
 | 2026-12-16 04:10 UTC | 2.98.0 (5150f1b5, before: 0476bff2) | 72 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.98.0`. Caution: after the first agreement, quote or invoice, a server older than 2.98.0 does not know these tables. |
 | 2026-12-16 06:52 UTC | 2.99.0 (65c02c4f, before: 5150f1b5) | 73 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites, 580 units, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.99.0`. Caution: after the first compliance record, a server older than 2.99.0 does not know these tables. |
+| 2026-12-16 11:40 UTC | 2.101.0 (eacbddff, before: 65c02c4f) | 74 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites, 580 units, 3 site groups, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.101.0`. Caution: after the first site group picture, an older server does not know that table. |
 
 ## Leftovers
 

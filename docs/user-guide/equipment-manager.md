@@ -101,6 +101,7 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 ## Continue, open or retest a test
 - Select a test in the list and click **Continue** (draft), **Open** (complete) or **Open / Amend** (signed). You can also double-click it. The list shows Date, Type, Physicist, Result, Signed, Retest and Report.
 - Open the **...** button ("More actions for the selected test") for the rest. **Retest failed tests** starts a new test of only the failed items of a completed failed test, linked to the original test's follow-ups. **View report** ("View the selected test's report") shows the report, and **Export PDF…** saves it. **View suite** opens the unit's suite. **Delete test…** deletes a test; signed tests cannot be deleted.
+- **Share Report Link…** in the same menu makes a link to the report of a signed test. It opens in a browser without an account. Open the PDF first: the link gives exactly that file, the client copy. The link ends on its end date, when you revoke it in Multi-user Sync, or when the test is reopened or deleted. An administrator must turn on expiring links first. If the test has changes that are not synced yet, sync first.
 - Tick **Internal Copy** (when it is shown) to keep internal blocks in the report. Clients always get a client copy.
 
 ## Sign a test

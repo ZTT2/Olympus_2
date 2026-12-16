@@ -85,7 +85,7 @@ use Ctrl+Shift+P there. The bar does not open over a dialog or in a page you pop
 
 The keys mean the same on every page: **Ctrl+N** adds (the page's main create), **Ctrl+Shift+N** is the page's second
 add where it has one, **F2** edits, **Delete** deletes, **Enter** opens, **F5** reloads and **Ctrl+F** goes to the
-filter box. On one page a key has one meaning only. **Ctrl+W** closes a page you popped out into its own window.
+filter box. On one page a key has one meaning only. **Ctrl+W** closes the record tab on screen, or a page you popped out into its own window.
 
 | Message | What to do |
 |---|---|

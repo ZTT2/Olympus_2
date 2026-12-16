@@ -162,6 +162,10 @@ public class RedesignScreenshotTests
             tabs.Show(WorkspaceTabKind.Tasks);
             return new SiteWorkspaceUnitTabsView { DataContext = tabs };
         });
+        yield return ("24 Site Groups", () => new HealthSystemsView { DataContext = new HealthSystemsViewModel() });
+        yield return ("25 Agreements", () => new Olympus_2.Views.Money.AgreementsView { DataContext = new Olympus_2.ViewModels.Money.AgreementsViewModel() });
+        yield return ("26 Daily QC", () => new DailyQcView { DataContext = new DailyQcViewModel() });
+        yield return ("27 Logbook", () => new Olympus_2.Views.Compliance.LogbookView { DataContext = new Olympus_2.ViewModels.Compliance.LogbookViewModel() });
     }
 
     private static Olympus_2.ViewModels.Boards.BoardsViewModel Boards(Olympus_2.ViewModels.Boards.BoardTabKind kind)

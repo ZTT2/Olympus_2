@@ -13,5 +13,7 @@ public partial class DialogAnatomyTests
     {
         [typeof(UserGuideView)] = _ => new UserGuideViewModel(new DialogManager(), new UserGuideLink("dashboard.md")),
         [typeof(KeyboardShortcutsView)] = _ => new KeyboardShortcutsViewModel(new DialogManager()),
+        [typeof(ReportProblemView)] = _ => new ReportProblemViewModel(new DialogManager(),
+            new Olympus_2.Models.User { UserId = 1, Username = "dana", AccessLevel = Olympus_2.Models.AccessLevels.Physicist }, Olympus_2.Data.ApplicationPageNames.Dashboard, null),
     };
 }

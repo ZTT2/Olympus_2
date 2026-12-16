@@ -97,6 +97,7 @@ ScheduledSends: ID UserID Kind SendAt ConversationID Subject Body Recipients Sta
 AccountPreferences: ID UserID Appearance WorkDefaults ModifiedAt Uid
 TimeOff: ID UserID FromDate ToDate CreatedDate Uid
 TimeOffNotes: ID TimeOffID UserID Body Uid
+ProblemReports: ID UserID CreatedAt Page Details Body LogLines Picture DoneAt DoneBy Uid
 PublicHolidays: ID Day Name Region Source IsOff Uid
 WorkCover: ID AwayUserID CoverUserID FromDate ToDate CreatedDate Uid
 WindowLevelPresets: ID UserID Modality Name Centre Width CreatedAt Uid
@@ -141,6 +142,7 @@ PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUser
 VisitRatings: ID SiteID SessionID VisitDate Stars Comment RatedByUserID RatedByName RatedDate ModifiedDate Uid
 UnitDownMarks: ID UnitID Kind Note MarkedByUserID MarkedByName MarkedDate ReceivedDate Uid
 HealthSystems: ID Name Notes CreatedBy CreatedDate Uid
+SiteGroupImages: ID HealthSystemID Image ModifiedDate ModifiedBy Uid
 PhysicistCredentials: ID UserID Kind Title Issuer State Number IssuedDate ExpiryDate Notes Uid
 ContinuingEducation: ID UserID CompletedDate Title Credits Category Provider Notes Uid
 LeadApronItems: ID SiteID Kind ItemCode Description Location InServiceDate RetiredDate RetiredReason Notes Uid
@@ -168,4 +170,4 @@ InvoiceLines: ID InvoiceID SortOrder VisitDate SiteID Description Quantity UnitP
 OutsideWork: ID Kind SiteID VisitDate SessionID Reason MarkedBy MarkedDate Uid
 VisitExpenses: ID SiteID VisitDate UserID PersonName Kind Amount Currency Note ReceiptName Receipt CreatedDate ModifiedDate Uid
 UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear ReplaceByReason ModifiedBy ModifiedDate Uid
-SiteGroupImages: ID HealthSystemID Image ModifiedDate ModifiedBy Uid
+EngineerFixes: ID TestIssueUid UnitUid LinkUid FollowUp UnitLabel ProblemText AskedBy EngineerName Company WorkDone Parts FixDate FileName ReceivedDate State DecidedBy DecidedDate DecisionNote ServiceCallUid Uid

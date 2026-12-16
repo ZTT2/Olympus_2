@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
+using Olympus.SyncService.Sync;
 
 namespace Olympus.SyncService.Data;
 
@@ -9,7 +10,7 @@ namespace Olympus.SyncService.Data;
 /// <see cref="IRowStore"/> on SQLite (Q-B3): WAL, one writer at a time (an in-process gate plus <c>BEGIN IMMEDIATE</c>),
 /// readers in parallel. Plain ANSI SQL, no <c>json_extract</c>: the columns a pull filters on are stored beside the payload.
 /// </summary>
-public sealed class SqliteRowStore : IRowStore
+public sealed partial class SqliteRowStore : IRowStore
 {
     internal const string RowColumns =
         "TableName, Uid, Seq, SiteUid, ParentUid, OwnerUid, VisibleVia, NaturalKey, ClientVisible, Deleted, DeleteGroup, PayloadHash, " +
@@ -257,9 +258,15 @@ public sealed class SqliteRowStore : IRowStore
         return names.Count == 0 ? "NULL" : string.Join(", ", names);
     }
 
-    /// <summary>History, conflicts and deleted rows of Send later never keep the file of an email (its name, size and checksum stay).</summary>
+    /// <summary>
+    /// History, conflicts and deleted rows never keep the file of an email of Send later (its name, size and checksum stay), the text, version
+    /// line, log lines and picture of a problem report (Q23), or the file that a service engineer sent through a link (Q91; its name stays).
+    /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
-        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload) : payload;
+        string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
+        : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload)
+        : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
+        : payload;
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {
@@ -284,7 +291,7 @@ public sealed class SqliteRowStore : IRowStore
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
-    private sealed class Writer : IRowWriter
+    private sealed partial class Writer : IRowWriter
     {
         private readonly SqliteConnection _connection;
         private readonly SqliteTransaction _transaction;

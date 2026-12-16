@@ -81,11 +81,10 @@ public partial class ShieldingViewModel
 
     private async Task<DocumentViewerViewModel?> CreateReportPreviewAsync(string title, Func<byte[]> generate)
     {
-        var file = Path.Combine(Path.GetTempPath(), "Olympus", "Reports", $"shielding-preview-{Guid.NewGuid():N}.pdf");
+        var file = TempReportFile.PathFor("shielding-preview.pdf");
         try
         {
             var pdf = await Task.Run(generate);
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             await File.WriteAllBytesAsync(file, pdf);
             return new DocumentViewerViewModel(Dialog, title, file, ownsTemporaryFile: true);
         }

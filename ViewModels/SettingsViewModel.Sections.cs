@@ -133,7 +133,7 @@ public partial class SettingsViewModel
         }
 
         const string account = SettingsSection.YourAccount, computer = SettingsSection.ThisComputer;
-        Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature");
+        Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature certificate pfx pdf");
         Add(PasswordSection, "Password", account, "sign in change password");
         Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in groups first pinned", CanChooseStartPage,
             OnThisComputer);
@@ -193,6 +193,7 @@ public partial class SettingsViewModel
         switch (key)
         {
             case ProfileSection: LoadProfile(); break;
+            case PasswordSection: _ = WindowsHello.Load(); break;
             case StartSection: LoadStartPage(); break;
             case NotificationsSection: LoadNotificationSettings(); break;
             case SyncSection: LoadMultiUserSync(); break;

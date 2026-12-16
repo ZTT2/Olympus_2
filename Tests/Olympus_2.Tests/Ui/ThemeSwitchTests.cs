@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
@@ -5,6 +6,7 @@ using Olympus_2.Factories;
 using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 
@@ -20,8 +22,13 @@ public sealed class ThemeSwitchTests
 {
     private static readonly string[] Switches = ["Light", "Dark", "Light"];
 
-    [AvaloniaFact]
-    public void Light_and_dark_switch_on_every_page_without_an_error()
+    [AvaloniaFact] public void Light_and_dark_switch_on_every_page_without_an_error_part_1_of_5() => SwitchPages();
+    [AvaloniaFact] public void Light_and_dark_switch_on_every_page_without_an_error_part_2_of_5() => SwitchPages();
+    [AvaloniaFact] public void Light_and_dark_switch_on_every_page_without_an_error_part_3_of_5() => SwitchPages();
+    [AvaloniaFact] public void Light_and_dark_switch_on_every_page_without_an_error_part_4_of_5() => SwitchPages();
+    [AvaloniaFact] public void Light_and_dark_switch_on_every_page_without_an_error_part_5_of_5() => SwitchPages();
+
+    private static void SwitchPages([CallerMemberName] string test = "")
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -31,8 +38,7 @@ public sealed class ThemeSwitchTests
         var (siteId, unitId) = (unit.SiteID!.Value, unit.id!.Value);
 
         var scenarios = PageScreenshotTests.Pages
-            .Select(p => (Name: p.Page.ToString(), Go: (Action<HomeViewModel>)(h =>
-                ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(p.Command)!.GetValue(h)!).Execute(null))))
+            .Select(p => (Name: p.Page.ToString(), Go: (Action<HomeViewModel>)(h => PageScreenshotTests.Go(h, p.Page, p.Command))))
             .Append(("SiteWorkspace with a site", h => h.OpenSiteWorkspace(siteId, null)))
             .Append(("SiteWorkspace with a unit", h => h.OpenSiteWorkspace(siteId, unitId)))
             .Append(("EquipmentManager with a unit",
@@ -44,14 +50,27 @@ public sealed class ThemeSwitchTests
         {
             UiStyleService.Apply(UiStyleService.DefaultName);
             ColourCodingService.Apply(ColourCodingLevel.Balanced);
-            foreach (var (name, go) in scenarios) Switch(name, go, failures);
+            foreach (var (name, go) in TestParts.Of(scenarios, test)) Switch(name, go, failures);
         });
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    [AvaloniaFact]
-    public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level()
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_1_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_2_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_3_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_4_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_5_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_6_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_7_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_8_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_9_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_10_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_11_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_12_of_13() => SwitchSiteWorkspace();
+    [AvaloniaFact] public void Light_and_dark_switch_on_the_site_workspace_under_each_style_and_colour_coding_level_part_13_of_13() => SwitchSiteWorkspace();
+
+    private static void SwitchSiteWorkspace([CallerMemberName] string test = "")
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -67,12 +86,12 @@ public sealed class ThemeSwitchTests
             // checked in ResourceTypeTests; a page per combination would take minutes).
             var combinations = UiStyleService.Options.Select(s => (Style: s, Level: ColourCodingLevel.Balanced))
                 .Concat(Enum.GetValues<ColourCodingLevel>().Where(l => l != ColourCodingLevel.Balanced).Select(l => (Style: UiStyleService.DefaultName, Level: l)));
-            foreach (var (style, level) in combinations)
+            var records = combinations.SelectMany(c => new[] { (c.Style, c.Level, Name: "Site Workspace", Unit: (int?)null), (c.Style, c.Level, Name: "Site Workspace unit", Unit: (int?)unitId) });
+            foreach (var (style, level, name, unitShown) in TestParts.Of(records, test))
             {
                 UiStyleService.Apply(style);
                 ColourCodingService.Apply(level);
-                Switch($"Site Workspace ({style}, {level})", h => h.OpenSiteWorkspace(siteId, null), failures);
-                Switch($"Site Workspace unit ({style}, {level})", h => h.OpenSiteWorkspace(siteId, unitId), failures);
+                Switch($"{name} ({style}, {level})", h => h.OpenSiteWorkspace(siteId, unitShown), failures);
             }
         });
 

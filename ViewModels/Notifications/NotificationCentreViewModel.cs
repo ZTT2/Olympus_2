@@ -146,7 +146,8 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     /// <summary>
     /// Reads again every <see cref="RefreshInterval"/> on <paramref name="timer"/> (the app's UI-thread timer, attached by the shell's
     /// view), and from then on shows the daily summary when it is due. <paramref name="afterSave"/> waits
-    /// <see cref="SaveRefreshDelay"/> after a save (<see cref="Saved"/>). A second timer is ignored.
+    /// <see cref="SaveRefreshDelay"/> after a save (<see cref="Saved"/>). A second timer is ignored until the first is taken away
+    /// (<see cref="DetachTimer"/>).
     /// </summary>
     public void AttachTimer(IDraftTimer timer, IDraftTimer? afterSave = null)
     {
@@ -154,7 +155,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         if (_timer is not null) return;
         _timer = timer;
         _showsDailySummary = true;
-        timer.Tick += () => _ = RefreshAsync();
+        timer.Tick += OnTimerTick;
         timer.Start(RefreshInterval);
         if (afterSave is null) return;
         _saveTimer = afterSave;
@@ -164,6 +165,22 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
             _ = RefreshAsync();
         };
     }
+
+    /// <summary>
+    /// The view that gave <paramref name="timer"/> left the window: both timers stop until a view attaches its own, so a shell that
+    /// is gone reads nothing.
+    /// </summary>
+    public void DetachTimer(IDraftTimer timer)
+    {
+        if (!ReferenceEquals(_timer, timer)) return;
+        _timer = null;
+        timer.Tick -= OnTimerTick;
+        timer.Stop();
+        _saveTimer?.Stop();
+        _saveTimer = null;
+    }
+
+    private void OnTimerTick() => _ = RefreshAsync();
 
     /// <summary>
     /// Something was saved (an audit entry was written, SHL-03): the bell reads again <see cref="SaveRefreshDelay"/> after the

@@ -135,6 +135,117 @@ public sealed class JoiningTests
     }
 
     [Fact]
+    public async Task A_join_that_fails_half_way_puts_the_old_database_back_whoever_is_signed_in_by_then()
+    {
+        using var h = new SyncHarness();
+        var (_, b) = await FoundAndConnectAsync(h);
+        using var app = new AppOn(b);
+        await ConnectAsync(b);
+        var scheduled = 0;
+        var factory = AppSync.ContextFactory;
+        AppSync.ContextFactory = () => { scheduled++; return null; };
+        try
+        {
+            b.Interceptor.Faults = (request, _) =>
+            {
+                if (request.RequestUri?.AbsolutePath != "/sync/pull") return Fault.None;
+                Assert.True(SyncJoining.IsJoining);
+                AppSync.NextContext();   // the schedule comes round in the middle of the join
+                // What a failed run did before: the administrator is signed out, or somebody without the right is there.
+                GlobalConfig.currentUser = new User { UserId = 2, Username = "pat", AccessLevel = AccessLevels.Physicist };
+                return Fault.AfterResponse;
+            };
+
+            var problem = await SyncJoining.JoinAsync(Admin, SyncHarness.ServicePassword, Cancel);
+
+            Assert.StartsWith("Joining failed:", problem);
+            Assert.EndsWith("The database is back as it was; connect again to retry.", problem);
+            Assert.Equal(0, scheduled);
+            AppSync.NextContext();
+            Assert.Equal(1, scheduled);
+        }
+        finally
+        {
+            AppSync.ContextFactory = factory;
+        }
+        Assert.Equal(1, CountHere("SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-ONLY-ON-B'"));
+        using (var connection = Db.Open()) Assert.False(SyncStore.IsJoined(connection));
+        Assert.Equal(1, CountHere($"SELECT COUNT(*) FROM AuditLog WHERE Action = 'Restored' AND UserName = '{SyncHarness.AdminUsername}'"));
+
+        // The way back is for the copy of that one join, once; a person without the right still can't restore it.
+        var before = Assert.Single(BackupService.GetBackups(), x => x.IsBeforeJoining);
+        Assert.Throws<InvalidOperationException>(() => BackupService.PutBackBeforeJoining(before, DateTime.Now));
+        Assert.Throws<UnauthorizedAccessException>(() => BackupService.Restore(before.Path, DateTime.Now));
+    }
+
+    /// <summary>A key store that stops working once the join has replaced the database.</summary>
+    private sealed class RefusingSecrets(IDeviceSecrets inner) : IDeviceSecrets
+    {
+        public bool Refuses { get; set; }
+        public string Kind => inner.Kind;
+        public byte[]? Read(string name) => Ask(() => inner.Read(name));
+        public void Write(string name, byte[] value) => Ask(() => { inner.Write(name, value); return true; });
+        public void Delete(string name) => Ask(() => { inner.Delete(name); return true; });
+
+        private T Ask<T>(Func<T> call) =>
+            Refuses ? throw new System.Security.Cryptography.CryptographicException("The key store refused.") : call();
+    }
+
+    [Fact]
+    public async Task A_key_store_that_refuses_after_the_swap_does_not_stop_the_way_back()
+    {
+        using var h = new SyncHarness();
+        var (_, b) = await FoundAndConnectAsync(h);
+        using var app = new AppOn(b);
+        var secrets = new RefusingSecrets(app.Secrets);
+        AppSyncSetup.DeviceForTests.Value = () => ("test-installation", secrets);
+        await ConnectAsync(b);
+        EventHandler onSwap = (_, _) => secrets.Refuses = true;
+        BackupService.DatabaseRestoring += onSwap;
+        try
+        {
+            Assert.StartsWith("Joining failed:", await SyncJoining.JoinAsync(Admin, SyncHarness.ServicePassword, Cancel));
+        }
+        finally
+        {
+            BackupService.DatabaseRestoring -= onSwap;
+        }
+        AssertOldDatabaseIsBack();
+    }
+
+    [Fact]
+    public async Task Broken_answers_put_the_old_database_back_before_the_device_is_signed_out()
+    {
+        using var h = new SyncHarness();
+        var (_, b) = await FoundAndConnectAsync(h);
+        using var app = new AppOn(b);
+        await ConnectAsync(b);
+        var isPulling = false;
+        var wasBackAtLogout = false;
+        b.Interceptor.Respond = request =>
+        {
+            var path = request.RequestUri?.AbsolutePath;
+            if (path == "/sync/pull") isPulling = true;
+            else if (!isPulling || path?.EndsWith("/logout", StringComparison.Ordinal) != true) return null;
+            else wasBackAtLogout = CountHere("SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-ONLY-ON-B'") == 1;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{ \"rows\": [", System.Text.Encoding.UTF8, "application/json") };
+        };
+
+        Assert.StartsWith("Joining failed:", await SyncJoining.JoinAsync(Admin, SyncHarness.ServicePassword, Cancel));
+        Assert.True(isPulling);
+        Assert.True(wasBackAtLogout);
+        Assert.False(AppSyncSetup.TokensFor(SyncHarness.AdminUsername)!.HasToken);
+        AssertOldDatabaseIsBack();
+    }
+
+    private static void AssertOldDatabaseIsBack()
+    {
+        Assert.Equal(1, CountHere("SELECT COUNT(*) FROM Units WHERE SerialNumber = 'SN-ONLY-ON-B'"));
+        using var connection = Db.Open();
+        Assert.False(SyncStore.IsJoined(connection));
+    }
+
+    [Fact]
     public async Task A_pulled_account_signs_in_with_its_service_password_once_then_locally()
     {
         using var h = new SyncHarness();

@@ -248,7 +248,7 @@ public static class ReportRenderer
             })
             .WithMetadata(metadata);
         // RPT.17: an archive-ready PDF (PDF/A-2b: fonts embedded, document properties set) when every report asks for it.
-        if (pages.Count > 0 && pages.All(p => p.Layout.Page.ArchivePdf))
+        if (pages.Count > 0 && pages.All(p => p.Layout.Page.ArchivePdf && !p.Context.Options.NoArchive))
             document = document.WithSettings(new DocumentSettings { PDFA_Conformance = PDFA_Conformance.PDFA_2B });
         try { document.GeneratePdf(ms); }
         finally { _sectionsKnown = false; }

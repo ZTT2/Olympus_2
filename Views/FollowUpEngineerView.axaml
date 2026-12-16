@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.FollowUpEngineerView"
+             x:DataType="vm:FollowUpsViewModel">
+    <!-- What service engineers answered through an expiring link about this follow-up (Q91), to accept or dismiss, and Ask Service Engineer. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <TextBlock Classes="SectionLabel" Text="SERVICE ENGINEER" IsVisible="{Binding HasEngineerAnswers}" />
+        <ItemsControl x:Name="EngineerAnswerList" ItemsSource="{Binding EngineerAnswerRows}" IsVisible="{Binding HasEngineerAnswers}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EngineerAnswerRow">
+                    <Border Classes="FormCard">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+                            <controls:StatusPill HorizontalAlignment="Left" Tone="{Binding Tone}" Text="{Binding StateText}" />
+                            <TextBlock Classes="Body" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Heading}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Work}" />
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasParts}">
+                                <TextBlock Classes="FieldLabel" Text="Parts" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Parts}" />
+                            </StackPanel>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Asked}" IsVisible="{Binding Asked, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Footer}" />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Primary" Content="Accept…" IsVisible="{Binding CanDecide}" ToolTip.Tip="Write the work into the unit's service log, then book the retest"
+                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).AcceptEngineerAnswerCommand}" CommandParameter="{Binding}" />
+                                <Button Classes="Secondary" Content="Dismiss…" IsVisible="{Binding CanDecide}" ToolTip.Tip="Write nothing in the service log; the answer stays here"
+                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).DismissEngineerAnswerCommand}" CommandParameter="{Binding}" />
+                                <Button Classes="Ghost" IsVisible="{Binding HasFile}" ToolTip.Tip="The file comes from outside and nobody has checked it. Open it only if you expect it."
+                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenServiceReportCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Paperclip" />
+                                        <TextBlock Text="Open Service Report" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="SheetAskEngineer" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanAskEngineer}" Command="{Binding AskEngineerCommand}"
+                ToolTip.Tip="Make a link that asks the service engineer what was done on this unit">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Link" />
+                <TextBlock Text="Ask Service Engineer…" />
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -10,6 +11,7 @@ using Olympus_2.Models;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.ViewModels.Compliance;
 using Olympus_2.Views;
 
 namespace Olympus_2.Tests.Ui;
@@ -51,7 +53,36 @@ public sealed class PageScreenshotTests
         (ApplicationPageNames.Settings, "GoToSettingsCommand"),
         (ApplicationPageNames.ClientDashboard, "GoToClientDashboardCommand"),
         (ApplicationPageNames.ClientReportViewer, "GoToClientReportViewerCommand"),
+        (ApplicationPageNames.HealthSystems, "GoToHealthSystemsCommand"),
+        (ApplicationPageNames.ServiceAgreements, "GoToServiceAgreementsCommand"),
+        (ApplicationPageNames.DailyQc, "GoToDailyQcCommand"),
+        (ApplicationPageNames.Logbook, "GoToLogbookCommand"),
     ];
+
+    /// <summary>
+    /// Opens a page of <see cref="Pages"/> in the shell by its sidebar command. Daily QC (a client technologist) and the Logbook (a
+    /// trainee) have a command that does nothing for the administrator of these tests: the shell's Open is called directly for them.
+    /// </summary>
+    internal static void Go(HomeViewModel home, ApplicationPageNames page, string command)
+    {
+        switch (page)
+        {
+            case ApplicationPageNames.DailyQc:
+                OpenDirectly<DailyQcViewModel>(home, page, DailyQcViewModel.Title);
+                break;
+            case ApplicationPageNames.Logbook:
+                OpenDirectly<LogbookViewModel>(home, page, LogbookViewModel.Title);
+                break;
+            default:
+                ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!).Execute(null);
+                break;
+        }
+    }
+
+    private static void OpenDirectly<TPage>(HomeViewModel home, ApplicationPageNames page, string title) where TPage : PageViewModel =>
+        typeof(HomeViewModel).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(m => m.Name == "Open" && m.IsGenericMethodDefinition && m.GetParameters().Length == 3).MakeGenericMethod(typeof(TPage))
+            .Invoke(home, [page, title, (Action<TPage>)(_ => { })]);
 
     private static string? Folder()
     {
@@ -85,8 +116,11 @@ public sealed class PageScreenshotTests
         ApplicationPageNames.Cbt => new CbtViewModel(),
         ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
         ApplicationPageNames.SiteWorkspace => new SiteWorkspaceViewModel(),
-        ApplicationPageNames.HealthSystems => new HealthSystemsViewModel(),
         ApplicationPageNames.Compliance => new Olympus_2.ViewModels.Compliance.ComplianceViewModel(),
+        ApplicationPageNames.HealthSystems => new HealthSystemsViewModel(),
+        ApplicationPageNames.ServiceAgreements => new Olympus_2.ViewModels.Money.AgreementsViewModel(),
+        ApplicationPageNames.DailyQc => new DailyQcViewModel(),
+        ApplicationPageNames.Logbook => new LogbookViewModel(),
         _ => new PageViewModel { PageName = page },
     };
 
@@ -158,8 +192,7 @@ public sealed class PageScreenshotTests
                             var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
                             window.Show();
                             Settle();
-                            var go = (System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!;
-                            go.Execute(null);
+                            Go(home, page, command);
                             Settle();
                             using var frame = window.CaptureRenderedFrame();
                             frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}{(shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
@@ -231,7 +264,7 @@ public sealed class PageScreenshotTests
         }));
         foreach (var (page, command) in Pages)
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
-                scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));
+                scenarios.Add((page.ToString(), h => Go(h, page, command)));
 
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;

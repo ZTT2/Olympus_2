@@ -30,7 +30,8 @@ public partial class CommandBarView : UserControl
         InitializeComponent();
         // Before the box: Up, Down and Page keys would move its caret.
         QueryBox.AddHandler(KeyDownEvent, OnBoxKeyDown, RoutingStrategies.Tunnel);
-        DataContextChanged += (_, _) => Follow(DataContext as CommandBarViewModel);
+        // The bar's view model outlives this view, so it is listened to only while the view is in a window.
+        DataContextChanged += (_, _) => Follow(_window is null ? null : DataContext as CommandBarViewModel);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -39,6 +40,7 @@ public partial class CommandBarView : UserControl
         _window = TopLevel.GetTopLevel(this);
         _window?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         _window?.AddHandler(TextInputEvent, OnWindowTextInput, RoutingStrategies.Tunnel);
+        Follow(DataContext as CommandBarViewModel);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -48,6 +50,7 @@ public partial class CommandBarView : UserControl
         _window = null;
         _focusBefore = null;
         _bar?.Close();   // signed out: the next account starts with a closed bar
+        Follow(null);
         base.OnDetachedFromVisualTree(e);
     }
 

@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:data="clr-namespace:Olympus_2.Data"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:PracticesOnComputerViewModel"
+             x:Class="Olympus_2.Views.PracticesOnComputerView">
+    <!-- Administration › Maintenance › Practices on this Computer (Q86) -->
+    <Border Classes="Panel FormCard" IsVisible="{Binding IsAvailable}">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="Practices on this Computer" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="Each practice has its own database, accounts, settings, backups and sync server, and no record goes from one to another. One practice is open at a time. With two or more, Switch Practice shows in the account menu and on the sign-in page." />
+                <ItemsControl x:Name="PracticeRows" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PracticeRow">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                <TextBlock Grid.Column="0" Classes="Body" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
+                                           Text="{Binding Name}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsOther}" />
+                                <TextBox Grid.Column="0" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding Name}" IsVisible="{Binding IsOpen}"
+                                         PlaceholderText="Name of the practice" AutomationProperties.Name="Name of the practice" />
+                                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" CommandParameter="{Binding}" IsVisible="{Binding IsOpen}"
+                                        Command="{Binding $parent[UserControl].((vm:PracticesOnComputerViewModel)DataContext).RenameCommand}"
+                                        ToolTip.Tip="Save the name in the box">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Save" />
+                                        <TextBlock Text="Save Name" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" CommandParameter="{Binding}" IsVisible="{Binding CanRemove}"
+                                        Command="{Binding $parent[UserControl].((vm:PracticesOnComputerViewModel)DataContext).RemoveCommand}"
+                                        AutomationProperties.Name="{Binding RemoveName}"
+                                        ToolTip.Tip="Take this practice off the list. Its data stays on this computer.">
+                                    <TextBlock Text="Remove from List…" />
+                                </Button>
+                                <controls:StatusPill Grid.Column="3" VerticalAlignment="Center" Tone="Ok" Text="Open" IsVisible="{Binding IsOpen}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OthersText}"
+                           IsVisible="{Binding OthersText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanAddPractices}">
+                    <TextBlock Classes="SectionLabel" Text="Add a practice" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="The new practice starts empty. Give its administrator (username Admin) a password now; there is no other way in until that person has made accounts." />
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                        <TextBox x:Name="NewPracticeName" Width="{DynamicResource SearchBoxWidth}" MaxLength="60" Text="{Binding NewName}"
+                                 PlaceholderText="Name of another practice" AutomationProperties.Name="Name of another practice" />
+                        <TextBox x:Name="NewPracticePassword" Width="{DynamicResource SearchBoxWidth}" PasswordChar="•" Text="{Binding NewPassword}"
+                                 PlaceholderText="Administrator password" AutomationProperties.Name="Administrator password of the new practice" />
+                        <TextBox x:Name="NewPracticePasswordAgain" Width="{DynamicResource SearchBoxWidth}" PasswordChar="•" Text="{Binding RepeatedPassword}"
+                                 PlaceholderText="Password again" AutomationProperties.Name="Administrator password of the new practice, again" />
+                    </WrapPanel>
+                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding AddMessage}" IsVisible="{Binding HasAddMessage}" />
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddCommand}"
+                            ToolTip.Tip="Make an empty practice with its own data folder on this computer">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Practice" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFound}">
+                    <TextBlock Classes="SectionLabel" Text="Not on the list" />
+                    <ItemsControl ItemsSource="{Binding Found}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="data:PracticeEntry">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding Name}" />
+                                    <Button Classes="Link" VerticalAlignment="Center" Content="Put Back" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[UserControl].((vm:PracticesOnComputerViewModel)DataContext).PutBackCommand}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

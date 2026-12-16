@@ -98,6 +98,7 @@ internal sealed class SignatureBlock : IBlockRenderer
                     col.Item().Text($"Amended after signing: version {session.Version}. The audit trail records each change and its reason.")
                         .FontSize(8).FontColor(ReportStyle.Muted);
                 if (SupervisedLine(context) is { } supervised) col.Item().Text(supervised).FontSize(8).FontColor(ReportStyle.Muted);
+                if (context.CertificateNote is { } note) col.Item().Text(note).FontSize(8).FontColor(ReportStyle.Muted);
             });
             return;
         }
@@ -150,6 +151,7 @@ internal sealed class SignatureBlock : IBlockRenderer
                 else text.Italic();
             }
             if (SupervisedLine(context) is { } supervised) col.Item().Text(supervised).FontSize(8).Italic().FontColor(accent);
+            if (context.CertificateNote is { } note) col.Item().Text(note).FontSize(8).Italic().FontColor(accent);
         });
     }
 }

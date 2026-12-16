@@ -19,7 +19,14 @@ public sealed record AppCommand(string Id, string Title, string Category, Action
 }
 
 /// <summary>What only the shell's view can do, given to the command bar by <c>HomeView</c> (the search box, flyouts, the main window's Exit).</summary>
-public sealed record ShellViewActions(Action GoToSearch, Action SwitchSite, Action ShowNotifications, Action WallDisplay, Action Exit);
+public sealed record ShellViewActions(Action GoToSearch, Action SwitchSite, Action ShowNotifications, Action WallDisplay, Action Exit)
+{
+    /// <summary>The practices that Switch Practice offers now (Q86); none while this computer has one practice.</summary>
+    public Func<IReadOnlyList<ShellPractice>> OtherPractices { get; init; } = static () => [];
+}
+
+/// <summary>Another practice on this computer, and the step that asks and then changes to it.</summary>
+public sealed record ShellPractice(string Id, string Name, Action Switch);
 
 /// <summary>
 /// The command bar's commands: every page of <see cref="SearchActions.Pages"/>, the sections of Settings and the shell's own actions.
@@ -74,9 +81,9 @@ public static class AppCommands
     /// <summary>The sections of Settings, with the rule that shows each (the same as the section list of <see cref="SettingsViewModel"/>).</summary>
     private static readonly (string Key, string Title, string Words, Func<User, bool> IsShown)[] SettingsSections =
     [
-        (SettingsViewModel.ProfileSection, "Profile and signature", "name email phone", static _ => true),
-        (SettingsViewModel.PasswordSection, "Password", "change password sign in", static _ => true),
-        (SettingsViewModel.StartSection, "Start page", "startup", Staff),
+        (SettingsViewModel.ProfileSection, "Profile and signature", "name email phone certificate pfx pdf", static _ => true),
+        (SettingsViewModel.PasswordSection, "Password", "change password sign in windows hello pin face fingerprint unlock", static _ => true),
+        (SettingsViewModel.StartSection, "Start page", "startup record tabs taskbar quick capture key", Staff),
         (SettingsViewModel.NotificationsSection, "Notifications", "bell notices alerts", Staff),
         (SettingsViewModel.ShortcutsSection, "Keyboard shortcuts", "rebind keys hotkeys keybindings", static u => u.UserId is not null),
         (SettingsViewModel.SyncSection, "Multi-user Sync", "server connect", static u => !u.IsAdministrator),
@@ -141,6 +148,8 @@ public static class AppCommands
         Do("new-task", "New task", () => home.RunSearchAction(new SearchAction(SearchActionKind.NewTask)), "add create boards", when: canEdit);
         Do("quick-capture", "Quick capture", () => home.QuickCapture.OpenCommand.Execute(null), "new add task note message", KeyMap.QuickCapture,
             home.QuickCapture.CanCapture);
+        Do("new-follow-up", "New follow-up", () => home.Take(new AppRequest(AppRequestKind.NewFollowUp)), "add create raise",
+            when: canEdit && user.CanUsePhysicistApplications);
         Do("search", "Go to the search box", () => view?.GoToSearch(), "find global documents", KeyMap.Search, view is not null && !user.IsTrainee);
         Do("switch-site", "Switch site", () => view?.SwitchSite(), "recent pinned change", KeyMap.SwitchSite,
             view is not null && user.CanUsePhysicistApplications);
@@ -149,6 +158,12 @@ public static class AppCommands
         Do("back", "Back", () => home.GoBackCommand.Execute(null), "go previous page", KeyMap.GoBack, home.GoBackCommand.CanExecute(null));
         Do("forward", "Forward", () => home.GoForwardCommand.Execute(null), "go next page", KeyMap.GoForward, home.GoForwardCommand.CanExecute(null));
         Do("pop-out", "Pop out this page", () => home.PopOutCommand.Execute(null), "new window monitor", KeyMap.PopOut, home.CanPopOut);
+        // Record tabs (Q32), as the header's pin and the strip have them.
+        Do("tab-keep", "Keep as Tab", () => home.RecordTabs.KeepCommand.Execute(null), "pin record site unit test", KeyMap.KeepAsTab,
+            home.RecordTabs.KeepCommand.CanExecute(null));
+        Do("tab-next", "Next record tab", () => home.RecordTabs.Step(1), "switch", KeyMap.NextTab, home.RecordTabs.HasTabs);
+        Do("tab-previous", "Previous record tab", () => home.RecordTabs.Step(-1), "switch", KeyMap.PreviousTab, home.RecordTabs.HasTabs);
+        Do("tab-close", "Close the record tab on screen", () => home.RecordTabs.CloseActive(), "unpin", KeyMap.CloseWindow, home.RecordTabs.Active is not null);
         Do("copy-link", "Copy link", () => home.CopyLinkCommand.Execute(null), "share record url", when: home.CanCopyLink);
         Do("timer-start", "Start the timer on this site", () => home.Timer.StartCommand.Execute(null), "time work clock", when: home.Timer.CanStart);
         Do("timer-stop", "Stop the timer and save the time", () => home.Timer.StopCommand.Execute(null), "work clock", when: home.Timer.IsRunning);
@@ -175,12 +190,15 @@ public static class AppCommands
             KeyMap.UserGuide);
         Add(list, "shortcuts", "Show the Keyboard Shortcuts", HelpCategory, () => home.OpenKeyboardShortcutsCommand.Execute(null),
             "open help keys hotkeys", KeyMap.ShowShortcuts);
+        Add(list, "report-problem", "Report a Problem…", HelpCategory, () => home.ReportProblemCommand.Execute(null), "help bug error support administrator");
         Add(list, "whats-new", "Open What's New", HelpCategory, () => home.OpenWhatsNewCommand.Execute(null), $"{OpenWords} help changes version",
             when: home.CanOpenWhatsNew);
         Add(list, "tour", "Take the Tour", HelpCategory, home.StartTour, "start again help first run introduction", when: TourViewModel.IsAvailableFor(user));
         Add(list, "check-updates", "Check for Updates", HelpCategory, home.CheckForUpdates, "new version update");
         Add(list, "restart-update", "Restart to update Olympus", HelpCategory, AppUpdates.RestartNow, "install new version now",
             when: AppUpdates.Current.State == AppUpdateState.Ready);
+        foreach (var practice in view?.OtherPractices() ?? [])
+            Add(list, "practice." + practice.Id, $"Switch Practice to {practice.Name}", AccountCategory, practice.Switch, "change other database");
         Add(list, "sign-out", "Sign out", AccountCategory, () => home.SignOut?.Invoke(), "log logout signout", KeyMap.SignOut);
         Add(list, "exit", "Exit Olympus…", AccountCategory, () => view?.Exit(), "quit close", KeyMap.Exit, view is not null);
     }

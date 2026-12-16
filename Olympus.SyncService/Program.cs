@@ -68,6 +68,8 @@ builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<SyncOp
 });
 builder.Services.AddSingleton<AccessLogStore>();
 builder.Services.AddSingleton(sp => new BlobStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<DataPaths>().Blobs, sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<Olympus.SyncService.Links.LinkService>();
+builder.Services.AddSingleton<Olympus.SyncService.Links.LinkThrottle>();
 builder.Services.AddSingleton<ClientScopes>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<PullService>();

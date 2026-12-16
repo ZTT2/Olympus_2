@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Olympus.Simulation.Physics.Ct;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.Views;
 using Olympus_2.Views.Simulation;
@@ -70,9 +71,26 @@ public partial class LayoutParityTests
             _ => null,
         }).OfType<string>();
 
+    public static TheoryData<SimulationLayout, SimulatedStudyState, string> CasesOf(int part, int parts)
+    {
+        var data = new TheoryData<SimulationLayout, SimulatedStudyState, string>();
+        foreach (var row in TestParts.Of(Cases(), part, parts)) data.Add(row);
+        return data;
+    }
+
     [AvaloniaTheory]
-    [MemberData(nameof(Cases))]
-    public async Task Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace(SimulationLayout layout, SimulatedStudyState state, string condition)
+    [MemberData(nameof(CasesOf), 1, 3)]
+    public Task Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace_part_1_of_3(SimulationLayout layout, SimulatedStudyState state, string condition) => KernelAndMethodAreReachable(layout, state, condition);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(CasesOf), 2, 3)]
+    public Task Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace_part_2_of_3(SimulationLayout layout, SimulatedStudyState state, string condition) => KernelAndMethodAreReachable(layout, state, condition);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(CasesOf), 3, 3)]
+    public Task Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace_part_3_of_3(SimulationLayout layout, SimulatedStudyState state, string condition) => KernelAndMethodAreReachable(layout, state, condition);
+
+    private static async Task KernelAndMethodAreReachable(SimulationLayout layout, SimulatedStudyState state, string condition)
     {
         using var db = TestDatabase.Create();
         var id = condition is "" or Queued ? SimulationPageTests.StudyIn(state)

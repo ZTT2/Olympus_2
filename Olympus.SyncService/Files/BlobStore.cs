@@ -17,6 +17,9 @@ public sealed partial class BlobStore
     private readonly TimeProvider _time;
     private readonly object _gate = new();
 
+    /// <summary>How many days the PDF of an expiring link stays after the last link to it has ended.</summary>
+    public const int LinkFileDays = 7;
+
     public BlobStore(SqliteDatabase db, string root, TimeProvider time)
     {
         _db = db;
@@ -59,6 +62,8 @@ public sealed partial class BlobStore
     /// Design §9 item 5 (D203): removes files no live record has named for <paramref name="unreferencedFor"/>. Each pass
     /// marks files that have just become unreferenced, clears the mark on files named again, and deletes the ones marked
     /// long enough ago. Returns how many were deleted. A file that cannot be deleted now (in use) is tried at the next pass.
+    /// A working expiring link names its report PDF as a record does (Q87); <see cref="LinkFileDays"/> after the last one has ended, the PDF goes,
+    /// unless a record, also a deleted one, has named the same file: that one keeps the longer time.
     /// </summary>
     public int RemoveUnreferenced(TimeSpan unreferencedFor)
     {
@@ -67,12 +72,16 @@ public sealed partial class BlobStore
         using (var connection = _db.Open())
         {
             using var transaction = connection.BeginTransaction();
-            const string named = "EXISTS (SELECT 1 FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = Blobs.Sha256 AND r.Deleted = 0)";
-            Execute(connection, $"UPDATE Blobs SET UnreferencedSince = NULL WHERE UnreferencedSince IS NOT NULL AND {named}");
+            const string named = "(EXISTS (SELECT 1 FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = Blobs.Sha256 AND r.Deleted = 0) " +
+                                 "OR EXISTS (SELECT 1 FROM ExpiringLinks l WHERE l.FileSha256 = Blobs.Sha256 AND l.RevokedAt IS NULL AND l.ExpiresAt > $a))";
+            Execute(connection, $"UPDATE Blobs SET UnreferencedSince = NULL WHERE UnreferencedSince IS NOT NULL AND {named}", SqliteDatabase.ToText(now));
             Execute(connection, $"UPDATE Blobs SET UnreferencedSince = $a WHERE UnreferencedSince IS NULL AND NOT {named}", SqliteDatabase.ToText(now));
             using var select = connection.CreateCommand();
-            select.CommandText = "SELECT Sha256 FROM Blobs WHERE UnreferencedSince IS NOT NULL AND UnreferencedSince <= $a";
+            select.CommandText = "SELECT Sha256 FROM Blobs WHERE UnreferencedSince IS NOT NULL AND (UnreferencedSince <= $a " +
+                                 "OR (UnreferencedSince <= $b AND EXISTS (SELECT 1 FROM ExpiringLinks l WHERE l.FileSha256 = Blobs.Sha256) " +
+                                 "AND NOT EXISTS (SELECT 1 FROM RowFiles f WHERE f.Sha256 = Blobs.Sha256)))";
             select.Parameters.AddWithValue("$a", SqliteDatabase.ToText(now - unreferencedFor));
+            select.Parameters.AddWithValue("$b", SqliteDatabase.ToText(now.AddDays(-LinkFileDays)));
             due = [];
             using (var reader = select.ExecuteReader())
                 while (reader.Read()) due.Add(reader.GetString(0));

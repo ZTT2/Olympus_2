@@ -108,6 +108,17 @@ The **Devices** card lists every computer that has signed in to the sync service
 
 Click **Revoke** to stop a lost or unused device syncing. It must sign in again to sync. You cannot revoke this computer; use **Disconnect** for that.
 
+## Expiring links
+
+An expiring link opens one signed report, or asks a service engineer about one follow-up, in a browser and without an account. Anyone who has the link can use it until it ends.
+
+1. An administrator ticks **Staff can make expiring links**. It is off at first. When it is off, no link works.
+2. Staff make a link from a signed test (**Share Report Link…**) or from a follow-up (**Ask Service Engineer…**).
+3. The card lists every link: who made it, how often it was opened, its end, and why an ended link stopped.
+4. Click **Revoke** to end a link at once.
+
+A link also stops when its record is deleted or reopened, when the follow-up moves to another unit or site, and while the account that made it is suspended. Turning the setting off ends every open link for good, also when you turn it on again.
+
 ## Sync check
 
 On the **Sync Service** card, **Save Sync Check…** saves a text file listing every record that syncs on this computer, with a fingerprint of each. Two computers that are in step save the same list, and the sync service makes the same list of what it holds. Compare them with `deploy/compare-sync-checks.ps1`; the pilot (`deploy/pilot.md`) does this at the end of its week. A client computer holds only its own sites, so its list is shorter.

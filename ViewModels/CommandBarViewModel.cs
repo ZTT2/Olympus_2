@@ -98,6 +98,16 @@ public sealed partial class CommandBarViewModel : ObservableObject
 
     public void Close() => IsOpen = false;
 
+    /// <summary>The shell left the window (sign-out): closed, and nothing of its commands, its words or the account's last use stays.</summary>
+    public void Forget()
+    {
+        Close();
+        _all = [];
+        _recent = [];
+        Query = string.Empty;
+        Refresh();
+    }
+
     /// <summary>Moves the highlighted row; past the last row comes the first (and back).</summary>
     public void Move(int step)
     {

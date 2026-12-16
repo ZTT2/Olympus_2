@@ -268,7 +268,7 @@ public class HomeSidebarTests
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
-        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Keyboard Shortcuts", "-", "Wall Display", "Sign out", "Exit Olympus…" },
+        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Report a Problem…", "Keyboard Shortcuts", "-", "Wall Display", "Switch Practice", "Sign out", "Exit Olympus…" },
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
@@ -284,6 +284,7 @@ public class HomeSidebarTests
         menu.ShowAt(account);
         Dispatcher.UIThread.RunJobs();
         Assert.True(Entry("Administration").IsVisible);
+        Assert.False(Entry("Switch Practice").IsVisible);   // one practice on this computer (Q86)
         Entry("Settings").Command!.Execute(null);
         Assert.Equal(ApplicationPageNames.Settings, home.CurrentPageName);
         Entry("Administration").Command!.Execute(null);

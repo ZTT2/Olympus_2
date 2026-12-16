@@ -81,6 +81,9 @@ public sealed class ServiceFixture : IDisposable
     public ManualTime Time { get; } = new();
     public HttpClient Client { get; }
 
+    /// <summary>A client that sends a body while it is written. <see cref="Client"/> follows redirects and for that reads the whole body before it sends the request.</summary>
+    public HttpClient StreamingClient() => _factory.Server.CreateClient();
+
     public T Get<T>() where T : notnull => _factory.Services.GetRequiredService<T>();
 
     public Account AddAccount(string username, string level, bool passwordChangeRequired = false) =>

@@ -94,6 +94,17 @@ public sealed partial class ShellPlacesViewModel : ObservableObject
         _state.Remember(place);
         _store.Save(userId, _state);
         Rebuild();
+        Remembered?.Invoke();
+    }
+
+    /// <summary>Runs after each place that went first (the taskbar's recent units, Q85).</summary>
+    internal Action? Remembered { get; set; }
+
+    /// <summary>The units opened last, newest first.</summary>
+    public IReadOnlyList<ShellPlace> RecentUnits()
+    {
+        Follow();
+        return _state.Recent.Where(p => p.Kind == SearchHit.Unit).ToList();
     }
 
     /// <summary>The search box's Recent group: the last places opened, the first row captioned "Recent".</summary>

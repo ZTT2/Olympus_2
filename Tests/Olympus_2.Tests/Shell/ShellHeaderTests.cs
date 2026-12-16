@@ -189,6 +189,18 @@ public class ShellHeaderTests
         afterSave.Fire();
         Assert.Equal(2, reads);
         Assert.False(afterSave.Running);
+
+        // The shell left the window: both timers stop, and a save no longer waits for one.
+        centre.Saved();
+        centre.DetachTimer(every);
+        Assert.False(every.Running);
+        Assert.False(afterSave.Running);
+        centre.Saved();
+        every.Fire();
+        Assert.False(afterSave.Running);
+        Assert.Equal(2, reads);
+        centre.AttachTimer(every, afterSave);
+        Assert.True(every.Running);
     }
 
     [Fact]

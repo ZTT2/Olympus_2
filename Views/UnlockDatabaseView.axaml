@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.UnlockDatabaseView"
              x:DataType="viewmodel:UnlockDatabaseViewModel">
@@ -25,6 +26,7 @@
                         <Image Source="../Assets/Logos/Olympus Logo-on-light.png"
                                IsVisible="{Binding !#LogoOnDark.IsVisible}" />
                     </Panel>
+                    <views:PracticeSwitcher HorizontalAlignment="Left" />
                     <shadUi:CardTitle Content="{Binding Title}" />
                     <shadUi:CardDescription>
                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
@@ -32,7 +34,7 @@
                 </StackPanel>
             </shadUi:Card.Header>
 
-            <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding AsksForKey}">
                 <TextBox Name="RecoveryKeyBox"
                          PlaceholderText="XXXXX-XXXXX-XXXXX-…"
                          shadUi:ControlAssist.Label="Recovery key"
@@ -53,7 +55,7 @@
                             <TextBlock Text="Exit" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Classes="Primary" Command="{Binding UnlockCommand}">
+                    <Button Grid.Column="2" Classes="Primary" Command="{Binding UnlockCommand}" IsVisible="{Binding AsksForKey}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LockOpen" />
                             <TextBlock Text="Unlock" />

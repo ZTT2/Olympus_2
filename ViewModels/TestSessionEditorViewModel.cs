@@ -49,6 +49,9 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The stored session's id: the existing one, or the draft saved after an error.</summary>
     private int? _sessionId;
 
+    /// <summary>The stored test on screen; null until a new one is saved (its record tab, Q32).</summary>
+    internal int? OpenSessionId => _sessionId;
+
     /// <summary>Stored results for tests no longer in the protocol: kept unchanged when saving.</summary>
     private readonly List<TestResult> _archived = new();
 
@@ -663,26 +666,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         ClearRecovery();   // the draft holds it now
         return $"{ExportService.UnitLabel(Unit)}, {session.TestDateDisplay}";
     }
-
-    [RelayCommand]
-    private async Task ExportPdf(Control? anchor)
-    {
-        if (IsTrial) return;
-        var failed = await AttemptAsync(async () =>
-        {
-            var session = BuildSession(_existing?.Status ?? TestSession.Draft);
-            // The dialog's export is always a client copy (it has no Internal Copy tick) and uses the session's stamped template version.
-            var saved = await ExportService.SaveAsync(anchor, "Export test report",
-                TestReportService.DefaultFileName(Site, Unit, session), ExportService.PdfFile,
-                () => CreateExportPdfAsync(session), ExportContext.For(Site, Unit, session.TestType, session.TestDate, "Report"));
-            if (saved is not null) ValidationMessage = $"Report saved: {saved}";
-        }, "Could not create the report.");
-        if (failed is not null) ValidationMessage = failed;
-    }
-
-    /// <summary>The dialog's export PDF: always a client copy, on the session's stamped template version.</summary>
-    internal Task<byte[]> CreateExportPdfAsync(TestSession session) =>
-        TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
 
     [RelayCommand]
     private void Cancel() { if (_surveyLeave is { } leave) leave(); else RequestClose(); }   // in the survey: leave the survey

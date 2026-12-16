@@ -43,6 +43,8 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // A service engineer's answer and its file (Q91): added by the service only, decided once by staff.
+        if (EngineerFixWriteCheck.Concerns(table, merged, storedPayload)) return EngineerFixWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Imported past results (Q37): an import, its tests and its file, administrators too.
         if (PastResultWriteCheck.Concerns(table, merged, storedPayload))
             return PastResultWriteCheck.Allows(account, table, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
@@ -70,6 +72,8 @@ public static class AccessRules
         if (ComplianceWriteCheck.Covers(table.Name)) return ComplianceWriteCheck.Allows(account, table.Name, uid, merged, stored, storedPayload, rows);
         // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
+        // A problem report (Q23): a staff account's own, never changed afterwards but for an administrator's done mark.
+        if (ProblemReportWriteCheck.Covers(table.Name)) return ProblemReportWriteCheck.Allows(account, uid, merged, stored, storedPayload, rows);
         // The picture of a site group (D378): staff, one small PNG.
         if (SiteGroupImageCheck.Covers(table.Name)) return SiteGroupImageCheck.Allows(account, merged, stored, storedPayload);
         // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
@@ -120,6 +124,7 @@ public static class AccessRules
     public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null,
         IRowWriter? rows = null)
     {
+        if (stored is { Deleted: false } && EngineerFixWriteCheck.Concerns(stored)) return EngineerFixWriteCheck.MayDelete(account);
         // A comment goes with its author, an administrator or its record; a CBT text version only with its text, administrators
         // included; a saved CBT item with its account, an administrator or its item (D321).
         if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false })
@@ -131,6 +136,7 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
+        if (ProblemReportWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ProblemReportWriteCheck.MayDelete(account, stored);
         if (ComplianceWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ComplianceWriteCheck.MayDelete(account, table.Name, stored, rows);
         if (MoneyWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return MoneyWriteCheck.MayDelete(account, table.Name, stored, deletedWith);
         // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48); administrators too.

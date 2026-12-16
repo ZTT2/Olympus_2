@@ -142,6 +142,9 @@ public sealed record ReportContext
     /// </summary>
     public byte[]? SignatureImage { get; init; }
 
+    /// <summary>Why this PDF has no certificate signature although the signer has a certificate (Q88); the signature block prints it.</summary>
+    public string? CertificateNote { get; init; }
+
     /// <summary>The approved peer review of the session (<c>{review.by}</c>, <c>{review.date}</c>, the supervised line); null when none.</summary>
     public ReportReview? Review { get; init; }
 

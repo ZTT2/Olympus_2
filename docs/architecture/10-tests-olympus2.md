@@ -5528,11 +5528,11 @@ The gates of the Style feature (architecture D121), each over every style in `Ui
 | `Every_style_sets_every_material_for_both_variants` | `recipe.Materials(light)` | Exactly the keys of `Material.Brushes`, `Shadows` (+ `PanelShadow`) and only keys of `Radii` |
 | `Modern_materials_are_the_colour_tokens` (AvaloniaTheory, 4 mode and colour pairs) | Modern applied, a probe control | Each brush material resolves to the colour of its old token; each shadow is empty |
 | `A_style_changes_materials_only` | Every non-material key of Olympus.Look/Styles/Theme.axaml before and after `Apply(style)` | No value changed |
-| `Switching_style_raises_one_theme_change_and_follows_the_colours` | `ThemeService.Changed` counted over `Apply(style)`; then Nord | At most one change; the panel surface differs between Olympus and Nord |
+| `Switching_style_raises_one_theme_change_and_follows_the_colours_part_1_of_5` and its other parts | `ThemeService.Changed` counted over `Apply(style)`; then Nord | At most one change; the panel surface differs between Olympus and Nord |
 | `Text_and_edges_meet_wcag_contrast_in_every_colour_family` | `UiStyleService.Resolve` for every theme | Text 4.5:1 on window, panel, header, sidebar, dialog, menu; body text on rows, wells and button faces; primary text; status colours and accent on a panel; focus ring and a field's boundary 3:1 |
 | `In_the_olympus_colours_a_style_keeps_its_own_look` | Resolved materials of each style and Modern in Olympus dark and light | At least four brushes differ from Modern, or at least two shadows are set |
 | `Materials_reach_the_controls_shadui_draws` (AvaloniaFact) | High Contrast applied; an Outline button, an "Outline Icon" button, a text box, a ShadUI Card and an open ShadUI dialog | The rendered parts carry the materials (button face, edge and shadow; text box well and shadow; card surface and edge; dialog surface and edge); the icon button keeps ShadUI's own face |
-| `No_style_moves_a_control_on_any_page` (AvaloniaFact) | Every page of `RedesignScreenshotTests.Pages()` laid out in Modern and in each other style | Same number of controls, each at the same place and size |
+| `No_style_moves_a_control_on_any_page_part_1_of_10` and its other parts (AvaloniaFact) | Every page of `RedesignScreenshotTests.Pages()` laid out in Modern and in each other style | Same number of controls, each at the same place and size |
 
 ### ThemeSimulationTokenTests.cs
 
@@ -5879,7 +5879,7 @@ Partial of `LayoutParityTests`: method/strength/kernel field parity and the expe
 | `GenericField` | editable flag | "GenericBox" or "GenericReadOnly" |
 | `ExpectedPanels` | Layout, study | Panel names the workspace must show or have one click away |
 | `PanelsShown` | Study view | Names of panels visible in the view's controls |
-| `Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace` (Theory, Cases) | Layout, state, condition | IsEditable matches state, method/kernel pickers bound to Setup pickers, expected fields visible and non-expected hidden |
+| `Kernel_method_and_strength_fields_are_reachable_in_every_state_of_every_workspace_part_1_of_3` and its other parts (Theory, Cases) | Layout, state, condition | IsEditable matches state, method/kernel pickers bound to Setup pickers, expected fields visible and non-expected hidden |
 
 ### LayoutParityTests.Frames.cs
 
@@ -6683,7 +6683,7 @@ Layout budget, readability, KernelPicker completeness and Pipeline inspector siz
 | `MinImageWidthShare`/`HeightShare`, `Sizes` | 45 % x 55 %; 1366x768, 2277x1280, 1920x1080, 2560x1440 | Constants |
 | `Cases` (TheoryData) | Built layouts x states x sizes | Theory data |
 | `Settings`, `Open`, `BoundsIn`, `OnScreen` (helpers) | Layout; study; control | Settings with layout; host a study screen; bounds helpers |
-| `The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off` (Theory) | Each case | Workspace view type, job strip only when Running, frame, preview/viewer visibility, image width >= 45 % and height >= 55 %, shared commands clickable, one Primary per panel, text size/trim/tooltip checks |
+| `The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off_part_1_of_3` and its other parts (Theory) | Each case | Workspace view type, job strip only when Running, frame, preview/viewer visibility, image width >= 45 % and height >= 55 %, shared commands clickable, one Primary per panel, text size/trim/tooltip checks |
 | `AssertTextWholeAndReadable` (helper) | Window | Font >= FontSizeCaption, trimmed text has tooltip, text fits |
 | `PickerCases` (TheoryData) | Layouts x sizes | Theory data |
 | `The_KernelPicker_is_whole_where_it_is_shown_whole_and_its_decode_line_takes_at_most_two_lines` (Theory) | Each layout/size in Draft | Exactly one picker shown, inside scroll viewer and window, parts inside picker, decode line 1-2 lines |

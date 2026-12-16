@@ -97,6 +97,10 @@ Rules for every worker:
 | 82 | Ask Yes or No before a delete in a compliance list | QoL Q45 | QoL D4 | none | ViewModels/Compliance/ComplianceTabViewModel.cs (Ask, DeleteQuestion) |
 | 83 | Fill a PDF form (AcroForm) from named values; never sent | QoL Q50 | QoL D4 | none | Services/StateFormFiller.cs (PDFsharp), Models/Compliance/StateFormData.cs |
 | 84 | Strip camera data (EXIF) from a JPEG when attached to a record | QoL Q42 | QoL D4 | none | Models/ImageMetadata.cs |
+| 85 | Practices on this computer: the open data folder, one Olympus at a time, requests from a second start | QoL Q86, Q85 (any later start argument) | QoL E1 | `GlobalConfig` | Data/PracticeStore.cs, Services/Practices.cs, Services/AppInstance.cs, Services/AppRequest.cs |
+| 86 | Taskbar list and a key for every program, behind interfaces with fakes; requests that wait for sign-in and unlock | QoL Q85 | QoL E1 | `AppRequest` | Services/DesktopShortcuts.cs, Services/WindowsTaskbar.cs, ViewModels/MainViewModel.Requests.cs |
+| 87 | Cut personal data and secrets out of log text | QoL Q23 (any later export of log lines) | QoL E1 | `AssistantPrivacy` | Services/ProblemScrub.cs |
+| 88 | Expiring link: a secret address for one record and one purpose, without an account | QoL Q87, Q91 (later: any page for a person without an account) | QoL E2 | none | Olympus.Sync.Contracts/ExpiringLinks.cs, Olympus.SyncService/Links/ (LinkService, LinkPages, LinkThrottle), Services/ExpiringLinkCalls.cs, ViewModels/ExpiringLinkViewModel.cs |
 
 ## Order changes made for reuse
 

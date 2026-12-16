@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Models.Simulation;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels.Simulation;
 using Olympus_2.ViewModels.Simulation.Workspaces;
 using Olympus_2.Views;
@@ -46,6 +47,13 @@ public partial class StudyScreenLayoutTests
         return data;
     }
 
+    public static TheoryData<SimulationLayout, SimulatedStudyState, double, double> CasesOf(int part, int parts)
+    {
+        var data = new TheoryData<SimulationLayout, SimulatedStudyState, double, double>();
+        foreach (var row in TestParts.Of(Cases(), part, parts)) data.Add(row);
+        return data;
+    }
+
     private static UserSimulationSettings Settings(SimulationLayout layout) =>
         UserSimulationSettings.Default with { Layout = layout, AutoPreview = false, LayoutHintSeen = true };
 
@@ -82,9 +90,18 @@ public partial class StudyScreenLayoutTests
     }
 
     [AvaloniaTheory]
-    [MemberData(nameof(Cases))]
-    public async Task The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off(SimulationLayout layout,
-        SimulatedStudyState state, double width, double height)
+    [MemberData(nameof(CasesOf), 1, 3)]
+    public Task The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off_part_1_of_3(SimulationLayout layout, SimulatedStudyState state, double width, double height) => ImageCommandsAndText(layout, state, width, height);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(CasesOf), 2, 3)]
+    public Task The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off_part_2_of_3(SimulationLayout layout, SimulatedStudyState state, double width, double height) => ImageCommandsAndText(layout, state, width, height);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(CasesOf), 3, 3)]
+    public Task The_image_keeps_its_budget_the_shared_commands_take_the_click_and_no_text_is_too_small_or_cut_off_part_3_of_3(SimulationLayout layout, SimulatedStudyState state, double width, double height) => ImageCommandsAndText(layout, state, width, height);
+
+    private static async Task ImageCommandsAndText(SimulationLayout layout, SimulatedStudyState state, double width, double height)
     {
         using var db = TestDatabase.Create();
         var (study, view, window) = Open(layout, state, width, height);

@@ -17,6 +17,12 @@ public enum DatabaseLockState
 
     /// <summary>The database is encrypted and this computer has no key that opens it: the recovery key is needed.</summary>
     Locked,
+
+    /// <summary>The practice was used before and its database is gone or empty: the person decides (<see cref="DatabaseEncryption.IsMissing"/>).</summary>
+    Missing,
+
+    /// <summary>A crash stopped a join of a sync service: the person decides (<see cref="DatabaseEncryption.InterruptedJoin"/>).</summary>
+    JoinInterrupted,
 }
 
 /// <summary>
@@ -26,7 +32,7 @@ public enum DatabaseLockState
 /// (a one-time upgrade that keeps the plain original as a before-encryption copy for 7 days). Without a key that opens
 /// the database the app is locked until someone enters the recovery key (<see cref="Unlock"/>).
 /// </summary>
-public static class DatabaseEncryption
+public static partial class DatabaseEncryption
 {
     /// <summary>The file in the data folder that holds this installation's id and whether the recovery key was saved.</summary>
     public const string StateFileName = "database-encryption.json";
@@ -94,9 +100,17 @@ public static class DatabaseEncryption
         {
             secrets = store;
             Problem = null;
+            IsFileBusy = false;
+            InterruptedJoin = null;
+            SetMissing(false);
             try
             {
+                if (WaitUntilReadable(GlobalConfig.currentDBPath) is { } held) return LockBusy(held);
                 return PrepareLocked(store, now);
+            }
+            catch (SqliteException e) when (e.SqliteErrorCode is 5 or 6 or 14)   // busy, locked, can't open
+            {
+                return LockBusy(e);
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -105,7 +119,7 @@ public static class DatabaseEncryption
                 // database that is still plain: it stays as it was (as before 2.19.0) and the next start tries again.
                 LogService.Error("Database encryption could not be prepared", e);
                 var db = GlobalConfig.currentDBPath;
-                if (File.Exists(db) && IsPlainFile(db))
+                if (IsPlainAndReadable(db))
                 {
                     GlobalConfig.databaseKey = null;
                     IsLocked = false;
@@ -120,13 +134,66 @@ public static class DatabaseEncryption
         }
     }
 
-    /// <summary>Why the database is locked when it is not just a missing key (the key store failed); null otherwise.</summary>
+    /// <summary>Why the database is locked when it is not just a missing key (the key store failed, another program has the file); null otherwise.</summary>
     public static string? Problem { get; private set; }
+
+    /// <summary>Another program holds the database file, so no key was tried: the page asks for none.</summary>
+    public static bool IsFileBusy { get; private set; }
+
+    public const string FileBusyText = "Another program is using the database file. Close it and start Olympus again.";
+
+    /// <summary>The wait between two tries to read a database file that another program holds (a backup or virus scan is often quick).</summary>
+    internal static TimeSpan BusyWait { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    private const int BusyTries = 6;
+
+    /// <summary>Null when the file can be read (or is not there), otherwise what stood in the way after the last try.</summary>
+    private static Exception? WaitUntilReadable(string db)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (File.Exists(db))
+                    using (new FileStream(db, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { }
+                return null;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogService.Warn($"The database file can't be read (try {attempt.ToString(CultureInfo.InvariantCulture)}): {e.Message}");
+                if (attempt == BusyTries) return e;
+            }
+
+            System.Threading.Thread.Sleep(BusyWait);
+        }
+    }
+
+    private static DatabaseLockState LockBusy(Exception e)
+    {
+        LogService.Error("Database: the file can't be read now; Olympus waits for a new start", e);
+        GlobalConfig.databaseKey = null;
+        IsLocked = IsFileBusy = true;
+        Problem = e is UnauthorizedAccessException ? "This Windows account may not read the database file. Ask who manages this computer, then start Olympus again." : FileBusyText;
+        return DatabaseLockState.Locked;
+    }
+
+    private static bool IsPlainAndReadable(string db)
+    {
+        try
+        {
+            return IsPlainFile(db);   // false without a file
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     private static DatabaseLockState PrepareLocked(IDeviceSecrets store, DateTime now)
     {
         {
-            state = LoadState() ?? new EncryptionState(Guid.NewGuid().ToString("N"), RecoveryKeySaved: false);
+            var known = LoadState();
+            state = known ?? new EncryptionState(Guid.NewGuid().ToString("N"), RecoveryKeySaved: false, WasUsed: false);
             SaveState(state);
 
             var db = GlobalConfig.currentDBPath;
@@ -135,12 +202,29 @@ public static class DatabaseEncryption
             var stored = store.Read(keyName) is { Length: DatabaseKey.Length } bytes ? DatabaseKey.FromBytes(bytes) : null;
             LogService.Info($"Device secrets: {store.Kind}");
 
-            if (!File.Exists(db) || new FileInfo(db).Length == 0)
+            if (IsEmptyPlace(db))
             {
+                // A computer that had this practice before never gets a new empty one in silence. A stored key alone says only that a
+                // first start did not finish.
+                if (known is { WasUsed: not false } || HasBackups() || IsAdministratorMissing())
+                {
+                    GlobalConfig.databaseKey = null;
+                    IsLocked = true;
+                    SetMissing(true);
+                    LogService.Error("Database: the file of a practice that was used before is missing or empty; waiting for a decision");
+                    return DatabaseLockState.Missing;
+                }
+
                 var key = stored ?? NewKey(store, keyName);
                 Use(key);
                 LogService.Info("Database encryption: a new database will be created encrypted");
                 return DatabaseLockState.Ready;
+            }
+
+            if (state.WasUsed == false)
+            {
+                state = state with { WasUsed = true };
+                SaveState(state);
             }
 
             if (IsPlainFile(db))
@@ -151,8 +235,10 @@ public static class DatabaseEncryption
                 return DatabaseLockState.Ready;
             }
 
-            if (stored is not null && CanOpen(db, stored))
+            // The file of a join that the power cut in two may not open at all: its page then offers the copy, not the recovery key.
+            if (stored is not null && (state.Join is not null || CanOpen(db, stored)))
             {
+                if (FindInterruptedJoin(db, stored) is { } join) return LockForInterruptedJoin(join);
                 Use(stored);
                 return DatabaseLockState.Ready;
             }
@@ -193,6 +279,17 @@ public static class DatabaseEncryption
     /// <exception cref="InvalidOperationException">The database is locked.</exception>
     public static string CurrentRecoveryKey() =>
         (GlobalConfig.databaseKey ?? throw new InvalidOperationException("The database is locked.")).ToRecoveryKey();
+
+    /// <summary>The database is there with its tables: from now on it is never replaced by a new empty one without a question.</summary>
+    public static void MarkUsed()
+    {
+        lock (Gate)
+        {
+            if (state is not { WasUsed: not true }) return;
+            state = state with { WasUsed = true };
+            SaveState(state);
+        }
+    }
 
     /// <summary>Records that an administrator saved the recovery key, so it is not shown again at sign-in.</summary>
     public static void MarkRecoveryKeySaved()
@@ -341,10 +438,13 @@ public static class DatabaseEncryption
         return done;
     }
 
-    /// <summary>Deletes before-encryption copies older than <see cref="BeforeEncryptionKeep"/> (by the date in the name). Returns how many.</summary>
+    /// <summary>
+    /// Deletes before-encryption copies older than <see cref="BeforeEncryptionKeep"/> (by the date in the name). Returns how many. None
+    /// while <see cref="KeepsPlainCopies"/>.
+    /// </summary>
     public static int PruneBeforeEncryptionCopies(DateTime now)
     {
-        if (!Directory.Exists(BeforeEncryptionFolder)) return 0;
+        if (!Directory.Exists(BeforeEncryptionFolder) || KeepsPlainCopies) return 0;
         var removed = 0;
         foreach (var file in Directory.GetFiles(BeforeEncryptionFolder, BeforeEncryptionPrefix + "*.db"))
         {
@@ -358,7 +458,12 @@ public static class DatabaseEncryption
 
     // ------------------------------------------------------------------ state
 
-    private sealed record EncryptionState(string InstallationId, bool RecoveryKeySaved);
+    /// <param name="WasUsed">False only until the database was made or found (<see cref="MarkUsed"/>); a state file from before 2.102.0 has null and counts as used.</param>
+    /// <param name="StartedEmptyAt">When a person started with an empty database in place of a lost one.</param>
+    /// <param name="RestoredAt">When a person restored a backup after that.</param>
+    /// <param name="Join">The copy of a join that has not ended (<see cref="InterruptedJoin"/>).</param>
+    private sealed record EncryptionState(string InstallationId, bool RecoveryKeySaved, bool? WasUsed = null, DateTime? StartedEmptyAt = null,
+        DateTime? RestoredAt = null, JoinNote? Join = null);
 
     private static string StatePath => Path.Combine(GlobalConfig.appFolder, StateFileName);
 
@@ -430,6 +535,9 @@ public static class DatabaseEncryption
             state = null;
             IsLocked = false;
             Problem = null;
+            IsFileBusy = false;
+            InterruptedJoin = null;
+            SetMissing(false);
         }
     }
 }

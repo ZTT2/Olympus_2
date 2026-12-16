@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:SettingsViewModel"
+             x:Class="Olympus_2.Views.DesktopShortcutsView">
+    <!-- Settings › Start page (Q85), Windows only: the key for Quick capture in every program, and unit names on the taskbar -->
+    <StackPanel x:Name="DesktopShortcutsPanel" IsVisible="{Binding HasDesktopShortcuts}" Spacing="{DynamicResource SpaceSm}">
+        <TextBlock Classes="FieldLabel" Text="Quick capture from any program" />
+        <ComboBox x:Name="CaptureKeyBox" Width="{DynamicResource SearchBoxWidth}" HorizontalAlignment="Left" ItemsSource="{Binding CaptureKeys}"
+                  SelectedItem="{Binding CaptureKey}" AutomationProperties.Name="Key for Quick capture from any program" />
+        <CheckBox x:Name="UnitsOnTaskbarBox" Content="Show the units I opened last on the taskbar button's menu" IsChecked="{Binding ShowUnitsOnTaskbar}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="The key opens Quick capture while you work in another program. If Olympus is locked, you unlock first. Everybody at this computer can read the taskbar: unit and site names are there only while you are signed in and Olympus is not locked." />
+    </StackPanel>
+</UserControl>

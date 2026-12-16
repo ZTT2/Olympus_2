@@ -74,6 +74,20 @@ public partial class SettingsViewModel
     /// <summary>The offline readiness indicator beside the sync pill (SHL.16).</summary>
     [ObservableProperty] private bool _showOfflineReadiness = true;
 
+    /// <summary>Each site, unit and test opens in a record tab of its own (Q32).</summary>
+    [ObservableProperty] private bool _openRecordsInTabs;
+
+    /// <summary>The taskbar list and the key for every program (Q85) exist here (Windows).</summary>
+    public bool HasDesktopShortcuts => DesktopShortcuts.Current.IsSupported;
+
+    /// <summary>The units opened last on the taskbar button's menu.</summary>
+    [ObservableProperty] private bool _showUnitsOnTaskbar;
+
+    public System.Collections.Generic.IReadOnlyList<string> CaptureKeys { get; } = [.. System.Linq.Enumerable.Select(GlobalKeyChoice.All, k => k.Text), GlobalKeyChoice.Off];
+
+    /// <summary>The key for Quick capture in every program, or Off.</summary>
+    [ObservableProperty] private string _captureKey = GlobalKeyChoice.All[0].Text;
+
     private void LoadShellOptions()
     {
         if (GlobalConfig.currentUser is not { UserId: { } id }) return;
@@ -84,6 +98,9 @@ public partial class SettingsViewModel
             ShowSidebarCounts = state.SidebarCounts;
             OfferResume = state.OfferResume;
             ShowOfflineReadiness = state.OfflineReadiness;
+            OpenRecordsInTabs = state.RecordsInTabs;
+            ShowUnitsOnTaskbar = state.UnitsOnTaskbar;
+            CaptureKey = GlobalKeyChoice.Named(state.CaptureKey)?.Text ?? GlobalKeyChoice.Off;
         }
         finally
         {
@@ -96,6 +113,21 @@ public partial class SettingsViewModel
     partial void OnOfferResumeChanged(bool value) => SaveShellOption(s => s.OfferResume = value);
 
     partial void OnShowOfflineReadinessChanged(bool value) => SaveShellOption(s => s.OfflineReadiness = value);
+
+    partial void OnOpenRecordsInTabsChanged(bool value) => SaveShellOption(s => s.RecordsInTabs = value);
+
+    partial void OnShowUnitsOnTaskbarChanged(bool value)
+    {
+        SaveShellOption(s => s.UnitsOnTaskbar = value);
+        if (!_loadingShellOptions) DesktopShortcuts.Current.Apply();
+    }
+
+    partial void OnCaptureKeyChanged(string value)
+    {
+        if (_loadingShellOptions || value is null) return;
+        SaveShellOption(s => (s.CaptureKey, s.CaptureKeyTaken) = (value, null));   // a key chosen again is told again
+        DesktopShortcuts.Current.Apply();
+    }
 
     private void SaveShellOption(System.Action<StartPageState> change)
     {

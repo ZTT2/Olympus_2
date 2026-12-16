@@ -10,6 +10,45 @@ public partial class HomeViewModel
 {
     private UserGuideViewModel? _guide;
     private KeyboardShortcutsViewModel? _shortcuts;
+    private ReportProblemViewModel? _problem;
+
+    /// <summary>The last report dialog, for tests.</summary>
+    internal ReportProblemViewModel? OpenProblemReport => _problem;
+
+    /// <summary>Takes the picture of the window for a problem report (set by the main window); null without one.</summary>
+    internal System.Func<byte[]?> TakeWindowPicture { get; set; } = () => null;
+
+    /// <summary>The account menu's Report a Problem (Q23). The picture is taken before the dialog covers the page; it goes nowhere unless the person ticks it.</summary>
+    [RelayCommand]
+    internal async System.Threading.Tasks.Task ReportProblem()
+    {
+        if (_problem is { IsClosed: false } || Data.GlobalConfig.currentUser is not { } user) return;
+        _problem = new ReportProblemViewModel(Dialog, user, CurrentPageName ?? Data.ApplicationPageNames.Home, TakeWindowPicture());
+        var problem = _problem;
+        Dialog.CreateDialog(problem).WithCancelCallback(problem.Dismissed).Show();
+        await problem.LoadAsync();
+    }
+
+    /// <summary>Closes every dialog of the shell without an answer: nothing that one account wrote or opened stays for the next one.</summary>
+    private void CloseDialogs()
+    {
+        if (_dialog is null) return;
+        _isClosingDialogs = true;
+        try
+        {
+            _shellDialogDone?.TrySetResult(false);   // a DICOM import that waits for its dialog ends
+            _problem?.Dismissed();
+            _guide?.Dismissed();
+            _shortcuts?.Dismissed();
+            _openDocument?.Dispose();
+            _openDocument = null;
+            _dialog.Dispose();                       // closes all, keeps the registrations
+        }
+        finally
+        {
+            _isClosingDialogs = false;
+        }
+    }
 
     /// <summary>The account menu's User Guide: the guide of the page on screen.</summary>
     [RelayCommand]

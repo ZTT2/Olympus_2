@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:RecordTabsViewModel"
+             x:Class="Olympus_2.Views.RecordTabsView">
+    <!-- The record tabs (Q32): not there until the account keeps a tab. A click opens, the middle button closes -->
+    <ScrollViewer x:Name="TabScroll" IsVisible="{Binding HasTabs}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                  Margin="{DynamicResource InsetRowPadding}">
+        <ItemsControl x:Name="TabStripItems" ItemsSource="{Binding Tabs}" AutomationProperties.Name="Record tabs">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecordTab">
+                    <StackPanel Orientation="Horizontal" Background="Transparent" PointerReleased="OnTabPointerReleased">
+                        <Button Classes="Secondary Segment" Classes.Active="{Binding IsActive}" CommandParameter="{Binding}" MaxWidth="280"
+                                Command="{Binding $parent[UserControl].((vm:RecordTabsViewModel)DataContext).SelectCommand}"
+                                AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="{Binding Tip}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="Building" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsSite}" />
+                                <LucideIcon Kind="Scan" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsUnit}" />
+                                <LucideIcon Kind="ClipboardCheck" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsTest}" />
+                                <TextBlock Text="{Binding Title}" MaxWidth="210" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Ghost IconButton" CommandParameter="{Binding}" VerticalAlignment="Center"
+                                Command="{Binding $parent[UserControl].((vm:RecordTabsViewModel)DataContext).CloseCommand}"
+                                AutomationProperties.Name="{Binding CloseName}" ToolTip.Tip="Close this tab (middle click; Ctrl+W for the open one)">
+                            <LucideIcon Kind="X" Size="{DynamicResource IconSizeSm}" />
+                        </Button>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

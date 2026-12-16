@@ -105,6 +105,7 @@ public sealed record InteractiveReport(
     /// </summary>
     public static async Task<InteractiveReport> CreateAsync(Sites site, Units unit, TestSession session, RenderOptions options, CancellationToken ct)
     {
+        session = StoredReport.InPlaceOf(session).Session;
         var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
         return Build(layout, context, options);

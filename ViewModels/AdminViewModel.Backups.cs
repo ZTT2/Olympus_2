@@ -96,6 +96,8 @@ public partial class AdminViewModel
         Backups.ReplaceAll(backups);
         SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
         OnPropertyChanged(nameof(HasBackups));
+        OnPropertyChanged(nameof(HasPlainCopies));
+        OnPropertyChanged(nameof(PlainCopiesText));
 
         // The check runs after the first frame, so it may have finished since the page opened.
         OnPropertyChanged(nameof(IntegrityWarning));

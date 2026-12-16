@@ -179,6 +179,8 @@ public sealed partial class SyncConflictRow : ObservableObject
         ChangeStatus.Rejected when SiteGroupRefusals.Explanation(Entry) is { } place => place,
         ChangeStatus.Rejected => Entry.Reason switch
         {
+            ChangeReason.Duplicate when FinalState == MoneyDocuments.Void && SyncConflictList.RowOf(Entry.ServerPayload) is { } kept && MoneyDocuments.StateOf(kept) == MoneyDocuments.Issued =>
+                "Not voided: another invoice bills the visits of the invoice that this credit note corrects. The credit note is issued again on this computer. To void it, void the other invoice first.",
             ChangeReason.Duplicate or ChangeReason.NumberTooHigh when FinalState == MoneyDocuments.Void =>
                 "The sync service refused the number of this document. The document is void and stays on this computer only. There is nothing to correct: choose Keep to take this line off the list.",
             ChangeReason.Duplicate or ChangeReason.NumberTooHigh when FinalState is not null =>
@@ -246,6 +248,7 @@ public sealed partial class SyncConflictRow : ObservableObject
         "Sites" => "Site",
         "HealthSystems" => "Site group",
         SiteGroupImageRules.Table => "Picture of a site group",
+        EngineerFixes.Table => "Service engineer's answer",
         "RecordAttachments" => "Photo or file",
         "Units" => "Unit",
         "TestSessions" => "Test session",

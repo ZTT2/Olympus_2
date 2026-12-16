@@ -489,6 +489,9 @@ public sealed class MoneySyncTests
 
         var conflict = Assert.Single(h.As(a, () => SyncConflictList.For(a.Context.ConnectionString, "admin", true)));
         Assert.Contains("stays on this computer only", new Olympus_2.ViewModels.SyncConflictRow(conflict, TimeZoneInfo.Utc, false).Explanation);
+        // The service has it as issued: not the number is refused but the void, and the service's version is back on this computer.
+        var creditNote = conflict with { Reason = ChangeReason.Duplicate, ServerPayload = conflict.LocalPayload!.Replace("\"Void\"", "\"Issued\"") };
+        Assert.StartsWith("Not voided: another invoice bills the visits", new Olympus_2.ViewModels.SyncConflictRow(creditNote, TimeZoneInfo.Utc, false).Explanation);
         var answered = conflict with { TableName = MoneyTables.Quotes, LocalPayload = conflict.LocalPayload!.Replace("\"Void\"", "\"Accepted\"") };
         Assert.Contains("Make a new quote", new Olympus_2.ViewModels.SyncConflictRow(answered, TimeZoneInfo.Utc, false).Explanation);
     }

@@ -91,7 +91,7 @@ The **Database** panel on the **Maintenance** tab shows which database is open, 
 
 ## Back up the assets
 
-The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset Backup** section of the **Backups and recovery** tab copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it and never deletes anything there.
+The database backups include shielding verification photos, which are also saved as a Backup assets file beside each backup. The **Asset Backup** section of the **Backups and recovery** tab copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. It writes to a folder called "Olympus Assets" inside it (with several practices on this computer, each one after the first has its own folder there) and never deletes anything there.
 
 1. Click **Choose Folder…** and pick the destination.
 2. Click **Back up assets now**. Progress is shown below the button.
@@ -100,6 +100,20 @@ The database backups include shielding verification photos, which are also saved
 **Restore Assets…** is in the **Danger Zone** at the foot of the tab.
 
 The section also shows the last asset backup time and how much storage image series and the asset folder use.
+
+## When the database is not found
+
+If Olympus was used on this computer and its database file is missing or empty, it shows **Database Not Found**. It does not make a new database by itself.
+
+1. If the file is on a drive that is not connected, connect the drive and start Olympus again.
+2. If the file is lost, select a backup and press **Restore This Backup**. Olympus can ask for the recovery key.
+3. Only if you do not need the old records on this computer, give a new password for the Admin account, type START EMPTY and press **Start Empty**. The backups stay.
+
+The list shows when each backup was made, from the date in its name. A backup without a date in its name shows the date of the file, marked "file date". That date can be wrong after a copy.
+
+If Olympus closed while this computer joined the sync service (for example after a power cut), the next start shows **Joining Was Interrupted**. Press **Put Back the Database from Before Joining** to get your old records back, then join again. When work in the new database was not sent yet, you must first type **PUT BACK**. Olympus keeps a copy of the new database in the backup folder; a new database that is too damaged to copy stays in the data folder with ".kept" and the date in its name. **Go On with the New Database** is there only when the new database already has accounts. When the join is complete and only its end was not noted, the page offers only that button; an administrator finds the old database in **Admin › Backups**. If the copy from before joining is gone or damaged and nobody can sign in, the page lists your other backups. After you put the database back, the device of the stopped join stays in the list of the sync service: an administrator removes it with **Revoke** on the **Devices** card of [Multi-user sync](multi-user-sync.md#devices-and-revoke).
+
+If Olympus shows **Database in Use**, another program (for example a backup or a virus scan) holds the file. Close that program and start Olympus again. Nothing is wrong with your records.
 
 ## Set the practice brand
 
@@ -140,6 +154,39 @@ The **Security** tab lists the **Audit Trail**: who changed what and when, with 
 - **Add Demonstration Data** adds five made-up facilities in five states — Cedar Ridge Regional Medical Center (Colorado), Lakeshore Community Hospital (Michigan), Summit Outpatient Imaging (Tennessee), Bellwether Women's Imaging Center (Georgia) and Pinecrest Multi-Specialty Clinic with its dental suite (New Mexico) — and about 200 made-up units of every modality (serial numbers starting DEMO-). Every facility and unit has a picture in the Equipment Manager (drawn illustrations, not photos of real places or equipment). Units are linked to reference models with their capability fields filled in, and each has one to three years of tests on the practice suites, made from the readings of real completed reports with small changes: most are signed, a few are still in progress, about one in twelve has a failing result with its follow-up. Their reports open from the unit's tests as usual. It also adds test equipment, QC, dosimetry reports, site contacts, calendar tasks, shielding designs and synthetic image series.
 - An existing reference model of the same make and model is used as it is; only its empty capability fields are filled in.
 - **Remove Demonstration Data** asks "Remove the demonstration data?" and removes exactly those units, their tests, pictures and the reference models added with them, empties the capability fields it filled in, and removes the facilities once nothing else is at them. Nothing else changes.
+
+## Keep two practices on one computer
+
+If you work for two practices, Olympus can keep both on this computer. Each practice has its own database, accounts, settings, backups and sync server. No record goes from one to the other.
+
+1. Open **Administration › Maintenance › Practices on this Computer**.
+2. Type the name of the other practice and a password for its administrator (two times), then press **Add Practice**.
+3. Press your name in the sidebar, then **Switch Practice** and the practice to open.
+
+Olympus asks about unsaved work, closes and opens again with the other practice. The first time, that practice is empty: sign in as **Admin** with the password that you gave it, or join its sync server. The window title, the header and the sign-in page show which practice is open.
+
+- Olympus opens the practice that was open last. If it is not sure which one that was, or its folder is gone, it asks and changes nothing.
+- Only an administrator of the first practice can add a practice or put one back. To rename a practice or take it off the list, open that practice.
+- The practice that you had before stays where it was. Nothing in it changes.
+- **Remove from List** deletes nothing. The practice stays on the computer, and **Put Back** shows it again.
+- Save the recovery key and make backups in each practice.
+- If scanners send to this computer, they reach the practice that is open.
+
+## Report a problem, and read the reports
+
+Each staff member can tell the administrators about a problem:
+
+1. Open the account menu and choose **Report a Problem…**.
+2. Write what went wrong. Do not write a patient's name or number.
+3. Read each part that goes with it: the version and page, the last errors of the log, and a picture of the Olympus window. Turn off what must not go out. You can also delete log lines.
+4. Press **Send to Administrators**, or **Open Email Draft Instead** to send it yourself from your mail app.
+
+- The picture is off at first, because a page can show patient data. Look at the whole picture before you send it.
+- Olympus cuts names, addresses, files and keys out of the log lines. It can miss some, so read the lines.
+- Nothing goes out by itself, and nothing goes to an outside service.
+- A client or trainee account has the email draft only.
+
+To read the reports, open **Administration › Maintenance › Problem Reports**. Choose a report to see all of it. Press **Mark Done** when it is solved, or **Delete Report…** to remove it on every computer. Only administrators and the sender's own computer receive a report.
 
 ## Open the data and log folders
 

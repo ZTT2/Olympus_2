@@ -86,6 +86,16 @@ The **Reading Room** colours are the Olympus dark colours at low brightness, for
 
 Your **Username** and access level cannot be changed here. An administrator changes usernames on the [Admin](admin.md) page.
 
+## Add your certificate
+
+With your own certificate, the PDF of a test that you signed gets a certificate signature. A PDF reader then shows who signed it, and whether the file was changed.
+
+1. Open **Profile and signature** and find **Certificate signature**.
+2. Click **Choose Certificate…** and choose your PFX or P12 file. Type its password and click **Save Certificate**.
+3. Look at the name, the issuer and the end date. Olympus warns 30 days before the end.
+
+The certificate stays on this computer, for your sign-in only: add it again on another computer. The time in the signature is this computer's time. Such a PDF is not marked as PDF/A. A copy locked with a password has no certificate signature. When the certificate can't sign, the report is made without it and says so. If another person also signed or amended the test, or if you signed it in another name than the name of your account, its report has no certificate signature. A signed test with changes that are not saved can't be exported: save the amendment first.
+
 ## Change your password
 
 1. Open **Password**.
@@ -94,6 +104,44 @@ Your **Username** and access level cannot be changed here. An administrator chan
 4. Click **Change Password** in the bar at the foot of the section. It is available once every rule is met.
 
 If your account is using a default or temporary password, a warning across the top of Settings says so, and Settings opens on **Password**; **Go to Password** brings you back to it (see the [README](README.md) for signing in).
+
+## Use Windows Hello
+
+On a Windows computer with Windows Hello, your face, finger or Windows PIN can unlock Olympus and confirm your signatures.
+
+1. Open **Settings › Password** and go to **Windows Hello**.
+2. Type your password, then press **Turn On Windows Hello**.
+3. Confirm in the Windows window.
+
+After the idle lock, press **Use Windows Hello**. When you press **Sign and Lock**, Windows asks you to confirm that one signature. Competency sign-offs and approvals do not ask. **Sign All** asks once for each test. Your password works in each place too.
+
+- To sign in, you always need your password.
+- Twelve hours after you last gave your password, Olympus asks for it once more.
+- To turn it off, give your password or confirm with Windows Hello.
+- It turns off by itself when your password, your account, the Windows user or the computer changes.
+- Do not turn it on when other people can open your Windows account.
+
+## Keep records in tabs
+
+Tabs along the top of the window keep sites, units and tests at hand.
+
+1. Open a site, unit or test.
+2. Press the pin in the header (**Keep as Tab**, Ctrl+Shift+T).
+
+- Ctrl+Tab goes to the next tab. Ctrl+Shift+Tab goes back.
+- Ctrl+W or a middle click closes a tab. If the record has unsaved work, Olympus asks first.
+- To give each record a tab by itself, turn on **Open each site, unit and test in a tab of its own** in **Settings › Start page**.
+- The tabs come back when you sign in again on this computer. A record that is deleted, or that you may not see any more, has no tab.
+- There are at most 12 tabs. One more takes the place of the tab that you did not use for the longest time.
+
+## Use Olympus from the taskbar and from other programs
+
+These choices are for Windows. Find them in **Settings › Start page**.
+
+- **Quick capture from any program:** press Win+Alt+O in any program. Olympus comes to the front with the Quick capture box open. You can choose another key, or **Off**. If another program has the key, Olympus tells you once.
+- If Olympus is locked, unlock it first. The box opens after that.
+- **Show the units I opened last on the taskbar button's menu:** off at first. Right-click the Olympus button on the taskbar to see the units. Everybody at this computer can read that menu, so the names go when Olympus locks, when you sign out and when you close Olympus.
+- The menu always has **New follow-up**.
 
 ## Choose where Olympus starts
 

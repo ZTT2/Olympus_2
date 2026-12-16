@@ -3,7 +3,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
-/// <summary>The shell keys of the shell ideas: Back and Forward (SHL.05, Alt+Left / Alt+Right) and quick capture (SHL.01).</summary>
+/// <summary>The shell keys of the shell ideas: Back and Forward (SHL.05, Alt+Left / Alt+Right), quick capture (SHL.01) and record tabs (Q32).</summary>
 public partial class HomeView
 {
     /// <summary>Handles one of the shell ideas' keys; true when the key was one of them.</summary>
@@ -20,6 +20,16 @@ public partial class HomeView
         if (KeyMap.GoForward.Matches(e.Key, e.KeyModifiers))
         {
             if (home.GoForwardCommand.CanExecute(null)) home.GoForwardCommand.Execute(null);
+            e.Handled = true;
+            return true;
+        }
+        // Record tabs (Q32). Without a tab the keys do nothing, as before.
+        if (KeyMap.NextTab.Matches(e.Key, e.KeyModifiers)) return e.Handled = home.RecordTabs.Step(1);
+        if (KeyMap.PreviousTab.Matches(e.Key, e.KeyModifiers)) return e.Handled = home.RecordTabs.Step(-1);
+        if (KeyMap.CloseWindow.Matches(e.Key, e.KeyModifiers)) return e.Handled = home.RecordTabs.CloseActive();
+        if (KeyMap.KeepAsTab.Matches(e.Key, e.KeyModifiers))
+        {
+            if (home.RecordTabs.KeepCommand.CanExecute(null)) home.RecordTabs.KeepCommand.Execute(null);
             e.Handled = true;
             return true;
         }

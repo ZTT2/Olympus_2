@@ -27,6 +27,16 @@ public class FollowUpsRedesignTests
         return TestIssues.Get(includeResolved: true).First(i => i.SessionId == session.Id);
     }
 
+    [AvaloniaFact]
+    public void The_units_next_visit_and_last_signed_test_show_the_day_that_is_stored()
+    {
+        // Both are stored as local days: read as UTC, they showed one day early on a computer west of Greenwich.
+        using var db = TestDatabase.Create();
+        using var _ = AsPhysicist();
+        var page = new FollowUpsViewModel { UnitSummary = new UnitContextSummary(1, [], 0, [], [], [], new DateTime(2026, 12, 20), new DateTime(2026, 6, 2)) };
+        Assert.Equal("Next visit 2026-12-20 · last signed test 2026-06-02", page.UnitVisitText);
+    }
+
     /// <summary>Signs in a physicist (who may edit follow-ups) until disposed.</summary>
     private static IDisposable AsPhysicist()
     {

@@ -90,6 +90,7 @@ public partial class FollowUpsViewModel
         ResetNotice();
         _ = LoadUnitContextAsync(value);
         _ = LoadAttachmentsAsync(value);
+        _ = LoadEngineerAnswersAsync(value);
     }
 
     // ------------------------------------------------------------------ Resolution snippets (FUP.07)

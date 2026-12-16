@@ -92,15 +92,18 @@ public static class TestReportService
             GlobalConfig.SafeFileName(session.TestType, "Test"), session.TestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + ".pdf";
 
     /// <summary>
-    /// Makes the test report PDF of one test session from its template version (null means Standard version 1). Call it on the
-    /// UI thread: the context is built on the calling thread, the PDF is rendered on the pool.
+    /// Makes the test report PDF of one test session from its template version (null means Standard version 1). A signed test is read
+    /// from the database again: its report never shows values that were not saved. Call it on the UI thread: the context is built on the calling thread, the PDF is rendered on the pool.
     /// </summary>
     public static async Task<byte[]> GeneratePdfAsync(Sites site, Units unit, TestSession session, RenderOptions options, CancellationToken ct)
     {
         if (session.IsImported) return await ImportedTestReport.GeneratePdfAsync(site, unit, session, ct);   // Q37: never in the form of a test report
+        (session, var stored) = StoredReport.InPlaceOf(session);
         var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
         var context = await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct);
-        return await Task.Run(() => ReportRenderer.Render(layout, context, options), ct);
+        var user = GlobalConfig.currentUser;
+        return await Task.Run(() => ReportSigning.RenderAsync([stored], user, DateTime.Now,
+            (plain, note) => ReportRenderer.Render(layout, context with { CertificateNote = note }, options with { NoArchive = plain })), ct);
     }
 
     /// <summary>
@@ -112,11 +115,16 @@ public static class TestReportService
         if (reports.Any(r => r.Session.IsImported)) throw new ArgumentException("An imported test has no test report to combine.", nameof(reports));
         if (reports.Count == 0) throw new ArgumentException("There are no tests to put in the report.", nameof(reports));
         var list = new List<(ReportLayout Layout, ReportContext Context)>();
-        foreach (var (site, unit, session) in reports)
+        var storedReports = new List<StoredReport?>();
+        foreach (var (site, unit, given) in reports)
         {
+            var (session, stored) = StoredReport.InPlaceOf(given);
+            storedReports.Add(stored);
             var layout = ReportTemplateManager.LayoutFor(session.TemplateVersionID);
             list.Add((layout, await ReportContextBuilder.CreateAsync(site, unit, session, layout, ct)));
         }
-        return await Task.Run(() => ReportRenderer.RenderCombined(list, title, options), ct);
+        var user = GlobalConfig.currentUser;
+        return await Task.Run(() => ReportSigning.RenderAsync(storedReports, user, DateTime.Now,
+            (plain, note) => ReportRenderer.RenderCombined(list.Select(r => (r.Layout, r.Context with { CertificateNote = note })).ToList(), title, options with { NoArchive = plain })), ct);
     }
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -30,6 +31,8 @@ public class UiStyleServiceTests
     private const double NonText = 3.0;   // control edges (WCAG 1.4.11)
 
     public static TheoryData<string> Styles() => new(UiStyleService.Options);
+
+    public static TheoryData<string> StylesOf(int part, int parts) => new(TestParts.Of(UiStyleService.Options, part, parts));
 
     /// <summary>Style and theme are app-wide; put them back after each test.</summary>
     private sealed class Restore : IDisposable
@@ -156,8 +159,26 @@ public class UiStyleServiceTests
     }
 
     [AvaloniaTheory]
-    [MemberData(nameof(Styles))]
-    public void Switching_style_raises_one_theme_change_and_follows_the_colours(string style)
+    [MemberData(nameof(StylesOf), 1, 5)]
+    public void Switching_style_raises_one_theme_change_and_follows_the_colours_part_1_of_5(string style) => SwitchTo(style);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(StylesOf), 2, 5)]
+    public void Switching_style_raises_one_theme_change_and_follows_the_colours_part_2_of_5(string style) => SwitchTo(style);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(StylesOf), 3, 5)]
+    public void Switching_style_raises_one_theme_change_and_follows_the_colours_part_3_of_5(string style) => SwitchTo(style);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(StylesOf), 4, 5)]
+    public void Switching_style_raises_one_theme_change_and_follows_the_colours_part_4_of_5(string style) => SwitchTo(style);
+
+    [AvaloniaTheory]
+    [MemberData(nameof(StylesOf), 5, 5)]
+    public void Switching_style_raises_one_theme_change_and_follows_the_colours_part_5_of_5(string style) => SwitchTo(style);
+
+    private static void SwitchTo(string style)
     {
         using var _ = new Restore();
         UiStyleService.Apply("Modern");
@@ -319,8 +340,19 @@ public class UiStyleServiceTests
     /// <summary>
     ///     G2: a style never moves anything. Every control of every page has the same place and size in each style as in Modern.
     /// </summary>
-    [AvaloniaFact]
-    public void No_style_moves_a_control_on_any_page()
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_1_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_2_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_3_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_4_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_5_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_6_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_7_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_8_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_9_of_10() => CompareWithModern();
+    [AvaloniaFact] public void No_style_moves_a_control_on_any_page_part_10_of_10() => CompareWithModern();
+
+    /// <summary>The pages of one part, in Modern and then in every other style.</summary>
+    private static void CompareWithModern([CallerMemberName] string test = "")
     {
         if (UiStyleService.Options.Count < 2) return;
         using var _ = new Restore();
@@ -341,7 +373,7 @@ public class UiStyleServiceTests
         {
             // Every page in Modern first, then each style over every page: a style is applied once, not once per page
             // (applying one takes about 75 ms, and there are 24 pages).
-            var pages = RedesignScreenshotTests.Pages().ToList();
+            var pages = TestParts.Of(RedesignScreenshotTests.Pages(), test);
             UiStyleService.Apply("Modern");
             var modern = new List<List<string>>();
             foreach (var (_, page) in pages)
@@ -396,12 +428,14 @@ public class UiStyleServiceTests
             return layout;
         }
 
-        // The Dashboard's "Last updated <date and time>" hint is the wall clock: a minute turning between the Modern pass and a
+        // The Dashboard's "Last updated <date and time>" hint and the header's clock are the wall clock: a minute turning between the Modern pass and a
         // style's pass (9:09 to 9:10) changes the text's width by a few pixels, which is not a style moving anything.
         static void PinClock(Window window)
         {
             foreach (var dashboard in window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<Olympus_2.ViewModels.DashboardViewModel>().Distinct())
                 dashboard.LastUpdated = "Last updated 1/1/2026 12:00 AM";
+            foreach (var home in window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<Olympus_2.ViewModels.HomeViewModel>().Distinct())
+                (home.Clock.DateText, home.Clock.TimeText) = ("Thu Jan 1", "12:00 AM");
         }
     }
 
