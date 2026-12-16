@@ -52,6 +52,37 @@ public sealed class SiteGroupScheduleTests : IDisposable
             Assert.Contains("no longer exists", Assert.Throws<ArgumentException>(() => ExportSchedules.MakeFile(schedule, DateTime.Now)).Message);
     }
 
+    [AvaloniaTheory]
+    [InlineData(ExportSource.QcWeeklyDigest)]
+    [InlineData(ExportSource.SiteAnnualSummary)]
+    public void A_report_of_a_site_that_is_gone_stays_of_that_site_when_it_is_saved(ExportSource source)
+    {
+        var store = new ExportScheduleStore(() => Path.Combine(_folder, ExportScheduleStore.FileName));
+        var user = GlobalConfig.currentUser!.UserId!.Value;
+        var schedule = new ExportSchedule { Source = source, SiteId = 987654, SiteName = "Closed Clinic", Recipients = ["pat@example.test"] };
+        var dialog = new ScheduleExportViewModel(new DialogManager(), schedule, false, store: store, userId: () => user, practiceAddresses: () => ["pat@example.test"]);
+        Assert.Equal("Closed Clinic (no longer here)", dialog.Site.Label);
+        Assert.Contains("of Closed Clinic", dialog.WhatIsSent);
+        dialog.SaveCommand.Execute(null);
+        var saved = Assert.Single(store.Load(user).Schedules);
+        Assert.Equal((987654, "Closed Clinic"), (saved.SiteId!.Value, saved.SiteName));
+        Assert.Contains("no longer exists", Assert.Throws<ArgumentException>(() => ExportSchedules.MakeFile(saved, DateTime.Now)).Message);
+    }
+
+    [AvaloniaFact]
+    public void A_report_of_a_group_that_is_gone_stays_of_that_group_when_it_is_saved()
+    {
+        var store = new ExportScheduleStore(() => Path.Combine(_folder, ExportScheduleStore.FileName));
+        var user = GlobalConfig.currentUser!.UserId!.Value;
+        var schedule = Of(_s.EastRegion, ExportSource.QcWeeklyDigest);
+        HealthSystems.Delete(_s.EastRegion);
+        var dialog = new ScheduleExportViewModel(new DialogManager(), schedule, false, store: store, userId: () => user, practiceAddresses: () => ["pat@example.test"]) { ConfirmOutside = true };
+        dialog.SaveCommand.Execute(null);
+        var saved = Assert.Single(store.Load(user).Schedules);
+        Assert.Equal((schedule.GroupKey, "East Region"), (saved.GroupKey, saved.SiteName));
+        Assert.Contains("no longer exists", Assert.Throws<ArgumentException>(() => ExportSchedules.MakeFile(saved, DateTime.Now)).Message);
+    }
+
     [AvaloniaFact]
     public void The_dialog_saves_the_group_and_asks_before_it_goes_to_a_site_contact()
     {

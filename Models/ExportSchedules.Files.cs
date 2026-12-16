@@ -84,6 +84,7 @@ public static partial class ExportSchedules
             }
             case ExportSource.QcWeeklyDigest:
             {
+                if (ownSite is { } named && EquipmentManager.GetSite(named) is null) throw new ArgumentException("The site no longer exists.");
                 var week = QcWeeklyDigest.LastWeek(today);
                 var digests = QcWeeklyDigest.Read(week, today, ownSite, group is null ? null : tree.SitesBelow(group.System.Id));
                 if (digests.Count == 0) throw new ArgumentException("No site has QC checks for last week.");
@@ -93,7 +94,7 @@ public static partial class ExportSchedules
             }
             default:
             {
-                if (!schedule.NamesFilters && schedule.ListName is "Units" or "Follow-ups") throw new ArgumentException(OlderSchedule);
+                if (!schedule.NamesFilters && schedule.ListName is "Units" or "Follow-ups" or "Open follow-ups") throw new ArgumentException(OlderSchedule);
                 var list = Refine(Build(schedule.Source, now), schedule);
                 var stem = ListPdfService.FileName(list)[..^4];
                 var period = schedule.Source is ExportSource.Billing or ExportSource.Mileage

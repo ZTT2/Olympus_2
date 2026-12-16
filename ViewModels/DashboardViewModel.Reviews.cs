@@ -31,11 +31,20 @@ public partial class DashboardViewModel
             () => user is { CanUsePhysicistApplications: true, UserId: { } id } ? TestReviews.ForReviewer(id) : new List<ReviewRequest>(),
             reviews =>
             {
-                ReviewsForMe.ReplaceAll(reviews);
-                OnPropertyChanged(nameof(HasReviewsForMe));
-                OnPropertyChanged(nameof(ReviewsForMeText));
-                ShowNextActions();
+                _allReviews = reviews;
+                ShowReviewsForMe();
             });
+    }
+
+    private IReadOnlyList<ReviewRequest> _allReviews = [];
+
+    /// <summary>The reviews of the chosen site group.</summary>
+    private void ShowReviewsForMe()
+    {
+        ReviewsForMe.ReplaceAll(_allReviews.Where(r => GroupChoice.Keep(r.SiteId)).ToList());
+        OnPropertyChanged(nameof(HasReviewsForMe));
+        OnPropertyChanged(nameof(ReviewsForMeText));
+        ShowNextActions();
     }
 
     /// <summary>Review: the test open read-only in the testing dialog (Approve, Return with Comments), over its unit's Test Results tab.</summary>

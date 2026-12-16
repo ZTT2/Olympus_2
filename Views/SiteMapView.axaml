@@ -18,7 +18,7 @@
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Filters -->
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Physicist"
                                   ItemsSource="{Binding PhysicistChoices}" SelectedItem="{Binding SelectedPhysicist, Mode=TwoWay}"
@@ -27,7 +27,7 @@
                     </StackPanel>
                     <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="Due within 30 days" IsChecked="{Binding DueWithin30Days}"
                               ToolTip.Tip="Only sites with a unit overdue or due within 30 days" />
-                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Summary}" />
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <!-- SWS.17: Plan a Route (off by default) -->
                     <ToggleButton Grid.Column="3" Classes="Outline" IsChecked="{Binding IsPlanningRoute}"
                                   ToolTip.Tip="Tick several sites to get a suggested driving order and approximate mileage">

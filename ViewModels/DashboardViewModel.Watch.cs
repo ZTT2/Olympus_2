@@ -158,7 +158,8 @@ public partial class DashboardViewModel
     private void LoadTurnaround()
     {
         var target = _state.TurnaroundTargetDays;
-        _ = Loading.Run("the report turnaround", () => ReportTurnaround.Read(target, DateTime.Today), t => Turnaround = t);
+        var sites = GroupChoice.Sites;
+        _ = Loading.Run("the report turnaround", () => ReportTurnaround.Read(target, DateTime.Today, sites), t => Turnaround = t);
     }
 
     /// <summary>The Report turnaround tile: the Report Turnaround per Month chart full width (shown again first when hidden).</summary>
@@ -189,8 +190,8 @@ public partial class DashboardViewModel
             return UnbilledVisits.Build(UnbilledVisits.Read(today), BillingExportLog.Default.Ranges(), today);
         }, u =>
         {
-            Unbilled = u;
-            ShowTiles();
+            _allUnbilled = u;
+            ShowUnbilled();
         });
     }
 
@@ -202,6 +203,7 @@ public partial class DashboardViewModel
     {
         if (_inputs is not { } inputs) return;
         var scoped = inputs.Data.Units.Where(Scope.Includes).Select(u => u.id).OfType<int>().ToHashSet();
+        UnreportedFollowUpCount = inputs.Issues.Count(i => i.IsOpen && i.NotifiedDate is null && scoped.Contains(i.UnitId));
         SiteWaiting = WaitingOnSites.Build(inputs.Issues.Where(i => scoped.Contains(i.UnitId)), inputs.Today);
     }
 
@@ -217,6 +219,7 @@ public partial class DashboardViewModel
     {
         var user = CurrentUser;
         var seen = _state.SeenUntil;
+        var group = GroupChoice.Sites;
         _ = Loading.Run("what changed since you last looked", () =>
         {
             var now = DateTime.Now;
@@ -231,13 +234,14 @@ public partial class DashboardViewModel
             IReadOnlyList<ChangeFeedLine> taskChanges = Array.Empty<ChangeFeedLine>();
             if (user.UserId is { } me)
             {
-                var records = CalendarTaskRepository.GetTasksAssignedTo(me, now)
+                var records = CalendarTaskRepository.GetTasksAssignedTo(me, now).Where(t => IsIn(group, t.WorkSiteId))
                     .Select(t => new ChangeFeedRecord(CalendarTaskRepository.Entity, t.Id.ToString(CultureInfo.InvariantCulture), t.Name)).ToList();
                 taskChanges = records.Count == 0 ? taskChanges
                     : ChangeFeed.Read(records, since.ToUniversalTime()).Where(l => !IsMe(l.UserName, user)).ToList();
             }
-            return SinceLastLook.Build(since, now, inputs.Issues, units, ClientRequests.Open(), sites,
-                InstrumentManager.GetInstruments(includeRetired: false), taskChanges);
+            return SinceLastLook.Build(since, now, inputs.Issues.Where(i => IsIn(group, units.GetValueOrDefault(i.UnitId)?.SiteId)), units,
+                ClientRequests.Open().Where(r => IsIn(group, r.SiteId)), sites,
+                group is null ? InstrumentManager.GetInstruments(includeRetired: false) : [], taskChanges);   // test equipment is of no site
         }, feed => SinceFeed = feed);
     }
 
@@ -248,6 +252,7 @@ public partial class DashboardViewModel
     [RelayCommand]
     private void MarkAllSeen()
     {
+        if (!CanMarkAllSeen) return;
         var now = DateTime.Now;
         _state.SeenUntil = now;
         SaveLayout();
@@ -296,7 +301,7 @@ public partial class DashboardViewModel
         _ = Loading.Run("the regulatory clock", () =>
         {
             var sites = inputs.Data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);
-            return RegulatoryClock.Read(inputs.Schedule.Where(d => scope.Includes(d.Unit)), sites, inputs.Today);
+            return RegulatoryClock.Read(inputs.Schedule.Where(d => scope.Includes(d.Unit)), sites, inputs.Today, scope.SiteIds);
         }, list =>
         {
             RegulatoryDeadlines = list.Take(RegulatoryShown).ToList();

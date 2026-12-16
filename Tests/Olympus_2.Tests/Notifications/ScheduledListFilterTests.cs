@@ -77,6 +77,16 @@ public sealed class ScheduledListFilterTests : IDisposable
         Assert.Contains("save it again", Assert.Throws<ArgumentException>(() => ExportSchedules.MakeFile(old, DateTime.Now)).Message);
         old.NamesFilters = true;
         Assert.NotEmpty(ExportSchedules.MakeFile(old, DateTime.Now).Data);
+
+        // The menu of Follow-ups made one with every site, whatever the list showed: it stops until its owner opens and saves it.
+        var menu = new ExportSchedule { Source = ExportSource.OpenFollowUps, ListName = "Open follow-ups", Recipients = ["pat@example.test"] };
+        Assert.Contains("save it again", Assert.Throws<ArgumentException>(() => ExportSchedules.MakeFile(menu, DateTime.Now)).Message);
+        var store = new ExportScheduleStore(() => Path.Combine(_folder, ExportScheduleStore.FileName));
+        var user = GlobalConfig.currentUser!.UserId!.Value;
+        var dialog = new ScheduleExportViewModel(new ShadUI.DialogManager(), menu, false, store: store, userId: () => user, practiceAddresses: () => ["pat@example.test"]);
+        Assert.Contains("without filters", dialog.WhatIsSent);
+        dialog.SaveCommand.Execute(null);
+        Assert.NotEmpty(ExportSchedules.MakeFile(Assert.Single(store.Load(user).Schedules), DateTime.Now).Data);
     }
 
     [AvaloniaFact]

@@ -59,7 +59,7 @@ public partial class BillingExportViewModel : ViewModelBase
 
     public string Lead => IsMileage
         ? "Save the travel recorded on site visits as a spreadsheet (CSV): one row per visit with its odometer readings, miles and travel time, then the totals per month."
-        : "Save the completed test sessions of every site as a spreadsheet (CSV) for invoicing: one row per test session, then a count per month, site and modality.";
+        : "Save the completed test sessions of your sites as a spreadsheet (CSV) for invoicing: one row per test session, then a count per month, site and modality.";
 
     /// <summary>This month and the months before it, newest first.</summary>
     public IReadOnlyList<MonthChoice> Months { get; }

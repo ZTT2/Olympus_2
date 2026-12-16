@@ -44,18 +44,47 @@ internal static class SiteGroupRefusals
 
     /// <summary>
     /// At the start of a run: a group whose place was refused while the group to put it in was not here yet takes that place now that a pull
-    /// brought it, and its change (a name, a note) is sent. The refusal that the Sync Conflicts list keeps has the place.
+    /// brought it, and its change (a name, a note) is sent. The refusal that the Sync Conflicts list keeps has the place. When a whole pull has run
+    /// since and the group is still not here, it is gone: the change goes from the top, and the service keeps the place it has.
     /// </summary>
     public static void ReleaseHeld(SqliteTransaction transaction, SyncTranslator translator)
     {
         var waiting = Db.Query(transaction, """
-                                            SELECT o.RowUid, c.LocalPayload, c.ServerPayload FROM SyncOutbox o JOIN SyncConflicts c ON c.rowid =
+                                            SELECT o.RowUid, c.LocalPayload, c.ServerPayload,
+                                                COALESCE((SELECT CAST(Value AS INTEGER) FROM SyncState WHERE Key = $seq), 0) >= COALESCE(c.ServerSeq, 0)
+                                                    AND COALESCE((SELECT Value FROM SyncState WHERE Key = $run), '') > c.CreatedAt
+                                            FROM SyncOutbox o JOIN SyncConflicts c ON c.rowid =
                                                 (SELECT MAX(x.rowid) FROM SyncConflicts x WHERE x.TableName = o.TableName AND x.RowUid = o.RowUid AND x.Reason = o.BlockReason)
                                             WHERE o.TableName = $t AND o.State = 'Blocked' AND o.BlockReason IN ($i, $d) AND c.LocalPayload IS NOT NULL AND c.ServerPayload IS NOT NULL
-                                            """, r => (Uid: r.GetString(0), Sent: r.GetString(1), Held: r.GetString(2)), ("$t", Table), ("$i", ChangeReason.Invalid), ("$d", ChangeReason.ParentDeleted));
-        foreach (var (uid, sent, held) in waiting)
-            if (TakePlace(transaction, translator, SyncSchema.Find(Table)!, uid, JsonNode.Parse(sent)!.AsObject(), JsonNode.Parse(held)!.AsObject()))
-                Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u", ("$t", Table), ("$u", uid));
+                                            """, r => (Uid: r.GetString(0), Sent: r.GetString(1), Held: r.GetString(2), PulledSince: r.GetInt64(3) != 0),
+            ("$seq", SyncEngine.LastPulledSeqKey), ("$run", SyncEngine.LastRunKey), ("$t", Table), ("$i", ChangeReason.Invalid), ("$d", ChangeReason.ParentDeleted));
+        foreach (var (uid, sent, held, pulledSince) in waiting)
+        {
+            var (mine, theirs) = (JsonNode.Parse(sent)!.AsObject(), JsonNode.Parse(held)!.AsObject());
+            if (!TakePlace(transaction, translator, SyncSchema.Find(Table)!, uid, mine, theirs))
+            {
+                if (!pulledSince) continue;
+                SyncPayload.Row(theirs)[Parent] = null;   // a whole pull did not bring that group, so it is gone: from the top, or it would wait for ever
+                TakePlace(transaction, translator, SyncSchema.Find(Table)!, uid, mine, theirs);
+            }
+
+            Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u", ("$t", Table), ("$u", uid));
+        }
+    }
+
+    /// <summary>
+    /// A pulled version of a group whose change waits here (<see cref="ReleaseHeld"/>): the refusal keeps it as the service's version, so the
+    /// group takes the place it has there now, also when the group it was in is deleted meanwhile.
+    /// </summary>
+    public static void Moved(SqliteTransaction transaction, PulledChange change)
+    {
+        if (change.Table != Table || change.Row is not { } row) return;
+        Db.Execute(transaction, """
+                                UPDATE SyncConflicts SET ServerPayload = $p, ServerSeq = $s
+                                WHERE rowid = (SELECT MAX(x.rowid) FROM SyncConflicts x JOIN SyncOutbox o ON o.TableName = x.TableName AND o.RowUid = x.RowUid AND o.State = 'Blocked' AND o.BlockReason = x.Reason
+                                               WHERE x.TableName = $t AND x.RowUid = $u)
+                                  AND ServerPayload IS NOT NULL AND COALESCE(ServerSeq, 0) < $s
+                                """, ("$p", SyncPayload.Compose(SyncSchema.Find(Table)!, row, change.Children).ToJsonString()), ("$s", change.Seq), ("$t", Table), ("$u", change.Uid));
     }
 
     /// <summary>

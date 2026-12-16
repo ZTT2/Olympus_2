@@ -20,7 +20,7 @@
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="What changed" />
                         <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding SinceFeed.Title, FallbackValue=''}" />
-                        <Button Grid.Column="2" Classes="Ghost" Content="Mark All Seen" Command="{Binding MarkAllSeenCommand}"
+                        <Button Grid.Column="2" Classes="Ghost" Content="Mark All Seen" Command="{Binding MarkAllSeenCommand}" IsVisible="{Binding CanMarkAllSeen}"
                                 ToolTip.Tip="Start the list from now; kept for your account on this computer" />
                     </Grid>
                 </Border>

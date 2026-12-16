@@ -25,7 +25,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
         LoadedCharts = charts;
-        ChartCards = Arrange(Cards(charts), _state.CardOrder, _state.HiddenCards);
+        ChartCards = Arrange(MarkAllSites(Cards(charts)), _state.CardOrder, _state.HiddenCards);
         if (DetailCard is { } open) DetailCard = ChartCards.FirstOrDefault(c => c.Title == open.Title);   // the detail follows a refresh
     }
 
@@ -106,7 +106,6 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
         QcSummary = $"QC: {qc.Due} due · {qc.Missed} missed · {qc.Failed} out of limit   |   Follow-ups: {issues.Count} open" +
                     (critical > 0 ? $" ({critical} critical)" : "");
         OpenFollowUpCount = issues.Count;
-        UnreportedFollowUpCount = issues.Count(i => i.IsOpen && i.NotifiedDate is null);
     }
 
     /// <summary>

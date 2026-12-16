@@ -295,7 +295,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Classes="PanelTitle" Text="Sites and units" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextWrapping="Wrap" ToolTip.Tip="{Binding TreeSummary}" />
                             </StackPanel>
                             <Button x:Name="TreeAddSiteButton" Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Add Site…" AutomationProperties.Name="Add Site"
                                     IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}">

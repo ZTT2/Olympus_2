@@ -29,6 +29,7 @@ public partial class DashboardViewModel
     {
         var options = new CalendarExportViewModel(Dialog, IsAdmin);
         options.GroupChoice.Use(Groups);
+        options.GroupChoice.Key = GroupChoice.Key;
         Dialog.CreateDialog(options)
             .WithSuccessCallback(closed =>
             {
@@ -70,6 +71,7 @@ public partial class DashboardViewModel
         if (!CanExportBilling) return;
         var request = new BillingExportViewModel(Dialog, DateTime.Today);
         request.GroupChoice.Use(Groups);
+        request.GroupChoice.Key = GroupChoice.Key;   // the visits that the Unbilled visits tile counts
         Dialog.CreateDialog(request)
             .WithSuccessCallback(closed =>
             {
@@ -110,6 +112,7 @@ public partial class DashboardViewModel
         if (!CanExportBilling) return;
         var request = new BillingExportViewModel(Dialog, DateTime.Today, mileage: true);
         request.GroupChoice.Use(Groups);
+        request.GroupChoice.Key = GroupChoice.Key;
         Dialog.CreateDialog(request)
             .WithSuccessCallback(closed =>
             {

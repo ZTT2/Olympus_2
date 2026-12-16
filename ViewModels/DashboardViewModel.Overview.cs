@@ -179,12 +179,6 @@ public partial class DashboardViewModel
     /// <summary>The site group beside the scope: it narrows what the scope counts.</summary>
     public SiteGroupChoice GroupChoice { get; } = new();
 
-    private void OnGroupChanged()
-    {
-        BuildOverview();
-        LoadCharts();
-    }
-
     /// <summary>What the numbers, lists and charts count: the chosen scope, in the chosen site group.</summary>
     private DashboardScope Scope => GroupChoice.Sites is { } sites ? SelectedScope with { SiteIds = sites } : SelectedScope;
 
@@ -276,7 +270,8 @@ public partial class DashboardViewModel
         OnPropertyChanged(nameof(HasUnits));
 
         ApplySchedule(inputs.Schedule);
-        ApplyFollowUps(inputs.Issues, inputs.Qc);
+        LoadQcSummary(inputs);
+        ShowGroupRows();   // read before the groups were known
 
         var me = CurrentUser.DisplayName;
         var physicists = inputs.Schedule.Select(i => i.Unit.Owner?.Trim()).Where(o => !string.IsNullOrEmpty(o)).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -362,7 +357,7 @@ public partial class DashboardViewModel
                 o is null ? "Failed tests waiting to be resolved"
                 : UnreportedFollowUpCount > 0 ? $"{UnreportedFollowUpCount} not yet reported to the site" : "All reported to the sites"),
             Tile("Calibration", "Calibration expired", calibration, "Expired", "Bad",
-                _calibrationsKnown ? $"{CalibrationDueCount} more due within {TestInstrument.DueSoonDays} days" : "Test equipment"),
+                AllSitesMark + (_calibrationsKnown ? $"{CalibrationDueCount} more due within {TestInstrument.DueSoonDays} days" : "Test equipment")),
             .. MoreTiles()
         ]);
     }
@@ -371,7 +366,7 @@ public partial class DashboardViewModel
 
     private void ShowSiteRows()
     {
-        var requests = _requestItems.Where(r => r.Request is not null).GroupBy(r => r.Request!.SiteId).ToDictionary(g => g.Key, g => g.Count());
+        var requests = ClientRequestRows.Where(r => r.Request is not null).GroupBy(r => r.Request!.SiteId).ToDictionary(g => g.Key, g => g.Count());
         var rows = (Overview?.SitesNeedingAttention ?? []).Select(s => new SiteAttentionRow(s, requests.GetValueOrDefault(s.SiteId)) { CoverText = CoverOf(s.SiteId) });
         SiteRows = (ShowAllSites ? rows : rows.Take(TopSites)).ToList();
         OnPropertyChanged(nameof(HasMoreSites));
@@ -383,9 +378,10 @@ public partial class DashboardViewModel
         if (_inputs is not { } inputs) return;
         var scope = Scope;
         var units = inputs.Data.Units.Where(scope.Includes).ToList();
+        var history = scope.SiteIds is null ? null : new ChartHistory(UnitsOf(inputs, scope.SiteIds), scope.SiteIds);
         var hidden = _state.HiddenCards.ToHashSet();   // hidden cards are never computed (DSH-23, DSH-24)
         _ = Loading.RunHeavy(ChartsLoad,
-            () => DashboardCharts.Load(units, inputs.Data.Sites, inputs.Today, t => t != DashboardCharts.ByModality && !hidden.Contains(t)), ShowCharts);
+            () => DashboardCharts.Load(units, inputs.Data.Sites, inputs.Today, t => t != DashboardCharts.ByModality && !hidden.Contains(t), history), ShowCharts);
     }
 
     /// <summary>A site row (Enter or click): the site in the Site Workspace on its Units tab (DSH-06, DSH-07).</summary>
@@ -415,7 +411,7 @@ public partial class DashboardViewModel
                 OpenRequested?.Invoke(Register(new ListViewState().With("Sort", EquipmentRegisterViewModel.SortNextDue)));
                 break;
             case "FollowUps":
-                OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps));
+                OpenRequested?.Invoke(CrossSiteList(ApplicationPageNames.FollowUps));
                 break;
             case "Calibration":
                 OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.TestEquipment));
@@ -424,7 +420,7 @@ public partial class DashboardViewModel
                 OpenTurnaroundChart();
                 break;
             case "WaitingOnSites":
-                OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps));
+                OpenRequested?.Invoke(CrossSiteList(ApplicationPageNames.FollowUps));
                 break;
             case "Unbilled":
                 ExportBillingCommand.Execute(null);
@@ -457,7 +453,7 @@ public partial class DashboardViewModel
                     SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(siteId, WorkspaceTabKind.Units) with { ReturnLabel = ReturnLabel });
                 break;
             default:
-                if (PageOf(mark.Chart) is { } page) OpenRequested?.Invoke(new DashboardDestination(page));
+                if (PageOf(mark.Chart) is { } page) OpenRequested?.Invoke(CrossSiteList(page));
                 break;
         }
     }

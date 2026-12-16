@@ -82,3 +82,5 @@ An artifact record is an image series saved against the unit to document a probl
 
 Choose **Schedule This List…** in the **...** menu. The email keeps your search, site and severity. A filter that it cannot
 keep, such as **Site group** or **Overdue**, is refused: take it off first.
+A schedule from before version 2.96 stops and gives you a notice, because it could hold more than the list you saw. Open it in
+Settings, read what is sent, and save it.

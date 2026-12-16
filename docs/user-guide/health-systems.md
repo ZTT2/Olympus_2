@@ -43,7 +43,7 @@ Under it, each group and each site has its own share with the units due soon and
 
 ## Show one group in a list
 
-Choose **Site group** in the filters of a page. The page then shows the sites of that group and of the groups in it, also the sites that you add later. You find it on the Dashboard, Equipment Manager, Site Workspace, Follow-ups, QC, Dosimetry, Shielding, Boards, Messages and Resources, and in Plan Week, the Site Map and the Billing, Mileage and calendar exports. A saved view keeps the group. The search box (**Ctrl+K**) finds a group by its name.
+Choose **Site group** in the filters of a page. The page then shows the sites of that group and of the groups in it, also the sites that you add later. You find it on the Dashboard, Equipment Manager, Site Workspace, Follow-ups, QC, Dosimetry, Shielding, Boards, Messages and Resources, and in Plan Week, the Site Map and the Billing, Mileage and calendar exports. A saved view keeps the group. On the Dashboard the tiles, cards, calendar and charts count the group, and a list that you open from them shows the same group. Test equipment belongs to no site, so its numbers say **All sites**. My Day, the wrap-up of your visit day and the team's capacity stay whole. The search box (**Ctrl+K**) finds a group by its name.
 
 ## Two computers
 

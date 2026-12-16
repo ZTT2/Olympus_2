@@ -36,10 +36,11 @@ public sealed partial class ScheduleExportViewModel : ViewModelBase
         _practice = practiceAddresses ?? ExportSchedules.PracticeAddresses;
         _saved = saved;
         ChooseSource = chooseSource;
-        // The schedule's own site stays a choice when it is archived, and is the kept one after a merge: never "Every site" by itself.
+        // The schedule's own site stays a choice when it is archived or gone, and is the kept one after a merge: never "Every site" by itself.
         var siteId = sites is null ? RecordMerges.KeptSite(schedule.SiteId) : schedule.SiteId;
         var siteList = sites ?? SafeSites();
-        Sites = [new ExportChoice<int?>(null, "Every site"), .. siteList.Where(s => s.SiteID is { } id && (!s.IsArchived || id == siteId)).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+        var gone = siteId is not null && siteList.All(s => s.SiteID != siteId);
+        Sites = [new ExportChoice<int?>(null, "Every site"), .. gone ? [new ExportChoice<int?>(siteId, $"{schedule.SiteName ?? "The site of this schedule"} (no longer here)")] : Array.Empty<ExportChoice<int?>>(), .. siteList.Where(s => s.SiteID is { } id && (!s.IsArchived || id == siteId)).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(s => new ExportChoice<int?>(s.SiteID, (s.Name ?? "") + (s.IsArchived ? " (archived)" : "")))];
         _source = Sources.First(s => s.Value == schedule.Source);
         _frequency = Frequencies.First(f => f.Value == schedule.Frequency);

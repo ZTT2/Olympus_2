@@ -336,6 +336,73 @@ public sealed class SiteGroupSyncTests
         Assert.Contains("inside itself", OneMessage(b));
     }
 
+    /// <summary>B's note and move are refused, and the group that Beta is in on the service (New) is not on B yet: the change waits on B.</summary>
+    private static async Task<(Installation A, Installation B, string Beta, string New)> HeldAsync(SyncHarness h, Action<Installation> before)
+    {
+        var (a, b) = await TwoAsync(h, at => { Add(h, at, "Alpha"); Add(h, at, "Beta"); });
+        var (alpha, beta) = (Uid(a, "Alpha"), Uid(a, "Beta"));
+        h.As(a, () => HealthSystems.Move(Id(a, alpha), Id(a, beta)));
+        Add(h, a, "New");
+        h.As(a, () => HealthSystems.Move(Id(a, beta), Id(a, Uid(a, "New"))));
+        await Fixtures.Later();
+        h.As(b, () => HealthSystems.Save(Id(b, beta), "Beta of B", "a note", null, Id(b, alpha)));
+        await h.SyncAsync(a);
+        before(b);
+        await h.SyncAsync(b, expectSuccess: false);
+        b.Interceptor.Faults = null;
+        Assert.Equal("Blocked", Fixtures.Scalar(b, "SELECT State FROM SyncOutbox WHERE RowUid = $u", ("$u", beta)));
+        await Fixtures.Later();
+        return (a, b, beta, Uid(a, "New"));
+    }
+
+    [Fact]
+    public async Task A_change_that_waited_for_a_group_keeps_its_own_time_and_does_not_win_over_a_later_rename()
+    {
+        using var h = new SyncHarness();
+        var (a, b, beta, _) = await HeldAsync(h, _ => { });
+        const string time = "SELECT ChangedAt FROM SyncOutbox WHERE RowUid = $u";
+        var made = Fixtures.Scalar(b, time, ("$u", beta));
+        h.As(a, () => HealthSystems.Save(Id(a, beta), "Beta renamed later", null, null, Id(a, Uid(a, "New"))));
+        await h.SyncAsync(a);
+        await Fixtures.Later();
+
+        StopBefore(b, "/sync/push");
+        await h.SyncAsync(b, expectSuccess: false);
+        b.Interceptor.Faults = null;
+        Assert.Equal("Pending", Fixtures.Scalar(b, "SELECT State FROM SyncOutbox WHERE RowUid = $u", ("$u", beta)));
+        Assert.Equal(made, Fixtures.Scalar(b, time, ("$u", beta)));
+
+        await h.SyncAsync(b);   // it is sent: the service compares the two and the list keeps the one that lost
+        NothingWaits(b);
+        await EqualAsync(h, a, b, "New", "New › Beta renamed later", "New › Beta renamed later › Alpha");
+        Assert.Contains(SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true), c => c.Kind == ChangeStatus.Lost && c.LocalPayload!.Contains("a note"));
+    }
+
+    [Fact]
+    public async Task A_change_that_waits_for_a_group_that_is_deleted_meanwhile_takes_the_place_the_service_has_now()
+    {
+        using var h = new SyncHarness();
+        var (a, b, _, created) = await HeldAsync(h, at => StopBefore(at, "/sync/pull"));
+        h.As(a, () => HealthSystems.Delete(Id(a, created)));
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        await h.SyncAsync(b);
+        NothingWaits(b);
+        await EqualAsync(h, a, b, "Beta", "Beta › Alpha");   // the delete moved Beta up on A after the save on B: the last save counts, and B's is in the list
+        Assert.Contains(SyncConflictList.For(b.Context.ConnectionString, null, isAdministrator: true), c => c.Kind == ChangeStatus.Lost && c.LocalPayload!.Contains("a note"));
+    }
+
+    [Fact]
+    public async Task A_change_that_waits_for_a_group_that_never_comes_is_sent_from_the_top_after_a_full_pull()
+    {
+        using var h = new SyncHarness();
+        var (a, b, beta, created) = await HeldAsync(h, _ => { });
+        h.As(b, () => Db.Execute("UPDATE SyncConflicts SET ServerPayload = replace(ServerPayload, $new, $gone) WHERE RowUid = $u", ("$new", created), ("$gone", SyncUid.New()), ("$u", beta)));
+        await h.SyncAsync(b);
+        NothingWaits(b);
+        await EqualAsync(h, a, b, "New", "New › Beta of B", "New › Beta of B › Alpha");   // the service has the place, and B takes it from there
+    }
+
     [Fact]
     public async Task Use_this_version_says_that_the_place_stays()
     {

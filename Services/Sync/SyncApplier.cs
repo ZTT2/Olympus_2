@@ -164,7 +164,12 @@ internal sealed class SyncApplier(SyncContext context)
         {
             if (change.Op == SyncOp.Delete && translator.LocalId(table, change.Uid) is not null)
                 Keep(transaction, table, change.Uid, change.Seq, table.Name, change.Uid);
-            if (change.Op == SyncOp.Upsert) Waiting?.Add(change);
+            if (change.Op == SyncOp.Upsert)
+            {
+                Waiting?.Add(change);
+                SiteGroupRefusals.Moved(transaction, change);
+            }
+
             return;
         }
 

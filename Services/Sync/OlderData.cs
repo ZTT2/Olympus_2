@@ -36,10 +36,13 @@ internal static class OlderData
     public static void ReleaseHeld(SyncContext context)
     {
         using var connection = Db.Open(context.ConnectionString);
-        using var transaction = Db.BeginWrite(connection);
-        SiteGroupRefusals.ReleaseHeld(transaction, new SyncTranslator(transaction, context.AssetsRoot));
-        if (context.CatalogueVersion >= TakenSince) ReleaseTests(transaction);
-        transaction.Commit();
+        // Untracked: what is put right here is no edit, so the change keeps the time that the user made it and does not win over a later one.
+        SyncStore.Untracked(connection, transaction =>
+        {
+            SiteGroupRefusals.ReleaseHeld(transaction, new SyncTranslator(transaction, context.AssetsRoot));
+            if (context.CatalogueVersion >= TakenSince) ReleaseTests(transaction);
+            return 0;
+        });
     }
 
     /// <summary>
