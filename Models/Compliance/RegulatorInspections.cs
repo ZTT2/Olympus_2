@@ -118,6 +118,7 @@ public static class RegulatorInspections
     public static void DeleteInspection(int id)
     {
         ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator("Only an administrator deletes an inspection. It is evidence.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         RecordAttachments.DeleteFor(transaction, CitationTable, "InspectionID = $i", ("$i", id));
@@ -175,6 +176,7 @@ public static class RegulatorInspections
     public static void DeleteCitation(int id)
     {
         ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator("Only an administrator deletes a citation. It is evidence.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         RecordAttachments.DeleteFor(transaction, CitationTable, "ID = $id", ("$id", id));

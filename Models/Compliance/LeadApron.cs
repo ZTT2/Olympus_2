@@ -195,6 +195,7 @@ public static class LeadApron
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var item = Db.QueryFirst(transaction, $"SELECT {ItemColumns} FROM LeadApronItems WHERE ID = $id", ReadItem, ("$id", id));
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM LeadApronChecks WHERE ItemID = $id", ("$id", id)) > 0) ClientAccess.EnsureAdministrator("Only an administrator deletes an item that has checks. Retire it instead.");
         if (item is null) return;
         RecordAttachments.DeleteFor(transaction, CheckTable, "ItemID = $id", ("$id", id));
         Db.Execute(transaction, "DELETE FROM LeadApronChecks WHERE ItemID = $id", ("$id", id));

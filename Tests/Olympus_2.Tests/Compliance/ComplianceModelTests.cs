@@ -259,4 +259,25 @@ public class ComplianceModelTests
         Assert.Throws<UnauthorizedAccessException>(() => Logbook.For(dana, tina.UserId.Value));
         Assert.Throws<UnauthorizedAccessException>(() => Logbook.For(null, tina.UserId.Value));
     }
+
+    [Fact]
+    public void Evidence_is_deleted_by_an_administrator_only_and_a_site_with_doses_is_deleted_by_none_with_words_that_name_no_dose()
+    {
+        using var db = TestDatabase.Create();
+        var (admin, dana) = (Admin, Account("dreyes", "Dana", "Reyes"));
+        var site = AddSite("Mercy", null);
+        GlobalConfig.currentUser = admin;
+        var training = TrainingLog.Save(0, site, "Tech", null, "Daily QC", Today, null, null, null);
+        BadgeResults.Add(admin, site, [Result(site, "Pat Worker", 1.5)], null, Today);
+        BadgeReaders.Grant(admin, site, dana.UserId!.Value);
+
+        GlobalConfig.currentUser = dana;
+        Assert.Throws<UnauthorizedAccessException>(() => TrainingLog.Delete(training));
+        var refusal = Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site));
+        Assert.Equal("An administrator must delete this site.", refusal.Message);   // it names no dose, no badge and no person
+
+        GlobalConfig.currentUser = admin;
+        TrainingLog.Delete(training);
+        Assert.Contains("badge", Assert.Throws<InvalidOperationException>(() => EquipmentManager.DeleteSite(site)).Message);
+    }
 }

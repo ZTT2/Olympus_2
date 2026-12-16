@@ -332,6 +332,8 @@ public static partial class ReferenceDataManager
         using (var connection = Olympus_2.Data.Db.Open())
         using (var transaction = Db.BeginWrite(connection))
         {
+            if (Olympus_2.Data.Db.ScalarLong(transaction, "SELECT COUNT(*) FROM StandardRevisions WHERE ResourceID = $id", ("$id", item.Id)) > 0)
+                throw new InvalidOperationException("This document is marked as a revised standard. Delete that revision under Compliance first, then delete the document.");
             Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Resources WHERE ID = $id", ("$id", item.Id));
             // What hangs off the document goes with it: tags, notes, bookmarks, citations, pins, shares, collection places (RES.01-18).
             Documents.DocumentLibraryTables.DeleteForResource(transaction, item.Id.Value);

@@ -206,6 +206,37 @@ public sealed class ComplianceWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task Evidence_is_added_never_removed_by_a_physicist_and_a_stamp_names_the_account_that_pushes()
+    {
+        await SetUpAsync();
+        var item = await _phys.PushOneAsync(Up(ComplianceWrites.ApronItems, NewUid(), Row(("SiteID", Link(_siteUid)), ("Kind", "Apron"), ("ItemCode", "A-1"))));
+        Accepted(item);
+        PushChange Check(string uid, string result = "Pass", string by = "phys", long? baseSeq = null, int at = 0) => Up(ComplianceWrites.ApronChecks, uid, Row(("ItemID", Link(item.Uid)), ("CheckDate", "2026-12-01"), ("Kind", "Visual"), ("Result", result), ("CheckedBy", by)), baseSeq, Clock.At(at));
+        Forbidden(await _phys.PushOneAsync(Check(NewUid(), by: "someone else")));   // signed for another person
+        var check = await _phys.PushOneAsync(Check(NewUid()));
+        Accepted(check);
+        Forbidden(await _phys.PushOneAsync(Check(check.Uid, result: "Reject", baseSeq: check.Seq, at: 1)));   // a wrong check gets a correcting check, not an edit
+        Forbidden(await _phys.PushOneAsync(Del(ComplianceWrites.ApronChecks, check.Uid, check.Seq, at: Clock.At(2))));
+        Forbidden(await _phys.PushOneAsync(Del(ComplianceWrites.ApronItems, item.Uid, item.Seq, at: Clock.At(2))));   // it would take its checks with it
+        var inspection = await _phys.PushOneAsync(Up(ComplianceWrites.Inspections, NewUid(), Row(("SiteID", Link(_siteUid)), ("InspectionDate", "2026-11-03"), ("Agency", "State"))));
+        var citation = await _phys.PushOneAsync(Up(ComplianceWrites.Citations, NewUid(), Row(("InspectionID", Link(inspection.Uid)), ("Status", "Open"))));
+        var training = await _phys.PushOneAsync(Up(ComplianceWrites.Training, NewUid(), Row(("SiteID", Link(_siteUid)), ("PersonName", "Tech"), ("Checklist", "Daily QC"), ("TrainedDate", "2026-01-01"))));
+        foreach (var row in new[] { (ComplianceWrites.Citations, citation), (ComplianceWrites.Inspections, inspection), (ComplianceWrites.Training, training) })
+            Forbidden(await _phys.PushOneAsync(Del(row.Item1, row.Item2.Uid, row.Item2.Seq, at: Clock.At(3))));
+        Accepted(await _admin.PushOneAsync(Del(ComplianceWrites.ApronChecks, check.Uid, check.Seq, at: Clock.At(4))));
+        Accepted(await _admin.PushOneAsync(Del(ComplianceWrites.Training, training.Uid, training.Seq, at: Clock.At(4))));
+        // The mark of who did it: the account that pushes, never another one.
+        var notice = await _phys.PushOneAsync(Notice(NewUid()));
+        _lastNotice = notice.Uid;
+        Forbidden(await _phys.PushOneAsync(NoticeUnitBy("someone else")));
+        Accepted(await _phys.PushOneAsync(NoticeUnitBy("phys")));
+    }
+
+    private PushChange NoticeUnitBy(string by) => Up(ComplianceWrites.NoticeUnits, NewUid(), Row(("NoticeID", Link(_lastNotice)), ("UnitID", Link(_unitUid)), ("MatchState", "Confirmed"), ("ActionState", "Done"), ("ActionBy", by)));
+
+    private string _lastNotice = "";
+
+    [Fact]
     public async Task Every_other_compliance_table_is_staff_only_with_known_values()
     {
         await SetUpAsync();
@@ -269,7 +300,7 @@ public sealed class ComplianceWritesTests : IDisposable
     }
 
     private PushChange Entry(string uid, string user, string session, string? signedDate, string? signedBy = null, double? hours = null, string? source = null, long? baseSeq = null, int at = 0) =>
-        Up(ComplianceWrites.Logbook, uid, Row(("UserID", Link(user)), ("SessionUid", session), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "CT"), ("TestType", "Annual"),
+        Up(ComplianceWrites.Logbook, uid, Row(("UserID", Link(user)), ("SessionUid", session), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "CT"), ("TestType", null),
             ("TestDate", "2026-12-01"), ("DraftedDate", "2026-12-01"), ("SignedDate", signedDate), ("SignedBy", signedBy), ("Hours", hours), ("HoursSource", source)), baseSeq, Clock.At(at));
 
     [Fact]
@@ -291,7 +322,12 @@ public sealed class ComplianceWritesTests : IDisposable
         Forbidden(await _trainee.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 4, source: "Time entries", baseSeq: entry.Seq, at: 1)));
         Forbidden(await _trainee.PushOneAsync(Del(ComplianceWrites.Logbook, entry.Uid, entry.Seq, at: Clock.At(2))));
         Forbidden(await _client.PushOneAsync(Entry(NewUid(), _traineeUid, mine, null)));
-        Accepted(await _phys.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3)));
+        Forbidden(await _phys.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3)));   // no time is recorded on that test
+        Accepted(await _admin.PushOneAsync(Entry(entry.Uid, _traineeUid, mine, null, hours: 2.5, source: "Time entries", baseSeq: entry.Seq, at: 3)));   // more than the record is for an administrator
+        var (rightModality, _) = await TraineeSessionAsync(null);
+        Accepted(await _phys.PushOneAsync(Up(ComplianceWrites.Logbook, NewUid(), Row(("UserID", Link(_traineeUid)), ("SessionUid", rightModality), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "CT"), ("TestType", null), ("TestDate", "2026-12-01")))));   // the same line with the right modality is fine, so the refusal below is the modality
+        var (third, _) = await TraineeSessionAsync(null);
+        Forbidden(await _phys.PushOneAsync(Up(ComplianceWrites.Logbook, NewUid(), Row(("UserID", Link(_traineeUid)), ("SessionUid", third), ("UnitLabel", "CT 1"), ("SiteName", "North Clinic"), ("Modality", "MR"), ("TestType", null), ("TestDate", "2026-12-01")))));   // another modality than the test
 
         Assert.Contains(await _trainee.PullAllAsync(), c => c.Uid == entry.Uid && c.Op == SyncOp.Upsert);
         Assert.DoesNotContain(await _client.PullAllAsync(), c => c.Uid == entry.Uid && c.Op == SyncOp.Upsert);

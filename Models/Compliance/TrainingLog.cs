@@ -123,6 +123,7 @@ public static class TrainingLog
     public static void Delete(int id)
     {
         ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator("Only an administrator deletes a training record.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var row = Db.QueryFirst(transaction, $"SELECT {Columns} FROM TrainingRecords WHERE ID = $id", Read, ("$id", id));

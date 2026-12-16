@@ -29,6 +29,9 @@ public static class ComplianceWriteCheck
             return MayTouch(account, me, table, stored, rows);
         if (stored is { Deleted: false } && !MayTouch(account, me, table, stored, rows)) return false;
         if (!ValuesFit(table, row)) return false;
+        if (!StampsAreOurs(table, row, storedPayload, account, me, rows)) return false;
+        // The yearly checks are evidence: after they are written only an administrator changes one (a wrong one gets a correcting check with a note).
+        if (stored is { Deleted: false } && Is(table, ComplianceWrites.ApronChecks) && !administrator) return false;
 
         if (Is(table, ComplianceWrites.Credentials) || Is(table, ComplianceWrites.Education))
         {
@@ -51,7 +54,7 @@ public static class ComplianceWriteCheck
             return new[] { "DeepMsv", "ShallowMsv", "LensMsv" }.All(c => row[c] is null || (Number(row, c) is { } dose && dose is >= 0 and <= ComplianceWrites.MaxDoseMsv));
         }
 
-        if (Is(table, ComplianceWrites.Logbook)) return LogbookAllowed(me, row, stored, rows);
+        if (Is(table, ComplianceWrites.Logbook)) return LogbookAllowed(me, administrator, row, stored, rows);
 
         return table switch
         {
@@ -83,11 +86,36 @@ public static class ComplianceWriteCheck
     {
         if (!AccessLevel.IsStaff(account.AccessLevel) || account.UserUid is not { } me || rows is null) return false;
         if (account.AccessLevel == AccessLevel.Administrator) return true;
-        if (Is(table, ComplianceWrites.Logbook)) return false;
+        if (Is(table, ComplianceWrites.Logbook) || Evidence.Any(e => Is(table, e))) return false;   // evidence is kept: a correcting line is added instead
+        if (Is(table, ComplianceWrites.ApronItems) && rows.LiveNaming(ComplianceWrites.ApronChecks, null, "ItemID", [stored.Uid]).Count > 0) return false;   // an item with checks goes only with an administrator
         return MayTouch(account, me, table, stored, rows);
     }
 
-    private static bool LogbookAllowed(string me, JsonObject row, StoredRow? stored, IRowWriter rows)
+    /// <summary>Tables whose lines are evidence: checks, citations, inspections, reviewed places and training. Only an administrator deletes a line.</summary>
+    private static readonly string[] Evidence = [ComplianceWrites.ApronChecks, ComplianceWrites.Citations, ComplianceWrites.Inspections, ComplianceWrites.ReviewItems, ComplianceWrites.Training];
+
+    /// <summary>The columns that name who did a thing; a new or changed one must name the account that pushes, so nobody signs for another person.</summary>
+    private static readonly (string Table, string Column)[] Stamps =
+    [
+        (ComplianceWrites.ApronChecks, "CheckedBy"), (ComplianceWrites.NoticeUnits, "ActionBy"), (ComplianceWrites.Badges, "ReviewedBy"),
+        (ComplianceWrites.ReviewItems, "ReviewedBy"), (ComplianceWrites.Revisions, "MarkedBy")
+    ];
+
+    private static bool StampsAreOurs(string table, JsonObject row, JsonObject? storedPayload, Account account, string me, IRowWriter rows)
+    {
+        var mine = rows.Find(me) is { Deleted: false } user ? ClientWrites.DisplayName(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())) : account.Username;
+        var before = storedPayload is null ? null : SyncPayload.Row(storedPayload);
+        foreach (var (t, column) in Stamps)
+        {
+            if (!Is(table, t) || Text(row, column) is not { Length: > 0 } by) continue;
+            if (before is not null && Text(before, column) == by) continue;
+            if (by != mine && by != account.Username) return false;
+        }
+
+        return true;
+    }
+
+    private static bool LogbookAllowed(string me, bool administrator, JsonObject row, StoredRow? stored, IRowWriter rows)
     {
         var trainee = SyncPayload.LinkUid(row, "UserID");
         var sessionUid = Text(row, "SessionUid");
@@ -96,6 +124,12 @@ public static class ComplianceWriteCheck
         if (rows.Find(sessionUid) is not { Deleted: false } session || !Is(session.Table, "TestSessions")) return false;
         var test = SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject());
         if (SyncPayload.LinkUid(test, TraineeWrites.CreatorColumn) != trainee) return false;
+        // The line says what the test says: its modality, type and day. Nothing typed.
+        var unitRow = SyncPayload.LinkUid(test, "UnitID") is { } unitUid && rows.Find(unitUid) is { Deleted: false } unit ? SyncPayload.Row(JsonNode.Parse(unit.Payload)!.AsObject()) : null;
+        var modality = (unitRow is null ? null : Text(unitRow, "Modality")) ?? Text(test, "UnitType");
+        if (modality is not null && !string.Equals(modality, Text(row, "Modality"), StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.Equals(Text(test, "TestType") ?? "", Text(row, "TestType") ?? "", StringComparison.OrdinalIgnoreCase)) return false;
+        if (Day(test, "TestDate") is { } testDay && Day(row, "TestDate") != testDay) return false;
         // A signature in the logbook is the test's own, never typed.
         var signed = Day(row, "SignedDate");
         var testSigned = Day(test, "SignedDate");
@@ -107,9 +141,16 @@ public static class ComplianceWriteCheck
         var hours = Number(row, "Hours");
         if (row["Hours"] is not null && hours is not { } h) return false;
         if (hours is { } value && (value < 0 || value > ComplianceWrites.MaxLogbookHours || Text(row, "HoursSource") is not { Length: > 0 })) return false;
+        // Hours are at most the time recorded on that test; more is for an administrator to set.
+        if (hours is { } claimed && !administrator && claimed > RecordedHours(rows, sessionUid) + 0.01) return false;
         // Hours need their source, and a source needs hours: no hours are guessed.
         return hours is not null || Text(row, "HoursSource") is null;
     }
+
+    /// <summary>The hours recorded on a test session: the seconds of its live time entries.</summary>
+    private static double RecordedHours(IRowWriter rows, string sessionUid) =>
+        rows.LiveNaming("TimeEntries", null, "EntityUid", [sessionUid]).Select(rows.Find).OfType<StoredRow>()
+            .Select(e => Number(SyncPayload.Row(JsonNode.Parse(e.Payload)!.AsObject()), "Seconds") ?? 0).Sum() / 3600.0;
 
     private static bool ExpiryAfterTraining(JsonObject row) =>
         Day(row, "ExpiresDate") is not { } expires || Day(row, "TrainedDate") is not { } trained || expires >= trained;

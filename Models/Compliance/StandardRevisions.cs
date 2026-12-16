@@ -174,6 +174,7 @@ public static class StandardRevisions
     public static void Delete(int revisionId)
     {
         ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureAdministrator("Only an administrator deletes a standard revision with its reviewed places.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "DELETE FROM StandardReviewItems WHERE RevisionID = $r", ("$r", revisionId));
