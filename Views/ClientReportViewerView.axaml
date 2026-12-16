@@ -47,6 +47,22 @@
                 </Button>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <!-- What the site reports to its physicist (Q29, Q76), and its signed reports as a ZIP (Q78) -->
+                <MenuItem x:Name="UnitChangeItem" Header="{x:Static vm:SiteReportDialogs.UnitChangeText}" IsVisible="{Binding CanReportUnitChange}" Command="{Binding ReportUnitChangeCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Replace" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="MarkUnitItem" Header="{Binding MarkUnitText}" IsVisible="{Binding CanMarkUnit}" Command="{Binding MarkUnitCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="PowerOff" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="DownloadReportsItem" Header="{x:Static vm:SiteReportDialogs.DownloadText}" IsEnabled="{Binding IsSiteOpen}" Command="{Binding DownloadReportsCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Download" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Contacts" IsEnabled="{Binding IsSiteOpen}" Command="{Binding ShowContactsTabCommand}">
                     <MenuItem.Icon>
                         <LucideIcon Kind="Contact" />

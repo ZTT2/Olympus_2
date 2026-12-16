@@ -87,16 +87,56 @@ public sealed class SqliteRowStore : IRowStore
         return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
     }
 
+    public RowHead? FindHead(string uid)
+    {
+        using var connection = _db.Open();
+        return ReadHead(connection, null, uid);
+    }
+
+    private static RowHead? ReadHead(SqliteConnection connection, SqliteTransaction? transaction, string uid)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT TableName, OwnerUid, Deleted, ParentUid FROM Rows WHERE Uid = $a";
+        command.Parameters.AddWithValue("$a", uid);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new RowHead(reader.GetString(0), Str(reader, 1), reader.GetInt64(2) != 0, Str(reader, 3)) : null;
+    }
+
     public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null)
     {
         using var connection = _db.Open();
-        using var command = connection.CreateCommand();
+        using var command = After(connection, after, limit, scope, table);
+        return Read(command);
+    }
+
+    public RowPage ReadPage(long after, int take, long maxBytes, RowScope? scope, string? table = null)
+    {
+        using var connection = _db.Open();
+        using var command = After(connection, after, take + 1, scope, table);
+        using var reader = command.ExecuteReader();
+        var rows = new List<StoredRow>();
+        long bytes = 0;
+        while (reader.Read())
+        {
+            if (rows.Count == take) return new RowPage(rows, true);
+            var row = RowOf(reader);   // one at a time: the rows after the limit are never loaded
+            bytes += row.Payload.Length;
+            if (rows.Count > 0 && bytes > maxBytes) return new RowPage(rows, true);
+            rows.Add(row);
+        }
+        return new RowPage(rows, false);
+    }
+
+    private static SqliteCommand After(SqliteConnection connection, long after, int limit, RowScope? scope, string? table)
+    {
+        var command = connection.CreateCommand();
         command.CommandText = $"SELECT {RowColumns} FROM Rows WHERE Seq > $after" + (table is null ? "" : " AND TableName = $table") +
                               (scope is null ? "" : " AND " + ScopeCondition(command, scope, "")) + " ORDER BY Seq LIMIT $limit";
         if (table is not null) command.Parameters.AddWithValue("$table", table);
         command.Parameters.AddWithValue("$after", after);
         command.Parameters.AddWithValue("$limit", limit);
-        return Read(command);
+        return command;
     }
 
     public IReadOnlyList<RowStub> LiveStubs(string table, params string[] columns)
@@ -141,12 +181,24 @@ public sealed class SqliteRowStore : IRowStore
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText =
-            "SELECT COUNT(*) FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
-            $"(r.OwnerUid = $owner OR r.ClientVisible = 1 OR r.TableName IN ({ReadTablesList(command, scope)})) AND {ScopeCondition(command, scope, "r.", files: true)}";
+        command.CommandText = "SELECT COUNT(*) FROM " + FileRows(command, sha256, scope);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    public IReadOnlyList<StoredRow> WithFileInScope(string sha256, RowScope scope)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {string.Join(", ", RowColumns.Split(',', StringSplitOptions.TrimEntries).Select(c => "r." + c))} FROM {FileRows(command, sha256, scope)}";
+        return Read(command);
+    }
+
+    private static string FileRows(SqliteCommand command, string sha256, RowScope scope)
+    {
         command.Parameters.AddWithValue("$sha", sha256);
         command.Parameters.AddWithValue("$owner", (object?)scope.OwnerUid ?? DBNull.Value);
-        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+        return "RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
+               $"(r.OwnerUid = $owner OR r.ClientVisible = 1 OR r.TableName IN ({ReadTablesList(command, scope)})) AND {ScopeCondition(command, scope, "r.", files: true)}";
     }
 
     public CommentMark? FindCommentMark(string uid)
@@ -222,12 +274,13 @@ public sealed class SqliteRowStore : IRowStore
     {
         var rows = new List<StoredRow>();
         using var r = command.ExecuteReader();
-        while (r.Read())
-            rows.Add(new StoredRow(r.GetString(0), r.GetString(1), r.GetInt64(2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7),
-                r.GetInt64(8) != 0, r.GetInt64(9) != 0, Str(r, 10), r.GetString(11), r.GetString(12),
-                SqliteDatabase.FromText(r.GetString(13)), SqliteDatabase.FromText(r.GetString(14)), r.GetString(15), r.GetString(16)));
+        while (r.Read()) rows.Add(RowOf(r));
         return rows;
     }
+
+    private static StoredRow RowOf(SqliteDataReader r) => new(r.GetString(0), r.GetString(1), r.GetInt64(2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7),
+        r.GetInt64(8) != 0, r.GetInt64(9) != 0, Str(r, 10), r.GetString(11), r.GetString(12),
+        SqliteDatabase.FromText(r.GetString(13)), SqliteDatabase.FromText(r.GetString(14)), r.GetString(15), r.GetString(16));
 
     private static string? Str(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
@@ -259,15 +312,7 @@ public sealed class SqliteRowStore : IRowStore
 
         public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
 
-        public RowHead? FindHead(string uid)
-        {
-            using var command = _connection.CreateCommand();
-            command.Transaction = _transaction;
-            command.CommandText = "SELECT TableName, OwnerUid, Deleted FROM Rows WHERE Uid = $a";
-            command.Parameters.AddWithValue("$a", uid);
-            using var reader = command.ExecuteReader();
-            return reader.Read() ? new RowHead(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt64(2) != 0) : null;
-        }
+        public RowHead? FindHead(string uid) => ReadHead(_connection, _transaction, uid);
 
         public void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes)
         {
@@ -373,6 +418,25 @@ public sealed class SqliteRowStore : IRowStore
             while (reader.Read()) found.Add(reader.GetString(0));
             return found;
         }
+
+        public IReadOnlyList<(string Uid, long Number)> NumbersOf(string table, string? kind)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid, json_extract(Payload, '$.row.Number') FROM Rows WHERE TableName = $a AND typeof(json_extract(Payload, '$.row.Number')) = 'integer' " +
+                                  "AND ($b IS NULL OR json_extract(Payload, '$.row.Kind') = $b)";
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", (object?)kind ?? DBNull.Value);
+            var numbers = new List<(string, long)>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) numbers.Add((reader.GetString(0), reader.GetInt64(1)));
+            return numbers;
+        }
+
+        public bool IsFounding(string deviceUid) =>
+            Convert.ToInt64(Scalar("SELECT FoundingDone = 0 AND NOT EXISTS (SELECT 1 FROM Rows WHERE DeviceUid <> $a) FROM ServerState WHERE Id = 1", deviceUid), CultureInfo.InvariantCulture) != 0;
+
+        public void EndFounding() => Execute("UPDATE ServerState SET FoundingDone = 1 WHERE Id = 1 AND FoundingDone = 0");
 
         private static string JsonKey(string name) =>
             name.All(char.IsAsciiLetterOrDigit) ? "\"" + name + "\"" : throw new ArgumentException($"Not a catalogue name: {name}", nameof(name));
@@ -490,10 +554,20 @@ public sealed class SqliteRowStore : IRowStore
 
         public void RequireScopeReset(string? userUid)
         {
-            if (userUid is null)
-                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE AccessLevel = $a", AccessLevel.Client);
-            else
-                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE UserUid = $a AND AccessLevel = $b", userUid, AccessLevel.Client);
+            if (userUid is null) FlagScopeReset("a.AccessLevel = $a");
+            else FlagScopeReset("a.AccessLevel = $a AND a.UserUid = $b", userUid);
+        }
+
+        public void RequireAreaReset() =>
+            FlagScopeReset("a.AccessLevel = $a AND a.UserUid IN (SELECT Uid FROM Rows WHERE TableName = 'Users' AND Deleted = 0 " +
+                           $"AND json_extract(Payload, '$.row.{ClientAreas.Column}') IS NOT NULL AND json_extract(Payload, '$.row.{ClientAreas.Column}') <> '{ClientArea.NoLimit}')");
+
+        /// <summary>The account, for a computer that signs in later, and each of its computers: every one holds its own copy.</summary>
+        private void FlagScopeReset(string where, params string[] args)
+        {
+            object?[] all = [AccessLevel.Client, .. args];
+            Execute($"UPDATE Accounts AS a SET ScopeResetRequired = 1 WHERE {where}", all);
+            Execute($"UPDATE Devices SET ScopeState = {DeviceScope.Required} WHERE RevokedAt IS NULL AND AccountUid IN (SELECT a.AccountUid FROM Accounts a WHERE {where})", all);
         }
 
         public void Commit()

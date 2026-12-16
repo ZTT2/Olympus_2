@@ -39,6 +39,8 @@ internal static class PrivateRowReader
     /// </summary>
     public static void Begin(SyncContext context, SyncApplier applier, SyncHello hello)
     {
+        PriceRows.Begin(context, applier, hello);   // the same for prices, quotes and invoices (QoL D3)
+        ExpenseHistory.Begin(context, applier, hello);
         var stored = SyncEngine.GetState(context, ReaderKey);
         var changed = stored is null || !stored.StartsWith(Reader(hello) + "|", StringComparison.Ordinal);   // the key also holds the readable sites: see PullAgainAsync
         if (changed) SyncEngine.SetState(context, ReaderKey, null);
@@ -121,6 +123,8 @@ internal static class PrivateRowReader
     /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>
     public static async Task PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
     {
+        var audit = await PriceRows.PullAgainAsync(context, client, applier, hello, cancel).ConfigureAwait(false);
+        await ExpenseHistory.PullAgainAsync(context, client, applier, hello, audit, cancel).ConfigureAwait(false);
         var reader = Reader(hello);
         reader = $"{reader}|{ReadableSites(applier, hello)}";
         if (hello.AccessLevel is not (Administrator or Physicist or Trainee) || SyncEngine.GetState(context, ReaderKey) == reader) return;
@@ -129,7 +133,7 @@ internal static class PrivateRowReader
         SyncEngine.SetState(context, ReaderKey, reader);   // only now: a run that stopped half-way pulls them again
     }
 
-    private static async Task PullTableAsync(SyncContext context, SyncClient client, SyncApplier applier, string table, CancellationToken cancel)
+    internal static async Task PullTableAsync(SyncContext context, SyncClient client, SyncApplier applier, string table, CancellationToken cancel)
     {
         long after = 0;
         while (true)

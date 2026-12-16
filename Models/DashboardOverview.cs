@@ -110,7 +110,7 @@ public sealed record DashboardOverview(
     {
         today = today.Date;
         var inScope = schedule.Where(i => i.State is not DueState.Retired && scope.Includes(i.Unit)).ToList();
-        var scheduled = inScope.Where(i => i.State != DueState.NotScheduled).ToList();
+        var scheduled = inScope.Where(i => i.State is not (DueState.NotScheduled or DueState.Paused)).ToList();
         var unitSite = inScope.Where(i => i.Unit.id is not null).ToDictionary(i => i.Unit.id!.Value, i => i.Unit.SiteID);
         var unitOwner = inScope.Where(i => i.Unit.id is not null).ToDictionary(i => i.Unit.id!.Value, i => OwnerOf(i.Unit));
         var issues = openIssueUnits.Where(unitSite.ContainsKey).ToList();

@@ -150,6 +150,8 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
   A new site, with no units yet, opens on a **Set up this site** card instead: **Add units**, **Add a primary contact**,
   **Add the registration certificate**, **Set the primary physicist** and **Plan the first visit**, each opening the
   right editor and marked **Done** once it is done.
+- A site with an agreement has an **Agreement** card with the day it renews. The site's **⋯** menu has **Visit Expenses…**,
+  **Agreement of a Visit…** and **Capital Plan…** ([Agreements](agreements.md)).
 - **Units** lists the site's units, the most urgent first.
 - **Visits** lists the site's past visits of the last 2 years: each day with completed tests, with the number of units
   tested, the physicist and whether any test had failures. Select a visit to see its tests, open a unit, or

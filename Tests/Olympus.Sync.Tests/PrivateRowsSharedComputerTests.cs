@@ -63,6 +63,7 @@ public sealed class PrivateRowsSharedComputerTests
                 case "TimeOffNotes": TimeOffStore.Save(0, id, Soon.Date.AddDays(10 * n), Soon.Date.AddDays(10 * n + 1), $"{user.Username} {n}", user); break;
                 case "PhysicistCredentials": Credentials.Save(0, id, "Licence", $"{user.Username} {n}", null, null, null, null, Soon.Date.AddDays(n), null, user); break;
                 case "ContinuingEducation": Credentials.SaveEducation(0, id, DateTime.Today.AddDays(-n), $"{user.Username} {n}", 1, null, null, null, user); break;
+                case "VisitExpenses": Olympus_2.Models.Money.VisitExpenses.Save(0, site, Soon.Date, Olympus_2.Models.Money.ExpenseKind.Parking, 12.5m, "USD", $"{user.Username} {n}", null); break;
                 default: throw new InvalidOperationException($"{table} is a new private table: add its row here, and check that its owner gets it back.");
             }
         }, user);

@@ -179,6 +179,14 @@ public sealed partial class SyncConflictRow : ObservableObject
         ChangeStatus.Rejected when SiteGroupRefusals.Explanation(Entry) is { } place => place,
         ChangeStatus.Rejected => Entry.Reason switch
         {
+            ChangeReason.Duplicate or ChangeReason.NumberTooHigh when FinalState == MoneyDocuments.Void =>
+                "The sync service refused the number of this document. The document is void and stays on this computer only. There is nothing to correct: choose Keep to take this line off the list.",
+            ChangeReason.Duplicate or ChangeReason.NumberTooHigh when FinalState is not null =>
+                "The sync service refused the number of this quote. The quote has its answer and stays on this computer only. Make a new quote with the same lines, issue it and record the answer there. If you record it as accepted, its tasks are made again: delete the first ones.",
+            ChangeReason.Duplicate when MoneyDocuments.Covers(Entry.TableName) =>
+                "Another document on the sync service has this number, or bills the same visit. On the Agreements page, take it back to a draft and correct it; it gets a new number when you issue it.",
+            ChangeReason.NumberTooHigh =>
+                "Its number is far above the last one on the sync service. On the Agreements page, take it back to a draft; it gets a new number when you issue it.",
             ChangeReason.Duplicate when CanRename => "Another record on the sync service already has this name. Rename this one to send it.",
             ChangeReason.Duplicate => "Another record on the sync service already has this name. Rename it where it is edited, then sync.",
             ChangeReason.StillLinked => "Not deleted: another record still points to it.",
@@ -202,6 +210,10 @@ public sealed partial class SyncConflictRow : ObservableObject
         "kept, then deleted" => "Kept here until its change was sent, then deleted as the other computer asked.",
         _ => Entry.Reason ?? string.Empty
     };
+
+    /// <summary>The state of a refused quote or invoice that can not go back to a draft any more (void, accepted, declined, withdrawn), else null.</summary>
+    private string? FinalState => MoneyDocuments.Covers(Entry.TableName) && SyncConflictList.RowOf(Entry.LocalPayload) is { } row
+        && MoneyDocuments.StateOf(row) is { } state and not (MoneyDocuments.Issued or MoneyDocuments.Draft) ? state : null;
 
     /// <summary>"Different here: Notes, Room" for a lost change, else empty.</summary>
     public string ChangedFields { get; }

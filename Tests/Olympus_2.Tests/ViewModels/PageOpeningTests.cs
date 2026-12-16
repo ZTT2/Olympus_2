@@ -19,7 +19,7 @@ public class PageOpeningTests
     {
         nameof(DashboardViewModel), nameof(EquipmentManagerViewModel), nameof(ResourceViewModel), nameof(ShieldingViewModel),
         nameof(AdminViewModel), nameof(SettingsViewModel), nameof(ClientReportViewerViewModel), nameof(TestEquipmentViewModel),
-        nameof(QualityControlViewModel), nameof(DosimetryViewModel), nameof(FollowUpsViewModel), nameof(HealthSystemsViewModel), nameof(UnitTestingViewModel), nameof(DicomViewerViewModel),
+        nameof(QualityControlViewModel), nameof(DosimetryViewModel), nameof(FollowUpsViewModel), nameof(HealthSystemsViewModel), nameof(Olympus_2.ViewModels.Money.AgreementsViewModel), nameof(UnitTestingViewModel), nameof(DicomViewerViewModel),
         nameof(TestSuitesViewModel), nameof(ReportTemplatesViewModel), nameof(Olympus_2.ViewModels.Boards.BoardsViewModel),
         nameof(Olympus_2.ViewModels.Simulation.SimulationViewModel), nameof(SimMedViewModel), nameof(CbtViewModel), nameof(SimPhysicsViewModel), nameof(SiteWorkspaceViewModel),
         nameof(ClientDashboardViewModel), nameof(DailyQcViewModel), nameof(Olympus_2.ViewModels.Messages.MessagesViewModel),
@@ -40,6 +40,7 @@ public class PageOpeningTests
         nameof(DosimetryViewModel) => new DosimetryViewModel(),
         nameof(FollowUpsViewModel) => new FollowUpsViewModel(),
         nameof(HealthSystemsViewModel) => new HealthSystemsViewModel(),
+        nameof(Olympus_2.ViewModels.Money.AgreementsViewModel) => new Olympus_2.ViewModels.Money.AgreementsViewModel(),
         nameof(DicomViewerViewModel) => new DicomViewerViewModel(),
         nameof(TestSuitesViewModel) => new TestSuitesViewModel(),
         nameof(ReportTemplatesViewModel) => new ReportTemplatesViewModel(),

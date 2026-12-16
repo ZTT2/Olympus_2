@@ -130,8 +130,13 @@ public static class DocumentIndex
             return new List<DocumentMatch>();
         }
 
+        // Q77: a limited client finds only what is about its own units; a document of the whole site may be about any.
+        var units = ClientAccess.AreaOf(user) is { } area
+            ? EquipmentManager.GetUnits().Where(u => u.id is not null && area.Includes(u.Modality)).Select(u => u.id!.Value).ToHashSet()
+            : null;
         return rows
             .Where(r => r.Document.SiteId is { } site ? visible is null || visible.Contains(site) : resources)
+            .Where(r => units is null || (r.Document.UnitId is { } unit && units.Contains(unit)))
             .Take(Math.Max(1, limit))
             .Select(r => new DocumentMatch(r.Document, Snippet(r.Body, words)))
             .ToList();

@@ -104,6 +104,8 @@
             <TextBlock Classes="ErrorText" Text="{Binding AssignedUserError}"
                        IsVisible="{Binding AssignedUserError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="Hint" Text="{Binding AssigneeHint}" IsVisible="{Binding !CanChangeAssignee}" />
+            <!-- Q97: who the team skills matrix names for this unit; it only suggests -->
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SkillSuggestion}" IsVisible="{Binding HasSkillSuggestion}" />
         </StackPanel>
 
         <!-- Linked to: the site and unit the task is about, and a follow-up of that unit -->

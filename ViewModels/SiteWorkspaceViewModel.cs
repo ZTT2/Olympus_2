@@ -479,13 +479,14 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         // Another record: a sheet with nothing unsaved closes (an unsaved one stays, so nothing typed is lost).
         if (!sameRecord && !SheetIsDirty) CloseSheets();
-        HeaderBadges = BuildHeaderBadges(record).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).Concat(OfflinePackBadges(record)).ToList();
+        HeaderBadges = BuildHeaderBadges(record).Concat(DownBadges(record)).Concat(DocumentBadges(record, () => GoTo(WorkspaceTabKind.Documents))).Concat(OfflinePackBadges(record)).ToList();
         OnPropertyChanged(nameof(Draft));
         OnPropertyChanged(nameof(DraftStripText));
         OnPropertyChanged(nameof(ArchivedText));
         _ = PartNotice.LoadAsync(record.Unit);   // Q13
         BuildActions(record);
         PinnedNoteRows = BuildPinnedNoteRows(record);
+        SiteReportRows = BuildSiteReportRows(record);
         Lifecycle = BuildLifecycle(record);
         if (!sameRecord) RebuildRail();
 
@@ -553,7 +554,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     {
         DueState.Overdue or DueState.NeverTested => WorkspaceBadge.Of(StatusBadgeCell.Fail, due.StateText, go),
         DueState.DueSoon => WorkspaceBadge.Of(StatusBadgeCell.Warning, due.StateText, go),
-        DueState.NotScheduled => WorkspaceBadge.Of(StatusBadgeCell.Neutral, due.StateText, go),
+        DueState.NotScheduled or DueState.Paused => WorkspaceBadge.Of(StatusBadgeCell.Neutral, due.StateText, go),
         _ => WorkspaceBadge.Of(StatusBadgeCell.Neutral, "Due " + (due.NextDue?.ToIsoDay() ?? "—"), go)
     };
 
@@ -603,6 +604,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
         siteActions.AddRange(SiteIdeaActions(record));
+        siteActions.AddRange(SiteMoneyActions(record));
         siteActions.AddRange(SiteTools(record));
         MoreActions = siteActions;
     }

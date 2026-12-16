@@ -29,15 +29,17 @@ public partial class DashboardViewModel
             data ??= SitesAndUnits.Read();
             var units = data.Units.Where(u => u.id is not null).GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
             var sites = data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);
-            return ClientRequests.Open().Select(r =>
+            return (Requests: ClientRequests.Open().Select(r =>
             {
                 var site = sites.GetValueOrDefault(r.SiteId, string.Empty);
-                var subject = r.UnitId is { } u && units.TryGetValue(u, out var unit) ? $"{Units.MakeModelLabel(unit)} · {site}" : site;
+                var gone = r.IsUnitChange && r.NewUnit is not null ? "replaces " : "";
+                var subject = r.UnitId is { } u && units.TryGetValue(u, out var unit) ? $"{gone}{Units.MakeModelLabel(unit)} · {site}" : site;
                 return WorkItem.For(r, subject);
-            }).ToList();
-        }, items =>
+            }).ToList(), Down: DownMarkRow.Read(units, sites));
+        }, read =>
         {
-            _requestItems = items;
+            _requestItems = read.Requests;
+            _downMarks = read.Down;
             ShowClientRequests();
         });
 
@@ -46,10 +48,13 @@ public partial class DashboardViewModel
     [NotifyPropertyChangedFor(nameof(HasClientRequests))]
     private IReadOnlyList<WorkItem> _clientRequestRows = [];
 
-    public bool HasClientRequests => ClientRequestRows.Count > 0;
+    /// <summary>The card shows: a request, a unit change or a unit that its site marked waits for an answer.</summary>
+    public bool HasClientRequests => ClientRequestRows.Count > 0 || DownMarkRows.Count > 0;
 
+    /// <summary>The card's rows, those of the chosen site group only (Q31).</summary>
     private void ShowClientRequests()
     {
+        DownMarkRows = _downMarks.Where(m => GroupChoice.Keep(m.Unit.SiteID)).ToList();
         ClientRequestRows = _requestItems.Where(i => GroupChoice.Keep(i.Request?.SiteId)).ToList();
         ShowSiteRows();
         ShowNextActions();
@@ -60,7 +65,7 @@ public partial class DashboardViewModel
     private void OpenClientRequest(WorkItem? item)
     {
         if (item?.Request is not { } request || !SiteWorkspaceNavigator.IsAvailable) return;
-        SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(request.SiteId, WorkspaceTabKind.Visits) with { ReturnLabel = "Dashboard" });
+        SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(request.SiteId, request.IsUnitChange ? WorkspaceTabKind.Units : WorkspaceTabKind.Visits) with { ReturnLabel = "Dashboard" });
     }
 
     /// <summary>Schedule: an all-day calendar task on the first preferred day (today when that has passed), assigned to you.</summary>
@@ -68,6 +73,12 @@ public partial class DashboardViewModel
     private void ScheduleClientRequest(WorkItem? item)
     {
         if (item?.Request is not { } request || GlobalConfig.currentUser is not { } actor) return;
+        if (request.IsUnitChange)
+        {
+            SiteReportAnswers.Accept(ReportHost, request);
+            return;
+        }
+
         Planning.BookingGuard.Run(Dialog, ClientRequests.BookingOf(request, actor, DateTime.Today), () =>
         {
             if (!Try("Client requests", () => ClientRequests.Schedule(request.Id, actor, DateTime.Today),

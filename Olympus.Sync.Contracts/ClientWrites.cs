@@ -87,6 +87,9 @@ public static class ClientWrites
             ["MessageReads"] = (2_000, long.MaxValue),
             ["MessageAttachments"] = (50, 50L * 1024 * 1024),
             ["VisitAnswers"] = (50, long.MaxValue),
+            ["ClientRequests"] = (100, long.MaxValue),
+            ["UnitDownMarks"] = (50, long.MaxValue),
+            ["VisitRatings"] = (50, long.MaxValue),
         };
 
     /// <summary>
@@ -115,13 +118,9 @@ public static class ClientWrites
             After: "ClientResponse IN ('" + ServiceBooked + "', '" + Fixed + "') AND ClientResponseDate IS NOT NULL",
             OwnColumn: "ClientResponseBy"),
 
-        // #41: ask for a visit or a retest (a retest may name the follow-up it is for, D309), then withdraw your own open or
-        // acknowledged request.
-        new("ClientRequests", ClientWriteKind.Insert,
-            ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate", "TestIssueID"],
-            After: "Kind IN ('Visit', 'Retest') AND (Kind = 'Visit' OR UnitID IS NOT NULL) AND (Kind = 'Retest' OR TestIssueID IS NULL) " +
-                   "AND Status IN ('" + Open + "', '" + Withdrawn + "')",
-            OwnColumn: "CreatedByUserID", NameColumn: "CreatedByName"),
+        // #41, Q29, Q76, Q48: requests and unit changes, unit down marks, visit ratings.
+        .. SiteReportWrites.Rules,
+        // #41: withdraw your own open or acknowledged request.
         new("ClientRequests", ClientWriteKind.Update, ["Status"],
             Before: "Status IN ('" + Open + "', '" + Acknowledged + "')",
             After: "Status = '" + Withdrawn + "'",
@@ -244,21 +243,21 @@ public static class ClientWrites
     /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
     private static readonly FrozenSet<string> EventDates =
         new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate", "StartedDate", "SentDate", "ReadDate", "AddedDate",
-                "AnsweredDate", "ProvidedDate" }
+                "AnsweredDate", "ProvidedDate", "MarkedDate", "ReceivedDate", "RatedDate", "ModifiedDate" }
             .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Text a client writes with a length limit (characters).</summary>
     private static readonly (string Column, int Max)[] TextLimits = [("Subject", MaxSubjectLength), ("Body", MaxBodyLength)];
 
     /// <summary>Dates a client writes for something planned (a request's preferred days): any real date.</summary>
-    private static readonly FrozenSet<string> PlanDates = new[] { "PreferredFrom", "PreferredTo" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenSet<string> PlanDates = new[] { "PreferredFrom", "PreferredTo", "EventDate" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A date a client writes and the date it may not be before (the stored one, or another the client writes).</summary>
     private static readonly (string Earlier, string Later)[] DateOrder =
         [("SentDate", "AcknowledgedDate"), ("NotifiedDate", "ClientResponseDate"), ("PreferredFrom", "PreferredTo")];
 
     /// <summary>Numbers a client writes (a QC record's value: QC values are numbers; a pass/fail check has none).</summary>
-    private static readonly FrozenSet<string> Numbers = new[] { "ResultValue" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenSet<string> Numbers = new[] { "ResultValue", "Stars" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A date as written: an ISO date (<c>yyyy-MM-dd</c>, optionally with a time) that parses, else null.</summary>
     public static DateTime? ParseDate(string? text) =>
@@ -299,6 +298,7 @@ public static class ClientWrites
         if (string.Equals(rule.Table, "VisitAnswers", StringComparison.OrdinalIgnoreCase)
             && row["Note"] is JsonValue note && note.TryGetValue<string>(out var noteText) && noteText.Length > MaxNoteLength)
             return $"Note is longer than {MaxNoteLength} characters";
+        if (SiteReportWrites.ValueProblem(rule.Table, row) is { } report) return report;
         // A preferred day of a visit answer is not in the past (yesterday allowed for time zones), as the app checks.
         if (string.Equals(rule.Table, "VisitAnswers", StringComparison.OrdinalIgnoreCase))
             foreach (var column in PlanDates)

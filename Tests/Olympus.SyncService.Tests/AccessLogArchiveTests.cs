@@ -28,7 +28,7 @@ public sealed class AccessLogArchiveTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        ServiceFixture.ClearPool(_paths.RowStore);
         try
         {
             Directory.Delete(_folder, recursive: true);

@@ -107,6 +107,8 @@
             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SitesHint}" />
             <CheckBox IsChecked="{Binding CanEnterDailyQc}" Content="Can enter Daily QC"
                       ToolTip.Tip="A site technologist: adds Daily QC records for these sites' units; a physicist reviews each one" />
+            <TextBlock Classes="SectionLabel" Text="MODALITIES THIS CLIENT CAN VIEW" />
+            <views:ModalityLimitView DataContext="{Binding ModalityLimit}" />
         </StackPanel>
 
         <!-- Release pin (administrators only) -->

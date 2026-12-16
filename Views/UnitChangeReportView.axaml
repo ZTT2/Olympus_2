@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             x:Class="Olympus_2.Views.UnitChangeReportView"
+             x:DataType="vm:UnitChangeReportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Report a Unit Change (Q29): a client account tells the practice about a unit that was added, replaced or removed. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Report a Unit Change"
+                                   Lead="Your medical physicist checks the report and updates your list of units. A new unit needs an acceptance test before patients are imaged."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSeveralSites}">
+                    <ComboBox x:Name="SiteBox" shadUi:ControlAssist.Label="Site *" HorizontalAlignment="Stretch" ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportSite"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="ErrorText" Text="{Binding SiteError}" IsVisible="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <TextBlock Classes="Caption" Text="{Binding SiteName}" IsVisible="{Binding !HasSeveralSites}" />
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="FieldLabel" Text="What happened" />
+                    <RadioButton x:Name="AddedChoice" GroupName="UnitChangeKind" IsChecked="{Binding IsAdded}" Content="We added a unit" />
+                    <RadioButton x:Name="ReplacedChoice" GroupName="UnitChangeKind" IsChecked="{Binding IsReplaced}" IsEnabled="{Binding CanChooseUnit}" Content="We replaced a unit" />
+                    <RadioButton x:Name="RemovedChoice" GroupName="UnitChangeKind" IsChecked="{Binding IsRemoved}" IsEnabled="{Binding CanChooseUnit}" Content="We removed a unit" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding NeedsOldUnit}">
+                    <ComboBox x:Name="OldUnitBox" shadUi:ControlAssist.Label="Unit that is no longer in use *" HorizontalAlignment="Stretch"
+                              PlaceholderText="Choose the unit" ItemsSource="{Binding SiteUnits}" SelectedItem="{Binding OldUnit}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Units">
+                                <TextBlock>
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0} {1} · room {2} · S/N {3}">
+                                            <Binding Path="Make" />
+                                            <Binding Path="Model" />
+                                            <Binding Path="Room" TargetNullValue="—" />
+                                            <Binding Path="SerialNumber" TargetNullValue="—" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="ErrorText" Text="{Binding OldUnitError}" IsVisible="{Binding OldUnitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding NeedsNewUnit}">
+                    <TextBlock Classes="GroupLabel" Text="NEW UNIT" />
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox x:Name="ModalityBox" shadUi:ControlAssist.Label="Modality *" HorizontalAlignment="Stretch" PlaceholderText="Choose the modality"
+                                  ItemsSource="{Binding ModalityNames}" SelectedItem="{Binding Modality}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding ModalityError}" IsVisible="{Binding ModalityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox x:Name="MakeBox" shadUi:ControlAssist.Label="Make *" Text="{Binding Make}" Classes.Error="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding MakeError}" IsVisible="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox x:Name="ModelBox" shadUi:ControlAssist.Label="Model *" Text="{Binding Model}" Classes.Error="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding ModelError}" IsVisible="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Serial number" PlaceholderText="If you know it" Text="{Binding SerialNumber}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Room" Text="{Binding Room}" />
+                    </Grid>
+                </StackPanel>
+
+                <controls:DateField Label="{Binding DateLabel}" SelectedDate="{Binding EventDate}" Error="{Binding DateError}" />
+                <TextBox shadUi:ControlAssist.Label="Note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                         PlaceholderText="For example, who installed it and when it goes into use" Text="{Binding Note}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Send Report" PrimaryIcon="Send"
+                                   PrimaryCommand="{Binding SendCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

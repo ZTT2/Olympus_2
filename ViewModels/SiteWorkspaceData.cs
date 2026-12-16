@@ -76,6 +76,9 @@ public sealed record WorkspaceRecordData(
     /// <summary>The site group the site is in, with the groups above it (Q31); null for an account that is not staff.</summary>
     public string? HealthSystemName { get; init; }
 
+    /// <summary>The service agreements that count for the site (Q30); none on a unit's record.</summary>
+    public IReadOnlyList<Models.Money.ServiceAgreement> Agreements { get; init; } = Array.Empty<Models.Money.ServiceAgreement>();
+
     /// <summary>The record's tags with their colours (Q70); a unit has its site's too.</summary>
     public IReadOnlyList<Models.Records.TagDefinition> Tags { get; init; } = [];
 
@@ -114,6 +117,9 @@ public sealed record WorkspaceRecordData(
 
     /// <summary>The record's imported tests (Q37), newest first: shown on the Tests tab and the timeline, never counted as completed tests.</summary>
     public IReadOnlyList<WorkspaceSession> ImportedTests { get; init; } = Array.Empty<WorkspaceSession>();
+
+    /// <summary>What the site reported: down marks, unit changes, visit ratings (Q29, Q48, Q76).</summary>
+    public SiteReportData SiteReports { get; init; } = SiteReportData.Empty;
 
     public IEnumerable<TestIssue> OpenFollowUps => FollowUps.Where(i => i.IsOpen);
     public Units? UnitById(int id) => Units.FirstOrDefault(u => u.Unit.id == id)?.Unit;
@@ -228,8 +234,10 @@ public static class SiteWorkspaceData
             PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,
+            SiteReports = SiteReportData.Read(siteId, unitsById.Keys, unit?.id),
             ImportedTests = imported.Select(Counted).ToList(),
             HealthSystemName = site.HealthSystemID is not null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystemTree.Read().GroupOf(siteId)?.Path : null,
+            Agreements = unit is null ? Models.Money.ServiceAgreements.ForSite(siteId) : Array.Empty<Models.Money.ServiceAgreement>(),
             Tags = ReadTags(siteId, unitId)
         };
     }

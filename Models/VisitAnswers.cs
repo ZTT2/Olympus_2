@@ -96,6 +96,8 @@ public static class VisitAnswers
                                              """, r => (Site: r.Int(0), Scheduled: r.Bool(1) == true, Completed: r.Bool(2) == true, Start: r.Str(3)), ("$id", taskId))
                 .FirstOrDefault();
             var user = ClientAccess.EnsureClientOfSite(transaction, task.Site);
+            if (ClientAccess.AreaRowsOf(user) is { } area && !area.Shows(connection, "CalendarTasks", taskId))   // Q77
+                throw new UnauthorizedAccessException(ClientAccess.OtherModalityMessage);
             if (!ClientDashboard.IsPlannedVisit(task.Scheduled, task.Completed))
                 throw new InvalidOperationException("That visit is no longer planned.");
             Db.Insert(transaction, """

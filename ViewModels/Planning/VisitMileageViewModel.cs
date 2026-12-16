@@ -16,12 +16,13 @@ public sealed partial class VisitMileageViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly int _siteId;
+    private readonly string _siteName;
     private readonly DateTime _day;
     private readonly VisitTravelEntry? _saved;
 
     public VisitMileageViewModel(DialogManager dialog, int siteId, string siteName, DateTime day)
     {
-        (_dialog, _siteId, _day) = (dialog, siteId, day.Date);
+        (_dialog, _siteId, _siteName, _day) = (dialog, siteId, siteName, day.Date);
         Subtitle = $"{siteName} · {PlanningText.Day(day)}";
         VisitTravelEntry? saved = null;
         Message = Attempt(() => saved = VisitTravel.ForVisit(siteId, day), "Could not read the visit's travel.");
@@ -52,6 +53,10 @@ public sealed partial class VisitMileageViewModel : ViewModelBase
             if (Message is null) _dialog.Close(this, new CloseDialogOptions { Success = true });
         }
     }
+
+    /// <summary>Visit Expenses… (Q47): over this dialog, for the same visit.</summary>
+    [RelayCommand]
+    private void ShowExpenses() => Money.VisitExpensesViewModel.Open(_dialog, _siteId, _siteName, _day);
 
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);

@@ -21,7 +21,8 @@ public sealed class MailStore
     /// <summary>Held emails kept at most, and for how long; read Message-IDs are kept as long.</summary>
     public const int MaxHeld = 500, HeldDays = 90;
 
-    public const string Sent = "Sent", Failed = "Failed", Posted = "Posted", Held = "Held", Done = "Done", Duplicate = "Already read";
+    public const string Sent = "Sent", Failed = "Failed", Posted = "Posted", Held = "Held", Done = "Done", Duplicate = "Already read",
+        OutsideLimit = "Not sent: the contact may not see this modality";
 
     private readonly SqliteDatabase _db;
 

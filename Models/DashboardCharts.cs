@@ -221,7 +221,7 @@ public static class DashboardCharts
     public static readonly IReadOnlyList<(DueState State, string Name)> DueStateOrder = new[]
     {
         (DueState.Overdue, "Overdue"), (DueState.NeverTested, "Never tested"), (DueState.DueSoon, "Due soon"),
-        (DueState.UpToDate, "Up to date"), (DueState.NotScheduled, "Not scheduled")
+        (DueState.UpToDate, "Up to date"), (DueState.Paused, "Out of service"), (DueState.NotScheduled, "Not scheduled")
     };
 
     /// <summary>One slice per due state that has units, the most urgent first.</summary>

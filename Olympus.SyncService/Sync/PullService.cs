@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -13,22 +14,39 @@ namespace Olympus.SyncService.Sync;
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
 /// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
 /// account, staff included, gets a delete for it that names nobody. Rows of a local-only table (<see cref="PushService.IsLocalOnly"/>)
-/// are left out, and imported tests for an app that does not know them (<see cref="PastResultReadCheck"/>, Q37). A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
+/// are left out, and imported tests and reported unit changes for an app that does not know them (<see cref="PastResultReadCheck"/>, Q37; <see cref="UnitChangeReadCheck"/>, Q29).
+/// A client account with an area (Q77, <see cref="ClientAreaFilter"/>) gets nothing of a record outside it, not even a delete: its computer
+/// drops what it held through the scope reset. A trainee (D338) also gets the CBT library read-only and the staff answers on the CBT items it asked about.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
+    /// <summary>A page stops before the row that takes its payloads over this (always at least one row): 500 receipt photos or files would fill the server's memory.</summary>
+    public const long MaxPageBytes = 20 * 1024 * 1024;
+    /// <summary>The first catalogue whose app says that a pull is its scope reset, and goes on after an empty page that has more after it.</summary>
+    public const int SaysResetSince = 71;
+
+    /// <summary>How long one pull of an app from <see cref="SaysResetSince"/> on looks for a row that it may have, before it gives its cursor back.</summary>
+    public TimeSpan ReadOnFor { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
     /// <param name="catalogueVersion">The app's catalogue version; null (an app from before the parameter) is old (<see cref="PastResultReadCheck"/>).</param>
-    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null)
+    /// <param name="deviceUid">The computer that pulls: its own scope reset ends with the last page of a pull from the start.</param>
+    /// <param name="reset">The app says that this pull is its scope reset: only then does it drop what the pull does not name. An older app can't say it, so each pull from the start counts for it.</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null, string? deviceUid = null,
+        bool reset = false, CancellationToken cancel = default)
     {
-        var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
-        if (table is not null) return response;
+        var resets = table is null && (reset || catalogueVersion is null or < SaysResetSince);
+        // Before the page is read: a change that asks for a reset while it is read asks again.
+        if (resets && after <= 0 && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.BeginScopeReset(deviceUid);
+        var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table, cancel);
+        if (!resets) return response;
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
+        if (!response.More && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.EndScopeReset(deviceUid);
         return response;
     }
 
@@ -53,19 +71,39 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         }
     }
 
-    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, int? catalogueVersion, string? table = null)
+    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, int? catalogueVersion, string? table = null, CancellationToken cancel = default)
     {
+        var started = Stopwatch.GetTimestamp();
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
-        var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope, table);
-        var page = rows.Take(take).ToList();
-        // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row
-        // that is left out.
         var pageScope = scope;
-        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
-            .Where(row => !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find))
-            .Select(row => Change(row, account, pageScope)).ToList();
-        return new PullResponse(changes, rows.Count > take, page.Count > 0 ? page[^1].Seq : Math.Max(after, 0));
+        var area = ClientAreaFilter.For(account, store);
+        // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row that
+        // is left out. An app up to catalogue 70 ends its pull at an empty page, so a page with none of its rows left reads on: for it an
+        // empty page always means that nothing more waits. A newer app goes on from the cursor, so it gets an empty page after ReadOnFor.
+        var cursor = Math.Max(after, 0);
+        var changes = new List<PulledChange>();
+        for (var batch = take; ; batch = MaxLimit)
+        {
+            var (rows, more) = store.ReadPage(cursor, batch, MaxPageBytes, scope, table);   // a page of receipts ends at a size too: more can wait after few rows
+            foreach (var row in rows)
+            {
+                if (changes.Count == take) return new PullResponse(changes, true, cursor);
+                cursor = row.Seq;
+                if (!Shows(row)) continue;
+                var change = Change(row, account, pageScope);
+                changes.Add(area?.Trimmed(change) ?? change);
+            }
+
+            if (changes.Count > 0 || !more) return new PullResponse(changes, more, cursor);
+            cancel.ThrowIfCancellationRequested();   // nobody waits for the answer any more
+            if (catalogueVersion >= SaysResetSince && Stopwatch.GetElapsedTime(started) >= ReadOnFor) return new PullResponse(changes, true, cursor);
+        }
+
+        bool Shows(StoredRow row) => (SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))
+                                     && !PastResultReadCheck.IsHidden(row, catalogueVersion, store.Find) && !UnitChangeReadCheck.IsHidden(row, catalogueVersion)
+                                     && !PriceReadCheck.IsTooNew(row, catalogueVersion)
+                                     && area?.Allows(row) != false;
     }
 
     /// <summary>
@@ -84,6 +122,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                 return mark.Role == CommentRole.WithdrawnAnswer || IsPrivateToAnother(row, account) || (!row.Deleted && !IsCbtAnswerShape(row)) ? GoneUnnamed(row)
                     : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
         }
+        // A price list, a quote, an invoice or the history of one, for a physicist while the practice keeps prices to administrators (D3).
+        if (scope is null && PriceReadCheck.IsHidden(row, account, store.Find, store.FindHead)) return GoneUnnamed(row);
         return IsPrivateToAnother(row, account) || ComplianceReadCheck.IsHidden(row, account, store.Find, ComplianceReadCheck.From(store)) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
@@ -128,6 +168,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
         if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
         if (account.AccessLevel == AccessLevel.Administrator && SyncSchema.Find(row.Table)!.AdministratorsReadPrivate) return false;
+        if (filter.Text == "1 = 1") return true;   // every row of the table: a receipt photo is not read for it
         return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
     }
 }

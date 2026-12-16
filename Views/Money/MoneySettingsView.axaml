@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Money"
+             xmlns:money="clr-namespace:Olympus_2.Models.Money"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             x:Class="Olympus_2.Views.Money.MoneySettingsView"
+             x:DataType="vm:MoneySettingsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Money Settings (QoL D3): administrators only -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Money Settings" Lead="For agreements, quotes and invoices. Olympus sends no invoice and takes no payment." CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FormLabel" Text="Currency" />
+                        <AutoCompleteBox x:Name="CurrencyBox" FilterMode="StartsWith" MinimumPrefixLength="0" MaxLength="3" Text="{Binding Currency}" ItemsSource="{Binding Currencies}" AutomationProperties.Name="Currency"
+                                         ToolTip.Tip="Three letters, for example USD or EUR. A document keeps the currency it was made in" />
+                    </StackPanel>
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Name of the tax" PlaceholderText="None" MaxLength="40" Text="{Binding TaxLabel}" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Tax rate (%)" PlaceholderText="0" Text="{Binding TaxRate}" />
+                </Grid>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="One tax for every line, except a line that you mark &quot;No tax&quot;. Ask your accountant which rate applies." />
+                <TextBox shadUi:ControlAssist.Label="Payment text on an invoice (optional)" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" MaxLength="2000" Text="{Binding PaymentText}" />
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox shadUi:ControlAssist.Label="Days to pay" Text="{Binding PaymentDays}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="First invoice" Text="{Binding FirstInvoice}" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="First credit note" Text="{Binding FirstCredit}" />
+                    <TextBox Grid.Column="3" shadUi:ControlAssist.Label="First quote" Text="{Binding FirstQuote}" />
+                </Grid>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A first number counts only until a higher number is used. Numbers then follow each other." />
+                <CheckBox IsChecked="{Binding PhysicistsSeePrices}" Content="Physicists see prices, quotes and invoices" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Only administrators change them. While this is off, the sync service sends no price to a physicist. Clients and trainees never get them." />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

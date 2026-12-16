@@ -238,9 +238,7 @@ public partial class HomeViewModel : PageViewModel
         switch (destination.Page)
         {
             case ApplicationPageNames.Compliance: OpenCompliance(null); break;
-            case ApplicationPageNames.Messages:
-                OpenMessages(destination.ConversationKey);
-                break;
+            case ApplicationPageNames.Messages: OpenMessages(destination.ConversationKey); break;
             case ApplicationPageNames.EquipmentManager:
                 // A unit or site (its tests, a new test, the visit) opens in the Site Workspace (EQM-04); the register keeps the lens.
                 if (destination is { LensView: null, SiteId: { } hubSite } && CanOpenPhysicistApplications)
@@ -268,8 +266,8 @@ public partial class HomeViewModel : PageViewModel
                 GoToTestEquipmentCommand.Execute(null);
                 break;
             case ApplicationPageNames.Dashboard:
-                GoToDashboardCommand.Execute(null);
-                break;
+                GoToDashboardCommand.Execute(null); break;
+            case ApplicationPageNames.ServiceAgreements when destination.AgreementId is { } agreement: OpenServiceAgreement(agreement); break;
             case ApplicationPageNames.QualityControl:
                 OpenCrossSiteList(GoToQualityControlCommand, destination);
                 break;
@@ -732,6 +730,7 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.Compliance: GoToCompliance(); break; case ApplicationPageNames.Logbook: GoToLogbook(); break;
             case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
             case ApplicationPageNames.HealthSystems: GoToHealthSystems(); break;
+            case ApplicationPageNames.ServiceAgreements: GoToServiceAgreements(); break;
             case ApplicationPageNames.TestEquipment: GoToTestEquipment(); break;
             case ApplicationPageNames.Shielding: GoToShielding(); break;
             case ApplicationPageNames.Dosimetry: GoToDosimetry(); break;

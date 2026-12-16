@@ -25,7 +25,7 @@ public sealed record SyncRunResult(int Pushed, int Pulled, int Conflicts, string
 /// <see cref="SyncContext"/> and writes only through the applier and the packer. Errors end the run and come back in the
 /// result; they never reach the UI as exceptions (§11.1).
 /// </summary>
-public static class SyncEngine
+public static partial class SyncEngine
 {
     /// <summary>Changes per pull page (§6.3).</summary>
     public const int PullLimit = 500;
@@ -108,7 +108,7 @@ public static class SyncEngine
             (pushed, conflicts) = await PushAllAsync(context, client, applier, offset, cancel).ConfigureAwait(false);
             // A scope reset runs only for a client account on this installation, whatever the flag says (§6.5): a physicist
             // installation holds everything and never removes records for it.
-            if (hello.ScopeResetRequired && context.LocalAccessLevel == AccessLevels.Client)
+            if (context.LocalAccessLevel == AccessLevels.Client && (hello.ScopeResetRequired || GetState(context, ScopeResetPendingKey) == "1"))
                 await ScopeResetAsync(context, client, applier, hello.UserUid, cancel).ConfigureAwait(false);
             else
                 await PullAllAsync(context, client, applier, cancel).ConfigureAwait(false);
@@ -277,7 +277,7 @@ public static class SyncEngine
             PushResponse response;
             try
             {
-                response = await client.PushAsync(batch.Request, cancel).ConfigureAwait(false);
+                response = await client.PushAsync(batch.Request with { Founding = GetState(context, FoundingKey) == "1" }, cancel).ConfigureAwait(false);
             }
             catch (SyncRefusedException e) when (e.Code is "batch_too_large" or "invalid_batch" or "invalid_request" or "too_large")
             {
@@ -462,7 +462,7 @@ public static class SyncEngine
                             break;
                         }
 
-                        var from = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload);   // with the place the service kept
+                        var from = KeptValues.Settle(transaction, translator, table, result, sent.Payload);   // with the values and the place the service kept
                         if (moved) Rebase(transaction, tableName, result.Uid, from); else Drop(transaction, tableName, result.Uid);
                         SyncApplier.SetRowState(transaction, tableName, result.Uid, from, null, null, result.Payload is { } kept ? SyncPayload.Hash(kept) : sent.Hash);
                         // Sent from here (D213): its change time on the service's clock and the run's account, to send it again
@@ -491,7 +491,7 @@ public static class SyncEngine
                         {
                             // The newer local edit is not overwritten: it is pushed again on the winner's Seq (§6.2), with any
                             // shared input page the winner had at a higher revision merged in (P5, D168).
-                            Rebase(transaction, tableName, result.Uid, seq = SiteGroupRefusals.Settle(transaction, translator, table, result, sent.Payload));
+                            Rebase(transaction, tableName, result.Uid, seq = KeptValues.Settle(transaction, translator, table, result, sent.Payload));
                             if (translator.Read(table, result.Uid) is { } local && SharedPages.Merge(table, local, winner) is { } merged)
                                 translator.Write(table, result.Uid, SyncPayload.Row(merged), SyncPayload.Children(merged), out _);
                             SyncApplier.SetRowState(transaction, tableName, result.Uid, seq, null, null, SyncPayload.Hash(winner));
@@ -572,21 +572,6 @@ public static class SyncEngine
 
     // ------------------------------------------------------------------ pull (§6.3)
 
-    /// <summary>
-    /// A client account's scope reset (§6.5): pull the whole scope from <c>after=0</c>, then remove every local record the
-    /// pull did not name (its children and files' registry entries with it), under <c>SyncApplying</c>. Records with an
-    /// unsent change, local-only rows and the signed-in account's own row stay.
-    /// </summary>
-    private static async Task ScopeResetAsync(SyncContext context, SyncClient client, SyncApplier applier, string? ownUserUid, CancellationToken cancel)
-    {
-        context.Log.Info("Scope reset: pulling this account's whole scope");
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        await PullAllAsync(context, client, applier, cancel, from: 0, seen).ConfigureAwait(false);
-        cancel.ThrowIfCancellationRequested();
-        var removed = applier.RemoveOutsideScope(seen, ownUserUid);
-        context.Log.Info($"Scope reset: {removed} records outside the scope removed");
-    }
-
     private static async Task PullAllAsync(SyncContext context, SyncClient client, SyncApplier applier, CancellationToken cancel, long? from = null,
         HashSet<string>? seen = null)
     {
@@ -606,18 +591,19 @@ public static class SyncEngine
         while (true)
         {
             cancel.ThrowIfCancellationRequested();
-            var page = await client.PullAsync(after, context.PullPageSize, cancel).ConfigureAwait(false);
+            var page = await client.PullAsync(after, context.PullPageSize, cancel, reset: seen is not null).ConfigureAwait(false);
             if (seen is not null)
                 foreach (var change in page.Changes.Where(c => c.Op == SyncOp.Upsert)) seen.Add(change.Uid);
             if (page.Changes.Count > 0) await applier.ApplyAsync(page.Changes, cancel).ConfigureAwait(false);
-            if (page.LastSeq > after)
+            var moved = page.LastSeq > after;
+            if (moved)
             {
                 after = page.LastSeq;
                 SetState(context, LastPulledSeqKey, after.ToString(CultureInfo.InvariantCulture));
                 PruneMarkers(context, after);
             }
 
-            if (!page.More || page.Changes.Count == 0) break;
+            if (!page.More || !moved) break;   // an empty page with more after it is no end: its rows were not for this account
         }
 
         applier.SettlePulled();

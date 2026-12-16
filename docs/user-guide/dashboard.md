@@ -10,6 +10,7 @@ The Dashboard is the first page administrators and physicists see after signing 
 - The page title, when it was last updated, **Reload** (F5), and **Open Site Workspace** (Ctrl+Shift+W).
 - The scope chip: **All sites**, **My units** (units where you are the physicist), or one physicist. Every number on the page follows it.
 - The **⋯** menu holds **Customise Cards**, **Export to Calendar (.ics)**, **Billing Export**, **Mileage Export**, **Plan Week on Boards** (opens [Boards](boards.md) with Plan Week), **Site Map** and, for administrators, **Physicist Workload** (with Reassign).
+- **Mileage Export** also lists the [visit expenses](agreements.md#visit-expenses) of the months you choose.
 - When you open the page it shows the numbers from your last visit at once, marked "Updated 08:42, refreshing…", then swaps in fresh ones. While the page stays open it reads again every 10 minutes.
 
 ## The headline and the tiles
@@ -36,6 +37,13 @@ Reports you started and have not finished show as progress bars. Click one to ca
 
 ## While it loads
 The tiles come first, then the charts, then the lists. Cards still loading show a grey placeholder, never a false zero. If one part cannot load, it says so in place ("Couldn't load overdue units") with **Retry**, and the rest of the page still works.
+
+## What a site reports
+
+- **Reported down**: a contact marked a unit down or back in use. You see who and when. The unit's test stays due until you answer. Click **Answer…**: "The unit is down" sets it Out of service and its due date waits; "The unit is not down" removes the mark.
+- **Is it out of service?**: you answered that the unit works, but the register says Out of service. Say which is right.
+- **Unit added, replaced or removed**: click **Accept** to change the unit register in one step. Olympus then offers to plan the acceptance test. **Decline…** asks for a reason that the site sees.
+- **Visit Ratings…** in the ⋯ menu shows what the contacts said about the visits. An administrator sees the figures of each physicist; a physicist sees only their own.
 
 ## Keyboard
 - Tab reaches every tile, site row, chart card and bar; Enter opens it.

@@ -14,7 +14,8 @@ public static class SyncOp
 /// answer. Up to <see cref="MaxUpserts"/> upserts, parents before children; a delete group is never split, so its markers
 /// may take the batch past that, up to <see cref="MaxDeleteMarkers"/> markers.
 /// </summary>
-public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes)
+/// <param name="Founding">True only in the founding upload: the computer worked alone until now, so its quotes and invoices keep the numbers it gave them, however high (Q93). The service believes it only while no other device has written anything and no push came without it.</param>
+public sealed record PushRequest(string? BatchId, int CatalogueVersion, IReadOnlyList<PushChange>? Changes, bool Founding = false)
 {
     public const int MaxUpserts = 200;
     public const int MaxDeleteMarkers = 2000;
@@ -73,6 +74,8 @@ public static class ChangeReason
     /// <summary>An undo of imported past results refused because something uses one of the import's tests (Q37).</summary>
     public const string ImportUsed = "import used";
     public const string Duplicate = "duplicate";
+    /// <summary>The number an issued quote or invoice came with is too far above the last one of its series (Q93).</summary>
+    public const string NumberTooHigh = "number too high";
     public const string UpgradeRequired = "upgrade required";
     public const string Forbidden = "forbidden";
     public const string Invalid = "invalid";
@@ -84,8 +87,8 @@ public static class ChangeReason
 }
 
 /// <summary>
-/// The answer to one change. <see cref="Payload"/> is the server's current payload for <c>lost</c> and for a rejection that
-/// carries one; <see cref="Restored"/> is the whole restored group for a rejected delete (§8.4); <see cref="OtherUid"/> is the
+/// The answer to one change. <see cref="Payload"/> is the server's current payload for <c>lost</c>, for a rejection that
+/// carries one and for an accepted change of which the service kept a value; <see cref="Restored"/> is the whole restored group for a rejected delete (§8.4); <see cref="OtherUid"/> is the
 /// existing record (duplicate) or the missing parent (retry).
 /// </summary>
 public sealed record ChangeResult(

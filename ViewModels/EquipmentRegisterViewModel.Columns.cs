@@ -157,7 +157,7 @@ public sealed partial class EquipmentRegisterViewModel
                     r => EquipmentRegisterRow.DateKey(r.NextDue));
                 break;
             case "DueIn": Source.WithItemTemplate<EquipmentRegisterRow>("Due in", r => TextCell(r.DueInText), r => r.DueInSortKey); break;
-            case "Status": Source.WithItemTemplate<EquipmentRegisterRow>("Status", r => StatusBadgeCell.Create(r.StatusWord, r.StatusTone, r.StatusTip), r => r.StatusSortKey); break;
+            case "Status": Source.WithItemTemplate<EquipmentRegisterRow>("Status", StatusCell, r => r.StatusSortKey); break;
             case "FollowUps": Source.WithItemText<EquipmentRegisterRow, string>("Follow-ups", r => r.FollowUpsText); break;
             case "Physicist":
                 if (EditsInList) Source.WithItemTemplate<EquipmentRegisterRow>("Primary physicist", PhysicistEditor, r => r.PrimaryPhysicist);
@@ -167,6 +167,15 @@ public sealed partial class EquipmentRegisterViewModel
             case "Warranty": Source.WithItemTemplate<EquipmentRegisterRow>("Warranty ends", r => TextCell(r.WarrantyText), r => EquipmentRegisterRow.DateKey(r.Unit.WarrantyEndDate)); break;
             case "Contract": Source.WithItemTemplate<EquipmentRegisterRow>("Contract ends", r => TextCell(r.ContractEndText), r => EquipmentRegisterRow.DateKey(r.Unit.ServiceContractEndDate)); break;
         }
+    }
+
+    /// <summary>The status pill, and "Reported down" beside it while the site's mark waits for an answer (Q76).</summary>
+    private static Control StatusCell(EquipmentRegisterRow r)
+    {
+        var status = StatusBadgeCell.Create(r.StatusWord, r.StatusTone, r.StatusTip);
+        if (r.DownText is null) return status;
+        var down = StatusBadgeCell.Create(r.DownText, r.Down!.State == UnitDownState.ReportedDown ? StatusBadgeCell.Fail : StatusBadgeCell.Accent, r.StatusTip);
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { status, down } };
     }
 
     private static TextBlock TextCell(string? text) => new() { Text = text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };

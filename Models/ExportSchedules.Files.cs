@@ -37,7 +37,9 @@ public static partial class ExportSchedules
         var of = IsReport(s.Source) ? (s.SiteName is { Length: > 0 } site ? $" of {site}" : " of every site") : "";
         List<string> kept = string.IsNullOrWhiteSpace(s.Search) ? [.. s.ColumnFilters] : [$"Search: {s.Search}", .. s.ColumnFilters];
         var filters = IsReport(s.Source) ? "" : kept.Count > 0 ? $" with the filters of the list now ({string.Join("; ", kept)})" : ", without filters";
-        return $"{what}{of} as a {(s.Format == ExportFormat.Csv && !IsReport(s.Source) ? "CSV file" : "PDF file")}{filters}, made again from the current data at each run. The email only names it; the data is in the file.";
+        var expenses = s.Source != ExportSource.Mileage ? ""
+            : s.IncludeExpenses ? ", with the visit expenses that you may see: hotel, meals and other costs, with names and notes" : ", without the visit expenses";
+        return $"{what}{of} as a {(s.Format == ExportFormat.Csv && !IsReport(s.Source) ? "CSV file" : "PDF file")}{filters}{expenses}, made again from the current data at each run. The email only names it; the data is in the file.";
     }
 
     /// <summary>The short line of the email: what, the period, and the practice. The data is only in the file.</summary>
@@ -95,7 +97,7 @@ public static partial class ExportSchedules
             default:
             {
                 if (!schedule.NamesFilters && schedule.ListName is "Units" or "Follow-ups" or "Open follow-ups") throw new ArgumentException(OlderSchedule);
-                var list = Refine(Build(schedule.Source, now), schedule);
+                var list = Refine(Build(schedule.Source, now, schedule.IncludeExpenses), schedule);
                 var stem = ListPdfService.FileName(list)[..^4];
                 var period = schedule.Source is ExportSource.Billing or ExportSource.Mileage
                     ? new DateTime(now.Year, now.Month, 1).AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture)

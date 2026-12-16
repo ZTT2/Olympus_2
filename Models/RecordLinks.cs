@@ -112,7 +112,7 @@ public static class RecordLinks
             if (found is not [var row]) return null;
             var visible = ClientAccess.VisibleSiteIds(user);
             if (visible is not null && (row.SiteId is not { } siteId || !visible.Contains(siteId))) return null;
-            if (EquipmentManager.GetUnit(row.Id) is not { } unit) return null;
+            if (EquipmentManager.GetUnit(row.Id) is not { } unit || !ClientAccess.InArea(user, unit.Modality)) return null;
             var site = row.SiteId is { } sid ? EquipmentManager.GetSite(sid)?.Name : null;
             return new SearchHit(SearchHit.Unit, $"{Units.MakeModelLabel(unit)} · {unit.Modality}",
                 string.Join(" · ", new[] { site, Prefixed("S/N ", unit.SerialNumber), Prefixed("Room ", unit.Room) }.Where(x => !string.IsNullOrWhiteSpace(x))),
@@ -141,7 +141,7 @@ public static class RecordLinks
     {
         var found = Db.Query("SELECT ID FROM TestSessions WHERE lower(Uid) = $u", r => r.GetInt32(0), ("$u", link.Uid));
         if (found is not [var sessionId] || TestManager.GetSession(sessionId) is not { } session) return null;
-        if (EquipmentManager.GetUnit(session.UnitId) is not { } unit) return null;
+        if (EquipmentManager.GetUnit(session.UnitId) is not { } unit || !ClientAccess.InArea(user, unit.Modality)) return null;
         var visible = ClientAccess.VisibleSiteIds(user);
         if (visible is not null && (unit.SiteID is not { } siteId || !visible.Contains(siteId))) return null;
         // A client sees only signed reports, as in the Client Report Viewer.

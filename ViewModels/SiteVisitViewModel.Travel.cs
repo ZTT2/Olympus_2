@@ -69,6 +69,14 @@ public partial class SiteVisitViewModel
         return VisitTravel.Problem(input) is { } problem ? (null, problem) : (input, null);
     }
 
+    /// <summary>Visit Expenses… (Q47) of this visit.</summary>
+    [RelayCommand]
+    private void ShowExpenses() => Money.VisitExpensesViewModel.Open(InnerDialog, Site.SiteID ?? 0, Site.Name ?? "Site", Day);
+
+    /// <summary>Agreement… (Q30): what the agreement includes, and the marks for work outside it.</summary>
+    [RelayCommand]
+    private void ShowAgreement() => Money.VisitAgreementViewModel.Open(InnerDialog, Site.SiteID ?? 0, Site.Name ?? "Site", Day);
+
     /// <summary>Save Travel: stores the visit's travel (all boxes empty: removes it).</summary>
     [RelayCommand]
     private void SaveTravel()

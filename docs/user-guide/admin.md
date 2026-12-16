@@ -22,7 +22,10 @@ Above the accounts table is the filter bar: type in "Filter accounts" (Ctrl+F) t
 3. Enter a **Password** and **Confirm password**. Leave **Make them choose a new password when they next sign in** ticked so the person picks their own at first sign-in.
 4. Optionally fill in **First name**, **Last name**, **Title**, **Role** (job title), **Email** and **Phone**.
 5. For a Client account, tick the sites under **SITES THIS CLIENT CAN VIEW**. Type in **Search sites** to find one in a long list; the count beside the heading says how many are ticked ("12 of 31 sites"). **Select all** and **Clear** tick or untick every site. The client sees only those sites, and their units, shielding designs and reports, in the [Client Report Viewer](client-report-viewer.md). If there are no sites yet, add them in the [Equipment Manager](equipment-manager.md) first.
-6. Select **Save** (Ctrl+S). **Cancel** or Esc closes the panel; with unsaved changes it asks first.
+6. To show a contact only its own modalities (for example CT), turn on **Only some modalities** and tick them. The contact then sees only those units, with their reports, QC, follow-ups, visits and messages, in the app, on the web page and in emails. The limit starts at the next sync of the contact's computer.
+   - Before you set a limit, update each computer of the contact to Olympus 2.97.0 or later. An older version can keep rows outside the limit on that computer.
+   - The limit also changes the site's emails. When one account of a site has a limit, a contact of that site who has no account gets no email about a conversation for the whole site or for another modality. The sync service can not know whose address that is. Give such a contact an account, or write to it yourself.
+7. Select **Save** (Ctrl+S). **Cancel** or Esc closes the panel; with unsaved changes it asks first.
 
 ## Edit, reset or delete an account
 
@@ -46,6 +49,24 @@ At the top, four tiles say whether the data is protected, each with its one acti
 2. **Back Up Now** (in the header) saves a manual copy in the Backups folder. Manual backups are kept until you delete them. The list under **Backups in the Backups folder** shows each backup as Automatic, Manual or Before restore (the safety copy taken before a restore). The folder button on that header opens the Backups folder.
 3. **Export Database Copy…** (under **Export a copy**) saves the database to a file and folder you choose, such as a USB drive. Olympus refuses to write over the database it is using, over a database that is open, or over a file that is not a database; an earlier copy with the same name is replaced only once the new copy is complete.
 4. To restore, select a backup in the list and choose **Restore Selected** in the **Danger Zone** at the foot of the tab, or choose **Restore From File…** there for a file elsewhere. Olympus checks the file first, then asks "Restore the database?". The question names the backup (its kind, date and size) and counts from the audit trail what was changed since it was made, for example "Since this backup: 14 tests, 3 units and 1 account were changed. These changes will be lost." A safety copy of the current database is saved first, and everyone is signed out afterwards. If the backup was made on another computer, Olympus first asks for that computer's recovery key (see below).
+
+### After a restore of the sync service: quotes and invoices
+
+When the sync service itself is restored from a backup, each computer sends again what the service lost. Quotes and invoices keep their numbers. In four rare cases the service refuses one, and it appears under **Sync Conflicts** on the computer that issued it. Nothing is lost: the document stays on that computer with its number.
+
+| What happened | What the conflict says |
+|---|---|
+| Another computer issued a new document before this one was sent again, and got the same number | Another document has this number, or bills the same visit |
+| The invoice was credited and its visits were billed again, and the new invoice arrived before the credit note | Another document has this number, or bills the same visit |
+| The site was archived after the invoice was issued | The sync service refused it: invalid |
+| More than 500 documents of one series were lost | The number is far above the last one |
+
+What to do:
+
+1. Look at the number on the document that the client has.
+2. Compare it with the Agreements page on a computer that has synced. If the other document is the wrong one, void that one first.
+3. Click **Back to Draft** on the refused document only if a new number is right. Issue it again, and send the new one to the client: the client's copy keeps the old number.
+4. An invoice that was refused because its site is archived has no **Back to Draft**. Restore the site, void the refused invoice with a reason, and make it again from the completed visit. The void stays on this computer only.
 
 ### Pilot copy
 

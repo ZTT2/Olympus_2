@@ -109,10 +109,10 @@ public static class ReportDeliveries
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var session = Db.Query(transaction, """
-                                            SELECT CAST(u.SiteID AS INTEGER), s.SignedDate IS NOT NULL AND s.Status = 'Complete'
+                                            SELECT CAST(u.SiteID AS INTEGER), s.SignedDate IS NOT NULL AND s.Status = 'Complete', s.UnitID
                                             FROM TestSessions s JOIN Units u ON u.ID = s.UnitID WHERE s.ID = $id
-                                            """, r => (Site: r.Int(0), Signed: r.Bool(1) == true), ("$id", sessionId)).FirstOrDefault();
-        ClientAccess.EnsureClientOfSite(transaction, session.Site);
+                                            """, r => (Site: r.Int(0), Signed: r.Bool(1) == true, Unit: r.Int(2)), ("$id", sessionId)).FirstOrDefault();
+        ClientAccess.EnsureInArea(transaction, ClientAccess.EnsureClientOfSite(transaction, session.Site), session.Unit);   // Q77
         var sent = Db.Query(transaction, "SELECT SentDate, AcknowledgedDate FROM ReportDeliveries WHERE SessionID = $id",
             r => (Sent: r.Date(0), Acknowledged: r.Date(1)), ("$id", sessionId));
         if (!session.Signed || sent.Count == 0 || sent[0].Sent is null)

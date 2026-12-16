@@ -13,6 +13,9 @@ public enum NotificationKind
     /// </summary>
     ClientRequest,
 
+    /// <summary>Units that their site marked down or back in use, until staff answer (Q76).</summary>
+    UnitDown,
+
     /// <summary>Conversations with messages the account has not read (Messages page, item 30).</summary>
     Message,
 
@@ -36,6 +39,9 @@ public enum NotificationKind
 
     /// <summary>Site documents expired or expiring soon.</summary>
     SiteDocument,
+
+    /// <summary>Service agreements whose notice period has started, or that ended in the last month (Q30).</summary>
+    AgreementRenewal,
 
     /// <summary>The signed-in account's calendar tasks due today or overdue.</summary>
     Task,
@@ -75,6 +81,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
     public static string GroupTitle(NotificationKind kind) => kind switch
     {
         NotificationKind.ClientRequest => "Client requests",
+        NotificationKind.UnitDown => "Units down or back",
         NotificationKind.Message => "New messages",
         NotificationKind.MessageWaiting => "Waiting too long",
         NotificationKind.Mention => "Mentions",
@@ -83,6 +90,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.Calibration => "Test equipment calibration",
         NotificationKind.FollowUp => "Escalated follow-ups",
         NotificationKind.SiteDocument => "Site documents",
+        NotificationKind.AgreementRenewal => "Agreements to renew",
         NotificationKind.Task => "My tasks due",
         NotificationKind.Reminder => "Reminders",
         NotificationKind.Watch => "Watched units and sites",
@@ -103,6 +111,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         ApplicationPageNames.Dashboard => "Open the Dashboard's schedule",
         ApplicationPageNames.QualityControl => "Open the QC page",
         ApplicationPageNames.Messages => "Open the conversation on the Messages page",
+        ApplicationPageNames.ServiceAgreements => "Open the agreement",
         _ => Destination is null ? "Show the sync status and its conflicts" : "Open the record"
     };
 }

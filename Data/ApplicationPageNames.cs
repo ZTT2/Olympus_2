@@ -30,5 +30,6 @@ public enum ApplicationPageNames
     Messages,
     HealthSystems,
     Compliance,
-    Logbook
+    Logbook,
+    ServiceAgreements
 }

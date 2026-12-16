@@ -89,6 +89,13 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+                        <!-- Q46: who did the check, from the people trained for it (a site with no training record does not show this) -->
+                        <StackPanel x:Name="DoneByArea" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding SelectedCheck.ShowDoneBy, FallbackValue=False}">
+                            <TextBlock Classes="FieldLabel Stacked" Text="Done by" />
+                            <ComboBox x:Name="DoneByBox" HorizontalAlignment="Stretch" AutomationProperties.Name="Done by" ItemsSource="{Binding SelectedCheck.DoneByChoices}"
+                                      SelectedItem="{Binding SelectedCheck.DoneBy}" PlaceholderText="The signed-in account" ToolTip.Tip="Choose who did this check. Only people trained for it are listed." />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedCheck.DoneByNotOffered}" IsVisible="{Binding SelectedCheck.HasDoneByNotOffered, FallbackValue=False}" />
+                        </StackPanel>
                         <!-- QC.07: today's value failed, so the next one is its repeat; the reason goes in its note -->
                         <StackPanel x:Name="RepeatArea" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding SelectedCheck.IsRepeat, FallbackValue=False}">
                             <TextBlock Classes="FieldLabel Stacked" Text="Reason for the repeat" />

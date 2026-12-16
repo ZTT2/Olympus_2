@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.Dashboard.ClientRequestsCard"
+             x:DataType="viewmodel:DashboardViewModel"
+             IsVisible="{Binding HasClientRequests}">
+    <!-- The Dashboard's Client requests (DSH-07): units that a site marked (Q76), then its requests and unit changes (Q29). A row opens its site;
+         its button answers: Answer…, Accept or Schedule. Decline is on the right-click menu. -->
+    <Border Classes="Panel">
+        <StackPanel>
+            <Border Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Client requests" />
+            </Border>
+            <StackPanel Margin="{DynamicResource SectionPadding}">
+                <ItemsControl x:Name="DownMarkList" ItemsSource="{Binding DownMarkRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodel:DownMarkRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Button Grid.Column="0" Classes="Ghost Mark" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Detail}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDownMarkCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                        <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Answer…" AutomationProperties.Name="{Binding Title, StringFormat='Answer: {0}'}"
+                                        IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanAnswerSites}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).AnswerDownMarkCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl x:Name="RequestList" ItemsSource="{Binding ClientRequestRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodel:WorkItem">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Button Grid.Column="0" Classes="Ghost Mark" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding DueText}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenClientRequestCommand}" CommandParameter="{Binding}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{Binding ActionLabel}" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleClientRequestCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="Decline…" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DeclineClientRequestCommand}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                        <controls:StatusPill Grid.Column="1" Tone="Info" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="{Binding ActionLabel}" ToolTip.Tip="{Binding ActionTip}"
+                                        AutomationProperties.Name="{Binding ActionTip}"
+                                        IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanAnswerSites}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleClientRequestCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

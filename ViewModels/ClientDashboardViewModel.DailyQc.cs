@@ -30,12 +30,12 @@ public sealed partial class ClientDashboardViewModel
     {
         if (account is not { IsDailyQcTechnologist: true }) return Array.Empty<ClientQcToday>();
         var visible = ClientAccess.VisibleSiteIds(account);
-        var first = QcToday.Load(visible, null, today);
+        var first = QcToday.Load(visible, null, today, account);
         var rows = new List<ClientQcToday>();
         foreach (var site in first.Sites)
         {
             if (site.SiteID is not { } siteId) continue;
-            var data = siteId == first.Site?.SiteID ? first : QcToday.Load(visible, siteId, today);
+            var data = siteId == first.Site?.SiteID ? first : QcToday.Load(visible, siteId, today, account);
             var (_, missed, outside, done, total) = QcToday.Counts(data.Units.SelectMany(u => u.Checks));
             // QC.14: a unit on QC hold keeps the site's row, first in its text, whatever today's checks say.
             var held = data.Units.Where(u => u.Hold is not null).ToList();

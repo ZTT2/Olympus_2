@@ -221,7 +221,7 @@ public static partial class SyncEndpoints
 
     private static void MapSync(WebApplication app)
     {
-        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, IOptions<SyncOptions> options, TimeProvider time,
+        app.MapGet("/sync/hello", (HttpContext context, IRowStore store, ClientScopes scopes, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time,
             ServiceMarker marker, SqliteDatabase db) =>
         {
             var auth = context.Auth()!;
@@ -237,8 +237,9 @@ public static partial class SyncEndpoints
                 accountUid = account.AccountUid,
                 userUid = account.UserUid,
                 accessLevel = account.AccessLevel,
+                seesPrices = PriceReadCheck.SeesPrices(account, store.Find),   // D3: prices leave the computer of an account that may not have them
                 assignedSiteUids = client ? scopes.AssignedSites(account) : Array.Empty<string>(),
-                scopeResetRequired = client && account.ScopeResetRequired,
+                scopeResetRequired = client && (account.ScopeResetRequired || accounts.NeedsScopeReset(auth.DeviceUid)),
                 pullOffsetSeconds = PullOffsetSeconds(auth.DeviceUid),
                 seq = store.CurrentSeq(),
                 // D213: a different id than last time means the service was restored to restoredSeq.
@@ -284,9 +285,10 @@ public static partial class SyncEndpoints
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);
 
-        app.MapGet("/sync/pull", (long? after, int? limit, string? table, int? catalogue, HttpContext context, PullService pull) =>
+        app.MapGet("/sync/pull", (long? after, int? limit, string? table, int? catalogue, int? reset, HttpContext context, PullService pull) =>
         {
-            var page = pull.Pull(context.Auth()!.Account, after ?? 0, limit, table, catalogue);
+            var auth = context.Auth()!;
+            var page = pull.Pull(auth.Account, after ?? 0, limit, table, catalogue, auth.DeviceUid, reset == 1, context.RequestAborted);
             context.SetLogDetail(page.Changes.Select(c => c.Table), page.Changes.Count);
             return Results.Ok(page);
         }).AddEndpointFilter(SignedIn);

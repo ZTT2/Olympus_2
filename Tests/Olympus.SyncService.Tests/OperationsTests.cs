@@ -146,11 +146,14 @@ public sealed class OperationsTests : IDisposable
         public IRowWriter BeginWrite() => throw new NotSupportedException();
         public StoredRow? Find(string uid) => null;
         public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null) => [];
+        public RowPage ReadPage(long after, int take, long maxBytes, RowScope? scope, string? table = null) => new([], false);
         public IReadOnlyList<StoredRow> LiveOfSite(string table, string siteUid) => [];
         public IReadOnlyList<StoredRow> LiveRows(string table) => [];
 
         public CommentMark? FindCommentMark(string uid) => null;
         public bool IsFileInScope(string sha256, RowScope scope) => false;
+        public RowHead? FindHead(string uid) => null;
+        public IReadOnlyList<StoredRow> WithFileInScope(string sha256, RowScope scope) => [];
     }
 
     [Fact]

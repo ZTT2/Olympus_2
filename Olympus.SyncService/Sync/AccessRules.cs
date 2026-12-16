@@ -35,7 +35,7 @@ public static class AccessRules
     /// The administrator-only <c>Users</c> columns added after the first synced release: a stored record from before one lacks
     /// its key, and its owner's re-push may send the column's default. Never the username or the access level.
     /// </summary>
-    private static readonly string[] LaterUserColumns = ["SeniorReviewer", "CanEnterDailyQc", "SuspendedDate", "ActiveUntil", "SupervisorID", PermissionOverrides.Column];
+    private static readonly string[] LaterUserColumns = ["SeniorReviewer", "CanEnterDailyQc", "SuspendedDate", "ActiveUntil", "SupervisorID", PermissionOverrides.Column, ClientAreas.Column];
 
     /// <param name="rows">The push's writer, for a client write's sites and links (D305); without it a client write is refused.</param>
     /// <param name="now">The push's time, for a client write's dates (D305); the current time when not given.</param>
@@ -52,6 +52,9 @@ public static class AccessRules
         // A site's visit answers and the documents asked of it (D325): staff, administrators too, never in a site's name.
         if (AccessLevel.IsStaff(account.AccessLevel) && StaffSiteAnswerCheck.Covers(table.Name))
             return StaffSiteAnswerCheck.Allows(account, table, uid, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
+        // A site's down marks and visit ratings (Q76, Q48): staff, administrators too, only answer a mark, in their own name.
+        if (AccessLevel.IsStaff(account.AccessLevel) && SiteReportWriteCheck.Covers(table.Name))
+            return SiteReportWriteCheck.AllowsStaff(account, table, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits; a
@@ -67,6 +70,8 @@ public static class AccessRules
         if (ComplianceWriteCheck.Covers(table.Name)) return ComplianceWriteCheck.Allows(account, table.Name, uid, merged, stored, storedPayload, rows);
         // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
+        // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
+        if (MoneyWriteCheck.Covers(table.Name)) return MoneyWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
         if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
         // Q69: whoever takes a colleague's test session over, or gives it back, is named among its holders; administrators too.
@@ -125,6 +130,10 @@ public static class AccessRules
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
         if (ComplianceWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ComplianceWriteCheck.MayDelete(account, table.Name, stored, rows);
+        if (MoneyWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return MoneyWriteCheck.MayDelete(account, table.Name, stored, deletedWith);
+        // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48); administrators too.
+        if (SiteReportWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } above && deletedWith?.Contains(above) == true;
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;

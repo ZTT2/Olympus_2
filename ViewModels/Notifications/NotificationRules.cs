@@ -67,11 +67,13 @@ public static class DailySummary
             if (!counts.TryGetValue(kind, out var n) || n == 0) continue;
             parts.Add(kind switch
             {
+                NotificationKind.UnitDown => $"{n.Plural("unit")} reported down or back",
                 NotificationKind.UnitOverdue => $"{n.Plural("unit")} overdue",
                 NotificationKind.UnitDueThisWeek => $"{n.Plural("unit")} due this week",
                 NotificationKind.Calibration => $"{n.Plural("calibration")} due",
                 NotificationKind.FollowUp => n.Plural("escalated follow-up"),
                 NotificationKind.SiteDocument => $"{n.Plural("site document")} expiring",
+                NotificationKind.AgreementRenewal => $"{n.Plural("agreement")} to renew",
                 NotificationKind.Task => $"{n.Plural("task")} due today",
                 NotificationKind.QcOutOfLimit => $"{n.Plural("QC result")} out of limit",
                 NotificationKind.QcMissedStreak => $"{n.Plural("QC check")} missed days running",

@@ -63,7 +63,10 @@ public enum WorkAction
     Open,
 
     /// <summary>"Schedule" on a client request: adds the calendar task and marks the request Scheduled (<see cref="ClientRequests.Schedule"/>).</summary>
-    ScheduleRequest
+    ScheduleRequest,
+
+    /// <summary>"Accept" on a unit change that a site reported: the unit register follows it (<see cref="ClientRequests.AcceptUnitChange"/>).</summary>
+    AcceptUnitChange
 }
 
 /// <summary>
@@ -72,7 +75,7 @@ public enum WorkAction
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
     int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null,
-    bool StartsSurvey = false, ListViewState? LensView = null, string? ConversationKey = null)
+    bool StartsSurvey = false, ListViewState? LensView = null, string? ConversationKey = null, int? AgreementId = null)
 {
     /// <summary>A row of the Messages page (item 30): a conversation, a request or a follow-up by its <see cref="Models.Messages.ConversationList"/> key.</summary>
     public static DashboardDestination Conversation(string key, int? siteId = null) =>
@@ -202,7 +205,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         AttentionKind.Overdue => WorkAction.StartTest,
         AttentionKind.DueSoon => WorkAction.Schedule,
-        AttentionKind.ClientRequest => WorkAction.ScheduleRequest,
+        AttentionKind.ClientRequest => Request?.IsUnitChange == true ? WorkAction.AcceptUnitChange : WorkAction.ScheduleRequest,
         _ => WorkAction.Open
     };
 
@@ -210,6 +213,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         WorkAction.StartTest => "Start test",
         WorkAction.Schedule or WorkAction.ScheduleRequest => "Schedule",
+        WorkAction.AcceptUnitChange => "Accept",
         _ => Kind == AttentionKind.PeerReview ? "Review" : "Open"
     };
 
@@ -219,6 +223,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         WorkAction.StartTest => $"Start a new test of {Title}",
         WorkAction.Schedule => "Schedule this test: choose the date and details",
         WorkAction.ScheduleRequest => "Add the visit to the calendar on the first preferred day and tell the site it is scheduled",
+        WorkAction.AcceptUnitChange => "Change the unit register as the site reported: add the new unit, retire the one that is gone",
         _ => Kind switch
         {
             AttentionKind.FollowUp => "Open the Follow-ups page",
@@ -283,7 +288,8 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     /// asked, the note is its tooltip.
     /// </summary>
     public static WorkItem For(ClientRequest request, string subject) =>
-        new(AttentionKind.ClientRequest, request.Title, $"{subject} · {request.PreferredText}",
+        new(AttentionKind.ClientRequest, request.Title,
+            string.Join(" · ", new[] { subject, request.NewUnit?.Detail, request.PreferredText }.Where(t => !string.IsNullOrWhiteSpace(t))),
             $"Asked {request.CreatedDate.ToIsoDay()}", false,
             string.IsNullOrWhiteSpace(request.Note) ? $"By {request.CreatedByName}" : $"By {request.CreatedByName}: {request.Note}", Request: request);
 

@@ -177,6 +177,14 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <shadUi:SidebarItem Content="Agreements" Route="ServiceAgreements" Command="{Binding GoToServiceAgreementsCommand}"
+                                        ToolTip.Tip="Agreements" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Handshake" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Test Equipment" Route="TestEquipment" Command="{Binding GoToTestEquipmentCommand}"
                                         ToolTip.Tip="Test Equipment" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>

@@ -1,0 +1,253 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Money"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:DataType="vm:AgreementsViewModel"
+             x:Class="Olympus_2.Views.Money.AgreementsView">
+    <!-- Agreements (Q30, Q92, Q93): the agreements, the quotes and the invoices; the last two only for an account that sees prices -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="DocumentRow" x:DataType="vm:DocumentItem">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" AutomationProperties.Name="{Binding AccessibleName}">
+                <StackPanel>
+                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                    <TextBlock Classes="Caption" Classes.Late="{Binding IsOverdue}" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding Amount}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="DocumentPanel" x:DataType="vm:DocumentItem">
+            <Border Classes="Panel Padded">
+                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="PanelTitle" Text="{Binding Heading}" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Document.ClientName}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Facts}" IsVisible="{Binding Facts, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DocumentLineRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel>
+                                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Description}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Amount}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="ItemTitle" HorizontalAlignment="Right" Text="{Binding TotalText}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <Style Selector="TextBlock.Late"><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /></Style>
+        <Style Selector="TextBlock.Soon"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Classes="ScreenBody"
+          controls:ListShortcuts.AddCommand="{Binding AddCommand}" controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <controls:PageHeader Grid.Row="1" Title="Agreements" Lead="{x:Static vm:AgreementsViewModel.Lead}"
+                             PrimaryText="{Binding PrimaryText}" PrimaryIcon="Plus" PrimaryKey="Create" PrimaryTip="{Binding PrimaryTip}"
+                             PrimaryCommand="{Binding PrimaryCommand}" RefreshCommand="{Binding RefreshCommand}">
+            <controls:PageHeader.Secondary>
+                <Button Classes="Secondary" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding CanChange}" ToolTip.Tip="Currency, tax, payment text, first numbers, and who sees prices">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Settings" /><TextBlock Text="Money Settings…" /></StackPanel>
+                </Button>
+            </controls:PageHeader.Secondary>
+        </controls:PageHeader>
+        <Grid Grid.Row="2" ColumnDefinitions="320,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBox x:Name="SearchBox" PlaceholderText="Filter by client or number" Text="{Binding Search}" AutomationProperties.Name="Filter" />
+            <views:SiteGroupBox Grid.Column="1" DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
+        </Grid>
+        <TabControl x:Name="Tabs" Grid.Row="3" Classes="Tabs" SelectedIndex="{Binding SelectedTab}">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Agreements" />
+                        <Border Classes="TabCount"><TextBlock Text="{Binding Agreements.Count}" /></Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Grid Margin="{DynamicResource UnitTabInset}">
+                    <controls:EmptyState IsVisible="{Binding HasNoAgreements}" Icon="Handshake" Title="No service agreements" Hint="An administrator adds what each client pays for: the tests, how often, and the renewal date." />
+                    <Grid ColumnDefinitions="380,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasAgreement}">
+                        <ListBox x:Name="AgreementList" ItemsSource="{Binding Agreements}" SelectedItem="{Binding SelectedAgreement}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Agreements">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AgreementItem">
+                                    <StackPanel AutomationProperties.Name="{Binding AccessibleName}">
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                        <TextBlock Classes="Caption" Classes.Soon="{Binding IsWarning}" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanChange}">
+                                    <Button Classes="Secondary" Command="{Binding EditAgreementCommand}" IsVisible="{Binding CanChange}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Edit…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding RenewAgreementCommand}" IsVisible="{Binding CanChange}" ToolTip.Tip="Set a new last day">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Renew…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding QuoteAgreementCommand}" IsVisible="{Binding CanQuoteAgreement}" ToolTip.Tip="A draft quote with this agreement’s prices">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileText" /><TextBlock Text="Make Quote…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost" Command="{Binding DeleteAgreementCommand}" IsVisible="{Binding CanChange}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete…" /></StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <Border Classes="Panel Padded" DataContext="{Binding SelectedAgreement}">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Agreement.Title}" />
+                                            <TextBlock Classes="Caption" Classes.Soon="{Binding IsWarning}" TextWrapping="Wrap" Text="{Binding Period}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notice}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="SectionLabel" Text="WHAT IS INCLUDED" />
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:AgreementLineRow">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <StackPanel>
+                                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Description}" />
+                                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Price}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem x:Name="QuotesTab" IsVisible="{Binding SeesPrices}">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Quotes" />
+                        <Border Classes="TabCount"><TextBlock Text="{Binding Quotes.Count}" /></Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                    <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoQuotes}" Icon="FileText" Title="No quotes" Hint="Make one from an agreement’s prices. An accepted quote becomes planned work." />
+                    <Grid Grid.Row="1" ColumnDefinitions="380,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasQuote}">
+                        <ListBox x:Name="QuotesList" ItemsSource="{Binding Quotes}" SelectedItem="{Binding SelectedQuote}" ItemTemplate="{StaticResource DocumentRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Quotes" />
+                        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Primary" Command="{Binding IssueQuoteCommand}" IsVisible="{Binding QuoteIsDraft}" ToolTip.Tip="Give it its number and lock it">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Issue…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding EditQuoteCommand}" IsVisible="{Binding QuoteIsDraft}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Edit…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Primary" Command="{Binding AnswerQuoteCommand}" CommandParameter="Accepted" IsVisible="{Binding QuoteIsOpen}" ToolTip.Tip="The client accepts: the work goes on the planning board">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Accepted…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding AnswerQuoteCommand}" CommandParameter="Declined" IsVisible="{Binding QuoteIsOpen}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="X" /><TextBlock Text="Declined…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding AnswerQuoteCommand}" CommandParameter="Withdrawn" IsVisible="{Binding QuoteIsOpen}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Withdraw…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding ReopenQuoteCommand}" IsVisible="{Binding QuoteWaits}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Back to Draft" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding SavePdfCommand}" CommandParameter="{Binding SelectedQuote}" IsVisible="{Binding SeesPrices}" ToolTip.Tip="Save the PDF on this computer. Olympus sends it to nobody">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileDown" /><TextBlock Text="Save PDF…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost" Command="{Binding DeleteQuoteCommand}" IsVisible="{Binding QuoteIsDraft}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Draft…" /></StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <ContentControl Content="{Binding SelectedQuote}" ContentTemplate="{StaticResource DocumentPanel}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem x:Name="InvoicesTab" IsVisible="{Binding SeesPrices}">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Invoices" />
+                        <Border Classes="TabCount"><TextBlock Text="{Binding Invoices.Count}" /></Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Classes="Segmented" AutomationProperties.Name="Invoices shown">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="Segment" GroupName="InvoiceFilter" Content="All" IsChecked="{Binding ShowsAll}" />
+                                <RadioButton Classes="Segment" GroupName="InvoiceFilter" Content="Outstanding" IsChecked="{Binding ShowsOutstanding}" />
+                                <RadioButton Classes="Segment" GroupName="InvoiceFilter" Content="Drafts" IsChecked="{Binding ShowsDrafts}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Column="1" x:Name="Outstanding" Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding OutstandingText}" />
+                    </Grid>
+                    <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoInvoices}" Icon="Receipt" Title="No invoices here" Hint="New Invoice… makes a draft from the completed visits of a client." />
+                    <Grid Grid.Row="1" ColumnDefinitions="380,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasInvoice}">
+                        <ListBox x:Name="InvoicesList" ItemsSource="{Binding Invoices}" SelectedItem="{Binding SelectedInvoice}" ItemTemplate="{StaticResource DocumentRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Invoices" />
+                        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Primary" Command="{Binding IssueInvoiceCommand}" IsVisible="{Binding InvoiceIsDraft}" ToolTip.Tip="Give it its number and lock it">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Issue…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding EditInvoiceCommand}" IsVisible="{Binding InvoiceIsDraft}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Edit…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Primary" Command="{Binding MarkPaidCommand}" IsVisible="{Binding CanMarkPaid}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Mark as Paid…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding MarkSentCommand}" IsVisible="{Binding CanMarkSent}" ToolTip.Tip="Only a mark: Olympus sends nothing">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Send" /><TextBlock Text="Mark as Sent…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding ReopenInvoiceCommand}" IsVisible="{Binding InvoiceWaits}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Back to Draft" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding SavePdfCommand}" CommandParameter="{Binding SelectedInvoice}" IsVisible="{Binding SeesPrices}" ToolTip.Tip="Save the PDF on this computer. Olympus sends it to nobody">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="FileDown" /><TextBlock Text="Save PDF…" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" IsVisible="{Binding CanCorrect}" ToolTip.Tip="An issued invoice is never edited">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="Credit Note…" Command="{Binding CreditInvoiceCommand}" IsVisible="{Binding CanCredit}" />
+                                                <MenuItem Header="Not Paid…" Command="{Binding ClearPaidCommand}" IsVisible="{Binding CanClearPaid}" />
+                                                <MenuItem Header="Void…" Command="{Binding VoidInvoiceCommand}" IsVisible="{Binding CanVoid}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel Classes="ButtonContent"><TextBlock Text="Correct" /><LucideIcon Kind="ChevronDown" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost" Command="{Binding DeleteInvoiceCommand}" IsVisible="{Binding InvoiceIsDraft}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Delete Draft…" /></StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <ContentControl Content="{Binding SelectedInvoice}" ContentTemplate="{StaticResource DocumentPanel}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

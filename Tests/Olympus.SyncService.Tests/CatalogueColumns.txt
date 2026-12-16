@@ -138,6 +138,8 @@ UserReleasePins: UserID ReleaseID PinnedDate PinnedBy
 UserReleaseNotices: UserID ReleaseID SeenDate
 AppSettings: Key Value Uid
 PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUserID ImportedBy LastTestedBefore Uid
+VisitRatings: ID SiteID SessionID VisitDate Stars Comment RatedByUserID RatedByName RatedDate ModifiedDate Uid
+UnitDownMarks: ID UnitID Kind Note MarkedByUserID MarkedByName MarkedDate ReceivedDate Uid
 HealthSystems: ID Name Notes CreatedBy CreatedDate Uid
 PhysicistCredentials: ID UserID Kind Title Issuer State Number IssuedDate ExpiryDate Notes Uid
 ContinuingEducation: ID UserID CompletedDate Title Credits Category Provider Notes Uid
@@ -155,3 +157,14 @@ InspectionCitations: ID InspectionID Reference Description ResponseDue ResponseS
 TeamSkills: ID UserID Modality TestKey QualifiedDate SignedOffBy ReviewDate Notes Uid
 LogbookEntries: ID UserID SessionUid UnitLabel SiteName Modality TestType TestDate DraftedDate SignedDate SignedBy Hours HoursSource Uid
 BadgeReaders: ID SiteID UserID GrantedDate GrantedBy Uid
+ServiceAgreements: ID Title SiteID HealthSystemID StartDate EndDate Renews NoticeDays Reference Notes CreatedBy CreatedDate ModifiedDate Uid
+ServiceAgreementLines: ID AgreementID LineKey SortOrder Description Covers Modality UnitID TimesPerYear Per
+AgreementPrices: ID AgreementID Currency ModifiedDate Uid
+AgreementPriceLines: ID PriceID LineKey Price NoTax
+Quotes: ID Number State AgreementID SiteID HealthSystemID ClientName BillTo Currency TaxLabel TaxRate QuoteDate ValidUntil Notes IssuedBy IssuedDate DecidedBy DecidedDate DecisionNote PlannedDate CreatedBy CreatedDate ModifiedDate Uid
+QuoteLines: ID QuoteID SortOrder LineKey Description SiteID UnitID Modality Quantity UnitPrice NoTax Amount TaxAmount IsWork
+Invoices: ID Kind Number State CreditsID AgreementID SiteID HealthSystemID ClientName BillTo Currency TaxLabel TaxRate InvoiceDate DueDate PaymentText Notes Reason IssuedBy IssuedDate SentDate PaidDate PaidReference VoidedBy VoidedDate VoidReason CreatedBy CreatedDate ModifiedDate Uid
+InvoiceLines: ID InvoiceID SortOrder VisitDate SiteID Description Quantity UnitPrice NoTax Amount TaxAmount
+OutsideWork: ID Kind SiteID VisitDate SessionID Reason MarkedBy MarkedDate Uid
+VisitExpenses: ID SiteID VisitDate UserID PersonName Kind Amount Currency Note ReceiptName Receipt CreatedDate ModifiedDate Uid
+UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear ReplaceByReason ModifiedBy ModifiedDate Uid

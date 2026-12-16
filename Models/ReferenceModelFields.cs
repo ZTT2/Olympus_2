@@ -17,6 +17,7 @@ public static partial class ReferenceModelSchema
         new("dicomManufacturer", "DICOM Manufacturer string", "Identity", ReferenceFieldKind.List, Hint: "every (0008,0070) value seen, e.g. SIEMENS; Siemens Healthineers; source: DICOM conformance statement") { Tier = ReferenceFieldTier.Core, Why = "Matches imported DICOM and RDSR to this model." },
         new("dicomModelNames", "DICOM model name strings", "Identity", ReferenceFieldKind.List, Hint: "machine match strings: every (0008,1090) value seen, e.g. SOMATOM go.Top; go.Top") { Tier = ReferenceFieldTier.Core, Why = "DICOM import matching; one model often reports several strings." },
         new("aliases", "Other names", "Identity", ReferenceFieldKind.List, Hint: "human names: renamed or regional, e.g. DigitalDiagnost C90") { Tier = ReferenceFieldTier.Recommended, Why = "Stops duplicate models when a product is renamed." },
+        new(Money.CapitalPlan.SupportField, "End of support", "Identity", ReferenceFieldKind.Text, Hint: "the maker's date as YYYY-MM-DD or YYYY; leave it empty when it is not known") { Tier = ReferenceFieldTier.Optional, Why = "Capital planning report: the end of support and the replace-by year." },
         new("specSource", "Specification source", "Documents", ReferenceFieldKind.Text, Hint: "document, revision, page") { Tier = ReferenceFieldTier.Recommended, Why = "Traceability for every value on this page." },
     };
 

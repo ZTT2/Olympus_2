@@ -35,6 +35,12 @@ public class Units
     /// <summary>In service, Out of service or Retired (<see cref="UnitServiceStatus"/>); null reads as In service.</summary>
     public string? ServiceStatus { get; set; }
 
+    /// <summary>
+    /// The stored status when this copy was read. A save that did not change it leaves the status that is stored then (Q76): an editor can be
+    /// open while the staff answer to a site's down mark comes with a sync.
+    /// </summary>
+    internal (bool Known, string? Value) StatusRead { get; set; }
+
     /// <summary>The date the unit was installed at its site (date part only); null when not known.</summary>
     public System.DateTime? InstallDate { get; set; }
 
@@ -118,6 +124,7 @@ public class Units
         TestIntervalMonths = other.TestIntervalMonths;
         ManufactureDate = other.ManufactureDate;
         ServiceStatus = other.ServiceStatus;
+        StatusRead = other.StatusRead;
         InstallDate = other.InstallDate;
         AcceptanceTestDate = other.AcceptanceTestDate;
         SoftwareVersion = other.SoftwareVersion;

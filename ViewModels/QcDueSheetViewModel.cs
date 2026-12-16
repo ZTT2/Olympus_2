@@ -126,7 +126,7 @@ public partial class QualityControlViewModel
         var written = new List<(QcCheckRow Row, QcRecord Record)>();
         var failure = await AttemptAsync(() => Loader.Heavy(() =>
         {
-            foreach (var (row, id, value) in values) written.Add((row, QualityControl.Record(id, DateTime.Today, value, by)));
+            foreach (var (row, id, value) in values) written.Add((row, QualityControl.Record(id, DateTime.Today, value, row.DoneBy.NullIfBlank() ?? by)));
             return written.Count;
         }), "Could not record the checks.");
 

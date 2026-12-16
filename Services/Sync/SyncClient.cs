@@ -27,7 +27,8 @@ public sealed record SyncHello(
     long Seq,
     string? RestoreId = null,
     long RestoredSeq = 0,
-    string? ServiceId = null);
+    string? ServiceId = null,
+    bool? SeesPrices = null);
 
 /// <summary>One device registered on the sync service (<c>GET /devices</c>); <see cref="Current"/> is the one asking.</summary>
 public sealed record SyncDevice(
@@ -154,9 +155,10 @@ public sealed partial class SyncClient(SyncContext context)
         SendAsync<PushResponse>(() => new HttpRequestMessage(HttpMethod.Post, "/sync/push") { Content = JsonContent.Create(request, options: Json) }, cancel);
 
     /// <param name="table">Only this table's records; a service from before this parameter sends every table, so the caller filters too.</param>
-    public Task<PullResponse> PullAsync(long after, int limit, CancellationToken cancel, string? table = null) =>
+    /// <param name="reset">This pull is a scope reset (§6.5): what it does not name leaves this computer.</param>
+    public Task<PullResponse> PullAsync(long after, int limit, CancellationToken cancel, string? table = null, bool reset = false) =>
         SendAsync<PullResponse>(() => new HttpRequestMessage(HttpMethod.Get, $"/sync/pull?after={after}&limit={limit}" + (table is null ? "" : $"&table={table}") +
-            $"&catalogue={context.CatalogueVersion}"), cancel);
+            $"&catalogue={context.CatalogueVersion}" + (reset ? "&reset=1" : "")), cancel);
 
     // ------------------------------------------------------------------ files (§9, Stage 4)
 

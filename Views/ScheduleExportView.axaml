@@ -40,6 +40,10 @@
                 </StackPanel>
                 <ComboBox x:Name="ScheduleFormatBox" shadUi:ControlAssist.Label="File *" ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}"
                           HorizontalAlignment="Stretch" IsVisible="{Binding ShowFormat}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowExpenses}">
+                    <CheckBox x:Name="ScheduleExpensesBox" Content="Send the visit expenses too" IsChecked="{Binding IncludeExpenses}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Hotel, meals, parking and other costs, with the person and the note of each. Receipt photos are not sent." />
+                </StackPanel>
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <ComboBox x:Name="SchedulePeopleBox" Grid.Column="0" shadUi:ControlAssist.Label="Add a staff member or site contact" PlaceholderText="Choose a person"

@@ -154,6 +154,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("SeniorReviewer", "INTEGER NOT NULL DEFAULT 0"));
             // ADM.16: a physicist account's permissions changed from its access level (administrators set it; see Permissions).
             Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
+            // Q77: the modalities a client account is limited to (a JSON list; "All" or null for every modality; administrators set it).
+            Db.EnsureColumns(connection, "Users", ("ClientModalities", "TEXT"));
 
             SeedDefaultAdministrator(connection);
         }
@@ -185,6 +187,8 @@ public static class DatabaseSchema
         TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
+        UnitDownMarks.CreateTables();   // a site marks a unit down or back (Q76)
+        VisitRatings.CreateTables();   // a contact rates a visit (Q48)
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
         RecordAttachments.CreateTables();
@@ -205,6 +209,7 @@ public static class DatabaseSchema
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();
+        Models.Money.MoneySchema.CreateTables();   // agreements, quotes, invoices, visit expenses (QoL D3)
         SiteAccess.CreateTables();   // a site's access and rules card (SWS.02)
         SiteTestRules.CreateTables();   // a site's own test intervals and required tests (SWS.07)
         Models.Cbt.CbtLibrary.CreateTables();

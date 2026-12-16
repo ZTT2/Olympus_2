@@ -115,6 +115,7 @@ width, and click a header to sort by it.
 | QC | [daily-qc.md](daily-qc.md) — daily and weekly QC checks | Administrator, Physicist |
 | Follow-ups | [follow-ups.md](follow-ups.md) — failed results and barriers until resolved | Administrator, Physicist |
 | Site Groups | [health-systems.md](health-systems.md) — health systems, regions and other groups of sites, with their compliance | Administrator, Physicist |
+| Agreements | [agreements.md](agreements.md) — what each client pays for, quotes, invoices, visit expenses and the capital plan | Administrator, Physicist (prices only when allowed) |
 | Boards | [boards.md](boards.md) — task boards, My tasks, the unit pipeline and the archive | Administrator, Physicist |
 | Dosimetry | [dosimetry.md](dosimetry.md) — patient dose reports | Administrator, Physicist |
 | DICOM Viewer | [dicom-viewer.md](dicom-viewer.md) — view, measure and save image series | Administrator, Physicist |

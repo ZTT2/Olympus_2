@@ -122,12 +122,12 @@ public static partial class ImageSeriesManager
         "s.ID, s.Uid, s.UnitID, s.Kind, s.ScanSetting, s.Modality, s.SeriesDescription, s.AcquisitionDate, s.TechniqueJson, " +
         "s.Manufacturer, s.Model, s.DeviceSerial, s.StationName, s.ImageCount, s.SizeBytes, s.Folder, s.Anonymised, s.BlackedOut, " +
         "s.SourceUidHash, s.IsBaseline, s.BaselineSince, s.BaselineUntil, s.TestSessionID, s.TestIssueID, s.QcRecordID, " +
-        "s.Description, s.Notes, s.CreatedBy, s.CreatedAt, s.ModifiedAt, CAST(u.SiteID AS INTEGER), t.Status";
+        "s.Description, s.Notes, s.CreatedBy, s.CreatedAt, s.ModifiedAt, CAST(u.SiteID AS INTEGER), t.Status, u.Modality";
 
     private const string From =
         "FROM ImageSeries s LEFT JOIN Units u ON u.ID = s.UnitID LEFT JOIN TestSessions t ON t.ID = s.TestSessionID";
 
-    private sealed record Row(ImageSeries Series, int? SiteId, string? SessionStatus);
+    private sealed record Row(ImageSeries Series, int? SiteId, string? SessionStatus, string? UnitModality);
 
     private static Row ReadRow(SqliteDataReader r)
     {
@@ -145,7 +145,7 @@ public static partial class ImageSeriesManager
             TestIssueId = r.Int(23), QcRecordId = r.Int(24), Description = r.Str(25), Notes = r.Str(26), CreatedBy = r.Str(27) ?? string.Empty,
             CreatedAt = r.Date(28) ?? DateTime.MinValue, ModifiedAt = r.Date(29) ?? DateTime.MinValue,
         };
-        return new Row(s, r.Int(30), r.Str(31));
+        return new Row(s, r.Int(30), r.Str(31), r.Str(32));
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public static partial class ImageSeriesManager
 
     private static bool IsVisible(Row r, IReadOnlySet<int>? visible) =>
         visible is null
-        || (r.SiteId is { } site && visible.Contains(site)
+        || (r.SiteId is { } site && visible.Contains(site) && ClientAccess.InArea(GlobalConfig.currentUser, r.UnitModality)
             && (r.Series.Kind == SeriesKinds.Artifact || r.Series.TestSessionId is null || r.SessionStatus == TestSession.Complete));
 
     private static List<ImageSeries> Read(SqliteConnection c, string where, string order, params (string, object?)[] parameters)

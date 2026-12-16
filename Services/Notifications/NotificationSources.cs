@@ -31,6 +31,9 @@ public sealed record NotificationSources(
     /// <summary>Answers to the account's questions on CBT items (CBT.11): comments by others after its own, on the same item.</summary>
     public IReadOnlyList<Models.Records.RecordComment> CbtAnswers { get; init; } = Array.Empty<Models.Records.RecordComment>();
 
+    /// <summary>Units that their sites marked down or back (Q76).</summary>
+    public IReadOnlyCollection<UnitDownStatus> DownMarks { get; init; } = Array.Empty<UnitDownStatus>();
+
     /// <summary>The colleagues the account covers for (Q16): what is theirs is marked, and their tasks and mentions are listed too.</summary>
     public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
 
@@ -42,6 +45,9 @@ public sealed record NotificationSources(
 
     /// <summary>Changes by others at the units and sites the account watches (Watch, Q22).</summary>
     public IReadOnlyList<WatchChange> Watched { get; init; } = Array.Empty<WatchChange>();
+
+    /// <summary>Service agreements to renew (Q30), with the notice period of each one.</summary>
+    public IReadOnlyList<Models.Money.ServiceAgreement> Agreements { get; init; } = Array.Empty<Models.Money.ServiceAgreement>();
 
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
@@ -122,9 +128,11 @@ public sealed record NotificationSources(
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
             Cover = cover, CoveredMentions = ViewModels.Notifications.NotificationCover.Mentions(cover, userId, now.AddDays(-MentionDays)),
+            DownMarks = UnitDownMarks.Current().Values,
             LostMoves = Sync.LostMoves.For(UserManager.GetUser(userId)),
             Reminders = Models.Reminders.Notices(userId, now),
             Watched = Watches.Notices(UserManager.GetUser(userId), now),
+            Agreements = Models.Money.ServiceAgreements.Renewing(today),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
             Compliance = Models.Compliance.ComplianceAttention.Read(UserManager.GetUser(userId), EquipmentManager.GetSites().Select(s => s.SiteID).OfType<int>(), today),

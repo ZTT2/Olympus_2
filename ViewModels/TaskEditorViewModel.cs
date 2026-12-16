@@ -372,6 +372,7 @@ public partial class TaskEditorViewModel : PageViewModel
         Attempt(FillUnits);
         SelectedUnit = UnitChoices.FirstOrDefault(c => c.Id == keep && keep is not null) ?? LinkChoice.None;
         Attempt(FillFollowUps);
+        RefreshSkillSuggestion();
         SelectedFollowUp = LinkChoice.None;
         _loadingLinks = false;
         _visitUnitIds = null;   // another site: its due units are ticked
@@ -383,6 +384,7 @@ public partial class TaskEditorViewModel : PageViewModel
         if (_loadingLinks || value is null) return;
         _loadingLinks = true;
         Attempt(FillFollowUps);
+        RefreshSkillSuggestion();
         SelectedFollowUp = LinkChoice.None;
         _loadingLinks = false;
     }

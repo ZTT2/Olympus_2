@@ -22,7 +22,8 @@ public sealed record Conversation(
     string? StartedByName,
     DateTime StartedDate,
     int? AssignedUserId,
-    int? TaskId = null)
+    int? TaskId = null,
+    string? Modality = null)
 {
     public bool IsRequest => Kind == ClientWrites.RequestConversation;
     public bool IsFollowUp => Kind == ClientWrites.FollowUpConversation;

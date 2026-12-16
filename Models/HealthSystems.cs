@@ -177,6 +177,7 @@ public static class HealthSystems
     {
         var name = NameOf(transaction, id);
         if (name is null) return;
+        Money.ServiceAgreements.EnsureGroupFree(transaction, id, name);
         // A parent that is not here (deleted on another computer) is no parent to go up to.
         var parent = Db.Query(transaction, "SELECT p.ID FROM HealthSystems g JOIN HealthSystems p ON p.ID = g.ParentID WHERE g.ID = $id AND p.ID <> g.ID", r => (int?)r.GetInt32(0), ("$id", id)).FirstOrDefault();
         foreach (var site in Db.Query(transaction, "SELECT ID FROM Sites WHERE HealthSystemID = $id", r => r.GetInt32(0), ("$id", id)))

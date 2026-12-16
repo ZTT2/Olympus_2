@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SiteReportBanners"
+             x:DataType="vm:SiteWorkspaceViewModel"
+             IsVisible="{Binding HasSiteReports}">
+    <!-- What the site reported (Q29, Q76): a unit that is down or back, a unit change; each with its one answer -->
+    <ItemsControl ItemsSource="{Binding SiteReportRows}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SiteReportRow">
+                <controls:Banner Tone="{Binding Tone}" Text="{Binding Text}" ActionText="{Binding ActionText}" ActionCommand="{Binding Action}" />
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

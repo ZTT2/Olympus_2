@@ -282,6 +282,14 @@
             <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Site response" />
             <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.SiteResponseText}" />
         </Grid>
+        <Button x:Name="SheetEmailServiceDesk" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanEmailServiceDesk}"
+                Command="{Binding EmailServiceDeskCommand}" CommandParameter="{Binding $self}"
+                ToolTip.Tip="Draft an email to the vendor with the unit, the finding, the readings and photos">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Wrench" />
+                <TextBlock Text="Email Service Desk…" />
+            </StackPanel>
+        </Button>
 
         <StackPanel Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="SectionLabel" Text="ARTIFACT RECORDS" />
