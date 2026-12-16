@@ -20,7 +20,7 @@ public sealed partial class ComplianceField : ObservableObject
     {
         Label = label;
         Kind = kind;
-        Choices = choices ?? [];
+        _choices = choices ?? [];
         Hint = hint;
     }
 
@@ -28,9 +28,32 @@ public sealed partial class ComplianceField : ObservableObject
 
     public FieldKind Kind { get; }
 
-    public IReadOnlyList<string> Choices { get; set; }
+    private IReadOnlyList<string> _choices = [];
+
+    /// <summary>The items of a Choice. Replaced only when they really differ; the chosen text stays when it is still in the list, else it is emptied (never another item).</summary>
+    public IReadOnlyList<string> Choices
+    {
+        get => _choices;
+        set
+        {
+            if (_choices.SequenceEqual(value)) return;
+            var kept = Text;
+            _choices = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasChoices));
+            OnPropertyChanged(nameof(ChoicePlaceholder));
+            if (Kind != FieldKind.Choice) return;
+            if (kept is { Length: > 0 } && value.Contains(kept)) Text = kept;
+            else if (StartsEmpty || kept is { Length: > 0 }) Text = "";
+        }
+    }
+
     public bool HasChoices => Choices.Count > 0;
-    public string ChoicePlaceholder => HasChoices ? "Choose" : $"No {Label.ToLowerInvariant()} to choose yet. Add one first.";
+
+    /// <summary>What an empty list says it needs. Set where the first item is made somewhere else than the page itself.</summary>
+    public string? EmptyChoices { get; init; }
+
+    public string ChoicePlaceholder => HasChoices ? "Choose" : EmptyChoices ?? $"No {Label.ToLowerInvariant()} to choose yet. Add one first.";
 
     public string? Hint { get; }
 

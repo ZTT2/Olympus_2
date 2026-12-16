@@ -20,7 +20,7 @@ public sealed class BadgeAccessTabViewModel : ComplianceTabViewModel
 
     public BadgeAccessTabViewModel() : base("Who reads badge doses")
     {
-        Fields.Add(new ComplianceField("Physicist", FieldKind.Choice) { StartsEmpty = true });
+        Fields.Add(new ComplianceField("Physicist", FieldKind.Choice) { StartsEmpty = true, EmptyChoices = "No physicist account to choose yet. Add a physicist account under Users first." });
         Fields.Add(new ComplianceField("Site", FieldKind.Choice) { StartsEmpty = true });
         foreach (var field in Fields) field.Clear();
     }

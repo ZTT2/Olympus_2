@@ -13,7 +13,7 @@ public sealed class StandardsTabViewModel : ComplianceTabViewModel
 
     public StandardsTabViewModel() : base("Standards")
     {
-        Fields.Add(new ComplianceField("Document", FieldKind.Choice));
+        Fields.Add(new ComplianceField("Document", FieldKind.Choice) { EmptyChoices = "No document to choose yet. Add one under Resources first." });
         Fields.Add(new ComplianceField("Revision", hint: "For example \"2026 edition\"."));
         Fields.Add(new ComplianceField("Note"));
         foreach (var field in Fields) field.Clear();
