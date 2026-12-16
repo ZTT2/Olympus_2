@@ -57,7 +57,7 @@ public sealed class TestingTabsScreenshotTests
         for (var i = 0; i < 6; i++) Dispatcher.UIThread.RunJobs();
     }
 
-    private static TestSessionEditorViewModel XRaySession(DialogManager dialog, Sites site, Units unit)
+    private static TestSessionEditorViewModel XRaySession(DialogManager dialog, Sites site, Units unit, SessionMode mode = SessionMode.Trial)
     {
         var definition = PracticeHarness.ReadSuite("xray", "xray-room.olympus-suite.json");
         var layout = PracticeHarness.ReadTemplate("xray", "radiographic.olympus-template.json").Layout!;
@@ -66,7 +66,7 @@ public sealed class TestingTabsScreenshotTests
             SuiteManager.GetSuiteByModality(Modalities.XRayRoom), resolved, null);
         var session = TestSessionFactory.NewFromSuite(unit.id ?? 0, Modalities.XRayRoom, TestSession.TestTypes[0], DateTime.Today, null, assignment);
         TestSessionEditorViewModel.ChartLayoutSource = _ => layout;
-        var editor = new TestSessionEditorViewModel(dialog, site, unit, resolved, session, false, SessionMode.Trial);
+        var editor = new TestSessionEditorViewModel(dialog, site, unit, resolved, session, false, mode);
         foreach (var page in editor.InputPages) page.Replace(PageDemoData.Fill(page.Definition));
         return editor;
     }
@@ -122,6 +122,74 @@ public sealed class TestingTabsScreenshotTests
         finally
         {
             TestSessionEditorView.RestoreDelay = delay;
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The band under the Tests tab at common window widths, with every tool it can have: the Data Entry tab and each section's tab
+    /// show whole (the tools once took the whole row, so the tabs had no width and left a blank band), no tool is cut off, and the
+    /// tabs and the tools do not overlap. With OLYMPUS_UI_SHOTS set, a picture per width.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1280)]
+    [InlineData(1600)]
+    [InlineData(1920)]
+    [InlineData(2240)]
+    [InlineData(2560)]
+    [InlineData(3000)]
+    public void The_section_tabs_and_the_tools_all_show_at_every_width(double width)
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        GlobalConfig.currentUser = null;
+        var dialog = new DialogManager();
+        var (window, _) = Shell(dialog, width, 1200);
+        try
+        {
+            var editor = XRaySession(dialog, site, unit, SessionMode.Normal);
+            dialog.CreateDialog(editor).Show();
+            Pump();
+            var band = window.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "GroupBand");
+            // As with a previous test on the unit: the widest tool of the band.
+            band.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CopyPreviousButton").IsVisible = true;
+            Pump();
+            if (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS") is { Length: > 0 } folder)
+            {
+                Directory.CreateDirectory(folder);
+                using var frame = window.CaptureRenderedFrame();
+                frame!.Save(Path.Combine(folder, $"testing band {width}.png"), new PngBitmapEncoderOptions());
+            }
+
+            Rect In(Control control) => new(control.TranslatePoint(default, band)!.Value, control.Bounds.Size);
+            WrapPanel Part(string name) => band.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Name == name);
+            var strip = Part("TabStrip");
+            var tabs = strip.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+            Assert.Equal(editor.TestGroups.Count + 1, tabs.Count);   // Data Entry and each section
+            var controls = band.GetVisualDescendants().OfType<Control>()
+                .Where(c => c is Button or ComboBox && c.TemplatedParent is null && c.IsEffectivelyVisible).ToList();
+            foreach (var control in controls)
+            {
+                var box = In(control);
+                var name = $"{control.Name} {(control.DataContext as TestGroupViewModel)?.Name} {box} in {band.Bounds.Size}";
+                Assert.True(box.Width > 20 && box.Width >= control.DesiredSize.Width - 1.5, "squeezed: " + name);
+                Assert.True(box.X > -1.5 && box.Right < band.Bounds.Width + 1.5 && box.Bottom < band.Bounds.Height + 1.5, "cut off: " + name);
+            }
+
+            foreach (var tab in tabs)
+            {
+                // Not clipped by the strip or the list of section tabs around it.
+                foreach (var parent in tab.GetVisualAncestors().OfType<Control>().TakeWhile(a => a != band))
+                    Assert.True(In(tab).Right < In(parent).Right + 1.5, $"clipped by {parent.GetType().Name} {parent.Name}");
+            }
+
+            var tools = Part("BandTools");
+            Assert.False(In(strip).Deflate(1).Intersects(In(tools).Deflate(1)), $"tabs {In(strip)} over tools {In(tools)}");
+            Assert.True(band.Bounds.Height < 260, $"a blank band: {band.Bounds.Height}");
+        }
+        finally
+        {
+            TestSessionEditorViewModel.ChartLayoutSource = TestSessionEditorViewModel.DefaultChartLayout;
             window.Close();
         }
     }
