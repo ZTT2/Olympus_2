@@ -31,6 +31,13 @@ public static class ExportService
         MimeTypes = new[] { "application/pdf" }
     };
 
+    public static readonly FilePickerFileType ZipFile = new("ZIP archive")
+    {
+        Patterns = new[] { "*.zip" },
+        AppleUniformTypeIdentifiers = new[] { "public.zip-archive" },
+        MimeTypes = new[] { "application/zip" }
+    };
+
     public static readonly FilePickerFileType CsvFile = new("CSV spreadsheet")
     {
         Patterns = new[] { "*.csv" },

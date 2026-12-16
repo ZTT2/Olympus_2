@@ -144,6 +144,7 @@ public sealed partial class ClientReportViewerViewModel
         if (Filters.Chip(FollowUpChip) is { } chip) chip.Count = data.FollowUps.Count == 0 ? null : data.FollowUps.Select(f => f.Unit.id).Distinct().Count();
         if (Filters.IsOn(FollowUpChip)) ReapplyUnitFilter();
         UpdateSummary();
+        RaiseSiteReports();
     }
 
     private int OpenFollowUpsOf(Units unit) => _siteData.FollowUps.Count(f => f.Unit.id == unit.id);
@@ -203,6 +204,7 @@ public sealed partial class ClientReportViewerViewModel
         OnPropertyChanged(nameof(RequestRetestText));
         OnPropertyChanged(nameof(CanRequestRetest));
         UpdateSummary();
+        RaiseSiteReports();
     }
 
     private void OnUnitTabOpened()
@@ -231,7 +233,8 @@ public sealed partial class ClientReportViewerViewModel
     {
         var row = _siteData.Units.FirstOrDefault(r => r.Unit.id == unit.id);
         var due = row?.Due ?? DueOf(unit);
-        if (due is not null) yield return DueLine(due, row?.HasPlannedVisit == true);
+        if (due is not null) yield return due.State == DueState.Paused ? PausedLine(due, row?.Down) : DueLine(due, row?.HasPlannedVisit == true);
+        foreach (var line in SiteReportLines(unit)) yield return line;
 
         var followUps = _siteData.FollowUps.Where(f => f.Unit.id == unit.id).ToList();
         if (followUps.Count > 0)
@@ -298,7 +301,7 @@ public sealed record SiteRequestRow(ClientRequest Request, string Subject)
     public string Title => Request.Title;
     public string Detail => $"{Subject} · asked {Request.CreatedDate:d} · {Request.PreferredText}";
     public string StatusText => Request.StatusText;
-    public string Tone => Request.IsOpen ? "Warn" : Request.Status == Olympus.Sync.Contracts.ClientWrites.Scheduled ? "Ok" : "Neutral";
+    public string Tone => Request.IsOpen ? "Warn" : Request.Status is Olympus.Sync.Contracts.ClientWrites.Scheduled or Olympus.Sync.Contracts.SiteReportWrites.Accepted ? "Ok" : "Neutral";
 }
 
 /// <summary>One sentence of the Overview's "What this means": a tone and label, the sentence, and up to two actions.</summary>

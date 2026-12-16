@@ -67,7 +67,12 @@ public static class DocumentShares
         var ids = Db.Query("SELECT ResourceID FROM ResourceShares WHERE SiteID = $s", reader => reader.GetInt32(0), ("$s", siteId)).ToHashSet();
         return ids.Count == 0
             ? new List<ResourceItem>()
-            : ReferenceDataManager.GetResources().Where(r => r.Id is { } id && ids.Contains(id))
+            : ReferenceDataManager.GetResources().Where(r => r.Id is { } id && ids.Contains(id) && InArea(r))
                 .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
+
+    /// <summary>A limited client account (Q77) sees the documents about its modalities and those about none (General).</summary>
+    private static bool InArea(ResourceItem document) =>
+        string.IsNullOrWhiteSpace(document.Modality) || ModalityGroup.FindResourceTab(document.Modality) is { IsGeneral: true }
+        || ClientAccess.InArea(GlobalConfig.currentUser, document.Modality);
 }

@@ -11,7 +11,7 @@ public sealed class WriteTransactionGuardTests
         "Models/Boards/TaskBoardManager.cs: GetBoards", "Models/Boards/TaskBoardManager.cs: GetBoard",
         "Models/Boards/TaskBoardManager.cs: GetDefaultBoard", "Models/Testing/InstrumentManager.cs: UsageCount",
         "Services/Sync/SyncCheckWriter.cs: Collect", "Models/Testing/TestReviews.cs: Reading", "Models/ContactReplacement.cs: Places", "Models/RecordMerges.cs: Reading",
-        "Models/Money/Invoices.cs: Read", "Models/Money/Quotes.cs: Read",
+        "Models/Money/Invoices.cs: Read", "Models/Money/MoneyDocument.cs: IsRefused", "Models/Money/Quotes.cs: Read",
     ];
 
     [Fact]

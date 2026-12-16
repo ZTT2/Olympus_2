@@ -17,7 +17,10 @@ public enum NextActionKind
     ApproveTasks,
     OverdueSite,
     OverloadedWeek,
-    WaitingOnSite
+    WaitingOnSite,
+
+    /// <summary>A unit that its site marked down or back in use (Q76).</summary>
+    UnitDown
 }
 
 /// <summary>
@@ -42,6 +45,7 @@ public sealed record NextAction(NextActionKind Kind, string Title, string Reason
         NextActionKind.ApproveTasks => "Approve",
         NextActionKind.OverdueSite => "Overdue",
         NextActionKind.OverloadedWeek => "Week",
+        NextActionKind.UnitDown => "Unit",
         _ => "Waiting"
     };
 
@@ -71,6 +75,9 @@ public static class NextActions
     public static NextAction ClientRequest(int requestId, string title, string site, int daysWaiting, int? siteId) =>
         new(NextActionKind.ClientRequest, "Answer the request: " + title, $"{site}, waiting {Days(daysWaiting)}", 90 + Math.Min(daysWaiting, 30),
             "Open", requestId, siteId);
+
+    public static NextAction UnitDown(int markId, string title, string site, int daysWaiting, int? siteId, int? unitId) =>
+        new(NextActionKind.UnitDown, title, $"{site}, waiting {Days(daysWaiting)}", 100 + Math.Min(daysWaiting, 30), "Answer…", markId, siteId, unitId);
 
     public static NextAction Readiness(UpcomingVisit visit, ReadinessLine line, DateTime today)
     {

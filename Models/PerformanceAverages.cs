@@ -79,6 +79,7 @@ public static class PerformanceAverages
 
         return rows.Where(r => string.Equals(ModalityGroup.ForModality(r.Modality)?.Name, modality, StringComparison.OrdinalIgnoreCase))
             .Where(r => siteIds is null || siteIds.Contains(r.Site))
+            .Where(r => ClientAccess.InArea(GlobalConfig.currentUser, r.Modality))   // Q77
             .Select(r => new UnitRef(r.Id, r.Site))
             .ToList();
     }

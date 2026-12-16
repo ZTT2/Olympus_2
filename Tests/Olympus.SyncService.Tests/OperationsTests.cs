@@ -152,6 +152,8 @@ public sealed class OperationsTests : IDisposable
 
         public CommentMark? FindCommentMark(string uid) => null;
         public bool IsFileInScope(string sha256, RowScope scope) => false;
+        public RowHead? FindHead(string uid) => null;
+        public IReadOnlyList<StoredRow> WithFileInScope(string sha256, RowScope scope) => [];
     }
 
     [Fact]

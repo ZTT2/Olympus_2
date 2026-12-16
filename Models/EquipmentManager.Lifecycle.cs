@@ -21,16 +21,16 @@ public static partial class EquipmentManager
     public static void RetireUnit(int unitId, DateTime date, string? reason, int? replacedByUnitId)
     {
         ClientAccess.EnsureCanEdit();
-        var before = GetUnit(unitId) ?? throw new InvalidOperationException("That unit no longer exists.");
-        if (before.IsRetired) throw new InvalidOperationException("This unit is already retired.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var before = UnitIn(transaction, unitId);
+        if (before.IsRetired) throw new InvalidOperationException("This unit is already retired.");
         RetireUnit(transaction, before, date, reason, replacedByUnitId);
         transaction.Commit();
     }
 
     /// <summary>Retires the unit inside the caller's transaction (the caller has checked the account may edit).</summary>
-    internal static void RetireUnit(Microsoft.Data.Sqlite.SqliteTransaction transaction, Units before, DateTime date, string? reason, int? replacedByUnitId)
+    internal static void RetireUnit(SqliteTransaction transaction, Units before, DateTime date, string? reason, int? replacedByUnitId)
     {
         var unitId = before.id!.Value;
         CheckReplacement(transaction, before, replacedByUnitId);
@@ -47,6 +47,29 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, reason.NullIfBlank()),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), UnitLabel(transaction, replacedByUnitId))
         });
+    }
+
+    /// <summary>The unit, or the one it was merged into (Q72); null when there is none.</summary>
+    internal static Units? UnitInUse(SqliteTransaction transaction, int unitId) =>
+        Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", MergedLinks.Resolve(transaction, "Units", unitId))).FirstOrDefault();
+
+    private static Units UnitIn(SqliteTransaction transaction, int unitId) =>
+        Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)).FirstOrDefault()
+        ?? throw new InvalidOperationException("That unit no longer exists.");
+
+    /// <summary>
+    /// Sets a unit In service or Out of service inside the caller's transaction (the answer to a site's down mark, Q76); false when nothing
+    /// changes or the unit is retired.
+    /// </summary>
+    internal static bool SetServiceStatus(SqliteTransaction transaction, int unitId, string status)
+    {
+        var before = UnitIn(transaction, unitId);
+        var stored = UnitServiceStatus.ToStored(status);
+        if (before.IsRetired || UnitServiceStatus.IsRetired(status) || UnitServiceStatus.ToStored(before.ServiceStatus) == stored) return false;
+        Db.Execute(transaction, "UPDATE Units SET ServiceStatus = $s WHERE ID = $id", ("$s", stored), ("$id", unitId));
+        AuditTrail.RecordChanges(transaction, UnitEntity, Text(unitId),
+            new (string, string?, string?)[] { ("ServiceStatus", UnitServiceStatus.ToStored(before.ServiceStatus), stored) });
+        return true;
     }
 
     /// <summary>Return to Service: the retired unit is in service again and its retired date, reason and replacement are cleared.</summary>

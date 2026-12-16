@@ -143,9 +143,10 @@ public sealed class ClientReadService(PullService pull)
             var months = IntervalFor(unit);
             DateOnly? last = LastTested.TryGetValue(unit.Uid, out var t) ? t : null;
             var retired = string.Equals(Text(unit.Row, "ServiceStatus"), "Retired", StringComparison.OrdinalIgnoreCase);
+            var outOfService = string.Equals(Text(unit.Row, "ServiceStatus"), "Out of service", StringComparison.OrdinalIgnoreCase);
             return new ClientUnitSummary(unit.Uid, unit.Site, Sites.GetValueOrDefault(unit.Site, "Unnamed site"), Label(unit.Row),
-                Text(unit.Row, "Modality"), Text(unit.Row, "Room"), Text(unit.Row, "SerialNumber"), DueRules.StateOf(last, months, today, retired), last,
-                retired ? null : DueRules.NextDue(last, months));
+                Text(unit.Row, "Modality"), Text(unit.Row, "Room"), Text(unit.Row, "SerialNumber"),
+                DueRules.StateOf(last, months, today, retired, outOfService), last, retired || outOfService ? null : DueRules.NextDue(last, months));
         }
     }
 

@@ -106,6 +106,9 @@ internal static class PassedRows
         foreach (var column in table.Columns.Where(c => c.ClientHidden))
             if (row[column.Name] is { } value && (mine[column.Name] is not { } here || IsStandIn(column, here, SyncPayload.LinkUid(mine, column.Name), guests)))
                 columns[column.Name] = value.DeepClone();
+        // What a contact limited to some modalities got empty (Q77): the unit that replaced this one, one unit of a visit to several.
+        foreach (var (name, _) in ClientAreas.TrimmedColumns(table.Name))
+            if (row[name] is { } value && mine[name] is null) columns[name] = value.DeepClone();
         var lists = new JsonObject();
         foreach (var child in SyncSchema.ChildrenOf(table.Name).Where(c => c.HiddenFromClients))
             if (children?[child.Name] is JsonArray { Count: > 0 } theirs)
@@ -172,6 +175,8 @@ internal static class PassedRows
         var row = SyncPayload.Row(payload);
         foreach (var column in table.Columns.Where(c => c.ClientHidden && row.ContainsKey(c.Name)).ToList())
             if (row[column.Name] is not { } value || IsStandIn(column, value, SyncPayload.LinkUid(row, column.Name), guests)) row.Remove(column.Name);
+        foreach (var (name, _) in ClientAreas.TrimmedColumns(table.Name))
+            if (row.ContainsKey(name) && row[name] is null) row.Remove(name);
         if (SyncPayload.Children(payload) is not { } children) return;
         // Before KnownSince most computers had no guest: a list that has rows is then somebody's work, not a gap.
         var hidden = SyncSchema.ChildrenOf(table.Name).Where(c => c.HiddenFromClients).ToList();

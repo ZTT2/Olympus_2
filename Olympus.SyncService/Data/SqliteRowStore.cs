@@ -87,6 +87,22 @@ public sealed class SqliteRowStore : IRowStore
         return Query(connection, null, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
     }
 
+    public RowHead? FindHead(string uid)
+    {
+        using var connection = _db.Open();
+        return ReadHead(connection, null, uid);
+    }
+
+    private static RowHead? ReadHead(SqliteConnection connection, SqliteTransaction? transaction, string uid)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT TableName, OwnerUid, Deleted, ParentUid FROM Rows WHERE Uid = $a";
+        command.Parameters.AddWithValue("$a", uid);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? new RowHead(reader.GetString(0), Str(reader, 1), reader.GetInt64(2) != 0, Str(reader, 3)) : null;
+    }
+
     public IReadOnlyList<StoredRow> ReadAfter(long after, int limit, RowScope? scope, string? table = null)
     {
         using var connection = _db.Open();
@@ -165,12 +181,24 @@ public sealed class SqliteRowStore : IRowStore
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText =
-            "SELECT COUNT(*) FROM RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
-            $"(r.OwnerUid = $owner OR r.ClientVisible = 1 OR r.TableName IN ({ReadTablesList(command, scope)})) AND {ScopeCondition(command, scope, "r.", files: true)}";
+        command.CommandText = "SELECT COUNT(*) FROM " + FileRows(command, sha256, scope);
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    public IReadOnlyList<StoredRow> WithFileInScope(string sha256, RowScope scope)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {string.Join(", ", RowColumns.Split(',', StringSplitOptions.TrimEntries).Select(c => "r." + c))} FROM {FileRows(command, sha256, scope)}";
+        return Read(command);
+    }
+
+    private static string FileRows(SqliteCommand command, string sha256, RowScope scope)
+    {
         command.Parameters.AddWithValue("$sha", sha256);
         command.Parameters.AddWithValue("$owner", (object?)scope.OwnerUid ?? DBNull.Value);
-        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+        return "RowFiles f JOIN Rows r ON r.Uid = f.Uid WHERE f.Sha256 = $sha AND r.Deleted = 0 AND " +
+               $"(r.OwnerUid = $owner OR r.ClientVisible = 1 OR r.TableName IN ({ReadTablesList(command, scope)})) AND {ScopeCondition(command, scope, "r.", files: true)}";
     }
 
     public CommentMark? FindCommentMark(string uid)
@@ -284,15 +312,7 @@ public sealed class SqliteRowStore : IRowStore
 
         public StoredRow? Find(string uid) => Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE Uid = $a", uid).FirstOrDefault();
 
-        public RowHead? FindHead(string uid)
-        {
-            using var command = _connection.CreateCommand();
-            command.Transaction = _transaction;
-            command.CommandText = "SELECT TableName, OwnerUid, Deleted FROM Rows WHERE Uid = $a";
-            command.Parameters.AddWithValue("$a", uid);
-            using var reader = command.ExecuteReader();
-            return reader.Read() ? new RowHead(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt64(2) != 0) : null;
-        }
+        public RowHead? FindHead(string uid) => ReadHead(_connection, _transaction, uid);
 
         public void Put(StoredRow row, IReadOnlyCollection<string>? fileHashes)
         {
@@ -534,10 +554,20 @@ public sealed class SqliteRowStore : IRowStore
 
         public void RequireScopeReset(string? userUid)
         {
-            if (userUid is null)
-                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE AccessLevel = $a", AccessLevel.Client);
-            else
-                Execute("UPDATE Accounts SET ScopeResetRequired = 1 WHERE UserUid = $a AND AccessLevel = $b", userUid, AccessLevel.Client);
+            if (userUid is null) FlagScopeReset("a.AccessLevel = $a");
+            else FlagScopeReset("a.AccessLevel = $a AND a.UserUid = $b", userUid);
+        }
+
+        public void RequireAreaReset() =>
+            FlagScopeReset("a.AccessLevel = $a AND a.UserUid IN (SELECT Uid FROM Rows WHERE TableName = 'Users' AND Deleted = 0 " +
+                           $"AND json_extract(Payload, '$.row.{ClientAreas.Column}') IS NOT NULL AND json_extract(Payload, '$.row.{ClientAreas.Column}') <> '{ClientArea.NoLimit}')");
+
+        /// <summary>The account, for a computer that signs in later, and each of its computers: every one holds its own copy.</summary>
+        private void FlagScopeReset(string where, params string[] args)
+        {
+            object?[] all = [AccessLevel.Client, .. args];
+            Execute($"UPDATE Accounts AS a SET ScopeResetRequired = 1 WHERE {where}", all);
+            Execute($"UPDATE Devices SET ScopeState = {DeviceScope.Required} WHERE RevokedAt IS NULL AND AccountUid IN (SELECT a.AccountUid FROM Accounts a WHERE {where})", all);
         }
 
         public void Commit()

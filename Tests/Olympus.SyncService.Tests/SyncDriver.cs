@@ -24,6 +24,9 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
     /// <summary>True: the pushes are of a founding upload.</summary>
     public bool Founding { get; set; }
 
+    /// <summary>False: a pull does not say that it is the app's scope reset (§6.5).</summary>
+    public bool PullIsReset { get; set; } = true;
+
     public string NextBatchId() => $"{session.DeviceUid}:{++_batch}";
 
     public Task<HttpResponseMessage> PushRawAsync(string batchId, params PushChange[] changes) =>
@@ -44,7 +47,7 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
     public async Task<PullResponse> PullAsync(long after = 0, int? limit = null, string? table = null)
     {
         var response = await service.GetAsync($"/sync/pull?after={after}" + (limit is null ? "" : $"&limit={limit}") + (table is null ? "" : $"&table={table}")
-                                              + (PullNamesCatalogue ? $"&catalogue={CatalogueVersion}" : ""), session);
+                                              + (PullNamesCatalogue ? $"&catalogue={CatalogueVersion}" : "") + (PullIsReset ? "&reset=1" : ""), session);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PullResponse>(Json))!;
     }

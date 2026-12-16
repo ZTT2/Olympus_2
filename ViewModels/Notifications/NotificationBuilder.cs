@@ -27,6 +27,7 @@ public static class NotificationBuilder
         var today = now.Date;
         var items = new List<NotificationItem>();
         if (sources.Mail is { } mail) items.AddRange(MessageNotifications.Build(mail, now));
+        items.AddRange(DownMarks(sources));
         items.AddRange(Units(sources, today));
         items.AddRange(sources.Calibrations.Select(c =>
         {
@@ -94,6 +95,18 @@ public static class NotificationBuilder
         return new NotificationItem(NotificationKind.SyncConflict, "lostmoves:" + string.Join(",", lost.Select(m => m.ConflictUid).Order(StringComparer.Ordinal)),
             $"{lost.Count.Plural(what)} did not move", $"Another computer changed {(lost.Count == 1 ? "it" : "them")} later: {names}. The messages drafted for the sites may show the wrong date.",
             "Check the date", true, now, new DashboardDestination(ApplicationPageNames.Boards));
+    }
+
+    /// <summary>Units that their site marked (Q76), for the physicist the site's other notices go to; a new mark is unread again.</summary>
+    private static IEnumerable<NotificationItem> DownMarks(NotificationSources sources)
+    {
+        if (sources.Mail is not { IsClient: false } mail) yield break;
+        foreach (var down in sources.DownMarks.Where(d => d.NeedsAnswer))
+        {
+            if (sources.Units.GetValueOrDefault(down.Mark.UnitId) is not { id: { } unitId, SiteID: { } siteId } unit || !mail.IsForMe(siteId)) continue;
+            yield return new NotificationItem(NotificationKind.UnitDown, $"down:{down.Mark.Id}", Olympus_2.Models.Units.MakeModelLabel(unit), $"{mail.SiteName(siteId)} · {down.Mark.Text}",
+                down.Short, down.State == UnitDownState.ReportedDown, down.Mark.MarkedDate, DashboardDestination.Hub(SiteWorkspaceRequest.Unit(siteId, unitId)));
+        }
     }
 
     /// <summary>Overdue (or never tested) units, and units due within <see cref="UnitDueDays"/> days; Open shows the unit's Test Results.</summary>

@@ -87,6 +87,9 @@ Rules for every worker:
 | 72 | Records in use: one SQL condition that leaves out archived sites and merged records | QoL Q72, Q75 (every list of sites, units or their records) | QoL D1 | `SyncSchema` | Data/MergedLinks.cs, LiveRecords |
 | 73 | What's New entries | QoL Q24 (each release) | QoL D1 | `SearchActions.Pages` | WhatsNew/whats-new.json, Models/Help/WhatsNew.cs |
 | 74 | Site group filter: a group stands for every site in it and below it | Q31 (every list with sites) | QoL site groups | `FilterBarState` | ViewModels/SiteGroupFilter.cs (chip), ViewModels/SiteGroupChoice.cs with Views/Shared/SiteGroupBox (no filter bar), Models/HealthSystemTree.cs |
+| 75 | Hold a client account to a modality limit (service filter from the catalogue, app filter) | QoL Q77 (any new client-visible table) | QoL D2 | `ClientScopes`, `ClientAccess` | Olympus.SyncService/Sync/ClientAreaFilter.cs, Olympus.Sync.Contracts/ClientAreas.cs, Models/ClientAccess.Area.cs |
+| 76 | Keep named columns when a push was made on an old row | QoL Q76, Q77 (any state an offline edit must not undo) | QoL D2 | `PushService` | Olympus.SyncService/Sync/KeptColumns.cs |
+| 77 | Draft an email with photos (JPEG without camera notes, patient-data check, photo PDF for Send later) | QoL Q90 | QoL D2 | `LetterDrafts`, `ScheduledSends` (52) | Services/ServiceDeskEmail.cs, ViewModels/ServiceDeskEmailing.cs |
 | 78 | Receipt or document photo: turned upright, smaller, no metadata, and one check that the app and the sync service share | QoL Q47 (any later photo of a paper) | QoL D3 | `ImageMetadata` | Services/Imaging/ReceiptPhoto.cs (From), Olympus.Sync.Contracts/ReceiptRules.cs (Problem) |
 | 79 | Money: decimal amounts, rounding per line, currency and tax of the practice, and who sees prices | QoL Q30, Q92, Q93 (any later price) | QoL D3 | none | Olympus.Sync.Contracts/MoneyMath.cs, Models/Money/MoneySettings.cs (MoneyText, PriceAccess) |
 

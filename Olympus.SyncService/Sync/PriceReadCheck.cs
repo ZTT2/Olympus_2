@@ -40,14 +40,14 @@ public static class PriceReadCheck
     public static bool IsTooNew(StoredRow row, int? catalogueVersion) => MoneyTables.Covers(row.Table) && !(catalogueVersion >= MoneyTables.FirstCatalogue);
 
     /// <summary>True for a row that this staff account does not get: prices and their history, or the history of another person's visit expense.</summary>
-    public static bool IsHidden(StoredRow row, Account account, Func<string, StoredRow?> find) =>
-        (Concerns(row) && !SeesPrices(account, find)) || IsExpenseHistoryOfAnother(row, account, find);
+    public static bool IsHidden(StoredRow row, Account account, Func<string, StoredRow?> find, Func<string, RowHead?> head) =>
+        (Concerns(row) && !SeesPrices(account, find)) || IsExpenseHistoryOfAnother(row, account, head);
 
     /// <summary>
     /// An audit entry of a visit expense names the person, the kind and the day (Q47): it goes to the account that wrote it, the account whose expense
     /// it is, and administrators.
     /// </summary>
-    private static bool IsExpenseHistoryOfAnother(StoredRow row, Account account, Func<string, StoredRow?> find)
+    private static bool IsExpenseHistoryOfAnother(StoredRow row, Account account, Func<string, RowHead?> head)
     {
         if (account.AccessLevel == AccessLevel.Administrator || !string.Equals(row.Table, "AuditLog", StringComparison.OrdinalIgnoreCase)
             || !row.Payload.Contains(ExpenseMark, StringComparison.Ordinal)) return false;
@@ -55,6 +55,6 @@ public static class PriceReadCheck
         if (MoneyDocuments.Text(entry, "Entity") != MoneyTables.ExpenseAuditEntity) return false;
         if (string.Equals(MoneyDocuments.Text(entry, "UserName"), account.Username, StringComparison.OrdinalIgnoreCase)) return false;
         return account.UserUid is null || MoneyDocuments.Text(entry, "EntityUid") is not { } expense
-               || find(expense) is not { Table: MoneyTables.Expenses } about || about.OwnerUid != account.UserUid;
+               || head(expense) is not { Table: MoneyTables.Expenses } about || about.OwnerUid != account.UserUid;
     }
 }

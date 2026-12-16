@@ -168,6 +168,7 @@ public static partial class EquipmentManager
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Dosimetry.DoseNotificationLevels.DeleteForSite(transaction, id);   // its own dose notification levels (DOS.11)
         Documents.DocumentLibraryTables.DeleteForSite(transaction, id);   // the documents shared with it (RES.14)
+        VisitRatings.DeleteForSite(transaction, id);   // the ratings of its visits (Q48)
         TimeEntries.DeleteFor(transaction, "Sites", "ID = $id", ("$id", id));   // the header timer's time on it (SHL.13)
         Records.RecordTags.DeleteAll(transaction, Records.SiteUnitTags.SiteEntity, id);   // its tags (Q70)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
@@ -180,18 +181,24 @@ public static partial class EquipmentManager
 
     // ------------------------------------------------------------------ units
 
-    /// <summary>The units in use: of a site that is not archived (Q75), and not merged into another (Q72); retired units are among them.</summary>
-    public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units WHERE {LiveRecords.Unit("Units")}", ReadUnit);
+    /// <summary>
+    /// The units in use: of a site that is not archived (Q75), and not merged into another (Q72); retired units are among them. For a
+    /// signed-in client account that is limited to some modalities (Q77), its units only, here and below.
+    /// </summary>
+    public static List<Units> GetUnits() => InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE {LiveRecords.Unit("Units")}", ReadUnit));
 
     /// <summary><see cref="GetUnits"/> and the units of archived sites (never a merged duplicate).</summary>
-    public static List<Units> GetAllUnits() => Db.Query($"SELECT {UnitColumns} FROM Units WHERE MergedIntoID IS NULL", ReadUnit);
+    public static List<Units> GetAllUnits() => InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE MergedIntoID IS NULL", ReadUnit));
 
     /// <summary>The units of one site, an archived one too (the QC page's site read asks the database for them, QC-09).</summary>
     public static List<Units> GetUnitsOfSite(int siteId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s AND MergedIntoID IS NULL", ReadUnit, ("$s", siteId));
+        InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s AND MergedIntoID IS NULL", ReadUnit, ("$s", siteId)));
 
     public static Units? GetUnit(int unitId) =>
-        Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
+        InArea(Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId))) is [var u, ..] ? u : null;
+
+    private static List<Units> InArea(List<Units> units) =>
+        ClientAccess.AreaOf(GlobalConfig.currentUser) is { } area ? units.Where(u => area.Includes(u.Modality)).ToList() : units;
 
     private static Units ReadUnit(SqliteDataReader r) => new()
     {
@@ -199,7 +206,7 @@ public static partial class EquipmentManager
         SerialNumber = r.Str(5), ModelNumber = r.Str(6), LocalID = r.Str(7), Department = r.Str(8),
         PhotoPath = r.Str(9), Room = r.Str(10), LastTested = r.Date(11), CurrentStatus = r.Str(12),
         Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16),
-        ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
+        ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), StatusRead = (true, r.Str(18)), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
         SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24),
         RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27),
         WarrantyEndDate = r.Date(28), ServiceContractEndDate = r.Date(29), Features = r.Str(30),
@@ -262,6 +269,8 @@ public static partial class EquipmentManager
         var before = unit.id is { } id
             ? Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", id)).FirstOrDefault()
             : null;
+        if (before is not null && unit.StatusRead is { Known: true } read && UnitServiceStatus.ToStored(read.Value) == UnitServiceStatus.ToStored(unit.ServiceStatus))
+            unit.ServiceStatus = before.ServiceStatus;   // the save did not change it: what staff answered meanwhile stays (Q76)
         var parameters = UnitParameters(unit);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $ID AND SerialNumber IS NOT $SerialNumber", parameters) > 0
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID AND MergedIntoID IS NULL", parameters) > 0)
@@ -333,6 +342,7 @@ public static partial class EquipmentManager
         using var transaction = Db.BeginWrite(connection);
         if (!EditUnit(transaction, unit)) return false;
         transaction.Commit();
+        unit.StatusRead = (true, unit.ServiceStatus);
         return true;
     }
 
@@ -381,6 +391,7 @@ public static partial class EquipmentManager
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Money.ReplacementPlans.DeleteForUnit(transaction, id);   // its end of support and replace-by year (Q94)
         UnitNotes.DeleteFor(transaction, id);   // its pinned notes and comments (SWS.03)
+        UnitDownMarks.DeleteForUnit(transaction, id);   // the site's down marks (Q76)
         Records.RecordTags.DeleteAll(transaction, Records.SiteUnitTags.UnitEntity, id);   // its tags (Q70)
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link

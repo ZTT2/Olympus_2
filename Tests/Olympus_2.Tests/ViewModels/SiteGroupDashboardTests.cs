@@ -162,6 +162,31 @@ public sealed class SiteGroupDashboardTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_sites_down_marks_and_the_visit_ratings_are_those_of_the_group()
+    {
+        foreach (var (site, unit, stars) in new[] { (_s.East, _s.EastUnit, 5), (_s.West, _s.WestUnit, 1) })
+        {
+            Test(unit, DateTime.Today.AddDays(-7));
+            Db.Execute("INSERT INTO UnitDownMarks (UnitID, Kind, Note, MarkedByName, MarkedDate, ReceivedDate) VALUES ($u, 'Down', 'Tube fault', 'Jo', $d, $d)", ("$u", unit), ("$d", Iso(DateTime.Today)));
+            Db.Execute("INSERT INTO VisitRatings (SiteID, VisitDate, Stars, RatedByUserID, RatedByName, RatedDate) VALUES ($s, $d, $n, 900, 'Jo', $d)",
+                ("$s", site), ("$d", Iso(DateTime.Today.AddDays(-7))), ("$n", stars));
+        }
+        var page = new DashboardViewModel();
+        Assert.Equal(2, page.DownMarkRows.Count);
+        page.GroupChoice.Key = GroupSeed.KeyOf(_s.EastRegion);
+        Assert.Equal(_s.EastUnit, Assert.Single(page.DownMarkRows).Unit.id);
+
+        var (window, host) = DialogProbe.Show(page.Dialog, page.Toast);
+        page.ShowVisitRatingsCommand.Execute(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var ratings = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(host).OfType<Olympus_2.Views.VisitRatingsView>().Select(v => (VisitRatingsViewModel)v.DataContext!).Single();
+        window.Close();
+        Assert.Contains("East Region", ratings.Lead);
+        Assert.Contains("East Clinic", Assert.Single(ratings.Ratings).Title);
+        Assert.Equal((1, 5), (Assert.Single(ratings.Sums).Ratings, ratings.Sums[0].Average));
+    }
+
+    [AvaloniaFact]
     public void The_charts_count_the_group_and_those_of_test_equipment_say_that_they_do_not()
     {
         InstrumentManager.Save(new TestInstrument { Name = "Ion chamber", Category = "Dosimeter" });

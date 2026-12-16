@@ -101,7 +101,7 @@ public sealed partial class ConversationRow : ObservableObject
     /// <summary>"Message", "Visit request", "Retest request", "Follow-up".</summary>
     public string KindText => Entry.Kind switch
     {
-        ConversationEntryKind.Request => Entry.Request!.IsRetest ? "Retest request" : "Visit request",
+        ConversationEntryKind.Request => Entry.Request!.IsUnitChange ? "Unit change" : Entry.Request!.IsRetest ? "Retest request" : "Visit request",
         ConversationEntryKind.FollowUp => "Follow-up",
         _ => "Message"
     };
@@ -127,6 +127,7 @@ public sealed partial class ConversationRow : ObservableObject
             ClientWrites.Open => (isClient ? "Waiting for your physicist" : "Not acknowledged", isClient ? "Info" : "Warn"),
             ClientWrites.Acknowledged => ("Acknowledged", "Info"),
             ClientWrites.Scheduled => ("Scheduled", "Ok"),
+            SiteReportWrites.Accepted => ("Accepted", "Ok"),
             ClientWrites.Declined => ("Declined", "Warn"),
             _ => (r.Status, "Neutral")
         },

@@ -18,7 +18,7 @@ public partial class FollowUpsViewModel
 {
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(IsSheetOpen), nameof(CanChange), nameof(CanMarkSiteTold), nameof(MarkSiteToldLabel),
-        nameof(History), nameof(ShowSiteNotToldCallout), nameof(NotToldNotice), nameof(CanOpenInSiteWorkspace), nameof(CanOpenFailedTest), nameof(CanLogServiceCall),
+        nameof(History), nameof(ShowSiteNotToldCallout), nameof(NotToldNotice), nameof(CanOpenInSiteWorkspace), nameof(CanOpenFailedTest), nameof(CanLogServiceCall), nameof(CanEmailServiceDesk),
         nameof(SheetTitle), nameof(SheetLead))]
     private IssueRow? _selected;
 

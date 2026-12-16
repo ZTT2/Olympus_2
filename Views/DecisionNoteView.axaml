@@ -13,13 +13,13 @@
     <!-- A decision with a required note (Decline a client request, Reject a QC record; D305). Enter adds a line. -->
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="{Binding NeedsNote}" />
         </shadUi:Card.Header>
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceLg}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBox shadUi:ControlAssist.Label="Note *" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
+                    <TextBox shadUi:ControlAssist.Label="{Binding NoteLabel, FallbackValue=Note}" Text="{Binding Note}" AcceptsReturn="True" TextWrapping="Wrap"
                              Classes.Error="{Binding NoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="ErrorText" Text="{Binding NoteError}"
                                IsVisible="{Binding NoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

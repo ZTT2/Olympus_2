@@ -44,8 +44,9 @@ public static class QcToday
     /// first), its units in service with their checks for <paramref name="today"/>, and its technologists' records of the last
     /// <see cref="RecentDays"/> days, newest first.
     /// </summary>
-    public static QcTodayData Load(IReadOnlySet<int>? visible, int? siteId, DateTime today)
+    public static QcTodayData Load(IReadOnlySet<int>? visible, int? siteId, DateTime today, User? viewer = null)
     {
+        viewer ??= GlobalConfig.currentUser;   // Q77: a limited client account, or the one a preview shows
         var day = today.Date;
         var snapshot = SitesAndUnits.Read();
         var sites = snapshot.Sites.Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)))
@@ -53,7 +54,7 @@ public static class QcToday
         var site = sites.FirstOrDefault(s => s.SiteID == siteId) ?? sites.FirstOrDefault();
         if (site?.SiteID is not { } open) return new QcTodayData(sites, site, [], []);
 
-        var units = snapshot.UnitsOf(open).Where(u => u.id is not null && u.RetiredDate is null)
+        var units = snapshot.UnitsOf(open).Where(u => u.id is not null && u.RetiredDate is null && ClientAccess.InArea(viewer, u.Modality))
             .OrderBy(u => u.Modality, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(Units.MakeModelLabel, StringComparer.CurrentCultureIgnoreCase).ToList();
         var standing = QualityControl.StandingFor(units.Select(u => u.id!.Value).ToList(), day, day, withUnitRecords: false);

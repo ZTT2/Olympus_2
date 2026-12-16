@@ -18,7 +18,7 @@ namespace Olympus_2.Models;
 /// units, shielding designs or unit reports however the change is attempted.
 /// </para>
 /// </summary>
-public static class ClientAccess
+public static partial class ClientAccess
 {
     public static void CreateTables()
     {

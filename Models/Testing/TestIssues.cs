@@ -121,12 +121,13 @@ public static partial class TestIssues
         using var transaction = Db.BeginWrite(connection);
         var issue = Db.Query(transaction, """
                                           SELECT CAST(u.SiteID AS INTEGER), i.NotifiedDate IS NOT NULL AND i.ResolvedDate IS NULL AND s.Status = 'Complete',
-                                                 i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote, i.NotifiedDate
+                                                 i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote, i.NotifiedDate, s.UnitID
                                           FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID JOIN Units u ON u.ID = s.UnitID
                                           WHERE i.ID = $id AND i.VerificationID IS NULL
-                                          """, r => (Site: r.Int(0), Open: r.Bool(1) == true, Kind: r.Str(2), Date: r.Str(3), Note: r.Str(4), Notified: r.Date(5)),
+                                          """, r => (Site: r.Int(0), Open: r.Bool(1) == true, Kind: r.Str(2), Date: r.Str(3), Note: r.Str(4), Notified: r.Date(5), Unit: r.Int(6)),
             ("$id", issueId)).FirstOrDefault();
         var user = ClientAccess.EnsureClientOfSite(transaction, issue.Site);
+        ClientAccess.EnsureInArea(transaction, user, issue.Unit);   // Q77
         if (!issue.Open) throw new InvalidOperationException("Only an open follow-up your site was told about can be answered.");
         if (!ClientResponses.Contains(response)) throw new ArgumentException("Choose Service booked or Fixed.", nameof(response));
         if (date.Date > DateTime.Today) throw new ArgumentException("The date can't be in the future.", nameof(date));

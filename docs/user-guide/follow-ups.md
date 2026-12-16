@@ -42,6 +42,15 @@ Select rows with Ctrl or Shift. While two or more are selected, the filter bar b
 
 In the side sheet, **Open Failed Test** opens the failed test on the unit's Tests tab in the Site Workspace. Retests re-run only the failed tests (**Retest failed tests**, see [Equipment Manager](equipment-manager.md)); the retest is linked here and the status changes to Open · retested. **Log Service Call…** (Ctrl+N) adds the service call that fixes the follow-up.
 
+## Email the service desk
+
+1. In the side sheet, click **Email Service Desk…**. Olympus writes a draft with the unit, its serial number, the finding and the readings.
+2. Check the address. Olympus fills it in from the service contact of this unit, or of another unit of the same make at the same site. It never takes an address from another site.
+3. Tick the photos to send. They go out without the camera's notes and under neutral names.
+4. Read the text and look at the photos. Then tick that they hold no patient data.
+5. Click **Open in Mail App** and send the email yourself. Answer **Did you send it?** and Olympus logs the service call.
+6. Or tick **Send later**. The service log then says "queued", and "Emailed" only after the sync service sent it. When the service refuses the address, the log says so.
+
 ## Resolve a follow-up
 
 1. Select the open follow-up.

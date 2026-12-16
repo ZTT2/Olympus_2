@@ -50,7 +50,7 @@ public class AuditCoverageTests
             {
                 ["Username"] = "Username", ["AccessLevel"] = "AccessLevel", ["FirstName"] = "FirstName", ["LastName"] = "LastName",
                 ["Title"] = "Title", ["Role"] = "Role", ["OfficeNumber"] = "OfficeNumber", ["Email"] = "Email", ["Phone"] = "Phone",
-                ["CanEnterDailyQc"] = "CanEnterDailyQc", ["SupervisorID"] = "SupervisorID", ["ActiveUntil"] = "ActiveUntil", ["SeniorReviewer"] = "SeniorReviewer"
+                ["CanEnterDailyQc"] = "CanEnterDailyQc", ["SupervisorID"] = "SupervisorID", ["ActiveUntil"] = "ActiveUntil", ["SeniorReviewer"] = "SeniorReviewer", ["ClientModalities"] = "ClientModalities"
             },
             new Dictionary<string, string>()),
         new("QcCheck", "Models/Qc/QualityControl.cs", "UpdateCheck", "QcChecks",

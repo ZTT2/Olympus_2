@@ -37,6 +37,8 @@ Click **New message** (Ctrl+N), choose the site, write a subject and the message
 
 The bell shows **Client requests** that nobody acknowledged, **New messages** and, for staff, **Waiting too long** when a site waited longer than the practice's answer time. A site's message goes to the person the conversation is assigned to, else to the site's primary physicist, else to every physicist. A client account's bell shows the practice's decisions on its requests and its new messages.
 
+When the practice sends messages by email, each contact of the site that receives messages gets them. One exception: when an account of the site has a modality limit (see [Administration](admin.md)), a contact with no account gets no email about a conversation for the whole site or for another modality.
+
 ## Settings
 
 - **Quick replies** (staff): add, change or remove the practice's quick replies.

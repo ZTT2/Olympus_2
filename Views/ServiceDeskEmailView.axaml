@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="720"
+             x:Class="Olympus_2.Views.ServiceDeskEmailView"
+             x:DataType="vm:ServiceDeskEmailViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Email Service Desk (Q90): a draft to the vendor about a failed test or a follow-up; the user sends it, not Olympus. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Email Service Desk" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox x:Name="VendorBox" shadUi:ControlAssist.Label="Vendor *" Text="{Binding Vendor}"
+                                 Classes.Error="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding VendorError}"
+                                   IsVisible="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox x:Name="ToBox" shadUi:ControlAssist.Label="To *" PlaceholderText="service@example.com" Text="{Binding To}"
+                                 Classes.Error="{Binding ToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ToError}"
+                                   IsVisible="{Binding ToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+                <CheckBox x:Name="KeepAddressBox" IsVisible="{Binding OffersKeepAddress}" IsChecked="{Binding KeepsAddress}"
+                          Content="Keep this address in the unit's service contact" />
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFindingChoice}">
+                    <TextBlock Classes="GroupLabel" Text="FINDINGS" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl x:Name="FindingList" ItemsSource="{Binding Findings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ServiceDeskFindingChoice">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <CheckBox Grid.Column="0" VerticalAlignment="Top" IsChecked="{Binding IsIncluded}" AutomationProperties.Name="{Binding Label}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Subject *" Text="{Binding Subject}"
+                             Classes.Error="{Binding SubjectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding SubjectError}"
+                               IsVisible="{Binding SubjectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="MessageBox" shadUi:ControlAssist.Label="Message *" AcceptsReturn="True" TextWrapping="Wrap"
+                             MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Body}" />
+                    <Button Classes="Ghost" HorizontalAlignment="Left" Content="Draft Again" IsVisible="{Binding WasChangedByHand}"
+                            Command="{Binding DraftAgainCommand}" ToolTip.Tip="Write the message again from the findings and photos chosen; your changes go" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="PHOTOS" />
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PhotoNotice}"
+                               IsVisible="{Binding PhotoNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl x:Name="PhotoList" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ServiceDeskPhotoChoice">
+                                <Border Classes="FormCard" Width="{DynamicResource ComboMinWidth}">
+                                    <StackPanel Classes="StackXs">
+                                        <Image Source="{Binding Thumbnail}" Height="{DynamicResource ViewerThumbnailHeight}" Stretch="Uniform"
+                                               AutomationProperties.Name="{Binding Caption}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Caption}" />
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsIncluded}" Content="Attach" />
+                                            <Button Grid.Column="1" Classes="Ghost" Content="Open" ToolTip.Tip="Look at the photo at full size"
+                                                    Command="{Binding $parent[UserControl].((vm:ServiceDeskEmailViewModel)DataContext).OpenPhotoCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanSendLater}">
+                    <CheckBox x:Name="SendLaterBox" IsChecked="{Binding SendsLater}" Content="Send later, by the sync service" />
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding SendsLater}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Day *" Text="{Binding DayText}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Time *" Text="{Binding TimeText}" />
+                        </Grid>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WhenPreview}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <CheckBox x:Name="LogCallBox" IsChecked="{Binding LogsCall}" Content="Log it as a service call" />
+                    <CheckBox x:Name="NoPatientDataBox" IsChecked="{Binding HasNoPatientData}" Content="I checked: no patient data in the text or the photos *"
+                              ToolTip.Tip="No patient name, number or date of birth" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Mail" PrimaryCommand="{Binding SendCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

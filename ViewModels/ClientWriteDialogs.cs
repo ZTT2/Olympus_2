@@ -36,6 +36,11 @@ public partial class DecisionNoteViewModel : ViewModelBase
     public string Summary { get; }
     public string PrimaryText { get; }
 
+    /// <summary>The note box's label; a note that may stay empty has no *.</summary>
+    public string NoteLabel { get; init; } = "Note *";
+    public bool NeedsNote { get; init; } = true;
+    public string NoteMissing { get; init; } = "Enter a note.";
+
     [ObservableProperty] private string? _note;
     [ObservableProperty] private string? _noteError;
     [ObservableProperty] private string? _validationMessage;
@@ -46,13 +51,13 @@ public partial class DecisionNoteViewModel : ViewModelBase
     private void Confirm()
     {
         ValidationMessage = NoteError = null;
-        if (string.IsNullOrWhiteSpace(Note))
+        if (NeedsNote && string.IsNullOrWhiteSpace(Note))
         {
-            ValidationMessage = NoteError = "Enter a note.";
+            ValidationMessage = NoteError = NoteMissing;
             return;
         }
 
-        if (Attempt(() => _apply(Note.Trim()), _failure) is { } problem)
+        if (Attempt(() => _apply(Note?.Trim() ?? string.Empty), _failure) is { } problem)
         {
             ValidationMessage = problem;
             return;

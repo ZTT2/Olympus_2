@@ -343,6 +343,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (PinnedNotesCard(r) is { } pinned) l.Insert(0, pinned);
         if (AccessCard(r) is { } access) rr.Insert(Math.Min(1, rr.Count), access);
         if (AgreementCard(r) is { } agreement) rr.Insert(0, agreement);
+        if (RatingsCard(r) is { } ratings) rr.Insert(Math.Max(0, rr.Count - 1), ratings);   // above Activity
         return (l, rr);
     }
 

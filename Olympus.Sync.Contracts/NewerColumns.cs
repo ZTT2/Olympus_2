@@ -20,6 +20,8 @@ public static class NewerColumns
         ["ImageSeries.SoftwareVersion"] = 67, ["ImageSeries.DetectorSerial"] = 67, ["ImageSeries.TubeSerial"] = 67, ["ImageSeries.PartsChecked"] = 67,
         ["TestSessions.ImportID"] = 68, ["TestSessions.ImportedDate"] = 68, ["TestSessions.ImportedByUserID"] = 68,
         ["TestSessions.ImportedBy"] = 68, ["TestSessions.OriginalDateText"] = 68, ["TestSessions.ComparedImports"] = 68,
+        ["Users.ClientModalities"] = 71, ["Conversations.Modality"] = 71, ["ClientRequests.Modality"] = 71, ["ClientRequests.Make"] = 71, ["ClientRequests.Model"] = 71,
+        ["ClientRequests.SerialNumber"] = 71, ["ClientRequests.Room"] = 71, ["ClientRequests.EventDate"] = 71,
         ["Units.MergedIntoID"] = 69, ["Units.MergedDate"] = 69, ["Units.MergedBy"] = 69, ["Units.MergedValues"] = 69,
         ["Sites.MergedIntoID"] = 69, ["Sites.MergedDate"] = 69, ["Sites.MergedBy"] = 69, ["Sites.MergedValues"] = 69,
         ["Sites.ArchivedDate"] = 69, ["Sites.ArchivedBy"] = 69, ["Sites.ArchivedReason"] = 69, ["Sites.HealthSystemID"] = 69,

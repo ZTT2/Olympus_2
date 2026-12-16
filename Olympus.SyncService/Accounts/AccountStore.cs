@@ -91,6 +91,41 @@ public sealed class AccountStore
         command.ExecuteNonQuery();
     }
 
+    /// <summary>True until the computer has read the last page of the pull from the start that its scope reset asks for (<see cref="DeviceScope"/>).</summary>
+    public bool NeedsScopeReset(string deviceUid)
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT ScopeState FROM Devices WHERE DeviceUid = $d";
+        command.Parameters.AddWithValue("$d", deviceUid);
+        return command.ExecuteScalar() is long state && state != DeviceScope.Done;
+    }
+
+    /// <summary>The computer pulls from the start.</summary>
+    public void BeginScopeReset(string deviceUid) => MoveScopeState(deviceUid, DeviceScope.Required, DeviceScope.Begun);
+
+    /// <summary>It read the last page. A reset asked for meanwhile stays asked for.</summary>
+    public void EndScopeReset(string deviceUid) => MoveScopeState(deviceUid, DeviceScope.Begun, DeviceScope.Done);
+
+    private void MoveScopeState(string deviceUid, int from, int to)
+    {
+        using var connection = _db.Open();
+        using (var read = connection.CreateCommand())
+        {
+            // Read first: the update takes the write lock also when it changes nothing, and nearly every pull has nothing to change.
+            read.CommandText = "SELECT ScopeState FROM Devices WHERE DeviceUid = $d";
+            read.Parameters.AddWithValue("$d", deviceUid);
+            if (read.ExecuteScalar() is not long state || state != from) return;
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE Devices SET ScopeState = $to WHERE DeviceUid = $d AND ScopeState = $from";
+        command.Parameters.AddWithValue("$d", deviceUid);
+        command.Parameters.AddWithValue("$from", from);
+        command.Parameters.AddWithValue("$to", to);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>Stores a new hash and clears the password-change flag.</summary>
     public void SetPassword(string accountUid, string passwordHash)
     {

@@ -79,19 +79,27 @@ public static class MoneyWriteCheck
 
     /// <summary>
     /// Before the rules and the hash: a mark on an issued document keeps its locked columns, links and lines as they are stored, also when a linked record
-    /// is gone or merged on the sending computer. An edit made on an older version keeps the marks the service holds, and the renewal of an agreement.
+    /// is gone or merged on the sending computer. An edit made on an older version keeps the marks the service holds, and the renewal of an agreement:
+    /// true when the push would have changed one, so the sender gets the record back with its next pull (as <see cref="KeptColumns"/>).
     /// </summary>
-    public static void KeepMarks(IRowWriter w, string table, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, long? baseSeq)
+    public static bool KeepMarks(IRowWriter w, string table, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, long? baseSeq)
     {
-        if (stored is not { Deleted: false } || storedPayload is null) return;
+        if (stored is not { Deleted: false } || storedPayload is null) return false;
         var before = SyncPayload.Row(storedPayload);
         var older = baseSeq != stored.Seq;
+        var renewal = false;
         // A renewal moves the end date; an edit that still has the date from before it does not undo the renewal.
         if (older && Is(table, MoneyTables.Agreements) && Text(SyncPayload.Row(merged), "EndDate") is { } end && end != Text(before, "EndDate") && w.HadValue(stored.Uid, "EndDate", end))
+        {
             SyncPayload.Row(merged)["EndDate"] = before["EndDate"]?.DeepClone();
-        if (!MoneyDocuments.Covers(table) || !MoneyDocuments.IsIssued(before)) return;
+            renewal = true;
+        }
+
+        if (!MoneyDocuments.Covers(table) || !MoneyDocuments.IsIssued(before)) return renewal;
+        var sent = older ? merged.DeepClone() : null;
         MoneyDocuments.KeepContent(table, merged, storedPayload);
         if (older) MoneyDocuments.KeepMarks(table, SyncPayload.Row(merged), before);
+        return sent is not null && !JsonNode.DeepEquals(sent, merged);
     }
 
     /// <summary>
