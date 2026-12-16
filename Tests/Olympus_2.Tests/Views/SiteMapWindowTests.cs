@@ -59,6 +59,16 @@ public sealed class SiteMapWindowTests : IDisposable
         return EquipmentManager.GetSites().Single(s => s.Name == name).SiteID!.Value;
     }
 
+    /// <summary>
+    /// Whether the page moves within a time. ShadUI scrolls it frame by frame, and Avalonia asks for the next frame with a timer, which
+    /// comes only while the test waits asynchronously.
+    /// </summary>
+    private static async Task<bool> ScrollsWithin(ScrollViewer page, int milliseconds)
+    {
+        for (var end = Environment.TickCount64 + milliseconds; page.Offset.Y == 0 && Environment.TickCount64 < end; await Task.Delay(5)) Settle();
+        return page.Offset.Y != 0;
+    }
+
     private static void Settle()
     {
         for (var i = 0; i < 3; i++)
@@ -195,7 +205,7 @@ public sealed class SiteMapWindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_wheel_zooms_about_the_pointer_and_nothing_around_the_map_scrolls()
+    public async Task The_wheel_zooms_about_the_pointer_and_nothing_around_the_map_scrolls()
     {
         var viewport = new MapViewport(47, -122, 6);
         var pane = new SiteMapPane { Height = 400, Viewport = viewport, TileSource = _tiles };
@@ -224,11 +234,9 @@ public sealed class SiteMapWindowTests : IDisposable
         viewport.Show(new MapPosition(47, -122, WebMercator.MaxZoom));
         window.MouseWheel(InWindow(canvas, 600, 300), new Vector(0, 1));
         window.MouseWheel(InWindow(canvas, 600, 300), new Vector(1, 0));
-        Settle();
-        Assert.Equal(0, scroller.Offset.Y);
+        Assert.False(await ScrollsWithin(scroller, 400), $"the page scrolled to {scroller.Offset}");
         window.MouseWheel(new Point(400, 100), new Vector(0, -1));
-        Settle();
-        Assert.True(scroller.Offset.Y > 0);
+        Assert.True(await ScrollsWithin(scroller, 5000), "the page does not scroll beside the map");
     }
 
     [AvaloniaFact]
