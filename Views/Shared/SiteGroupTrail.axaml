@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="views:SiteGroupTrail"
+             x:Class="Olympus_2.Views.SiteGroupTrail">
+    <!-- The path above a list that shows site groups first: each level above the one on screen is a link -->
+    <ItemsControl ItemsSource="{Binding $parent[views:SiteGroupTrail].Crumbs}" AutomationProperties.Name="Site group on screen">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SiteGroupCrumb">
+                <StackPanel Classes="Breadcrumb">
+                    <TextBlock Classes="CrumbSeparator" Text="/" IsVisible="{Binding ShowsSeparator}" />
+                    <Button Classes="Crumb" IsVisible="{Binding IsLink}" Command="{Binding Open}" ToolTip.Tip="{Binding AccessibleName}"
+                            AutomationProperties.Name="{Binding AccessibleName}">
+                        <TextBlock Text="{Binding Name}" />
+                    </Button>
+                    <TextBlock Classes="CrumbCurrent" IsVisible="{Binding IsCurrent}" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding AccessibleName}" />
+                </StackPanel>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

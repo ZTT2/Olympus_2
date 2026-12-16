@@ -2713,6 +2713,11 @@
     <Style Selector="Button.RailSite.Selected">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
     </Style>
+    <!-- A site group on the rail (Show site groups first): an edge tells it from a site -->
+    <Style Selector="Button.RailSite.SiteGroup">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
     <Style Selector="Ellipse.RailDot">
         <Setter Property="Width" Value="{DynamicResource RailDotSize}" />
         <Setter Property="Height" Value="{DynamicResource RailDotSize}" />

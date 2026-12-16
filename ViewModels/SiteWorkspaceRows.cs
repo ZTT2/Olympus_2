@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
@@ -59,7 +60,8 @@ public sealed record WorkspaceBadge(string Kind, string Text, IRelayCommand? Go 
 
 /// <summary>
 /// One line of the "Sites and units" tree: a site (with its expander), a unit-type group under it (a modality, with its
-/// expander and unit count; not a record, so choosing it opens nothing) or one of its units.
+/// expander and unit count; not a record, so choosing it opens nothing), one of its units, or a site group (Show site groups
+/// first; not a record either: a click or Enter opens its level).
 /// </summary>
 public sealed partial class WorkspaceNode : ObservableObject
 {
@@ -88,11 +90,33 @@ public sealed partial class WorkspaceNode : ObservableObject
 
     public string CountText => Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
     public bool IsGroup => Group is not null;
-    public bool IsSite => UnitId is null && Group is null;
+
+    /// <summary>The site group's key (a site group line only).</summary>
+    public string? SiteGroupKey { get; private init; }
+
+    /// <summary>Opens the site group's level.</summary>
+    public IRelayCommand? OpenCommand { get; private init; }
+
+    public bool IsSiteGroup => SiteGroupKey is not null;
+
+    /// <summary>A site or a unit: choosing the line shows its record.</summary>
+    public bool IsRecord => !IsGroup && !IsSiteGroup;
+
+    /// <summary>What a screen reader says for a site group line.</summary>
+    public string OpenName => string.Join(", ", new[] { "Open " + Title, Subtitle }.Concat(Badges.Select(b => b.Text)));
+
+    public static WorkspaceNode SiteGroup(string key, string name, string line, IReadOnlyList<WorkspaceBadge> badges, Action open) =>
+        new(0, null, name, line, badges) { SiteGroupKey = key, OpenCommand = new RelayCommand(open) };
+
+    public bool IsSite => UnitId is null && IsRecord;
     public bool IsUnit => UnitId is not null;
     public bool HasBadges => Badges.Count > 0;
     public string Title { get; }
     public string Subtitle { get; }
+
+    /// <summary>The second line is a site group path: it takes a second row before it trims, because its end tells the most.</summary>
+    public Avalonia.Media.TextWrapping SubtitleWrapping { get; init; } = Avalonia.Media.TextWrapping.NoWrap;
+
     public IReadOnlyList<WorkspaceBadge> Badges { get; }
     public IRelayCommand? ToggleCommand { get; }
 
