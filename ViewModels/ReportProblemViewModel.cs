@@ -64,6 +64,14 @@ public sealed partial class ReportProblemViewModel(DialogManager dialog, User us
     /// <summary>The picture exactly as it goes out; made when the person asks for it.</summary>
     [ObservableProperty] private Bitmap? _preview;
 
+    /// <summary>The picture shows in its own size, to read small text in it; off, it fits the dialog.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PictureSizeText))] private bool _isFullSize;
+
+    public string PictureSizeText => IsFullSize ? "Fit to Dialog" : "Show in Full Size";
+
+    [RelayCommand]
+    private void TogglePictureSize() => IsFullSize = !IsFullSize;
+
     [ObservableProperty] private string? _message;
 
     /// <summary>One line with the parts that go out.</summary>
@@ -127,8 +135,8 @@ public sealed partial class ReportProblemViewModel(DialogManager dialog, User us
     private async Task Send()
     {
         if (!CanSendToAdministrators || IsClosed || !IsReady()) return;
-        var (body, details, log, png) = (Body, IncludeDetails ? Details : null, Log, IncludePicture ? picture : null);
-        Message = await AttemptAsync(() => Loader.Heavy(() => ProblemReports.Send(user, _page, body, details, log, png)), "Could not send the report.");
+        var (body, shownPage, details, log, png) = (Body, IncludeDetails ? _page : null, IncludeDetails ? Details : null, Log, IncludePicture ? picture : null);
+        Message = await AttemptAsync(() => Loader.Heavy(() => ProblemReports.Send(user, shownPage, body, details, log, png)), "Could not send the report.");
         if (Message is not null) return;
         Close();
         UserNotices.Info("Report a Problem", "Your report is with the administrators of this practice.");

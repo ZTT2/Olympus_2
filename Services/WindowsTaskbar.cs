@@ -48,7 +48,8 @@ public sealed class WindowsTaskbarList : ITaskbarList
             Check(list.AddUserTasks((IObjectArray)tasks));
             Check(list.CommitList());
         }
-        catch (Exception e) when (e is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException or NotImplementedException)
+        catch (Exception e) when (e is COMException or InvalidCastException or UnauthorizedAccessException or ArgumentException or NotImplementedException
+            or System.IO.IOException or OutOfMemoryException)   // Windows error codes of a list folder that is gone, redirected or full come as these two
         {
             LogService.Warn("Could not set the taskbar list", e);
         }

@@ -21,7 +21,7 @@ public static partial class DatabaseEncryption
 
     private const string FileIsBack = "The database file is there again. Close Olympus and start it again.";
 
-    private static string? _restoredFrom;
+    private static string? _restoredFrom, _restoredNote;
 
     /// <summary>Test hook: runs at a named moment while a backup is put in place ("copied", "logs aside").</summary>
     internal static Action<string>? AtStep { get; set; }
@@ -242,10 +242,10 @@ public static partial class DatabaseEncryption
     /// <summary>Opens the database after <see cref="RestoreMissing"/> or <see cref="StartEmpty"/>, as after Unlock: the schema, then the sign-in page.</summary>
     public static void ContinueAfterMissing()
     {
-        var from = _restoredFrom;
-        _restoredFrom = null;
+        var (from, note) = (_restoredFrom, _restoredNote);
+        (_restoredFrom, _restoredNote) = (null, null);
         Unlocked?.Invoke(null, EventArgs.Empty);
-        if (from is not null) BackupService.FinishRestoreInPlace(from);
+        if (from is not null) BackupService.FinishRestoreInPlace(from, note);
     }
 
     // The write-ahead log of the lost database must not run into another one; it can still hold the last changes, so it is kept.

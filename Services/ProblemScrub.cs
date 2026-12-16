@@ -96,13 +96,13 @@ public static partial class ProblemScrub
 
     /// <summary>
     /// The text with the personal data cut out. <paramref name="names"/> are people's names and usernames (<see cref="KnownNames"/>), each word of them
-    /// is cut; <paramref name="phrases"/> are site names and serial numbers (<see cref="KnownPhrases"/>), cut as a whole.
+    /// is cut; <paramref name="phrases"/> are the names of sites and site groups and serial numbers (<see cref="KnownPhrases"/>), cut as a whole, from 2 characters.
     /// </summary>
     public static string Clean(string? text, IEnumerable<string> names, IEnumerable<string>? phrases = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
         var (whole, parts) = NameSets(names);
-        var known = (phrases ?? []).Where(p => p.Trim().Length >= 4).Select(p => p.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(p => p.Length).ToList();
+        var known = (phrases ?? []).Where(p => p.Trim().Length >= 2 && p.Any(char.IsLetterOrDigit)).Select(p => p.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(p => p.Length).ToList();
         var cut = Pem().Replace(text.Replace("\r\n", "\n", StringComparison.Ordinal), Secret);
         return string.Join('\n', cut.Split('\n').Select(line => 
         {
@@ -167,7 +167,7 @@ public static partial class ProblemScrub
         return names;
     }
 
-    /// <summary>The site names and the units' serial numbers of this practice.</summary>
+    /// <summary>The names of the sites and site groups and the units' serial numbers of this practice.</summary>
     public static IReadOnlyList<string> KnownPhrases() =>
-        Db.Query("SELECT FacilityName FROM Sites UNION SELECT SiteName FROM Sites UNION SELECT SerialNumber FROM Units", r => r.Str(0)).OfType<string>().ToList();
+        Db.Query("SELECT FacilityName FROM Sites UNION SELECT SiteName FROM Sites UNION SELECT Name FROM HealthSystems UNION SELECT SerialNumber FROM Units", r => r.Str(0)).OfType<string>().ToList();
 }

@@ -618,7 +618,8 @@ public static partial class BackupService
         lock (BackupGate) action();
     }
 
-    private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey, string? by)
+    /// <param name="note">What the audit entry adds about the reason.</param>
+    private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey, string? by, string? note = null)
     {
         var safety = CreateBackup(BeforeRestorePrefix, now);
         // The asset keys of the database being replaced stay usable after the restore (D300).
@@ -688,7 +689,7 @@ public static partial class BackupService
         var interrupted = Models.Simulation.SimulationManager.InterruptRunning();
         if (interrupted > 0)
             LogService.Info($"Restore: {interrupted.ToString(CultureInfo.InvariantCulture)} simulated studies left running in the backup were marked Interrupted");
-        RecordRestore(path, by);
+        RecordRestore(path, by, note);
         Prune();
 
         // The restored file passed Validate, so a finding about the old database no longer applies.
@@ -702,7 +703,7 @@ public static partial class BackupService
     /// The last steps of a restore in the place of a missing database (<see cref="DatabaseEncryption.RestoreMissing"/>), after the schema
     /// step: the photos that were saved with the backup, and the audit entry. The database itself is in place whatever happens here.
     /// </summary>
-    internal static void FinishRestoreInPlace(string path)
+    internal static void FinishRestoreInPlace(string path, string? note = null)
     {
         lock (BackupGate)
         {
@@ -715,7 +716,7 @@ public static partial class BackupService
                 LogService.Error("Could not restore the backup's asset files", e);
             }
 
-            RecordRestore(path);
+            RecordRestore(path, note: note);
         }
     }
 
@@ -733,7 +734,7 @@ public static partial class BackupService
     /// file name and when it was taken (UTC), by the signed-in administrator (WP-03d, M03-3). The restore has already
     /// happened, so a failure here is logged, not thrown.
     /// </summary>
-    private static void RecordRestore(string path, string? by = null)
+    private static void RecordRestore(string path, string? by = null, string? note = null)
     {
         try
         {
@@ -742,7 +743,7 @@ public static partial class BackupService
             using var connection = Db.Open();
             using var transaction = Db.BeginWrite(connection);
             AuditTrail.Record(transaction, RestoreEntity, RestoreEntityId, AuditTrail.Restored, null, null,
-                $"{Path.GetFileName(path)}, {(backup.IsFileDate ? "file date" : "taken")} {taken} UTC", user: by);
+                $"{Path.GetFileName(path)}, {(backup.IsFileDate ? "file date" : "taken")} {taken} UTC{(note is null ? "" : ", " + note)}", user: by);
             transaction.Commit();
         }
         catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException)

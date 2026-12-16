@@ -287,12 +287,18 @@ public partial class MainViewModel : PageViewModel
         SignOut();
     }
 
+    /// <summary>Closes the dialogs of every page the window shows (set by the main window).</summary>
+    internal Action CloseOpenDialogs { get; set; } = () => { };
+
     private void SignOut()
     {
         // Deletes waiting for their Undo time run now, as the account that made them.
         Services.PendingDeletes.Current.FlushAll();
         // The header timer saves its time as the account that ran it (SHL.13).
         (CurrentPage as HomeViewModel)?.BeforeSignOut();
+        // Dialogs belong to the account that opened them. One can be open here: the lock screen's sign-out, an account that ended, a restore.
+        CloseOpenDialogs();
+        Dialog.Dispose();   // closes all, keeps the registrations
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
         // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).

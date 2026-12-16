@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
@@ -22,8 +23,9 @@ public static partial class DatabaseEncryption
     /// <param name="HasAccounts">The joining database has accounts, so a person can also sign in to it.</param>
     /// <param name="IsComplete">The first full pull ended: perhaps only the note could not be removed.</param>
     /// <param name="IsCopyMissing">The "before joining" copy is not in the backup folder.</param>
+    /// <param name="IsCopyDamaged">It is there, but it is no good database; <paramref name="IsCopyMissing"/> is true as well.</param>
     /// <param name="Unsent">Changes made in the joining database that the service does not have yet.</param>
-    public sealed record InterruptedJoinCopy(JoinNote Note, bool HasAccounts = false, bool IsComplete = false, bool IsCopyMissing = false, long Unsent = 0)
+    public sealed record InterruptedJoinCopy(JoinNote Note, bool HasAccounts = false, bool IsComplete = false, bool IsCopyMissing = false, long Unsent = 0, bool IsCopyDamaged = false)
     {
         /// <summary>
         /// The join ended well and only its note stayed: a person can sign in to a working database, so nothing replaces it from here. An
@@ -33,7 +35,13 @@ public static partial class DatabaseEncryption
 
         /// <summary>Nobody can sign in and the copy is gone: only another backup helps.</summary>
         public bool NeedsOtherBackup => IsCopyMissing && !HasAccounts;
+
+        /// <summary>Somebody's work is in the joining database alone: the put-back asks for <see cref="PutBackWord"/>.</summary>
+        public bool NeedsWord => HasAccounts && Unsent > 0;
     }
+
+    /// <summary>What the person types to put the old database back when that takes unsent work away.</summary>
+    public const string PutBackWord = "PUT BACK";
 
     /// <summary>Set while a person has to decide about an interrupted join (<see cref="IsLocked"/> is true as well); null otherwise.</summary>
     public static InterruptedJoinCopy? InterruptedJoin { get; private set; }
@@ -68,7 +76,9 @@ public static partial class DatabaseEncryption
     private static InterruptedJoinCopy? FindInterruptedJoin(string db, DatabaseKey key)
     {
         if (state?.Join is not { } note) return null;
-        var found = new InterruptedJoinCopy(note, IsCopyMissing: CopyPath(note) is null);
+        var copy = CopyPath(note);
+        var isDamaged = copy is not null && !IsGoodCopy(copy, key);
+        var found = new InterruptedJoinCopy(note, IsCopyMissing: copy is null || isDamaged, IsCopyDamaged: isDamaged);
         try
         {
             using var connection = Db.Open(Db.ConnectionStringFor(db, key, pooling: false));
@@ -88,6 +98,32 @@ public static partial class DatabaseEncryption
         return null;
     }
 
+    private static bool IsGoodCopy(string path, DatabaseKey key)
+    {
+        try
+        {
+            return BackupService.Validate(path, key).IsValid;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogService.Error("Database: the copy from before joining can't be read", e);
+            return false;
+        }
+    }
+
+    private static bool IsDamaged(string db, DatabaseKey key)
+    {
+        try
+        {
+            using var connection = Db.Open(Db.ConnectionStringFor(db, key, readOnly: true, pooling: false));
+            return Db.Query(connection, "PRAGMA integrity_check", r => r.Str(0)) is not ["ok"];
+        }
+        catch (SqliteException e)
+        {
+            return e.SqliteErrorCode is not (5 or 6 or 14);
+        }
+    }
+
     private static long Count(SqliteConnection connection, string table) =>
         Db.TableExists(connection, table) ? Db.ScalarLong(connection, $"SELECT COUNT(*) FROM {table}") : 0;
 
@@ -104,17 +140,19 @@ public static partial class DatabaseEncryption
         GlobalConfig.databaseKey = null;
         IsLocked = true;
         InterruptedJoin = join;
-        LogService.Error($"Database: joining a sync service was interrupted; waiting for a decision (copy {join.Note.File}{(join.IsCopyMissing ? ", not found" : "")})");
+        LogService.Error($"Database: joining a sync service was interrupted; waiting for a decision (copy {join.Note.File}{(join.IsCopyDamaged ? ", damaged" : join.IsCopyMissing ? ", not found" : "")})");
         return DatabaseLockState.JoinInterrupted;
     }
 
     /// <summary>
     /// Puts the copy of the interrupted join back. Null when it is there, otherwise what to tell the person; the caller then runs
     /// <see cref="ContinueAfterMissing"/> on the UI thread. Nobody is signed in here, so it takes only the one copy the join noted; when that
-    /// is gone and the joining database has no account, a backup of the list. As every restore, it keeps a copy of the database it replaces.
+    /// is gone and the joining database has no account, a backup of the list. As every restore, it keeps a copy of the database it replaces;
+    /// one that is too damaged to copy stays beside it under a ".kept" name.
     /// </summary>
     /// <param name="other">The backup chosen while <see cref="InterruptedJoinCopy.NeedsOtherBackup"/>; not used otherwise.</param>
-    internal static string? PutBackInterruptedJoin(DateTime now, BackupInfo? other = null)
+    /// <param name="typed"><see cref="PutBackWord"/> when <see cref="InterruptedJoinCopy.NeedsWord"/>.</param>
+    internal static string? PutBackInterruptedJoin(DateTime now, BackupInfo? other = null, string? typed = null)
     {
         InterruptedJoinCopy join;
         DatabaseKey key;
@@ -125,16 +163,26 @@ public static partial class DatabaseEncryption
         }
 
         if (join.HasEnded) return "This join is complete. An administrator can restore the old database in Admin › Backups.";
-        var path = CopyPath(join.Note);
+        if (join.NeedsWord && !string.Equals(typed?.Trim(), PutBackWord, StringComparison.Ordinal)) return $"Type {PutBackWord} to put the old database back.";
+        var path = join.IsCopyMissing ? null : CopyPath(join.Note);
         if (path is null && join.NeedsOtherBackup) path = BackupsToRestore().FirstOrDefault(b => b.Path == other?.Path)?.Path;
-        if (path is null) return join.NeedsOtherBackup ? "Choose a backup." : $"The copy {join.Note.File} is not in the backup folder any more.";
+        if (path is null) return join.NeedsOtherBackup ? "Choose a backup." : $"The copy {join.Note.File} is damaged or not in the backup folder any more.";
         var isBack = false;
         try
         {
             GlobalConfig.databaseKey = key;   // the app stays locked until the copy is in place
             var check = BackupService.Validate(path);
             if (!check.IsValid) return check.Message;
-            BackupService.PutBackInterruptedJoin(path, now, join.Note.StartedBy);
+            var note = join.Note.StartedBy is { } by ? $"join started by {by}" : "after a join that stopped";
+            try
+            {
+                BackupService.PutBackInterruptedJoin(path, now, note);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException && IsDamaged(GlobalConfig.currentDBPath, key))
+            {
+                LogService.Error("Database: the new database of the join is too damaged to copy; it is set aside", e);
+                if (ReplaceDamaged(path, now, note) is { } problem) return problem;
+            }
             isBack = true;
         }
         finally
@@ -150,6 +198,37 @@ public static partial class DatabaseEncryption
             Use(key);
         }
         return null;
+    }
+
+    /// <summary>The way of <see cref="RestoreMissing"/>: the damaged file and its logs get ".kept" names, then the copy takes the empty place.</summary>
+    private static string? ReplaceDamaged(string backup, DateTime now, string note)
+    {
+        lock (Gate)
+        {
+            var db = GlobalConfig.currentDBPath;
+            SqliteConnection.ClearAllPools();
+            var aside = SetAsideLogs(db, now);
+            var isBack = false;
+            try
+            {
+                var kept = $"{db}.kept {now.ToString(DateFormat, CultureInfo.InvariantCulture)}";
+                File.Move(db, kept, overwrite: false);
+                aside.Add((db, kept));
+                SetMissing(true);
+                if (RestoreMissing(backup, null, now, out _) is { } problem) return problem;
+                _restoredNote = note;
+                isBack = true;
+                return null;
+            }
+            finally
+            {
+                if (!isBack)
+                {
+                    SetMissing(false);
+                    PutBackLogs(aside);
+                }
+            }
+        }
     }
 
     /// <summary>

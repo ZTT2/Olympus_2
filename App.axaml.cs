@@ -331,7 +331,7 @@ public partial class App : Application
                 // Q85: before the view model, which tells it who is signed in. Only here, so no test can reach the taskbar or a key.
                 if (OperatingSystem.IsWindows())
                 {
-                    Services.DesktopShortcuts.Current = new Services.DesktopShortcuts(new Services.WindowsTaskbarList(), new Services.WindowsGlobalKey(window));
+                    Services.DesktopShortcuts.Current = Services.DesktopShortcuts.For(() => new Services.WindowsTaskbarList(), () => new Services.WindowsGlobalKey(window));
                     Services.DesktopShortcuts.Current.Start();
                 }
                 window.DataContext = serviceProvider.GetRequiredService<MainViewModel>();

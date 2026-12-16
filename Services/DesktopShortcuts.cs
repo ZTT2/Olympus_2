@@ -85,6 +85,36 @@ public sealed class DesktopShortcuts(ITaskbarList taskbar, IGlobalKey key, Start
         return new DesktopShortcuts(none, none);
     }
 
+    /// <summary>
+    /// The taskbar list and the key of this computer. Nothing of Windows' shell may stop Olympus: a part that can't be made is left out.
+    /// </summary>
+    public static DesktopShortcuts For(Func<ITaskbarList> taskbar, Func<IGlobalKey> key)
+    {
+        var none = new NoDesktopShortcuts();
+        ITaskbarList list = none;
+        IGlobalKey held = none;
+        Try(() => list = taskbar());
+        Try(() => held = key());
+        return new DesktopShortcuts(list, held);
+    }
+
+    // Every exception: the shell's error codes come as many types, and this runs at each start, lock and sign-out.
+    private static bool Try(Action action)
+    {
+        try
+        {
+            action();
+            return true;
+        }
+        catch (Exception e)
+        {
+            LogService.Warn("The taskbar list or the key for every program does not work", e);
+            return false;
+        }
+    }
+
+    private void Show(IReadOnlyList<TaskbarUnit> units) => Try(() => taskbar.Show(units));
+
     /// <summary>Settings shows its choices.</summary>
     public bool IsSupported => taskbar.IsSupported || key.IsSupported;
 
@@ -111,7 +141,7 @@ public sealed class DesktopShortcuts(ITaskbarList taskbar, IGlobalKey key, Start
     public void SignedOut()
     {
         _user = null;
-        if (key.IsSupported) key.Unregister();
+        if (key.IsSupported) Try(key.Unregister);
         Clear();
     }
 
@@ -135,10 +165,12 @@ public sealed class DesktopShortcuts(ITaskbarList taskbar, IGlobalKey key, Start
     private void TakeKey()
     {
         if (!key.IsSupported || _user is not { } user) return;
-        key.Unregister();
+        Try(key.Unregister);
         var state = _store.Load(user.UserId ?? 0);
         if (GlobalKeyChoice.Named(state.CaptureKey) is not { } choice || !ClientAccess.CanEdit(user)) return;
-        if (key.Register(choice, () => CaptureRequested()))
+        var isTaken = false;
+        if (!Try(() => isTaken = key.Register(choice, () => CaptureRequested()))) return;
+        if (isTaken)
         {
             if (state.CaptureKeyTaken is null) return;
             state.CaptureKeyTaken = null;
@@ -158,7 +190,7 @@ public sealed class DesktopShortcuts(ITaskbarList taskbar, IGlobalKey key, Start
         var read = ++_read;
         if (_user is not { } user || _isLocked || !_store.Load(user.UserId ?? 0).UnitsOnTaskbar)
         {
-            taskbar.Show([]);
+            Show([]);
             return;
         }
         var places = RecentUnits().Take(UnitsShown).ToList();
@@ -173,13 +205,13 @@ public sealed class DesktopShortcuts(ITaskbarList taskbar, IGlobalKey key, Start
             units = [];
         }
         // Locked, signed out, or a newer read meanwhile: these names do not go up.
-        if (read == _read && !_isLocked && _user?.UserId == user.UserId) taskbar.Show(units);
+        if (read == _read && !_isLocked && _user?.UserId == user.UserId) Show(units);
     }
 
     private void Clear()
     {
         _read++;
-        if (taskbar.IsSupported) taskbar.Show([]);
+        if (taskbar.IsSupported) Show([]);
     }
 
     private static IReadOnlyList<TaskbarUnit> ReadUnits(IReadOnlyList<ShellPlace> places, User user) =>

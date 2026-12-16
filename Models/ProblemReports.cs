@@ -63,16 +63,19 @@ public static class ProblemReports
         return text.Length <= ProblemReportRules.MaxLogLength ? text : text[..ProblemReportRules.MaxLogLength];
     }
 
-    public static int Send(User user, string page, string body, string? details, string? log, byte[]? picture)
+    /// <param name="page">The page it was reported from; null when the person left it out.</param>
+    public static int Send(User user, string? page, string body, string? details, string? log, byte[]? picture)
     {
         if (!CanSend(user)) throw new UnauthorizedAccessException("Only a staff account can report to the administrators here.");
+        // A dialog that stayed open over a sign-out sends nothing in the name of the account that left.
+        if (GlobalConfig.currentUser?.UserId != user.UserId) throw new UnauthorizedAccessException("The account that wrote this report is not signed in any more.");
         if (ProblemReportRules.Problem(body, details, log, picture) is { } problem) throw new ArgumentException(problem);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var open = Db.Query(transaction, "SELECT COUNT(*) FROM ProblemReports WHERE UserID = $u AND DoneAt IS NULL", r => r.GetInt32(0), ("$u", user.UserId))[0];
         if (open >= ProblemReportRules.MaxOpenPerAccount) throw new InvalidOperationException($"You have {open} reports that nobody has read yet. Ask an administrator.");
         var id = (int)Db.Insert(transaction, "INSERT INTO ProblemReports (UserID, CreatedAt, Page, Details, Body, LogLines, Picture) VALUES ($u, $at, $p, $d, $b, $l, $pic)",
-            ("$u", user.UserId), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$p", page), ("$d", details.NullIfBlank()),
+            ("$u", user.UserId), ("$at", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$p", page.NullIfBlank()), ("$d", details.NullIfBlank()),
             ("$b", body.Trim()), ("$l", log.NullIfBlank()), ("$pic", picture));
         AuditTrail.Record(transaction, Entity, Key(id), AuditTrail.Created, "Report", null, "(sent)");
         transaction.Commit();

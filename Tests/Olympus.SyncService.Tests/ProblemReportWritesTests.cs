@@ -42,8 +42,8 @@ public sealed class ProblemReportWritesTests : IDisposable
 
     private static JsonObject Blob(byte[] data) => new() { ["blob"] = Convert.ToBase64String(data) };
 
-    private static PushChange Report(string uid, string user, string body = "It stays empty", long? baseSeq = null, int at = 0, string? doneAt = null, JsonNode? picture = null, string? log = "one line") =>
-        Up(ProblemReportRules.Table, uid, Row(("UserID", Link(user)), ("CreatedAt", "2026-12-15T10:00:00Z"), ("Page", "Dashboard"), ("Body", body), ("LogLines", log),
+    private static PushChange Report(string uid, string user, string body = "It stays empty", long? baseSeq = null, int at = 0, string? doneAt = null, JsonNode? picture = null, string? log = "one line", string? page = "Dashboard", string created = "2026-12-15T10:00:00Z") =>
+        Up(ProblemReportRules.Table, uid, Row(("UserID", Link(user)), ("CreatedAt", created), ("Page", page), ("Details", "Olympus 2, page Dashboard"), ("Body", body), ("LogLines", log),
             ("Picture", picture), ("DoneAt", doneAt), ("DoneBy", doneAt is null ? null : "admin")), baseSeq, Clock.At(at));
 
     [Fact]
@@ -68,6 +68,10 @@ public sealed class ProblemReportWritesTests : IDisposable
         Forbidden(await _phys.PushOneAsync(Report(NewUid(), _physUid, picture: Blob("<html></html>"u8.ToArray()))));
         Forbidden(await _phys.PushOneAsync(Report(NewUid(), _physUid, picture: JsonValue.Create("text"))));
         Forbidden(await _phys.PushOneAsync(Report(NewUid(), _physUid, doneAt: "2026-12-15T10:00:00Z")));
+        Forbidden(await _phys.PushOneAsync(Report(NewUid(), _physUid, page: new string('x', ProblemReportRules.MaxPageLength + 1))));
+        foreach (var created in new[] { "", "yesterday", "10:00", "2026-13-40T10:00:00Z", new string('x', 5000) })
+            Forbidden(await _phys.PushOneAsync(Report(NewUid(), _physUid, created: created)));
+        Accepted(await _phys.PushOneAsync(Report(NewUid(), _physUid, page: null, created: DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture))));
     }
 
     [Fact]
@@ -104,12 +108,26 @@ public sealed class ProblemReportWritesTests : IDisposable
         var sent = await _phys.PushOneAsync(Report(NewUid(), _physUid, picture: Blob(Png)));
         Forbidden(await _other.PushOneAsync(Del(ProblemReportRules.Table, sent.Uid, sent.Seq, at: Clock.At(1))));
         Forbidden(await _client.PushOneAsync(Del(ProblemReportRules.Table, sent.Uid, sent.Seq, at: Clock.At(2))));
-        Accepted(await _admin.PushOneAsync(Del(ProblemReportRules.Table, sent.Uid, sent.Seq, at: Clock.At(3))));
+        var done = await _admin.PushOneAsync(Report(sent.Uid, _physUid, baseSeq: sent.Seq, at: 3, doneAt: "2026-12-15T11:00:00Z", picture: Blob(Png)));   // the first version goes to the history
+        Accepted(done);
+        Accepted(await _admin.PushOneAsync(Del(ProblemReportRules.Table, sent.Uid, done.Seq, at: Clock.At(4))));
         var stored = _s.Get<Olympus.SyncService.Data.IRowStore>().Find(sent.Uid)!;
         Assert.True(stored.Deleted);
-        Assert.DoesNotContain("blob", stored.Payload);
-        Assert.DoesNotContain("one line", stored.Payload);
-        Forbidden(await _phys.PushOneAsync(Report(sent.Uid, _physUid, "Back again", at: 4)));
+        var kept = stored.Payload + "\n" + History(sent.Uid);
+        foreach (var gone in new[] { "blob", "one line", "It stays empty", "Olympus 2" }) Assert.DoesNotContain(gone, kept);
+        Forbidden(await _phys.PushOneAsync(Report(sent.Uid, _physUid, "Back again", at: 5)));
+    }
+
+    /// <summary>Every older version that the service keeps of a row.</summary>
+    private string History(string uid)
+    {
+        using var connection = _s.Get<Olympus.SyncService.Data.SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) || COALESCE(GROUP_CONCAT(Payload, ' '), '') FROM RowHistory WHERE Uid = $u";
+        command.Parameters.AddWithValue("$u", uid);
+        var text = (string)command.ExecuteScalar()!;
+        Assert.NotEqual('0', text[0]);
+        return text;
     }
 
     [Fact]

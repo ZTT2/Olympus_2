@@ -25,7 +25,7 @@ public partial class HomeViewModel
                 UserNotices.Info("New follow-up", "Your account can't add follow-ups.");
                 break;
             case AppRequestKind.QuickCapture:
-                QuickCapture.OpenCommand.Execute(null);
+                QuickCapture.OpenForKey();
                 break;
         }
     }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -30,6 +31,7 @@ public static class ProblemReportWriteCheck
         }
         if (SyncPayload.LinkUid(row, "UserID") != me || DoneColumns.Any(c => row[c] is not null)) return false;
         if (row[ProblemReportRules.PictureColumn] is { } node && PictureOf(node) is null) return false;
+        if (!IsTextOrNull(row, "Page") || Text(row, "Page")?.Length > ProblemReportRules.MaxPageLength || !IsTime(Text(row, "CreatedAt"))) return false;
         if (!IsTextOrNull(row, "Details") || !IsTextOrNull(row, ProblemReportRules.LogColumn)) return false;
         if (ProblemReportRules.Problem(Text(row, "Body"), Text(row, "Details"), Text(row, ProblemReportRules.LogColumn), PictureOf(row[ProblemReportRules.PictureColumn])) is not null) return false;
         return rows.ChildStubs(me, ProblemReportRules.Table, "DoneAt").Count(r => r.Uid != uid && r[0] is null) < ProblemReportRules.MaxOpenPerAccount;
@@ -57,6 +59,9 @@ public static class ProblemReportWriteCheck
         var bytes = new byte[text.Length / 4 * 3 + 3];
         return Convert.TryFromBase64String(text, bytes, out var written) ? bytes[..written] : null;
     }
+
+    private static bool IsTime(string? text) =>
+        DateTime.TryParseExact(text, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _);
 
     private static bool IsTextOrNull(JsonObject row, string column) => row[column] is null || Text(row, column) is not null;
 

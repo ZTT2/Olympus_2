@@ -121,10 +121,11 @@ public static class SyncJoining
     /// (<see cref="DatabaseEncryption.PutBackInterruptedJoin"/>), then the token of the join goes. Null when it worked.
     /// </summary>
     /// <param name="other">See <see cref="DatabaseEncryption.PutBackInterruptedJoin"/>.</param>
-    public static string? PutBackInterrupted(DateTime now, BackupInfo? other = null)
+    /// <param name="typed">The same.</param>
+    public static string? PutBackInterrupted(DateTime now, BackupInfo? other = null, string? typed = null)
     {
         var startedBy = DatabaseEncryption.InterruptedJoin?.Note.StartedBy;
-        if (DatabaseEncryption.PutBackInterruptedJoin(now, other) is { } problem) return problem;
+        if (DatabaseEncryption.PutBackInterruptedJoin(now, other, typed) is { } problem) return problem;
         if (AppSyncSetup.TokensFor(startedBy) is { } tokens) ForgetToken(tokens);
         return null;
     }

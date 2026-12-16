@@ -14,7 +14,7 @@ public sealed class ProblemReportRow(ProblemReport report)
 {
     public ProblemReport Report { get; } = report;
     public string Title => Report.Body.Split('\n', 2)[0].Trim();
-    public string SentText => $"{Report.Sender} · {Report.CreatedAt:g} · {Report.Page}";
+    public string SentText => $"{Report.Sender} · {Report.CreatedAt:g}" + (Report.Page.Length > 0 ? " · " + Report.Page : "");
     public bool IsDone => !Report.IsOpen;
     public string DoneText => Report.DoneAt is { } at ? $"Done {at:d}" : "";
 }

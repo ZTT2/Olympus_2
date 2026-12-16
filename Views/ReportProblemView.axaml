@@ -42,8 +42,15 @@
                                Text="Off at first, because a page can show patient data. Turn it on to see the picture before it goes out." />
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IncludePicture}">
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Look at the whole picture. If it shows patient data, turn it off." />
-                        <Border Classes="Panel" HorizontalAlignment="Left">
-                            <Image Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly" AutomationProperties.Name="Picture that goes out" />
+                        <Button x:Name="PictureSize" Classes="Secondary" HorizontalAlignment="Left" Command="{Binding TogglePictureSizeCommand}" Content="{Binding PictureSizeText}" />
+                        <Border Classes="Panel" HorizontalAlignment="Left" Tapped="OnPictureTapped">
+                            <Panel>
+                                <Image x:Name="FittedPicture" Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly" IsVisible="{Binding !IsFullSize}"
+                                       AutomationProperties.Name="Picture that goes out" ToolTip.Tip="Click to show it in full size" />
+                                <ScrollViewer IsVisible="{Binding IsFullSize}" MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                    <Image x:Name="FullPicture" Source="{Binding Preview}" Stretch="None" AutomationProperties.Name="Picture that goes out, full size" />
+                                </ScrollViewer>
+                            </Panel>
                         </Border>
                     </StackPanel>
                 </StackPanel>

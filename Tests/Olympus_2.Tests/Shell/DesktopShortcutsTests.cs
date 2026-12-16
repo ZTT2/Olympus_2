@@ -20,6 +20,21 @@ public sealed class DesktopShortcutsTests : IDisposable
         public void Show(IReadOnlyList<TaskbarUnit> units) => (Units, Writes) = (units, Writes + 1);
     }
 
+    /// <summary>Windows refuses everything, with the types that its error codes come as.</summary>
+    private sealed class Broken(Func<Exception> error) : ITaskbarList, IGlobalKey
+    {
+        public bool IsSupported => true;
+        public int Calls { get; private set; }
+        private Exception Next()
+        {
+            Calls++;
+            return error();
+        }
+        public void Show(IReadOnlyList<TaskbarUnit> units) => throw Next();
+        public bool Register(GlobalKeyChoice key, Action pressed) => throw Next();
+        public void Unregister() => throw Next();
+    }
+
     private sealed class FakeKey : IGlobalKey
     {
         public bool IsSupported => true;
@@ -93,6 +108,29 @@ public sealed class DesktopShortcutsTests : IDisposable
         Assert.Empty(_taskbar.Units);
         shortcuts.SignedIn(new User { UserId = 8, AccessLevel = AccessLevels.Physicist });   // another account did not ask for it
         Assert.Empty(_taskbar.Units);
+    }
+
+    [Fact]
+    public void A_shell_that_refuses_never_stops_the_start_a_sign_in_or_a_sign_out()
+    {
+        foreach (var error in new Func<Exception>[] { () => new FileNotFoundException(), () => new DirectoryNotFoundException(), () => new OutOfMemoryException(), () => new InvalidOperationException() })
+        {
+            var broken = new Broken(error);
+            var shortcuts = new DesktopShortcuts(broken, broken, _store, (_, _) => [new TaskbarUnit("a", "CT 1")]) { Notify = (title, _) => _told.Add(title) };
+            shortcuts.Start();
+            Assert.Equal(1, broken.Calls);
+            Choose(s => s.UnitsOnTaskbar = true);
+            shortcuts.SignedIn(Dana);
+            shortcuts.SetLocked(true);
+            shortcuts.SetLocked(false);
+            shortcuts.SignedOut();
+            Assert.True(broken.Calls > 5);
+            Assert.Empty(_told);   // not "another program uses the key"
+
+            var none = DesktopShortcuts.For(() => throw error(), () => throw error());
+            Assert.False(none.IsSupported);
+            none.Start();
+        }
     }
 
     [Fact]
@@ -196,6 +234,25 @@ public sealed class DesktopShortcutsTests : IDisposable
         Assert.Equal(ApplicationPageNames.FollowUps, home.CurrentPageName);
         main.Take(AppRequest.Show);
         Assert.False(main.HasWaitingRequest);
+
+        // Nor does the next account find what the last one wrote, and the key never starts with a message or a note.
+        home.QuickCapture.Text = "Words of the first account";
+        home.QuickCapture.Kind = QuickCaptureKind.Message;
+        main.LogoutCommand.Execute(null);
+        Assert.Null(GlobalConfig.currentUser);
+        Assert.False(home.QuickCapture.IsOpen);
+        Assert.Equal(("", QuickCaptureKind.Task, false), (home.QuickCapture.Text, home.QuickCapture.Kind, home.QuickCapture.CanMessage));
+        GlobalConfig.currentUser = main.CurrentUser = ProblemReportTests.AddPhysicist("second");
+        main.GoToHomeCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        home.QuickCapture.Kind = QuickCaptureKind.Note;
+        main.Take(new AppRequest(AppRequestKind.QuickCapture));
+        Assert.True(home.QuickCapture.IsOpen);
+        Assert.Equal(("", QuickCaptureKind.Task), (home.QuickCapture.Text, home.QuickCapture.Kind));
+        home.QuickCapture.Text = "Half a line";
+        main.Take(new AppRequest(AppRequestKind.QuickCapture));
+        Assert.Equal("Half a line", home.QuickCapture.Text);   // the same account's own line stays
+        SignInAsAdmin(db);
 
         Assert.Equal(unit.id, DesktopShortcuts.FindUnit(uid, GlobalConfig.currentUser)!.Id);
         Assert.Null(DesktopShortcuts.FindUnit(uid, new User { UserId = 99, AccessLevel = AccessLevels.Client }));

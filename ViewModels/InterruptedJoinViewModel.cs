@@ -26,7 +26,7 @@ public sealed partial class InterruptedJoinViewModel : PageViewModel
     internal InterruptedJoinViewModel(DatabaseEncryption.InterruptedJoinCopy? join)
     {
         _join = join;
-        Backups = NeedsOtherBackup ? DatabaseEncryption.BackupsToRestore() : [];
+        Backups = NeedsOtherBackup ? DatabaseEncryption.BackupsToRestore().Where(b => b.FileName != join?.Note.File).ToList() : [];
         _selectedBackup = Backups.FirstOrDefault();
         PageName = ApplicationPageNames.UnlockDatabase;   // the same place in the shell: before sign-in, while the database is locked
     }
@@ -39,13 +39,15 @@ public sealed partial class InterruptedJoinViewModel : PageViewModel
     public string Description =>
         (IsComplete
             ? "This computer has all records of the sync service, but Olympus could not note the end of joining. You can go on."
-            : $"{(Practices.HasSeveral ? Practices.Open.Name : "Olympus")} closed while this computer joined the sync service, so the new database is not complete.") +
+            : $"Olympus closed while this computer joined {(Practices.HasSeveral ? Practices.Open.Name + " to " : "")}the sync service, so the new database is not complete.") +
         (IsCopyMissing ? "" : IsComplete ? " The database from before joining is in Admin › Backups." : " The database from before joining was kept.");
 
     public bool IsCopyMissing => _join?.IsCopyMissing == true;
     public bool CanPutBack => !IsCopyMissing && !IsComplete;
 
-    public string CopyText => IsCopyMissing
+    public string CopyText => _join?.IsCopyDamaged == true
+        ? $"The database from before joining is damaged or can't be read: {_join.Note.File}."
+        : IsCopyMissing
         ? $"The database from before joining is not in the backup folder: {_join?.Note.File}. If you moved it, put it back and start Olympus again."
         : $"Kept copy: {_join?.Note.File}";
 
@@ -74,6 +76,14 @@ public sealed partial class InterruptedJoinViewModel : PageViewModel
 
     public bool HasLossText => LossText is not null;
 
+    /// <summary>The put-back takes work away that is nowhere else: it asks for the word.</summary>
+    public bool NeedsWord => CanPutBack && _join?.NeedsWord == true;
+
+    public string WordLabel => $"To go on, type {DatabaseEncryption.PutBackWord}";
+
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(PutBackCommand))]
+    private string _typedWord = string.Empty;
+
     /// <summary>The new database has accounts already, so a person can sign in and the sync goes on.</summary>
     public bool CanKeep => _join?.HasAccounts == true;
 
@@ -87,8 +97,14 @@ public sealed partial class InterruptedJoinViewModel : PageViewModel
 
     private bool IsFree() => !IsBusy;
 
-    [RelayCommand(CanExecute = nameof(IsFree))]
-    private Task PutBack() => Decide(() => SyncJoining.PutBackInterrupted(DateTime.Now), "Could not put the database back.");
+    private bool MayPutBack() => IsFree() && (!NeedsWord || TypedWord.Trim() == DatabaseEncryption.PutBackWord);
+
+    [RelayCommand(CanExecute = nameof(MayPutBack))]
+    private Task PutBack()
+    {
+        var typed = TypedWord;
+        return Decide(() => SyncJoining.PutBackInterrupted(DateTime.Now, typed: typed), "Could not put the database back.");
+    }
 
     private bool CanRestore() => IsFree() && SelectedBackup is not null;
 

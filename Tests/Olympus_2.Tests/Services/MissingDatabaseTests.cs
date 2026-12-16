@@ -488,10 +488,105 @@ public sealed class MissingDatabaseTests : IDisposable
         Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
         Assert.Single(UserManager.GetUsers());
         Assert.Single(BackupService.GetBackups(), b => b.FileName.StartsWith(BackupService.BeforeRestorePrefix));   // the half-joined database
-        Assert.Equal("Admin", Assert.Single(AuditTrail.For(BackupService.RestoreEntity, BackupService.RestoreEntityId)).UserName);
+        NamesNobody("Admin");
         Assert.NotNull(DatabaseEncryption.PutBackInterruptedJoin(Now));   // once
         Forget();
         Assert.Equal(DatabaseLockState.Ready, Start());
+    }
+
+    /// <summary>The restore's audit entry: nobody was signed in; who started the join is only in the text.</summary>
+    private static void NamesNobody(string startedBy)
+    {
+        var entry = Assert.Single(AuditTrail.For(BackupService.RestoreEntity, BackupService.RestoreEntityId));
+        Assert.Equal("(not signed in)", entry.UserName);
+        Assert.Contains("join started by " + startedBy, entry.NewValue);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0)]         // nothing of the file can be read
+    [InlineData(4096 * 2)]  // it opens, and then it is damaged
+    public void A_new_database_that_the_crash_damaged_is_set_aside_and_the_copy_goes_back(int from)
+    {
+        JoinInterrupted();
+        File.Delete(Database + "-wal");
+        File.Delete(Database + "-shm");
+        var damaged = File.ReadAllBytes(Database);
+        new Random(1).NextBytes(damaged.AsSpan(from));
+        File.WriteAllBytes(Database, damaged);
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        var page = new InterruptedJoinViewModel();
+        Assert.True(page.CanPutBack);
+        Assert.False(page.CanKeep);
+        page.PutBackCommand.Execute(null);
+        Assert.Null(page.Message);
+        Assert.False(DatabaseEncryption.IsLocked);
+        Assert.False(DatabaseEncryption.IsMissing);
+        Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
+        NamesNobody("Admin");
+        var kept = Directory.GetFiles(_folder, "*.db.kept *").Single();
+        Assert.Equal(damaged, File.ReadAllBytes(kept));
+        Forget();
+        Assert.Equal(DatabaseLockState.Ready, Start());
+    }
+
+    [Theory]
+    [InlineData(false)]   // the key is here, the file does not open
+    [InlineData(true)]    // the key is gone
+    public void Without_the_note_of_a_join_a_database_that_does_not_open_still_asks_for_the_recovery_key(bool lostKey)
+    {
+        JoinInterrupted();
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        DatabaseEncryption.ForgetJoin();
+        Forget();
+        if (lostKey) _secrets = new InMemorySecrets();
+        else
+        {
+            File.Delete(Database + "-wal");
+            File.Delete(Database + "-shm");
+            var damaged = File.ReadAllBytes(Database);
+            new Random(3).NextBytes(damaged);
+            File.WriteAllBytes(Database, damaged);
+        }
+
+        Assert.Equal(DatabaseLockState.Locked, Start());
+        Assert.True(DatabaseEncryption.IsLocked);
+        Assert.Null(DatabaseEncryption.InterruptedJoin);
+        Assert.False(DatabaseEncryption.IsMissing);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_damaged_copy_counts_as_gone(bool withAccount)
+    {
+        JoinInterrupted(withAccount);
+        var copy = Assert.Single(BackupService.GetBackups(), b => b.IsBeforeJoining);
+        var other = Path.Combine(BackupService.Folder, "Olympus backup 2026-12-01 090000.db");
+        File.Copy(copy.Path, other);
+        var bytes = File.ReadAllBytes(copy.Path);
+        new Random(2).NextBytes(bytes.AsSpan(4096 * 3, 4096 * 6));
+        File.WriteAllBytes(copy.Path, bytes);
+
+        Assert.Equal(DatabaseLockState.JoinInterrupted, Start());
+        var page = new InterruptedJoinViewModel();
+        Assert.Contains("is damaged", page.CopyText);
+        Assert.False(page.CanPutBack);
+        Assert.Equal(withAccount, page.CanKeep);
+        Assert.NotNull(DatabaseEncryption.PutBackInterruptedJoin(Now, typed: DatabaseEncryption.PutBackWord));
+        Assert.True(File.Exists(copy.Path));
+        if (withAccount)
+        {
+            Assert.Empty(page.Backups);
+            page.KeepCommand.Execute(null);
+            Assert.Null(page.Message);
+            Assert.Single(UserManager.GetUsers());
+            return;
+        }
+        Assert.Equal(other, Assert.Single(page.Backups).Path);   // the damaged one is no choice
+        page.RestoreCommand.Execute(null);
+        Assert.Null(page.Message);
+        Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);
     }
 
     [Fact]
@@ -602,8 +697,18 @@ public sealed class MissingDatabaseTests : IDisposable
         Assert.True(page.CanPutBack);
         Assert.Contains(Now.ToString("g", System.Globalization.CultureInfo.CurrentCulture), page.LossText);
         Assert.Contains(unsent.Plural("change"), page.LossText);
-        TestSupport.TestWindows.Show(new Olympus_2.Views.InterruptedJoinView { DataContext = page }, 1000, 800).Close();
+        Assert.StartsWith("Olympus closed while this computer joined the sync service", page.Description);
+        var view = new Olympus_2.Views.InterruptedJoinView { DataContext = page };
+        var window = TestSupport.TestWindows.Show(view, 1000, 800);
+        Assert.True(view.FindControl<TextBox>("WordBox")!.IsEffectivelyVisible);
+        window.Close();
 
+        // That work is nowhere else: only after the word, and the service checks it too.
+        Assert.False(page.PutBackCommand.CanExecute(null));
+        Assert.Contains(DatabaseEncryption.PutBackWord, DatabaseEncryption.PutBackInterruptedJoin(Now));
+        page.TypedWord = "put back";
+        Assert.False(page.PutBackCommand.CanExecute(null));
+        page.TypedWord = DatabaseEncryption.PutBackWord;
         page.PutBackCommand.Execute(null);
         Assert.Null(page.Message);
         Assert.Equal("Mercy Hospital", Assert.Single(EquipmentManager.GetSites()).FacilityName);

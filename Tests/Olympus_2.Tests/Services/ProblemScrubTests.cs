@@ -62,6 +62,13 @@ public sealed class ProblemScrubTests
     }
 
     [Fact]
+    public void Short_site_names_and_serial_numbers_go_as_whole_words_only()
+    {
+        var clean = ProblemScrub.Clean("Unit K7 at UW: 12 rows of UWS and K70 stay, a - too", [], ["UW", "K7", "a", "-", " "]);
+        Assert.Equal("Unit [name] at [name]: 12 rows of UWS and K70 stay, a - too", clean);
+    }
+
+    [Fact]
     public void A_key_file_in_the_text_goes_whole()
     {
         var clean = ProblemScrub.Clean("before\n-----BEGIN PRIVATE KEY-----\nMIIEvQ\nabcd\n-----END PRIVATE KEY-----\nafter", Names);

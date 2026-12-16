@@ -152,11 +152,13 @@ public partial class HomeViewModel
 
     /// <summary>
     /// Before the account signs out (or Olympus closes): the header timer stops and saves its time while the account is still
-    /// signed in, and the record tabs leave the window.
+    /// signed in, and the record tabs, the quick capture text and every dialog of the shell leave the window.
     /// </summary>
     public void BeforeSignOut()
     {
         if (_timer is { IsRunning: true } timer) timer.StopAndSave();
         RecordTabs.Forget();   // the next account never sees these names (Q32)
+        _quickCapture?.Clear();
+        CloseDialogs();
     }
 }

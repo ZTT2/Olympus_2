@@ -96,6 +96,27 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
         IsOpen = true;
     }
 
+    /// <summary>The key or the taskbar asked for the box (Q85): it starts as a task, so nothing goes to a site by an old choice. A box that is open stays as it is.</summary>
+    internal void OpenForKey()
+    {
+        if (IsOpen) return;
+        Kind = QuickCaptureKind.Task;
+        Open();
+    }
+
+    /// <summary>Before a sign-out: the next account finds an empty, closed box.</summary>
+    internal void Clear()
+    {
+        IsOpen = false;
+        Text = string.Empty;
+        Kind = QuickCaptureKind.Task;
+        _record = null;
+        LinkedText = string.Empty;
+        Error = null;
+        OnPropertyChanged(nameof(CanNote));
+        OnPropertyChanged(nameof(CanMessage));
+    }
+
     [RelayCommand]
     private void Close()
     {

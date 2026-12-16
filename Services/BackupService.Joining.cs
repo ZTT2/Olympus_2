@@ -96,11 +96,12 @@ public static partial class BackupService
 
     /// <summary>
     /// The same at the start after a crash, for <see cref="DatabaseEncryption.PutBackInterruptedJoin"/>, which chose and checked the copy.
-    /// Nothing runs yet, so no restore event is raised.
+    /// Nothing runs yet, so no restore event is raised. Nobody is signed in: the audit entry names nobody, and <paramref name="note"/> says
+    /// who started the join.
     /// </summary>
-    internal static void PutBackInterruptedJoin(string path, DateTime now, string? startedBy)
+    internal static void PutBackInterruptedJoin(string path, DateTime now, string note)
     {
-        lock (BackupGate) RestoreLocked(path, now, KeyFor(path, backupKey: null), startedBy);
+        lock (BackupGate) RestoreLocked(path, now, KeyFor(path, backupKey: null), by: null, note);
     }
 }
 
