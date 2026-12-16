@@ -20,7 +20,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | merged 2.94.0 (04266f94), D359 and D360 |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | merged 2.95.0 (ed326f41), D361 and D362 |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | merged 2.97.0 (c3d02bac), D365 and D366 |
-| D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | building |
+| D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | merged 2.98.0 (900d19de), D367 and D368 |
 | D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | building |
 | E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
 | E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | todo |
@@ -56,7 +56,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q26 | S | Compliance sticker for the room | Small label per unit: tested on, result, next due, physicist, QR code; a whole visit prints in one go | QR labels exist (LabelSheetService): extend | merged (2.95.0, ed326f41) |
 | Q27 | S-M | Room inventory walk-through | Visit checklist of the site's units: here, moved, gone, new one found; the register updates when you finish | No on-site check | merged (2.95.0, ed326f41) |
 | Q29 | M | Clients report unit changes | Client portal: We added, replaced or removed a unit; the physicist sees a request and adds it in one click, with acceptance testing suggested | ClientRequests exist: extend | merged (2.97.0, c3d02bac) |
-| Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | todo |
+| Q30 | M | Service agreements per client | What each client pays for: tests, frequency, price, renewal date; warn before renewal; flag work outside the agreement | Units have warranty and service contract dates; agreements with clients are not recorded | merged (2.98.0, 900d19de) |
 | Q31 | M | Health systems over several sites | Group sites under one parent organisation; one page for the system's compliance; annual reports and exports roll up | Each site stands alone | merged (2.95.0, ed326f41) |
 | Q32 | M | Open records as tabs | Units, sites and tests open as tabs along the top; Ctrl+Tab flips; tabs come back after a restart | Back and forward history and pop-out windows exist | todo |
 | Q33 | M | Windows Hello to unlock and sign | Fingerprint or face to unlock after idle and to confirm Sign and Lock; "Use password" always there | Unlock and signing take the password (check whether a PIN unlock is on master) | todo |
@@ -71,7 +71,7 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q43 | M | Manufacturer safety notices on units | Enter a recall or notice by make, model and software; list affected units on all sites; track the action to close each | Software versions are stored, not linked to notices | todo |
 | Q45 | M | Staff dosimetry badge results | Import a site's badge vendor report each quarter through a column mapper; check against investigation levels; flag anyone over for the RSO | Staff badge doses are not covered. Confidential: staff only, never to clients | todo |
 | Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | todo |
-| Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | todo |
+| Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | merged (2.98.0, 900d19de) |
 | Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | merged (2.97.0, c3d02bac) |
 | Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | merged (2.90.0, c6f13a43) |
 | Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
@@ -105,9 +105,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q89 | S | Password-protect PDFs | Optionally lock a PDF with a password before it goes by email | PDFs are sent open | merged (2.90.2, 84ff65a2) |
 | Q90 | S | Email the vendor's service desk | From a failed test or follow-up, draft an email with unit, serial, finding, readings and photos; log it as a service call | Follow-ups link to Service Log calls | merged (2.97.0, c3d02bac) |
 | Q91 | M | Service engineers record their fix | A one-time link or limited account for one follow-up: what they did, parts, service report; the physicist sees it and plans the retest | Engineers cannot answer in Olympus | todo |
-| Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | todo |
-| Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | todo |
-| Q94 | M | Capital planning report for clients | Per site: each unit's age, end-of-support date, failure trend, replace-by year, as a PDF | Install dates and fleet analytics exist | todo |
+| Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | merged (2.98.0, 900d19de) |
+| Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | merged (2.98.0, 900d19de) |
+| Q94 | M | Capital planning report for clients | Per site: each unit's age, end-of-support date, failure trend, replace-by year, as a PDF | Install dates and fleet analytics exist | merged (2.98.0, 900d19de) |
 | Q95 | M | Standard revision alerts | Mark a cited standard as revised; every suite and limit citing it is flagged for review | DocumentCitations (block 23) and SupersededByID exist | todo |
 | Q96 | M | Regulator inspection log | Each inspection: date, inspector, citations, response due, proof sent; open citations show in Needs attention | Regulatory clock tracks deadlines only | todo |
 | Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | todo |
@@ -174,6 +174,10 @@ One line per choice: `Q<n>: choice (why)`.
 - Q77: the limit goes through the unit. When one account of a site has a limit, contacts without an account get no email about conversations of the whole site or of other modalities. Each computer of the contact needs 2.97.0 first.
 - Q78: the ZIP holds signed client copies only; a report that fails is named in the index.
 - Q90: drafts only; the address comes only from units of the same site; photos are never preselected.
+- Q30: the mark for work outside the agreement opens from the menu of the site and from the survey; it never blocks work.
+- Q47: the owner of an expense can change it at any time. A scheduled mileage export sends expenses only when a person ticks it.
+- Q92, Q93: the service gives the numbers; an issued number is kept or refused, never replaced. Only administrators see prices until the practice setting says otherwise. An accepted quote becomes ordinary planned visits, with the usual visit reminder.
+- Q94: Not known where there is no data; the failure trend prints its counts.
 
 ## Sync server redeploy
 
