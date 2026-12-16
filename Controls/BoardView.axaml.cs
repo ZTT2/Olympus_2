@@ -14,8 +14,11 @@ namespace Olympus_2.Controls;
 /// a drag past the threshold, marking the column under the pointer, working out where in the column a drop lands,
 /// and the keys (Enter opens, Ctrl+Left and Ctrl+Right move a card one column). Every decision is the view model's.
 /// </summary>
-public partial class BoardView : UserControl
+public partial class BoardView : UserControl, IKeepsCtrlSpace
 {
+    /// <summary>On a card of a board with ticks, Ctrl+Space ticks the card, so the command bar leaves the key to it.</summary>
+    bool IKeepsCtrlSpace.KeepsCtrlSpace(object? source) => Board is { CanCheck: true } && !IsInButton(source) && CardOf(source) is not null;
+
     private const string ColumnClass = "BoardColumn";
 
     private PointerPressedEventArgs? _press;

@@ -43,8 +43,11 @@ namespace Olympus_2.Controls;
 [TemplatePart("PART_CompletionList", typeof(ListBox))]
 [TemplatePart("PART_ErrorPopup", typeof(Popup))]
 [TemplatePart("PART_ErrorTip", typeof(Border))]
-public sealed class FormulaEditor : TemplatedControl
+public sealed class FormulaEditor : TemplatedControl, IKeepsCtrlSpace
 {
+    /// <summary>Ctrl+Space completes the word at the caret, so the command bar leaves the key to a formula box.</summary>
+    bool IKeepsCtrlSpace.KeepsCtrlSpace(object? source) => true;
+
     /// <summary>The formula source (two-way).</summary>
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<FormulaEditor, string?>(nameof(Text), defaultBindingMode: BindingMode.TwoWay);
