@@ -41,9 +41,10 @@
                     <ItemsControl x:Name="FindingList" ItemsSource="{Binding Findings}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ServiceDeskFindingChoice">
-                                <CheckBox IsChecked="{Binding IsIncluded}">
-                                    <TextBlock TextWrapping="Wrap" Text="{Binding Label}" />
-                                </CheckBox>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <CheckBox Grid.Column="0" VerticalAlignment="Top" IsChecked="{Binding IsIncluded}" AutomationProperties.Name="{Binding Label}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Label}" />
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -106,9 +107,8 @@
 
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <CheckBox x:Name="LogCallBox" IsChecked="{Binding LogsCall}" Content="Log it as a service call" />
-                    <CheckBox x:Name="NoPatientDataBox" IsChecked="{Binding HasNoPatientData}">
-                        <TextBlock TextWrapping="Wrap" Text="I checked the text and the photos: no patient name, number or date of birth *" />
-                    </CheckBox>
+                    <CheckBox x:Name="NoPatientDataBox" IsChecked="{Binding HasNoPatientData}" Content="I checked: no patient data in the text or the photos *"
+                              ToolTip.Tip="No patient name, number or date of birth" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

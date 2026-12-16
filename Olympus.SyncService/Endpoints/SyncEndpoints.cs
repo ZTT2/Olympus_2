@@ -284,10 +284,10 @@ public static partial class SyncEndpoints
             return Results.Ok(response);
         }).AddEndpointFilter(SignedIn);
 
-        app.MapGet("/sync/pull", (long? after, int? limit, string? table, int? catalogue, HttpContext context, PullService pull) =>
+        app.MapGet("/sync/pull", (long? after, int? limit, string? table, int? catalogue, int? reset, HttpContext context, PullService pull) =>
         {
             var auth = context.Auth()!;
-            var page = pull.Pull(auth.Account, after ?? 0, limit, table, catalogue, auth.DeviceUid);
+            var page = pull.Pull(auth.Account, after ?? 0, limit, table, catalogue, auth.DeviceUid, reset == 1, context.RequestAborted);
             context.SetLogDetail(page.Changes.Select(c => c.Table), page.Changes.Count);
             return Results.Ok(page);
         }).AddEndpointFilter(SignedIn);

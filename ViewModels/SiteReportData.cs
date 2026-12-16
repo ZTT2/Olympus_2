@@ -29,7 +29,7 @@ public sealed record SiteReportRow(string Tone, string Text, string? ActionText,
 /// </summary>
 public sealed record DownMarkRow(Units Unit, string SiteName, UnitDownStatus Status)
 {
-    public string Title => $"{Units.MakeModelLabel(Unit)}: {Status.State switch { UnitDownState.ReportedDown => "reported down", UnitDownState.StillOutOfService => "still out of service", _ => "reported back in use" }}";
+    public string Title => $"{Units.MakeModelLabel(Unit)}: {Status.State switch { UnitDownState.ReportedDown => "reported down", UnitDownState.StillOutOfService => "is it out of service?", _ => "reported back in use" }}";
     public string Detail => string.Join(" · ", new[] { SiteName, Unit.Room.NullIfBlank() is { } room ? $"room {room}" : null, Status.Mark.Text }.Where(s => !string.IsNullOrEmpty(s)));
     public string StateText => Status.State switch { UnitDownState.ReportedDown => "Down", UnitDownState.StillOutOfService => "Check", _ => "Back" };
     public string Tone => Status.Tone;

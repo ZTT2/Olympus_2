@@ -302,6 +302,38 @@ public sealed class SiteReportWritesTests : IDisposable
         Assert.True(Store.Find(mark.Uid!)!.Deleted);
     }
 
+    /// <summary>
+    /// Marks must go in the delete group of their unit, for an administrator too: a group near the most the service takes goes through. (A site with
+    /// a rating has a signed report, so it is never deleted at all.)
+    /// </summary>
+    [Fact]
+    public async Task A_very_large_site_is_deleted_with_its_marks()
+    {
+        await SetUpAsync();
+        var site = NewUid();
+        Accepted(await _admin.PushOneAsync(Site(site, "Large")));
+        PushChange Mark(string unit, string kind) => Up("UnitDownMarks", NewUid(), Row(("UnitID", Link(unit)), ("Kind", kind), ("Note", "No X-rays"),
+            ("MarkedByUserID", Link(_patUid)), ("MarkedByName", "x"), ("MarkedDate", "2026-11-08 10:00:00"), ("ReceivedDate", null)), null, Clock.At(1));
+        var units = Enumerable.Range(0, 640).Select(i => Unit(NewUid(), site, "L-" + i)).ToList();
+        foreach (var batch in units.Chunk(PushRequest.MaxUpserts)) Assert.All((await _admin.PushAsync(batch)).Results, Accepted);
+        foreach (var kind in new[] { SiteReportWrites.Confirmed, SiteReportWrites.Returned })
+            foreach (var batch in units.Chunk(PushRequest.MaxUpserts)) Assert.All((await _pat.PushAsync(batch.Select(u => Mark(u.Uid!, kind)).ToArray())).Results, Accepted);
+
+        var marks = Store.LiveRows("UnitDownMarks").Select(r => Store.Find(r.Uid)!).ToList();
+        Assert.Equal(1280, marks.Count);
+        var below = new List<PushChange> { Del("Sites", site, Store.Find(site)!.Seq, at: Clock.At(6)) };
+        below.AddRange(marks.Select(m => Del("UnitDownMarks", m.Uid, m.Seq, m.ParentUid, Clock.At(6))));
+        below.AddRange(units.Select(u => Del("Units", u.Uid!, Store.Find(u.Uid!)!.Seq, site, Clock.At(6))));
+        Assert.InRange(below.Count, 1900, PushRequest.MaxDeleteMarkers);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var answer = await _admin.PushAsync([.. below]);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(60), $"The delete took {watch.Elapsed.TotalSeconds:0} s.");
+        TestContext.Current.TestOutputHelper?.WriteLine($"{below.Count} records deleted in {watch.Elapsed.TotalSeconds:0.0} s");
+        Assert.All(answer.Results, Accepted);
+        Assert.Empty(Store.LiveRows("UnitDownMarks"));
+        Assert.DoesNotContain(Store.LiveRows("Units"), u => u.SiteUid == site);
+    }
+
     [Fact]
     public async Task A_contact_gets_only_its_own_ratings_and_staff_write_none()
     {

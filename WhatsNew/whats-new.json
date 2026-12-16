@@ -111,12 +111,12 @@
   {
     "version": "2.97.0",
     "items": [
-      { "page": "Admin", "title": "Contacts who see one modality", "text": "Limit a client account to the modalities it works with. Its units, reports, messages and emails follow the limit at the next sync." },
+      { "page": "Admin", "title": "Contacts who see one modality", "text": "Limit a client account to its modalities. The site's contacts without an account then get no email about the whole site or other modalities." },
       { "page": "Dashboard", "title": "Sites report a unit that is down", "text": "A contact marks a unit down or back in use. You see who and when, and you answer. The test stays due until you confirm it." },
       { "page": "Dashboard", "title": "Sites report a new or removed unit", "text": "A contact tells you about a unit that came or went. Accept it in one click and Olympus suggests the acceptance test." },
       { "page": "Dashboard", "title": "Visit ratings", "text": "A contact rates a visit from 1 to 5 with one line. Administrators see each physicist, and a physicist sees only their own." },
       { "page": "SiteWorkspace", "title": "All signed reports in one ZIP", "text": "Download the signed reports of a site for a year, or of one unit, with a list. Clients can do this too." },
-      { "page": "FollowUps", "title": "Email the service desk", "text": "Make the draft for the service company from a follow-up, with the photos that you choose. After you send it, the service call is logged." }
+      { "page": "FollowUps", "title": "Email the service desk", "text": "Make the draft for the service company from a follow-up, with the photos that you choose. The service call is logged as sent only after it went out." }
     ]
   }
 ]

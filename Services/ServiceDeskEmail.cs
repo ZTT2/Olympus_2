@@ -155,10 +155,13 @@ public static partial class ServiceDeskEmail
     public static string? CompanyIn(string? serviceContact) =>
         serviceContact?.Split([',', ';', '\n', '·'], 2)[0].Trim() is { Length: > 0 } first && !first.Contains('@') && first.Any(char.IsLetter) ? first : null;
 
-    /// <summary>The address kept for another unit of the same make: at the same site first.</summary>
-    private static string? AddressOfSameMake(Units unit) => string.IsNullOrWhiteSpace(unit.Make) ? null
-        : EquipmentManager.GetUnits().Where(u => u.id != unit.id && string.Equals(u.Make?.Trim(), unit.Make.Trim(), StringComparison.OrdinalIgnoreCase))
-            .OrderBy(u => u.SiteID == unit.SiteID ? 0 : 1).ThenBy(u => u.id).Select(u => AddressIn(u.ServiceContact)).FirstOrDefault(a => a is not null);
+    /// <summary>
+    /// The address kept for another unit of the same make at the same site. Never one from another site: a service contact is often the
+    /// hospital's own biomedical department, and this client's readings must not go to another client.
+    /// </summary>
+    private static string? AddressOfSameMake(Units unit) => string.IsNullOrWhiteSpace(unit.Make) || RecordMerges.KeptSite(unit.SiteID) is not { } site ? null
+        : EquipmentManager.GetUnitsOfSite(site).Where(u => u.id != unit.id && string.Equals(u.Make?.Trim(), unit.Make.Trim(), StringComparison.OrdinalIgnoreCase))
+            .OrderBy(u => u.id).Select(u => AddressIn(u.ServiceContact)).FirstOrDefault(a => a is not null);
 
     /// <summary>Adds the address to the unit's service contact (read again first), when it names none yet.</summary>
     public static void KeepAddress(int unitId, string vendor, string address)

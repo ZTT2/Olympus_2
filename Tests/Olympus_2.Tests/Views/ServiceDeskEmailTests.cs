@@ -165,6 +165,71 @@ public class ServiceDeskEmailTests
         }
     }
 
+    /// <summary>A service contact is often the hospital's own department: one client's readings must not go to another client's address.</summary>
+    [AvaloniaFact]
+    public void The_address_comes_from_a_unit_of_the_same_site_only_also_after_a_merge()
+    {
+        using var seed = new ClientSiteSeed();
+        var (id, _) = FailedTest(seed);
+        var (other, _) = seed.Db.AddSiteAndUnit("Valley Clinic", "SN-VC");
+        void Keep(string serial, int site, string contact) => Assert.True(EquipmentManager.AddUnit(new Units
+        {
+            SiteID = site, Modality = "CT", Make = "Example", Model = "Optima 660", SerialNumber = serial, Room = "9", Owner = "Admin", ServiceContact = contact
+        }));
+        Keep("SN-V2", other.SiteID!.Value, "Valley biomed, biomed@valley.example.org");
+        Assert.Null(ServiceDeskEmail.ForSession(id).Address);
+
+        RecordMerges.Merge(MergeKind.Site, seed.Site, other.SiteID!.Value, new Dictionary<string, MergeTake>());
+        Assert.Equal("biomed@valley.example.org", ServiceDeskEmail.ForSession(id).Address);
+    }
+
+    /// <summary>The service can refuse a queued email: the service log says "queued", and "Emailed" only once it went.</summary>
+    [AvaloniaTheory]
+    [InlineData("Sent")]
+    [InlineData("Failed")]
+    [InlineData("Cancelled")]
+    public async Task A_queued_email_is_logged_as_sent_only_after_it_was_sent(string outcome)
+    {
+        using var seed = new ClientSiteSeed();
+        var (id, _) = FailedTest(seed);
+        var said = new List<string>();
+        var steps = new ServiceDeskEmailing(new DialogManager(), (message, _) => said.Add(message), () => { });
+        var hasService = ScheduledSends.HasService;
+        ScheduledSends.HasService = () => true;
+        try
+        {
+            await steps.StartAsync(null, () => ServiceDeskEmail.ForSession(id));
+            var compose = steps.Composer!;
+            (compose.To, compose.SendsLater, compose.HasNoPatientData) = ("desk@example.com", true, true);
+            compose.SendCommand.Execute(null);
+            Assert.Null(compose.ValidationMessage);
+            Settle();
+        }
+        finally
+        {
+            ScheduledSends.HasService = hasService;
+        }
+
+        string Log() => Assert.Single(ServiceCalls.Get(seed.Ct.id!.Value)).Description!;
+        Assert.StartsWith("Email to desk@example.com queued on", Log());
+        Assert.Contains("not sent yet", Log());
+        Assert.Equal(0, ServiceDeskEmail.SettleQueued());
+
+        var send = Assert.Single(ScheduledSends.Queue(seed.Admin.UserId!.Value));
+        Assert.Null(ScheduledSends.Reschedule(seed.Admin.UserId!.Value, send.Id, DateTime.Now.AddDays(5)));
+        var findings = Log()[Log().IndexOf("not sent yet", StringComparison.Ordinal)..]["not sent yet".Length..];
+        Db.Execute("UPDATE ScheduledSends SET State = $s, SentAt = $at, Problem = $p WHERE ID = $id", ("$s", outcome),
+            ("$at", outcome == "Sent" ? new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc).ToString("O") : null), ("$p", outcome == "Failed" ? "The address is not on the approved list." : null), ("$id", send.Id));
+        Assert.Equal(1, ServiceDeskEmail.SettleQueued());
+        Assert.Equal(outcome switch
+        {
+            "Sent" => $"Emailed desk@example.com on {new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc).ToLocalTime():yyyy-MM-dd HH:mm}",
+            "Failed" => "Email to desk@example.com not sent (The address is not on the approved list)",
+            _ => "Email to desk@example.com cancelled, not sent"
+        } + findings, Log());
+        Assert.Equal(0, ServiceDeskEmail.SettleQueued());
+    }
+
     [AvaloniaFact]
     public void Send_later_queues_the_text_and_the_photos_as_one_pdf_and_nothing_else()
     {

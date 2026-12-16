@@ -1255,7 +1255,7 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 | `PastResultImportsViewModel`, `ImportedTestViewModel` | The list of imports (Save Source File…, Undo Import…) and one imported test, read only. |
 | `UnitHandoverViewModel` | Hand Over Unit History (Q99): what goes in and what is left out, then one ZIP (`Services/UnitHandover.cs`, built in a temporary folder that is always removed). |
 | `UnitChangeReportViewModel`, `RateVisitViewModel`, `SignedReportsDownloadViewModel` | Client dialogs: report a unit change (Q29), rate a visit (Q48), one ZIP of the signed reports (Q78, `Services/SignedReportArchive.cs`). `SiteReportDialogs` opens them, and the staff dialogs `AnswerDownMarkViewModel`, `PlanUnitTestViewModel` and `VisitRatingsViewModel`, from every page. |
-| `ServiceDeskEmailViewModel` | Email Service Desk (Q90): the draft, its photos and the patient-data tick. `ServiceDeskEmailing` opens the mail program or Send Later and logs the service call after the person says that the email was sent (`Services/ServiceDeskEmail.cs`). |
+| `ServiceDeskEmailViewModel` | Email Service Desk (Q90): the draft, its photos and the patient-data tick. `ServiceDeskEmailing` opens the mail program or Send Later and logs the service call after the person says that the email was sent (`Services/ServiceDeskEmail.cs`). A Send Later email is logged as queued; `ServiceDeskEmail.SettleQueued` writes what became of it after a sync. |
 | `SiteSummaryViewModel` | Site/modality comparison (§8.7). |
 | `SuiteViewerViewModel` | Read-only View Suite dialog of a unit's suite (§8.7). |
 | `ReleaseNotesViewModel` | "What changed in your tests" panel shown by `MainViewModel` after sign-in (§8.20). |

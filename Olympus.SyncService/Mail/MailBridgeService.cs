@@ -412,23 +412,23 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
     /// <summary>
     /// Which addresses may get or answer <paramref name="records"/> of the site (Q77). A contact changes its own address, and the site's contact list
     /// is not the account list, so an address without an account proves nothing: as soon as one account of the site may not see a record, only the
-    /// address of an account that may see it passes, and not when a second account with the same address may not.
+    /// address of an account that may see it passes, and not when a second account with the same address may not. Only the accounts of this site
+    /// (and staff) count: an account of another site can type any address as its own and must not stop this site's mail.
     /// </summary>
     private Func<string, bool> MaySee(string siteUid, params StoredRow[] records)
     {
-        var accounts = new List<(string? Email, bool OfSite, bool Allowed)>();
+        var accounts = new List<(string? Email, bool Allowed)>();
         foreach (var stub in rows.LiveStubs("Users", "Email"))
         {
             if (rows.Find(stub.Uid) is not { Deleted: false } user) continue;
             var level = AccessLevel.FromPayload(Row(user)["AccessLevel"]);
             var staff = AccessLevel.IsStaff(level);
             var area = level is null or AccessLevel.Client ? ClientAreaFilter.Of(user, stub.Uid, rows.FindHead, rows.Find) : null;
-            accounts.Add((stub[0]?.Trim(), staff || ClientScopes.SitesOf(user, rows.Find).Contains(siteUid), area is null || records.All(area.Allows)));
+            if (staff || ClientScopes.SitesOf(user, rows.Find).Contains(siteUid)) accounts.Add((stub[0]?.Trim(), area is null || records.All(area.Allows)));
         }
 
-        if (accounts.All(a => a.Allowed || !a.OfSite)) return address => accounts.All(a => a.Allowed || !MailBridge.SameAddress(a.Email, address));
-        return address => accounts.Where(a => MailBridge.SameAddress(a.Email, address)).ToList() is { Count: > 0 } owners
-                          && owners.All(a => a.Allowed) && owners.Any(a => a.OfSite);
+        if (accounts.All(a => a.Allowed)) return _ => true;
+        return address => accounts.Where(a => MailBridge.SameAddress(a.Email, address)).ToList() is { Count: > 0 } owners && owners.All(a => a.Allowed);
     }
 
     private bool UnderLimit(MailConfig config) => store.SentSince(Now.AddHours(-1)) < config.MaxPerHour;

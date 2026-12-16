@@ -45,7 +45,10 @@ public enum UnitDownState
     /// <summary>The site says the unit works again; the practice has not answered.</summary>
     ReportedBack,
 
-    /// <summary>The practice answered Not down or Returned, but the unit is Out of service (another edit won): its due date waits, so staff answer again.</summary>
+    /// <summary>
+    /// The practice answered Not down or Returned, but the unit is Out of service by an edit from before or near the answer (that edit won, or
+    /// its time is not known): its due date waits, so staff say which is right.
+    /// </summary>
     StillOutOfService
 }
 
@@ -59,7 +62,7 @@ public sealed record UnitDownStatus(UnitDownState State, UnitDownMark Mark)
     {
         UnitDownState.ReportedDown => "Reported down by the site",
         UnitDownState.ReportedBack => "Reported back by the site",
-        UnitDownState.StillOutOfService => "Still out of service",
+        UnitDownState.StillOutOfService => "Check: out of service?",
         UnitDownState.ConfirmedDown => UnitServiceStatus.OutOfService,
         _ => string.Empty
     };
@@ -129,6 +132,7 @@ public static class UnitDownMarks
             .GroupBy(m => m.UnitId)
             .Select(g => Newest(g))
             .Select(m => new UnitDownStatus(StateOf(m.Kind, inService[m.UnitId]), m))
+            .Select(s => s.State == UnitDownState.StillOutOfService && IsSetLater(Db.Query(connection, LastSetOut, SetAt, ("$u", s.Mark.UnitId)), s.Mark) ? s with { State = UnitDownState.None } : s)
             .Select(s => isClient && s.State == UnitDownState.StillOutOfService ? s with { State = UnitDownState.None } : s)   // the site reads its answer
             .Where(s => s.State != UnitDownState.None || (answeredSince is { } since && s.Mark.MarkedDate >= since && s.Mark.Kind is SiteReportWrites.NotDown or SiteReportWrites.Returned))
             .ToDictionary(s => s.Mark.UnitId);
@@ -164,6 +168,20 @@ public static class UnitDownMarks
         SiteReportWrites.NotDown or SiteReportWrites.Returned when !UnitServiceStatus.IsInService(serviceStatus) => UnitDownState.StillOutOfService,
         _ => UnitDownState.None
     };
+
+    /// <summary>Staff who set the unit Out of service this long after the answer knew the answer: that is a new fact, not an open question.</summary>
+    private static readonly TimeSpan NearTheAnswer = TimeSpan.FromDays(1);
+
+    /// <summary>When the audit trail, which all staff computers share, last says that the unit was set to a status other than In service.</summary>
+    private const string LastSetOut = """
+                                      SELECT At FROM AuditLog WHERE Entity = 'Unit' AND Field = 'ServiceStatus' AND COALESCE(NewValue, '') <> ''
+                                        AND EntityUid = (SELECT Uid FROM Units WHERE ID = $u) ORDER BY At DESC LIMIT 1
+                                      """;
+
+    private static DateTime? SetAt(SqliteDataReader r) =>
+        DateTime.TryParse(r.Str(0), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at.ToLocalTime() : null;
+
+    private static bool IsSetLater(List<DateTime?> setOut, UnitDownMark answer) => setOut is [{ } at] && at > answer.ReceivedDate + NearTheAnswer;
 
     /// <summary>
     /// A client account marks one of its site's units down (a reason is needed) or back in use. Only a report: nothing of the unit changes.
@@ -212,7 +230,9 @@ public static class UnitDownMarks
         var status = Db.Query(transaction, "SELECT ServiceStatus FROM Units WHERE ID = $u", r => r.Str(0), ("$u", unitId)).FirstOrDefault();
         if (UnitServiceStatus.IsRetired(status)) throw new InvalidOperationException("This unit is retired.");
         var marks = Db.Query(transaction, $"SELECT {Columns} FROM UnitDownMarks WHERE UnitID = $u", Read, ("$u", unitId));
-        return (marks.Count == 0 ? UnitDownState.None : StateOf(Newest(marks).Kind, status), !UnitServiceStatus.IsInService(status));
+        var state = marks.Count == 0 ? UnitDownState.None : StateOf(Newest(marks).Kind, status);
+        if (state == UnitDownState.StillOutOfService && IsSetLater(Db.Query(transaction, LastSetOut, SetAt, ("$u", unitId)), Newest(marks))) state = UnitDownState.None;
+        return (state, !UnitServiceStatus.IsInService(status));
     }
 
     private static int Insert(SqliteTransaction transaction, int unitId, string kind, string? note, User user, DateTime now)

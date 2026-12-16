@@ -85,6 +85,27 @@ public sealed class AreaMailTests : IDisposable
         Assert.Empty(await SentForAsync(_whole));
     }
 
+    /// <summary>Anybody can type any address as its own: the limited contact of another site must not stop this site's mail.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_account_of_another_site_that_takes_a_contacts_address_stops_no_mail_here(bool thisSiteHasALimit)
+    {
+        await SetUpAsync();
+        var elsewhere = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Site(elsewhere, "Lakeside"))).Status);
+        await AccountAsync("kim");
+        if (thisSiteHasALimit) await AccountAsync("jo", "CT");
+        _s.AddAccount("eve", AccessLevel.Client);
+        var eve = User(NewUid(), "eve", AccessLevel.Client, elsewhere);
+        eve.Row![ClientAreas.Column] = ClientArea.Store(["CT"]);
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(eve)).Status);
+        var driver = new SyncDriver(_s, await _s.SignInAsync("eve", device: "eve PC"));
+        Assert.Equal(ChangeStatus.Accepted, (await driver.PushOneAsync(Up("Users", eve.Uid!, Row(("Email", "kim@site.test")), Store.Find(eve.Uid!)!.Seq, Clock.At(3)))).Status);
+
+        Assert.Equal(thisSiteHasALimit ? ["kim@site.test"] : ["jo@site.test", "kim@site.test"], await SentForAsync(_whole));
+    }
+
     [Fact]
     public async Task A_site_without_a_limited_contact_gets_its_messages_as_before()
     {

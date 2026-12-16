@@ -37,6 +37,13 @@ Reports you started and have not finished show as progress bars. Click one to ca
 ## While it loads
 The tiles come first, then the charts, then the lists. Cards still loading show a grey placeholder, never a false zero. If one part cannot load, it says so in place ("Couldn't load overdue units") with **Retry**, and the rest of the page still works.
 
+## What a site reports
+
+- **Reported down**: a contact marked a unit down or back in use. You see who and when. The unit's test stays due until you answer. Click **Answer…**: "The unit is down" sets it Out of service and its due date waits; "The unit is not down" removes the mark.
+- **Is it out of service?**: you answered that the unit works, but the register says Out of service. Say which is right.
+- **Unit added, replaced or removed**: click **Accept** to change the unit register in one step. Olympus then offers to plan the acceptance test. **Decline…** asks for a reason that the site sees.
+- **Visit Ratings…** in the ⋯ menu shows what the contacts said about the visits. An administrator sees the figures of each physicist; a physicist sees only their own.
+
 ## Keyboard
 - Tab reaches every tile, site row, chart card and bar; Enter opens it.
 - The arrow keys move between the tiles, between the site rows and across the chart cards.

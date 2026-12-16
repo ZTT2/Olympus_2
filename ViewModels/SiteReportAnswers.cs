@@ -183,7 +183,7 @@ public sealed partial class AnswerDownMarkViewModel : ViewModelBase
         _unit = unit;
         _now = now ?? (() => DateTime.Now);
         UnitText = Units.MakeModelLabel(unit);
-        MarkText = status.Mark.Text;
+        MarkText = status.State == UnitDownState.StillOutOfService ? status.Mark.Text.TrimEnd('.') + ". But the register says that the unit is Out of service. Which is right?" : status.Mark.Text;
         Choices = status.State switch
         {
             UnitDownState.ReportedDown =>

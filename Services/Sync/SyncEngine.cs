@@ -591,7 +591,7 @@ public static partial class SyncEngine
         while (true)
         {
             cancel.ThrowIfCancellationRequested();
-            var page = await client.PullAsync(after, context.PullPageSize, cancel).ConfigureAwait(false);
+            var page = await client.PullAsync(after, context.PullPageSize, cancel, reset: seen is not null).ConfigureAwait(false);
             if (seen is not null)
                 foreach (var change in page.Changes.Where(c => c.Op == SyncOp.Upsert)) seen.Add(change.Uid);
             if (page.Changes.Count > 0) await applier.ApplyAsync(page.Changes, cancel).ConfigureAwait(false);

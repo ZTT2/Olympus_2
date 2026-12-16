@@ -453,6 +453,64 @@ public sealed class ClientAreaTests : IDisposable
         Assert.Equal((await ct.PullAllAsync()).Select(c => c.Uid), got);
     }
 
+    /// <summary>A newer app goes on from the cursor of an empty page, so a long read stops; an older one would take it for the end.</summary>
+    [Fact]
+    public async Task A_long_read_stops_with_its_cursor_for_a_newer_app_only()
+    {
+        await SetUpAsync();
+        var (ct, _) = await ContactAsync("ct", "CT");
+        var start = Store.CurrentSeq();
+        for (var i = 0; i < 3; i++) await _admin.PushOneAsync(UnitOf(NewUid(), "MRI"));
+        var last = NewUid();
+        await _admin.PushOneAsync(UnitOf(last, "CT"));
+        _s.Get<PullService>().ReadOnFor = TimeSpan.Zero;
+
+        var page = await ct.PullAsync(start, limit: 1);
+        Assert.Equal((0, true), (page.Changes.Count, page.More));
+        Assert.True(page.LastSeq > start);
+        Assert.Contains(last, (await ct.PullAllAsync(start, limit: 1)).Select(c => c.Uid));
+
+        foreach (var namesCatalogue in new[] { true, false })
+        {
+            ct.CatalogueVersion = PullService.SaysResetSince - 1;
+            ct.PullNamesCatalogue = namesCatalogue;
+            Assert.Equal(last, Assert.Single((await ct.PullAsync(start, limit: 1)).Changes).Uid);
+        }
+    }
+
+    [Fact]
+    public async Task A_pull_that_nobody_waits_for_stops()
+    {
+        await SetUpAsync();
+        var (ct, _) = await ContactAsync("ct", "CT");
+        var start = Store.CurrentSeq();
+        for (var i = 0; i < 3; i++) await _admin.PushOneAsync(UnitOf(NewUid(), "MRI"));
+        var account = _s.Get<AccountStore>().FindByUsername("ct")!;
+        Assert.Throws<OperationCanceledException>(() => _s.Get<PullService>().Pull(account, start, 1, cancel: new CancellationToken(true)));
+    }
+
+    /// <summary>An app also pulls everything again after an update; that run removes nothing, so it must not count as the reset.</summary>
+    [Fact]
+    public async Task Only_a_pull_that_says_it_is_the_reset_counts_as_one_and_every_pull_from_the_start_of_an_older_app()
+    {
+        await SetUpAsync();
+        var (ct, me) = await ContactAsync("ct");
+        await ct.PullAllAsync();
+        await _admin.PushOneAsync(Person(me, "ct", _site, "CT") with { BaseSeq = Store.Find(me)!.Seq, ChangedAt = Clock.At(1) });
+        ct.PullIsReset = false;
+        await ct.PullAllAsync();
+        Assert.True(await ResetAskedAsync(ct));
+        ct.PullIsReset = true;
+        await ct.PullAllAsync();
+        Assert.False(await ResetAskedAsync(ct));
+
+        await _admin.PushOneAsync(Person(me, "ct", _site) with { BaseSeq = Store.Find(me)!.Seq, ChangedAt = Clock.At(2) });
+        Assert.True(await ResetAskedAsync(ct));
+        (ct.PullIsReset, ct.CatalogueVersion) = (false, PullService.SaysResetSince - 1);
+        await ct.PullAllAsync();
+        Assert.False(await ResetAskedAsync(ct));
+    }
+
     /// <summary>A pull takes the write lock for the scope state only when that state changes.</summary>
     [Fact]
     public async Task A_computer_without_a_waiting_reset_does_not_write_its_scope_state()

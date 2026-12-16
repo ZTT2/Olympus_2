@@ -13,7 +13,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// The steps of Email Service Desk… (Q90), shared by the Test Results tab and the Follow-ups page: reads the source, shows the dialog,
 /// opens the draft in the mail app, then asks "Did you send it?". Yes logs the service call; No leaves the service log as it is. An email
-/// queued with Send later is logged at once, with the time it goes out.
+/// queued with Send later is logged as queued, and as sent only after the sync service sent it (<see cref="ServiceDeskEmail.SettleQueued"/>).
 /// </summary>
 public sealed class ServiceDeskEmailing : ViewModelBase
 {
@@ -79,9 +79,10 @@ public sealed class ServiceDeskEmailing : ViewModelBase
 
         if (choice.QueuedFor is { } at)
         {
-            var when = at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            if (choice.LogsCall) Log(source, choice, $"Email to {choice.Address} set to go out on {when}");
-            else _say($"The email goes out on {when}", true);
+            var queued = string.Empty;
+            if (!choice.LogsCall) _say($"The email is queued for {at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}", true);
+            else if (Attempt(() => queued = ServiceDeskEmail.QueuedText(choice.QueuedId, choice.Address, at), "Could not log the service call.") is { } unread) _say(unread, false);
+            else Log(source, choice, queued);
             return;
         }
 

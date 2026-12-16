@@ -103,6 +103,27 @@ public class SiteReportsTests
         Assert.Equal(5 + 1, UnitDownMarks.For(seed.Ct.id!.Value).Count);
     }
 
+    /// <summary>Staff take the unit out of service weeks after the answer: that is their own new decision, and no question to them.</summary>
+    [Theory]
+    [InlineData(30, false)]
+    [InlineData(0, true)]
+    public void A_unit_that_staff_set_out_of_service_long_after_the_answer_asks_nothing(int daysLater, bool asks)
+    {
+        using var seed = new ClientSiteSeed();
+        var client = seed.AddAccount("jo", AccessLevels.Client);
+        var unit = seed.Ct.id!.Value;
+        var answered = DateTime.Now.AddDays(-daysLater);
+        seed.As(client);
+        UnitDownMarks.MarkAsClient(unit, SiteReportWrites.Down, "No X-rays", answered.AddHours(-1));
+        seed.As(seed.Admin);
+        UnitDownMarks.Answer(unit, SiteReportWrites.NotDown, null, seed.Admin, answered);
+        Assert.Equal(1, EquipmentManager.SetUnitsServiceStatus([unit], UnitServiceStatus.OutOfService));
+
+        Assert.Equal(asks, UnitDownMarks.Current().ContainsKey(unit));
+        if (asks) UnitDownMarks.Answer(unit, SiteReportWrites.Confirmed, null, seed.Admin, DateTime.Now);
+        else Assert.Throws<InvalidOperationException>(() => UnitDownMarks.Answer(unit, SiteReportWrites.Confirmed, null, seed.Admin, DateTime.Now));
+    }
+
     /// <summary>The answer came in, but the unit stayed Out of service (another edit won): the due date waits, so staff must look at it.</summary>
     [Theory]
     [InlineData(SiteReportWrites.NotDown)]
@@ -123,9 +144,10 @@ public class SiteReportsTests
         var waiting = UnitDownMarks.Current()[unit];
         Assert.Equal((UnitDownState.StillOutOfService, true), (waiting.State, waiting.NeedsAnswer));
         var row = Assert.Single(DownMarkRow.Read(new Dictionary<int, Units> { [unit] = EquipmentManager.GetUnit(unit)! }, new Dictionary<int, string>()));
-        Assert.Contains("still out of service", row.Title);
+        Assert.Contains("is it out of service?", row.Title);
         var dialog = new AnswerDownMarkViewModel(new ShadUI.DialogManager(), seed.Ct, waiting);
         Assert.Equal([SiteReportWrites.Returned, SiteReportWrites.Confirmed], dialog.Choices.Select(c => c.Answer));
+        Assert.Contains("the register says that the unit is Out of service", dialog.MarkText);
 
         seed.As(client);   // the site reads the answer it got, not the practice's loose end
         Assert.DoesNotContain(UnitDownMarks.Current().Values, d => d.NeedsAnswer);

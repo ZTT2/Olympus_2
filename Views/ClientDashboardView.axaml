@@ -33,6 +33,7 @@
         <Style Selector="ListBox.ClientRows">
             <Setter Property="Background" Value="Transparent" />
         </Style>
+        <Style Selector="ListBox.ClientRows > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}">

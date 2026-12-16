@@ -85,6 +85,7 @@ public partial class MainViewModel : PageViewModel
         Services.Sync.AppSync.Scheduler.RunFinished += result =>
         {
             if (result.Pulled > 0) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
+            Services.ServiceDeskEmail.SettleAfterSync();   // Q90: an email that was queued is logged as sent once it is
         };
         GoToLogin();
     }

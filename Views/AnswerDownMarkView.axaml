@@ -21,13 +21,13 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:DownAnswerChoice">
-                            <RadioButton GroupName="DownAnswer" IsChecked="{Binding IsChosen, Mode=OneWay}" AutomationProperties.Name="{Binding Text}"
-                                         Command="{Binding $parent[UserControl].((vm:AnswerDownMarkViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Text}" />
-                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
-                                </StackPanel>
-                            </RadioButton>
+                            <!-- The explanation stands under the choice: a radio button does not wrap its own text -->
+                            <StackPanel>
+                                <RadioButton GroupName="DownAnswer" IsChecked="{Binding IsChosen, Mode=OneWay}" Content="{Binding Text}"
+                                             AutomationProperties.HelpText="{Binding Detail}"
+                                             Command="{Binding $parent[UserControl].((vm:AnswerDownMarkViewModel)DataContext).PickCommand}" CommandParameter="{Binding}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

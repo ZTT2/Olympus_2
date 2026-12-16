@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -22,15 +23,24 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     public const int DefaultLimit = 500;
     public const int MaxLimit = 500;
 
+    /// <summary>The first catalogue whose app says that a pull is its scope reset, and goes on after an empty page that has more after it.</summary>
+    public const int SaysResetSince = 71;
+
+    /// <summary>How long one pull of an app from <see cref="SaysResetSince"/> on looks for a row that it may have, before it gives its cursor back.</summary>
+    public TimeSpan ReadOnFor { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <param name="table">Only this table's records (a computer whose account changed reads the tables with private rows again), read alone from the store: the others' payloads, files included, are not loaded.</param>
     /// <param name="catalogueVersion">The app's catalogue version; null (an app from before the parameter) is old (<see cref="PastResultReadCheck"/>).</param>
     /// <param name="deviceUid">The computer that pulls: its own scope reset ends with the last page of a pull from the start.</param>
-    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null, string? deviceUid = null)
+    /// <param name="reset">The app says that this pull is its scope reset: only then does it drop what the pull does not name. An older app can't say it, so each pull from the start counts for it.</param>
+    public PullResponse Pull(Account account, long after, int? limit, string? table = null, int? catalogueVersion = null, string? deviceUid = null,
+        bool reset = false, CancellationToken cancel = default)
     {
+        var resets = table is null && (reset || catalogueVersion is null or < SaysResetSince);
         // Before the page is read: a change that asks for a reset while it is read asks again.
-        if (table is null && after <= 0 && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.BeginScopeReset(deviceUid);
-        var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table);
-        if (table is not null) return response;
+        if (resets && after <= 0 && deviceUid is not null && account.AccessLevel == AccessLevel.Client) accounts.BeginScopeReset(deviceUid);
+        var response = ReadPage(account, after, limit, out var scope, catalogueVersion, table is null ? null : SyncSchema.Find(table)?.Name ?? table, cancel);
+        if (!resets) return response;
 
         // A client account that pulls from the start has begun its scope reset (§6.5).
         if (scope is not null && after <= 0 && account.ScopeResetRequired) accounts.ClearScopeReset(account.AccountUid);
@@ -59,15 +69,16 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         }
     }
 
-    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, int? catalogueVersion, string? table = null)
+    private PullResponse ReadPage(Account account, long after, int? limit, out RowScope? scope, int? catalogueVersion, string? table = null, CancellationToken cancel = default)
     {
+        var started = Stopwatch.GetTimestamp();
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         scope = scopes.For(account);
         var pageScope = scope;
         var area = ClientAreaFilter.For(account, store);
         // A local-only table's row (one stored before pushes of them were refused) never leaves the service. The cursor passes a row that
-        // is left out. An app up to catalogue 70 ends its pull at an empty page, so a page with none of its rows left reads on: an empty
-        // page always means that nothing more waits.
+        // is left out. An app up to catalogue 70 ends its pull at an empty page, so a page with none of its rows left reads on: for it an
+        // empty page always means that nothing more waits. A newer app goes on from the cursor, so it gets an empty page after ReadOnFor.
         var cursor = Math.Max(after, 0);
         var changes = new List<PulledChange>();
         for (var batch = take; ; batch = MaxLimit)
@@ -83,6 +94,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
             }
 
             if (changes.Count > 0 || rows.Count <= batch) return new PullResponse(changes, rows.Count > batch, cursor);
+            cancel.ThrowIfCancellationRequested();   // nobody waits for the answer any more
+            if (catalogueVersion >= SaysResetSince && Stopwatch.GetElapsedTime(started) >= ReadOnFor) return new PullResponse(changes, true, cursor);
         }
 
         bool Shows(StoredRow row) => (SyncSchema.Find(row.Table) is not { } def || !PushService.IsLocalOnly(def))

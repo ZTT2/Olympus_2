@@ -50,7 +50,7 @@ public sealed partial class ServiceDeskPhotoChoice : ObservableObject
 }
 
 /// <summary>What the user chose: an email to open now in the mail app, or one already queued with Send later.</summary>
-public sealed record ServiceDeskChoice(EmailDraft Draft, string Vendor, IReadOnlyList<ServiceDeskFinding> Findings, bool LogsCall, bool KeepsAddress, DateTime? QueuedFor)
+public sealed record ServiceDeskChoice(EmailDraft Draft, string Vendor, IReadOnlyList<ServiceDeskFinding> Findings, bool LogsCall, bool KeepsAddress, DateTime? QueuedFor, int QueuedId = 0)
 {
     public string Address => Draft.To[0].Address;
 }
@@ -208,25 +208,26 @@ public partial class ServiceDeskEmailViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         DateTime? queuedFor = null;
+        var queuedId = 0;
         if (SendsLater)
         {
             var at = ScheduledSends.Parse(DayText, TimeText, _now());
-            ValidationMessage = ScheduledSends.Problem(Body, at, _now()) ?? Attempt(() => Queue(to!, at!.Value), "Could not queue the email.");
+            ValidationMessage = ScheduledSends.Problem(Body, at, _now()) ?? Attempt(() => queuedId = Queue(to!, at!.Value), "Could not queue the email.");
             if (ValidationMessage is not null) return;
             queuedFor = at;
         }
 
         Result = new ServiceDeskChoice(new EmailDraft(to!, [], Subject.Trim(), Body, ServiceDeskEmail.Attachments(ChosenPhotos)),
-            Vendor?.Trim() ?? string.Empty, Chosen, LogsCall, KeepsAddress && OffersKeepAddress, queuedFor);
+            Vendor?.Trim() ?? string.Empty, Chosen, LogsCall, KeepsAddress && OffersKeepAddress, queuedFor, queuedId);
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
-    private void Queue(IReadOnlyList<EmailAddress> to, DateTime at)
+    private int Queue(IReadOnlyList<EmailAddress> to, DateTime at)
     {
         var photos = ChosenPhotos;
         (string, byte[])? file = photos.Count == 0 ? null
             : ServiceDeskEmail.PhotoPdf(_source, new LetterDraft(Vendor.NullIfBlank()?.Trim() ?? "Service desk", null, Subject.Trim(), Body), photos, _now().Date);
-        ScheduledSends.AddEmail(Subject, Body, to.Select(a => a.Address), at, _now(), file);
+        return ScheduledSends.AddEmail(Subject, Body, to.Select(a => a.Address), at, _now(), file);
     }
 
     [RelayCommand]

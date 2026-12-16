@@ -79,6 +79,32 @@ public sealed class ClientAreaSyncTests
         Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'Units' AND Deleted = 1"));
     }
 
+    /// <summary>A delete group that leaves a mark out is refused, so the app must send the marks of the site's units with it.</summary>
+    [Fact]
+    public async Task An_administrators_delete_of_a_site_takes_the_down_marks_of_its_units_along()
+    {
+        using var h = new SyncHarness();
+        var (office, clinic, site, ct, room) = await OfficeAndClinicAsync(h);
+        var there = int.Parse(Scalar(clinic, "SELECT ID FROM Units WHERE SerialNumber = 'SN-CT'")!);
+        h.As(clinic, () => UnitDownMarks.MarkAsClient(there, SiteReportWrites.Down, "No X-rays", DateTime.Now), Person(h, clinic, "jo"));
+        await h.SyncAsync(clinic);
+        await h.SyncAsync(office);
+        var admin = Person(h, office, SyncHarness.AdminUsername);
+        h.As(office, () => UnitDownMarks.Answer(ct, SiteReportWrites.Confirmed, null, admin, DateTime.Now), admin);
+        await h.SyncAllAsync();
+        Assert.Equal(2, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'UnitDownMarks' AND Deleted = 0"));
+
+        h.As(office, () =>
+        {
+            EquipmentManager.DeleteUnit(ct);   // the app deletes a site only after its units
+            EquipmentManager.DeleteUnit(room);
+            EquipmentManager.DeleteSite(site);
+        }, admin);
+        await h.SyncAllAsync();
+        Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName IN ('Sites', 'Units', 'UnitDownMarks') AND Deleted = 0"));
+        foreach (var at in new[] { office, clinic }) Assert.Equal(0, Count(at, "SELECT (SELECT COUNT(*) FROM Units) + (SELECT COUNT(*) FROM UnitDownMarks)"));
+    }
+
     [Fact]
     public async Task An_administrators_phone_number_typed_on_an_old_copy_does_not_take_the_limit_away()
     {
