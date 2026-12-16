@@ -186,6 +186,8 @@ One line per choice: `Q<n>: choice (why)`.
 - Q41 to Q98: the site in an add form stays empty unless only one site is possible.
 - **Wishes of 2026-12-16 (not in the 85), merged 2.99.2 (9e7a27fa):** Site Workspace can show only site groups first (a click on a group shows its sites); the Dashboard's Site Map opens in its own large window, the wheel zooms about the pointer and nothing around the map scrolls; a site without a location gets one by a click on the map. No server change.
 
+- **Wish of 2026-12-16 (not in the 85), merged 2.101.0 (1cbf50c9), D378, SyncSchema 74:** a picture for each site group (Edit Site Group › Set Picture…; a file, a drop or a paste; PNG kept at 256 px or less; SVG is refused), shown in the Site Workspace, the Site Groups page and the group filters. Staff only. With it: a delete and a new version of one record in one batch no longer stop the sync, a refused delete never overwrites a record here that still waits, and a test from another computer sets "Last tested" of its unit. Full run 15,858 passed, 1 failed (a test that ran browser code on several threads; 3 reruns green).
+
 ## Sync server redeploy
 
 Zack, 2026-12-15 ("Shouldn't you be the one to redeploy the server?"): the lead redeploys the live sync server.
