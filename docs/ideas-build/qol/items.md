@@ -196,6 +196,7 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | 2026-12-16 00:30 UTC | 2.96.0 (879feeed, before: c8b5ca32) | 70 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.96.0` (it has the browser client of batch 1). Not checked: two real computers that sync groups. |
 | 2026-12-16 02:05 UTC | 2.96.1 (aa9312fd, before: 879feeed) | 70 | Done: Microsoft.Data.Sqlite.Core 10.0.16 (efcore issue 39008: one pooled connection for two threads; 0 in 266,112 opens, before 19 and 11 in about 270,000). `/health` and `/app/` good, no errors in the log, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.96.1`. |
 | 2026-12-16 03:05 UTC | 2.97.0 (0476bff2, before: aa9312fd) | 71 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.97.0`. Not checked: a real client computer with a modality limit. |
+| 2026-12-16 04:10 UTC | 2.98.0 (5150f1b5, before: 0476bff2) | 72 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.98.0`. Caution: after the first agreement, quote or invoice, a server older than 2.98.0 does not know these tables. |
 
 ## Leftovers
 
