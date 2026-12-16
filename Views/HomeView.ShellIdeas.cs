@@ -12,6 +12,7 @@ public partial class HomeView
         if (DataContext is not HomeViewModel home) return false;
         if (KeyMap.GoBack.Matches(e.Key, e.KeyModifiers))
         {
+            if (SiteWorkspaceView.TakesAltLeft(e.Source)) return false;   // the list of sites goes up one site group
             if (home.GoBackCommand.CanExecute(null)) home.GoBackCommand.Execute(null);
             e.Handled = true;
             return true;

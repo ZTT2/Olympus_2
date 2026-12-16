@@ -195,6 +195,7 @@ public static class KeyboardShortcuts
         var key = parts[^1] switch
         {
             "Esc" => "Escape",
+            "Backspace" => "Back",
             "/" => "OemQuestion",
             "," => "OemComma",
             var k when k.Length == 1 && char.IsDigit(k[0]) => "D" + k,

@@ -293,6 +293,7 @@ public partial class MainViewModel : PageViewModel
         DicomViewerWindow.CloseAll();
         // Page windows too: each keeps its filters for the account and disposes its page.
         PageWindow.CloseAll();
+        SiteMapWindow.CloseAll();
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();

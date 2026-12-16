@@ -12,7 +12,7 @@
     <!-- The site picker shared by the Equipment Manager, the Client Report Viewer and Shielding: a filter box, a states
          drop-down and a summary on top, then a wrapping grid of site cards (and an Add Site card when the page can add).
          It only shows what the page gives it: the page filters the cards (its own filter and access rules). -->
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}"
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}"
           controls:ListShortcuts.AddCommand="{Binding $parent[views:SitePicker].AddCommand}"
           controls:ListShortcuts.ReloadCommand="{Binding $parent[views:SitePicker].ReloadCommand}"
           controls:ListShortcuts.FilterBox="{Binding #FilterBox}">
@@ -58,7 +58,14 @@
                    IsVisible="{Binding $parent[views:SitePicker].Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Text="{Binding $parent[views:SitePicker].Note}" />
 
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled"
+        <!-- Show site groups first (the Site Workspace): the option, then where the cards stand and the way up -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding $parent[views:SitePicker].HasSiteGroups}">
+            <CheckBox x:Name="GroupsFirstBox" Content="Show site groups first" VerticalAlignment="Center" IsChecked="{Binding $parent[views:SitePicker].ShowGroupsFirst, Mode=TwoWay}"
+                      ToolTip.Tip="The page opens with the site groups. Click a group to choose one of its sites." />
+            <views:SiteGroupTrail VerticalAlignment="Center" Crumbs="{Binding $parent[views:SitePicker].GroupPath}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled"
                       IsVisible="{Binding $parent[views:SitePicker].HasItems}">
             <ItemsControl x:Name="CardsHost">
                 <ItemsControl.ItemsPanel>
@@ -118,6 +125,9 @@
                                     <TextBlock Classes="PanelTitle" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding GroupPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding GroupPath}"
+                                               ToolTip.Tip="{Binding GroupPath}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                                IsVisible="{Binding HasAddress}" Text="{Binding Address}" />
                                     <!-- The facility, when the cards span more than one -->
                                     <Panel IsVisible="{Binding $parent[views:SitePicker].ShowsFacility}">
@@ -151,6 +161,36 @@
                             </Border>
                         </Button>
                     </DataTemplate>
+                    <!-- A site group: a card without a photo; a click opens its level -->
+                    <DataTemplate x:DataType="vm:SiteGroupCard">
+                        <Button Classes="Ghost SiteCard" Command="{Binding Open}" AutomationProperties.Name="{Binding AccessibleName}">
+                            <Border Classes="SiteCardFace" MinHeight="0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <LucideIcon Kind="Building" VerticalAlignment="Top" Foreground="{DynamicResource MutedColor}" />
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="PanelTitle" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding HasAbove}" Text="{Binding Above}" ToolTip.Tip="{Binding Above}" />
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding CountText}" />
+                                        <Border Classes="StatusBadge Pass" HorizontalAlignment="Left" IsVisible="{Binding IsPass}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="CircleCheck" />
+                                                <TextBlock Text="{Binding ChipText}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="StatusBadge Fail" HorizontalAlignment="Left" IsVisible="{Binding IsError}">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <LucideIcon Kind="TriangleExclamationPoint" />
+                                                <TextBlock Text="{Binding ChipText}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <LucideIcon Grid.Column="2" Kind="ChevronRight" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
                     <DataTemplate x:DataType="views:SitePickerAddCard">
                         <Button Classes="Ghost SiteCard AddCard"
                                 AutomationProperties.Name="{Binding Text}"
@@ -172,7 +212,7 @@
         </ScrollViewer>
 
         <!-- No sites at all -->
-        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoSites}">
+        <StackPanel Grid.Row="3" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoSites}">
             <LucideIcon Kind="Hospital" />
             <TextBlock Text="No sites yet" />
             <TextBlock Classes="Hint" Text="{Binding $parent[views:SitePicker].EmptyHint}"
@@ -196,7 +236,7 @@
         </StackPanel>
 
         <!-- Sites exist, none match the filter or state -->
-        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoMatch}">
+        <StackPanel Grid.Row="3" Classes="EmptyState" IsVisible="{Binding $parent[views:SitePicker].ShowsNoMatch}">
             <LucideIcon Kind="Search" />
             <TextBlock Text="No sites match the filter" />
             <Button Classes="Outline" HorizontalAlignment="Center"

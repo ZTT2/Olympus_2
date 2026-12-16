@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Controls.SiteMapPane">
+    <!-- The map with its zoom buttons: the Site Map window and the Equipment Manager's Map view show the same one.
+         The buttons stand on a solid card with a border, so they are clear over light and dark map tiles in both themes. -->
+    <Panel>
+        <controls:SiteMapCanvas x:Name="Canvas"
+                                Viewport="{Binding $parent[controls:SiteMapPane].Viewport}"
+                                Pins="{Binding $parent[controls:SiteMapPane].Pins}"
+                                TileSource="{Binding $parent[controls:SiteMapPane].TileSource}"
+                                PinCommand="{Binding $parent[controls:SiteMapPane].PinCommand}"
+                                PinCommandText="{Binding $parent[controls:SiteMapPane].PinCommandText}"
+                                MovePinCommand="{Binding $parent[controls:SiteMapPane].MovePinCommand}"
+                                IsPlacing="{Binding $parent[controls:SiteMapPane].IsPlacing}"
+                                Marker="{Binding $parent[controls:SiteMapPane].Marker, Mode=TwoWay}"
+                                AutomationProperties.Name="{Binding $parent[controls:SiteMapPane].MapName}"
+                                AutomationProperties.HelpText="Arrow keys pan and + and − zoom. N and P go to the next and the previous site, Enter opens it and the menu key shows its menu." />
+        <Border x:Name="ZoomButtons" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource OverlayMargin}" Padding="{DynamicResource OverlayPadding}"
+                Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource OutlineColor}" BorderThickness="1"
+                CornerRadius="{DynamicResource MdCornerRadius}" BoxShadow="{DynamicResource PanelShadow}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <Button x:Name="ZoomInButton" Classes="Ghost IconButton" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in (+, or the mouse wheel)" Click="OnZoomIn">
+                    <LucideIcon Kind="Plus" />
+                </Button>
+                <Button x:Name="ZoomOutButton" Classes="Ghost IconButton" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out (−, or the mouse wheel)" Click="OnZoomOut">
+                    <LucideIcon Kind="Minus" />
+                </Button>
+                <Button x:Name="FitAllButton" Classes="Ghost IconButton" AutomationProperties.Name="Fit all sites" ToolTip.Tip="Fit all sites" Click="OnFitAll">
+                    <LucideIcon Kind="MapPinned" />
+                </Button>
+            </StackPanel>
+        </Border>
+    </Panel>
+</UserControl>

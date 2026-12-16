@@ -84,7 +84,7 @@ public static class SiteMap
         return (pins, missing);
     }
 
-    /// <summary>The pin's tooltip: the site, its city, how many units are in each state (worst first) and its physicists.</summary>
+    /// <summary>The pin's tooltip: the site, its city, how many units are in each state (worst first) and its physicists. The map adds what a click does.</summary>
     public static string Tooltip(Sites site, IReadOnlyCollection<WorkState> states, IReadOnlyCollection<string> physicists)
     {
         var lines = new List<string> { site.Name ?? "(unnamed site)" };
@@ -96,7 +96,6 @@ public static class SiteMap
                 .ThenBy(g => UnitWork.Order.ToList().IndexOf(g.Key))
                 .Select(g => $"{g.Count()} {UnitWork.Text(g.Key).ToLowerInvariant()}")));
         if (physicists.Count > 0) lines.Add("Physicist: " + string.Join(", ", physicists));
-        lines.Add("Click to open in Site Workspace");
         return string.Join(Environment.NewLine, lines);
     }
 

@@ -21,6 +21,11 @@ public sealed record WorkspaceTreeData(IReadOnlyList<Sites> Sites, IReadOnlyList
 
     /// <summary>The site groups (Q31), read with the tree.</summary>
     public HealthSystemTree Groups { get; init; } = HealthSystemTree.Empty;
+
+    private ILookup<int?, DueItem>? _bySite;
+
+    /// <summary>A site's units, from one pass over the list.</summary>
+    public IEnumerable<DueItem> UnitsOf(int siteId) => (_bySite ??= Due.ToLookup(d => d.Unit.SiteID))[siteId];
 }
 
 /// <summary>A completed test session and its pass count (null when nothing in it was judged).</summary>

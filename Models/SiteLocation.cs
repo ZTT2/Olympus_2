@@ -19,6 +19,9 @@ public static class SiteLocation
     /// <summary>A coordinate as invariant text with up to six decimals (about 0.1 m), for the audit trail and the editor.</summary>
     public static string? Text(double? degrees) => degrees?.ToString("0.######", CultureInfo.InvariantCulture);
 
+    /// <summary>A coordinate picked on the map, to the six decimals that <see cref="Text"/> shows.</summary>
+    public static double Rounded(double degrees) => System.Math.Round(degrees, 6);
+
     /// <summary>A coordinate typed by the user: the current culture's number format, else the invariant one.</summary>
     public static double? Parse(string? text)
     {

@@ -121,6 +121,24 @@ public partial class SitePicker : UserControl
 
     public ViewModels.SiteGroupChoice? Groups { get => GetValue(GroupsProperty); set => SetValue(GroupsProperty, value); }
 
+    /// <summary>Show site groups first (the Site Workspace): the group cards before the site cards. A page that sets them sets them before its <see cref="Cards"/> change.</summary>
+    public static readonly StyledProperty<IReadOnlyList<SiteGroupCard>?> GroupCardsProperty =
+        AvaloniaProperty.Register<SitePicker, IReadOnlyList<SiteGroupCard>?>(nameof(GroupCards));
+
+    public static readonly StyledProperty<IReadOnlyList<SiteGroupCrumb>?> GroupPathProperty =
+        AvaloniaProperty.Register<SitePicker, IReadOnlyList<SiteGroupCrumb>?>(nameof(GroupPath));
+
+    /// <summary>Shows the option Show site groups first; false on a page that does not offer it.</summary>
+    public static readonly StyledProperty<bool> HasSiteGroupsProperty = AvaloniaProperty.Register<SitePicker, bool>(nameof(HasSiteGroups));
+
+    public static readonly StyledProperty<bool> ShowGroupsFirstProperty =
+        AvaloniaProperty.Register<SitePicker, bool>(nameof(ShowGroupsFirst), defaultBindingMode: BindingMode.TwoWay);
+
+    public IReadOnlyList<SiteGroupCard>? GroupCards { get => GetValue(GroupCardsProperty); set => SetValue(GroupCardsProperty, value); }
+    public IReadOnlyList<SiteGroupCrumb>? GroupPath { get => GetValue(GroupPathProperty); set => SetValue(GroupPathProperty, value); }
+    public bool HasSiteGroups { get => GetValue(HasSiteGroupsProperty); set => SetValue(HasSiteGroupsProperty, value); }
+    public bool ShowGroupsFirst { get => GetValue(ShowGroupsFirstProperty); set => SetValue(ShowGroupsFirstProperty, value); }
+
     private bool _showsNoSites;
     private bool _showsNoMatch;
     private bool _showsEmptyReload;
@@ -199,7 +217,7 @@ public partial class SitePicker : UserControl
         }
         else if (change.Property == AddCommandProperty || change.Property == AddTextProperty ||
                  change.Property == FilterTextProperty || change.Property == ReloadCommandProperty ||
-                 change.Property == ShowEmptyStatesProperty)
+                 change.Property == ShowEmptyStatesProperty || change.Property == GroupCardsProperty)
         {
             Refresh();
         }
@@ -227,17 +245,19 @@ public partial class SitePicker : UserControl
     {
         var cards = Cards?.ToList() ?? new List<SiteCard>();
         _items.Clear();
+        _items.AddRange(GroupCards ?? []);
         _items.AddRange(cards);
-        if (cards.Count > 0 && AddCommand is not null) _items.Add(new SitePickerAddCard(AddText));
+        if (_items.Count > 0 && AddCommand is not null) _items.Add(new SitePickerAddCard(AddText));
         CardsHost.ItemsSource = null;
         CardsHost.ItemsSource = _items.ToList();
 
         var filtered = !string.IsNullOrWhiteSpace(FilterText) || SelectedState is not null || Groups?.IsActive == true;
-        HasItems = cards.Count > 0;
+        var isEmpty = cards.Count == 0 && GroupCards is not { Count: > 0 };
+        HasItems = !isEmpty;
         ShowsFacility = cards.Select(c => c.Facility).Where(f => !string.IsNullOrWhiteSpace(f))
             .Distinct(System.StringComparer.CurrentCultureIgnoreCase).Skip(1).Any();
-        IsEmptyWithoutFilter = cards.Count == 0 && !filtered;
-        IsFilteredEmpty = cards.Count == 0 && filtered;
+        IsEmptyWithoutFilter = isEmpty && !filtered;
+        IsFilteredEmpty = isEmpty && filtered;
         ShowsNoSites = IsEmptyWithoutFilter && ShowEmptyStates;
         ShowsNoMatch = IsFilteredEmpty && ShowEmptyStates;
         ShowsEmptyReload = AddCommand is null && ReloadCommand is not null;

@@ -14,13 +14,13 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The register's Map view (EQM.17, shared block #19): the sites of the units the filters show as Site Map pins in their worst
-/// due-state colour (<see cref="SiteMap"/>, <c>SiteMapCanvas</c>), and the picked site's floor maps with their unit markers (the
+/// due-state colour (<see cref="SiteMap"/>, <c>SiteMapPane</c>), and the picked site's floor maps with their unit markers (the
 /// Site Workspace's own <see cref="FloorMapsViewModel"/> and <c>FloorMapsView</c>, view only here: floors are added and markers
 /// placed in the Site Workspace). No drawing code of its own.
 /// </summary>
 public sealed partial class EquipmentRegisterViewModel
 {
-    /// <summary>The map's part of the world (the canvas pans and zooms it).</summary>
+    /// <summary>The map's part of the world (the map control pans and zooms it).</summary>
     public MapViewport MapViewport { get; } = new();
 
     /// <summary>The map tiles (the app's tile cache; tests none).</summary>
@@ -46,31 +46,6 @@ public sealed partial class EquipmentRegisterViewModel
 
     public bool HasFloorMaps => FloorMaps is not null;
 
-    private (double Width, double Height)? _mapSize;
-
-    /// <summary>The canvas size (the view sets it); the first one fits the map to the pins.</summary>
-    public void SetMapSize(double width, double height)
-    {
-        if (width <= 0 || height <= 0) return;
-        var first = _mapSize is null;
-        _mapSize = (width, height);
-        if (first) FitMap();
-    }
-
-    /// <summary>Shows every pin (Show all, and whenever the filters change the sites shown).</summary>
-    [RelayCommand]
-    private void FitMap()
-    {
-        if (MapPins.Count == 0 || _mapSize is not { } size) return;
-        MapViewport.Fit(MapPins.Select(p => (p.Latitude, p.Longitude)).ToList(), size.Width, size.Height);
-    }
-
-    [RelayCommand]
-    private void ZoomMapIn() => MapViewport.ZoomBy(1);
-
-    [RelayCommand]
-    private void ZoomMapOut() => MapViewport.ZoomBy(-1);
-
     private void UpdateMap()
     {
         if (!IsMapView) return;
@@ -80,7 +55,7 @@ public sealed partial class EquipmentRegisterViewModel
         var (pins, missing) = SiteMap.Build(sites, schedule, new Dictionary<int, WorkState>());
         var refit = !pins.Select(p => p.SiteId).SequenceEqual(MapPins.Select(p => p.SiteId));
         MapPins = pins;
-        if (refit) FitMap();
+        if (refit && pins.Count > 0) MapViewport.FitPoints(pins.Select(p => (p.Latitude, p.Longitude)));
         var keep = MapSite?.SiteId;
         MapSites.Clear();
         foreach (var site in sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
@@ -98,9 +73,9 @@ public sealed partial class EquipmentRegisterViewModel
 
     /// <summary>A pin's click: shows that site's floor maps.</summary>
     [RelayCommand]
-    private void PickMapSite(int siteId)
+    private void PickMapSite(SiteMapPin? pin)
     {
-        if (MapSites.FirstOrDefault(s => s.SiteId == siteId) is { } site) MapSite = site;
+        if (MapSites.FirstOrDefault(s => s.SiteId == pin?.SiteId) is { } site) MapSite = site;
     }
 
     private void UpdateFloorMaps()

@@ -87,8 +87,7 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
     private static TestDatabase OldDatabase(string schema, bool withData = true)
     {
         var db = TestDatabase.Create();
-        SqliteConnection.ClearAllPools();
-        foreach (var file in new[] { db.Path, db.Path + "-wal", db.Path + "-shm" }) File.Delete(file);
+        foreach (var file in new[] { db.Path, db.Path + "-wal", db.Path + "-shm" }) DeleteOnceFree(file);
         using (var c = db.Open())
         {
             Db.Execute(c, File.ReadAllText(FixturePath(schema)));
@@ -97,6 +96,24 @@ public class FixtureMigrationTests(FixtureMigrationTests.MigratedDatabases migra
 
         SqliteConnection.ClearAllPools();
         return db;
+    }
+
+    /// <summary>Deletes a database file. Work that an earlier test left in the background can still read the current database for a moment.</summary>
+    private static void DeleteOnceFree(string file)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            SqliteConnection.ClearAllPools();   // closes only the connections that are not in use
+            try
+            {
+                File.Delete(file);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     private static List<BackupInfo> PreUpgradeBackups() =>
