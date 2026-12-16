@@ -262,6 +262,85 @@ public sealed class DeleteTests
         Projection.AssertConverged(a, b, Tree);
     }
 
+    /// <summary>
+    /// On A: a draft test moves to another unit and gets results, its photo does not reach the service, and the unit it was on is deleted. The service
+    /// still has the test on that unit, so it refuses the delete and sends the unit back with the older test.
+    /// </summary>
+    private static async Task<(Installation A, Installation B, string Old, string Session)> MovedAndHeldBackAsync(SyncHarness h, bool signed)
+    {
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var site = h.AddSite(a, "North Clinic");
+        var old = h.AddUnit(a, site, "SN-1");
+        var next = h.AddUnit(a, site, "SN-2");
+        var session = Uid(a, "TestSessions", h.AddSession(a, old, "draft", TestSession.Draft, "kvp"));
+        await h.SyncAllAsync();
+        var oldUid = Uid(a, "Units", old);
+
+        h.EditSession(a, session, s =>
+        {
+            s.UnitId = next;
+            s.Notes = "measured";
+            s.Results[0].ResultValue = 81;
+            s.Results.Add(new Olympus_2.Models.Testing.TestResult { TestId = "hvl", TestName = "Test hvl", ResultValue = 3, Status = TestStatus.Pass, SortOrder = 1 });
+            if (signed) s.Status = TestSession.Complete;
+        });
+        if (signed) h.SignSession(a, session, "Dr A");
+
+        // The photo changes between its hash and its upload: the service refuses the bytes, so the test waits for the next run.
+        var photo = Path.Combine(a.Context.AssetsRoot, "photo.png");
+        Directory.CreateDirectory(a.Context.AssetsRoot);
+        File.WriteAllBytes(photo, [1, 2, 3]);
+        using (var c = a.Open())
+            Db.Execute(c, "INSERT INTO SyncAttachments (Uid, OwnerTable, OwnerUid, ColumnName, LocalPath, State) VALUES ($id, 'TestSessions', $u, 'Photo', 'photo.png', 'Present')",
+                ("$id", SyncUid.New()), ("$u", session));
+        a.Interceptor.Faults = (request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/files/check") File.WriteAllBytes(photo, [4, 5, 6]);
+            return Fault.None;
+        };
+
+        DeleteUnit(h, a, "SN-1");
+        await h.SyncAsync(a);
+        a.Interceptor.Faults = null;
+        return (a, b, oldUid, session);
+    }
+
+    private static void AssertMeasured(Installation at, string session, bool signed)
+    {
+        Assert.Equal("SN-2", Scalar(at, "SELECT u.SerialNumber FROM TestSessions s JOIN Units u ON u.ID = s.UnitID WHERE s.Uid = $u", ("$u", session)));
+        Assert.Equal("measured", Scalar(at, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(signed ? "Dr A" : null, Scalar(at, "SELECT SignedBy FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal((2, 1), (Count(at, "SELECT COUNT(*) FROM TestResults"), Count(at, "SELECT COUNT(*) FROM TestResults WHERE TestID = 'kvp' AND ResultValue = 81")));
+        // The last test date is that of the unit the test is on now: the restored unit has none.
+        Assert.Null(Scalar(at, "SELECT LastTested FROM Units WHERE SerialNumber = 'SN-1'"));
+        Assert.Equal(signed, Scalar(at, "SELECT LastTested FROM Units WHERE SerialNumber = 'SN-2'") is not null);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_test_moved_and_held_back_keeps_its_results_when_the_delete_of_its_old_unit_is_refused(bool signed)
+    {
+        using var h = new SyncHarness();
+        var (a, b, old, session) = await MovedAndHeldBackAsync(h, signed);
+        var store = h.Service<Olympus.SyncService.Data.IRowStore>();
+
+        // The unit is back, and the test here is untouched and still waits.
+        Assert.Equal((1, 1), (NotDeleted(a, old), Units(a, "SN-1")));
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", session)));
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncInbox") + Count(a, "SELECT COUNT(*) FROM SyncDeleteMarkers"));
+        AssertMeasured(a, session, signed);
+
+        // The photo goes with the next run, and the test with it.
+        await h.SyncAllAsync();
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncOutbox"));
+        Assert.False(store.Find(session)!.Deleted);
+        Assert.False(store.Find(old)!.Deleted);
+        foreach (var at in new[] { a, b }) AssertMeasured(at, session, signed);
+        Projection.AssertConverged(a, b, Tree);
+    }
+
     // ------------------------------------------------------------------ the delete review of 3 Dec
 
     [Fact]
