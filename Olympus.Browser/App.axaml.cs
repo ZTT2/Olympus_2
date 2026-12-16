@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Olympus.Browser.Services;
 using Olympus.Browser.ViewModels;
 using Olympus.Browser.Views;
+using Olympus.Look;
 
 namespace Olympus.Browser;
 
@@ -17,7 +18,12 @@ public sealed partial class App : Application
     /// <summary>Runs with the shell when the app has started (<c>Program</c>: the browser's Back button).</summary>
     public static Action<ShellViewModel>? Started { get; set; }
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        BrowserIcons.Install();
+        LookResources.Install(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

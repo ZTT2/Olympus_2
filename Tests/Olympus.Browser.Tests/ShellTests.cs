@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
@@ -65,7 +66,8 @@ public sealed class ShellTests
     public async Task Signing_in_opens_the_dashboard_with_the_sites_and_the_unread_count()
     {
         var window = Show();
-        Assert.True(Shows(window, "Use the username and password from your physicist."));
+        Assert.Equal("Use the username and password from your physicist.", _shell.SignIn!.Description);
+        Assert.False(Shows(window, "OLYMPUS"));   // nothing of the app behind the sign-in form
 
         await SignInAsync();
 
@@ -114,11 +116,32 @@ public sealed class ShellTests
         var window = Show();
         await SignInAsync();
 
+        Go(BrowserPage.Units);
+        ((UnitsViewModel)_shell.Page!).OnlyDueSoon = true;   // a chip left on must not hide the site's units
+        Go(BrowserPage.Dashboard);
+
         ((DashboardViewModel)_shell.Page!).Sites[0].ShowUnits.Execute(null);
         Settle();
 
         var units = Assert.IsType<UnitsViewModel>(_shell.Page);
         Assert.Equal("Northside Imaging", Assert.Single(units.Groups).SiteName);
+        Assert.False(units.OnlyDueSoon);
+        units.SearchText = "";
+        var all = units.Groups.Sum(g => g.Units.Count);
+
+        units.OnlyOverdue = true;
+        Assert.Equal(units.OverdueCount, units.Groups.Sum(g => g.Units.Count));
+        Assert.All(units.Groups.SelectMany(g => g.Units), u => Assert.True(u.Status.IsBad));
+        units.OnlyDueSoon = true;
+        Assert.Equal(units.OverdueCount + units.DueSoonCount, units.Groups.Sum(g => g.Units.Count));
+        units.ClearFiltersCommand.Execute(null);
+        Assert.Equal(all, units.Groups.Sum(g => g.Units.Count));
+
+        // A phone's keyboard still composes the word: the box shows it, its Text does not have it yet.
+        Find<TextBox>(window, "SearchBox").GetVisualDescendants().OfType<TextPresenter>().Single().PreeditText = "carestream";
+        Assert.Equal("Carestream DRX-1", Assert.Single(Assert.Single(units.Groups).Units).Title);
+        Find<TextBox>(window, "SearchBox").GetVisualDescendants().OfType<TextPresenter>().Single().PreeditText = null;
+
         units.SearchText = "nothing like this";
         Settle();
         Assert.True(Shows(window, "No unit matches your search."));
@@ -187,7 +210,9 @@ public sealed class ShellTests
         Assert.True(Shows(window, "Seen by Admin"));
         Assert.False(page.SendCommand.CanExecute(null));
 
-        page.Reply = " Tuesday is fine. ";
+        page.Reply = " Tuesday is ";
+        page.ComposingText = "fine.";   // sent with a key: nothing committed the word that is still being composed
+        Assert.True(page.SendCommand.CanExecute(null));
         await page.SendCommand.ExecuteAsync(null);
 
         Assert.Contains("\"Tuesday is fine.\"", _fake.Bodies["POST /client/conversations/c1/messages"]);
@@ -229,7 +254,6 @@ public sealed class ShellTests
         Assert.Equal("", _shell.SignIn.Username);
         Assert.Null(_shell.Page);
         Assert.Equal("", _shell.AccountName);
-        Assert.True(Shows(window, "Your sign-in has ended."));
         Assert.False(Shows(window, "Northside Imaging"));
         Assert.False(_shell.GoBack());
         window.Close();
@@ -288,6 +312,24 @@ public sealed class ShellTests
         _time.Advance(TimeSpan.FromHours(3));
         Assert.False(_shell.GoBack());
         Assert.NotNull(_shell.SignIn);
+    }
+
+    [AvaloniaFact]
+    public async Task A_sign_in_that_fails_after_the_password_change_goes_on_with_the_new_password()
+    {
+        var logins = 0;
+        _fake.Answers["POST /auth/login"] = () => ++logins == 1 ? FakeService.Error(403, "password_change_required") : FakeService.Unreachable();
+        _fake.Answers["POST /auth/password"] = () => new HttpResponseMessage(System.Net.HttpStatusCode.NoContent);
+        await SignInAsync();
+        var signIn = _shell.SignIn!;
+        Assert.True(signIn.NeedsNewPassword);
+
+        (signIn.NewPassword, signIn.ConfirmNewPassword) = ("my-own-demo-pass", "my-own-demo-pass");
+        await signIn.SignInCommand.ExecuteAsync(null);
+
+        // The sign-in form copies Password into its box: the next try must not send the temporary one.
+        Assert.Equal((false, "my-own-demo-pass", "", ""), (signIn.NeedsNewPassword, signIn.Password, signIn.NewPassword, signIn.ConfirmNewPassword));
+        Assert.True(signIn.HasProblem);
     }
 
     [AvaloniaFact]

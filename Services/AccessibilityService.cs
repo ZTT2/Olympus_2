@@ -35,8 +35,8 @@ public sealed class AccessibilityOptions
 /// </summary>
 public static class AccessibilityService
 {
-    public const string ReduceMotionStyles = "avares://Olympus_2/Styles/ReduceMotion.axaml";
-    public const string LargeTargetsStyles = "avares://Olympus_2/Styles/LargeTargets.axaml";
+    public const string ReduceMotionStyles = "avares://Olympus.Look/Styles/ReduceMotion.axaml";
+    public const string LargeTargetsStyles = "avares://Olympus.Look/Styles/LargeTargets.axaml";
 
     private static readonly Dictionary<string, Avalonia.Markup.Xaml.Styling.StyleInclude> Added = new(System.StringComparer.Ordinal);
 

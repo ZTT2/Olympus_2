@@ -272,7 +272,7 @@ Code-behind of `BoardView`: pointer and keyboard work only. Starts a card drag p
 
 `Controls/ColourBar.cs` · 96 lines
 
-`ColourBar : TemplatedControl`, the colour legend of an A - B difference map: a gradient strip (template part `PART_Bar`, style `controls|ColourBar` in Styles/Controls.axaml) from the theme resources `DivergingLowColor` through `DivergingMidColor` to `DivergingHighColor`, with three caption labels. It redraws on theme-variant change and on `ThemeService.Changed` (subscribed only while attached).
+`ColourBar : TemplatedControl`, the colour legend of an A - B difference map: a gradient strip (template part `PART_Bar`, style `controls|ColourBar` in Styles/DesktopControls.axaml) from the theme resources `DivergingLowColor` through `DivergingMidColor` to `DivergingHighColor`, with three caption labels. It redraws on theme-variant change and on `ThemeService.Changed` (subscribed only while attached).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -329,7 +329,7 @@ Code-behind of `BoardView`: pointer and keyboard work only. Starts a card drag p
 
 `Controls/DialogFooter.cs` · 107 lines
 
-`DialogFooter : TemplatedControl`, the standard dialog footer (look in `controls|DialogFooter`, Styles/Controls.axaml): status/validation message at the left, optional "Ctrl+S"/"Esc" hints, the Cancel/Close button (`PART_CancelButton`) and the Primary button (`PART_PrimaryButton`). Its XML doc is the dialog anatomy checklist (DialogWidth tokens, DialogHeader, DialogKeys, error properties). Only styled properties, no logic.
+`DialogFooter : TemplatedControl`, the standard dialog footer (look in `controls|DialogFooter`, Styles/DesktopControls.axaml): status/validation message at the left, optional "Ctrl+S"/"Esc" hints, the Cancel/Close button (`PART_CancelButton`) and the Primary button (`PART_PrimaryButton`). Its XML doc is the dialog anatomy checklist (DialogWidth tokens, DialogHeader, DialogKeys, error properties). Only styled properties, no logic.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1016,7 +1016,7 @@ Code-behind of the readout stepper, a `UserControl` that holds no state of its o
 
 `Controls/RibbonGroup.cs` · 13 lines
 
-An empty `HeaderedContentControl` subclass that marks a titled group of the DICOM Viewer's ribbon; its look (centred content over a Hint-style header, divider after each group but the last) comes from the `controls|RibbonGroup` template in `Styles/Controls.axaml`.
+An empty `HeaderedContentControl` subclass that marks a titled group of the DICOM Viewer's ribbon; its look (centred content over a Hint-style header, divider after each group but the last) comes from the `controls|RibbonGroup` template in `Styles/DesktopControls.axaml`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1150,7 +1150,7 @@ Declares the stage stepper used by the simulation job strip and jobs flyout. `St
 
 `Controls/StatusBadge.cs` · 60 lines
 
-The status chip as one control. Its template (`Styles/Controls.axaml`, theme `StatusBadge`) has root `Border.StatusBadge` holding a 4 px spaced icon and text, so the `Border.StatusBadge.*` styles apply unchanged. Views place one per state in a `Panel` and bind each one's `IsVisible` to the view model's existing flag (used by the unit status header in Equipment Manager and Client Report Viewer, the CT protocol check, Follow-ups severity, and the QC page's unit, check and history chips).
+The status chip as one control. Its template (`Styles/DesktopControls.axaml`, theme `StatusBadge`) has root `Border.StatusBadge` holding a 4 px spaced icon and text, so the `Border.StatusBadge.*` styles apply unchanged. Views place one per state in a `Panel` and bind each one's `IsVisible` to the view model's existing flag (used by the unit status header in Equipment Manager and Client Report Viewer, the CT protocol check, Follow-ups severity, and the QC page's unit, check and history chips).
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|

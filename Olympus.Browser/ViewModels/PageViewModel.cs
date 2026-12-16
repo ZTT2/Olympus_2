@@ -26,6 +26,19 @@ public abstract partial class PageViewModel : ObservableObject
 
     public abstract string Title { get; }
 
+    /// <summary>One line under the title: what the page is for.</summary>
+    public abstract string Lead { get; }
+
+    /// <summary>The desktop page whose colour and icon this page has (<c>PageHues</c> in Olympus.Look).</summary>
+    public string Hue => HueOf(BrowserPage);
+
+    public static string HueOf(BrowserPage page) => page switch
+    {
+        BrowserPage.Dashboard => "ClientDashboard",
+        BrowserPage.Units => "ClientReportViewer",
+        _ => "Messages"
+    };
+
     /// <summary>The sentence shown when there is nothing to list.</summary>
     public virtual string EmptyText => "";
 

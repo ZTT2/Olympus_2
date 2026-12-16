@@ -42,6 +42,7 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
 
     public override BrowserPage BrowserPage => BrowserPage.Messages;
     public override string Title => "Messages";
+    public override string Lead => "Messages between your site and your medical physicist";
     public override string EmptyText => "You have no messages. Messages between your site and your physicist show here.";
 
     [ObservableProperty]
@@ -81,6 +82,11 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
     public partial string Reply { get; set; } = "";
+
+    /// <summary>The word the phone's keyboard is still composing: Send is on already, and the press puts the word into <see cref="Reply"/> first (keyboard.js).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SendCommand))]
+    public partial string ComposingText { get; set; } = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -158,18 +164,20 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
 
     private static string SideName(string side) => side == ClientWrites.PracticeSide ? "Your physicist" : "Your site";
 
-    private bool CanSend => OpenUid is not null && !IsSending && !string.IsNullOrWhiteSpace(Reply);
+    private bool CanSend => OpenUid is not null && !IsSending && !string.IsNullOrWhiteSpace(Reply + ComposingText);
 
     /// <summary>Sends the reply. A reply that could not be sent stays in the box.</summary>
     [RelayCommand(CanExecute = nameof(CanSend))]
     private async Task SendAsync()
     {
         var uid = OpenUid!;
+        // A press commits the composing word to the reply first; a key or assistive technology may not.
+        var body = (Reply + ComposingText).Trim();
         IsSending = true;
         ThreadProblem = null;
         try
         {
-            await session.SendMessageAsync(uid, Reply.Trim());
+            await session.SendMessageAsync(uid, body);
             _drafts.Remove(uid);
             if (OpenUid == uid)
             {

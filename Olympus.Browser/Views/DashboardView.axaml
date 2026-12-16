@@ -5,31 +5,38 @@
              x:Class="Olympus.Browser.Views.DashboardView"
              x:DataType="vm:DashboardViewModel">
     <ScrollViewer>
-        <StackPanel Spacing="16" Margin="0,0,0,24">
-            <TextBlock Name="Summary" Text="{Binding Summary}" Foreground="{DynamicResource ForegroundLeadColor}" TextWrapping="Wrap" />
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Classes="PageEnd">
+            <TextBlock Name="Summary" Classes="Secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
             <ItemsControl Name="SiteCards" ItemsSource="{Binding Sites}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><UniformGrid Classes="Cards" ColumnSpacing="16" RowSpacing="16" /></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><UniformGrid Classes="Cards" ColumnSpacing="{DynamicResource PanelGap}" RowSpacing="{DynamicResource PanelGap}" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:SiteCard">
                         <Border Classes="Panel" VerticalAlignment="Top">
-                            <StackPanel Spacing="12">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Classes="CardTitle" Text="{Binding Name}" />
-                                    <WrapPanel ItemSpacing="8" LineSpacing="8">
-                                        <Border Classes="Pill"><TextBlock Text="{Binding UnitCount}" /></Border>
+                            <StackPanel>
+                                <Border Classes="PanelBar">
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <Border Classes="TabCount"><TextBlock Text="{Binding UnitCount}" /></Border>
                                         <Border Classes="Pill Bad" IsVisible="{Binding HasOverdue}"><TextBlock Text="{Binding OverdueText}" /></Border>
                                         <Border Classes="Pill Warn" IsVisible="{Binding HasDueSoon}"><TextBlock Text="{Binding DueSoonText}" /></Border>
                                     </WrapPanel>
-                                </StackPanel>
-                                <TextBlock Classes="Caption" Text="No unit is overdue or due in the next 30 days." IsVisible="{Binding NeedsNothing}" />
-                                <ItemsControl ItemsSource="{Binding Units}" Margin="-12,0">
+                                </Border>
+                                <Border Classes="WorkRow" IsVisible="{Binding NeedsNothing}">
+                                    <TextBlock Classes="Caption" Text="No unit is overdue or due in the next 30 days." TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Units}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="vm:UnitRow"><views:UnitRowView /></DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Classes="Outline" Content="Show All Units" Command="{Binding ShowUnits}" HorizontalAlignment="Left" />
+                                <Button Classes="Secondary" Command="{Binding ShowUnits}" HorizontalAlignment="Left" Margin="{DynamicResource PanelHeaderPadding}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ClipboardList" />
+                                        <TextBlock Text="Show All Units" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </Border>
                     </DataTemplate>

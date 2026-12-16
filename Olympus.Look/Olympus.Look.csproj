@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        How Olympus looks, shared by the desktop app and the browser client: colour tokens, the UI font, control styles, the Styles
+        (Crystal and the others), the page hues and the page header. One change here restyles both. It may reference only packages that
+        also run in a browser: no TreeDataGrid, no LiveCharts, no database, no reference to the app.
+        Files that came from the desktop app keep their Olympus_2 namespaces, so nothing that uses them had to change.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <RootNamespace>Olympus.Look</RootNamespace>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    </PropertyGroup>
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Lucide.Avalonia" />
+        <PackageReference Include="ShadUI" />
+    </ItemGroup>
+</Project>

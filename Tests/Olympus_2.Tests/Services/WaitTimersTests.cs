@@ -1,8 +1,10 @@
+using Avalonia.Headless.XUnit;
 using Olympus_2.Services;
 
 namespace Olympus_2.Tests.Services;
 
-/// <summary>Q56: app-wide wait timers: typed lengths, countdown, one announcement when time is up.</summary>
+/// <summary>Q56: app-wide wait timers: typed lengths, countdown, one announcement when time is up. A started timer makes a DispatcherTimer, so those tests
+/// run on the UI thread: on another thread the first of them would give Avalonia that thread and break the later UI tests of the run.</summary>
 public class WaitTimersTests
 {
     private static readonly DateTime T0 = new(2026, 12, 15, 9, 0, 0, DateTimeKind.Utc);
@@ -39,7 +41,7 @@ public class WaitTimersTests
         Assert.Equal("2 minute", WaitDuration.Words(TimeSpan.FromMinutes(2)));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void A_timer_counts_down_and_is_announced_once_when_it_ends()
     {
         var now = T0;
@@ -67,7 +69,7 @@ public class WaitTimersTests
         Assert.Contains(timer, timers.Timers);     // the chip stays until dismissed
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Several_timers_run_independently_and_a_chip_can_be_removed()
     {
         var now = T0;
@@ -87,7 +89,7 @@ public class WaitTimersTests
         Assert.Empty(timers.Timers);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void Silly_timers_are_refused()
     {
         var timers = new WaitTimers(() => T0, _ => { });

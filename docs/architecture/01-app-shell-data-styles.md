@@ -27,13 +27,13 @@ Every file has an overview and a table of its members with inputs, outputs and b
 
 `App.axaml` · 34 lines
 
-The Avalonia application root (`Olympus_2.App`). It forces the dark theme variant at start (the saved theme is applied later in code), registers `ViewLocator` as an application-wide data template, merges the token dictionary `Styles/Theme.axaml` and the `FormulaEditor` control theme into the resources, and lists the style stack in order: FluentTheme, ShadUI `ShadTheme` (so ShadUI wins), the TreeDataGrid Fluent theme, then Olympus's `Styles/Controls.axaml`.
+The Avalonia application root (`Olympus_2.App`). It forces the dark theme variant at start (the saved theme is applied later in code), registers `ViewLocator` as an application-wide data template, merges the token dictionary `Olympus.Look/Styles/Theme.axaml` and the `FormulaEditor` control theme into the resources, and lists the style stack in order: FluentTheme, ShadUI `ShadTheme` (so ShadUI wins), the TreeDataGrid Fluent theme, then Olympus's `Styles/DesktopControls.axaml`.
 
 | Region / control | Bound to | Purpose |
 |---|---|---|
 | `Application.DataTemplates` / `local:ViewLocator` | view model type name | Maps any `ViewModelBase` to its view |
-| `Application.Resources` merged dictionaries | `Styles/Theme.axaml`, `Controls/FormulaEditor.axaml` | Palette, type scale, spacing tokens, formula editor theme |
-| `Application.Styles` | FluentTheme, `themes:ShadTheme`, TreeDataGrid Fluent, `Styles/Controls.axaml` | Base templates, ShadUI look, grid theme, shared Olympus classes |
+| `Application.Resources` merged dictionaries | `Olympus.Look/Styles/Theme.axaml`, `Controls/FormulaEditor.axaml` | Palette, type scale, spacing tokens, formula editor theme |
+| `Application.Styles` | FluentTheme, `themes:ShadTheme`, TreeDataGrid Fluent, `Olympus.Look/Styles/Controls.axaml`, `Styles/DesktopControls.axaml` | Base templates, ShadUI look, grid theme, shared Olympus classes |
 
 ### App.axaml.cs
 
@@ -54,7 +54,7 @@ Code-behind of the application: `Initialize` loads the XAML, `OnFrameworkInitial
 
 `AppFonts.cs` · 36 lines
 
-Internal static class that registers the bundled IBM Plex Sans (embedded collection `fonts:IBMPlexSans` from `avares://Olympus_2/Assets/Fonts`) and Inter, sets IBM Plex Sans as the default family and Inter as fallback so metrics are identical on every OS. Used by `Program.BuildAvaloniaApp` and the headless test app.
+Internal static class that registers the bundled IBM Plex Sans (embedded collection `fonts:IBMPlexSans` from `avares://Olympus.Look/Assets/Fonts`) and Inter, sets IBM Plex Sans as the default family and Inter as fallback so metrics are identical on every OS. Used by `Program.BuildAvaloniaApp` and the headless test app.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -531,7 +531,7 @@ Thin wrapper over the page-creation delegate registered in `App`.
 
 ### Controls.axaml
 
-`Styles/Controls.axaml` · 1953 lines
+`Olympus.Look/Styles/Controls.axaml` · 1953 lines
 
 Application-wide style sheet (1953 lines) of shared Olympus classes, applied after ShadUI. Views set a class (for example `Classes="Panel"`, `Classes="StatusBadge Pass"`) instead of per-control fonts, colours or sizes. Everything reads `DynamicResource` tokens from `Theme.axaml`, so Light/Dark and the extra palettes work. Sections in order: the shared `ImportedSeriesRowTemplate` (thumbnail, title, detail, group, warning line for DICOM series lists); base font sizes and input overrides for ShadUI controls; dialog heading and confirm-dialog fonts; keyboard focus ring; text roles; surfaces and dividers; dialog header and footer templates; empty states; tab styles (SubTabs underline tabs, Strip tabs with a scrolling single-row template); DICOM viewer ribbon; dropdown, flyout and menu surfaces; icons, avatar, status badges; icon and destructive buttons; sidebar current-page look; data grid and list row hover/selection; Test Suites screens (breadcrumb, home card, group rows, step cards, origin rows, page tables, screen header, sections, page ribbon, zebra lists, icon/code/value chips); date field template; dashboard tiles and worklist; site cards; boards; simulation classes (Info badge, segmented control, stage stepper, recipe line, read-only dashes, jobs indicator, worklist row, colour bar).
 
@@ -582,7 +582,7 @@ Resource dictionary merged into the resources of `ReferenceModelEditorView` and 
 
 ### Theme.axaml
 
-`Styles/Theme.axaml` · 693 lines
+`Olympus.Look/Styles/Theme.axaml` · 693 lines
 
 Resource dictionary of design tokens, in 2560x1440 reference-canvas pixels (MainWindow scales the whole UI). Theme dictionaries `Dark` and `Light` each define the same 116 keys: surfaces, text, lines, interaction, theme roles (primary, secondary, destructive), status colours (info, success, warning, error each with 60/20/10/5 alpha steps, foreground and background pairs), accent, media (image viewport, document page), chart series 1-8 and limit colour, pass/fail/warning/pending result colours with foregrounds, formula syntax colours, switch/tab colours, the simulation diverging colour scale, Fluent `SystemAccentColor*` overrides, `IsDarkTheme` and `PanelShadow`. Outside the theme dictionaries it defines corner radii, the type scale (Caption 16 to Display 60, `LineHeightBody`, `InputMinHeight`, `FontFamilyReading`), spacing and many per-screen sizes and thicknesses grouped by screen (dialogs, ribbon, Test Suites, QC, Dashboard, DICOM Viewer, list pages, site band/card, Shielding, floor plan, verification editor, unit tabs). Consumed through `DynamicResource` by `Controls.axaml`, views and code (`ThemeService` swaps palettes by key).
 

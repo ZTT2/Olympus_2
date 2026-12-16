@@ -2,18 +2,54 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content" />
     <title>Olympus</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <style>
         /* The desktop app's window, text and accent colours (Styles/Theme.axaml), shown until the app itself draws. */
         :root { color-scheme: light dark; --window: #f3f6f6; --text: #56676b; --accent: #0d7a6e; }
         @media (prefers-color-scheme: dark) { :root { --window: #0e1416; --text: #9aaaad; --accent: #45c7b5; } }
-        html, body, #out { margin: 0; height: 100%; width: 100%; overflow: hidden; background: var(--window); }
+        html, body { margin: 0; height: 100%; overflow: hidden; background: var(--window); }
+        /* --height: what the phone's keyboard leaves free (keyboard.js) */
+        #out, #sign-in { position: fixed; inset: 0 0 auto; width: 100%; height: var(--height, 100%); overflow: hidden; }
+        #out { background: var(--window); touch-action: none; }
+        /* Avalonia's hidden text field: Safari zooms to a field with a font under 16 px, and a phone scrolls to where the field was */
+        .avalonia-input-element { font-size: 16px !important; }
+        @media (pointer: coarse) { .avalonia-input-element { top: 0 !important; left: 0 !important; } }
         .avalonia-splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: 16px; padding: 24px; box-sizing: border-box; text-align: center; background: var(--window); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
         .avalonia-splash strong { color: var(--accent); font-size: 24px; }
         .avalonia-splash.splash-close { display: none; }
+
+        /* The sign-in form, over the app's backdrop: the desktop app's card, boxes and button (Crystal style, colours of Olympus.Look/Styles/Theme.axaml) */
+        @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("./fonts/IBMPlexSans-Regular.ttf"); }
+        @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("./fonts/IBMPlexSans-SemiBold.ttf"); }
+        #sign-in { --ink: #132024; --lead: #3c4d51; --card: rgb(255 255 255 / 0.78); --edge: rgb(255 255 255 / 0.9); --well: rgb(243 246 246 / 0.6); --input: #7d8d90; --ring: #0d7a6e;
+            --primary: #0d7a6e; --primary-ink: #fff; --info: #e0e9fb; --info-ink: #2b5bb8; --bad: #fbe0e0; --bad-ink: #b3282c;
+            display: grid; overflow: auto; box-sizing: border-box; padding: 16px; font: 16px/1.45 "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); }
+        @media (prefers-color-scheme: dark) { #sign-in { --ink: #e7eeee; --lead: #c3cfd0; --card: rgb(23 33 36 / 0.82); --edge: rgb(255 255 255 / 0.2); --well: rgb(14 20 22 / 0.45); --input: #6f8185; --ring: #6fdccb;
+            --primary: #45c7b5; --primary-ink: #06211d; --info: #18294a; --info-ink: #8eb0f3; --bad: #40191b; --bad-ink: #f58486; } }
+        #sign-in[hidden], #sign-in [hidden] { display: none; }
+        #sign-in .card { margin: auto; width: 100%; max-width: 420px; box-sizing: border-box; padding: 28px; display: grid; gap: 16px;
+            background: var(--card); border: 1px solid var(--edge); border-radius: 24px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+        #sign-in picture, #sign-in img { display: block; height: 64px; margin: 4px auto; }
+        #sign-in h1 { margin: 0; font-size: 20px; font-weight: 600; }
+        #sign-in p { margin: 0; }
+        #sign-in-description { color: var(--lead); font-size: 15px; }
+        #sign-in-notice, #sign-in-problem { padding: 10px 14px; border-radius: 12px; font-size: 15px; }
+        #sign-in-notice { background: var(--info); color: var(--info-ink); }
+        #sign-in-problem { background: var(--bad); color: var(--bad-ink); }
+        #sign-in label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+        /* 16 px or more: Safari zooms in on a smaller field */
+        #sign-in input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; font: inherit; color: inherit; background: var(--well);
+            border: 1px solid var(--input); border-radius: 14px; }
+        #sign-in .actions { display: flex; gap: 12px; }
+        #sign-in button { height: 46px; padding: 0 20px; font: inherit; font-weight: 600; border-radius: 23px; border: 1px solid var(--input); background: transparent;
+            color: var(--ink); cursor: pointer; touch-action: manipulation; }
+        #sign-in-go { flex: 1; }
+        #sign-in #sign-in-go { background: var(--primary); border-color: transparent; color: var(--primary-ink); }
+        #sign-in button:disabled { opacity: 0.6; cursor: default; }
+        #sign-in :is(input, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -23,7 +59,34 @@
             <span id="start-text" role="status">Loading Olympus… The first visit can take a minute.</span>
         </div>
     </div>
+    <form id="sign-in" method="post" hidden aria-labelledby="sign-in-title">
+        <div class="card">
+            <picture>
+                <source srcset="./logo-on-dark.svg" media="(prefers-color-scheme: dark)" />
+                <img src="./logo-on-light.svg" alt="Olympus" />
+            </picture>
+            <div>
+                <h1 id="sign-in-title"></h1>
+                <p id="sign-in-description"></p>
+            </div>
+            <p id="sign-in-notice" role="status" hidden></p>
+            <div><label for="username">Username</label>
+                <input id="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" /></div>
+            <div><label for="password">Password</label>
+                <input id="password" type="password" autocomplete="current-password" /></div>
+            <div hidden><label for="new-password">New password</label>
+                <input id="new-password" type="password" autocomplete="new-password" /></div>
+            <div hidden><label for="repeat-password">Confirm new password</label>
+                <input id="repeat-password" type="password" autocomplete="new-password" /></div>
+            <p id="sign-in-problem" role="alert" hidden></p>
+            <div class="actions">
+                <button id="sign-in-back" type="button" hidden>Back</button>
+                <button id="sign-in-go" type="submit"></button>
+            </div>
+        </div>
+    </form>
     <noscript>Olympus needs JavaScript. Turn it on in your browser, then reload this page.</noscript>
+    <script type="module" src="./keyboard.js"></script>
     <script type="module" src="./main.js"></script>
 </body>
 </html>

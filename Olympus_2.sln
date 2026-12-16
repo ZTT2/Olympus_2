@@ -36,6 +36,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.Browser", "Olympus.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.Browser.Tests", "Tests\Olympus.Browser.Tests\Olympus.Browser.Tests.csproj", "{DCF98DB2-EC78-49B0-90EC-81279DC9DE80}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Olympus.Look", "Olympus.Look\Olympus.Look.csproj", "{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -238,6 +240,18 @@ Global
 		{DCF98DB2-EC78-49B0-90EC-81279DC9DE80}.Release|x64.Build.0 = Release|Any CPU
 		{DCF98DB2-EC78-49B0-90EC-81279DC9DE80}.Release|x86.ActiveCfg = Release|Any CPU
 		{DCF98DB2-EC78-49B0-90EC-81279DC9DE80}.Release|x86.Build.0 = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|x64.Build.0 = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Debug|x86.Build.0 = Debug|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|x64.ActiveCfg = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|x64.Build.0 = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|x86.ActiveCfg = Release|Any CPU
+		{F7742DD0-A2AD-4DAB-9BC1-A905579F895C}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

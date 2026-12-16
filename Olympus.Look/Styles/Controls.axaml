@@ -1,54 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-        xmlns:controls="clr-namespace:Olympus_2.Controls"
-        xmlns:vm="clr-namespace:Olympus_2.ViewModels">
-    <!-- Shared Olympus styles. Use these classes in views instead of per-control font sizes/colors. -->
-
-    <Styles.Resources>
-        <!-- StatusBadge control (Controls/StatusBadge.cs): the chip as one element. The template root is the shared
-             Border.StatusBadge, so the StatusBadge styles below it apply unchanged. -->
-        <ControlTheme x:Key="{x:Type controls:StatusBadge}" TargetType="controls:StatusBadge">
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border x:Name="PART_Root" Classes="StatusBadge">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <!-- Settings › Accessibility › Icons on status pills (SET.07) hides the icons through this resource -->
-                            <Panel IsVisible="{DynamicResource StatusPillIconsVisible}">
-                                <LucideIcon x:Name="PART_Icon" />
-                            </Panel>
-                            <TextBlock Text="{TemplateBinding Text}" />
-                        </StackPanel>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </ControlTheme>
-
-        <!-- An imported series as a row: thumbnail, title, detail, patient and study, warning. Shared by the DICOM
-             Viewer's series list and the series picker so the two never drift. -->
-        <DataTemplate x:Key="ImportedSeriesRowTemplate" x:DataType="vm:ImportedSeriesItem">
-            <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                <!-- A skeleton tile until the thumbnail is drawn (DCM-05); the series text shows at once -->
-                <controls:Skeleton Width="64" Height="64" IsActive="{Binding IsThumbnailPending}">
-                    <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
-                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-                    </Border>
-                </controls:Skeleton>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="Secondary" Text="{Binding Detail}" />
-                    <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
-                    <!-- The warning itself, trimmed to the row; the row's tooltip (Tip) carries the full text -->
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                        <LucideIcon Kind="TriangleExclamationPoint" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
-                        <TextBlock Grid.Column="1" Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding WarningText}" TextTrimming="CharacterEllipsis" />
-                    </Grid>
-                </StackPanel>
-            </Grid>
-        </DataTemplate>
-    </Styles.Resources>
+        xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
+    <!-- Shared Olympus styles, for the desktop app and the browser client (Olympus.Look, D379). Use these classes in views instead of per-control
+         font sizes/colors. What styles a control of the desktop app itself, or a TreeDataGrid, is in Olympus_2/Styles/DesktopControls.axaml. -->
 
     <!-- ===== Style materials =====
          Controls ShadUI draws from its own colour keys take the Style's material tokens here (Services/UiStyleService.cs).
@@ -173,7 +127,7 @@
     <!-- ===== Focus ring =====
          Keyboard focus (focus-visible) on every focusable control: a 2 px FocusRingColor ring, 2 px outside the
          control. The adorner layer draws it only when focus came from the keyboard. -->
-    <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem, Slider, MenuItem, TreeDataGridRow, NumericUpDown, CalendarDatePicker, AutoCompleteBox, ToggleSwitch">
+    <Style Selector=":is(Button), :is(TextBox), ComboBox, CheckBox, RadioButton, TabItem, ListBoxItem, shadUi|SidebarItem, Slider, MenuItem, NumericUpDown, CalendarDatePicker, AutoCompleteBox, ToggleSwitch">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderThickness="{DynamicResource FocusRingThickness}"
@@ -428,68 +382,6 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <!-- Dialog header: title, lead, "* required" legend, and an icon-only Close button (tooltip "Close") -->
-    <Style Selector="controls|DialogHeader">
-        <Setter Property="Template">
-            <ControlTemplate TargetType="controls:DialogHeader">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Name="PART_Title" Classes="DialogTitle" TextWrapping="Wrap" Text="{TemplateBinding Title}" />
-                        <TextBlock Name="PART_Lead" Classes="DialogLead" Text="{TemplateBinding Lead}"
-                                   IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Name="PART_RequiredLegend" Classes="Hint" Text="* required"
-                                   IsVisible="{TemplateBinding ShowRequiredLegend}" />
-                    </StackPanel>
-                    <Button Name="PART_CloseButton" Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top"
-                            ToolTip.Tip="Close" Command="{TemplateBinding CloseCommand}">
-                        <LucideIcon Kind="X" />
-                    </Button>
-                </Grid>
-            </ControlTemplate>
-        </Setter>
-    </Style>
-    <!-- Dialog footer: message on the left; key hints; Cancel (Outline) then the one Primary button, the default
-         button. Without a PrimaryCommand (a viewer) the Primary button and its Ctrl+S hint are hidden. -->
-    <Style Selector="controls|DialogFooter">
-        <Setter Property="Template">
-            <ControlTemplate TargetType="controls:DialogFooter">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <TextBlock Name="PART_Message" Grid.Column="0" Classes="ErrorText" Text="{TemplateBinding Message}"
-                               IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <StackPanel Name="PART_KeyHints" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                                Spacing="{DynamicResource SpaceMd}" IsVisible="{TemplateBinding ShowKeyHints}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
-                                    IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
-                            <Border Classes="KeyChip"><TextBlock Text="Ctrl+S" /></Border>
-                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{TemplateBinding PrimaryText}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <Border Classes="KeyChip"><TextBlock Text="Esc" /></Border>
-                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{TemplateBinding CancelText}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <Button Name="PART_CancelButton" Classes="Outline" Command="{TemplateBinding CancelCommand}"
-                                ToolTip.Tip="{Binding CancelText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Esc)'}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="X" />
-                                <TextBlock Text="{TemplateBinding CancelText}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Name="PART_PrimaryButton" Classes="Primary" Command="{TemplateBinding PrimaryCommand}"
-                                IsEnabled="{TemplateBinding IsPrimaryEnabled}"
-                                ToolTip.Tip="{Binding PrimaryText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Ctrl+S)'}"
-                                IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />
-                                <TextBlock Text="{TemplateBinding PrimaryText}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Grid>
-            </ControlTemplate>
-        </Setter>
-    </Style>
 
     <!-- EmptyState: centred message for a list or panel with nothing in it: muted icon, a one-line title (the first
          TextBlock), a one-line hint (any later TextBlock) and the action that fixes it (optional Button) -->
@@ -730,28 +622,6 @@
     <Style Selector="StackPanel.RibbonGroups">
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="Spacing" Value="{DynamicResource SpaceMd}" />
-    </Style>
-    <!-- Ribbon group: content centred above its title (Hint style); a divider after every group but the last -->
-    <Style Selector="controls|RibbonGroup">
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <ContentPresenter Name="PART_ContentPresenter"
-                                      Content="{TemplateBinding Content}"
-                                      ContentTemplate="{TemplateBinding ContentTemplate}"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <ContentPresenter Name="PART_HeaderPresenter" Grid.Row="1"
-                                      Content="{TemplateBinding Header}"
-                                      HorizontalAlignment="Center"
-                                      FontSize="{DynamicResource FontSizeCaption}"
-                                      Foreground="{DynamicResource MutedColor}" />
-                    <Rectangle Name="PART_Divider" Grid.Column="1" Grid.RowSpan="2" Classes="VDivider" />
-                </Grid>
-            </ControlTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="controls|RibbonGroup:nth-last-child(1) /template/ Rectangle#PART_Divider">
-        <Setter Property="IsVisible" Value="False" />
     </Style>
     <!-- Controls inside a ribbon group sit in one row, SpaceSm apart -->
     <Style Selector="StackPanel.RibbonControls">
@@ -1223,65 +1093,6 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <!-- ===== Data grids ===== -->
-    <Style Selector="TreeDataGrid">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-        <!-- Every list: Copy (Ctrl+C), Print (Ctrl+P), sort levels (Shift+click) and column filters (Controls/ListTools). -->
-        <Setter Property="controls:ListTools.IsEnabled" Value="True" />
-    </Style>
-    <!-- Column header row: muted labels, with a full-strength line under them -->
-    <Style Selector="TreeDataGrid /template/ Border#ColumnHeadersPresenterBorder">
-        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-    </Style>
-    <!-- One cell inset for every table, so columns never touch and text lines up with its column head -->
-    <Style Selector="TreeDataGridTextCell, TreeDataGridTemplateCell">
-        <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
-    </Style>
-    <Style Selector="TreeDataGridColumnHeader">
-        <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
-    </Style>
-    <!-- A column header's filter button and sort level number (Controls/ListHeader): quiet until the column is filtered or the pointer is over the header. -->
-    <Style Selector="Button.ListHeaderFilter">
-        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Opacity" Value="0.4" />
-    </Style>
-    <Style Selector="TreeDataGridColumnHeader:pointerover Button.ListHeaderFilter, Button.ListHeaderFilter:focus-visible, Button.ListHeaderFilter.Active">
-        <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="Button.ListHeaderFilter.Active">
-        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
-    </Style>
-    <!-- Room for the sort arrow and the level number: an Auto column keeps the width it had before it was sorted, so the arrow would lie on the button. -->
-    <Style Selector="controls|ListHeader">
-        <Setter Property="Margin" Value="0,0,28,0" />
-    </Style>
-    <Style Selector="TreeDataGridColumnHeader[SortDirection=Ascending] controls|ListHeader, TreeDataGridColumnHeader[SortDirection=Descending] controls|ListHeader">
-        <Setter Property="Margin" Value="0" />
-    </Style>
-    <Style Selector="TextBlock.ListHeaderLevel">
-        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-
-    <!-- The statistics bar (QOL Q4): a small floating strip at the bottom left of a list; shown only for two or more selected numbers. -->
-    <Style Selector=":is(Border).ListStatsBar">
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Bottom" />
-        <Setter Property="Margin" Value="{DynamicResource InsetXs}" />
-        <Setter Property="Padding" Value="{DynamicResource InsetXs}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-    </Style>
-
     <!-- The fill handle of a Data Entry cell (QOL Q51): a small square at the bottom right of the cell that has focus. -->
     <Style Selector="TextBlock.BlockSelected">
         <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
@@ -1304,22 +1115,6 @@
     <Style Selector="Panel.FillHost:focus-within > Border.FillHandle">
         <Setter Property="Opacity" Value="1" />
         <Setter Property="IsHitTestVisible" Value="True" />
-    </Style>
-    <!-- Rows: SurfaceRaisedColor under the pointer; the selected row has the same cue as the current sidebar page
-         (accent fill and a 3 px accent edge on the left). Hover is declared first so selection wins. -->
-    <!-- A group header row ("MRI (6)"): one bar across every column. Declared before hover and selection so they win. -->
-    <Style Selector="TreeDataGridRow.GroupHeaderRow /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-        <Setter Property="BorderThickness" Value="0,1,0,1" />
-    </Style>
-    <Style Selector="TreeDataGridRow:pointerover /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
-    </Style>
-    <Style Selector="TreeDataGridRow:selected /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
-        <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-        <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
     </Style>
     <!-- List items get the same hover and selection as grid rows. ShadUI paints them with GhostColor, which
          several themes make the same as the card (see the sidebar note above). -->
@@ -1453,11 +1248,6 @@
     </Style>
     <Style Selector="Border.StepDropZone">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-
-    <!-- Q1 / Q7: the reading entry (sums, typed units, the wrong-unit question) on every reading box -->
-    <Style Selector="TextBox.Reading, TextBox.PageCell, TextBox.QcValue">
-        <Setter Property="controls:ReadingEntryBox.Enabled" Value="True" />
     </Style>
 
     <!-- Result box in a measurement list: right-aligned value, at least FieldMinWidth wide -->
@@ -1855,31 +1645,6 @@
     </Style>
     <!-- ===== end reference model list fields ===== -->
 
-    <!-- ===== Date field (step 3.3) =====
-         The one date entry of dialogs and forms (Controls/DateField.cs): ShadUI's label above a date picker that also
-         takes a typed yyyy-MM-dd date, and the field's error line under it. The picker carries the label, so it is
-         also its accessible name; the red edge is the CalendarDatePicker.Error class, set by the control. -->
-    <Style Selector="controls|DateField">
-        <Setter Property="Template">
-            <ControlTemplate TargetType="controls:DateField">
-                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <CalendarDatePicker Name="PART_Picker" HorizontalAlignment="Stretch" TextBlock.LineHeight="{DynamicResource LineHeightBody}"
-                                        SelectedDateFormat="Custom" CustomDateFormatString="yyyy-MM-dd"
-                                        shadUi:ControlAssist.Label="{TemplateBinding Label}"
-                                        shadUi:ControlAssist.ReadOnly="{TemplateBinding IsReadOnly}"
-                                        PlaceholderText="{TemplateBinding PlaceholderText}"
-                                        SelectedDate="{TemplateBinding SelectedDate, Mode=TwoWay}" />
-                    <TextBlock Name="PART_Understood" Classes="Hint" Text="{TemplateBinding Understood}"
-                               IsVisible="{TemplateBinding Understood, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    <TextBlock Name="PART_Error" Classes="ErrorText" Text="{TemplateBinding ShownError}"
-                               IsVisible="{TemplateBinding ShownError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                </StackPanel>
-            </ControlTemplate>
-        </Setter>
-    </Style>
-    <!-- ===== end Date field ===== -->
-
-
     <!-- ================= Promoted from views (final literals sweep) ================= -->
 
     <!-- A selectable day pill (Dashboard week strip). -->
@@ -2247,28 +2012,6 @@
     </Style>
     <!-- ===== end Toolbar band ===== -->
 
-    <!-- Stage stepper (controls:StageStepper, an ItemsControl with the class StageStepper): each stage an icon and its
-         name (and percent while it runs), a chevron between stages, wrapping to a second line when narrow. Static icons
-         only; the state is in the icon and the tooltip as well as the colour. The items are hidden from screen readers:
-         the stepper's own name announces the current stage. -->
-    <Style Selector="ItemsControl.StageStepper">
-        <Setter Property="ItemsPanel">
-            <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
-            </ItemsPanelTemplate>
-        </Setter>
-        <Setter Property="ItemTemplate">
-            <DataTemplate x:DataType="controls:StageStep">
-                <StackPanel Classes="StageStep" Classes.Done="{Binding IsDone}" Classes.Running="{Binding IsRunning}"
-                            Classes.Failed="{Binding IsFailed}" ToolTip.Tip="{Binding Tip}"
-                            AutomationProperties.AccessibilityView="Raw">
-                    <LucideIcon Classes="StageSeparator" Kind="ChevronRight" />
-                    <LucideIcon Classes="StageIcon" Kind="{Binding Icon}" />
-                    <TextBlock Text="{Binding Text}" />
-                </StackPanel>
-            </DataTemplate>
-        </Setter>
-    </Style>
     <Style Selector="StackPanel.StageStep">
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
@@ -2461,23 +2204,6 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Colour bar (controls:ColourBar) of an A − B map: the diverging strip (drawn by the control from the Diverging*
-         colours) over its low, middle and high labels in Caption muted text on the card; no text sits on the colours. -->
-    <Style Selector="controls|ColourBar">
-        <Setter Property="MinWidth" Value="{DynamicResource ColourBarMinWidth}" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*" RowSpacing="{DynamicResource SpaceXs}">
-                    <Border Name="PART_Bar" Grid.ColumnSpan="3" Height="{DynamicResource ColourBarHeight}"
-                            CornerRadius="{DynamicResource SmCornerRadius}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="ColourBarLabel" TextAlignment="Left" Text="{TemplateBinding LowLabel}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="ColourBarLabel" TextAlignment="Center" Text="{TemplateBinding MidLabel}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="ColourBarLabel" TextAlignment="Right" Text="{TemplateBinding HighLabel}" />
-                </Grid>
-            </ControlTemplate>
-        </Setter>
-    </Style>
     <Style Selector="TextBlock.ColourBarLabel">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
@@ -2740,10 +2466,4 @@
         <Setter Property="Fill" Value="{DynamicResource ErrorForegroundColor}" />
     </Style>
 
-    <!-- Writing aids (Q61 text shortcuts, Q25 spell check): every multi-line text box, where prose is typed. Single-line boxes (numbers,
-         dates, search) and password boxes are left alone; the behaviours also check Settings › Writing aids. -->
-    <Style Selector="TextBox[AcceptsReturn=True]">
-        <Setter Property="controls:TextShortcutsBehavior.IsEnabled" Value="True" />
-        <Setter Property="controls:SpellCheckBehavior.IsEnabled" Value="True" />
-    </Style>
 </Styles>

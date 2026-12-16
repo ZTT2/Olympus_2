@@ -1,31 +1,29 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.UnitDetailView"
              x:DataType="vm:UnitDetailViewModel">
     <ScrollViewer>
-        <StackPanel Spacing="16" Margin="0,0,0,24">
+        <StackPanel Spacing="{DynamicResource PanelGap}" Classes="PageEnd">
             <Border Classes="Panel">
-                <StackPanel Spacing="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="CardTitle" Text="{Binding SiteName}" />
-                        <WrapPanel ItemSpacing="10" LineSpacing="6">
-                            <Border Classes="Pill" Classes.Bad="{Binding Status.IsBad, FallbackValue=False}" Classes.Warn="{Binding Status.IsWarn, FallbackValue=False}"
-                                    Classes.Ok="{Binding Status.IsOk, FallbackValue=False}">
-                                <TextBlock Text="{Binding Status.Word}" />
-                            </Border>
+                <StackPanel>
+                    <Border Classes="PanelBar">
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                            <TextBlock Classes="PanelTitle" Text="Unit details" />
+                            <views:StatusPill DataContext="{Binding Status}" VerticalAlignment="Center" />
                             <TextBlock Classes="Caption" Text="{Binding Status.Detail}" VerticalAlignment="Center" />
                         </WrapPanel>
-                    </StackPanel>
-                    <ItemsControl Name="Facts" ItemsSource="{Binding Facts}">
+                    </Border>
+                    <ItemsControl Name="Facts" ItemsSource="{Binding Facts}" Margin="{DynamicResource PanelHeaderPadding}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel ItemWidth="150" LineSpacing="14" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel ItemWidth="180" LineSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:UnitFact">
-                                <StackPanel Spacing="2" Margin="0,0,10,0">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,0,12,0">
                                     <TextBlock Classes="Caption" Text="{Binding Label}" />
-                                    <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="FieldValue" Text="{Binding Value}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -34,31 +32,36 @@
             </Border>
 
             <Border Classes="Panel">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="4">
-                        <TextBlock Classes="CardTitle" Text="Completed tests" />
-                        <TextBlock Classes="Caption" Text="{Binding TestsNote}" IsVisible="{Binding HasTests}" />
+                <StackPanel>
+                    <Border Classes="PanelBar">
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                            <TextBlock Classes="PanelTitle" Text="Completed tests" />
+                            <TextBlock Classes="Caption" Text="{Binding TestsNote}" IsVisible="{Binding HasTests}" VerticalAlignment="Center" />
+                        </WrapPanel>
+                    </Border>
+                    <StackPanel Name="NoTests" Classes="EmptyState" IsVisible="{Binding HasNoTests}">
+                        <LucideIcon Kind="ClipboardList" />
+                        <TextBlock Text="This unit has no completed tests yet." />
                     </StackPanel>
-                    <TextBlock Name="NoTests" Text="This unit has no completed tests yet." Foreground="{DynamicResource MutedColor}" IsVisible="{Binding HasNoTests}" />
                     <StackPanel IsVisible="{Binding HasTests}">
-                        <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="12" Margin="0,0,0,8">
-                            <TextBlock Classes="Caption" Text="Date" />
-                            <TextBlock Grid.Column="1" Classes="Caption" Text="Test" />
-                            <TextBlock Grid.Column="2" Classes="Caption" Text="Result" />
-                        </Grid>
+                        <Border Classes="GroupBar">
+                            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Text="Date" />
+                                <TextBlock Grid.Column="1" Text="Test" />
+                                <TextBlock Grid.Column="2" Text="Result" />
+                            </Grid>
+                        </Border>
                         <ItemsControl Name="Tests" ItemsSource="{Binding Tests}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:TestRow">
-                                    <Border BorderBrush="{DynamicResource BorderColor60}" BorderThickness="0,1,0,0" Padding="0,10">
-                                        <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="12">
-                                            <TextBlock Text="{Binding Date}" VerticalAlignment="Center" />
-                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Classes="RowTitle" Text="{Binding Name}" />
-                                                <TextBlock Classes="Caption" Text="{Binding Protocol}" IsVisible="{Binding HasProtocol}" />
+                                    <Border Classes="WorkRow">
+                                        <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Classes="Body" Text="{Binding Date}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Caption" Text="{Binding Protocol}" IsVisible="{Binding HasProtocol}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <Border Grid.Column="2" Classes="Pill" Classes.Ok="{Binding IsPass}" Classes.Bad="{Binding IsFail}">
-                                                <TextBlock Text="{Binding Result}" />
-                                            </Border>
+                                            <views:StatusPill Grid.Column="2" DataContext="{Binding Result}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

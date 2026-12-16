@@ -27,6 +27,7 @@ public sealed partial class DashboardViewModel(ClientSession session, Action<str
 
     public override BrowserPage BrowserPage => BrowserPage.Dashboard;
     public override string Title => "Client Dashboard";
+    public override string Lead => "Your units and when their tests are due";
     public override string EmptyText => "No sites are assigned to your account yet. Ask your physicist.";
 
     [ObservableProperty]

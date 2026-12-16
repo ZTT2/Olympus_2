@@ -18,13 +18,21 @@
     <ItemGroup>
         <PackageReference Include="Avalonia.Browser" />
         <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="Lucide.Avalonia" />
         <PackageReference Include="ShadUI" />
         <PackageReference Include="CommunityToolkit.Mvvm" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The look shared with the desktop app: colours, fonts, control styles, page header. -->
+        <ProjectReference Include="..\Olympus.Look\Olympus.Look.csproj" />
         <!-- The wire types the desktop app and the sync service share (ClientDashboardResponse). -->
         <ProjectReference Include="..\Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />
     </ItemGroup>
-    <!-- The desktop app's own colours, fonts and logos, linked so the two never drift apart. -->
+    <ItemGroup>
+        <!-- For the sign-in form, which is HTML (wwwroot/index.html) -->
+        <Content Include="..\Olympus.Look\Assets\Fonts\IBMPlexSans-Regular.ttf;..\Olympus.Look\Assets\Fonts\IBMPlexSans-SemiBold.ttf" Link="wwwroot\fonts\%(Filename)%(Extension)" />
+        <Content Include="..\Assets\Logos\Olympus Logo-on-dark.svg" Link="wwwroot\logo-on-dark.svg" />
+        <Content Include="..\Assets\Logos\Olympus Logo-on-light.svg" Link="wwwroot\logo-on-light.svg" />
+    </ItemGroup>
     <Import Project="SharedLook.props" />
 </Project>

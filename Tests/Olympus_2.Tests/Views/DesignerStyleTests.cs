@@ -134,8 +134,9 @@ public class DesignerStyleTests
                 .Where(key => !(border.TryFindResource(key, border.ActualThemeVariant, out var value) && value is double))
                 .ToList();
 
-            var styles = File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "Controls.axaml"))
-                         + File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "HeaderBars.axaml"));
+            var styles = File.ReadAllText(Path.Combine(RepoRoot.Find(), "Olympus.Look", "Styles", "Controls.axaml"))
+                         + File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "DesktopControls.axaml"))
+                         + File.ReadAllText(Path.Combine(RepoRoot.Find(), "Olympus.Look", "Styles", "HeaderBars.axaml"));
             var missingClasses = Classes.Where(name => !styles.Contains(name, StringComparison.Ordinal)).ToList();
 
             Assert.True(missingTokens.Count == 0 && missingClasses.Count == 0,

@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
+             x:Class="Olympus.Browser.Views.StatusPill"
+             x:DataType="vm:UnitStatusWord">
+    <!-- The desktop app's status pill: a word and its icon in one of the tones Bad, Warn, Ok or Neutral -->
+    <Border Classes="Pill" Classes.Bad="{Binding IsBad, FallbackValue=False}" Classes.Warn="{Binding IsWarn, FallbackValue=False}"
+            Classes.Ok="{Binding IsOk, FallbackValue=False}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+            <LucideIcon Kind="CircleX" IsVisible="{Binding IsBad, FallbackValue=False}" />
+            <LucideIcon Kind="TriangleExclamationPoint" IsVisible="{Binding IsWarn, FallbackValue=False}" />
+            <LucideIcon Kind="CircleCheck" IsVisible="{Binding IsOk, FallbackValue=False}" />
+            <TextBlock Text="{Binding Word}" />
+        </StackPanel>
+    </Border>
+</UserControl>

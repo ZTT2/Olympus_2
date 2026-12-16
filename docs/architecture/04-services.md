@@ -15,7 +15,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Services/Reporting/Blocks](#servicesreportingblocks) (7 files)
 - [Services/Simulation](#servicessimulation) (20 files)
 - [Services/Sync](#servicessync) (6 files; added in 2.19.5, D154)
-- [Services/UiStyles](#servicesuistyles) (11 files; added in 2.10.0)
+- [Olympus.Look/UiStyles](#olympuslookuistyles) (11 files; added in 2.10.0)
 - [Services (Sim Med)](#services-sim-med) (1 file)
 
 ## Services
@@ -1243,8 +1243,8 @@ Loads colour themes (JSON) from embedded resources `Themes.*.json` and the user'
 | `ThemeService.Add` | `themes`, `theme` | void | Inserts by name, replacing earlier |
 | `ThemeService.IsOverlay` (internal) | `provider` (object) | bool | True for the dictionary holding the theme in use |
 | `ThemeService.Reapply` (internal) | - | void | Applies the last applied mode and colours (or theme name) again, looked up afresh (after the Style changes: the overlay carries the Style's materials) |
-| `ThemeService.Palette` (internal) | `colours` (string?), `light` (bool) | Func<string, Color> | The colour tokens of a colour family in dark or light as a lookup, with Styles/Theme.axaml as fallback; the Style picker's previews use it |
-| `ThemeService.Resolve` (private) | `app`, `themed`, `key`, `variant` | Color | A colour token from the theme being built, else from Styles/Theme.axaml; transparent if neither has it |
+| `ThemeService.Palette` (internal) | `colours` (string?), `light` (bool) | Func<string, Color> | The colour tokens of a colour family in dark or light as a lookup, with Olympus.Look/Styles/Theme.axaml as fallback; the Style picker's previews use it |
+| `ThemeService.Resolve` (private) | `app`, `themed`, `key`, `variant` | Color | A colour token from the theme being built, else from Olympus.Look/Styles/Theme.axaml; transparent if neither has it |
 
 Since 2.10.0 `Overlay` also adds the Style's material tokens for each themed variant (`UiStyleService.AddMaterials`) to the same dictionary, and `BaseColours` skips the material dictionary, so a theme file cannot set a material token.
 
@@ -1380,7 +1380,7 @@ The files behind shielding verification photos under `Assets/Shielding/Verificat
 
 `Services/UiStyleService.cs` · 186 lines
 
-The Style (Settings › Appearance › Style, architecture D121): the list of style recipes, the style in use, and the material tokens (`Services/UiStyles/StyleRecipe.cs`, `Material`) made from the palette in use. `Install` puts the materials for Styles/Theme.axaml's colours into the app's resources at start-up; `ThemeService.Overlay` adds them for the theme in use.
+The Style (Settings › Appearance › Style, architecture D121): the list of style recipes, the style in use, and the material tokens (`Olympus.Look/UiStyles/StyleRecipe.cs`, `Material`) made from the palette in use. `Install` puts the materials for Olympus.Look/Styles/Theme.axaml's colours into the app's resources at start-up; `ThemeService.Overlay` adds them for the theme in use.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
@@ -1389,7 +1389,7 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 | `UiStyleService.Find` / `Normalize` | `name` (string?) | StyleRecipe? / string | Case-insensitive lookup; a known style or the default (Crystal) |
 | `UiStyleService.TransparencyReduced` | - | bool | The Reduce transparency setting, or a Remote Desktop session (`IsRemoteSession`: `GetSystemMetrics(SM_REMOTESESSION)` on Windows, false elsewhere) |
 | `UiStyleService.Changed` (event) | - | - | Raised after `Apply` changed the style |
-| `UiStyleService.Install` | `app` | void | Builds the material dictionary (Dark and Light sets from Styles/Theme.axaml's colours) and adds or replaces it in the app's merged dictionaries; called from `App.Initialize` |
+| `UiStyleService.Install` | `app` | void | Builds the material dictionary (Dark and Light sets from Olympus.Look/Styles/Theme.axaml's colours) and adds or replaces it in the app's merged dictionaries; called from `App.Initialize` |
 | `UiStyleService.Apply` | `style` (string?) | void | Sets the recipe, swaps its style sheet in `Application.Styles`, re-installs the materials and has `ThemeService.Reapply` rebuild the theme overlay; no-op when the style is already in use |
 | `UiStyleService.Refresh` | - | void | Rebuilds the current style (after Reduce transparency changed) and raises `Changed` |
 | `UiStyleService.Resolve` | `recipe`, `palette`, `light` | ResolvedMaterials | The recipe's colours worked out for a palette, then `Legibility.Guard` against Modern's (Modern itself is returned as it is) |
@@ -2884,7 +2884,7 @@ Internal: a record between its local rows and its wire payload, in one transacti
 | `Unresolved`, `MissingUid` | - | list / string? | What the last write could not resolve |
 | `ToJson` / `FromJson` | value / node | JSON / value | Database value to JSON (a BLOB as `{"blob": base64}`) and back |
 
-## Services/UiStyles
+## Olympus.Look/UiStyles
 
 Added in version 2.10.0 (architecture D121): the Style recipes and what they are made of.
 
@@ -2905,7 +2905,7 @@ Added in version 2.10.0 (architecture D121): the Style recipes and what they are
 
 ### Bold.cs, Classic.cs, Crystal.cs, DeepGlass.cs, Flat.cs, Glass.cs, HighContrast.cs, Skeuomorphic.cs, Soft.cs
 
-`Services/UiStyles/<Name>.cs` · 23 to 79 lines each
+`Olympus.Look/UiStyles/<Name>.cs` · 23 to 79 lines each
 
 One sealed `StyleRecipe` per file. Each overrides `Name`, `Description` and `Define(StyleMaterials m, bool light)`, which sets only what differs from Modern, as mixes of colour tokens.
 
@@ -2918,12 +2918,12 @@ One sealed `StyleRecipe` per file. Each overrides `Name`, `Description` and `Def
 | `Crystal` | A radial backdrop glowing from the accent (top left) to the info colour (bottom right), clearer panels with a sheen in the top-left corner (`Paint.At(45, …)`), a gradient frosted rim (`PanelEdge`), lit top and dark bottom inset rims on panels and controls, glossy buttons, larger radii; `Translucent` |
 | `Skeuomorphic` | Vertical gradients on the window, panels, headers, buttons and the primary button, darker wells, a lit top line and drop shadows, small radii |
 | `Classic` | One face colour, two-tone bevels as inset shadows, sunken wells, a tinted horizontal header gradient, zero radii |
-| `Soft` | Every surface in the window colour, paired light and dark shadows (raised panels and buttons, pressed fields), no edges; `Sheet` = `Styles/StyleSheets/Soft.axaml` |
-| `Bold` | Text-colour edges with a spread line, hard offset shadows (accent under panels, text colour under buttons), accent-tinted headers and selection; `Sheet` = `Styles/StyleSheets/Bold.axaml` |
+| `Soft` | Every surface in the window colour, paired light and dark shadows (raised panels and buttons, pressed fields), no edges; `Sheet` = `Olympus.Look/Styles/StyleSheets/Soft.axaml` |
+| `Bold` | Text-colour edges with a spread line, hard offset shadows (accent under panels, text colour under buttons), accent-tinted headers and selection; `Sheet` = `Olympus.Look/Styles/StyleSheets/Bold.axaml` |
 
 ### Legibility.cs
 
-`Services/UiStyles/Legibility.cs` · 135 lines
+`Olympus.Look/UiStyles/Legibility.cs` · 135 lines
 
 Keeps a style readable in every palette. Declares `ResolvedMaterials` (brush fills, shadows and radii with colours worked out) and the static `Legibility`.
 
@@ -2937,7 +2937,7 @@ Keeps a style readable in every palette. Declares `ResolvedMaterials` (brush fil
 
 ### Paint.cs
 
-`Services/UiStyles/Paint.cs` · 141 lines
+`Olympus.Look/UiStyles/Paint.cs` · 141 lines
 
 The colour vocabulary of a recipe.
 
@@ -2951,11 +2951,11 @@ The colour vocabulary of a recipe.
 
 ### StyleRecipe.cs
 
-`Services/UiStyles/StyleRecipe.cs` · 139 lines
+`Olympus.Look/UiStyles/StyleRecipe.cs` · 139 lines
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `Material` (static class) | - | - | The material token keys: 21 brushes (with `CardHover`), 5 shadows (`PanelShadow` apart: Modern leaves it to Styles/Theme.axaml) the 5 corner radius tokens and `PanelHeaderRadius` (worked out from the panel radius, for the style sheets); lists `Brushes`, `Shadows`, `Radii` |
+| `Material` (static class) | - | - | The material token keys: 21 brushes (with `CardHover`), 5 shadows (`PanelShadow` apart: Modern leaves it to Olympus.Look/Styles/Theme.axaml) the 5 corner radius tokens and `PanelHeaderRadius` (worked out from the panel radius, for the style sheets); lists `Brushes`, `Shadows`, `Radii` |
 | `StyleMaterials` | - | - | What a recipe set for one variant: `Brush`, `Shadow`, `Radius`, `Radiuses` (fluent) |
 | `StyleRecipe` (abstract) | - | - | `Name`, `Description`, `Sheet` (optional avares URI), `Define` (abstract), `Materials(light)` = Modern's values, then `Define` |
 | `Modern` | - | - | Sets nothing in `Define`; `Fill` maps each brush material to the colour token `Controls.axaml` used before styles and every listed shadow to none |
