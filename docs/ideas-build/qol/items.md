@@ -19,9 +19,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | C1 Testing | claude/qol-c1-testing | Q11 Q12 Q13 Q19 Q21 Q40 | merged 2.93.0 (3cb676c3), D357 and D358 |
 | C2 History in and out | claude/qol-c2-history | Q37 Q38 Q99 | merged 2.94.0 (04266f94), D359 and D360 |
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | merged 2.95.0 (ed326f41), D361 and D362 |
-| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | todo |
-| D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | todo |
-| D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | todo |
+| D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | building |
+| D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | building |
+| D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | building |
 | E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
 | E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | todo |
 
