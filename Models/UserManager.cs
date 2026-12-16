@@ -425,6 +425,9 @@ public static partial class UserManager
             throw new InvalidOperationException(
                 $"\"{stored.FirstOrDefault().Username}\" has {tasks.Plural("task")} that {(tasks == 1 ? "is" : "are")} not archived yet (assigned to, created by or approved by this account). " +
                 "Delete or reassign those tasks first, then delete the account.");
+        // A logbook is a trainee's record of training hours: it is kept. A resident who left has the account suspended, not deleted (Q98).
+        if (Olympus_2.Data.Db.QueryFirst(transaction, "SELECT COUNT(*) FROM LogbookEntries WHERE UserID = $id", r => r.GetInt32(0), ("$id", userId)) > 0)
+            throw new InvalidOperationException($"\"{stored.FirstOrDefault().Username}\" has logbook lines, and a logbook is kept. Suspend the account instead of deleting it.");
         // Archived tasks keep the assignee's name as text and pass to the administrator who deletes the account.
         CalendarTaskRepository.ForgetUser(transaction, userId.Value, signedInUserId);
         // The account's custom window/level presets go first: WindowLevelPresets.UserID references Users(ID).
@@ -436,7 +439,7 @@ public static partial class UserManager
         Olympus_2.Models.Planning.WorkCoverStore.ForgetUser(transaction, userId.Value);
         Olympus_2.Models.Compliance.Credentials.ForgetUser(transaction, userId.Value);   // Q41, Q97, Q98: the account's own compliance rows go with it
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM TeamSkills WHERE UserID = $id", ("$id", userId));
-        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM LogbookEntries WHERE UserID = $id", ("$id", userId));
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM BadgeReaders WHERE UserID = $id", ("$id", userId));   // the right goes with the account
         Olympus_2.Data.Db.Execute(transaction, "UPDATE TrainingRecords SET UserID = NULL WHERE UserID = $id", ("$id", userId));
         Olympus_2.Models.Money.VisitExpenses.ForgetUser(transaction, userId.Value);   // Q47: the costs stay, with the name
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Reminders WHERE UserID = $id", ("$id", userId));   // Q8, Q22: an account's own rows go with it

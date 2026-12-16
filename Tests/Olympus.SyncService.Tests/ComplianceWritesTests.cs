@@ -212,7 +212,10 @@ public sealed class ComplianceWritesTests : IDisposable
         var item = await _phys.PushOneAsync(Up(ComplianceWrites.ApronItems, NewUid(), Row(("SiteID", Link(_siteUid)), ("Kind", "Apron"), ("ItemCode", "A-1"))));
         Accepted(item);
         PushChange Check(string uid, string result = "Pass", string by = "phys", long? baseSeq = null, int at = 0) => Up(ComplianceWrites.ApronChecks, uid, Row(("ItemID", Link(item.Uid)), ("CheckDate", "2026-12-01"), ("Kind", "Visual"), ("Result", result), ("CheckedBy", by)), baseSeq, Clock.At(at));
-        Forbidden(await _phys.PushOneAsync(Check(NewUid(), by: "someone else")));   // signed for another person
+        // Signed for another person: not refused (honest work after a rename must not be lost), but the stamp is the account that pushes.
+        var strangers = await _phys.PushOneAsync(Check(NewUid(), by: "someone else"));
+        Accepted(strangers);
+        Assert.Equal("phys", (await _admin.PullAllAsync()).Single(c => c.Uid == strangers.Uid).Row!["CheckedBy"]!.GetValue<string>());
         var check = await _phys.PushOneAsync(Check(NewUid()));
         Accepted(check);
         Forbidden(await _phys.PushOneAsync(Check(check.Uid, result: "Reject", baseSeq: check.Seq, at: 1)));   // a wrong check gets a correcting check, not an edit
@@ -228,8 +231,9 @@ public sealed class ComplianceWritesTests : IDisposable
         // The mark of who did it: the account that pushes, never another one.
         var notice = await _phys.PushOneAsync(Notice(NewUid()));
         _lastNotice = notice.Uid;
-        Forbidden(await _phys.PushOneAsync(NoticeUnitBy("someone else")));
-        Accepted(await _phys.PushOneAsync(NoticeUnitBy("phys")));
+        var stamped = await _phys.PushOneAsync(NoticeUnitBy("someone else"));
+        Accepted(stamped);
+        Assert.Equal("phys", (await _admin.PullAllAsync()).Single(c => c.Uid == stamped.Uid).Row!["ActionBy"]!.GetValue<string>());
     }
 
     private PushChange NoticeUnitBy(string by) => Up(ComplianceWrites.NoticeUnits, NewUid(), Row(("NoticeID", Link(_lastNotice)), ("UnitID", Link(_unitUid)), ("MatchState", "Confirmed"), ("ActionState", "Done"), ("ActionBy", by)));
@@ -390,8 +394,9 @@ public sealed class ComplianceWritesTests : IDisposable
         // Done from the old copy goes forward; an earlier state from the old copy does not go back.
         Accepted(await _phys.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Done", baseSeq: first.Seq, at: 2)));
         Assert.Equal("Done", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
+        // A person who steps back on purpose from the version they saw (InProgress to Open) is not overruled by a Done they never saw: the change is theirs.
         Accepted(await _other.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Open", baseSeq: other.Seq, at: 3)));
-        Assert.Equal("Done", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
+        Assert.Equal("Open", (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!["ActionState"]!.GetValue<string>());
     }
 
     [Fact]
@@ -408,5 +413,66 @@ public sealed class ComplianceWritesTests : IDisposable
         var stored = (await _admin.PullAllAsync()).Single(c => c.Uid == badge.Uid);
         Assert.Equal("ReportedToRso", stored.Row!["ReviewState"]!.GetValue<string>());
         Assert.Equal("B-99", stored.Row["BadgeNumber"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task An_app_of_version_72_cannot_delete_a_site_with_compliance_rows_the_site_comes_back()
+    {
+        await SetUpAsync();
+        Accepted(await _admin.PushOneAsync(Badge(NewUid())));
+        var siteSeq = _s.Get<Olympus.SyncService.Data.IRowStore>().Find(_siteUid)!.Seq;
+        // An older app does not know the new tables, so its delete does not name them: the service must not let them go with the site.
+        var older = new SyncDriver(_s, await _s.SignInAsync("admin", device: "old PC")) { CatalogueVersion = 72 };
+        var answer = await older.PushOneAsync(Del("Sites", _siteUid, siteSeq, at: DateTimeOffset.UtcNow));
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.StaleDelete), (answer.Status, answer.Reason));
+        Assert.False(_s.Get<Olympus.SyncService.Data.IRowStore>().Find(_siteUid)!.Deleted);
+        Assert.Contains(await _admin.PullAllAsync(), c => c.Table == ComplianceWrites.Badges && c.Op == SyncOp.Upsert);
+    }
+
+    [Fact]
+    public async Task A_physicist_deletes_a_badge_result_that_is_not_reviewed_and_not_over_a_level_nothing_else()
+    {
+        await SetUpAsync();
+        var small = await _phys.PushOneAsync(Badge(NewUid(), deep: 0.4));
+        Accepted(small);
+        var high = await _phys.PushOneAsync(Badge(NewUid(), deep: 12));
+        Accepted(high);
+        var reviewed = await _admin.PushOneAsync(Up(ComplianceWrites.Badges, NewUid(), Row(("SiteID", Link(_siteUid)), ("PeriodStart", "2026-07-01"), ("PeriodEnd", "2026-09-30"), ("WearerName", "B"), ("DeepMsv", 0.1), ("ReviewState", "Reviewed")), null, Clock.At(1)));
+        Accepted(reviewed);
+        Forbidden(await _phys.PushOneAsync(Del(ComplianceWrites.Badges, high.Uid, high.Seq, at: Clock.At(2))));
+        Forbidden(await _phys.PushOneAsync(Del(ComplianceWrites.Badges, reviewed.Uid, reviewed.Seq, at: Clock.At(2))));
+        Accepted(await _phys.PushOneAsync(Del(ComplianceWrites.Badges, small.Uid, small.Seq, at: Clock.At(2))));
+        Accepted(await _admin.PushOneAsync(Del(ComplianceWrites.Badges, high.Uid, high.Seq, at: Clock.At(3))));
+    }
+
+
+    [Fact]
+    public async Task A_reopening_is_not_closed_again_by_a_copy_that_never_saw_it__and_a_stale_note_edit_changes_only_the_note()
+    {
+        await SetUpAsync();
+        var notice = await _phys.PushOneAsync(Notice(NewUid()));
+        var first = await _phys.PushOneAsync(NoticeUnit(NewUid(), notice.Uid, action: "Open"));
+        var done = await _other.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Done", baseSeq: first.Seq, at: 1));
+        Accepted(done);
+        var reopened = await _admin.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "InProgress", baseSeq: done.Seq, at: 2));
+        Accepted(reopened);
+        // A copy made when it was Done sends Done again with a new note: the sender did not change the state, so the reopening stays.
+        Accepted(await _other.PushOneAsync(NoticeUnit(first.Uid, notice.Uid, action: "Done", note: "Called the engineer", baseSeq: done.Seq, at: 3)));
+        var stored = (await _admin.PullAllAsync()).Single(c => c.Uid == first.Uid).Row!;
+        Assert.Equal("InProgress", stored["ActionState"]!.GetValue<string>());
+        Assert.Equal("Called the engineer", stored["ActionNote"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task An_older_app_deleting_an_account_takes_its_badge_right_and_skills_along_but_a_logbook_keeps_the_account()
+    {
+        await SetUpAsync();
+        var store = _s.Get<Olympus.SyncService.Data.IRowStore>();
+        var older = new SyncDriver(_s, await _s.SignInAsync("admin", device: "old PC")) { CatalogueVersion = 72 };
+        Accepted(await _admin.PushOneAsync(Up(ComplianceWrites.Skills, NewUid(), Row(("UserID", Link(_otherUid)), ("Modality", "CT")))));
+        Accepted(await _admin.PushOneAsync(Reader(NewUid(), _siteUid, _otherUid)));
+        var gone = await older.PushOneAsync(Del("Users", _otherUid, store.Find(_otherUid)!.Seq, at: DateTimeOffset.UtcNow));
+        Assert.True(gone.Status == ChangeStatus.Accepted, $"{gone.Status} {gone.Reason}");
+        Assert.DoesNotContain(await _admin.PullAllAsync(), c => c.Table == ComplianceWrites.Readers && c.Op == SyncOp.Upsert && c.Row?["UserID"]?.ToString() == _otherUid);
     }
 }

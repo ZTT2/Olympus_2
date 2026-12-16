@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -104,6 +106,35 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
 
     public virtual bool CanAdd => true;
 
+    /// <summary>A second list shown under this one (the badge rights under the badge results), or null.</summary>
+    public virtual ComplianceTabViewModel? Below => null;
+
+    /// <summary>The import of a vendor report (the badge results), or null.</summary>
+    public virtual BadgeImportPanelViewModel? ImportPanel => null;
+
+    /// <summary>The state form mapper and filler (Q50), or null.</summary>
+    public virtual StateFormPanelViewModel? FormPanel => null;
+
+    /// <summary>The photos of the line being changed (Q42), or null when the tab has none.</summary>
+    public virtual RecordAttachmentListViewModel? Photos => null;
+
+    /// <summary>Text of an export button (for example a PDF of the reject list); null when the tab has none.</summary>
+    public virtual string? ExportText => null;
+
+    public bool CanExport => ExportText is not null;
+
+    protected virtual Task<string?> ExportAsync(Avalonia.Controls.Control? anchor) => Task.FromResult<string?>(null);
+
+    [RelayCommand]
+    private async Task Export(Avalonia.Controls.Control? anchor)
+    {
+        ErrorMessage = null;
+        try { await ExportAsync(anchor); }
+        catch (UnauthorizedAccessException ex) { ErrorMessage = ex.Message; }
+        catch (InvalidOperationException ex) { ErrorMessage = ex.Message; }
+        catch (IOException ex) { ErrorMessage = "Could not save the file: " + ex.Message; }
+    }
+
     /// <summary>Why the form is hidden for this account (null when it shows).</summary>
     public virtual string? FormRefusal => null;
 
@@ -157,17 +188,59 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
         });
     }
 
+    /// <summary>The question asked before a line goes (null: the line goes at once).</summary>
+    protected virtual string? DeleteQuestion(ComplianceRow row) => null;
+
+    /// <summary>The question that waits for Yes or No, and what Yes does (an import taken back, a result deleted).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsAsking))] private string? _question;
+
+    private Action? _onYes;
+
+    public bool IsAsking => Question is not null;
+
+    /// <summary>Asks <paramref name="text"/>; <paramref name="onYes"/> runs only after Yes.</summary>
+    protected void Ask(string text, Action onYes)
+    {
+        Question = text;
+        _onYes = onYes;
+    }
+
+    [RelayCommand]
+    private void Yes()
+    {
+        var run = _onYes;
+        (Question, _onYes) = (null, null);
+        if (run is null) return;
+        Try(() =>
+        {
+            run();
+            Reload();
+        });
+    }
+
+    [RelayCommand]
+    private void No() => (Question, _onYes) = (null, null);
+
     [RelayCommand]
     private void Delete(ComplianceRow? row)
     {
         if (row is null) return;
         Try(() =>
         {
-            Remove(row);
-            if (Editing?.Id == row.Id) CancelEdit();
-            Reload();
+            Action go = () =>
+            {
+                Remove(row);
+                if (Editing?.Id == row.Id) CancelEdit();
+            };
+            if (DeleteQuestion(row) is { } question) Ask(question, go);
+            else
+            {
+                go();
+                Reload();
+            }
         });
     }
+
 
     [RelayCommand]
     private void CancelEdit()

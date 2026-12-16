@@ -77,7 +77,7 @@ internal static class PrivateRowReader
     {
         if (hello.AccessLevel == Administrator || SyncSchema.Find(BadgeTable) is not { } table || !translator.Exists(BadgeTable)) return;
         var rows = Db.Query(transaction, $"""
-                                          SELECT b.Uid, CASE WHEN EXISTS (SELECT 1 FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE r.SiteID = b.SiteID AND u.Uid = $me AND $level = '{Physicist}') THEN 1 ELSE 0 END,
+                                          SELECT b.Uid, CASE WHEN $level = '{Physicist}' AND b.SiteID IN (WITH RECURSIVE readable(ID) AS (SELECT r.SiteID FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE u.Uid = $me UNION SELECT m.ID FROM Sites m JOIN readable x ON m.MergedIntoID = x.ID) SELECT ID FROM readable) THEN 1 ELSE 0 END,
                                                  EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{BadgeTable}' AND o.RowUid = b.Uid AND o.State = 'Pending')
                                           FROM {BadgeTable} b WHERE b.Uid IS NOT NULL
                                           """, r => (Uid: r.GetString(0), Right: r.GetInt32(1) == 1, Pending: r.GetInt32(2) == 1), ("$me", hello.UserUid), ("$level", hello.AccessLevel));
@@ -112,9 +112,13 @@ internal static class PrivateRowReader
         applier.Run(transaction =>
         {
             if (!Db.TableExists(transaction.Connection!, "BadgeReaders")) return;
+            // A site merged into a readable site is read through it, so a merge makes the results of the merged site be read again too.
             sites = string.Join(",", Db.Query(transaction, """
-                                                          SELECT s.Uid FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID JOIN Sites s ON s.ID = r.SiteID
-                                                          WHERE u.Uid = $me AND s.Uid IS NOT NULL ORDER BY s.Uid
+                                                          WITH RECURSIVE readable(ID) AS (
+                                                              SELECT r.SiteID FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE u.Uid = $me
+                                                              UNION
+                                                              SELECT m.ID FROM Sites m JOIN readable x ON m.MergedIntoID = x.ID)
+                                                          SELECT s.Uid FROM Sites s JOIN readable x ON x.ID = s.ID WHERE s.Uid IS NOT NULL ORDER BY s.Uid
                                                           """, r => r.GetString(0), ("$me", hello.UserUid)));
         }, pulled: false);
         return sites;
@@ -153,17 +157,29 @@ internal static class PrivateRowReader
     /// </summary>
     public static void Adopt(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
     {
-        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", NotesTable), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
         if (translator.LocalId(table, serviceUid) is not null || translator.LocalId(table, uid) is null)
         {
-            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", NotesTable), ("$u", uid));
+            KeepState(transaction, translator, table, uid, serviceUid);   // the service's row is here: a state set on this copy moves forward on it
+            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", uid));
             SyncApplier.RemoveLocal(transaction, translator, table, uid);
             return;
         }
 
-        Db.Execute(transaction, $"UPDATE {NotesTable} SET Uid = $s WHERE Uid = $u", ("$s", serviceUid), ("$u", uid));
-        Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $s", ("$t", NotesTable), ("$s", serviceUid));
+        Db.Execute(transaction, $"UPDATE {table.Name} SET Uid = $s WHERE Uid = $u", ("$s", serviceUid), ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $s", ("$t", table.Name), ("$s", serviceUid));
         Db.Execute(transaction, "UPDATE SyncOutbox SET RowUid = $s, BaseSeq = NULL, State = 'Pending', BlockReason = NULL WHERE TableName = $t AND RowUid = $u",
-            ("$t", NotesTable), ("$s", serviceUid), ("$u", uid));
+            ("$t", table.Name), ("$s", serviceUid), ("$u", uid));
+    }
+
+    /// <summary>A state or done mark set on the copy that goes (two computers pressed Find Units): it moves forward on the service's row by the compliance rule, and is sent from there.</summary>
+    private static void KeepState(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, string serviceUid)
+    {
+        if (!ComplianceWrites.StateColumns.TryGetValue(table.Name, out var columns) || translator.Read(table, uid) is not { } copy || translator.Read(table, serviceUid) is not { } theirs) return;
+        var wanted = SyncPayload.Row(copy);
+        var current = SyncPayload.Row(theirs);
+        ComplianceStateRules.Merge(table.Name, wanted, current);
+        foreach (var column in columns.Where(c => !System.Text.Json.Nodes.JsonNode.DeepEquals(wanted[c], current[c])))
+            Db.Execute(transaction, $"UPDATE {table.Name} SET {column} = $v WHERE Uid = $u", ("$v", wanted[column] is { } v ? v.ToString() : null), ("$u", serviceUid));
     }
 }

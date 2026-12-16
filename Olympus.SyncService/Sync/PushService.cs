@@ -205,7 +205,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var placed = kept || stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
             placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
             // The state and done columns of the compliance tables stay as they are when the edit is from an older version (Q43, Q45, Q95, Q96).
-            placed |= StateKeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq);
+            placed |= StateKeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq, w);
             placed |= stored is not null && SiteGroupNesting.PutRight(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), target => InThisPush(table, target));
 
             // D3: an edit made on an older version never takes back that a quote or invoice was sent, paid, voided or accepted.
@@ -434,13 +434,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             while (queue.TryDequeue(out var at))
                 foreach (var child in w.Children(at).Where(c => !c.Deleted && visited.Add(c.Uid)))
                 {
-                    if (OwnRowsWriteCheck.Covers(child.Table) && members.Any(m => m.Uid == at && m.Table.Name == "Users"))
+                    if ((OwnRowsWriteCheck.Covers(child.Table) || ComplianceWrites.GoesWithAccount(child.Table)) && members.Any(m => m.Uid == at && m.Table.Name == "Users"))
                         withAccount.Add(child);
                     // A row of a table this app does not know (a down mark, a visit rating): it can't name it, so it goes along too.
                     else if (NewerTables.IsUnknownTo(child.Table, request.CatalogueVersion)) withAccount.Add(child);
                     else if (!inGroup.Contains(child.Uid)) outside.Add(new DeleteMember(SyncSchema.Find(child.Table)!, child.Uid, null, Record(child)));
                     queue.Enqueue(child.Uid);
                 }
+
+            // A right, a skill, credentials and credits name the account through a required link: when an app that does not know them deletes the account, they go with it (a logbook does not).
+            foreach (var account in members.Where(m => m.Table.Name == "Users" && m.Stored is { Deleted: false }))
+                foreach (var referrer in w.LiveReferrers(account.Uid, [.. SyncSchema.RequiredLinksTo("Users")]).Where(r => ComplianceWrites.GoesWithAccount(r.Table) && !inGroup.Contains(r.Uid) && visited.Add(r.Uid)))
+                    withAccount.Add(referrer);
 
             // A live record outside the group that points at a member through a required link (a verification made elsewhere
             // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).

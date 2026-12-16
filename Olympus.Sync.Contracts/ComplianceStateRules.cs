@@ -13,7 +13,7 @@ public static class ComplianceStateRules
     /// Puts the stored value back into <paramref name="incoming"/> wherever the stored one wins. Companion columns (dates, names, reasons) follow the sender when one state column of the table
     /// moved forward. True when <paramref name="incoming"/> changed.
     /// </summary>
-    public static bool Merge(string table, JsonObject incoming, JsonObject stored)
+    public static bool Merge(string table, JsonObject incoming, JsonObject stored, JsonObject? basePayload = null)
     {
         if (!ComplianceWrites.StateColumns.TryGetValue(table, out var columns)) return false;
         var forward = columns.Any(c => Ranked(table, c) && Rank(table, c, incoming[c]) > Rank(table, c, stored[c]) && !IsEmpty(incoming[c]));
@@ -22,6 +22,10 @@ public static class ComplianceStateRules
         {
             if (JsonNode.DeepEquals(incoming[column], stored[column])) continue;
             if (IsEmpty(stored[column])) continue;   // nothing set yet: the sender's value is the first
+            // A value the sender did not change (it is the one in its own base) is an old copy's: the stored one stays, whatever its place in the list. So a reopening is not closed again by a copy that never saw it.
+            if (basePayload is not null && JsonNode.DeepEquals(incoming[column], basePayload[column])) { incoming[column] = stored[column]?.DeepClone(); changed = true; continue; }
+            // A value the sender changed on purpose against its own base, and that goes back to an earlier state (a reopening), is not dropped silently: it stays as it is and meets the normal rule for an old base.
+            if (basePayload is not null && Ranked(table, column) && !JsonNode.DeepEquals(incoming[column], basePayload[column]) && Rank(table, column, incoming[column]) < Rank(table, column, stored[column])) continue;
             var takeIncoming = Ranked(table, column)
                 ? !IsEmpty(incoming[column]) && Rank(table, column, incoming[column]) > Rank(table, column, stored[column])
                 : forward && !IsEmpty(incoming[column]);

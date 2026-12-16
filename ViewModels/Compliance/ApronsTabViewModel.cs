@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Olympus_2.Services;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Compliance;
@@ -79,5 +81,20 @@ public sealed class ApronsTabViewModel : ComplianceTabViewModel
         Field("Location").Text = i.Location;
         Field("In service since").Date = i.InService;
         Field("Notes").Text = i.Notes;
+        _ = Photos!.ShowAsync(LeadApron.ChecksOf(i.Id).OrderByDescending(c => c.Date).ThenByDescending(c => c.Id).FirstOrDefault()?.Id);
+    }
+
+    /// <summary>Photos go on the item's newest check (Q42); an item with no check has nowhere to put one yet.</summary>
+    public override RecordAttachmentListViewModel? Photos { get; } = new(LeadApron.CheckTable, () => HomeViewModel.CanOpenPhysicistApplications);
+
+    public override string? ExportText => "Reject List as PDF";
+
+    protected override async Task<string?> ExportAsync(Avalonia.Controls.Control? anchor)
+    {
+        var day = _today();
+        var sites = SiteNames(null, Sites);
+        var lines = await Task.Run(() => RejectListSheet.Lines(sites, day));
+        return await ExportService.SaveAsync(anchor, "Save the reject list", RejectListSheet.FileName(day), ExportService.PdfFile,
+            () => Task.Run(() => RejectListSheet.GeneratePdf(lines, day, PracticeBrandManager.LoadLetterhead())));
     }
 }

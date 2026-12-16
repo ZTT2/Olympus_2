@@ -1012,6 +1012,20 @@ use the **canonical term**.
 | Leave prompt | The question a page asks when you leave it with unsaved changes. Pages that do this implement `IPageLeaveGuard`; the wording differs by page (see Known drift). | Save your changes?; Discard unsaved changes? | `IPageLeaveGuard`, `MainViewModel` |
 | Current page | The page shown in the home layout, highlighted in the sidebar. | | `HomeViewModel.CurrentPageName`, `CurrentRoute` (= `Sidebar.CurrentRoute`; each `SidebarItem.Route` is its page name) |
 
+### Compliance and people (QoL D4)
+
+| Term | Definition | On screen | Code / database |
+|---|---|---|---|
+| Compliance (page) | The staff page for what a person or a site must keep current: credentials, education, lead items, safety notices, badge doses, training, inspections, revised standards, skills and state forms. One tab each, one site group filter above them. Staff only. *Avoid:* regulatory (that is the clock on the Dashboard). | Compliance (page); Compliance (Needs attention line) | `ComplianceViewModel`, `ComplianceTabViewModel`, `ApplicationPageNames.Compliance` |
+| Logbook | A trainee's own record of the tests started, the signature each got and the hours recorded. A line comes from the test, never from a typed number; hours come from recorded time. The trainee reads only the own logbook. *Avoid:* diary, timesheet. | Logbook (page) | `Logbook`, `LogbookEntries`, `LogbookViewModel` |
+| Badge result | One wearer's dose for one period at one site, from a vendor's report. Confidential: read by administrators and by a physicist who holds the badge right for that site. *Avoid:* dosimetry result (the Dosimetry page is patient dose). | Badge doses (tab) | `BadgeResults`, `BadgeResult`, `BadgeImport` |
+| Badge right | The permission, given by an administrator to one physicist for one site, to read that site's badge results. A name on a site gives none. | Who reads badge doses | `BadgeReaders`, `BadgeAccessTabViewModel` |
+| Investigation level | The share of the annual limit (Level I 10 %, Level II 30 % by default, editable) at which a badge result is marked until reviewed. | Level I, Level II | `BadgeLevels`, setting `BadgeInvestigationLevels` |
+| Lead item | An apron, thyroid shield or pair of gloves with its yearly visual and fluoroscopic checks. A reject stays on the reject list until a later check passes or it is retired. | Lead aprons (tab); Reject List as PDF | `LeadApronItems`, `LeadApronChecks`, `LeadApron`, `RejectListSheet` |
+| Safety notice | A manufacturer's notice with the units that may be concerned and the action taken on each, until closed. Olympus matches make, model and software text and a person confirms or excludes each unit; nothing is fetched from a vendor. | Safety notices (tab) | `SafetyNotices`, `SafetyNoticeUnits` |
+| Revised standard | A cited standard marked as revised; each place that cites it is a flag to review. Marking changes no limit and no signed record. | Standards (tab); Standard revised (flag on a test) | `StandardRevisions`, `StandardReviewItems`, `StandardRevisions.FlagFor` |
+| State form | A state's fillable PDF with a saved map from its fields to named test values. Filled from a test and saved by the person; Olympus never sends it. | State forms (tab) | `StateFormMaps`, `StateFormFiller`, `StateFormData`, `StateFormPanelViewModel` |
+
 ## App structure
 
 | Term | Definition | On screen | Code / database |

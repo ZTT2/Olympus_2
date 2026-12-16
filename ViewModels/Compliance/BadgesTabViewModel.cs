@@ -9,7 +9,7 @@ using Olympus_2.Models.Compliance;
 namespace Olympus_2.ViewModels.Compliance;
 
 /// <summary>
-/// Staff badge doses (Q45): confidential. Administrators and the site's primary physicist read them; nobody else, and nothing here goes into a search, a notice, an export or the audit text.
+/// Staff badge doses (Q45): confidential. Administrators, and physicists an administrator gave the right for a site, read them; nobody else, and nothing here goes into a search, a notice, an export or the audit text.
 /// The list shows what the account may open and says so when it holds none.
 /// </summary>
 public sealed class BadgesTabViewModel : ComplianceTabViewModel
@@ -17,6 +17,14 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
     private readonly Func<DateTime> _today;
     private Dictionary<string, int> _sites = [];
     private readonly Dictionary<int, BadgeLine> _byId = [];
+
+    private readonly BadgeAccessTabViewModel? _access = GlobalConfig.currentUser is { IsAdministrator: true } ? new BadgeAccessTabViewModel() : null;
+
+    public override ComplianceTabViewModel? Below => _access;
+
+    private BadgeImportPanelViewModel? _import;
+
+    public override BadgeImportPanelViewModel? ImportPanel => CanAdd ? _import ??= new BadgeImportPanelViewModel(_today, Reload) : null;
 
     public BadgesTabViewModel(Func<DateTime>? today = null) : base("Badge doses")
     {
@@ -33,10 +41,10 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
         foreach (var field in Fields) field.Clear();
     }
 
-    public override string Lead => "Badge results of your clients' staff, from a vendor's report. They are confidential: only administrators and the site's primary physicist can open them. " +
+    public override string Lead => "Badge results of your clients' staff, from a vendor's report. They are confidential: only administrators, and physicists an administrator gave the right for that site, can open them. " +
                                    "Results at Level I or Level II of the investigation levels are marked until you review them.";
 
-    public override string EmptyText => "No badge results to show. A site shows here only when you are its primary physicist, or an administrator. Add the first result below, or import a vendor report.";
+    public override string EmptyText => "No badge results to show. A site shows here only when you are an administrator, or one gave you the right to read its badge doses. Add the first result below, or import a vendor report.";
 
     public override bool CanAdd => BadgeResults.OpenableSites(GlobalConfig.currentUser).Count > 0;
 
@@ -45,9 +53,11 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
     protected override IEnumerable<ComplianceRow> Read()
     {
         var me = GlobalConfig.currentUser;
+        _access?.Reload();
         var open = BadgeResults.OpenableSites(me);
         _sites = SiteNames(open, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
+        ImportPanel?.SetSites(_sites);
         if (string.IsNullOrEmpty(Field("Site").Text)) Field("Site").Text = _sites.Keys.FirstOrDefault();
         _byId.Clear();
         var names = _sites.ToDictionary(s => s.Value, s => s.Key);
@@ -59,13 +69,11 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
             var doses = string.Join(", ", new[] { r.DeepMsv is { } d ? $"body {d:0.##}" : null, r.ShallowMsv is { } s ? $"skin {s:0.##}" : null, r.LensMsv is { } l ? $"lens {l:0.##}" : null }.Where(x => x is not null)) + " mSv";
             var tone = line.Level == BadgeLevel.Level2 ? "Bad" : line.Level == BadgeLevel.Level1 ? "Warn" : "Ok";
             var status = line.Level == BadgeLevel.Below ? "Below Level I" : r.ReviewState.Length == 0 ? line.LevelText + ", to review" : $"{line.LevelText}, {r.ReviewText.ToLowerInvariant()}";
-            yield return new ComplianceRow(id, r.WearerName, $"{names.GetValueOrDefault(r.SiteId, "")}, {r.PeriodText}, {doses}", status, tone,
-                Actions: line.Level == BadgeLevel.Below ? null :
-                [
-                    Act("Reviewed", () => BadgeResults.Review(me, id, BadgeResults.Reviewed, null)),
-                    Act("Reported to RSO", () => BadgeResults.Review(me, id, BadgeResults.ReportedToRso, null)),
-                    Act("Clear", () => BadgeResults.Review(me, id, "", null))
-                ]);
+            var actions = new List<ComplianceAction>();
+            if (line.Level != BadgeLevel.Below)
+                actions.AddRange([Act("Reviewed", () => BadgeResults.Review(me, id, BadgeResults.Reviewed, null)), Act("Reported to RSO", () => BadgeResults.Review(me, id, BadgeResults.ReportedToRso, null)), Act("Clear", () => BadgeResults.Review(me, id, "", null))]);
+            if (me is { IsAdministrator: true }) actions.Add(Act("Delete this import", () => AskTakeBack(r)));
+            yield return new ComplianceRow(id, r.WearerName, $"{names.GetValueOrDefault(r.SiteId, "")}, {r.PeriodText}, {doses}", status, tone, Actions: actions);
         }
     }
 
@@ -87,10 +95,19 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
 
     protected override void Change(ComplianceRow row) => throw new InvalidOperationException("A result can't be changed. Delete it and add it again.");
 
-    protected override void Remove(ComplianceRow row)
+    protected override string? DeleteQuestion(ComplianceRow row) =>
+        _byId.TryGetValue(row.Id, out var line)
+            ? $"Delete the result of {line.Result.WearerName} for {line.Result.PeriodText} at {_sites.FirstOrDefault(s => s.Value == line.Result.SiteId).Key}? Only this one result goes."
+            : "Delete this result?";
+
+    protected override void Remove(ComplianceRow row) => BadgeResults.DeleteOne(GlobalConfig.currentUser, row.Id);
+
+    /// <summary>An import taken back (all results of the site for one period): an administrator's action, with its own question.</summary>
+    private void AskTakeBack(BadgeResult r)
     {
-        var r = _byId[row.Id].Result;
-        BadgeResults.DeletePeriod(GlobalConfig.currentUser, r.SiteId, r.PeriodStart, r.PeriodEnd);
+        var count = _byId.Values.Count(l => l.Result.SiteId == r.SiteId && l.Result.PeriodStart >= r.PeriodStart && l.Result.PeriodEnd <= r.PeriodEnd);
+        Ask($"Delete this whole import? {count} result{(count == 1 ? "" : "s")} of {_sites.FirstOrDefault(s => s.Value == r.SiteId).Key} for {r.PeriodText} go, reviewed ones too. This cannot be undone.",
+            () => BadgeResults.DeletePeriod(GlobalConfig.currentUser, r.SiteId, r.PeriodStart, r.PeriodEnd));
     }
 
     protected override void Fill(ComplianceRow row) => throw new InvalidOperationException("A result can't be changed. Delete it and add it again.");

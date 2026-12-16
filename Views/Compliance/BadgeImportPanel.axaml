@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             x:Class="Olympus_2.Views.Compliance.BadgeImportPanel"
+             x:DataType="vm:BadgeImportPanelViewModel">
+    <!-- Import a badge vendor's report (Q45): open a file, map its columns, preview, import. The doses stay on this page. -->
+    <Border Classes="Panel">
+        <StackPanel>
+            <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Import a vendor report" /></Border>
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Open the report of your badge vendor (CSV or Excel). Olympus guesses which column is which; check them, then look at the preview before you import." />
+                <Button x:Name="OpenButton" Classes="Secondary" HorizontalAlignment="Left" Command="{Binding OpenFileCommand}" CommandParameter="{Binding #OpenButton}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileUp" />
+                        <TextBlock Text="Open Report…" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasFile}">
+                    <TextBlock Classes="Body" Text="{Binding FileName}" />
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Site" AutomationProperties.Name="Site"
+                              ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}" />
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Dose unit in the file" AutomationProperties.Name="Dose unit in the file"
+                              ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding Unit}" />
+                    <controls:DateField Label="{Binding Start.Label}" SelectedDate="{Binding Start.Date}" />
+                    <controls:DateField Label="{Binding End.Label}" SelectedDate="{Binding End.Date}" />
+                    <views:CsvColumnsStep DataContext="{Binding Columns}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Primary" Content="Preview" Command="{Binding PreviewCommand}" />
+                        <Button Classes="Primary" Content="Import" Command="{Binding ImportCommand}" IsEnabled="{Binding CanImport}" />
+                        <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelCommand}" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary}" IsVisible="{Binding HasPreview}" />
+                    <ItemsControl ItemsSource="{Binding Skipped}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

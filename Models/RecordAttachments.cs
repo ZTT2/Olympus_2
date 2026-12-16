@@ -102,6 +102,8 @@ public static class RecordAttachments
         if (!ClientWrites.IsAllowedAttachment(name)) throw new ArgumentException($"{fileName}: the file needs a plain file name.", nameof(fileName));
         if (data.Length == 0) throw new ArgumentException($"{name} is empty.", nameof(data));
         if (data.LongLength > SyncPayload.MaxBlobColumnBytes) throw new ArgumentException($"{name} is over 10 MB.", nameof(data));
+        // Q42: a photo of a lead item keeps no camera data
+        if (TableOf(table) == "LeadApronChecks" && (name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))) data = ImageMetadata.StripJpegMetadata(data);
         var uid = Db.Query(transaction, $"SELECT Uid FROM \"{TableOf(table)}\" WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault()
                   ?? throw new InvalidOperationException("That record no longer exists.");
         var attachmentId = (int)Db.Insert(transaction, """

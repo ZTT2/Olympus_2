@@ -6,9 +6,7 @@ namespace Olympus.Sync.Contracts;
 /// </summary>
 public static class NewerTables
 {
-    private static readonly Dictionary<string, int> Since = new(StringComparer.OrdinalIgnoreCase) { ["UnitDownMarks"] = 71, ["VisitRatings"] = 71, [MoneyTables.ReplacementPlans] = MoneyTables.FirstCatalogue,
-        // QoL D4 (73): the compliance rows of a site or unit (a site delete is refused while they exist, the delete from an older app goes with the record)
-        [ComplianceWrites.ApronItems] = 73, [ComplianceWrites.Badges] = 73, [ComplianceWrites.Readers] = 73, [ComplianceWrites.Training] = 73, [ComplianceWrites.Inspections] = 73, [ComplianceWrites.NoticeUnits] = 73 };
+    private static readonly Dictionary<string, int> Since = new(StringComparer.OrdinalIgnoreCase) { ["UnitDownMarks"] = 71, ["VisitRatings"] = 71, [MoneyTables.ReplacementPlans] = MoneyTables.FirstCatalogue };
 
     /// <summary>True when an app of <paramref name="catalogueVersion"/> does not know the table.</summary>
     public static bool IsUnknownTo(string table, int catalogueVersion) => Since.TryGetValue(table, out var since) && catalogueVersion < since;

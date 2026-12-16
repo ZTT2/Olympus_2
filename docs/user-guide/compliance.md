@@ -35,3 +35,23 @@ Badge doses are confidential. Only administrators, and physicists an administrat
 ## Logbook
 
 A trainee sees their own tests with the signature each got and the time recorded on it. Hours come only from recorded test time. A test with no time says so.
+
+## Import a vendor's badge report
+
+Under the badge results, **Open Report…** takes a CSV or Excel file from your badge vendor. Olympus guesses which column is which; check each one, choose the site and the unit of the doses, then press **Preview**. The preview says how many rows are read, how many are skipped and why. **Import** stores only the rows that are read; rows stored before are skipped. Doses stay on this page: no notice, search result or audit line carries a name with a dose.
+
+## Who reads badge doses
+
+Administrators see **Who reads badge doses** under the results. Choose a physicist and a site to give the right, and delete a line to take it away. After two sites are merged, the right stays on the site that stays, and the merge dialog names who can then also read the other site's doses.
+
+## Delete a badge result
+
+The bin on a line deletes that one result, after a question that names the person, the period and the site. A physicist does not delete a result that was reviewed or that is at Level I or higher. An administrator can use **Delete this import** to take back every result of a site for one period, after its own question.
+
+## Lead item photos and the reject list
+
+Open a lead item with the pencil to attach photos to its newest check. Camera data (the place and time inside a JPEG) is removed when the photo is attached. **Reject List as PDF** saves the items that failed their latest check, by site.
+
+## State forms
+
+An administrator opens a state's fillable PDF under **State forms**, chooses what each field takes (the site, the unit, the test, who signed, a result) and saves the map. Anyone on the staff then chooses the form, the site and a test, reads the preview and saves the filled PDF. Olympus sends nothing. When the test is not signed, the preview says so above the fields. A PDF with no fillable fields says so and is not used.

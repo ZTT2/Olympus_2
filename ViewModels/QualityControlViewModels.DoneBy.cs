@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Data;
+using Olympus_2.Models;
 using Olympus_2.Models.Compliance;
 
 namespace Olympus_2.ViewModels;
@@ -19,7 +20,10 @@ public partial class QcCheckRow
     /// <summary>The person who did the check, chosen from <see cref="DoneByChoices"/>; empty means the signed-in account.</summary>
     [ObservableProperty] private string? _doneBy;
 
-    private OfferedPeople Offered => _offered ??= TrainingLog.OfferedFor(TrainingLog.ForSite(SiteIdOfUnit()), Check.Name, DateTime.Today);
+    private OfferedPeople Offered => _offered ??= IsStaff() ? TrainingLog.OfferedFor(TrainingLog.ForSite(SiteIdOfUnit()), Check.Name, DateTime.Today) : new OfferedPeople(false, []);
+
+    /// <summary>Training records are for staff: a technologist's client account (and a trainee) gets no picker and no read.</summary>
+    private static bool IsStaff() => GlobalConfig.currentUser is { } user && (user.IsAdministrator || user.AccessLevel == AccessLevels.Physicist);
 
     private int SiteIdOfUnit() => (int)Db.ScalarLong(Db.Open(), "SELECT IFNULL(CAST(SiteID AS INTEGER), 0) FROM Units WHERE ID = $id", ("$id", Check.UnitId));
 

@@ -36,6 +36,7 @@ public sealed partial class ComplianceViewModel : PageViewModel
         Tabs.Add(new InspectionsTabViewModel());
         Tabs.Add(new StandardsTabViewModel());
         Tabs.Add(new SkillsTabViewModel());
+        Tabs.Add(new FormsTabViewModel());
         GroupChoice.Use(Models.HealthSystemTree.Read());
         GroupChoice.Changed += Refresh;
         Refresh();

@@ -101,6 +101,27 @@ public static class StandardRevisions
             r => new ReviewItem(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? "", r.Str(3) ?? "", r.Str(4) ?? r.Str(3) ?? "", r.Int(5), r.Str(6) ?? Open, r.Str(7), r.Date(8), r.Str(9)), ("$r", revisionId));
     }
 
+    /// <summary>
+    /// The flag a suite test or limit shows while a standard it cites is marked as revised and its place is still to review (Q95), or null. It only says so: the test and its limits are not changed.
+    /// The place is matched by the test's id at the end of its key ("suiteId/testId"), because the viewer has the resolved test, not the suite's number.
+    /// </summary>
+    public static string? FlagFor(string ownerKind, string? testId)
+    {
+        if (string.IsNullOrWhiteSpace(testId) || GlobalConfig.currentUser is not { } viewer || !(viewer.IsAdministrator || viewer.AccessLevel == AccessLevels.Physicist)) return null;   // staff only
+        List<(string Title, string Revision)> open;
+        try
+        {
+            open = Db.Query("""
+                            SELECT COALESCE(r.Title, 'A standard'), v.Revision FROM StandardReviewItems i
+                            JOIN StandardRevisions v ON v.ID = i.RevisionID LEFT JOIN Resources r ON r.ID = v.ResourceID
+                            WHERE i.State = 'Open' AND i.OwnerKind = $k AND (i.OwnerKey = $t OR i.OwnerKey LIKE '%/' || $t)
+                            ORDER BY v.MarkedDate DESC
+                            """, r => (r.Str(0) ?? "A standard", r.Str(1) ?? ""), ("$k", ownerKind), ("$t", testId.Trim()));
+        }
+        catch (SqliteException) { return null; }   // a database from before the tables
+        return open.Count == 0 ? null : $"Standard revised: {open[0].Title} ({open[0].Revision}). Check this {(ownerKind == CitationOwnerKinds.TestLimit ? "limit" : "test")} against the new edition.";
+    }
+
     /// <summary>Documents the library replaced (RES.04) that something cites and nobody marked as revised yet.</summary>
     public static List<RevisionSuggestion> Suggestions(IReadOnlyList<ResourceItem> documents)
     {

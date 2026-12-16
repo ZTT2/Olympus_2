@@ -15,6 +15,9 @@ public static class ComplianceWrites
         Revisions = "StandardRevisions", ReviewItems = "StandardReviewItems", Inspections = "RegulatorInspections", Citations = "InspectionCitations",
         Skills = "TeamSkills", Logbook = "LogbookEntries", Readers = "BadgeReaders";
 
+
+    /// <summary>Rows that go with the account they name when it is deleted by an app that does not know them: a right, a skill, credentials and credits. A logbook does not (it stays; the account is suspended).</summary>
+    public static bool GoesWithAccount(string table) => table is Readers or Skills or Credentials or Education;
     /// <summary>The tables a trainee or client account never pulls (the logbook is the trainee's own, so it is not here).</summary>
     public static IReadOnlyList<string> StaffOnlyTables { get; } =
     [

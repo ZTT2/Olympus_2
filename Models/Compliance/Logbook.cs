@@ -100,6 +100,14 @@ public static class Logbook
 
         return list;
     }
+    /// <summary>Brings the logbook lines up to date after a test was signed. The signature is already stored: a line that can't be written (a database without the table, an account that may not write) never undoes it.</summary>
+    internal static void RefreshAfterSigning()
+    {
+        try { Refresh(); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
 
     /// <summary>
     /// Writes the lines for the tests every trainee drafted, or brings the existing ones up to date (signature, hours): staff only. Run when the logbook opens and when a test is

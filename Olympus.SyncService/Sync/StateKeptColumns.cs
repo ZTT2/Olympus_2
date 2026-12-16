@@ -14,9 +14,10 @@ namespace Olympus.SyncService.Sync;
 internal static class StateKeptColumns
 {
     /// <summary>Puts the stored state values back into <paramref name="row"/> where they win; true when the push would have changed one.</summary>
-    public static bool Restore(string table, JsonObject row, StoredRow? stored, JsonObject? storedPayload, long? baseSeq)
+    public static bool Restore(string table, JsonObject row, StoredRow? stored, JsonObject? storedPayload, long? baseSeq, IRowWriter rows)
     {
         if (stored is not { Deleted: false } || storedPayload is null || baseSeq == stored.Seq) return false;
-        return ComplianceStateRules.Merge(table, row, SyncPayload.Row(storedPayload));
+        var basePayload = baseSeq is { } seq && rows.PayloadAt(stored.Uid, seq) is { } text ? SyncPayload.Row(JsonNode.Parse(text)!.AsObject()) : null;
+        return ComplianceStateRules.Merge(table, row, SyncPayload.Row(storedPayload), basePayload);
     }
 }

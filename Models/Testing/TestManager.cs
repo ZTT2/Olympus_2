@@ -569,6 +569,7 @@ public static partial class TestManager
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed,
             null, null, $"{signedBy.Trim()}, {credentials.Trim()}", when);
         transaction.Commit();
+        Compliance.Logbook.RefreshAfterSigning();   // Q98: the trainee's logbook line gets its signature when the test is signed, not when a page opens
     }
 
     /// <summary>

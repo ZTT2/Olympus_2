@@ -187,6 +187,7 @@ public static class RegulatorInspections
 
     /// <summary>The open citations (not Closed) at sites in use as deadlines for the Regulatory clock: those with a response day, still waiting for the response.</summary>
     public static List<Dashboard.RegulatoryDeadline> Deadlines(DateTime today, IReadOnlySet<int>? sites = null) =>
+        GlobalConfig.currentUser is not { } viewer || !(viewer.IsAdministrator || viewer.AccessLevel == AccessLevels.Physicist) ? [] :   // staff only (a client or a trainee gets none)
         Db.Query($"""
                   SELECT c.ID, i.SiteID, IFNULL(s.SiteName, s.FacilityName), c.Reference, c.Description, c.ResponseDue
                   FROM InspectionCitations c JOIN RegulatorInspections i ON i.ID = c.InspectionID JOIN Sites s ON s.ID = i.SiteID

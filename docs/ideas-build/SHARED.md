@@ -92,6 +92,11 @@ Rules for every worker:
 | 77 | Draft an email with photos (JPEG without camera notes, patient-data check, photo PDF for Send later) | QoL Q90 | QoL D2 | `LetterDrafts`, `ScheduledSends` (52) | Services/ServiceDeskEmail.cs, ViewModels/ServiceDeskEmailing.cs |
 | 78 | Receipt or document photo: turned upright, smaller, no metadata, and one check that the app and the sync service share | QoL Q47 (any later photo of a paper) | QoL D3 | `ImageMetadata` | Services/Imaging/ReceiptPhoto.cs (From), Olympus.Sync.Contracts/ReceiptRules.cs (Problem) |
 | 79 | Money: decimal amounts, rounding per line, currency and tax of the practice, and who sees prices | QoL Q30, Q92, Q93 (any later price) | QoL D3 | none | Olympus.Sync.Contracts/MoneyMath.cs, Models/Money/MoneySettings.cs (MoneyText, PriceAccess) |
+| 80 | Badge right: a per-site read right for confidential rows, given by an administrator | QoL Q45 (later: any private staff row that a physicist reads by site) | QoL D4 | `OwnRowsWriteCheck` (own rows) | Models/Compliance/BadgeReaders.cs, Olympus.SyncService/Sync/ComplianceReadCheck.cs |
+| 81 | State and done columns that only move forward (service and Use This Version share one rule) | QoL Q43, Q45, Q95, Q96 | QoL D4 | `KeptColumns`, `MoneyWriteCheck.KeepMarks` | Olympus.Sync.Contracts/ComplianceStateRules.cs |
+| 82 | Ask Yes or No before a delete in a compliance list | QoL Q45 | QoL D4 | none | ViewModels/Compliance/ComplianceTabViewModel.cs (Ask, DeleteQuestion) |
+| 83 | Fill a PDF form (AcroForm) from named values; never sent | QoL Q50 | QoL D4 | none | Services/StateFormFiller.cs (PDFsharp), Models/Compliance/StateFormData.cs |
+| 84 | Strip camera data (EXIF) from a JPEG when attached to a record | QoL Q42 | QoL D4 | none | Models/ImageMetadata.cs |
 
 ## Order changes made for reuse
 

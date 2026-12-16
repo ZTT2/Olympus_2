@@ -164,11 +164,36 @@ public static class BadgeResults
         transaction.Commit();
     }
 
-    /// <summary>Deletes the results of one site whose period starts from <paramref name="from"/> and ends by <paramref name="to"/> (an import taken back).</summary>
-    public static int DeletePeriod(User? user, int siteId, DateTime from, DateTime to)
+    /// <summary>
+    /// Deletes one result by its id. A person who is not an administrator deletes nothing that was reviewed or that stands at Level I or higher: it is evidence.
+    /// Returns the text of what went, for the audit and the page.
+    /// </summary>
+    public static void DeleteOne(User? user, int id)
     {
         using var connection = Db.Open();
+        var found = Db.Query(connection, "SELECT SiteID, ReviewState, DeepMsv, ShallowMsv, LensMsv FROM BadgeResults WHERE ID = $id",
+            r => (Site: r.Int(0) ?? 0, State: r.Str(1) ?? "", Deep: r.Real(2), Shallow: r.Real(3), Lens: r.Real(4)), ("$id", id));
+        if (found.Count == 0) throw new InvalidOperationException("That result no longer exists.");
+        var row = found[0];
+        EnsureMay(user, row.Site);
+        if (user is not { IsAdministrator: true })
+        {
+            if (row.State.Length > 0) throw new UnauthorizedAccessException("A reviewed result stays. Ask an administrator to delete it.");
+            if (BadgeLevels.Current().Judge(row.Deep, row.Shallow, row.Lens) != BadgeLevel.Below) throw new UnauthorizedAccessException("A result at an investigation level stays. Ask an administrator to delete it.");
+        }
+
+        using var transaction = Db.BeginWrite(connection);
+        Db.Execute(transaction, "DELETE FROM BadgeResults WHERE ID = $id", ("$id", id));
+        AuditTrail.Record(transaction, "Site", row.Site.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Badge results", "1 badge result", null);   // no name, no dose
+        transaction.Commit();
+    }
+
+    /// <summary>Deletes the results of one site whose period starts from <paramref name="from"/> and ends by <paramref name="to"/> (an import taken back). Administrators only.</summary>
+    public static int DeletePeriod(User? user, int siteId, DateTime from, DateTime to)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator takes back a whole import.");
         EnsureMay(user, siteId);
+        using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var count = Db.Execute(transaction, "DELETE FROM BadgeResults WHERE SiteID = $s AND PeriodStart >= $f AND PeriodEnd <= $t", ("$s", siteId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay()));
         if (count > 0) AuditTrail.Record(transaction, "Site", siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Badge results", $"{count} badge results, {from:yyyy-MM-dd} to {to:yyyy-MM-dd}", null);

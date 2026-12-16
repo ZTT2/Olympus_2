@@ -48,7 +48,8 @@ public static class ComplianceWriteCheck
         {
             var site = SyncPayload.LinkUid(row, "SiteID");
             if (site is null || !ComplianceReadCheck.MayRead(account, site, rows.Find, ComplianceReadCheck.From(rows))) return false;
-            if (stored is not null && stored.SiteUid != site) return false;
+            // The row keeps the site it was written with (a merged site stays its own Uid in the row), so compare with that, not with the site it stands under now.
+            if (stored is not null && stored.Payload is { } storedText && SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(storedText)!.AsObject()), "SiteID") is { } wrote && !string.Equals(wrote, site, StringComparison.OrdinalIgnoreCase)) return false;
             if (Text(row, "WearerName") is not { Length: > 0 } || !IsDay(row, "PeriodStart", required: true) || !IsDay(row, "PeriodEnd", required: true)) return false;
             if (Day(row, "PeriodStart")!.Value > Day(row, "PeriodEnd")!.Value) return false;
             return new[] { "DeepMsv", "ShallowMsv", "LensMsv" }.All(c => row[c] is null || (Number(row, c) is { } dose && dose is >= 0 and <= ComplianceWrites.MaxDoseMsv));
@@ -87,8 +88,19 @@ public static class ComplianceWriteCheck
         if (!AccessLevel.IsStaff(account.AccessLevel) || account.UserUid is not { } me || rows is null) return false;
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (Is(table, ComplianceWrites.Logbook) || Evidence.Any(e => Is(table, e))) return false;   // evidence is kept: a correcting line is added instead
+        if (Is(table, ComplianceWrites.Badges) && BadgeKept(stored)) return false;   // a reviewed result, or one at the first investigation level of the default limits, goes only with an administrator
         if (Is(table, ComplianceWrites.ApronItems) && rows.LiveNaming(ComplianceWrites.ApronChecks, null, "ItemID", [stored.Uid]).Count > 0) return false;   // an item with checks goes only with an administrator
         return MayTouch(account, me, table, stored, rows);
+    }
+
+    /// <summary>A badge result that only an administrator deletes: it was reviewed, or a dose is at 10 % of the default annual limit (50, 150 and 500 mSv) or more. The app judges by the practice's own levels; this is the floor.</summary>
+    private static bool BadgeKept(StoredRow stored)
+    {
+        if (stored.Payload is null) return false;
+        var row = SyncPayload.Row(JsonNode.Parse(stored.Payload)!.AsObject());
+        if (!string.IsNullOrWhiteSpace(row["ReviewState"]?.ToString())) return true;
+        double? Dose(string column) => row[column] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+        return Dose("DeepMsv") >= 5 || Dose("LensMsv") >= 15 || Dose("ShallowMsv") >= 50;
     }
 
     /// <summary>Tables whose lines are evidence: checks, citations, inspections, reviewed places and training. Only an administrator deletes a line.</summary>
@@ -109,10 +121,19 @@ public static class ComplianceWriteCheck
         {
             if (!Is(table, t) || Text(row, column) is not { Length: > 0 } by) continue;
             if (before is not null && Text(before, column) == by) continue;
-            if (by != mine && by != account.Username) return false;
+            if (by == mine || by == account.Username || WasOurName(rows, me, by)) continue;
+            row[column] = mine;   // not refused: a rename or a shared computer must not lose honest work; the stamp is the account that pushes
         }
 
         return true;
+    }
+
+    /// <summary>True when the account's own record held this name before (a rename): it stays as a former name.</summary>
+    private static bool WasOurName(IRowWriter rows, string me, string name)
+    {
+        if (rows.HadValue(me, "Username", name)) return true;
+        var parts = name.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length == 2 && rows.HadValue(me, "FirstName", parts[0]) && rows.HadValue(me, "LastName", parts[1]);
     }
 
     private static bool LogbookAllowed(string me, bool administrator, JsonObject row, StoredRow? stored, IRowWriter rows)

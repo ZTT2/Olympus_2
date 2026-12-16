@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Compliance;
 
@@ -22,6 +23,7 @@ public partial class TaskEditorViewModel
     private void RefreshSkillSuggestion()
     {
         SkillSuggestion = string.Empty;
+        if (Olympus_2.Data.GlobalConfig.currentUser is not { } viewer || !(viewer.IsAdministrator || viewer.AccessLevel == AccessLevels.Physicist)) return;   // staff only
         if (SelectedUnit?.Id is not { } unitId || _units.FirstOrDefault(u => u.id == unitId)?.Modality is not { Length: > 0 } modality || !TeamSkills.HasMatrix()) return;
         var names = Users.Where(u => u.UserId is not null).ToDictionary(u => u.UserId!.Value, u => u.DisplayName);
         var suggestions = TeamSkills.Suggest(TeamSkills.All(), names, modality, null, DateTime.Today);
