@@ -70,6 +70,7 @@ public sealed partial class ShellQolScreenshotTests
             Shoot(new Window { Width = 1000, Height = 950, Content = new ReportProblemView { DataContext = withPicture } }, folder, "report-problem-picture", theme);
             withPicture.IsFullSize = true;
             Shoot(new Window { Width = 1000, Height = 950, Content = new ReportProblemView { DataContext = withPicture } }, folder, "report-problem-full-size", theme);
+            withPicture.IsFullSize = false;
             var panel = new ProblemReportsViewModel((_, _, _, _) => { });
             panel.Load();
             panel.Selected = panel.Rows[0];

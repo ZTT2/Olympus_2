@@ -186,6 +186,13 @@ public sealed class WindowsTaskbarList : ITaskbarList
     }
 }
 
+/// <summary>The taskbar list and the key of Windows, for the main window.</summary>
+[SupportedOSPlatform("windows")]
+public static class WindowsDesktopShortcuts
+{
+    public static DesktopShortcuts For(TopLevel window) => DesktopShortcuts.For(() => new WindowsTaskbarList(), () => new WindowsGlobalKey(window));
+}
+
 /// <summary>A key for every program through <c>RegisterHotKey</c> (Q85), on the main window. Windows frees it when the process ends.</summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsGlobalKey : IGlobalKey

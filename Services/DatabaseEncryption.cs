@@ -236,7 +236,7 @@ public static partial class DatabaseEncryption
             }
 
             // The file of a join that the power cut in two may not open at all: its page then offers the copy, not the recovery key.
-            if (stored is not null && (CanOpen(db, stored) || state.Join is not null))
+            if (stored is not null && (state.Join is not null || CanOpen(db, stored)))
             {
                 if (FindInterruptedJoin(db, stored) is { } join) return LockForInterruptedJoin(join);
                 Use(stored);

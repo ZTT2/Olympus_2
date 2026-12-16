@@ -61,7 +61,7 @@ public sealed class ProblemReportTests
         Assert.NotNull(bare.Preview);
         var view = new Olympus_2.Views.ReportProblemView { DataContext = bare };
         var window = TestSupport.TestWindows.Show(view, 900, 900);
-        Assert.False(view.FindControl<Image>("FullPicture")!.IsEffectivelyVisible);
+        Assert.False(view.FindControl<ScrollViewer>("FullPictureArea")!.IsEffectivelyVisible);
         bare.TogglePictureSizeCommand.Execute(null);
         window.UpdateLayout();
         var full = view.FindControl<Image>("FullPicture")!;
@@ -136,6 +136,7 @@ public sealed class ProblemReportTests
         }
         finally
         {
+            main.CloseOpenDialogs = () => { };   // a shell of a test still hears the restores of the next tests
             window.Close();
             GlobalConfig.currentUser = null;
         }
@@ -178,6 +179,7 @@ public sealed class ProblemReportTests
         }
         finally
         {
+            main.CloseOpenDialogs = () => { };
             window.Close();
             GlobalConfig.currentUser = null;
         }

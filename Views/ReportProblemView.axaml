@@ -47,7 +47,7 @@
                             <Panel>
                                 <Image x:Name="FittedPicture" Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly" IsVisible="{Binding !IsFullSize}"
                                        AutomationProperties.Name="Picture that goes out" ToolTip.Tip="Click to show it in full size" />
-                                <ScrollViewer IsVisible="{Binding IsFullSize}" MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer x:Name="FullPictureArea" IsVisible="{Binding IsFullSize}" MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                     <Image x:Name="FullPicture" Source="{Binding Preview}" Stretch="None" AutomationProperties.Name="Picture that goes out, full size" />
                                 </ScrollViewer>
                             </Panel>
