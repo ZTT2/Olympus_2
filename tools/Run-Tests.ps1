@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
-    Runs every test project in the solution in about two minutes, with Olympus_2.Tests split across several processes.
+    Runs every test project in the solution, with Olympus_2.Tests and Olympus.Sync.Tests split across several processes.
 
 .DESCRIPTION
-    Olympus_2.Tests runs one test at a time inside a process: its tests share static state (GlobalConfig, the
-    SQLite path, Avalonia's UI thread). Each process gets its own data folder (TestEnvironment sets
+    Olympus_2.Tests and Olympus.Sync.Tests run one test at a time inside a process: their tests share static state
+    (GlobalConfig, the SQLite path, Avalonia's UI thread). The sync tests host their service in the process, without a
+    port. Each process gets its own data folder (TestEnvironment sets
     OLYMPUS_DATA_DIR to a fresh temp folder), so separate processes never see each other. This script lists the
-    tests, deals them into -Shards groups of about equal run time and runs one xUnit process per group, while the
-    other test projects run beside them.
+    tests, deals them into -Shards groups of about equal run time (each of the two projects gets its share of the
+    groups by its run time) and runs one xUnit process per group, while the other test projects run beside them.
 
     The unit dealt out is a test class; a class recorded as slow (over 15 s) is dealt out method by method, so no
     one class holds the whole run up. Run times come from Tests/test-timings.json (a class or method not in it
@@ -19,10 +20,10 @@
     time and on Debug (about 16 minutes).
 
 .PARAMETER Shards
-    How many processes run Olympus_2.Tests. Default: logical processors - 2, at least 2.
+    How many processes run Olympus_2.Tests and Olympus.Sync.Tests together. Default: logical processors - 1, at least 2.
 
 .PARAMETER Class
-    Run only the test classes matching these wildcards (e.g. '*Shielding*'), in Olympus_2.Tests and the others.
+    Run only the test classes matching these wildcards (e.g. '*Shielding*'), in every test project.
 
 .PARAMETER Configuration
     The build configuration whose test assemblies run. Default: Release.
@@ -40,7 +41,7 @@
 #>
 [CmdletBinding()]
 param(
-    [int]$Shards = [Math]::Max(2, [Environment]::ProcessorCount - 2),
+    [int]$Shards = [Math]::Max(2, [Environment]::ProcessorCount - 1),
     [string[]]$Class = @(),
     [string]$Configuration = 'Release',
     [switch]$Build,
@@ -53,7 +54,7 @@ $Class = @($Class | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim(
 $root = Split-Path -Parent $PSScriptRoot
 $timingsFile = Join-Path $root 'Tests/test-timings.json'
 $results = Join-Path $root 'artifacts/test-results'
-$sharded = 'Olympus_2.Tests'
+$sharded = 'Olympus_2.Tests', 'Olympus.Sync.Tests'
 $splitSeconds = 15.0
 $clock = [Diagnostics.Stopwatch]::StartNew()
 
@@ -107,53 +108,63 @@ $running = [Collections.Generic.List[object]]::new()
 $others = 0
 
 # The other test projects: one process each, with their own parallel settings.
-foreach ($a in $assemblies | Where-Object Name -ne $sharded) {
+foreach ($a in $assemblies | Where-Object Name -notin $sharded) {
     if ($Class.Count -gt 0 -and -not (Get-TestMethods $a.Dll | Where-Object { Test-Wanted ($_ -replace '\.[^.]+$', '') })) { continue }
     $running.Add((Start-TestProcess $a.Name $a.Dll @($Class | ForEach-Object { '-class'; $_ })))
     $others++
 }
 
-# Olympus_2.Tests: units (a class, or a method of a class recorded as slow) dealt into groups of about equal time,
+# The sharded projects: units (a class, or a method of a class recorded as slow) dealt into groups of about equal time,
 # longest first, each to the group with the least so far. Every filter is a -method filter: xUnit ANDs a -class
 # filter with a -method one. 'Class.*' is the whole class ('Class.' then a method name: never another class).
-$main = $assemblies | Where-Object Name -eq $sharded
-$byClass = [ordered]@{}
-foreach ($m in Get-TestMethods $main.Dll) {
-    $className = $m -replace '\.[^.]+$', ''
-    if (-not (Test-Wanted $className)) { continue }
-    if (-not $byClass.Contains($className)) { $byClass[$className] = [Collections.Generic.List[string]]::new() }
-    $byClass[$className].Add($m)
-}
 $timings = @{}
 if (Test-Path $timingsFile) {
     (Get-Content $timingsFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $timings[$_.Name] = [double]$_.Value }
 }
 $known = @($timings.Values | Sort-Object)
 $median = if ($known.Count) { $known[[int]($known.Count / 2)] } else { 1.0 }
-$units = foreach ($className in $byClass.Keys) {
-    $methods = $byClass[$className]
-    if (@($methods | Where-Object { $timings.ContainsKey($_) }).Count -gt 0) {
-        foreach ($m in $methods) {
-            [pscustomobject]@{ Filter = $m; Seconds = $(if ($timings.ContainsKey($m)) { $timings[$m] } else { $median }) }
+$projects = @(foreach ($a in $assemblies | Where-Object Name -in $sharded) {
+    $byClass = [ordered]@{}
+    foreach ($m in Get-TestMethods $a.Dll) {
+        $className = $m -replace '\.[^.]+$', ''
+        if (-not (Test-Wanted $className)) { continue }
+        if (-not $byClass.Contains($className)) { $byClass[$className] = [Collections.Generic.List[string]]::new() }
+        $byClass[$className].Add($m)
+    }
+    if ($byClass.Count -eq 0) { continue }
+    $units = @(foreach ($className in $byClass.Keys) {
+        $methods = $byClass[$className]
+        if (@($methods | Where-Object { $timings.ContainsKey($_) }).Count -gt 0) {
+            foreach ($m in $methods) {
+                [pscustomobject]@{ Filter = $m; Seconds = $(if ($timings.ContainsKey($m)) { $timings[$m] } else { $median }) }
+            }
         }
+        else {
+            [pscustomobject]@{ Filter = "$className.*"; Seconds = $(if ($timings.ContainsKey($className)) { $timings[$className] } else { $median }) }
+        }
+    })
+    [pscustomobject]@{ Name = $a.Name; Dll = $a.Dll; Classes = $byClass.Count; Units = $units; Groups = 1
+        Seconds = [double]($units | Measure-Object Seconds -Sum).Sum }
+})
+# One group each, then each further group to the project whose groups are the longest (never more groups than units).
+for ($n = $projects.Count; $n -lt $Shards; $n++) {
+    $next = $projects | Where-Object { $_.Groups -lt $_.Units.Count } | Sort-Object { $_.Seconds / $_.Groups } -Descending | Select-Object -First 1
+    if (-not $next) { break }
+    $next.Groups++
+}
+foreach ($p in $projects) {
+    $groups = @(for ($i = 0; $i -lt $p.Groups; $i++) { [pscustomobject]@{ Seconds = 0.0; Filters = [Collections.Generic.List[string]]::new() } })
+    foreach ($u in $p.Units | Sort-Object Seconds -Descending) {
+        $g = $groups | Sort-Object Seconds | Select-Object -First 1
+        $g.Seconds += $u.Seconds
+        $g.Filters.Add($u.Filter)
     }
-    else {
-        [pscustomobject]@{ Filter = "$className.*"; Seconds = $(if ($timings.ContainsKey($className)) { $timings[$className] } else { $median }) }
+    for ($i = 0; $i -lt $p.Groups; $i++) {
+        $running.Add((Start-TestProcess "$($p.Name).$($i + 1)" $p.Dll @($groups[$i].Filters | ForEach-Object { '-method'; $_ })))
     }
+    Write-Host ("Running {0} classes of {1} in {2} process(es)" -f $p.Classes, $p.Name, $p.Groups)
 }
-$units = @($units)
-$groupCount = [Math]::Min($Shards, $units.Count)
-$groups = @(for ($i = 0; $i -lt $groupCount; $i++) { [pscustomobject]@{ Seconds = 0.0; Filters = [Collections.Generic.List[string]]::new() } })
-foreach ($u in $units | Sort-Object Seconds -Descending) {
-    $g = $groups | Sort-Object Seconds | Select-Object -First 1
-    $g.Seconds += $u.Seconds
-    $g.Filters.Add($u.Filter)
-}
-for ($i = 0; $i -lt $groupCount; $i++) {
-    $running.Add((Start-TestProcess "$sharded.$($i + 1)" $main.Dll @($groups[$i].Filters | ForEach-Object { '-method'; $_ })))
-}
-Write-Host ("Running {0} classes of {1} in {2} processes, plus {3} other test project(s) ({4})..." -f `
-    $byClass.Count, $sharded, $groupCount, $others, $Configuration)
+Write-Host ("... plus {0} other test project(s) ({1})" -f $others, $Configuration)
 if ($running.Count -eq 0) { Write-Host 'No test class matches.' -ForegroundColor Red; exit 1 }
 
 foreach ($r in $running) { $r.Process.WaitForExit() }
@@ -182,7 +193,7 @@ foreach ($r in $running) {
         "$($e.SelectSingleNode('failure/stack-trace').InnerText)".Trim() -split "`n" | Select-Object -First 4 | ForEach-Object { Write-Host "    $($_.Trim())" }
     }
     foreach ($test in $xml.SelectNodes('//test')) {
-        if ($r.Name.StartsWith("$sharded.")) {
+        if (($r.Name -replace '\.\d+$', '') -in $sharded) {
             $type = $test.GetAttribute('type'); $seconds = [double]$test.GetAttribute('time')
             $classSeconds[$type] = [double]$classSeconds[$type] + $seconds
             $method = "$type.$($test.GetAttribute('method'))"

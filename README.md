@@ -193,7 +193,7 @@ uses its built-in mesh anatomy.
 ## Tests
 
 Build in Release and run every test project, in PowerShell (the script splits the main
-test project over several processes):
+test project and the sync tests over several processes):
 
 ```powershell
 ./tools/Run-Tests.ps1 -Build
