@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -53,7 +53,8 @@ public static class FileDragOut
     /// <summary>How long a row is held before its file is made ahead of the drag (a report takes a moment to make).</summary>
     private static readonly TimeSpan HoldBeforePrepare = TimeSpan.FromMilliseconds(250);
 
-    private static readonly Dictionary<Control, Press> Pressed = new();
+    /// <summary>The rows pressed now. Weak: a row taken away while it is pressed gets no release, and must not be kept for good.</summary>
+    private static readonly ConditionalWeakTable<Control, Press> Pressed = new();
 
     static FileDragOut()
     {
@@ -77,7 +78,7 @@ public static class FileDragOut
         var (onRow, item) = RowAt(c, e.Source);
         if (!onRow) return;
         var press = new Press(e, e.GetPosition(c), item);
-        Pressed[c] = press;
+        Pressed.AddOrUpdate(c, press);
         _ = PrepareAfterHold(c, press);
     }
 

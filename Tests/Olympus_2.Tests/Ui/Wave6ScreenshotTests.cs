@@ -40,8 +40,7 @@ public sealed class Wave6ScreenshotTests
         }
     }
 
-    private static PageViewModel Create(ApplicationPageNames page) =>
-        page == ApplicationPageNames.DailyQc ? new DailyQcViewModel() : PageScreenshotTests.Create(page);
+    private static PageViewModel Create(ApplicationPageNames page) => PageScreenshotTests.Create(page);
 
     private static void Run(HomeViewModel home, string command) =>
         ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!).Execute(null);
@@ -218,10 +217,7 @@ public sealed class Wave6ScreenshotTests
     }
 
     /// <summary>Daily QC opens only for a client technologist (GoToDailyQc); the shell's Open is called directly.</summary>
-    private static void OpenDailyQc(HomeViewModel home) =>
-        typeof(HomeViewModel).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
-            .Single(m => m.Name == "Open" && m.IsGenericMethodDefinition && m.GetParameters().Length == 3).MakeGenericMethod(typeof(DailyQcViewModel))
-            .Invoke(home, [ApplicationPageNames.DailyQc, DailyQcViewModel.Title, (Action<DailyQcViewModel>)(_ => { })]);
+    private static void OpenDailyQc(HomeViewModel home) => PageScreenshotTests.Go(home, ApplicationPageNames.DailyQc, "GoToDailyQcCommand");
 
     private static void ShowSection(HomeViewModel home, string title)
     {

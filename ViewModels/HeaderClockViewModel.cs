@@ -40,18 +40,33 @@ public sealed partial class HeaderClockViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>Starts the clock on the given timer: each tick reads the time and waits for the next whole minute. Once only.</summary>
+    /// <summary>
+    /// Starts the clock on the given timer: each tick reads the time and waits for the next whole minute. A second timer is ignored
+    /// until the first is taken away (<see cref="DetachTimer"/>).
+    /// </summary>
     public void AttachTimer(IDraftTimer timer)
     {
         ArgumentNullException.ThrowIfNull(timer);
         if (_timer is not null) return;
         _timer = timer;
-        timer.Tick += () =>
-        {
-            Refresh();
-            timer.Start(DelayToNextMinute());
-        };
+        timer.Tick += OnTick;
+        Refresh();   // the shell may have been off screen for a while
         timer.Start(DelayToNextMinute());
+    }
+
+    /// <summary>The view that gave <paramref name="timer"/> left the window: the clock stops until a view attaches a timer again.</summary>
+    public void DetachTimer(IDraftTimer timer)
+    {
+        if (!ReferenceEquals(_timer, timer)) return;
+        _timer = null;
+        timer.Tick -= OnTick;
+        timer.Stop();
+    }
+
+    private void OnTick()
+    {
+        Refresh();
+        _timer?.Start(DelayToNextMinute());
     }
 
     /// <summary>How long until just after the next whole minute of local time.</summary>

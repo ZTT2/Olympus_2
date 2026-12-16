@@ -17,8 +17,6 @@ public partial class HomeView
     /// <summary>Each sidebar panel's children as the markup made them, so every layout starts from the same list.</summary>
     private readonly Dictionary<Panel, List<Control>> _sidebarOriginal = new();
 
-    private bool _sidebarLayoutHooked;
-
     /// <summary>A layout waits for the shell to be in the window (<see cref="ApplySidebarLayout"/>).</summary>
     private bool _sidebarPending;
 
@@ -31,18 +29,6 @@ public partial class HomeView
         var start = _sidebarPendingStart;
         _sidebarPendingStart = false;
         ApplySidebarLayout(start);
-    }
-
-    private void HookSidebarLayout()
-    {
-        if (_sidebarLayoutHooked) return;
-        _sidebarLayoutHooked = true;
-        SidebarLayoutStore.Changed += OnSidebarLayoutChanged;
-        DetachedFromVisualTree += (_, _) =>
-        {
-            SidebarLayoutStore.Changed -= OnSidebarLayoutChanged;
-            _sidebarLayoutHooked = false;
-        };
     }
 
     private void OnSidebarLayoutChanged(int userId)

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
@@ -9,6 +10,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
 
@@ -124,8 +126,20 @@ public sealed class DropDownListTests
         }
     }
 
-    [AvaloniaFact]
-    public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items()
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_1_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_2_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_3_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_4_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_5_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_6_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_7_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_8_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_9_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_10_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_11_of_12() => CheckDropDownLists();
+    [AvaloniaFact] public void Every_drop_down_list_on_the_pages_and_their_new_item_forms_shows_its_items_part_12_of_12() => CheckDropDownLists();
+
+    private static void CheckDropDownLists([CallerMemberName] string test = "")
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -134,7 +148,7 @@ public sealed class DropDownListTests
         var problems = new List<string>();
         try
         {
-            foreach (var (page, command) in PageScreenshotTests.Pages)
+            foreach (var (page, command) in TestParts.Of(PageScreenshotTests.Pages, test))
             {
                 // The header's New / Add buttons: each is opened from a fresh page, so one form does not hide the next.
                 var labels = new List<string?> { null };
@@ -146,7 +160,7 @@ public sealed class DropDownListTests
                     try
                     {
                         Settle();
-                        ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!).Execute(null);
+                        PageScreenshotTests.Go(home, page, command);
                         Settle();
                         var view = window.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => ReferenceEquals(c.DataContext, home.CurrentView) && c is UserControl) ?? (Control)window;
                         if (labels[b] is null)
