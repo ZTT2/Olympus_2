@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Sync.Contracts;
@@ -61,12 +62,12 @@ public sealed partial class ExpiringLinkListViewModel : ViewModelBase
     partial void OnIsOnChanged(bool value)
     {
         if (_loading) return;
-        if (value)
-        {
-            Turn(true);
-            return;
-        }
+        // After this change has ended: a value set back inside it would not reach the check box.
+        Dispatcher.UIThread.Post(value ? () => Turn(true) : AskTurnOff);
+    }
 
+    private void AskTurnOff()
+    {
         ShowSaved();   // the tick goes off only after the question
         _confirm("Turn off expiring links?", "Every open link ends for good, also when you turn this on again. Reports and answers stay.", "Turn Off", () => Turn(false));
     }

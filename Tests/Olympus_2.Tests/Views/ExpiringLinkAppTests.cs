@@ -266,9 +266,11 @@ public class ExpiringLinkAppTests
         Assert.Contains("PDF once", list.Rows[0].OpensText);
         Assert.False(list.IsOn);
         list.IsOn = true;
+        Settle();
         Assert.True(ExpiringLinkCalls.IsOn);
         Assert.Null(asked);
         list.IsOn = false;
+        Settle();
         Assert.Contains("ends for good", asked);
         Assert.True(list.IsOn && ExpiringLinkCalls.IsOn);   // nothing changes before the answer
         answer!();

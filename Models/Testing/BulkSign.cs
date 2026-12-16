@@ -24,12 +24,13 @@ public static class BulkSign
     /// Signs every listed test session with one name and credentials. Refuses before signing anything when the account can't
     /// edit (clients, trainees) or the name or credentials are empty; otherwise one outcome per session, in the order given.
     /// </summary>
-    public static IReadOnlyList<BulkOutcome> SignAll(IEnumerable<int> sessionIds, string signedBy, string credentials, DateTime? at = null)
+    public static IReadOnlyList<BulkOutcome> SignAll(IEnumerable<int> sessionIds, string signedBy, string credentials, DateTime? at = null,
+        string? confirmedWith = null)
     {
         ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(signedBy)) throw new ArgumentException("Enter the name of the physicist signing the test.", nameof(signedBy));
         if (string.IsNullOrWhiteSpace(credentials)) throw new ArgumentException("Enter the physicist's credentials.", nameof(credentials));
-        return Each(sessionIds, id => TestManager.Sign(id, signedBy, credentials, at), "sign");
+        return Each(sessionIds, id => TestManager.Sign(id, signedBy, credentials, at, confirmedWith), "sign");
     }
 
     /// <summary>

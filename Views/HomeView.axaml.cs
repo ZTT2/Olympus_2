@@ -48,6 +48,7 @@ public partial class HomeView : UserControl
             old.AttentionRequested -= OnDailySummaryShown;
             Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
+        if (ViewModel is { } home) home.TakeWindowPicture = () => Olympus_2.Services.WindowPicture.Take(this);   // Report a Problem (Q23)
         // The account's sidebar pages, order and start folded (SET.15).
         HookSidebarLayout();
         if (ViewModel is not null) ApplySidebarLayout(startOfSession: true);
@@ -140,6 +141,11 @@ public partial class HomeView : UserControl
         var isAdministrator = Main?.IsAdministrator == true;
         foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "AdministrationMenuItem"))
             item.IsVisible = isAdministrator;
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "SwitchPracticeMenuItem"))
+        {
+            item.ItemsSource = PracticeSwitcher.Items(Main);
+            item.IsVisible = Main?.HasSeveralPractices == true;
+        }
     }
 
     private void OnLogoutClick(object? sender, RoutedEventArgs e) => Main?.LogoutCommand.Execute(null);

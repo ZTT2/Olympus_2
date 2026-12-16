@@ -3,7 +3,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services.Simulation;
@@ -36,6 +35,27 @@ public static class SyncJoining
     /// </summary>
     public static async Task<string?> JoinAsync(User user, string password, CancellationToken cancel, Uri? serverAddress = null)
     {
+        Interlocked.Increment(ref _joins);
+        try
+        {
+            return await JoinCoreAsync(user, password, cancel, serverAddress);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _joins);
+        }
+    }
+
+    private static int _joins;
+
+    /// <summary>
+    /// A join is going on. Until it ends the database can hold only part of the service's records, so no scheduled run starts
+    /// (<see cref="AppSync"/>) and nobody is signed out because their account is not there.
+    /// </summary>
+    public static bool IsJoining => Volatile.Read(ref _joins) > 0;
+
+    private static async Task<string?> JoinCoreAsync(User user, string password, CancellationToken cancel, Uri? serverAddress)
+    {
         if (user.Username is not { Length: > 0 } username) return "Sign in to Olympus first.";
         if (SimulationJobs.Jobs.Count > 0) return "A simulation is running. Wait for it to finish or cancel it, then join.";
         var cs = GlobalConfig.ConnectionString;
@@ -56,7 +76,7 @@ public static class SyncJoining
 
         // 2. The device this computer registered at Connect is replaced by the new one.
         if (tokens.HasToken && AppSyncSetup.ContextFor(user, cs, assets, tokens, address: address) is { } old)
-            await CallAsync(() => new SyncClient(old).LogoutAsync(cancel));
+            await TryLogoutAsync(old);
 
         // 3. The swap: the old database is kept as "before joining".
         BackupInfo before;
@@ -64,10 +84,19 @@ public static class SyncJoining
         {
             before = BackupService.ReplaceWithJoiningDatabase(DateTime.Now);
         }
-        catch (InvalidOperationException e)
+        catch (JoinSwapException e)
         {
-            await CallAsync(() => new SyncClient(check).LogoutAsync(cancel));
-            return e.Message;
+            LogService.Error("Sync: the database could not be replaced for joining", e);
+            var said = PutBack(e.Before, "This computer's database could not be replaced.");
+            await TryLogoutAsync(check);
+            return said;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Nothing was replaced: the rights, background work that refused, or the copy could not be made.
+            LogService.Error("Sync: joining stopped before the database was replaced", e);
+            await TryLogoutAsync(check);
+            return e is InvalidOperationException or UnauthorizedAccessException ? e.Message : "The copy of this computer's database could not be made. Nothing was changed.";
         }
 
         // 4. Sign-in kept, the first full pull, then this account's local password (2A), all on the new database.
@@ -75,23 +104,72 @@ public static class SyncJoining
         if (problem is null)
         {
             LogService.Info($"Sync: joined {address.Host} (previous database saved as {before.FileName})");
-            BackupService.FinishReplacement();
+            BackupService.FinishReplacement(before);
             return null;
         }
 
+        // The database first: a dead network or a key store that refuses must not delay or stop it.
         LogService.Warn($"Sync: joining failed ({problem}); putting back {before.FileName}");
-        if (AppSyncSetup.ContextFor(user, cs, assets, tokens, address: address) is { } failed)
-            await CallAsync(() => new SyncClient(failed).LogoutAsync(cancel));
-        tokens.Save(null);
+        var answer = PutBack(before, problem);
+        await TryLogoutAsync(AppSyncSetup.ContextFor(user, cs, assets, tokens, address: address) ?? check);
+        ForgetToken(tokens);
+        return answer;
+    }
+
+    /// <summary>
+    /// At the start after a crash in the middle of a join: the database from before it goes back
+    /// (<see cref="DatabaseEncryption.PutBackInterruptedJoin"/>), then the token of the join goes. Null when it worked.
+    /// </summary>
+    /// <param name="other">See <see cref="DatabaseEncryption.PutBackInterruptedJoin"/>.</param>
+    /// <param name="typed">The same.</param>
+    public static string? PutBackInterrupted(DateTime now, BackupInfo? other = null, string? typed = null)
+    {
+        var startedBy = DatabaseEncryption.InterruptedJoin?.Note.StartedBy;
+        if (DatabaseEncryption.PutBackInterruptedJoin(now, other, typed) is { } problem) return problem;
+        if (AppSyncSetup.TokensFor(startedBy) is { } tokens) ForgetToken(tokens);
+        return null;
+    }
+
+    private static readonly TimeSpan LogoutLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>Signs the device of a join out at the service, best effort: it never throws and never waits long.</summary>
+    private static async Task TryLogoutAsync(SyncContext context)
+    {
         try
         {
-            BackupService.Restore(before.Path, DateTime.Now);
+            using var limit = new CancellationTokenSource(LogoutLimit);
+            await new SyncClient(context).LogoutAsync(limit.Token);
         }
-        catch (Exception e) when (e is InvalidOperationException or SqliteException or System.IO.IOException)
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn("Sync: the device could not be signed out at the service", e);
+        }
+    }
+
+    private static void ForgetToken(DeviceTokenStore tokens)
+    {
+        try
+        {
+            tokens.Save(null);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn("Sync: the token of the failed join could not be deleted", e);
+        }
+    }
+
+    /// <summary>The old database goes back in place, whoever is signed in by now. Returns the sentence to show.</summary>
+    private static string PutBack(BackupInfo before, string problem)
+    {
+        try
+        {
+            BackupService.PutBackBeforeJoining(before, DateTime.Now);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             LogService.Error("Sync: the database from before joining could not be put back", e);
-            return $"Joining failed ({problem}), and the previous database could not be put back automatically. Restore " +
-                   $"\"{before.FileName}\" from Admin › Backups.";
+            return $"Joining failed ({problem}), and the previous database could not be put back automatically. " +
+                   $"Close Olympus and start it again: it then offers to put back \"{before.FileName}\".";
         }
         return $"Joining failed: {problem} The database is back as it was; connect again to retry.";
     }
@@ -113,10 +191,15 @@ public static class SyncJoining
                 return $"The sync service has no Olympus account record for {username}. Connect from the computer that set up the service first.";
             return null;
         }
-        catch (SqliteException e)
+        catch (OperationCanceledException)
         {
+            return "The first sync was stopped.";
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Nothing may leave here as an exception: the caller then would not put the old database back.
             LogService.Error("Sync: joining failed on the new database", e);
-            return "The new database could not be written.";
+            return e is Microsoft.Data.Sqlite.SqliteException ? "The new database could not be written." : "The first sync did not finish.";
         }
     }
 

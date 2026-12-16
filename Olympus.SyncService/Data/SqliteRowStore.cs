@@ -259,11 +259,12 @@ public sealed partial class SqliteRowStore : IRowStore
     }
 
     /// <summary>
-    /// History, conflicts and deleted rows never keep the file of an email of Send later, or the file that a service engineer sent through a
-    /// link (Q91): once such a file is deleted, no copy of it goes on into the backups. Its name stays.
+    /// History, conflicts and deleted rows never keep the file of an email of Send later (its name, size and checksum stay), the text, version
+    /// line, log lines and picture of a problem report (Q23), or the file that a service engineer sent through a link (Q91; its name stays).
     /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
         string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
+        : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload)
         : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
         : payload;
 

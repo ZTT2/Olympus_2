@@ -14,6 +14,8 @@ sealed class Program
         // In-app updates (D340): first of all, so the installer's and updater's hooks run and exit before any start-up
         // work. On a normal start it returns at once; on a dev build it does nothing.
         Velopack.VelopackApp.Build().Run();
+        // Q86: one Olympus at a time, and the chosen practice's data folder, before anything reads a file.
+        if (!Olympus_2.Services.AppStart.Begin(args)) return;
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

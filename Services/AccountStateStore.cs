@@ -33,7 +33,7 @@ public abstract class AccountStateStore<T> where T : class, new()
     public bool Save(int userId, T state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var all = ReadAll();
+        if (!TryReadAll(out var all)) AfterLoss(all);
         all[Key(userId)] = state;
         var path = _path();
         try
@@ -49,20 +49,31 @@ public abstract class AccountStateStore<T> where T : class, new()
         }
     }
 
-    private static string Key(int userId) => userId.ToString(CultureInfo.InvariantCulture);
+    protected static string Key(int userId) => userId.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A save is about to replace a file that can't be read: what the new one says about the accounts whose state is lost.</summary>
+    protected virtual void AfterLoss(Dictionary<string, T> all) { }
 
     private Dictionary<string, T> ReadAll()
+    {
+        TryReadAll(out var all);
+        return all;
+    }
+
+    /// <summary>False when the file is there and can't be read (logged); <paramref name="all"/> is empty then.</summary>
+    protected bool TryReadAll(out Dictionary<string, T> all)
     {
         var path = _path();
         try
         {
-            if (File.Exists(path) && JsonSerializer.Deserialize<Dictionary<string, T>>(File.ReadAllText(path), Options) is { } read)
-                return read;
+            all = File.Exists(path) ? JsonSerializer.Deserialize<Dictionary<string, T>>(File.ReadAllText(path), Options) ?? throw new JsonException("The file holds no state.") : [];
+            return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             LogService.Warn($"Using the defaults ({_fileName} unreadable)", e);
+            all = [];
+            return false;
         }
-        return new Dictionary<string, T>();
     }
 }

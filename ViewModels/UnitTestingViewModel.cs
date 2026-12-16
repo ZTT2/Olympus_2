@@ -339,7 +339,11 @@ public partial class UnitTestingViewModel : ViewModelBase
                 _notify("Testing", $"Test signed by {signer.SignedBy}", true);
                 then?.Invoke();
             })
-            .WithCancelCallback(() => Signer = null)
+            .WithCancelCallback(() =>
+            {
+                signer.Closed();
+                Signer = null;
+            })
             .Dismissible()
             .Show();
     }
@@ -716,78 +720,3 @@ public partial class UnitTestingViewModel : ViewModelBase
 
 }
 
-/// <summary>
-/// Signs a completed test, or (through the general constructor) another signed record such as a shielding
-/// verification. The physicist's name and credentials are filled in from their account and can be changed.
-/// </summary>
-public partial class SignTestViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly Action<string, string> _sign;
-
-    public SignTestViewModel(DialogManager dialog, TestSession session)
-        : this(dialog, "Sign Test", $"{session.TestType} of {session.TestDateDisplay} · {session.OverallResult}", session.Physicist,
-            (by, credentials) => TestManager.Sign(session.Id!.Value, by, credentials))
-    {
-    }
-
-    /// <summary>Signs any record: <paramref name="sign"/> receives the name and credentials and may throw to refuse.</summary>
-    public SignTestViewModel(DialogManager dialog, string title, string summary, string? defaultSigner, Action<string, string> sign)
-    {
-        _dialog = dialog;
-        _sign = sign;
-        Title = title;
-        Summary = summary;
-        _signedBy = Olympus_2.Data.GlobalConfig.currentUser?.DisplayName ?? defaultSigner;
-        _credentials = Olympus_2.Data.GlobalConfig.currentUser?.Title;
-    }
-
-    public string Title { get; }
-    public string Summary { get; }
-
-    [ObservableProperty] private string? _signedBy;
-    [ObservableProperty] private string? _credentials;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
-
-    /// <summary>The message under the physicist box; set when Sign finds it empty, cleared when it changes.</summary>
-    [ObservableProperty] private string? _signedByError;
-
-    /// <summary>The message under the credentials box; set when Sign finds it empty, cleared when it changes.</summary>
-    [ObservableProperty] private string? _credentialsError;
-
-    partial void OnSignedByChanged(string? value) => SignedByError = null;
-
-    partial void OnCredentialsChanged(string? value) => CredentialsError = null;
-
-    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
-
-    [RelayCommand]
-    private void Sign()
-    {
-        ValidationMessage = SignedByError = CredentialsError = null;
-        if (string.IsNullOrWhiteSpace(SignedBy))
-        {
-            ValidationMessage = SignedByError = "Enter the name of the physicist signing the test.";
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Credentials))
-        {
-            ValidationMessage = CredentialsError = "Enter the physicist's credentials (for example DABR, MS).";
-            return;
-        }
-
-        if (Attempt(() => _sign(SignedBy.Trim(), Credentials.Trim()), "Could not sign the test.") is { } problem)
-        {
-            ValidationMessage = problem;
-            return;
-        }
-
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
-}

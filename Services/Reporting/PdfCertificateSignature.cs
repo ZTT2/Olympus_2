@@ -76,12 +76,12 @@ public static class PdfCertificateSignature
 
         public Task<byte[]> GetSignatureAsync(Stream stream)
         {
-            // PDFsharp's stream over the two signed ranges knows only Read: it has no length and CopyTo asks for one.
-            using var content = new MemoryStream();
-            var buffer = new byte[81920];
-            int read;
-            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) content.Write(buffer, 0, read);
-            return Task.FromResult(Sign(content.ToArray()));
+            // PDFsharp gives a stream over the two signed ranges that stands just behind /ByteRange, so it must go back to the start first.
+            // It can't seek (CopyTo asks for that), and only one read of the whole length is fast: this is how PDFsharp's own signer reads it.
+            var content = new byte[stream.Length];
+            stream.Position = 0;
+            if (stream.Read(content, 0, content.Length) != content.Length) throw new InvalidOperationException("The PDF could not be read to its end.");
+            return Task.FromResult(Sign(content));
         }
 
         private byte[] Sign(byte[] content)

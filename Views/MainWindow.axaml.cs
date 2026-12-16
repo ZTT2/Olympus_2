@@ -61,6 +61,7 @@ public partial class MainWindow : ShadUI.Window
 
         _idleLock = (DataContext as MainViewModel)?.IdleLock;
         IdleLockInput.Target = _idleLock?.Lock;
+        if (DataContext is MainViewModel main) main.CloseOpenDialogs = () => CloseDialogs(this);
         if (_idleLock is not null)
         {
             _idleLock.Lock.LockChanged += OnLockChanged;
@@ -98,6 +99,12 @@ public partial class MainWindow : ShadUI.Window
             _quietTicks = 0;
             _idleLock.SignOutQuestionClosed();
         }
+    }
+
+    /// <summary>Closes the dialogs of every dialog host under <paramref name="root"/>, without an answer.</summary>
+    internal static void CloseDialogs(Control root)
+    {
+        foreach (var host in root.GetVisualDescendants().OfType<ShadUI.DialogHost>().ToList()) host.Manager?.Dispose();
     }
 
     private static int OpenDialogs(Control root) =>

@@ -78,15 +78,18 @@ public partial class MainViewModel : PageViewModel
         Services.AppUpdates.ReadyToast = version => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowUpdateReady(version));
         Services.AppUpdates.RestartHandler = RestartToUpdate;
         IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
-            () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked };
+            () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked, EndAccount = SignOutIfAccountEnded };
         // A changed idle lock setting (Administration › Data) applies at once.
         Services.IdleLock.SettingSaved += (_, _) => ReadIdleLockSetting();
         // A pulled Users row may suspend, end or delete the signed-in account (ADM.03, ADM.10): it is signed out.
         Services.Sync.AppSync.Scheduler.RunFinished += result =>
         {
-            if (result.Pulled > 0) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
+            // A run that was stopped or failed can have pulled rows that its result does not count.
+            if (result.Pulled > 0 || !result.Succeeded) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
             Services.ServiceDeskEmail.SettleAfterSync();   // Q90: an email that was queued is logged as sent once it is
         };
+        FollowPractices();
+        FollowDesktopShortcuts();
         GoToLogin();
     }
 
@@ -94,11 +97,17 @@ public partial class MainViewModel : PageViewModel
     /// After a sync run that pulled changes: when the signed-in account's own row now keeps it from signing in (suspended,
     /// past its access end date, or deleted), it is signed out at once, as it could not sign in again.
     /// </summary>
-    private void SignOutIfAccountEnded()
+    internal void SignOutIfAccountEnded()
     {
-        if (CurrentUser?.UserId is not { } id) return;
+        // While this computer joins a sync service its new database does not hold the account yet; the join signs everyone out at its end.
+        if (CurrentUser?.UserId is not { } id || Services.Sync.SyncJoining.IsJoining) return;
         User? fresh = null;
-        if (Attempt(() => fresh = UserManager.GetUser(id), "Could not reload the signed-in account.") is not null) return;
+        var isJoinPending = false;
+        if (Attempt(() =>
+            {
+                using (var connection = Db.Open()) isJoinPending = SyncStore.IsJoinPending(connection);
+                fresh = UserManager.GetUser(id);
+            }, "Could not reload the signed-in account.") is not null || isJoinPending) return;
         if (fresh is not null && fresh.CanSignIn(DateTime.Today)) return;
         Services.LogService.Warn($"Signed out {CurrentUser.Username}: the account was suspended, ended or deleted on another computer");
         SignOut();
@@ -278,12 +287,18 @@ public partial class MainViewModel : PageViewModel
         SignOut();
     }
 
+    /// <summary>Closes the dialogs of every page the window shows (set by the main window).</summary>
+    internal Action CloseOpenDialogs { get; set; } = () => { };
+
     private void SignOut()
     {
         // Deletes waiting for their Undo time run now, as the account that made them.
         Services.PendingDeletes.Current.FlushAll();
         // The header timer saves its time as the account that ran it (SHL.13).
         (CurrentPage as HomeViewModel)?.BeforeSignOut();
+        // Dialogs belong to the account that opened them. One can be open here: the lock screen's sign-out, an account that ended, a restore.
+        CloseOpenDialogs();
+        Dialog.Dispose();   // closes all, keeps the registrations
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
         // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).
@@ -293,6 +308,7 @@ public partial class MainViewModel : PageViewModel
         DicomViewerWindow.CloseAll();
         // Page windows too: each keeps its filters for the account and disposes its page.
         PageWindow.CloseAll();
+        _waitingRequest = null;   // nothing the last account asked for runs for the next one (Q85)
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();
@@ -409,6 +425,7 @@ public partial class MainViewModel : PageViewModel
     {
         (CurrentPage as HomeViewModel)?.RememberListView();
         (CurrentPage as HomeViewModel)?.BeforeSignOut();   // the header timer saves its time (SHL.13)
+        EndDesktopShortcuts();   // no names stay on the taskbar (Q85)
         CloseApplication();
     }
 

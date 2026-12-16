@@ -84,6 +84,7 @@ public static class UserAuthentication
         try
         {
             GlobalConfig.currentUser = UserManager.RecordSignIn(account.UserId) ?? account;
+            PasswordSession.Current.Note(GlobalConfig.currentUser.UserId);   // a password opened this session (Q33)
             SyncStore.SetSessionAccount(GlobalConfig.currentUser.Username);   // changes made now are this account's to sync (D192)
             return true;
         }
@@ -105,6 +106,7 @@ public static class UserAuthentication
         var user = UserManager.RecordSignIn(account.UserId)
                    ?? throw new InvalidOperationException("The account no longer exists.");
         GlobalConfig.currentUser = user;
+        PasswordSession.Current.Note(user.UserId);
         SyncStore.SetSessionAccount(user.Username);
         return user;
     }
@@ -113,6 +115,7 @@ public static class UserAuthentication
     public static void Logout()
     {
         GlobalConfig.currentUser = null;
+        PasswordSession.Current.End();
         SyncStore.SetSessionAccount(null);
     }
 

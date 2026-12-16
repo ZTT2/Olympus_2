@@ -143,6 +143,13 @@
   {
     "version": "2.101.0",
     "items": [
+      { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },
+      { "page": "SiteWorkspace", "title": "Records in tabs", "text": "Press the pin in the header to keep a site, unit or test as a tab. Ctrl+Tab changes tabs, and they come back at your next sign-in." },
+      { "page": "Settings", "title": "Quick capture from any program", "text": "Press Win+Alt+O in any program and the Quick capture box opens. Change the key or turn it off in Settings." },
+      { "page": "Settings", "title": "Olympus on the taskbar", "text": "Right-click the taskbar button for New follow-up. Your last units can show there too, when you turn that on." },
+      { "page": "Admin", "title": "Two practices on one computer", "text": "Add a second practice with its own database, accounts and backups, and change between them with Switch Practice." },
+      { "page": "Admin", "title": "Report a Problem", "text": "Tell your administrators what went wrong from the account menu. You see each part before it goes, and you can take parts out." },
+      { "page": "Admin", "title": "A lost database is never replaced in silence", "text": "If the database file is gone, Olympus stops and offers your backups. Backups are listed by the date in their name." },
       { "page": "EquipmentManager", "title": "Share a report by a link", "text": "Make a link that opens one signed report in a browser, without an account, until its end date. An administrator turns links on in Multi-user Sync." },
       { "page": "FollowUps", "title": "Ask the service engineer", "text": "Send a link for one follow-up. The engineer writes what was done; you accept it into the service log and book the retest." },
       { "page": "Settings", "title": "Certificate signature", "text": "Add your own certificate. The PDFs of tests you signed then show a PDF reader who signed them and whether they were changed." }

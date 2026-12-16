@@ -355,9 +355,10 @@ public sealed class ScopeAndAccountTests : IDisposable
         // So are the past result imports (Q37, PastResultWritesTests): always in the account's own name.
         var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName) || StaffSiteAnswerCheck.Covers(tableName) || SiteReportWriteCheck.Covers(tableName)   // Q76, Q48: SiteReportWritesTests
             || PlanningWriteCheck.Covers(tableName) || tableName == PastResultWriteCheck.Imports   // leave and cover (Q14, Q16): PlanningWritesTests
-            || MoneyTables.Covers(tableName)
+            || tableName == ProblemReportRules.Table   // a problem report (Q23): ProblemReportWritesTests
             || EngineerFixes.Covers(tableName)   // a service engineer's answer (Q91): ExpiringLinkAnswerTests
-            || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests   // agreements and money (QoL D3): MoneyWritesTests
+            || MoneyTables.Covers(tableName)   // agreements and money (QoL D3): MoneyWritesTests
+            || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.
         Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));

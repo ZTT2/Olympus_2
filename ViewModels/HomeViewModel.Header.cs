@@ -67,7 +67,7 @@ public partial class HomeViewModel
     private void OnWorkspaceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is not (nameof(SiteWorkspaceViewModel.RecordTitle) or nameof(SiteWorkspaceViewModel.HasRecord)
-            or nameof(SiteWorkspaceViewModel.IsSitePickerOpen) or nameof(SiteWorkspaceViewModel.CrumbSiteName))) return;
+            or nameof(SiteWorkspaceViewModel.IsSitePickerOpen) or nameof(SiteWorkspaceViewModel.CrumbSiteName) or nameof(SiteWorkspaceViewModel.HostedEditor))) return;
         if (_workspaceFollowQueued) return;
         _workspaceFollowQueued = true;
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -82,6 +82,7 @@ public partial class HomeViewModel
         RememberWorkspaceRecord();
         RebuildCrumbs();
         RecordVisit();   // Back and Forward (SHL.05)
+        FollowRecordTabs();   // the strip's active tab (Q32)
     }
 
     /// <summary>The Site Workspace's record goes first in the recent places: its site, and its unit.</summary>

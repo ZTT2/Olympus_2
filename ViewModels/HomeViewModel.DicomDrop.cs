@@ -27,7 +27,8 @@ public partial class HomeViewModel
 
     private DialogManager? _dialog;
     private Func<IReadOnlyList<string>, Task>? _importDicom;
-    private bool _importing;
+    private bool _importing, _isClosingDialogs;
+    private TaskCompletionSource<bool>? _shellDialogDone;
 
     /// <summary>Dialogs the shell opens over every page (*Import DICOM* and the *Save to unit* dialogs that follow it).</summary>
     public DialogManager Dialog => _dialog ??= NewShellDialog();
@@ -40,6 +41,7 @@ public partial class HomeViewModel
         dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         dialog.Register<UserGuideView, UserGuideViewModel>();
         dialog.Register<KeyboardShortcutsView, KeyboardShortcutsViewModel>();
+        dialog.Register<ReportProblemView, ReportProblemViewModel>();
         return dialog;
     }
 
@@ -106,11 +108,13 @@ public partial class HomeViewModel
         var chooser = ImportDicomViewModel.Create(Dialog, allowed);
         if (!await ShowShellDialogAsync(chooser)) return;
 
+        var user = GlobalConfig.currentUser?.UserId;
         var saved = 0;
         (int Site, int Unit, int Session)? open = null;
         foreach (var group in chooser.Result)
         {
             var (count, sessionId) = await SaveGroupAsync(group);
+            if (GlobalConfig.currentUser?.UserId != user) return;   // signed out meanwhile
             saved += count;
             if (count > 0 && open is null && sessionId is { } session && group.Unit is { id: { } unitId, SiteID: { } siteId })
                 open = (siteId, unitId, session);
@@ -166,7 +170,8 @@ public partial class HomeViewModel
     /// <summary>Shows a dialog over the shell; true when it closed with success.</summary>
     private Task<bool> ShowShellDialogAsync<T>(T viewModel) where T : class
     {
-        var done = new TaskCompletionSource<bool>();
+        if (_isClosingDialogs) return Task.FromResult(false);
+        var done = _shellDialogDone = new TaskCompletionSource<bool>();
         Dialog.CreateDialog(viewModel)
             .WithSuccessCallback(_ => done.TrySetResult(true))
             .WithCancelCallback(() => done.TrySetResult(false))

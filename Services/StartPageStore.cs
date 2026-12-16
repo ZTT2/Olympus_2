@@ -23,6 +23,18 @@ public sealed class StartPageState
     /// <summary>The offline readiness indicator beside the sync pill (SHL.16); on unless turned off.</summary>
     public bool OfflineReadiness { get; set; } = true;
 
+    /// <summary>Each site, unit and test that opens gets a record tab of its own (Q32); off unless turned on.</summary>
+    public bool RecordsInTabs { get; set; }
+
+    /// <summary>The units opened last are on the taskbar button's menu (Q85); off unless turned on, because everybody at the computer can read them.</summary>
+    public bool UnitsOnTaskbar { get; set; }
+
+    /// <summary>The key for Quick capture in every program (Q85): one of <see cref="GlobalKeyChoice.All"/>, "Off", or null for the default.</summary>
+    public string? CaptureKey { get; set; }
+
+    /// <summary>The key that another program had, as it was told once; null when the key works.</summary>
+    public string? CaptureKeyTaken { get; set; }
+
     /// <summary>The newest version whose What's New this account has had on this computer (Q24); null before 2.95.</summary>
     public string? SeenVersion { get; set; }
 

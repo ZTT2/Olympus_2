@@ -403,7 +403,7 @@
 
             <shadUi:Sidebar.Footer>
                 <StackPanel>
-                <!-- Account menu: who is signed in; Settings, Administration, User Guide (F1), Keyboard Shortcuts (Ctrl+/), Sign out and Exit Olympus… -->
+                <!-- Account menu: who is signed in; Settings, Administration, User Guide (F1), Report a Problem…, Keyboard Shortcuts (Ctrl+/), Sign out and Exit Olympus… -->
                 <Button Name="AccountButton"
                         Classes="Ghost SidebarAccountButton"
                         Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
@@ -449,6 +449,9 @@
                                     <LucideIcon Kind="BookOpen" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem Header="Report a Problem…" Command="{Binding ReportProblemCommand}">
+                                <MenuItem.Icon><LucideIcon Kind="Bug" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Header="Keyboard Shortcuts" Command="{Binding OpenKeyboardShortcutsCommand}" ToolTip.Tip="Ctrl+/">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="Keyboard" Size="{DynamicResource IconSizeSm}" />
@@ -459,6 +462,12 @@
                                       ToolTip.Tip="Show what is due, overdue and who is where, full screen. Olympus locks while it shows.">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="MonitorPlay" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <!-- Q86: the other practices of this computer; filled each time the menu opens -->
+                            <MenuItem Name="SwitchPracticeMenuItem" Header="Switch Practice" IsVisible="False">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Building" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Sign out" InputGesture="Ctrl+Shift+Q" Click="OnLogoutClick">
@@ -534,11 +543,17 @@
                     </ItemsControl>
                     <!-- Copy Link (SHL.06): the record link of the site or unit on screen, for Messages or an email; pasted in the
                          search box it opens the same place -->
-                    <Button x:Name="CopyLinkButton" Grid.Column="3" Classes="Ghost IconButton" IsVisible="{Binding CanCopyLink}"
+                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                    <Button x:Name="CopyLinkButton" Classes="Ghost IconButton" IsVisible="{Binding CanCopyLink}"
                             Command="{Binding CopyLinkCommand}" CommandParameter="{Binding $self}"
                             AutomationProperties.Name="Copy link" ToolTip.Tip="{Binding CopyLinkTip}">
                         <LucideIcon Kind="Link" Size="{DynamicResource IconSizeSm}" />
                     </Button>
+                    <Button x:Name="KeepAsTabButton" Classes="Ghost IconButton" IsVisible="{Binding RecordTabs.CanKeep}" Command="{Binding RecordTabs.KeepCommand}"
+                            AutomationProperties.Name="Keep as Tab" ToolTip.Tip="Keep as Tab: this record stays at hand in a tab along the top (Ctrl+Shift+T)">
+                        <LucideIcon Kind="Pin" Size="{DynamicResource IconSizeSm}" />
+                    </Button>
+                    </StackPanel>
                     </Grid>
                     <!-- Saved views of the page on screen (pages that keep filters per account; list views) -->
                     <views:SavedViewsMenu x:Name="SavedViews" Grid.Column="3" VerticalAlignment="Center" DataContext="{Binding ListViews}" />
@@ -765,6 +780,7 @@
             </Border>
 
             <StackPanel Grid.Row="1">
+                <views:RecordTabsView DataContext="{Binding RecordTabs}" />
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                 <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
                 <views:PracticeNoticeBanner DataContext="{Binding NoticeBanner}" />

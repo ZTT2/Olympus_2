@@ -145,6 +145,7 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
             Encoding.UTF8.GetBytes(Part("work", "Done") + Part("date", "2026-11-08") + "--held--\r\n"), release.Task);
         body.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data; boundary=held");
         var first = _w.S.Client.PostAsync("/link/answer", body);
+        await Task.Delay(300);   // the slow answer takes its place before the next one asks for it
 
         // A blank name keeps the link, so this can be asked until the slow answer holds its place.
         var seen = HttpStatusCode.OK;

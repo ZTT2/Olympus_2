@@ -4,6 +4,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
@@ -174,7 +175,7 @@ public class BulkSignTests
                 var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
                 var rows = visit.DoneToday.ToList();
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
                 var check = Assert.IsType<SignCheckViewModel>(visit.Check);
                 var line = Assert.Single(check.Items);
                 Assert.Equal(SignCheck.FailedText, line.ProblemText);
@@ -187,7 +188,7 @@ public class BulkSignTests
                 Assert.False(TestManager.GetSession(failed)!.IsSigned);
                 Assert.False(TestManager.GetSession(passed)!.IsSigned);
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
                 visit.Check!.SignAnywayCommand.Execute(null);
                 Assert.True(TestManager.GetSession(failed)!.IsSigned);
                 Assert.True(TestManager.GetSession(passed)!.IsSigned);
@@ -197,6 +198,64 @@ public class BulkSignTests
             finally
             {
                 GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    private sealed class CountingHello(int confirms) : IWindowsHello
+    {
+        public List<string> Asked { get; } = [];
+        public string? WindowsUser => "S-1-5-21-1";
+        public string? Computer => "computer-1";
+        public Task<bool> IsAvailableAsync() => Task.FromResult(true);
+
+        public Task<HelloResult> ConfirmAsync(string message)
+        {
+            Asked.Add(message);
+            return Task.FromResult(Asked.Count <= confirms ? HelloResult.Confirmed : HelloResult.Cancelled);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Sign_All_with_Windows_Hello_asks_for_each_signature_and_stops_at_the_first_that_is_not_confirmed()
+    {
+        var (db, site, unit) = Setup();
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-hello-" + Guid.NewGuid().ToString("N"));
+        using (db)
+        {
+            try
+            {
+                GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");   // a stored account
+                db.SkipAdminPasswordChange();
+                foreach (var _ in Enumerable.Range(0, 3)) Complete(unit, DateTime.Today);
+                var windows = new CountingHello(confirms: 2);   // Turn On and the first signature
+                var session = new PasswordSession(TimeProvider.System);
+                HelloUnlock.Current = new HelloUnlock(windows, new HelloStore(() => Path.Combine(folder, HelloStore.FileName)), session);
+                Assert.Null(await HelloUnlock.Current.TurnOnAsync(GlobalConfig.currentUser!, "any", (_, _) => Task.FromResult<bool?>(true)));
+
+                var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
+                var rows = visit.DoneToday.ToList();
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: true);
+
+                Assert.Equal(3, windows.Asked.Count);   // the third test is not asked for after the second was refused
+                Assert.Equal(1, rows.Count(r => TestManager.GetSession(r.SessionId)!.IsSigned));
+                Assert.StartsWith("Signed 1 test. 2 tests not signed: Windows Hello did not confirm.", visit.Message);
+                var signed = rows.Single(r => TestManager.GetSession(r.SessionId)!.IsSigned).SessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Assert.Single(AuditTrail.For("TestSession", signed), e => e is { Action: AuditTrail.Signed, NewValue: "Dr Bulk, DABR" });
+                Assert.Single(AuditTrail.For("TestSession", signed), e => e is { Action: AuditTrail.Confirmed, Field: AuditTrail.ConfirmationField, NewValue: "Windows Hello" });
+
+                // The rest: what the dialog promised no longer holds, so nothing is signed without a question.
+                windows.Asked.Clear();
+                Assert.Null(await HelloUnlock.Current.TurnOffAsync(GlobalConfig.currentUser!, "any", (_, _) => Task.FromResult<bool?>(true)));
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: true);
+                Assert.StartsWith("Nothing signed: Windows Hello was turned off", visit.Message);
+                Assert.Equal(1, rows.Count(r => TestManager.GetSession(r.SessionId)!.IsSigned));
+            }
+            finally
+            {
+                HelloUnlock.Current = HelloUnlock.For(new NoWindowsHello());
+                GlobalConfig.currentUser = null;
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
             }
         }
     }
@@ -215,7 +274,7 @@ public class BulkSignTests
                 var rows = visit.DoneToday.ToList();
                 TestManager.Sign(b, "Elsewhere", "MS");   // signed on another screen after the plan was read
 
-                visit.CheckThenSign(rows, "Dr Bulk", "DABR");
+                visit.CheckThenSign(rows, "Dr Bulk", "DABR", promisedToAsk: false);
 
                 Assert.True(TestManager.GetSession(a)!.IsSigned);
                 Assert.Equal("Elsewhere", TestManager.GetSession(b)!.SignedBy);

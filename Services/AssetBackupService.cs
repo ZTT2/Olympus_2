@@ -32,6 +32,13 @@ public static class AssetBackupService
     public const string DestinationFolderName = "Olympus Assets";
     public const string PartialSuffix = ".partial";
 
+    /// <summary>
+    /// The folder of the open practice in the chosen folder. Each practice but the first has its id in the name, so that two practices
+    /// with one backup drive never write over each other's files; the first keeps the name it always had.
+    /// </summary>
+    public static string FolderName =>
+        Practices.IsFirstOpen ? DestinationFolderName : $"{DestinationFolderName} {Practices.Open.Id}";
+
     /// <summary>The longest an asset backup may hold up closing Olympus; the rest is copied by the next run.</summary>
     public static readonly TimeSpan ExitBudget = TimeSpan.FromSeconds(60);
 
@@ -127,7 +134,7 @@ public static class AssetBackupService
             // The chosen folder must exist (a backup drive that isn't plugged in must not be recreated on this disk).
             if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(destination))
                 return new AssetBackupResult(0, 0, 0, new[] { Unavailable(destination) }, false);
-            root = Path.GetFullPath(Path.Combine(destination, DestinationFolderName));
+            root = Path.GetFullPath(Path.Combine(destination, FolderName));
             // A backup inside the asset folder would copy itself again on every run (and a folder holding the
             // asset folder inside the backup would do the same); checked before anything is created.
             if (Overlaps(root, GlobalConfig.assetsRoot))
@@ -276,11 +283,29 @@ public static class AssetBackupService
         return result;
     }
 
+    /// <summary>
+    /// The folder to restore from: the open practice's own in <paramref name="chosen"/>, or <paramref name="chosen"/> itself when it is an
+    /// asset backup folder (a practice that had another id on its old computer). Another practice's folder is never taken by itself.
+    /// </summary>
+    internal static string? RestoreFolder(string? chosen)
+    {
+        if (string.IsNullOrWhiteSpace(chosen)) return null;
+        var own = Path.Combine(chosen, FolderName);
+        if (Directory.Exists(own)) return own;
+        return Path.GetFileName(Path.TrimEndingDirectorySeparator(chosen)).StartsWith(DestinationFolderName, StringComparison.OrdinalIgnoreCase) && Directory.Exists(chosen)
+            ? chosen
+            : null;
+    }
+
+    private static string NoBackupIn(string chosen) =>
+        Directory.Exists(chosen) && Directory.EnumerateDirectories(chosen, DestinationFolderName + "*").Any()
+            ? $"This folder holds the asset backup of another practice: {chosen}. To restore that one here, choose its \"{DestinationFolderName} …\" folder itself."
+            : Unavailable(chosen);
+
     private static AssetBackupResult RestoreCore(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct)
     {
-        var root = Path.Combine(destination ?? "", DestinationFolderName);
-        if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(root))
-            return new AssetBackupResult(0, 0, 0, new[] { Unavailable(destination ?? "") }, false);
+        var root = RestoreFolder(destination);
+        if (root is null) return new AssetBackupResult(0, 0, 0, new[] { NoBackupIn(destination ?? "") }, false);
         var keyring = AssetEncryption.Stored();
         var assets = Path.GetFullPath(GlobalConfig.assetsRoot);
         var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)

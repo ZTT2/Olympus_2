@@ -1,11 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.ShellToolsView"
              x:DataType="vm:HomeViewModel">
     <!-- The header tools of the shell ideas: quick capture (SHL.01), the Undo list (SHL.12) and the header timer (SHL.13).
          The DataContext is the shell (HomeViewModel). -->
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+        <!-- Q86: the open practice, while this computer has two or more -->
+        <views:PracticeSwitcher x:Name="PracticeSwitcher" VerticalAlignment="Center" />
         <!-- Header timer: Start on the site on screen; while it runs, the time and Stop (saves a time entry on the site) -->
         <Button x:Name="TimerStartButton" Classes="Ghost IconButton" Command="{Binding Timer.StartCommand}"
                 IsVisible="{Binding !Timer.IsRunning}" IsEnabled="{Binding Timer.CanStart}"

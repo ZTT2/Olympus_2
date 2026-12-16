@@ -111,7 +111,8 @@ public static class DatabaseSchema
     /// test-suite upgrade failed (<see cref="SuiteSeeder.PrepareStartup"/>): no suite table, column or
     /// <c>SuiteSeedCompleted</c> marker is created then, and the next start tries again.
     /// </summary>
-    public static void EnsureCreated(bool includeSuites = true)
+    /// <param name="administratorPasswordHash">For a new database: the password its administrator already chose (<c>Practices</c>, Q86).</param>
+    public static void EnsureCreated(bool includeSuites = true, string? administratorPasswordHash = null)
     {
         using (var connection = Db.Open())
         {
@@ -157,7 +158,7 @@ public static class DatabaseSchema
             // Q77: the modalities a client account is limited to (a JSON list; "All" or null for every modality; administrators set it).
             Db.EnsureColumns(connection, "Users", ("ClientModalities", "TEXT"));
 
-            SeedDefaultAdministrator(connection);
+            SeedDefaultAdministrator(connection, administratorPasswordHash);
         }
 
         // Databases from earlier builds stored passwords as entered: hash them (a no-op once done).
@@ -231,6 +232,7 @@ public static class DatabaseSchema
         Reminders.CreateTables();   // Remind me (Q8)
         PracticeNotices.CreateTables();   // the practice notice bar (Q83)
         ScheduledSends.CreateTables();   // Send later (Q34)
+        ProblemReports.CreateTables();   // Report a Problem (Q23)
         VisitReminders.CreateTables();   // visit reminders with a prep list (Q65)
         Watches.CreateTables();   // Watch a unit or site (Q22)
 
@@ -318,7 +320,8 @@ public static class DatabaseSchema
     /// purpose is not recreated at every start, and a joining installation gets its accounts from the server
     /// (design OLY-19 §4.5). (Checked first so the slow hash is only computed when the account is created.)
     /// </summary>
-    private static void SeedDefaultAdministrator(SqliteConnection connection)
+    /// <param name="passwordHash">The password its administrator already chose (a practice added to this computer, Q86), or null for the shipped one.</param>
+    private static void SeedDefaultAdministrator(SqliteConnection connection, string? passwordHash)
     {
         if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM Users") > 0 || SyncStore.IsJoined(connection))
             return;
@@ -329,10 +332,10 @@ public static class DatabaseSchema
         var uid = hasUid ? SyncStore.Seeded("Users", EquipmentManager.DefaultAdminUsername) : null;
         using var command = Db.Command(connection, $"""
                                                     INSERT INTO Users (FirstName, LastName, Username, Password, PasswordResetFlag, AccessLevel{(hasUid ? ", Uid" : "")})
-                                                    VALUES ('System', 'Administrator Account', $u, $p, 1, 0{(hasUid ? ", $uid" : "")})
+                                                    VALUES ('System', 'Administrator Account', $u, $p, $reset, 0{(hasUid ? ", $uid" : "")})
                                                     """,
             ("$u", EquipmentManager.DefaultAdminUsername),
-            ("$p", PasswordHasher.Hash(EquipmentManager.DefaultAdminPassword)));
+            ("$p", passwordHash ?? PasswordHasher.Hash(EquipmentManager.DefaultAdminPassword)), ("$reset", passwordHash is null ? 1 : 0));
         if (uid is not null) command.Parameters.AddWithValue("$uid", uid);
         command.ExecuteNonQuery();
     }

@@ -445,6 +445,7 @@ public static partial class UserManager
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Reminders WHERE UserID = $id", ("$id", userId));   // Q8, Q22: an account's own rows go with it
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Watches WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ScheduledSends WHERE UserID = $id", ("$id", userId));
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ProblemReports WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
         // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
         ReleaseManager.DeletePin(transaction, userId.Value);

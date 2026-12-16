@@ -37,8 +37,40 @@ public sealed class BackupSettings
 }
 
 /// <summary>A backup file in the Backups folder.</summary>
-public sealed record BackupInfo(string Path, DateTime Created, long Size)
+/// <param name="Created">When it was made: the date and time in its name. A copy from another drive or a cloud folder can get a new write
+/// time, so that one counts only for a name without a date (<see cref="IsFileDate"/>).</param>
+public sealed partial record BackupInfo(string Path, DateTime Created, long Size)
 {
+    /// <summary>The file's write time on this computer.</summary>
+    public DateTime Written { get; init; } = Created;
+
+    /// <summary>The name holds no date, so <see cref="Created"/> is the file's write time.</summary>
+    public bool IsFileDate { get; init; }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<!\d)\d{4}-\d{2}-\d{2} \d{6}(?!\d)")]
+    private static partial System.Text.RegularExpressions.Regex DateInName();
+
+    /// <summary>The date and time in a backup's name, or null. The file itself is not read.</summary>
+    public static DateTime? DateOf(string fileName) =>
+        // The last one: the name of a before-upgrade backup also has the name of the database in it.
+        DateTime.TryParseExact(DateInName().Matches(fileName).LastOrDefault()?.Value, "yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named)
+            ? named
+            : null;
+
+    /// <summary>The backup in <paramref name="file"/>.</summary>
+    public static BackupInfo Of(FileInfo file)
+    {
+        var written = file.LastWriteTime;
+        if (DateOf(file.Name) is not { } named)
+            return new BackupInfo(file.FullName, written, file.Length) { IsFileDate = true };
+        // The name has no parts of a second. The write time has them, when it is the same second.
+        var same = written >= named && written - named < TimeSpan.FromSeconds(1);
+        return new BackupInfo(file.FullName, same ? written : named, file.Length) { Written = written };
+    }
+
+    /// <summary>The earlier of the two times: what is surely in this backup. An automatic backup is made too often rather than too late.</summary>
+    internal DateTime CoversUntil => Written < Created ? Written : Created;
+
     public string FileName => System.IO.Path.GetFileName(Path);
     public bool IsAutomatic => FileName.StartsWith(BackupService.AutomaticPrefix, StringComparison.OrdinalIgnoreCase);
     public bool IsBeforeRestore => FileName.StartsWith(BackupService.BeforeRestorePrefix, StringComparison.OrdinalIgnoreCase);
@@ -46,7 +78,7 @@ public sealed record BackupInfo(string Path, DateTime Created, long Size)
     public bool IsBeforeJoining => FileName.StartsWith(BackupService.BeforeJoiningPrefix, StringComparison.OrdinalIgnoreCase);
     public string Kind => IsAutomatic ? "Automatic" : IsBeforeRestore ? "Before restore" : IsBeforeUpgrade ? "Before upgrade"
         : IsBeforeJoining ? "Before joining" : "Manual";
-    public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture);
+    public string CreatedDisplay => Created.ToString("g", CultureInfo.CurrentCulture) + (IsFileDate ? " (file date)" : "");
     public string SizeDisplay => BackupService.FormatSize(Size);
 
     /// <summary>The ZIP of asset files (verification photos) this backup restores: its own beside it, or the earlier one it shares.</summary>
@@ -351,7 +383,7 @@ public static partial class BackupService
         }
     }
 
-    /// <summary>Every backup in the Backups folder, newest first.</summary>
+    /// <summary>Every backup in the Backups folder, newest first (<see cref="BackupInfo.Created"/>).</summary>
     public static List<BackupInfo> GetBackups()
     {
         if (!Directory.Exists(Folder)) return new List<BackupInfo>();
@@ -362,7 +394,7 @@ public static partial class BackupService
             try
             {
                 var info = new FileInfo(file);
-                backups.Add(new BackupInfo(info.FullName, info.LastWriteTime, info.Length)
+                backups.Add(BackupInfo.Of(info) with
                 {
                     Note = notes.TryGetValue(info.Name, out var note) ? note : new BackupNote()
                 });
@@ -373,15 +405,20 @@ public static partial class BackupService
             }
         }
 
-        return backups.OrderByDescending(b => b.Created).ToList();
+        return NewestFirst(backups);
     }
 
-    public static BackupInfo? LatestAutomatic() => GetBackups().FirstOrDefault(b => b.IsAutomatic);
+    // Two of the same time: the write time, then the longer name (a second backup in one second ends in "(2)").
+    internal static List<BackupInfo> NewestFirst(IEnumerable<BackupInfo> backups) =>
+        backups.OrderByDescending(b => b.Created).ThenByDescending(b => b.Written).ThenByDescending(b => b.FileName.Length).ToList();
+
+    /// <summary>Until when the automatic backups surely hold the work; null without one.</summary>
+    private static DateTime? CoveredUntil() => GetBackups().Where(b => b.IsAutomatic).Max(b => (DateTime?)b.CoversUntil);
 
     /// <summary>True when automatic backups are on and the last one is older than the interval (or there is none).</summary>
     public static bool IsDue(DateTime now) =>
         Settings.AutomaticBackups &&
-        (LatestAutomatic() is not { } last || now - last.Created >= TimeSpan.FromHours(Settings.IntervalHours));
+        (CoveredUntil() is not { } last || now - last >= TimeSpan.FromHours(Settings.IntervalHours));
 
     /// <summary>At start-up: makes an automatic backup when one is due. Never throws.</summary>
     public static BackupInfo? RunScheduledBackup(DateTime now)
@@ -416,7 +453,7 @@ public static partial class BackupService
             {
                 if (!Settings.AutomaticBackups || !Settings.BackupOnExit || !HasDatabase()) return null;
                 var changed = LastChanged(GlobalConfig.currentDBPath);
-                if (LatestAutomatic() is { } last && changed <= last.Created) return null;
+                if (CoveredUntil() is { } last && changed <= last) return null;
                 var backup = CreateBackup(AutomaticPrefix, now);
                 Prune();
                 return backup;
@@ -456,13 +493,24 @@ public static partial class BackupService
         lock (BackupGate) return PruneLocked();
     }
 
+    // Beyond the number kept by the date in the name and by the write time too. The write time can be wrong after a copy, and the name after
+    // a journey to another time zone; a backup that one of the two calls new stays until newer ones have taken its place in both.
+    private static IEnumerable<BackupInfo> TooOld(IEnumerable<BackupInfo> newestFirst, int keep)
+    {
+        var all = newestFirst.ToList();
+        var newlyWritten = all.OrderByDescending(b => b.Written).Take(keep).ToHashSet();
+        return all.Skip(keep).Where(b => !newlyWritten.Contains(b));
+    }
+
     private static int PruneLocked()
     {
         DeleteStalePartials();
         // ADM.04: a backup kept forever is never removed and does not count towards the number kept.
-        var backups = GetBackups().Where(b => !b.IsPinned).ToList();
-        var remove = backups.Where(b => b.IsAutomatic).Skip(Settings.KeepCount)
-            .Concat(backups.Where(b => b.IsBeforeRestore).Skip(BeforeRestoreKeepCount))
+        // The backups from before a person started empty in place of a lost database stay too: only a person deletes them.
+        var startedEmpty = DatabaseEncryption.StartedEmptyAt;
+        var backups = GetBackups().Where(b => !b.IsPinned && !(b.CoversUntil < startedEmpty)).ToList();
+        var remove = TooOld(backups.Where(b => b.IsAutomatic), Settings.KeepCount)
+            .Concat(TooOld(backups.Where(b => b.IsBeforeRestore), BeforeRestoreKeepCount))
             .ToList();
         var removed = 0;
         foreach (var backup in remove)
@@ -539,6 +587,14 @@ public static partial class BackupService
     public static BackupInfo Restore(string path, DateTime now, DatabaseKey? backupKey = null)
     {
         ClientAccess.EnsureAdministrator(RestoreRefusal);
+        var safety = RestoreChecked(path, now, backupKey, by: null);
+        DatabaseEncryption.NoteRestored(now);
+        return safety;
+    }
+
+    /// <param name="by">Who the audit entry names; null for the signed-in account.</param>
+    private static BackupInfo RestoreChecked(string path, DateTime now, DatabaseKey? backupKey, string? by)
+    {
         var check = Validate(path, backupKey);
         if (!check.IsValid) throw new InvalidOperationException(check.Message);
         if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(GlobalConfig.currentDBPath), StringComparison.OrdinalIgnoreCase))
@@ -549,7 +605,7 @@ public static partial class BackupService
 
         // No backup may read the database while it is being replaced.
         BackupInfo safety;
-        lock (BackupGate) safety = RestoreLocked(path, now, KeyFor(path, backupKey));
+        lock (BackupGate) safety = RestoreLocked(path, now, KeyFor(path, backupKey), by);
 
         // Raised after leaving the gate, so a handler that starts a backup is not holding it.
         DatabaseRestored?.Invoke(null, EventArgs.Empty);
@@ -562,7 +618,8 @@ public static partial class BackupService
         lock (BackupGate) action();
     }
 
-    private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey)
+    /// <param name="note">What the audit entry adds about the reason.</param>
+    private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey, string? by, string? note = null)
     {
         var safety = CreateBackup(BeforeRestorePrefix, now);
         // The asset keys of the database being replaced stay usable after the restore (D300).
@@ -632,7 +689,7 @@ public static partial class BackupService
         var interrupted = Models.Simulation.SimulationManager.InterruptRunning();
         if (interrupted > 0)
             LogService.Info($"Restore: {interrupted.ToString(CultureInfo.InvariantCulture)} simulated studies left running in the backup were marked Interrupted");
-        RecordRestore(path);
+        RecordRestore(path, by, note);
         Prune();
 
         // The restored file passed Validate, so a finding about the old database no longer applies.
@@ -640,6 +697,27 @@ public static partial class BackupService
 
         LogService.Info($"Database restored from {Path.GetFileName(path)} (previous database saved as {safety.FileName})");
         return safety;
+    }
+
+    /// <summary>
+    /// The last steps of a restore in the place of a missing database (<see cref="DatabaseEncryption.RestoreMissing"/>), after the schema
+    /// step: the photos that were saved with the backup, and the audit entry. The database itself is in place whatever happens here.
+    /// </summary>
+    internal static void FinishRestoreInPlace(string path, string? note = null)
+    {
+        lock (BackupGate)
+        {
+            try
+            {
+                RestoreAssetsCore(ResolveAssetsPath(path));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                LogService.Error("Could not restore the backup's asset files", e);
+            }
+
+            RecordRestore(path, note: note);
+        }
     }
 
     /// <summary>The key a backup file is opened with: none for a plain file, else the given one or the device key.</summary>
@@ -656,15 +734,16 @@ public static partial class BackupService
     /// file name and when it was taken (UTC), by the signed-in administrator (WP-03d, M03-3). The restore has already
     /// happened, so a failure here is logged, not thrown.
     /// </summary>
-    private static void RecordRestore(string path)
+    private static void RecordRestore(string path, string? by = null, string? note = null)
     {
         try
         {
-            var taken = File.GetLastWriteTimeUtc(path).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            var backup = BackupInfo.Of(new FileInfo(path));
+            var taken = backup.Created.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
             using var connection = Db.Open();
             using var transaction = Db.BeginWrite(connection);
             AuditTrail.Record(transaction, RestoreEntity, RestoreEntityId, AuditTrail.Restored, null, null,
-                $"{Path.GetFileName(path)}, taken {taken} UTC");
+                $"{Path.GetFileName(path)}, {(backup.IsFileDate ? "file date" : "taken")} {taken} UTC{(note is null ? "" : ", " + note)}", user: by);
             transaction.Commit();
         }
         catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException)

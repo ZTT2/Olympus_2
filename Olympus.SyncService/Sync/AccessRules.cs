@@ -72,6 +72,8 @@ public static class AccessRules
         if (ComplianceWriteCheck.Covers(table.Name)) return ComplianceWriteCheck.Allows(account, table.Name, uid, merged, stored, storedPayload, rows);
         // Leave, its note and cover for a colleague (Q14, Q16): an account's own rows, or an administrator's; never in another's name.
         if (PlanningWriteCheck.Covers(table.Name)) return PlanningWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
+        // A problem report (Q23): a staff account's own, never changed afterwards but for an administrator's done mark.
+        if (ProblemReportWriteCheck.Covers(table.Name)) return ProblemReportWriteCheck.Allows(account, uid, merged, stored, storedPayload, rows);
         // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
         if (MoneyWriteCheck.Covers(table.Name)) return MoneyWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
@@ -132,6 +134,7 @@ public static class AccessRules
         if (AccountPreferencesWriteCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccountPreferencesWriteCheck.MayDelete(account, stored, rows, deletedWith);
         if (PlanningWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return PlanningWriteCheck.MayDelete(account, stored);
+        if (ProblemReportWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ProblemReportWriteCheck.MayDelete(account, stored);
         if (ComplianceWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return ComplianceWriteCheck.MayDelete(account, table.Name, stored, rows);
         if (MoneyWriteCheck.Covers(table.Name) && stored is { Deleted: false }) return MoneyWriteCheck.MayDelete(account, table.Name, stored, deletedWith);
         // A site's down mark or visit rating is never deleted on its own, only with its unit or site (Q76, Q48); administrators too.
