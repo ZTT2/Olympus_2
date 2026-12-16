@@ -13,12 +13,12 @@ public static class ComplianceWrites
     public const string Credentials = "PhysicistCredentials", Education = "ContinuingEducation", ApronItems = "LeadApronItems", ApronChecks = "LeadApronChecks",
         Notices = "SafetyNotices", NoticeUnits = "SafetyNoticeUnits", Badges = "BadgeResults", Training = "TrainingRecords", FormMaps = "StateFormMaps",
         Revisions = "StandardRevisions", ReviewItems = "StandardReviewItems", Inspections = "RegulatorInspections", Citations = "InspectionCitations",
-        Skills = "TeamSkills", Logbook = "LogbookEntries";
+        Skills = "TeamSkills", Logbook = "LogbookEntries", Readers = "BadgeReaders";
 
     /// <summary>The tables a trainee or client account never pulls (the logbook is the trainee's own, so it is not here).</summary>
     public static IReadOnlyList<string> StaffOnlyTables { get; } =
     [
-        Credentials, Education, ApronItems, ApronChecks, Notices, NoticeUnits, Badges, Training, FormMaps, Revisions, ReviewItems, Inspections, Citations, Skills
+        Credentials, Education, ApronItems, ApronChecks, Notices, NoticeUnits, Badges, Training, FormMaps, Revisions, ReviewItems, Inspections, Citations, Skills, Readers
     ];
 
     /// <summary>The tables the compliance write check judges. <c>StateFormMaps</c> and <c>TeamSkills</c> are administrator-only tables (<see cref="AdministratorTables"/>).</summary>

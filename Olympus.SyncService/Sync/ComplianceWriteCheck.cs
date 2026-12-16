@@ -44,7 +44,7 @@ public static class ComplianceWriteCheck
         if (Is(table, ComplianceWrites.Badges))
         {
             var site = SyncPayload.LinkUid(row, "SiteID");
-            if (site is null || !ComplianceReadCheck.MayRead(account, site, rows.Find)) return false;
+            if (site is null || !ComplianceReadCheck.MayRead(account, site, rows.Find, ComplianceReadCheck.From(rows))) return false;
             if (stored is not null && stored.SiteUid != site) return false;
             if (Text(row, "WearerName") is not { Length: > 0 } || !IsDay(row, "PeriodStart", required: true) || !IsDay(row, "PeriodEnd", required: true)) return false;
             if (Day(row, "PeriodStart")!.Value > Day(row, "PeriodEnd")!.Value) return false;
@@ -74,7 +74,7 @@ public static class ComplianceWriteCheck
         if (!AccessLevel.IsStaff(account.AccessLevel)) return false;
         var administrator = account.AccessLevel == AccessLevel.Administrator;
         if (Is(table, ComplianceWrites.Credentials) || Is(table, ComplianceWrites.Education)) return administrator || stored.OwnerUid == me;
-        if (Is(table, ComplianceWrites.Badges)) return ComplianceReadCheck.MayRead(account, stored.SiteUid, rows.Find);
+        if (Is(table, ComplianceWrites.Badges)) return ComplianceReadCheck.MayRead(account, stored.SiteUid, rows.Find, ComplianceReadCheck.From(rows));
         return true;
     }
 
@@ -97,11 +97,12 @@ public static class ComplianceWriteCheck
         var test = SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject());
         if (SyncPayload.LinkUid(test, TraineeWrites.CreatorColumn) != trainee) return false;
         // A signature in the logbook is the test's own, never typed.
-        var signed = Text(row, "SignedDate");
-        var testSigned = Text(test, "SignedDate");
+        var signed = Day(row, "SignedDate");
+        var testSigned = Day(test, "SignedDate");
         if (signed is null != testSigned is null) return false;
         if (signed is not null && (!string.Equals(Text(row, "SignedBy"), Text(test, "SignedBy"), StringComparison.Ordinal)
-                                   || !string.Equals(signed, testSigned, StringComparison.Ordinal))) return false;
+                                   || signed != testSigned)) return false;
+        if (Text(row, "SignedDate") is not null && signed is null) return false;
         if (!IsDay(row, "TestDate", required: true) || !IsDay(row, "DraftedDate")) return false;
         var hours = Number(row, "Hours");
         if (row["Hours"] is not null && hours is not { } h) return false;
@@ -132,8 +133,10 @@ public static class ComplianceWriteCheck
             ? AccessLevel.FromPayload(SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject())["AccessLevel"])
             : null;
 
+    /// <summary>The day of a column that holds a day (2026-12-15) or a time (2026-12-15T09:30:00.0000000); anything else is no day.</summary>
     private static DateOnly? Day(JsonObject row, string column) =>
-        DateOnly.TryParseExact(Text(row, column), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+        Text(row, column) is { Length: >= 10 } text && (text.Length == 10 || text[10] is 'T' or ' ')
+        && DateOnly.TryParseExact(text[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     private static bool IsDay(JsonObject row, string column, bool required = false) =>
         Text(row, column) is null ? !required : Day(row, column) is not null;

@@ -178,7 +178,7 @@ public static partial class MergeLabels
         ("VisitTravel", "Travel entries"), ("Conversations", "Conversations"), ("Messages", "Messages"), ("ClientRequests", "Client requests"), ("ClientSites", "Client accounts"),
         ("SiteFloorMaps", "Floor maps"), ("UnitMapMarkers", "Floor map markers"), ("FloorMapNotes", "Floor map notes"), ("UnitComponents", "Components"), ("QcHolds", "QC holds"),
         ("QcClosedDays", "QC closed days"), ("SiteAccess", "Access and rules"), ("SiteTestRules", "Site test rules"), ("DoseSiteNotificationLevels", "Dose notification levels"),
-        ("ResourceShares", "Shared documents"), ("TeamChannels", "Team channels"), ("VisitReminders", "Visit prep lists"), ("Watches", "Watches"), ("SimulatedUnits", "Simulated units"),
+        ("ResourceShares", "Shared documents"), ("TeamChannels", "Team channels"), ("LeadApronItems", "Lead aprons"), ("SafetyNoticeUnits", "Safety notice units"), ("BadgeResults", "Badge results"), ("TrainingRecords", "Training records"), ("RegulatorInspections", "Regulator inspections"), ("VisitReminders", "Visit prep lists"), ("Watches", "Watches"), ("SimulatedUnits", "Simulated units"),
         ("TestIssues", "Follow-ups")
     ];
 

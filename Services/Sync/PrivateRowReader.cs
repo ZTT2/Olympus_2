@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,7 +39,8 @@ internal static class PrivateRowReader
     /// </summary>
     public static void Begin(SyncContext context, SyncApplier applier, SyncHello hello)
     {
-        var changed = SyncEngine.GetState(context, ReaderKey) != Reader(hello);
+        var stored = SyncEngine.GetState(context, ReaderKey);
+        var changed = stored is null || !stored.StartsWith(Reader(hello) + "|", StringComparison.Ordinal);   // the key also holds the readable sites: see PullAgainAsync
         if (changed) SyncEngine.SetState(context, ReaderKey, null);
         if (hello.AccessLevel == Administrator) return;
         // The tables whose private rows belong to one account (time-off notes, credentials, continuing education): another account's rows leave this computer.
@@ -65,18 +67,29 @@ internal static class PrivateRowReader
         }, pulled: false);
     }
 
-    /// <summary>Badge results (Q45) of sites whose primary physicist is not this account leave this computer, unless the account is an administrator. Rows not sent yet stay.</summary>
+    /// <summary>
+    /// Badge results (Q45) of sites this account has no right for leave this computer, and with them the conflicts and refused pushes that name them. An administrator reads every site.
+    /// The right is a local <c>BadgeReaders</c> row for the account and the very site the result stands under; a name gives none. Rows not sent yet stay: they are the only copy.
+    /// </summary>
     private static void RemoveUnreadableBadges(SyncContext context, SqliteTransaction transaction, SyncTranslator translator, SyncHello hello, bool changed)
     {
-        if (SyncSchema.Find(BadgeTable) is not { } table || !translator.Exists(BadgeTable)) return;
-        var me = Db.Query(transaction, "SELECT FirstName, LastName, Username FROM Users WHERE Uid = $me", r => ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$me", hello.UserUid)).FirstOrDefault();
+        if (hello.AccessLevel == Administrator || SyncSchema.Find(BadgeTable) is not { } table || !translator.Exists(BadgeTable)) return;
         var rows = Db.Query(transaction, $"""
-                                          SELECT b.Uid, s.Owner FROM {BadgeTable} b LEFT JOIN Sites s ON s.ID = b.SiteID
-                                          WHERE b.Uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{BadgeTable}' AND o.RowUid = b.Uid)
-                                          """, r => (Uid: r.GetString(0), Owner: r.Str(1)));
+                                          SELECT b.Uid, CASE WHEN EXISTS (SELECT 1 FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID WHERE r.SiteID = b.SiteID AND u.Uid = $me AND $level = '{Physicist}') THEN 1 ELSE 0 END,
+                                                 EXISTS (SELECT 1 FROM SyncOutbox o WHERE o.TableName = '{BadgeTable}' AND o.RowUid = b.Uid AND o.State = 'Pending')
+                                          FROM {BadgeTable} b WHERE b.Uid IS NOT NULL
+                                          """, r => (Uid: r.GetString(0), Right: r.GetInt32(1) == 1, Pending: r.GetInt32(2) == 1), ("$me", hello.UserUid), ("$level", hello.AccessLevel));
         var removed = 0;
-        foreach (var row in rows.Where(r => me is null || !ComplianceWrites.SamePerson(r.Owner, me)))
+        foreach (var row in rows.Where(r => !r.Right))
         {
+            // A refused or blocked push of a row the account may no longer touch goes too; only a push that is still waiting keeps the row.
+            if (!row.Pending)
+            {
+                Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE TableName = $t AND RowUid = $u", ("$t", BadgeTable), ("$u", row.Uid));
+                Db.Execute(transaction, "DELETE FROM SyncConflicts WHERE TableName = $t AND RowUid = $u", ("$t", BadgeTable), ("$u", row.Uid));
+            }
+
+            if (row.Pending) continue;
             SyncApplier.RemoveLocal(transaction, translator, table, row.Uid);
             removed++;
         }
@@ -85,12 +98,34 @@ internal static class PrivateRowReader
         if (removed > 0) context.Log.Info($"Removed {removed} {BadgeTable} rows that this account may not read");
     }
 
+    /// <summary>Removes the unreadable badge results once more, after a pull that may have taken a right away.</summary>
+    private static void RemoveUnreadableBadges(SyncContext context, SyncApplier applier, SyncHello hello) =>
+        applier.Run(transaction => RemoveUnreadableBadges(context, transaction, new SyncTranslator(transaction, context.AssetsRoot), hello, false), pulled: false);
+
+    /// <summary>The sites this account holds the badge right for, by Uid: part of the reader key, so a right given or taken away makes the private rows be read again.</summary>
+    private static string ReadableSites(SyncApplier applier, SyncHello hello)
+    {
+        var sites = "";
+        if (hello.AccessLevel != Physicist) return sites;
+        applier.Run(transaction =>
+        {
+            if (!Db.TableExists(transaction.Connection!, "BadgeReaders")) return;
+            sites = string.Join(",", Db.Query(transaction, """
+                                                          SELECT s.Uid FROM BadgeReaders r JOIN Users u ON u.ID = r.UserID JOIN Sites s ON s.ID = r.SiteID
+                                                          WHERE u.Uid = $me AND s.Uid IS NOT NULL ORDER BY s.Uid
+                                                          """, r => r.GetString(0), ("$me", hello.UserUid)));
+        }, pulled: false);
+        return sites;
+    }
+
     /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>
     public static async Task PullAgainAsync(SyncContext context, SyncClient client, SyncApplier applier, SyncHello hello, CancellationToken cancel)
     {
         var reader = Reader(hello);
+        reader = $"{reader}|{ReadableSites(applier, hello)}";
         if (hello.AccessLevel is not (Administrator or Physicist or Trainee) || SyncEngine.GetState(context, ReaderKey) == reader) return;
-        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
+        RemoveUnreadableBadges(context, applier, hello);
+        foreach (var table in SyncSchema.Tables.Where(t => t.PrivateFilter is not null || t.Name == BadgeTable)) await PullTableAsync(context, client, applier, table.Name, cancel).ConfigureAwait(false);
         SyncEngine.SetState(context, ReaderKey, reader);   // only now: a run that stopped half-way pulls them again
     }
 

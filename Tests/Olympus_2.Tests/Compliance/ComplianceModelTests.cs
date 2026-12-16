@@ -26,16 +26,21 @@ public class ComplianceModelTests
     // ---- Q45
 
     [Fact]
-    public void Badge_doses_are_read_by_administrators_and_the_sites_primary_physicist_only()
+    public void Badge_doses_are_read_by_administrators_and_physicists_an_administrator_gave_the_right_for_that_site()
     {
         using var db = TestDatabase.Create();
         var (admin, dana, lee) = (Admin, Account("dreyes", "Dana", "Reyes"), Account("lcho", "Lee", "Cho"));
         var trainee = Account("tina", "Tina", "Trainee", AccessLevels.Trainee);
-        var mine = AddSite("Mercy", "Dana Reyes");
+        var mine = AddSite("Mercy", "Dana Reyes");     // Dana's name is on the site as its owner: that gives no right
         var other = AddSite("Baylor", "Lee Cho");
         var nobody = AddSite("Zion", null);
         GlobalConfig.currentUser = admin;
         foreach (var site in new[] { mine, other, nobody }) BadgeResults.Add(admin, site, [Result(site, "Pat Worker", 1.5)], "q3.csv", Today);
+        Assert.Empty(BadgeResults.For(dana));
+        Assert.Throws<UnauthorizedAccessException>(() => BadgeReaders.Grant(dana, mine, dana.UserId!.Value));   // nobody gives themselves the right
+        BadgeReaders.Grant(admin, mine, dana.UserId!.Value);
+        BadgeReaders.Grant(admin, other, lee.UserId!.Value);
+        Assert.Throws<InvalidOperationException>(() => BadgeReaders.Grant(admin, mine, trainee.UserId!.Value));
 
         Assert.Equal(3, BadgeResults.For(admin).Count);
         Assert.Equal(mine, Assert.Single(BadgeResults.For(dana)).Result.SiteId);
@@ -47,6 +52,23 @@ public class ComplianceModelTests
         Assert.Throws<UnauthorizedAccessException>(() => BadgeResults.Add(trainee, mine, [Result(mine, "X", 1)], null, Today));
         Assert.Throws<UnauthorizedAccessException>(() => BadgeResults.Review(lee, BadgeResults.For(dana).Single().Result.Id, BadgeResults.Reviewed, null));
         Assert.Throws<UnauthorizedAccessException>(() => BadgeResults.DeletePeriod(lee, mine, new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)));
+
+        BadgeReaders.Revoke(admin, mine, dana.UserId.Value);   // taken away: the results are gone from her list at once
+        Assert.Empty(BadgeResults.For(dana));
+    }
+
+    [Fact]
+    public void A_right_stays_on_the_site_it_was_given_for_so_a_merge_gives_nobody_a_new_one()
+    {
+        using var db = TestDatabase.Create();
+        var (admin, dana) = (Admin, Account("dreyes", "Dana", "Reyes"));
+        var first = AddSite("Mercy", null);
+        var stays = AddSite("Baylor", null);
+        GlobalConfig.currentUser = admin;
+        BadgeReaders.Grant(admin, first, dana.UserId!.Value);
+        Assert.True(BadgeReaders.Holds(dana.UserId.Value, first));
+        Assert.False(BadgeReaders.Holds(dana.UserId.Value, stays));   // the right is for one site; the site that stays has none until an administrator gives it
+        Assert.DoesNotContain(stays, BadgeResults.OpenableSites(dana));
     }
 
     [Fact]

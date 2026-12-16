@@ -113,7 +113,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
         private bool IsKeptBack(StoredRow row) =>
             PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
-            || ComplianceReadCheck.IsHidden(row, auth.Account, w.Find);
+            || ComplianceReadCheck.IsHidden(row, auth.Account, w.Find, ComplianceReadCheck.From(w));
 
         // ------------------------------------------------------------------ upserts
 

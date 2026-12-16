@@ -526,6 +526,8 @@ public static class SyncSchema
                 natural: new[] { "NoticeID", "UnitID" },
                 note: "Q43: one unit that a notice may concern. MatchState (Matched, Confirmed, Excluded) and ActionState (Open, InProgress, Done, NotNeeded) with ActionDate and ActionBy are kept by the service " +
                       "when an edit is sent on an old version (StateKeptColumns). Staff only."),
+            Root("BadgeReaders", B, "ID# SiteID>Sites UserID>Users GrantedDate GrantedBy", site: "SiteID", natural: new[] { "SiteID", "UserID" },
+                note: "Q45: the physicists an administrator gave the right to read the badge doses of one site, by account Uid. Written by administrators only; a name or Sites.Owner gives no right, and a merge of sites gives nobody a new right (ComplianceReadCheck)."),
             Root("BadgeResults", B, "ID# SiteID>Sites PeriodStart PeriodEnd WearerName BadgeNumber WearerGroup DeepMsv ShallowMsv LensMsv ImportedDate ImportedBy SourceFile ReviewState ReviewedBy ReviewedDate ReviewNote",
                 site: "SiteID",
                 note: "Q45: a client's worker's badge dose for one period. Confidential personal data: pulled and written by administrators and the site's primary physicist only (ComplianceReadCheck, " +

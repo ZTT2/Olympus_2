@@ -35,6 +35,7 @@ public sealed class ComplianceWritesTests : IDisposable
         Assert.All(response.Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
         // The site's primary physicist is "phys" (the display name of the account).
         Accepted(await _admin.PushOneAsync(Up("Sites", _siteUid, Row(("SiteName", "North Clinic"), ("State", "AK"), ("Owner", "phys")))));
+        Accepted(await _admin.PushOneAsync(Reader(NewUid(), _siteUid, _physUid)));   // the site's physicist holds the right by account
         _unitUid = NewUid();
         Accepted(await _admin.PushOneAsync(Unit(_unitUid, _siteUid, "SN1")));
         _phys = new SyncDriver(_s, await _s.SignInAsync("phys", device: "phys PC"));
@@ -130,31 +131,62 @@ public sealed class ComplianceWritesTests : IDisposable
         Assert.Contains(await _admin.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
     }
 
+    private PushChange Reader(string uid, string site, string user, long? baseSeq = null, int at = 0) =>
+        Up(ComplianceWrites.Readers, uid, Row(("SiteID", Link(site)), ("UserID", Link(user)), ("GrantedBy", "admin")), baseSeq, Clock.At(at));
+
     [Fact]
-    public async Task A_badge_dose_does_not_follow_the_site_to_another_physicist_until_the_site_does()
+    public async Task A_name_gives_no_right_to_read_badge_doses_only_a_right_an_administrator_gave_by_account()
     {
         await SetUpAsync();
         var badge = await _admin.PushOneAsync(Badge(NewUid()));
         Accepted(badge);
-        Assert.Contains(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
         var site = (await _admin.PullAllAsync()).Single(c => c.Uid == _siteUid);
-        // The site gets another primary physicist: the first one no longer reads the result, the second does.
+        // The site's Owner text is changed to the other physicist's name: it gives no right. The account the administrator named keeps it.
         Accepted(await _admin.PushOneAsync(Up("Sites", _siteUid, Row(("SiteName", "North Clinic"), ("State", "AK"), ("Owner", "other")), site.Seq, Clock.At(10))));
-        var pulled = await _phys.PullAllAsync();
-        Assert.DoesNotContain(pulled.Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
-        Assert.Contains(await _other.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Assert.Contains(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Assert.DoesNotContain(await _other.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Forbidden(await _other.PushOneAsync(Badge(NewUid())));
+        // A crafted row that names the physicist is refused: the table is administrators' only.
+        Forbidden(await _other.PushOneAsync(Reader(NewUid(), _siteUid, _otherUid)));
+        Forbidden(await _phys.PushOneAsync(Reader(NewUid(), _siteUid, _otherUid)));
+        Assert.DoesNotContain(await _other.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
     }
 
     [Fact]
-    public async Task A_site_without_a_primary_physicist_keeps_its_badge_doses_with_administrators()
+    public async Task A_physicist_without_the_right_reads_and_writes_no_badge_dose()
     {
         await SetUpAsync();
-        var site = (await _admin.PullAllAsync()).Single(c => c.Uid == _siteUid);
-        Accepted(await _admin.PushOneAsync(Up("Sites", _siteUid, Row(("SiteName", "North Clinic"), ("State", "AK"), ("Owner", "")), site.Seq, Clock.At(10))));
-        Forbidden(await _phys.PushOneAsync(Badge(NewUid())));
+        Forbidden(await _other.PushOneAsync(Badge(NewUid())));
         var badge = await _admin.PushOneAsync(Badge(NewUid(), at: 11));
         Accepted(badge);
-        Assert.DoesNotContain(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Assert.DoesNotContain(await _other.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+    }
+
+    [Fact]
+    public async Task A_right_that_is_taken_away_takes_the_badge_doses_with_it()
+    {
+        await SetUpAsync();
+        var badge = await _admin.PushOneAsync(Badge(NewUid()));
+        var right = (await _admin.PullAllAsync()).Single(c => c.Table == ComplianceWrites.Readers);
+        Assert.Contains(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
+        Accepted(await _admin.PushOneAsync(Del(ComplianceWrites.Readers, right.Uid, right.Seq, at: Clock.At(5))));
+        Forbidden(await _phys.PushOneAsync(Badge(NewUid())));
+        Assert.DoesNotContain((await _phys.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+    }
+
+    [Fact]
+    public async Task A_merge_of_sites_gives_nobody_a_new_right_the_right_is_given_again_on_the_site_that_stays()
+    {
+        await SetUpAsync();
+        var badge = await _admin.PushOneAsync(Badge(NewUid()));
+        var stays = NewUid();
+        Accepted(await _admin.PushOneAsync(Up("Sites", stays, Row(("SiteName", "South Clinic"), ("State", "AK")))));
+        var first = (await _admin.PullAllAsync()).Single(c => c.Uid == _siteUid);
+        Accepted(await _admin.PushOneAsync(Up("Sites", _siteUid, Row(("SiteName", "North Clinic"), ("State", "AK"), ("MergedIntoID", Link(stays)), ("MergedBy", "Ada"), ("MergedValues", "{}")), first.Seq, Clock.At(10))));
+        Assert.DoesNotContain((await _phys.PullAllAsync()).Where(c => c.Uid == badge.Uid), c => c.Op == SyncOp.Upsert);
+        Forbidden(await _phys.PushOneAsync(Badge(NewUid())));
+        Accepted(await _admin.PushOneAsync(Reader(NewUid(), stays, _physUid, at: 11)));
+        Assert.Contains(await _phys.PullAllAsync(), c => c.Uid == badge.Uid && c.Op == SyncOp.Upsert);
     }
 
     [Fact]
@@ -248,6 +280,17 @@ public sealed class ComplianceWritesTests : IDisposable
         Assert.Contains(await _trainee.PullAllAsync(), c => c.Uid == entry.Uid && c.Op == SyncOp.Upsert);
         Assert.DoesNotContain(await _client.PullAllAsync(), c => c.Uid == entry.Uid && c.Op == SyncOp.Upsert);
         Assert.Contains(await _other.PullAllAsync(), c => c.Uid == entry.Uid && c.Op == SyncOp.Upsert);
+    }
+
+    [Fact]
+    public async Task A_test_signed_with_a_time_gives_a_logbook_line_that_syncs_with_the_day_of_the_signature()
+    {
+        await SetUpAsync();
+        // TestManager stores a signature as a full ISO time; the logbook line holds the day.
+        var (signed, _) = await TraineeSessionAsync("2026-12-03T10:15:00.0000000");
+        var by = (await _admin.PullAllAsync()).Single(c => c.Uid == signed).Row?["SignedBy"]?.GetValue<string?>();
+        Accepted(await _phys.PushOneAsync(Entry(NewUid(), _traineeUid, signed, "2026-12-03", by)));
+        Forbidden(await _phys.PushOneAsync(Entry(NewUid(), _traineeUid, signed, "2026-12-04", by)));
     }
 
     [Fact]

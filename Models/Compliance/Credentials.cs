@@ -158,7 +158,7 @@ public static class Credentials
         if (id == 0)
         {
             id = (int)Db.Insert(transaction, "INSERT INTO PhysicistCredentials (UserID, Kind, Title, Issuer, State, Number, IssuedDate, ExpiryDate, Notes) VALUES ($u, $k, $t, $i, $s, $n, $is, $ex, $no)", parameters);
-            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Credential", null, $"{PersonOf(transaction, userId)}: {KindText(kind)}, {title.Trim()}");
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Credential", null, "Credential added");
         }
         else
         {
@@ -167,7 +167,7 @@ public static class Credentials
             if (owner != userId) throw new InvalidOperationException("A credential can't move to another person. Delete it and add a new one.");
             Db.Execute(transaction, "UPDATE PhysicistCredentials SET Kind = $k, Title = $t, Issuer = $i, State = $s, Number = $n, IssuedDate = $is, ExpiryDate = $ex, Notes = $no WHERE ID = $id",
                 [.. parameters, ("$id", id)]);
-            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Credential", null, $"{PersonOf(transaction, userId)}: {KindText(kind)}, {title.Trim()}");
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Credential", null, "Credential changed");
         }
 
         transaction.Commit();
@@ -191,7 +191,7 @@ public static class Credentials
         if (row.Title is null) return;
         if (!actor.IsAdministrator && row.User != actor.UserId) throw new UnauthorizedAccessException(OthersRefusal);
         Db.Execute(transaction, "DELETE FROM PhysicistCredentials WHERE ID = $id", ("$id", id));
-        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Credential", $"{(row.User is { } u ? PersonOf(transaction, u) : "(no account)")}: {KindText(row.Kind)}, {row.Title}", null);
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Credential", "Credential deleted", null);
         transaction.Commit();
     }
 
@@ -232,7 +232,7 @@ public static class Credentials
         if (id == 0)
         {
             id = (int)Db.Insert(transaction, "INSERT INTO ContinuingEducation (UserID, CompletedDate, Title, Credits, Category, Provider, Notes) VALUES ($u, $d, $t, $c, $cat, $p, $n)", parameters);
-            AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Credits", null, $"{PersonOf(transaction, userId)}: {credits:0.##} credits, {title.Trim()}");
+            AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Credits", null, "Education entry added");
         }
         else
         {
@@ -240,7 +240,7 @@ public static class Credentials
             if (!actor.IsAdministrator && owner != actor.UserId) throw new UnauthorizedAccessException(OthersRefusal);
             if (owner != userId) throw new InvalidOperationException("An entry can't move to another person. Delete it and add a new one.");
             Db.Execute(transaction, "UPDATE ContinuingEducation SET CompletedDate = $d, Title = $t, Credits = $c, Category = $cat, Provider = $p, Notes = $n WHERE ID = $id", [.. parameters, ("$id", id)]);
-            AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Credits", null, $"{PersonOf(transaction, userId)}: {credits:0.##} credits, {title.Trim()}");
+            AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Credits", null, "Education entry changed");
         }
 
         transaction.Commit();
@@ -257,7 +257,7 @@ public static class Credentials
         if (row.Title is null) return;
         if (!actor.IsAdministrator && row.User != actor.UserId) throw new UnauthorizedAccessException(OthersRefusal);
         Db.Execute(transaction, "DELETE FROM ContinuingEducation WHERE ID = $id", ("$id", id));
-        AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Credits", row.Title, null);
+        AuditTrail.Record(transaction, EducationEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Credits", "Education entry deleted", null);
         transaction.Commit();
     }
 
@@ -303,6 +303,4 @@ public static class Credentials
         if (level is not (AccessLevels.Administrator or AccessLevels.Physicist)) throw new InvalidOperationException("Only a physicist or an administrator holds credentials.");
     }
 
-    private static string PersonOf(SqliteTransaction transaction, int userId) =>
-        Db.QueryFirst(transaction, "SELECT FirstName, LastName, Username FROM Users WHERE ID = $u", r => ClientWrites.DisplayName(r.Str(0), r.Str(1), r.Str(2)), ("$u", userId)) ?? "(no account)";
 }

@@ -194,6 +194,7 @@ public static class DatabaseSchema
         Models.Compliance.LeadApron.CreateTables();
         Models.Compliance.SafetyNotices.CreateTables();
         Models.Compliance.BadgeResults.CreateTables();
+        Models.Compliance.BadgeReaders.CreateTables();
         Models.Compliance.TrainingLog.CreateTables();
         Models.Compliance.StateFormMaps.CreateTables();
         Models.Compliance.StandardRevisions.CreateTables();

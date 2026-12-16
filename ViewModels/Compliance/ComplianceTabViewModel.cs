@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models;
+
+namespace Olympus_2.ViewModels.Compliance;
+
+public enum FieldKind { Text, Date, Choice }
+
+/// <summary>One input of a compliance tab's form. A Choice shows <see cref="Choices"/> and keeps the chosen text in <see cref="Text"/>.</summary>
+public sealed partial class ComplianceField : ObservableObject
+{
+    public ComplianceField(string label, FieldKind kind = FieldKind.Text, IReadOnlyList<string>? choices = null, string? hint = null)
+    {
+        Label = label;
+        Kind = kind;
+        Choices = choices ?? [];
+        Hint = hint;
+    }
+
+    public string Label { get; }
+
+    public FieldKind Kind { get; }
+
+    public IReadOnlyList<string> Choices { get; set; }
+
+    public string? Hint { get; }
+
+    public bool IsText => Kind == FieldKind.Text;
+
+    public bool IsDate => Kind == FieldKind.Date;
+
+    public bool IsChoice => Kind == FieldKind.Choice;
+
+    public bool HasHint => !string.IsNullOrEmpty(Hint);
+
+    [ObservableProperty] private string? _text = "";
+
+    [ObservableProperty] private DateTime? _date;
+
+    public void Clear()
+    {
+        Text = Kind == FieldKind.Choice ? Choices.FirstOrDefault() : "";
+        Date = null;
+    }
+}
+
+/// <summary>One line of a tab's list: a title, a detail, a status pill with its tone (Ok, Warn, Bad, Info, Neutral) and the record it stands for.</summary>
+/// <summary>A button on a line (Confirm, Exclude, Done): its command already refreshes the tab.</summary>
+public sealed record ComplianceAction(string Label, System.Windows.Input.ICommand Command);
+
+public sealed record ComplianceRow(int Id, string Title, string Detail, string Status, string Tone, bool IsChild = false, IReadOnlyList<ComplianceAction>? Actions = null, bool NoEdit = false, bool NoDelete = false)
+{
+    public bool HasStatus => Status.Length > 0;
+
+    public IReadOnlyList<ComplianceAction> Buttons => Actions ?? [];
+
+    public bool CanEdit => !NoEdit;
+
+    public bool CanDelete => !NoDelete;
+
+    public Avalonia.Thickness Indent => IsChild ? new Avalonia.Thickness(28, 0, 0, 0) : new Avalonia.Thickness(0);
+}
+
+/// <summary>
+/// One tab of the Compliance page (QoL D4): a short lead that says what the tab is for, a list, an empty state that says what to do first, and one form to add or change a
+/// line. A tab reads and writes only through its model class, which checks who may; this class never reaches the database itself. A refusal or a bad value shows as
+/// <see cref="ErrorMessage"/>, never as an unhandled error.
+/// </summary>
+public abstract partial class ComplianceTabViewModel : ViewModelBase
+{
+    protected ComplianceTabViewModel(string title) => Title = title;
+
+    public string Title { get; }
+
+    /// <summary>What the tab is for, in one or two sentences.</summary>
+    public abstract string Lead { get; }
+
+    /// <summary>What to do first when the list is empty.</summary>
+    public abstract string EmptyText { get; }
+
+    public ObservableCollection<ComplianceRow> Rows { get; } = [];
+
+    public ObservableCollection<ComplianceField> Fields { get; } = [];
+
+    [ObservableProperty] private string? _errorMessage;
+
+    [ObservableProperty] private string _summary = "";
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEditing), nameof(SaveText))] private ComplianceRow? _editing;
+
+    public bool IsEditing => Editing is not null;
+
+    public string SaveText => IsEditing ? "Save Changes" : "Add";
+
+    public bool HasNoRows => Rows.Count == 0;
+
+    /// <summary>The site group chosen on the page, null for all sites; set by the page.</summary>
+    public IReadOnlySet<int>? Sites { get; set; }
+
+    public virtual bool CanAdd => true;
+
+    /// <summary>Why the form is hidden for this account (null when it shows).</summary>
+    public virtual string? FormRefusal => null;
+
+    public bool ShowForm => FormRefusal is null && CanAdd;
+
+    protected abstract IEnumerable<ComplianceRow> Read();
+
+    protected abstract void Add();
+
+    protected abstract void Change(ComplianceRow row);
+
+    protected abstract void Remove(ComplianceRow row);
+
+    /// <summary>Puts a row's values into the form for a change.</summary>
+    protected abstract void Fill(ComplianceRow row);
+
+    public void Reload()
+    {
+        Try(() =>
+        {
+            var rows = Read().ToList();
+            Rows.Clear();
+            foreach (var row in rows) Rows.Add(row);
+            OnPropertyChanged(nameof(HasNoRows));
+            Summary = Summarise(rows);
+        }, clearError: false);
+    }
+
+    protected virtual string Summarise(IReadOnlyList<ComplianceRow> rows) => rows.Count == 0 ? "" : $"{rows.Count} line{(rows.Count == 1 ? "" : "s")}";
+
+    [RelayCommand]
+    private void Save()
+    {
+        Try(() =>
+        {
+            if (Editing is { } row) Change(row);
+            else Add();
+            CancelEdit();
+            Reload();
+        });
+    }
+
+    [RelayCommand]
+    private void Edit(ComplianceRow? row)
+    {
+        if (row is null) return;
+        Try(() =>
+        {
+            Fill(row);
+            Editing = row;
+        });
+    }
+
+    [RelayCommand]
+    private void Delete(ComplianceRow? row)
+    {
+        if (row is null) return;
+        Try(() =>
+        {
+            Remove(row);
+            if (Editing?.Id == row.Id) CancelEdit();
+            Reload();
+        });
+    }
+
+    [RelayCommand]
+    private void CancelEdit()
+    {
+        Editing = null;
+        foreach (var field in Fields) field.Clear();
+    }
+
+    /// <summary>Runs <paramref name="action"/> and shows a refusal or a bad value as the tab's message.</summary>
+    protected void Try(Action action, bool clearError = true)
+    {
+        if (clearError) ErrorMessage = null;
+        try
+        {
+            action();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    /// <summary>A line button: runs <paramref name="action"/> (a refusal shows as the tab's message) and reads the tab again.</summary>
+    protected ComplianceAction Act(string label, Action action) => new(label, new RelayCommand(() => Try(() =>
+    {
+        action();
+        Reload();
+    })));
+
+    protected ComplianceField Field(string name) => Fields.First(f => f.Label == name);
+
+    protected string Text(string name) => Field(name).Text?.Trim() ?? "";
+
+    protected DateTime? Date(string name) => Field(name).Date;
+
+    /// <summary>The chosen site's id by name, for a tab whose lines belong to a site.</summary>
+    protected static Dictionary<string, int> SiteNames(IEnumerable<int>? allowed, IReadOnlySet<int>? group)
+    {
+        var rows = Db.Query($"SELECT s.ID, IFNULL(s.SiteName, s.FacilityName) FROM Sites s WHERE {LiveRecords.Site("s")} ORDER BY 2 COLLATE NOCASE", r => (Id: r.Int(0) ?? 0, Name: r.Str(1) ?? ""));
+        var keep = allowed?.ToHashSet();
+        var names = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var row in rows.Where(r => (keep is null || keep.Contains(r.Id)) && (group is null || group.Contains(r.Id))))
+            names[names.ContainsKey(row.Name) ? $"{row.Name} ({row.Id})" : row.Name] = row.Id;
+        return names;
+    }
+}

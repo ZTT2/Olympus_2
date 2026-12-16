@@ -69,25 +69,22 @@ public static class BadgeResults
 
     // ---- who may
 
-    /// <summary>True when <paramref name="user"/> may read and write the badge results of the site whose primary physicist is <paramref name="siteOwner"/>.</summary>
-    public static bool MayOpen(User? user, string? siteOwner) =>
-        user is not null && (user.IsAdministrator || (user.AccessLevel == AccessLevels.Physicist && ComplianceWrites.SamePerson(siteOwner, user.DisplayName)));
-
-    private static string? OwnerOf(SqliteConnection connection, int siteId) =>
-        Db.Query(connection, "SELECT Owner FROM Sites WHERE ID = $s", r => r.Str(0), ("$s", siteId)).FirstOrDefault();
+    /// <summary>True when <paramref name="user"/> may read and write the badge results of the site: an administrator, or a physicist an administrator gave the right for exactly this site.</summary>
+    public static bool MayOpen(User? user, int siteId) =>
+        user is not null && (user.IsAdministrator || (user.AccessLevel == AccessLevels.Physicist && user.UserId is { } id && BadgeReaders.Holds(id, siteId)));
 
     /// <summary>The ids of the sites in use (not archived or merged) whose badge results <paramref name="user"/> may open, so every number on a page follows what the account may see.</summary>
     public static HashSet<int> OpenableSites(User? user)
     {
         if (user is null || !(user.IsAdministrator || user.AccessLevel == AccessLevels.Physicist)) return [];
-        return Db.Query($"SELECT s.ID, s.Owner FROM Sites s WHERE {LiveRecords.Site("s")}", r => (Id: r.Int(0) ?? 0, Owner: r.Str(1)))
-            .Where(s => MayOpen(user, s.Owner)).Select(s => s.Id).ToHashSet();
+        var granted = user.IsAdministrator || user.UserId is null ? null : BadgeReaders.SitesOf(user.UserId.Value);
+        return Db.Query($"SELECT s.ID FROM Sites s WHERE {LiveRecords.Site("s")}", r => r.Int(0) ?? 0).Where(id => granted is null || granted.Contains(id)).ToHashSet();
     }
 
-    private static void EnsureMay(SqliteConnection connection, User? user, int siteId)
+    private static void EnsureMay(User? user, int siteId)
     {
         ClientAccess.EnsureCanEdit(user);
-        if (!MayOpen(user, OwnerOf(connection, siteId))) throw new UnauthorizedAccessException(Refusal);
+        if (!MayOpen(user, siteId)) throw new UnauthorizedAccessException(Refusal);
     }
 
     // ---- reading
@@ -132,7 +129,7 @@ public static class BadgeResults
     {
         if (results.Count == 0) return 0;
         using var connection = Db.Open();
-        EnsureMay(connection, user, siteId);
+        EnsureMay(user, siteId);
         foreach (var r in results)
             if (Problem(r.WearerName, r.PeriodStart, r.PeriodEnd, r.DeepMsv, r.ShallowMsv, r.LensMsv) is { } problem) throw new ArgumentException(problem);
         using var transaction = Db.BeginWrite(connection);
@@ -145,7 +142,7 @@ public static class BadgeResults
                 ("$d", r.DeepMsv), ("$sh", r.ShallowMsv), ("$l", r.LensMsv), ("$now", now.ToString("o", CultureInfo.InvariantCulture)), ("$by", user!.DisplayName), ("$src", sourceFile.NullIfBlank()));
         var start = results.Min(r => r.PeriodStart);
         var end = results.Max(r => r.PeriodEnd);
-        AuditTrail.Record(transaction, AuditEntity, siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Results", null, $"{results.Count} badge result{(results.Count == 1 ? "" : "s")}, {start:yyyy-MM-dd} to {end:yyyy-MM-dd}");
+        AuditTrail.Record(transaction, "Site", siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, "Badge results", null, $"{results.Count} badge result{(results.Count == 1 ? "" : "s")}, {start:yyyy-MM-dd} to {end:yyyy-MM-dd}");
         transaction.Commit();
         return results.Count;
     }
@@ -158,12 +155,12 @@ public static class BadgeResults
         if (state is not ("" or Reviewed or ReportedToRso)) throw new ArgumentException("Choose Reviewed or Reported to the RSO.");
         using var connection = Db.Open();
         var siteId = Db.Query(connection, "SELECT SiteID FROM BadgeResults WHERE ID = $id", r => r.Int(0), ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("That result no longer exists.");
-        EnsureMay(connection, user, siteId);
+        EnsureMay(user, siteId);
         using var transaction = Db.BeginWrite(connection);
         var before = Db.QueryFirst(transaction, "SELECT ReviewState FROM BadgeResults WHERE ID = $id", r => r.Str(0), ("$id", id)) ?? "";
         Db.Execute(transaction, "UPDATE BadgeResults SET ReviewState = $s, ReviewedBy = $by, ReviewedDate = $d, ReviewNote = $n WHERE ID = $id",
             ("$s", state), ("$by", state.Length == 0 ? null : user!.DisplayName), ("$d", state.Length == 0 ? null : DateTime.Today.ToIsoDay()), ("$n", note.NullIfBlank()), ("$id", id));
-        AuditTrail.Record(transaction, AuditEntity, siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", before.Length == 0 ? "not reviewed" : "reviewed", state.Length == 0 ? "not reviewed" : state);
+        AuditTrail.Record(transaction, "Site", siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Badge review", before.Length == 0 ? "not reviewed" : "reviewed", state.Length == 0 ? "not reviewed" : state);
         transaction.Commit();
     }
 
@@ -171,10 +168,10 @@ public static class BadgeResults
     public static int DeletePeriod(User? user, int siteId, DateTime from, DateTime to)
     {
         using var connection = Db.Open();
-        EnsureMay(connection, user, siteId);
+        EnsureMay(user, siteId);
         using var transaction = Db.BeginWrite(connection);
         var count = Db.Execute(transaction, "DELETE FROM BadgeResults WHERE SiteID = $s AND PeriodStart >= $f AND PeriodEnd <= $t", ("$s", siteId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay()));
-        if (count > 0) AuditTrail.Record(transaction, AuditEntity, siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Results", $"{count} badge results, {from:yyyy-MM-dd} to {to:yyyy-MM-dd}", null);
+        if (count > 0) AuditTrail.Record(transaction, "Site", siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Badge results", $"{count} badge results, {from:yyyy-MM-dd} to {to:yyyy-MM-dd}", null);
         transaction.Commit();
         return count;
     }
