@@ -190,6 +190,16 @@ public static class DatabaseSchema
         RecordAttachments.CreateTables();
         Models.Testing.PastResults.PastResultImports.CreateTables();   // past results from before Olympus (Q37, Q38)
         TimeEntries.CreateTables();
+        Models.Compliance.Credentials.CreateTables();   // QoL D4: compliance and people
+        Models.Compliance.LeadApron.CreateTables();
+        Models.Compliance.SafetyNotices.CreateTables();
+        Models.Compliance.BadgeResults.CreateTables();
+        Models.Compliance.TrainingLog.CreateTables();
+        Models.Compliance.StateFormMaps.CreateTables();
+        Models.Compliance.StandardRevisions.CreateTables();
+        Models.Compliance.RegulatorInspections.CreateTables();
+        Models.Compliance.TeamSkills.CreateTables();
+        Models.Compliance.Logbook.CreateTables();
         Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();

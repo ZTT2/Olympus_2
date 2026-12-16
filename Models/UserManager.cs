@@ -432,6 +432,10 @@ public static partial class UserManager
         AccountPreferences.ForgetUser(transaction, userId.Value);
         Olympus_2.Models.Planning.TimeOffStore.ForgetUser(transaction, userId.Value);
         Olympus_2.Models.Planning.WorkCoverStore.ForgetUser(transaction, userId.Value);
+        Olympus_2.Models.Compliance.Credentials.ForgetUser(transaction, userId.Value);   // Q41, Q97, Q98: the account's own compliance rows go with it
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM TeamSkills WHERE UserID = $id", ("$id", userId));
+        Olympus_2.Data.Db.Execute(transaction, "DELETE FROM LogbookEntries WHERE UserID = $id", ("$id", userId));
+        Olympus_2.Data.Db.Execute(transaction, "UPDATE TrainingRecords SET UserID = NULL WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Reminders WHERE UserID = $id", ("$id", userId));   // Q8, Q22: an account's own rows go with it
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Watches WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ScheduledSends WHERE UserID = $id", ("$id", userId));

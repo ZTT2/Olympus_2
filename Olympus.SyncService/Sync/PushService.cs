@@ -112,7 +112,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
         /// <summary>True for a row no answer gives this account or this app: another account's private row (D321), or an imported test to an older app (Q37).</summary>
         private bool IsKeptBack(StoredRow row) =>
-            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find);
+            PullService.IsPrivateToAnother(row, auth.Account) || PastResultReadCheck.IsHidden(row, request.CatalogueVersion, w.Find)
+            || ComplianceReadCheck.IsHidden(row, auth.Account, w.Find);
 
         // ------------------------------------------------------------------ upserts
 
@@ -190,6 +191,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var kept = stored is not null && SiteGroupNesting.KeepForOlderApp(w, Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion), table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq, DeletedInThisPush);
             var placed = kept || stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
             placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
+            // The state and done columns of the compliance tables stay as they are when the edit is from an older version (Q43, Q45, Q95, Q96).
+            placed |= StateKeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq);
             placed |= stored is not null && SiteGroupNesting.PutRight(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), target => InThisPush(table, target));
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))

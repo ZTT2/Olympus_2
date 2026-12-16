@@ -84,7 +84,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
                 return mark.Role == CommentRole.WithdrawnAnswer || IsPrivateToAnother(row, account) || (!row.Deleted && !IsCbtAnswerShape(row)) ? GoneUnnamed(row)
                     : row.Deleted ? Gone(row) : WithoutClientHidden(PushService.Pulled(row));
         }
-        return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
+        return IsPrivateToAnother(row, account) || ComplianceReadCheck.IsHidden(row, account, store.Find) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row));
