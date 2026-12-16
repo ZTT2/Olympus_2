@@ -158,6 +158,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     public ResourceLibraryViewModel(ResourceViewModel page)
     {
         _page = page;
+        GroupChoice.Changed += OnGroupChanged;
         StartSearchTimer();
         Scopes = new[]
         {

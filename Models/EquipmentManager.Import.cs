@@ -59,7 +59,7 @@ public static partial class EquipmentManager
                         AddressLine1 = row.Site.Address ?? "", City = row.Site.City ?? "", State = row.Site.State ?? "", ZIP = row.Site.Zip ?? ""
                     };
                     if (AddSite(transaction, site)) sitesCreated++;
-                    else site.SiteID = Db.Query(transaction, "SELECT ID FROM Sites WHERE SiteName = $n", r => r.Int(0), ("$n", site.Name)).First();
+                    else site.SiteID = Db.Query(transaction, "SELECT ID FROM Sites WHERE SiteName = $n ORDER BY MergedIntoID IS NOT NULL", r => r.Int(0), ("$n", site.Name)).First();
                     siteId = site.SiteID!.Value;
                     created[row.Site.Name.Norm()] = siteId;
                 }

@@ -133,11 +133,12 @@ public partial class FollowUpsViewModel
 
     // ------------------------------------------------------------------ Open-items PDF of a site (FUP.09)
 
-    /// <summary>Schedule This List… (the page menu): the open follow-ups, emailed as a PDF or CSV on a schedule.</summary>
+    /// <summary>Schedule This List… (the page menu): the follow-ups with the filters that are on, emailed as a PDF or CSV on a schedule.</summary>
     [RelayCommand]
     private void ScheduleList()
     {
-        if (ScheduleExportViewModel.OpenForSource(Dialog, Models.ExportSource.OpenFollowUps, "Open follow-ups") is { } problem) NotifyUser("Schedule this list", problem, false);
+        var list = new Models.Lists.ListSnapshot("Open follow-ups", [], []) { Filters = FiltersInWords(), NamesFilters = true };
+        if (ScheduleExportViewModel.OpenForList(Dialog, list) is { } problem) NotifyUser("Schedule this list", problem, false);
     }
 
     /// <summary>The site the open-items PDF is for: the scope chip's site, else the selected follow-up's.</summary>

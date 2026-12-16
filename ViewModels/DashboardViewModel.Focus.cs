@@ -39,7 +39,8 @@ public partial class DashboardViewModel
     {
         var user = CurrentUser;
         if (!user.CanUsePhysicistApplications) return;
-        _ = Loading.Run("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now), planning =>
+        var group = GroupChoice.Sites;
+        _ = Loading.Run("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now, group), planning =>
         {
             VisitPlanning = planning;
             LoadForecasts(planning, inputs.Data.Sites);
@@ -160,7 +161,7 @@ public partial class DashboardViewModel
         }
         var today = inputs.Today;
         var list = new List<NextAction>();
-        foreach (var item in _requestItems)
+        foreach (var item in ClientRequestRows)
             if (item.Request is { } r)
                 list.Add(Models.Dashboard.NextActions.ClientRequest(r.Id, r.Title, inputs.Data.Sites.FirstOrDefault(s => s.SiteID == r.SiteId)?.Name ?? "A site",
                     Math.Max(0, (today - r.CreatedDate.Date).Days), r.SiteId));
@@ -178,7 +179,7 @@ public partial class DashboardViewModel
                 list.Add(Models.Dashboard.NextActions.ReportToSign(report, t.TargetDays));
         foreach (var row in DraftRows.Where(d => d.IsStale))
             list.Add(Models.Dashboard.NextActions.StaleDraft(row.Draft.SessionId, row.Draft.UnitLabel, row.Draft.SiteName, row.AgeDays, row.Draft.SiteId, row.Draft.UnitId));
-        if (IsAdmin && _awaitingApproval > 0) list.Add(Models.Dashboard.NextActions.ApproveTasks(_awaitingApproval));
+        if (IsAdmin && _awaitingApproval > 0 && !GroupChoice.IsActive) list.Add(Models.Dashboard.NextActions.ApproveTasks(_awaitingApproval));
         if (Overview is { } o)
             foreach (var site in o.SitesNeedingAttention.Where(s => s.Overdue > 0).Take(5))
                 list.Add(Models.Dashboard.NextActions.OverdueSite(site.SiteId, site.Name, site.Overdue));

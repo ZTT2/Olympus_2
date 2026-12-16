@@ -42,7 +42,7 @@ public static partial class ClientAccess
     internal static void EnsureInArea(SqliteTransaction transaction, User user, int? unitId)
     {
         if (unitId is null || AreaOf(user) is not { } area) return;
-        var modality = Db.Query(transaction, "SELECT Modality FROM Units WHERE ID = $u", r => r.Str(0), ("$u", unitId)).FirstOrDefault();
+        var modality = Db.Query(transaction, "SELECT Modality FROM Units WHERE ID = $u", r => r.Str(0), ("$u", MergedLinks.Resolve(transaction, "Units", unitId.Value))).FirstOrDefault();
         if (!area.Includes(modality)) throw new UnauthorizedAccessException(OtherModalityMessage);
     }
 }
@@ -79,7 +79,22 @@ public sealed class ClientAreaRows(ClientArea area, int? userId)
         foreach (var row in Db.Query(connection, $"SELECT ID, {modality}, CAST({own} AS INTEGER){columns} FROM {table}",
                      r => (Id: r.Int(0) ?? 0, Modality: r.Str(1), Own: r.Int(2), Links: links.Select((_, i) => r.Int(3 + i)).ToArray())))
             result[row.Id] = Shows(tie, row.Modality, row.Own, row.Links, links, targets, children[row.Id], units);
+        if (table == "Units") FollowMerges(connection, result);
         return result;
+    }
+
+    /// <summary>A unit that was merged into another (Q72) is in the area of the unit that stays, as on the service.</summary>
+    private static void FollowMerges(SqliteConnection connection, Dictionary<int, bool> units)
+    {
+        if (!Db.HasColumn(connection, "Units", MergedLinks.MergedColumn)) return;
+        var merged = Db.Query(connection, $"SELECT ID, {MergedLinks.MergedColumn} FROM Units WHERE {MergedLinks.MergedColumn} IS NOT NULL", r => (Id: r.GetInt32(0), Kept: r.GetInt32(1)))
+            .ToDictionary(r => r.Id, r => r.Kept);
+        foreach (var id in merged.Keys)
+        {
+            var at = id;
+            for (var i = 0; i < 64 && merged.TryGetValue(at, out var next) && units.ContainsKey(next); i++) at = next;
+            units[id] = units.GetValueOrDefault(at);
+        }
     }
 
     /// <summary>The rule of one row: the service's <c>ClientAreaFilter.Shows</c> over local IDs.</summary>

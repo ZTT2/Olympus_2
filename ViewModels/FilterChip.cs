@@ -19,6 +19,11 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public sealed partial class FilterChip : ObservableObject
 {
+    private readonly IReadOnlyList<FilterChipOption>? _choices;
+
+    /// <summary>A choice chip whose values are not what the user reads (a site group's key and its name, indented by level).</summary>
+    public FilterChip(string key, string label, IReadOnlyList<FilterChipOption> choices) : this(key, label, choices.Select(c => c.Value)) => _choices = choices;
+
     /// <summary>The tones a chip may take (the status pill's names).</summary>
     public const string Neutral = "Neutral", Warn = "Warn", Bad = "Bad";
 
@@ -41,6 +46,12 @@ public sealed partial class FilterChip : ObservableObject
     /// <summary>The values of a choice chip, in menu order; empty for an on/off chip.</summary>
     public IReadOnlyList<string> Options { get; }
 
+    /// <summary>The values with the words the menu shows for them.</summary>
+    public IReadOnlyList<FilterChipOption> Choices => _choices ?? Options.Select(o => new FilterChipOption(o, o)).ToList();
+
+    /// <summary>The words of the picked value; null for any.</summary>
+    public string? ValueText => Value is null ? null : _choices?.FirstOrDefault(c => c.Value == Value)?.Text ?? Value;
+
     /// <summary>A choice chip (a value picked from a menu) rather than an on/off chip.</summary>
     public bool IsChoice => Options.Count > 0;
 
@@ -60,7 +71,7 @@ public sealed partial class FilterChip : ObservableObject
     internal event Action<FilterChip>? Changed;
 
     /// <summary>The chip's words: the label, or "Label: value" for a choice chip with a value.</summary>
-    public string Text => IsChoice && Value is { } value ? $"{Label}: {value}" : Label;
+    public string Text => IsChoice && ValueText is { } value ? $"{Label}: {value}" : Label;
 
     public string? CountText => Count?.ToString(CultureInfo.CurrentCulture);
 
@@ -114,6 +125,9 @@ public sealed partial class FilterChip : ObservableObject
         OnPropertyChanged(nameof(IsWarn));
     }
 }
+
+/// <summary>One value of a choice chip: what is stored, the words for it, and its level in a tree (1: at the top).</summary>
+public sealed record FilterChipOption(string Value, string Text, int Level = 1);
 
 /// <summary>
 /// One view mode of a filter bar's view switch (List, Timeline): the segment's name and whether it is the one shown. Choosing it

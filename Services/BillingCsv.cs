@@ -45,12 +45,12 @@ public static class BillingCsv
             .ThenBy(s => s.Modality, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-    /// <summary>"Billing 2026-01 to 2026-03.csv" (one month: "Billing 2026-03.csv").</summary>
-    public static string FileName(DateTime firstMonth, DateTime lastMonth)
+    /// <summary>"Billing 2026-01 to 2026-03.csv" (one month: "Billing 2026-03.csv"; a site group's: "Billing 2026-03 East Region.csv").</summary>
+    public static string FileName(DateTime firstMonth, DateTime lastMonth, string? group = null)
     {
         var first = firstMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var last = lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        return first == last ? $"Billing {first}.csv" : $"Billing {first} to {last}.csv";
+        return (first == last ? $"Billing {first}" : $"Billing {first} to {last}") + (group is null ? "" : " " + Data.GlobalConfig.SafeFileName(group, "Site group")) + ".csv";
     }
 
     /// <summary>The file's bytes: UTF-8 with a byte-order mark, as the other CSV exports (Excel then reads accented names).</summary>

@@ -50,14 +50,34 @@ public partial class BoardsViewModel
         var user = CurrentUser;
         _ = Loading.Run("the planning tray", () => PlanningTray.Read(user, DateTime.Today), tray =>
         {
-            TrayUnitsDue.ReplaceAll(tray.UnitsDue.Select(TrayCard));
-            TrayRetests.ReplaceAll(tray.Retests.Select(TrayCard));
-            TrayUndated.ReplaceAll(tray.Undated.Select(TrayCard));
-            TrayUnitsDueTitle = $"Units due ({tray.UnitsDueCount.ToString(CultureInfo.CurrentCulture)})";
-            TrayRetestsTitle = $"Retests waiting ({tray.RetestsCount.ToString(CultureInfo.CurrentCulture)})";
-            TrayUndatedTitle = $"Undated tasks ({tray.UndatedCount.ToString(CultureInfo.CurrentCulture)})";
-            TrayCount = tray.UnitsDueCount + tray.RetestsCount + tray.UndatedCount;
+            _tray = tray;
+            _trayGroup = null;
+            ShowTray();
         });
+    }
+
+    private PlanningTray.Contents? _tray;
+    private string? _trayGroup;
+
+    /// <summary>Shows the tray's items, only those of the site group chosen; nothing to do while the tray and the group stay the same.</summary>
+    private void ShowTray()
+    {
+        if (_tray is not { } tray || _trayGroup == (Filters.ValueOf(SiteGroupFilter.Key) ?? string.Empty)) return;
+        _trayGroup = Filters.ValueOf(SiteGroupFilter.Key) ?? string.Empty;
+        var query = Filters.Query;
+        var count = 0;
+        string Show(BulkObservableCollection<BoardCardViewModel> list, IReadOnlyList<TrayItem> items, string name)
+        {
+            var kept = items.Where(i => GroupChip.Keep(query, i.Task?.WorkSiteId ?? i.SiteId)).ToList();
+            list.ReplaceAll(kept.Take(PlanningTray.GroupLimit).Select(TrayCard));
+            count += kept.Count;
+            return $"{name} ({kept.Count.ToString(CultureInfo.CurrentCulture)})";
+        }
+
+        TrayUnitsDueTitle = Show(TrayUnitsDue, tray.UnitsDue, "Units due");
+        TrayRetestsTitle = Show(TrayRetests, tray.Retests, "Retests waiting");
+        TrayUndatedTitle = Show(TrayUndated, tray.Undated, "Undated tasks");
+        TrayCount = count;
     }
 
     private BoardCardViewModel TrayCard(TrayItem item) => new(item.Key, item.Title)

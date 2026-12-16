@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -16,7 +17,7 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public partial class DashboardViewModel
 {
-    /// <summary>The worklist rows of the open client requests, oldest first.</summary>
+    /// <summary>The worklist rows of the open client requests of every site, oldest first.</summary>
     private IReadOnlyList<WorkItem> _requestItems = Array.Empty<WorkItem>();
 
     private bool _decisionDialogRegistered;
@@ -38,18 +39,26 @@ public partial class DashboardViewModel
         }, read =>
         {
             _requestItems = read.Requests;
-            DownMarkRows = read.Down;
-            ShowSiteRows();
-            OnPropertyChanged(nameof(ClientRequestRows));
-            OnPropertyChanged(nameof(HasClientRequests));
-            ShowNextActions();
+            _downMarks = read.Down;
+            ShowClientRequests();
         });
 
     /// <summary>The open client requests card (oldest first); a row opens its site's Visits in the Site Workspace.</summary>
-    public IReadOnlyList<WorkItem> ClientRequestRows => _requestItems;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasClientRequests))]
+    private IReadOnlyList<WorkItem> _clientRequestRows = [];
 
     /// <summary>The card shows: a request, a unit change or a unit that its site marked waits for an answer.</summary>
-    public bool HasClientRequests => _requestItems.Count > 0 || DownMarkRows.Count > 0;
+    public bool HasClientRequests => ClientRequestRows.Count > 0 || DownMarkRows.Count > 0;
+
+    /// <summary>The card's rows, those of the chosen site group only (Q31).</summary>
+    private void ShowClientRequests()
+    {
+        DownMarkRows = _downMarks.Where(m => GroupChoice.Keep(m.Unit.SiteID)).ToList();
+        ClientRequestRows = _requestItems.Where(i => GroupChoice.Keep(i.Request?.SiteId)).ToList();
+        ShowSiteRows();
+        ShowNextActions();
+    }
 
     /// <summary>A client request row (DSH-07): its site in the Site Workspace on the Visits tab.</summary>
     [RelayCommand]

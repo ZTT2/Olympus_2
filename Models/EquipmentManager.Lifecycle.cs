@@ -23,15 +23,16 @@ public static partial class EquipmentManager
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        if (!RetireUnit(transaction, unitId, date, reason, replacedByUnitId)) throw new InvalidOperationException("This unit is already retired.");
+        var before = UnitIn(transaction, unitId);
+        if (before.IsRetired) throw new InvalidOperationException("This unit is already retired.");
+        RetireUnit(transaction, before, date, reason, replacedByUnitId);
         transaction.Commit();
     }
 
-    /// <summary>The same inside the caller's transaction (a site's reported unit change, Q29); false when the unit is already retired.</summary>
-    internal static bool RetireUnit(SqliteTransaction transaction, int unitId, DateTime date, string? reason, int? replacedByUnitId)
+    /// <summary>Retires the unit inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static void RetireUnit(SqliteTransaction transaction, Units before, DateTime date, string? reason, int? replacedByUnitId)
     {
-        var before = UnitIn(transaction, unitId);
-        if (before.IsRetired) return false;
+        var unitId = before.id!.Value;
         CheckReplacement(transaction, before, replacedByUnitId);
         Db.Execute(transaction, """
                                 UPDATE Units
@@ -46,8 +47,11 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, reason.NullIfBlank()),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), UnitLabel(transaction, replacedByUnitId))
         });
-        return true;
     }
+
+    /// <summary>The unit, or the one it was merged into (Q72); null when there is none.</summary>
+    internal static Units? UnitInUse(SqliteTransaction transaction, int unitId) =>
+        Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", MergedLinks.Resolve(transaction, "Units", unitId))).FirstOrDefault();
 
     private static Units UnitIn(SqliteTransaction transaction, int unitId) =>
         Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)).FirstOrDefault()
@@ -76,6 +80,14 @@ public static partial class EquipmentManager
         if (!before.IsRetired) return;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        ReturnToService(transaction, before);
+        transaction.Commit();
+    }
+
+    /// <summary>Returns the unit to service inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static void ReturnToService(Microsoft.Data.Sqlite.SqliteTransaction transaction, Units before)
+    {
+        var unitId = before.id!.Value;
         Db.Execute(transaction, """
                                 UPDATE Units
                                 SET ServiceStatus = NULL, RetiredDate = NULL, RetiredReason = NULL, ReplacedByUnitID = NULL
@@ -88,7 +100,6 @@ public static partial class EquipmentManager
             ("RetiredReason", before.RetiredReason, null),
             ("ReplacedBy", UnitLabel(transaction, before.ReplacedByUnitID), null)
         });
-        transaction.Commit();
     }
 
     /// <summary>Links a retired unit to the unit that replaced it (Add replacement unit now saves the new unit, then this).</summary>

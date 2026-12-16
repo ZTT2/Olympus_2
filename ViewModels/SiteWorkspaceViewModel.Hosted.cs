@@ -119,7 +119,7 @@ public sealed partial class SiteWorkspaceViewModel
     [RelayCommand]
     private void StartTest()
     {
-        if (IsHostingEditor || _record is not { Unit: { IsRetired: false, id: { } unitId } unit } r) return;
+        if (IsHostingEditor || _record is not { Unit: { IsRetired: false, id: { } unitId } unit, Site.IsArchived: false } r) return;
         if (Draft is { } draft && AskAboutDraft(draft, unit, unitId, r.Site)) return;   // a saved draft is continued, not lost (item 27)
         UnitTabs.Testing.StartNewTest(unitId);   // runs once the unit's tests are read
         UnitTabs.UseTestingUnit(unit, r.Site);
@@ -210,7 +210,7 @@ public sealed partial class SiteWorkspaceViewModel
     [RelayCommand]
     private void StartVisit()
     {
-        if (IsHostingEditor || _record is not { Unit: null } record) return;
+        if (IsHostingEditor || _record is not { Unit: null, Site.IsArchived: false } record) return;
         if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
         var survey = new SiteSurveyViewModel(Dialog, record.Site, closed: () =>
         {

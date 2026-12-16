@@ -42,7 +42,7 @@
                         ToolTip.Tip="{Binding Text}" AutomationProperties.Name="{Binding Text}">
                     <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
                 </Button>
-                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" />
+                <controls:StatusBadge IsVisible="{Binding !CanGo}" Kind="{Binding Kind}" Text="{Binding Text}" IsTag="{Binding IsTag}" />
             </Panel>
         </DataTemplate>
 
@@ -250,6 +250,7 @@
                           FilterText="{Binding SiteFilterString, Mode=TwoWay}"
                           States="{Binding SiteStates}"
                           SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
+                          Groups="{Binding GroupChoice}"
                           SummaryText="{Binding SiteSummaryText}"
                           ClearFilterCommand="{Binding ClearSiteFilterCommand}"
                           EmptyHint="Add a site to start."
@@ -294,7 +295,7 @@
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                                 <TextBlock Classes="PanelTitle" Text="Sites and units" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextWrapping="Wrap" ToolTip.Tip="{Binding TreeSummary}" />
                             </StackPanel>
                             <Button x:Name="TreeAddSiteButton" Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Add Site…" AutomationProperties.Name="Add Site"
                                     IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}">
@@ -332,6 +333,9 @@
                                       SelectedItem="{Binding StatusFilter, Mode=TwoWay}"
                                       ToolTip.Tip="Show units by test status, follow-ups or service status" AutomationProperties.Name="Unit status" />
                         </Grid>
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TagOptions}" SelectedItem="{Binding TagChoice, Mode=TwoWay}" IsVisible="{Binding HasTagOptions}"
+                                  ToolTip.Tip="Show the sites and units with one tag" AutomationProperties.Name="Tag" />
+                        <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
                         <Grid ColumnDefinitions="*,Auto">
                             <CheckBox Grid.Column="0" Content="Show retired units" IsChecked="{Binding ShowRetired}"
                                       ToolTip.Tip="Retired units are hidden from the tree unless this is ticked" />
@@ -526,7 +530,8 @@
                         </ItemsControl>
                         <Button Classes="Secondary" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                                 Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
-                        <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
+                        <Button Classes="Primary" IsVisible="{Binding PrimaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
                                 ToolTip.Tip="{Binding PrimaryTip}" />
                     </StackPanel>
                 </Grid>
@@ -563,6 +568,7 @@
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsOverview}"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <controls:Banner Tone="Info" Text="{Binding ArchivedText}" />
                     <controls:Banner Tone="Info" Text="{Binding DraftStripText}" ActionText="Continue" ActionCommand="{Binding ContinueDraftCommand}" />
                     <!-- Q13: the unit's images show new software or parts -->
                     <views:PartChangeCard DataContext="{Binding PartNotice}" />

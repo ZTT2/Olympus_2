@@ -344,6 +344,44 @@ public sealed class ClientAreaTests : IDisposable
         // Only "All" on the current row does.
         await _admin.PushOneAsync(Edit(ClientArea.NoLimit, Store.Find(me)!.Seq, 9, "555-0103"));
         Assert.Null(ClientArea.Parse(LimitOf(me)));
+
+        // An old edit that still carries the limit does not bring it back; a limit that was never here is a new one.
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Edit("[\"CT\"]", now, 10, "555-0104"))).Status);
+        Assert.Null(ClientArea.Parse(LimitOf(me)));
+        await _admin.PushOneAsync(Edit("[\"PET\"]", now, 11, "555-0105"));
+        Assert.Equal("[\"PET\"]", LimitOf(me));
+    }
+
+    [Fact]
+    public async Task A_merged_unit_is_in_the_area_of_the_unit_that_stays()
+    {
+        await SetUpAsync();
+        var (ct, _) = await ContactAsync("ct", "CT");
+        var (duplicate, test) = (NewUid(), NewUid());
+        // A duplicate of the MR unit, entered with the wrong modality, and a test on it: the CT contact sees both by mistake.
+        await _admin.PushAsync(UnitOf(duplicate, "CT"), TestSession(test, duplicate, "Complete"));
+        Assert.Superset(new HashSet<string> { duplicate, test }, Live(await ct.PullAllAsync()));
+
+        PushChange Merge(string? into, int minute)
+        {
+            var unit = UnitOf(duplicate, "CT", Store.Find(duplicate)!.Seq, minute);
+            unit.Row!["MergedIntoID"] = into is null ? null : Link(into);
+            unit.Row["MergedDate"] = into is null ? null : "2026-11-08 10:00:00";
+            unit.Row["MergedBy"] = into is null ? null : "admin";
+            return unit;
+        }
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Merge(_mr, 1))).Status);
+        Assert.True(await ResetAskedAsync(ct));
+        var after = await ct.PullAllAsync();
+        Assert.DoesNotContain(after, c => c.Uid == duplicate || c.Uid == test || c.Row?.ToJsonString().Contains(_mr, StringComparison.Ordinal) == true);
+        Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/client/units/" + _mr, ct.Session)).StatusCode);
+        Assert.DoesNotContain(duplicate, await (await _s.GetAsync("/client/units", ct.Session)).Content.ReadAsStringAsync());
+
+        // Into the CT unit instead, after an undo: the test comes back, under the unit that stays.
+        await _admin.PushOneAsync(Merge(null, 2));
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Merge(_ct, 3))).Status);
+        Assert.Superset(new HashSet<string> { _ct, test }, Live(await ct.PullAllAsync()));
+        Assert.Contains(test, await (await _s.GetAsync("/client/units/" + _ct, ct.Session)).Content.ReadAsStringAsync());
     }
 
     private static PushChange Mark(string uid, string unit, string by, string kind = SiteReportWrites.Down, string? note = "Tube fault") =>

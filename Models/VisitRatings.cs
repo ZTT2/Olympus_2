@@ -74,20 +74,20 @@ public static class VisitRatings
 
     /// <summary>
     /// The sums per physicist: every physicist for an administrator, only their own for a physicist, none for anyone else. A visit counts for each
-    /// physicist who tested at the site that day.
+    /// physicist who tested at the site that day. With <paramref name="sites"/> only the visits of those sites count.
     /// </summary>
-    public static List<PhysicistRating> ByPhysicist(User? viewer)
+    public static List<PhysicistRating> ByPhysicist(User? viewer, IReadOnlySet<int>? sites = null)
     {
         if (viewer is null || !viewer.CanUsePhysicistApplications) return new List<PhysicistRating>();
         using var connection = Db.Open();
         if (!HasTable(connection)) return new List<PhysicistRating>();
         var rows = Db.Query(connection, """
-                                        SELECT DISTINCT v.ID, v.Stars, TRIM(s.Physicist) FROM VisitRatings v
+                                        SELECT DISTINCT v.ID, v.Stars, TRIM(s.Physicist), v.SiteID FROM VisitRatings v
                                         JOIN Units u ON CAST(u.SiteID AS INTEGER) = v.SiteID
                                         JOIN TestSessions s ON s.UnitID = u.ID AND substr(s.TestDate, 1, 10) = substr(v.VisitDate, 1, 10)
                                         WHERE s.Status = 'Complete' AND TRIM(COALESCE(s.Physicist, '')) <> ''
-                                        """, r => (Id: r.Int(0) ?? 0, Stars: r.Int(1) ?? 0, Physicist: r.Str(2) ?? string.Empty));
-        return rows.GroupBy(r => r.Physicist, StringComparer.OrdinalIgnoreCase)
+                                        """, r => (Id: r.Int(0) ?? 0, Stars: r.Int(1) ?? 0, Physicist: r.Str(2) ?? string.Empty, Site: r.Int(3) ?? 0));
+        return rows.Where(r => sites is null || sites.Contains(r.Site)).GroupBy(r => r.Physicist, StringComparer.OrdinalIgnoreCase)
             .Where(g => viewer.IsAdministrator || IsName(viewer, g.Key))
             .Select(g => new PhysicistRating(g.Key, g.Count(), g.Average(r => r.Stars)))
             .OrderBy(p => p.Physicist, StringComparer.CurrentCultureIgnoreCase).ToList();

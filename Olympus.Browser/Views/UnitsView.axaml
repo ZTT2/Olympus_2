@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
+             x:Class="Olympus.Browser.Views.UnitsView"
+             x:DataType="vm:UnitsViewModel">
+    <DockPanel>
+        <TextBox Name="SearchBox" DockPanel.Dock="Top" Text="{Binding SearchText}" PlaceholderText="Search units, rooms and serial numbers"
+                 Margin="0,0,0,16" AutomationProperties.Name="Search units" />
+        <Panel>
+            <StackPanel Name="NoMatch" IsVisible="{Binding HasNoMatch}" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="No unit matches your search." Foreground="{DynamicResource MutedColor}" />
+                <Button Classes="Outline" Content="Clear Search" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <ScrollViewer IsVisible="{Binding !HasNoMatch}">
+                <ItemsControl Name="SiteGroups" ItemsSource="{Binding Groups}" Margin="0,0,0,24">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:UnitGroup">
+                            <Border Classes="Panel">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <TextBlock Classes="CardTitle" Text="{Binding SiteName}" />
+                                        <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Units}" Margin="-12,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:UnitRow"><views:UnitRowView /></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

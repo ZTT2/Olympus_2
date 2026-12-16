@@ -309,6 +309,40 @@ public sealed class SqliteRowStore : IRowStore
                     """, version.Table, version.Uid, version.Seq == 0 ? null : version.Seq, version.Deleted ? 1 : 0, version.PayloadHash,
                 NoFileBytes(version.Table, version.Payload), SqliteDatabase.ToText(version.ChangedAt), version.ChangedBy, version.DeviceUid, reason, SqliteDatabase.ToText(recordedAt));
 
+        public bool HadValue(string uid, string column, string value)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"SELECT EXISTS (SELECT 1 FROM RowHistory WHERE Uid = $a AND json_extract(Payload, '$.row.{JsonKey(column)}') = $b)";
+            command.Parameters.AddWithValue("$a", uid);
+            command.Parameters.AddWithValue("$b", value);
+            return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 0;
+        }
+
+        public string? PayloadAt(string uid, long seq)
+        {
+            if (Find(uid) is { } row && row.Seq == seq) return row.Payload;
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Payload FROM RowHistory WHERE Uid = $a AND Seq = $b ORDER BY rowid DESC LIMIT 1";
+            command.Parameters.AddWithValue("$a", uid);
+            command.Parameters.AddWithValue("$b", seq);
+            return command.ExecuteScalar() as string;
+        }
+
+        public IReadOnlyList<string> EverNaming(string table, string column, string targetUid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"SELECT DISTINCT Uid FROM RowHistory WHERE TableName = $a AND json_extract(Payload, '$.row.{JsonKey(column)}.uid') = $b";
+            command.Parameters.AddWithValue("$a", table);
+            command.Parameters.AddWithValue("$b", targetUid);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
+
         public void AddConflict(ConflictEntry c) =>
             Execute("""
                     INSERT INTO Conflicts (At, TableName, Uid, Kind, WinnerSeq, WinnerChangedBy, WinnerDeviceUid, LoserPayload, LoserChangedAt,
@@ -408,6 +442,20 @@ public sealed class SqliteRowStore : IRowStore
                         UNION SELECT r.Uid FROM Rows r JOIN Below b ON r.ParentUid = b.Uid)
                     UPDATE Rows SET SiteUid = $b WHERE Uid IN (SELECT Uid FROM Below)
                     """, uid, siteUid);
+
+        public IReadOnlyList<string> UidsOfSite(string siteUid)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid FROM Rows WHERE SiteUid = $s";
+            command.Parameters.AddWithValue("$s", siteUid);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
+
+        public void SetSite(string uid, string siteUid) => Execute("UPDATE Rows SET SiteUid = $a WHERE Uid = $b", siteUid, uid);
 
         public string? BatchResponse(string deviceUid, string batchId) =>
             Scalar("SELECT Response FROM Batches WHERE DeviceUid = $a AND BatchId = $b", deviceUid, batchId) as string;

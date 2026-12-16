@@ -115,6 +115,12 @@ public partial class SitePicker : UserControl
     public static readonly DirectProperty<SitePicker, bool> ShowsEmptyReloadProperty =
         AvaloniaProperty.RegisterDirect<SitePicker, bool>(nameof(ShowsEmptyReload), p => p.ShowsEmptyReload);
 
+    /// <summary>The site groups of the drop-down (staff pages); null hides it.</summary>
+    public static readonly StyledProperty<ViewModels.SiteGroupChoice?> GroupsProperty =
+        AvaloniaProperty.Register<SitePicker, ViewModels.SiteGroupChoice?>(nameof(Groups));
+
+    public ViewModels.SiteGroupChoice? Groups { get => GetValue(GroupsProperty); set => SetValue(GroupsProperty, value); }
+
     private bool _showsNoSites;
     private bool _showsNoMatch;
     private bool _showsEmptyReload;
@@ -197,6 +203,12 @@ public partial class SitePicker : UserControl
         {
             Refresh();
         }
+        else if (change.Property == GroupsProperty)
+        {
+            GroupBox.DataContext = Groups;
+            GroupBox.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(ViewModels.SiteGroupChoice.HasOptions)) { FallbackValue = false });
+            Refresh();
+        }
         else if (change.Property == StatesProperty)
         {
             RebuildStates();
@@ -220,7 +232,7 @@ public partial class SitePicker : UserControl
         CardsHost.ItemsSource = null;
         CardsHost.ItemsSource = _items.ToList();
 
-        var filtered = !string.IsNullOrWhiteSpace(FilterText) || SelectedState is not null;
+        var filtered = !string.IsNullOrWhiteSpace(FilterText) || SelectedState is not null || Groups?.IsActive == true;
         HasItems = cards.Count > 0;
         ShowsFacility = cards.Select(c => c.Facility).Where(f => !string.IsNullOrWhiteSpace(f))
             .Distinct(System.StringComparer.CurrentCultureIgnoreCase).Skip(1).Any();

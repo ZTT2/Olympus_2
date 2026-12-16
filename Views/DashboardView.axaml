@@ -5,6 +5,7 @@
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:dashboardViews="clr-namespace:Olympus_2.Views.Dashboard"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
@@ -153,9 +154,12 @@
                              PrimaryText="Open Site Workspace" PrimaryIcon="Hospital" PrimaryKey="OpenSiteWorkspace"
                              PrimaryCommand="{Binding OpenWorkspaceCommand}" RefreshCommand="{Binding RefreshCommand}">
             <controls:PageHeader.Scope>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <ComboBox AutomationProperties.Name="Scope" MinWidth="{DynamicResource ComboMinWidth}"
                           ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope, Mode=TwoWay}"
                           ToolTip.Tip="Count every site, your own units (you are their Primary physicist), or one physicist's units" />
+                <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
+                </StackPanel>
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
                 <!-- Plan Week and Site Map as buttons (out of the ⋯ menu; room for two at 1700 px); the exports, Physicist Workload and Customise stay in the menu -->

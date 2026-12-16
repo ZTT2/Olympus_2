@@ -56,10 +56,10 @@ public static partial class ExportSchedules
         foreach (var filter in schedule.ColumnFilters)
         {
             var at = filter.IndexOf(": ", StringComparison.Ordinal);
-            if (at <= 0) continue;
-            var column = list.Headers.ToList().FindIndex(h => string.Equals(h, filter[..at], StringComparison.OrdinalIgnoreCase));
-            if (column < 0) continue;
-            var kept = filter[(at + 2)..].Split(", ", StringSplitOptions.RemoveEmptyEntries);
+            var column = at <= 0 ? -1 : list.Headers.ToList().FindIndex(h => string.Equals(h, filter[..at], StringComparison.OrdinalIgnoreCase));
+            // Never skipped: without it the export would hold more than the list its owner scheduled, also other clients' sites.
+            if (column < 0) throw new ArgumentException(CannotKeep(filter));
+            string[] kept = [filter[(at + 2)..], .. filter[(at + 2)..].Split(", ", StringSplitOptions.RemoveEmptyEntries)];   // one value can have a comma in it
             rows = rows.Where(r => column < r.Count && kept.Contains(r[column], StringComparer.CurrentCultureIgnoreCase));
         }
 
@@ -81,9 +81,30 @@ public static partial class ExportSchedules
         return new ListSnapshot(list.Title, list.Headers, (ordered ?? rows).ToList());
     }
 
+    private const string OlderSchedule = "This schedule was made before Olympus kept every filter of a list, so it may hold more than the list you saw. Open it, read what is sent, and save it again.";
+
+    private static string CannotKeep(string filter) => $"This list has a filter that a scheduled export cannot keep ({filter}). Take the filter off, or filter by a column of the list, then schedule it again.";
+
+    /// <summary>The columns of the list <see cref="Build"/> makes for <paramref name="source"/>: the filters a schedule can keep.</summary>
+    public static IReadOnlyList<string> ColumnsOf(ExportSource source) => source switch
+    {
+        ExportSource.Billing => Services.BillingCsv.Headers,
+        ExportSource.Mileage => Services.MileageCsv.Headers,
+        ExportSource.Units => ["Site", "Unit", "Modality", "Serial"],
+        ExportSource.DueTests => ["Site", "Unit", "Status", "Next due"],
+        ExportSource.Sites => ["Site", "City", "Units"],
+        ExportSource.EquipmentRegister => ["Site", "Unit", "Modality", "Serial", "Status", "Next due", "Open follow-ups"],
+        ExportSource.CalibrationDue => ["Equipment", "Detail", "Status", "Calibration due"],
+        ExportSource.QcStatus => ["Site", "Units", "Checks", "Done", "Due", "Missed", "Outside limits"],
+        ExportSource.OpenFollowUps => ["Site", "Unit", "Test", "Severity", "Opened", "Responsible"],
+        _ => []
+    };
+
     /// <summary>"Search: MRI" or the word after it.</summary>
+    private static bool IsSearch(string filter) => filter.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase);
+
     private static string? SearchOf(ListSnapshot list) =>
-        list.Filters.FirstOrDefault(f => f.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase)) is { } s ? s["Search: ".Length..] : null;
+        list.Filters.FirstOrDefault(IsSearch) is { } s ? s["Search: ".Length..] : null;
 
     /// <summary>
     /// A schedule for the list as shown (Ctrl+Shift+E, or "Schedule this list…"): its filters and sort as words, to the account's own address,
@@ -96,9 +117,13 @@ public static partial class ExportSchedules
         if (user is null || ClientAccess.IsClient(user) || !user.CanUsePhysicistApplications) return "Sign in with a staff account to schedule a list.";
         if (HasPatientData(list.Title)) return PatientDataRefusal;
         if (SourceForTitle(list.Title) is not { } source) return $"\"{list.Title}\" cannot be scheduled yet. Billing, mileage, sites, units, the equipment register, follow-ups, tests due, QC status and test equipment can.";
-        draft = new ExportSchedule { Source = source, ListName = list.Title, Search = SearchOf(list) };
+        if (!list.NamesFilters) return "Olympus cannot tell which filters this list has, so it cannot be scheduled here. Schedule it from the page that lists every site.";
+        var columns = ColumnsOf(source);
+        if (list.Filters.FirstOrDefault(f => !IsSearch(f) && !(f.IndexOf(": ", StringComparison.Ordinal) is > 0 and var at && columns.Contains(f[..at], StringComparer.OrdinalIgnoreCase))) is { } lost)
+            return CannotKeep(lost);
+        draft = new ExportSchedule { Source = source, ListName = list.Title, Search = SearchOf(list), NamesFilters = true };
         if (user.EMail?.Trim() is { Length: > 0 } address) draft.Recipients.Add(address);
-        draft.ColumnFilters.AddRange(list.Filters.Where(f => !f.StartsWith("Search: ", StringComparison.OrdinalIgnoreCase)));
+        draft.ColumnFilters.AddRange(list.Filters.Where(f => !IsSearch(f)));
         draft.Sort.AddRange(list.Sort.Select(s => $"{s.Column}|{(s.Descending ? "desc" : "asc")}"));
         return null;
     }
@@ -127,9 +152,9 @@ public static partial class ExportSchedules
         {
             list.AddRange(UserManager.GetUsers().Where(u => !string.IsNullOrWhiteSpace(u.EMail) && u.CanUsePhysicistApplications)
                 .Select(u => ($"{u.DisplayName} (staff)", u.EMail!.Trim())));
-            list.AddRange(Db.Query("""
+            list.AddRange(Db.Query($"""
                                    SELECT COALESCE(c.Name, ''), COALESCE(s.SiteName, ''), c.Email FROM SiteContacts c LEFT JOIN Sites s ON s.ID = c.SiteID
-                                   WHERE c.Email IS NOT NULL AND TRIM(c.Email) <> '' ORDER BY s.SiteName COLLATE NOCASE, c.Name COLLATE NOCASE
+                                   WHERE c.Email IS NOT NULL AND TRIM(c.Email) <> '' AND {LiveRecords.SiteId("c.SiteID")} ORDER BY s.SiteName COLLATE NOCASE, c.Name COLLATE NOCASE
                                    """, r => ($"{r.GetString(0)} ({r.GetString(1)})", r.GetString(2).Trim())));
         }
         catch (Microsoft.Data.Sqlite.SqliteException)

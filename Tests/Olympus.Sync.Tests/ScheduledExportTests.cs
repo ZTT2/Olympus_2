@@ -41,7 +41,7 @@ public sealed class ScheduledExportTests
     {
         var (h, a, siteId) = await SetUpAsync();
         using var _ = h;
-        var schedule = new ExportSchedule { Source = ExportSource.Units, ListName = "Units", Format = ExportFormat.Csv, Recipients = ["boss@practice.test"] };
+        var schedule = new ExportSchedule { Source = ExportSource.Units, ListName = "Units", NamesFilters = true, Format = ExportFormat.Csv, Recipients = ["boss@practice.test"] };
         h.AddUnit(a, siteId, "SN-2-ADDED-AFTER-SCHEDULING");   // a change made after the schedule was saved
 
         await RunAsync(h, a, schedule);
@@ -71,7 +71,7 @@ public sealed class ScheduledExportTests
         var (h, a, siteId) = await SetUpAsync();
         using var _ = h;
         await RunAsync(h, a, new ExportSchedule { Source = ExportSource.SiteAnnualSummary, SiteId = siteId, SiteName = "North Clinic", Recipients = ["boss@practice.test"] });
-        await RunAsync(h, a, new ExportSchedule { Source = ExportSource.Units, ListName = "Units", Format = ExportFormat.Pdf, Recipients = ["boss@practice.test"] });
+        await RunAsync(h, a, new ExportSchedule { Source = ExportSource.Units, ListName = "Units", NamesFilters = true, Format = ExportFormat.Pdf, Recipients = ["boss@practice.test"] });
 
         Assert.Equal(2, h.Mail.Sent.Count);
         foreach (var mail in h.Mail.Sent)

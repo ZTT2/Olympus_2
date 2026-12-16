@@ -132,7 +132,22 @@
                                Text="The units due at this site are ticked. Untick a unit to leave it out: the summary lists it as skipped." />
                 </StackPanel>
                 <!-- Test equipment for the visit's modalities: calibration lapsing before the visit, booked by someone else -->
-                <controls:Banner Grid.Row="1" Tone="Warn" Text="{Binding Visit.EquipmentWarningText}" />
+                <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+                    <controls:Banner Tone="Warn" Text="{Binding Visit.EquipmentWarningText}" />
+                    <!-- The unit inventory comes first: the units to choose from are the register's -->
+                    <Border Classes="Callout" IsVisible="{Binding CanEdit}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding UnitInventoryText}" />
+                            <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Command="{Binding CheckUnitsCommand}"
+                                    ToolTip.Tip="Mark each unit as here, moved or gone, and add one you found">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ClipboardCheck" />
+                                    <TextBlock Text="Check the Units" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
                 <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl Name="ChoiceList" ItemsSource="{Binding Choices}" Margin="{DynamicResource ScrollGutterMargin}">
                         <ItemsControl.ItemTemplate>
@@ -268,7 +283,14 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="5" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding SurveyLabelsCommand}"
+                            ToolTip.Tip="Print the control room sticker of every unit signed on this visit">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Printer" />
+                            <TextBlock Text="Survey Labels" />
+                        </StackPanel>
+                    </Button>
                     <Button Grid.Column="0" Classes="Outline" IsVisible="{Binding HasUnits}" Command="{Binding BackToUnitsCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ChevronLeft" />

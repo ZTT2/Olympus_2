@@ -24,16 +24,21 @@ internal static class KeptColumns
         var before = SyncPayload.Row(storedPayload);
         return table switch
         {
-            "Users" => KeepArea(row, before, baseSeq != stored.Seq),
+            "Users" => KeepArea(row, before, stored.Uid, baseSeq != stored.Seq, rows),
             "Units" => baseSeq != stored.Seq && KeepServiceStatus(row, before, stored.Uid, baseSeq ?? 0, rows),
             _ => false
         };
     }
 
-    private static bool KeepArea(JsonObject row, JsonObject before, bool oldBase)
+    private static bool KeepArea(JsonObject row, JsonObject before, string uid, bool oldBase, IRowWriter rows)
     {
-        if (ClientArea.Of(before) is null) return false;   // no limit yet: the push may set one
-        if (row[ClientAreas.Column] is not null && !oldBase) return false;
+        if (before[ClientAreas.Column] is null) return false;   // never set: the push may set one
+        if (row[ClientAreas.Column] is { } sent)
+        {
+            if (!oldBase) return false;
+            // An administrator took the limit away meanwhile: the limit that an old edit carries stays away, one that was never here is a new one.
+            if (ClientArea.Of(before) is null && !(sent is JsonValue v && v.TryGetValue<string>(out var limit) && rows.HadValue(uid, ClientAreas.Column, limit))) return false;
+        }
         return Keep(row, before, ClientAreas.Column);
     }
 
@@ -42,7 +47,7 @@ internal static class KeptColumns
         const string column = "ServiceStatus";
         if (Same(row, before, column) || Text(row, column) == "Retired" || Text(before, column) == "Retired") return false;
         return rows.Children(unitUid).Any(m => m is { Table: "UnitDownMarks", Deleted: false } && m.Seq > baseSeq
-                                              && Text(SyncPayload.Row(JsonNode.Parse(m.Payload)!.AsObject()), "Kind") is SiteReportWrites.Confirmed or SiteReportWrites.Returned)
+                                              && Text(SyncPayload.Row(JsonNode.Parse(m.Payload)!.AsObject()), "Kind") is SiteReportWrites.Confirmed or SiteReportWrites.Returned or SiteReportWrites.NotDown)
                && Keep(row, before, column);
     }
 

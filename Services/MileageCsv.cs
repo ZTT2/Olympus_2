@@ -53,11 +53,11 @@ public static class MileageCsv
             .ToList();
 
     /// <summary>"Mileage 2026-01 to 2026-03.csv" (one month: "Mileage 2026-03.csv").</summary>
-    public static string FileName(DateTime firstMonth, DateTime lastMonth)
+    public static string FileName(DateTime firstMonth, DateTime lastMonth, string? group = null)
     {
         var first = firstMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
         var last = lastMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        return first == last ? $"Mileage {first}.csv" : $"Mileage {first} to {last}.csv";
+        return (first == last ? $"Mileage {first}" : $"Mileage {first} to {last}") + (group is null ? "" : " " + GlobalConfig.SafeFileName(group, "Site group")) + ".csv";
     }
 
     /// <summary>The travel of the months from <paramref name="firstMonth"/> to the end of <paramref name="lastMonth"/>.</summary>

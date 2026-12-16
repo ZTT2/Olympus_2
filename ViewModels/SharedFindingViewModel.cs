@@ -73,6 +73,7 @@ public sealed partial class SharedFindingViewModel : ViewModelBase
         _title = source?.TestName ?? string.Empty;
         _severity = source?.Severity ?? TestIssues.Major;
         _responsible = source?.Responsible;
+        GroupChoice.Changed += Filter;
         Filter();
     }
 
@@ -85,6 +86,9 @@ public sealed partial class SharedFindingViewModel : ViewModelBase
     public IReadOnlyList<string> Severities => TestIssues.Severities;
     public IReadOnlyList<string> SiteChoices { get; }
     public IReadOnlyList<string> ModalityChoices { get; }
+
+    /// <summary>Shows only the units of one site group, and of the groups in it.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(CreateCommand))] private string _title;
     [ObservableProperty] private string _severity;
@@ -121,7 +125,7 @@ public sealed partial class SharedFindingViewModel : ViewModelBase
     private void Filter()
     {
         Shown.Clear();
-        foreach (var unit in _all.Where(u => (Site == AllSites || u.SiteName == Site) && (Modality == AllModalities || u.Unit.Modality == Modality) && u.Matches(Search ?? "")))
+        foreach (var unit in _all.Where(u => GroupChoice.Keep(u.Unit.SiteID) && (Site == AllSites || u.SiteName == Site) && (Modality == AllModalities || u.Unit.Modality == Modality) && u.Matches(Search ?? "")))
             Shown.Add(unit);
         OnPropertyChanged(nameof(HasNoUnits));
         OnPropertyChanged(nameof(TickedText));
@@ -173,6 +177,8 @@ public sealed partial class SharedFindingViewModel : ViewModelBase
             ? TestIssues.GetByIds(new[] { id }).FirstOrDefault() ?? throw new InvalidOperationException("That follow-up no longer exists.")
             : null;
         var open = TestIssues.WithFinding(issue?.FindingKey).Where(i => i.IsOpen).Select(i => i.UnitId);
-        dialog.CreateDialog(new SharedFindingViewModel(dialog, SitesAndUnits.Read(), issue, open, siteId)).WithSuccessCallback(created).Dismissible().Show();
+        var finding = new SharedFindingViewModel(dialog, SitesAndUnits.Read(), issue, open, siteId);
+        finding.GroupChoice.Use(HealthSystemTree.Read());
+        dialog.CreateDialog(finding).WithSuccessCallback(created).Dismissible().Show();
     }
 }

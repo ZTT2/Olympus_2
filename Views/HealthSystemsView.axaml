@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:DataType="vm:HealthSystemsViewModel"
+             x:Class="Olympus_2.Views.HealthSystemsView">
+    <!-- Site Groups (Q31): the tree on the left; on the right the chosen group's path, its roll-up, the groups in it and its own sites -->
+    <UserControl.Resources>
+        <!-- One line of the roll-up, a group or a site -->
+        <DataTemplate x:Key="RollUpLine" x:DataType="vm:SystemSiteItem">
+            <Button Classes="Ghost StretchRow" HorizontalAlignment="Stretch" Height="NaN" Padding="{DynamicResource InsetRowPadding}"
+                    Command="{Binding $parent[views:HealthSystemsView].((vm:HealthSystemsViewModel)DataContext).OpenLineCommand}" CommandParameter="{Binding}"
+                    ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding AccessibleName}">
+                <Grid ColumnDefinitions="*,200,110,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel>
+                        <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                    </StackPanel>
+                    <ProgressBar Grid.Column="1" Classes.Good="{Binding IsGood}" Classes.Warn="{Binding IsWarn}" Classes.Bad="{Binding IsBad}"
+                                 Minimum="0" Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center" IsVisible="{Binding HasPercent}"
+                                 AutomationProperties.Name="{Binding PercentText}" />
+                    <TextBlock Grid.Column="2" Classes="FieldValue" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding PercentText}" />
+                    <LucideIcon Grid.Column="3" Kind="ChevronRight" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="ProgressBar.Good"><Setter Property="Foreground" Value="{DynamicResource SuccessColor}" /></Style>
+        <Style Selector="ProgressBar.Warn"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
+        <Style Selector="ProgressBar.Bad"><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /></Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Classes="ScreenBody"
+          controls:ListShortcuts.AddCommand="{Binding AddSystemCommand}" controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
+        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+        <controls:PageHeader Grid.Row="1" Title="Site Groups" Lead="{x:Static vm:HealthSystemsViewModel.Lead}"
+                             PrimaryText="Add Site Group…" PrimaryIcon="Plus" PrimaryKey="Create" PrimaryTip="Group sites, such as the sites of one health system or region"
+                             PrimaryCommand="{Binding AddSystemCommand}" RefreshCommand="{Binding RefreshCommand}" />
+
+        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoSystems}" Icon="Building" Title="No site groups"
+                             Hint="Add a group, such as a health system, then regions in it. You then see compliance at each level, and each list can show one group." />
+
+        <Grid Grid.Row="2" ColumnDefinitions="300,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasSelected}">
+            <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <ListBox x:Name="Tree" ItemsSource="{Binding Systems}" SelectedItem="{Binding Selected}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Site groups">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HealthSystemItem">
+                            <StackPanel Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Compliance.Node.Path}" />
+                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Caption}" ToolTip.Tip="{Binding Caption}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Grid.Row="1" Classes="Link" HorizontalAlignment="Left" Content="{Binding LooseSitesText}" IsVisible="{Binding HasLooseSites}" Command="{Binding AssignSitesCommand}"
+                        ToolTip.Tip="Assign sites to a group" />
+            </Grid>
+
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <Border Classes="Panel Padded">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <ItemsControl x:Name="Path" ItemsSource="{Binding Above}" IsVisible="{Binding HasAbove}" AutomationProperties.Name="Groups above">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HealthSystemItem">
+                                        <StackPanel Classes="Breadcrumb">
+                                            <Button Classes="Crumb" Command="{Binding $parent[views:HealthSystemsView].((vm:HealthSystemsViewModel)DataContext).GoToCommand}" CommandParameter="{Binding}"
+                                                    ToolTip.Tip="Go up to this group">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <TextBlock Classes="CrumbSeparator" Text="/" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SystemName}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Notes}" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                                    <Button Classes="Secondary" Command="{Binding AnnualSummaryCommand}" ToolTip.Tip="One PDF for the year: the totals, a subtotal for each group, a line for each site, then each site's summary">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FileText" />
+                                            <TextBlock Text="Annual Summary…" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" ToolTip.Tip="Spreadsheets over every site of this group and the groups in it">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="Compliance by Site…" Command="{Binding ExportComplianceCommand}" />
+                                                <MenuItem Header="Units…" Command="{Binding ExportUnitsCommand}" />
+                                                <MenuItem Header="Test Results…" Command="{Binding ExportResultsCommand}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FileDown" />
+                                            <TextBlock Text="Export" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Secondary" Command="{Binding EditSystemCommand}" ToolTip.Tip="Change the name, the kind, the sites, or the group it is in">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Pencil" />
+                                            <TextBlock Text="Edit or Move…" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost" Command="{Binding DeleteSystemCommand}" ToolTip.Tip="Delete this group; its sites and groups stay" AutomationProperties.Name="Delete site group">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="StatValue" Text="{Binding OverallText}" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding OverallPercent}" AutomationProperties.Name="{Binding OverallText}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OverallDetail}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel Padded">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="GROUPS AND SITES, LOWEST FIRST" />
+                                <Button Grid.Column="1" Classes="Secondary" Command="{Binding AddInsideCommand}" IsVisible="{Binding CanAddInside}" ToolTip.Tip="Add a group inside this one">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add Group Inside…" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Classes="Secondary" Command="{Binding AssignSitesCommand}" ToolTip.Tip="Search, tick any number of sites, and put them in this group in one step">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ListChecks" />
+                                        <TextBlock Text="Assign Sites…" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="This group is empty. Click Assign Sites… to put sites in it, or Add Group Inside…" IsVisible="{Binding IsEmptyGroup}" />
+                            <TextBlock Classes="FieldLabel" Text="Groups in this group" IsVisible="{Binding HasGroups}" />
+                            <ItemsControl x:Name="GroupLines" ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource RollUpLine}" IsVisible="{Binding HasGroups}" />
+                            <TextBlock Classes="FieldLabel" Text="Sites directly in this group" IsVisible="{Binding HasSites}" />
+                            <ItemsControl x:Name="SiteLines" ItemsSource="{Binding Sites}" ItemTemplate="{StaticResource RollUpLine}" IsVisible="{Binding HasSites}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

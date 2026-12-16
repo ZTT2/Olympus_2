@@ -27,6 +27,7 @@ public static class DocumentShares
         using var transaction = Db.BeginWrite(connection);
         var current = Db.Query(transaction, "SELECT SiteID FROM ResourceShares WHERE ResourceID = $r", reader => reader.GetInt32(0), ("$r", id))
             .ToHashSet();
+        wanted.UnionWith(Data.MergedLinks.MergedSitesOf(transaction, current, wanted));
         foreach (var site in current.Except(wanted))
         {
             Db.Execute(transaction, "DELETE FROM ResourceShares WHERE ResourceID = $r AND SiteID = $s", ("$r", id), ("$s", site));

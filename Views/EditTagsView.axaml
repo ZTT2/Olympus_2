@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.EditTagsView"
+             x:DataType="vm:EditTagsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Tags… of a site or unit (Q70): the practice's tags with a tick and a colour, then a box for a new one -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding RecordName, StringFormat='Tags of {0}'}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding InheritedText}" IsVisible="{Binding InheritedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ItemsControl ItemsSource="{Binding Tags}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TagChoice">
+                            <Grid ColumnDefinitions="*,140" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
+                                <CheckBox IsChecked="{Binding IsOn}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                                    <controls:StatusPill Tone="{Binding PillTone}" Text="{Binding Name}" IsTag="True" />
+                                </CheckBox>
+                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Tones}" SelectedItem="{Binding Tone}" AutomationProperties.Name="{Binding ColourName}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TagTone">
+                                            <TextBlock Text="{Binding Text}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,140,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox shadUi:ControlAssist.Label="New tag" MaxLength="30" PlaceholderText="Teaching site" Text="{Binding NewName}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <ComboBox Grid.Column="1" shadUi:ControlAssist.Label="Colour" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:EditTagsViewModel.Tones}" SelectedItem="{Binding NewTone}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TagTone">
+                                <TextBlock Text="{Binding Text}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Bottom" Content="Add" Command="{Binding AddTagCommand}" />
+                </Grid>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A colour is the same on every site and unit. Client accounts never see tags." />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Tags" PrimaryIcon="Tag" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

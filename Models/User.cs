@@ -44,6 +44,9 @@ public class User
     /// </summary>
     public string? ClientModalities { get; set; }
 
+    /// <summary>The stored limit when this copy was read. A save that did not change it leaves the limit that is stored then (Q77).</summary>
+    internal (bool Known, string? Value) ModalitiesRead { get; init; }
+
     /// <summary>
     /// A trainee's supervisor (D306): the physicist or administrator account that reviews and signs the trainee's tests. Set by
     /// administrators only; null for other access levels. A trainee without one tests nothing.

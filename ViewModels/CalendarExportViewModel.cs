@@ -44,13 +44,16 @@ public partial class CalendarExportViewModel : ViewModelBase
 
     [ObservableProperty] private bool _includeDueUnits = true;
 
+    /// <summary>Exports only the tasks and due dates of one site group, and of the groups in it.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
+
     public CalendarExportOptions? Result { get; private set; }
 
     [RelayCommand]
     private void Export()
     {
         var range = SelectedRange ?? Ranges.First();
-        Result = new CalendarExportOptions(range.Range, CanChooseOnlyMyTasks && OnlyMyTasks, IncludeDueUnits);
+        Result = new CalendarExportOptions(range.Range, CanChooseOnlyMyTasks && OnlyMyTasks, IncludeDueUnits) { SiteIds = GroupChoice.Sites };
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

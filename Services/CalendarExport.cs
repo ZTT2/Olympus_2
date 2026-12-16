@@ -17,7 +17,11 @@ public enum CalendarExportRange
 }
 
 /// <summary>What a calendar export holds: the range, only the signed-in account's tasks or every task it sees, and the due dates.</summary>
-public sealed record CalendarExportOptions(CalendarExportRange Range, bool OnlyMyTasks, bool IncludeDueUnits);
+public sealed record CalendarExportOptions(CalendarExportRange Range, bool OnlyMyTasks, bool IncludeDueUnits)
+{
+    /// <summary>The sites of the chosen site group; null for every task, also one of no site.</summary>
+    public IReadOnlySet<int>? SiteIds { get; init; }
+}
 
 /// <summary>
 /// Export to Calendar: the schedule's calendar tasks (and, optionally, the units' due dates as all-day "Test due" entries) as an
@@ -69,7 +73,10 @@ public static class CalendarExport
             : unitId is { } u && unitById.TryGetValue(u, out var unit) && unit.SiteID is { } us ? siteById.GetValueOrDefault(us)
             : null;
 
-        var chosen = tasks.Where(t => !options.OnlyMyTasks || t.AssignedUserId == userId).ToList();
+        bool InGroup(int? siteId, int? unitId) => options.SiteIds is null
+            || (siteId ?? (unitId is { } u ? unitById.GetValueOrDefault(u)?.SiteID : null)) is { } at && options.SiteIds.Contains(at);
+
+        var chosen = tasks.Where(t => (!options.OnlyMyTasks || t.AssignedUserId == userId) && InGroup(t.SiteId, t.UnitId)).ToList();
         var events = chosen.Select(t => new IcsEvent(TaskUid(t.Id), t.StartAt, t.EndAt, IsAllDay(t), t.Name,
             Location(SiteOf(t.SiteId, t.UnitId)), TaskDescription(t))).ToList();
         if (!options.IncludeDueUnits) return events;
@@ -79,7 +86,7 @@ public static class CalendarExport
         foreach (var item in due)
         {
             if (item.NextDue is not { } day || day.Date < today.Date || day.Date > last || item.Unit.id is not { } unitId) continue;
-            if (unitsWithOpenTask.Contains(unitId) || taskNames.Contains(item.TaskName)) continue;
+            if (!InGroup(item.Unit.SiteID, unitId) || unitsWithOpenTask.Contains(unitId) || taskNames.Contains(item.TaskName)) continue;
             events.Add(new IcsEvent(DueUid(unitId), day.Date, day.Date.AddDays(1), true, item.TaskName,
                 Location(SiteOf(item.Unit.SiteID, unitId)), DueDescription(item)));
         }

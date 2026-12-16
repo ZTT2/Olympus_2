@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.HealthSystemEditorView"
+             x:DataType="vm:HealthSystemEditorViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Add / Edit Site Group: name, kind, the group it is in, note, the sites directly in it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBox shadUi:ControlAssist.Label="Name" MaxLength="120" Text="{Binding Name}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- The kind box has no label of its own in the theme, so both fields take theirs from a FieldLabel -->
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Kind (optional)" />
+                        <AutoCompleteBox x:Name="KindBox" FilterMode="Contains" MinimumPrefixLength="0" Text="{Binding Kind}" ItemsSource="{Binding Kinds}" AutomationProperties.Name="Kind"
+                                         ToolTip.Tip="What the group is: Health system, Region, Network, or your own word" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="StackSm">
+                        <TextBlock Classes="FieldLabel" Text="Inside" />
+                        <ComboBox x:Name="PlaceBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Places}" SelectedItem="{Binding Place}" IsEnabled="{Binding CanChoosePlace}"
+                                  ItemTemplate="{x:Static views:SiteGroupBox.PlaceLine}" SelectionBoxItemTemplate="{x:Static views:SiteGroupBox.PlaceName}"
+                                  AutomationProperties.Name="Inside" ToolTip.Tip="The group this one is in. All its sites and groups move with it" />
+                    </StackPanel>
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="Notes (optional)" MaxLength="500" Text="{Binding Notes}" />
+                <views:SiteTickListView DataContext="{Binding Sites}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Check" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

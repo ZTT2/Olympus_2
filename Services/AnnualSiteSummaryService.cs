@@ -39,32 +39,47 @@ public static class AnnualSiteSummaryService
     public static void Generate(AnnualSiteSummary data, Stream output)
     {
         TestReportService.Configure();
-        Document.Create(document => document.Page(page =>
+        Document.Create(document => document.Page(page => Page(page, Title, data.Site.Name.TextOr("Site"), data.Period, data.Generated, data.Letterhead, col => Content(col, data))))
+            .WithMetadata(new DocumentMetadata
             {
+                Title = $"{Title} · {data.Site.Name} · {data.Period.Label}", Creator = data.Letterhead.CreatorName, Producer = "Olympus (QuestPDF)"
+            })
+            .GeneratePdf(output);
+    }
+
+    /// <summary>The summary block, the units and the period's test sessions of one site.</summary>
+    internal static void Content(ColumnDescriptor col, AnnualSiteSummary data)
+    {
+        col.Item().Element(c => Summary(c, data.Counts));
+        col.Item().Element(c => UnitTable(c, data.Units));
+        col.Item().Element(c => SessionTable(c, data.Sessions));
+    }
+
+    /// <summary>One section of an annual summary: the letterhead, the heading with the period, and the page numbers (also used by <see cref="HealthSystemSummary"/>).</summary>
+    internal static void Page(PageDescriptor page, string title, string name, AnnualPeriod period, DateTime generated, ReportLetterhead letterhead, Action<ColumnDescriptor> content)
+    {
                 page.Size(PageSizes.Letter.Landscape());
                 page.Margin(0.5f, Unit.Inch);
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(s => s.FontFamily("Lato").FontSize(8.5f).FontColor(Ink));
                 page.Header().Column(header =>
                 {
-                    header.Item().ShowOnce().Element(c => ReportLetterhead.Compose(c, data.Letterhead));
+                    header.Item().ShowOnce().Element(c => ReportLetterhead.Compose(c, letterhead));
                     header.Item().BorderBottom(0.75f).BorderColor(Rule).PaddingBottom(6).Column(col =>
                     {
-                        col.Item().Text(Title.ToUpperInvariant()).FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
-                        col.Item().Text(data.Site.Name.TextOr("Site")).FontSize(14).SemiBold();
-                        col.Item().Text($"{data.Period.Label} · {data.Period.RangeText} · Due states as of {data.Period.To.ToIsoDay()}").FontColor(Muted);
+                        col.Item().Text(title.ToUpperInvariant()).FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
+                        col.Item().Text(name).FontSize(14).SemiBold();
+                        col.Item().Text($"{period.Label} · {period.RangeText} · Due states as of {period.To.ToIsoDay()}").FontColor(Muted);
                     });
                 });
                 page.Content().PaddingVertical(10).Column(col =>
                 {
                     col.Spacing(12);
-                    col.Item().Element(c => Summary(c, data.Counts));
-                    col.Item().Element(c => UnitTable(c, data.Units));
-                    col.Item().Element(c => SessionTable(c, data.Sessions));
+                    content(col);
                 });
                 page.Footer().BorderTop(0.75f).BorderColor(Rule).PaddingTop(5).Row(row =>
                 {
-                    row.RelativeItem().Text($"Generated {data.Generated.ToString("g", CultureInfo.CurrentCulture)} by Olympus").FontSize(7).FontColor(Muted);
+                    row.RelativeItem().Text($"Generated {generated.ToString("g", CultureInfo.CurrentCulture)} by Olympus").FontSize(7).FontColor(Muted);
                     row.ConstantItem(80).AlignRight().Text(t =>
                     {
                         t.DefaultTextStyle(s => s.FontSize(7).FontColor(Muted));
@@ -73,18 +88,12 @@ public static class AnnualSiteSummaryService
                         t.TotalPages();
                     });
                 });
-            }))
-            .WithMetadata(new DocumentMetadata
-            {
-                Title = $"{Title} · {data.Site.Name} · {data.Period.Label}", Creator = data.Letterhead.CreatorName, Producer = "Olympus (QuestPDF)"
-            })
-            .GeneratePdf(output);
     }
 
-    private static void Heading(ColumnDescriptor col, string text) =>
+    internal static void Heading(ColumnDescriptor col, string text) =>
         col.Item().Text(text.ToUpperInvariant()).FontSize(7.5f).SemiBold().FontColor(Muted).LetterSpacing(0.08f);
 
-    private static void Summary(IContainer container, AnnualSummaryCounts counts) => container.Column(col =>
+    internal static void Summary(IContainer container, AnnualSummaryCounts counts) => container.Column(col =>
     {
         Heading(col, "Summary");
         col.Item().PaddingTop(4).Row(row =>
@@ -180,6 +189,6 @@ public static class AnnualSiteSummaryService
         });
     });
 
-    private static IContainer HeaderCell(IContainer c) => c.Background(HeaderFill).BorderBottom(0.75f).BorderColor(Rule).Padding(4);
-    private static IContainer Cell(IContainer c) => c.BorderBottom(0.5f).BorderColor(Rule).Padding(4);
+    internal static IContainer HeaderCell(IContainer c) => c.Background(HeaderFill).BorderBottom(0.75f).BorderColor(Rule).Padding(4);
+    internal static IContainer Cell(IContainer c) => c.BorderBottom(0.5f).BorderColor(Rule).Padding(4);
 }

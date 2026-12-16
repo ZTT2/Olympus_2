@@ -92,6 +92,10 @@ The marketing site is a static site on S3. It does not use the sync VM. Files: `
 The download buttons point at `Olympus-win-Setup.exe` and `Olympus-osx-Setup.pkg` on the update feed, which each release
 replaces, so a release needs no change to the site.
 
+**To remake the screenshots** after the app's look changes: run `website/make-images.ps1`, look at each file in `website/img/`,
+then run `website/deploy.ps1`. The script takes them from the app on demonstration data (made-up sites). Never put a screenshot of
+a real database on the site.
+
 **DNS (Cloudflare), both proxied** (S3 finds the bucket by host name, so the bucket names must equal the host names):
 
 | Type | Name | Target |

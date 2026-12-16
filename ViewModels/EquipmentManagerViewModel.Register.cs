@@ -124,6 +124,26 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
 
     void IEquipmentRegisterHost.MoveUnit(EquipmentRegisterRow row) => MoveUnit(row);
 
+    void IEquipmentRegisterHost.MergeUnit(EquipmentRegisterRow row)
+    {
+        if (IsReadOnly) return;
+        Try("Merge Duplicate Unit", () => MergeRecordsViewModel.OpenForUnit(Dialog, row.Unit, (message, _) =>
+        {
+            NotifyUser("Merge Duplicate Unit", message);
+            RefreshUnits();
+        }));
+    }
+
+    void IEquipmentRegisterHost.AssignSites(IReadOnlyCollection<int> siteIds)
+    {
+        if (IsReadOnly) return;
+        Try("Site Groups", () => AssignSitesViewModel.Open(Dialog, null, siteIds, done =>
+        {
+            NotifyUser("Site Groups", done.Result!);
+            RefreshUnits();
+        }), failure: "Could not read the sites.");
+    }
+
     void IEquipmentRegisterHost.CompareUnits(IReadOnlyList<EquipmentRegisterRow> rows) => CompareUnits(rows);
 
     Services.Maps.IMapTileSource IEquipmentRegisterHost.MapTiles => MapTiles;

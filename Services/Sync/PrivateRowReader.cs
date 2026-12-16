@@ -51,7 +51,7 @@ internal static class PrivateRowReader
             // Pulled for another account, a note that waits for its time off is text in the inbox; the pull again brings back what may be read.
             if (changed) Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t", ("$t", NotesTable));
             if (others.Count > 0) context.Log.Info($"Removed {others.Count} {NotesTable} rows that this account may not read");
-        });
+        }, pulled: false);
     }
 
     /// <summary>After a run's pull: every table with private rows again, when the ones here were pulled for another account or level.</summary>

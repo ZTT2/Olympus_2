@@ -41,7 +41,7 @@ public sealed partial class SignedReportsDownloadViewModel : ViewModelBase
         _dialog = dialog;
         _reports = reports;
         Sites = reports.Select(r => r.Site).DistinctBy(s => s.SiteID).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(s => new DownloadChoice(s.SiteID, s.Name ?? "Site")).ToList();
+            .Select(s => new DownloadChoice(s.SiteID, (s.Name ?? "Site") + (s.IsArchived ? SiteArchive.NameSuffix : ""))).ToList();
         Site = Sites.FirstOrDefault(s => s.Value == siteId) ?? Sites.FirstOrDefault();
         if (unitId is not null && UnitChoices.FirstOrDefault(u => u.Value == unitId) is { } unit)
         {

@@ -37,14 +37,16 @@ public sealed class LatestResults
     /// (test date, id) order, so a test never copies from a test saved after it on the same day; <paramref name="onOrBefore"/>
     /// leaves out test sessions after that day.
     /// </summary>
-    public static LatestResults? For(int unitId, ResolvedSuite? resolved, int? beforeSessionId = null, DateTime? onOrBefore = null)
+    public static LatestResults? For(int unitId, ResolvedSuite? resolved, int? beforeSessionId = null, DateTime? onOrBefore = null, bool sameUnit = false)
     {
         var last = onOrBefore?.Date.AddDays(1).AddTicks(-1);
         var all = TestManager.GetSessions(unitId);   // newest first: test date, then id
         var start = beforeSessionId is { } before ? all.FindIndex(s => s.Id == before) + 1 : 0;
+        var compared = sameUnit ? RecordedPlaces.ComparedWith(unitId, beforeSessionId) : null;
         var walked = new List<TestSession>();
         foreach (var summary in all.Skip(start))
         {
+            if (compared is not null && !compared.Contains(summary.Id ?? 0)) continue;
             if (!summary.IsComplete || summary.Id is not { } id || summary.TestDate > last) continue;
             if (TestManager.GetSession(id) is not { } session) continue;
             walked.Add(session.Counted());   // never a row kept for a test its rules leave out

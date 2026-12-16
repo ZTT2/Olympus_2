@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Dashboard;
@@ -11,8 +12,12 @@ namespace Olympus_2.ViewModels;
 /// <summary>Units that their sites marked down or back (Q76), on the Client requests card and in Do next, each with Answer….</summary>
 public partial class DashboardViewModel
 {
-    /// <summary>The marks that wait for an answer; read with the client requests.</summary>
-    public IReadOnlyList<DownMarkRow> DownMarkRows { get; private set; } = Array.Empty<DownMarkRow>();
+    private IReadOnlyList<DownMarkRow> _downMarks = Array.Empty<DownMarkRow>();
+
+    /// <summary>The marks that wait for an answer, of the chosen site group; read with the client requests.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasClientRequests))]
+    private IReadOnlyList<DownMarkRow> _downMarkRows = Array.Empty<DownMarkRow>();
 
     private SiteReportHost ReportHost => new(Dialog, Try, NotifyUser, () => Refresh());
 
@@ -38,7 +43,7 @@ public partial class DashboardViewModel
 
     /// <summary>Visit Ratings (Q48), in the header's menu: every physicist's sum for an administrator, their own for a physicist.</summary>
     [RelayCommand]
-    private void ShowVisitRatings() => VisitRatingsViewModel.Open(Dialog);
+    private void ShowVisitRatings() => VisitRatingsViewModel.Open(Dialog, groupSites: GroupChoice.Sites, group: GroupChoice.Chosen);
 
     public bool CanShowVisitRatings => CurrentUser.CanUsePhysicistApplications;
 }

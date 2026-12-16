@@ -183,6 +183,8 @@ public static partial class TestIssues
     {
         var unit = unitId is null ? "" : $" AND {UnitOfIssue} = $u";
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
+        // The open work of every unit leaves out the archived sites (Q75); one unit's own record shows all of its follow-ups.
+        if (unitId is null && !includeResolved) open += $" AND {LiveRecords.UnitId("COALESCE(s.UnitID, v.UnitID, q.UnitID)")}";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
                                 i.ResolvedDate, i.Resolution, i.RetestSessionID, {UnitOfIssue}, i.ServiceCallID, {ResponseColumns}, {TrackingColumns}, i.FindingKey

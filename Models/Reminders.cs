@@ -139,7 +139,7 @@ public static class Reminders
     {
         try
         {
-            return Due(userId, nowLocal.ToUniversalTime()).Select(r =>
+            return Due(userId, nowLocal.ToUniversalTime()).Where(r => !SiteArchive.Hides(r.Kind, r.RecordUid)).Select(r =>
             {
                 var (where, destination) = Resolve(r.Kind, r.RecordUid);
                 return new ReminderNotice(r.Id, r.Text, KindLabel(r.Kind), where, r.DueLocal, destination);

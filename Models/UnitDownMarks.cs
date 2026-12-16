@@ -132,6 +132,19 @@ public static class UnitDownMarks
     public static List<UnitDownMark> For(int unitId) =>
         Db.Query($"SELECT {Columns} FROM UnitDownMarks WHERE UnitID = $u", Read, ("$u", unitId)).OrderByDescending(m => m.ReceivedDate).ThenByDescending(m => m.Id).ToList();
 
+    /// <summary>The service status that the staff answer gave the unit, when an answer is its newest mark; else null.</summary>
+    internal static string? AnsweredStatus(SqliteTransaction transaction, int unitId)
+    {
+        if (!Db.TableExists(transaction.Connection!, "UnitDownMarks")) return null;
+        var marks = Db.Query(transaction, $"SELECT {Columns} FROM UnitDownMarks WHERE UnitID = $u", Read, ("$u", unitId));
+        return marks.Count == 0 ? null : Newest(marks).Kind switch
+        {
+            SiteReportWrites.Confirmed => UnitServiceStatus.OutOfService,
+            SiteReportWrites.NotDown or SiteReportWrites.Returned => UnitServiceStatus.InService,
+            _ => null
+        };
+    }
+
     /// <summary>The newest mark by the time the service received it: a computer's own clock can't put a mark before an answer.</summary>
     private static UnitDownMark Newest(IEnumerable<UnitDownMark> marks) => marks.OrderBy(m => m.ReceivedDate).ThenBy(m => m.Id).Last();
 

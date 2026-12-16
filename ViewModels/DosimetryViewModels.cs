@@ -112,11 +112,15 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
                 // selection (CODEBASE §14.3, ReplaceAll), and only the reports are read again.
                 if (_sitesLoaded && Sites.Select(s => (s.SiteID, s.Name)).SequenceEqual(sites.Select(s => (s.SiteID, s.Name))))
                 {
+                    TagChip.Refresh();
+                    GroupChip.Refresh();
                     Refresh();
                     return;
                 }
 
                 _sitesLoaded = true;
+                TagChip.Refresh();
+                GroupChip.Refresh();
                 var keep = SelectedSite?.SiteID;   // read here, not captured: Retry runs this again later
                 Sites.ReplaceAll(sites);
                 ScopeOptions.ReplaceAll(new[] { new DoseScopeOption(null, AllSites) }
@@ -131,6 +135,12 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
             });
 
     private bool _sitesLoaded;
+
+    /// <summary>The Tag chip (Q70): a dose report has the tags of its site.</summary>
+    private TagFilter TagChip => field ??= new TagFilter(Filters);
+
+    /// <summary>The Site group chip.</summary>
+    private SiteGroupFilter GroupChip => field ??= new SiteGroupFilter(Filters);
 
     public BulkObservableCollection<Sites> Sites { get; } = new();
 
@@ -179,8 +189,8 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
 
     public bool IsAllSites => SelectedSite is null;
 
-    /// <summary>"All sites" or the site's name (the return chip, the chart hint).</summary>
-    public string ScopeLabel => SelectedSite?.Name ?? AllSites;
+    /// <summary>The site's name, else the group's, else "All sites" (the return chip, the chart hint).</summary>
+    public string ScopeLabel => SelectedSite?.Name ?? GroupChip.Chosen ?? AllSites;
 
     /// <summary>The scope's reports have loaded and there are none (the empty state over the list).</summary>
     public bool HasNoItems => _reportsLoaded && Items.Count == 0;

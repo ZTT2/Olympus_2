@@ -3,6 +3,7 @@ using Olympus.Sync.Tests.Harness;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Sync;
 using static Olympus.Sync.Tests.Harness.Fixtures;
 
 namespace Olympus.Sync.Tests;
@@ -98,6 +99,58 @@ public sealed class ClientAreaSyncTests
 
         Assert.Equal("555 0177", Scalar(office, "SELECT Phone FROM Users WHERE Username = 'jo'"));
         foreach (var at in new[] { office, laptop }) Assert.Equal(ClientArea.Store([Modalities.CT]), Person(h, at, "jo").ClientModalities);
+        Assert.Equal("SN-CT", Serials(clinic));
+    }
+
+    [Fact]
+    public async Task Use_this_version_changes_neither_the_limit_nor_the_status_that_staff_gave_with_an_answer()
+    {
+        using var h = new SyncHarness();
+        var (office, clinic, site, ct, _) = await OfficeAndClinicAsync(h);
+        var laptop = await h.AddAsync("Laptop");
+        await h.SyncAsync(laptop);
+        var unit = Scalar(office, "SELECT Uid FROM Units WHERE SerialNumber = 'SN-CT'");
+
+        // Offline on the laptop: a name and a room, on the rows from before the limit and the answer.
+        h.As(laptop, () =>
+        {
+            var jo = UserManager.GetUsers().Single(u => u.Username == "jo");
+            jo.FirstName = "Joanna";
+            UserManager.UpdateUser(jo);
+            var own = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-CT");
+            own.Room = "Laptop 7";
+            Assert.True(EquipmentManager.EditUnit(own));
+        });
+        await Later();
+        h.As(clinic, () => UnitDownMarks.MarkAsClient((int)Count(clinic, "SELECT ID FROM Units WHERE SerialNumber = 'SN-CT'"), SiteReportWrites.Down, "No X-rays", DateTime.Now), Person(h, clinic, "jo"));
+        await h.SyncAsync(clinic);
+        await h.SyncAsync(office);
+        Limit(h, office, "jo", site, Modalities.CT);
+        h.As(office, () =>
+        {
+            var jo = UserManager.GetUsers().Single(u => u.Username == "jo");
+            jo.FirstName = "Josephine";
+            UserManager.UpdateUser(jo);
+            var own = EquipmentManager.GetUnit(ct)!;
+            own.Room = "Office 1";
+            Assert.True(EquipmentManager.EditUnit(own));
+            UnitDownMarks.Answer(ct, SiteReportWrites.Confirmed, null, Person(h, office, SyncHarness.AdminUsername), DateTime.Now);
+        });
+        await h.SyncAsync(office);
+        await h.SyncAsync(laptop);
+
+        var conflicts = SyncConflictList.For(laptop.Context.ConnectionString, null, isAdministrator: true).Where(c => c.TableName is "Users" or "Units").ToList();
+        Assert.Equal(["Units", "Users"], conflicts.Select(c => c.TableName).Order());
+        foreach (var conflict in conflicts)
+            Assert.Null(h.As(laptop, () => SyncConflictActions.UseThisVersion(laptop.Context.ConnectionString, laptop.Context.AssetsRoot, conflict, SyncHarness.AdminUsername)));
+        await h.SyncAllAsync();
+
+        foreach (var at in new[] { office, laptop })
+        {
+            Assert.Equal(("Joanna", ClientArea.Store([Modalities.CT])), (Person(h, at, "jo").FirstName, Person(h, at, "jo").ClientModalities));
+            Assert.Equal("Laptop 7", Scalar(at, "SELECT Room FROM Units WHERE Uid = $u", ("$u", unit)));
+            Assert.Equal(UnitServiceStatus.OutOfService, Scalar(at, "SELECT ServiceStatus FROM Units WHERE Uid = $u", ("$u", unit)));
+        }
         Assert.Equal("SN-CT", Serials(clinic));
     }
 

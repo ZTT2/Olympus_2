@@ -71,15 +71,57 @@ internal sealed class SyncApplier(SyncContext context)
         return index;
     }
 
-    /// <summary>Runs <paramref name="work"/> in one immediate transaction with <c>SyncApplying</c> set (§5.1, §6.3 step 1).</summary>
-    public void Run(Action<SqliteTransaction> work)
+    /// <summary>
+    /// Runs <paramref name="work"/> in one immediate transaction with <c>SyncApplying</c> set (§5.1, §6.3 step 1). With <paramref name="pulled"/>
+    /// it writes records from the service, so the merges are settled at the end of the pull (<see cref="SettlePulled"/>).
+    /// </summary>
+    public void Run(Action<SqliteTransaction> work, bool pulled = true)
     {
         using var connection = Db.Open(context.ConnectionString);
         SyncStore.Untracked(connection, transaction =>
         {
             work(transaction);
+            if (pulled && SyncStore.GetState(connection, UnsettledKey) is null) SyncStore.SetState(transaction, UnsettledKey, "1");
             return 0;
         });
+    }
+
+    /// <summary>Set with the first pulled record of a run and cleared with the settle: a run that stops between the two leaves it for the next one.</summary>
+    private const string UnsettledKey = "MergesUnsettled";
+
+    /// <summary>
+    /// Settles the merges once for everything pulled since the last time (Q72, D361): at the end of a pull, and at the start of a run for one
+    /// that stopped before that. It reads every link to every merged record, so it is not done for each transaction.
+    /// </summary>
+    public void SettlePulled()
+    {
+        using var connection = Db.Open(context.ConnectionString);
+        if (SyncStore.GetState(connection, UnsettledKey) is null) return;
+        var touched = new Touched();
+        SyncStore.Untracked(connection, transaction =>
+        {
+            foreach (var unit in SettleMerges(transaction))
+                foreach (var uid in Db.Query(transaction, "SELECT Uid FROM Units WHERE ID = $id AND Uid IS NOT NULL", r => r.GetString(0), ("$id", unit))) touched.Add("Units", uid);
+            // A unit that another computer moved without its duplicates (an older app, or before it heard of the merge): staff send the repair.
+            if (context.LocalAccessLevel is Models.AccessLevels.Administrator or Models.AccessLevels.Physicist)
+                MergedLinks.Tracked(transaction, () => Models.RecordMerges.MoveMergedUnits(transaction));
+            SyncStore.SetState(transaction, UnsettledKey, null);
+            return 0;
+        });
+        if (touched.Uids.Count == 0) return;
+        touched.Tables.UnionWith(["Sites", "TestSessions"]);
+        Notify(touched);   // a page that read them during the pull reads them again
+    }
+
+    /// <summary>
+    /// After a write of pulled records: links to a merged site or unit move to the one it was merged into (Q72), so work another
+    /// computer saved under the duplicate stands under the kept record here; the tested status of those units is computed again.
+    /// </summary>
+    internal static IReadOnlyCollection<int> SettleMerges(SqliteTransaction transaction)
+    {
+        var units = MergedLinks.Settle(transaction);
+        foreach (var unit in units) TestManager.UpdateUnitStatus(transaction, unit);
+        return units;
     }
 
     // ------------------------------------------------------------------ one pulled change
@@ -122,7 +164,12 @@ internal sealed class SyncApplier(SyncContext context)
         {
             if (change.Op == SyncOp.Delete && translator.LocalId(table, change.Uid) is not null)
                 Keep(transaction, table, change.Uid, change.Seq, table.Name, change.Uid);
-            if (change.Op == SyncOp.Upsert) Waiting?.Add(change);
+            if (change.Op == SyncOp.Upsert)
+            {
+                Waiting?.Add(change);
+                SiteGroupRefusals.Moved(transaction, change);
+            }
+
             return;
         }
 
@@ -247,6 +294,7 @@ internal sealed class SyncApplier(SyncContext context)
     /// </summary>
     private void DeleteLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, long deleteSeq, Touched touched)
     {
+        MergedLinks.Release(transaction, table.Name, uid);   // records that name another unit stay with that one (Q72)
         if (translator.LocalId(table, uid) is { } localId)
         {
             var descendants = Descendants(transaction, translator, table, localId);
@@ -299,6 +347,8 @@ internal sealed class SyncApplier(SyncContext context)
     /// </summary>
     public void ReconsiderKept()
     {
+        using (var connection = Db.Open(context.ConnectionString))
+            if (Db.ScalarLong(connection, "SELECT COUNT(*) FROM SyncConflicts WHERE Kind = 'kept' AND Dismissed = 0") == 0) return;
         var touched = new Touched();
         Run(transaction =>
         {
@@ -362,6 +412,7 @@ internal sealed class SyncApplier(SyncContext context)
 
     private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
     {
+        SiteGroupRefusals.MoveUp(transaction, table.Name, localId);
         foreach (var child in SyncSchema.ChildrenOf(table.Name))
             if (translator.Exists(child.Name) && child.ParentColumn is { } fk)
                 Db.Execute(transaction, $"DELETE FROM {child.Name} WHERE {fk} = $id", ("$id", localId));
@@ -382,6 +433,7 @@ internal sealed class SyncApplier(SyncContext context)
             INSERT INTO SyncFileRemovals (LocalPath) SELECT DISTINCT LocalPath FROM SyncAttachments WHERE OwnerUid = $u
             ON CONFLICT (LocalPath) DO NOTHING
             """, ("$u", uid));
+        Db.Execute(transaction, "DELETE FROM SyncMergedLinks WHERE RowUid = $u", ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncAttachments WHERE OwnerUid = $u", ("$u", uid));
         Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid));
     }

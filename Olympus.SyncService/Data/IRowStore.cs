@@ -149,6 +149,15 @@ public interface IRowWriter : IDisposable
     /// <summary>Keeps a version that is replaced or that lost (§8.1, §8.2: every accepted version is kept).</summary>
     void AddHistory(StoredRow version, string reason, DateTimeOffset recordedAt);
 
+    /// <summary>True when an earlier version of the record had the text <paramref name="value"/> in <paramref name="column"/>.</summary>
+    bool HadValue(string uid, string column, string value);
+
+    /// <summary>The payload the record had at version <paramref name="seq"/>: the stored one or a kept earlier one; null when it is not known.</summary>
+    string? PayloadAt(string uid, long seq);
+
+    /// <summary>The Uids of the records of <paramref name="table"/> whose link <paramref name="column"/> was <paramref name="targetUid"/> in a kept earlier version.</summary>
+    IReadOnlyList<string> EverNaming(string table, string column, string targetUid);
+
     void AddConflict(ConflictEntry conflict);
 
     /// <summary>The records whose <c>ParentUid</c> is <paramref name="parentUid"/>, live or deleted.</summary>
@@ -195,6 +204,12 @@ public interface IRowWriter : IDisposable
 
     /// <summary>Sets <c>SiteUid</c> on every descendant (by <c>ParentUid</c>) of the record, after the record moved site (§6.5).</summary>
     void MoveDescendants(string uid, string? siteUid);
+
+    /// <summary>The records under a site, live or deleted (a site was merged or a merge was undone, Q72).</summary>
+    IReadOnlyList<string> UidsOfSite(string siteUid);
+
+    /// <summary>Sets <c>SiteUid</c> on one record.</summary>
+    void SetSite(string uid, string siteUid);
 
     string? BatchResponse(string deviceUid, string batchId);
 

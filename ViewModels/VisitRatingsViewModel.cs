@@ -22,16 +22,17 @@ public sealed partial class VisitRatingsViewModel : ViewModelBase
 
     private readonly DialogManager _dialog;
 
-    public VisitRatingsViewModel(DialogManager dialog, User? viewer, int? siteId, string? siteName)
+    /// <param name="groupSites">The sites of the dashboard's chosen site group; null: every site.</param>
+    public VisitRatingsViewModel(DialogManager dialog, User? viewer, int? siteId, string? siteName, IReadOnlySet<int>? groupSites = null, string? group = null)
     {
         _dialog = dialog;
         var staff = viewer is not null && !ClientAccess.IsClient(viewer);
         var sites = siteId is null ? EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name ?? "Site") : null;
-        Lead = siteId is null ? "What the contacts of your sites said about the visits." : $"What the contacts of {siteName ?? "this site"} said about the visits.";
-        Sums = staff ? VisitRatings.ByPhysicist(viewer) : [];
-        SumsLabel = viewer?.IsAdministrator == true ? "PER PHYSICIST, EVERY SITE" : "YOUR VISITS, EVERY SITE";
+        Lead = $"What the contacts of {(siteId is not null ? siteName ?? "this site" : group is null ? "your sites" : $"the sites in {group}")} said about the visits.";
+        Sums = staff ? VisitRatings.ByPhysicist(viewer, groupSites) : [];
+        SumsLabel = (viewer?.IsAdministrator == true ? "PER PHYSICIST, " : "YOUR VISITS, ") + (groupSites is null ? "EVERY SITE" : "THIS SITE GROUP");
         Ratings = staff
-            ? VisitRatings.Visible(viewer, siteId).Take(Shown).Select(r => new VisitRatingRow(
+            ? VisitRatings.Visible(viewer, siteId).Where(r => groupSites is null || groupSites.Contains(r.SiteId)).Take(Shown).Select(r => new VisitRatingRow(
                 string.Join(" · ", new[] { sites?.GetValueOrDefault(r.SiteId), $"Visit of {r.VisitDate.ToIsoDay()}", r.RatedByName ?? "the site" }.OfType<string>()),
                 r.Comment.NullIfBlank() ?? "No comment", r.StarsText, r.Stars <= 2 ? "Warn" : "Ok")).ToList()
             : [];
@@ -47,9 +48,9 @@ public sealed partial class VisitRatingsViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => _dialog.Close(this);
 
-    public static void Open(DialogManager dialog, int? siteId = null, string? siteName = null)
+    public static void Open(DialogManager dialog, int? siteId = null, string? siteName = null, IReadOnlySet<int>? groupSites = null, string? group = null)
     {
         UnitTabDialogs.Ensure<VisitRatingsView, VisitRatingsViewModel>(dialog);
-        dialog.CreateDialog(new VisitRatingsViewModel(dialog, GlobalConfig.currentUser, siteId, siteName)).Dismissible().Show();
+        dialog.CreateDialog(new VisitRatingsViewModel(dialog, GlobalConfig.currentUser, siteId, siteName, groupSites, group)).Dismissible().Show();
     }
 }

@@ -281,7 +281,7 @@ public static partial class UserManager
                     ("SupervisorID", SupervisorText(before), SupervisorText(user)),
                     ("ActiveUntil", DayText(before.ActiveUntil), DayText(user.ActiveUntil)),
                     ("SeniorReviewer", YesNo(before.IsSeniorReviewer), YesNo(user.IsSeniorReviewer)),
-                    ("ClientModalities", AreaAudit(before), user.ClientModalities.NullIfBlank() is null ? AreaAudit(before) : AreaAudit(user)),
+                    ("ClientModalities", AreaAudit(before), AreaToStore(user) is null ? AreaAudit(before) : AreaAudit(user)),
                 });
         return updated;
     }
@@ -571,7 +571,7 @@ public static partial class UserManager
         ("$supervisor", user.IsTrainee ? user.SupervisorId : null),   // only a trainee has a supervisor (D306)
         ("$activeUntil", DayText(user.ActiveUntil)),   // ADM.10: the last day it may sign in
         ("$senior", user.IsSeniorReviewer ? 1 : 0),   // D326: only an account that may sign tests is a senior reviewer
-        ("$area", ClientAccess.IsClient(user) ? user.ClientModalities.NullIfBlank() : null)   // Q77: only a client account is limited to modalities
+        ("$area", AreaToStore(user))   // Q77: only a client account is limited to modalities
     ];
 
     /// <summary>The modalities of a limited client account by name, null for no limit.</summary>
@@ -619,7 +619,15 @@ public static partial class UserManager
         ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null,
         SeniorReviewer = r.FieldCount > 22 && r.Bool(22) == true,
         PermissionOverrides = r.FieldCount > 23 ? r.Str(23) : null,
-        ClientModalities = r.FieldCount > 24 ? r.Str(24) : null
+        ClientModalities = r.FieldCount > 24 ? r.Str(24) : null,
+        ModalitiesRead = (true, r.FieldCount > 24 ? r.Str(24) : null)
     };
+
+    /// <summary>
+    /// The limit to store (Q77): null, which leaves the stored one, for another access level, and for a copy that still has the limit it was read
+    /// with. An open editor, or the signed-in account's own profile, can be older than a limit that came with a sync.
+    /// </summary>
+    private static string? AreaToStore(User user) =>
+        !ClientAccess.IsClient(user) || user.ModalitiesRead is { Known: true } read && read.Value == user.ClientModalities ? null : user.ClientModalities.NullIfBlank();
 
 }

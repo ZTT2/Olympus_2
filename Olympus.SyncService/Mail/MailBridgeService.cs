@@ -33,7 +33,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
 
     public const string ReasonAutomatic = "Automatic reply", ReasonOwn = "Sent by Olympus", ReasonNoCode = "No reply code",
         ReasonNoConversation = "Conversation not found", ReasonUnknownSender = "Sender is not a contact of the site", ReasonEmpty = "No text",
-        ReasonNotVerified = "Sender not verified by the mail server", ReasonTooLarge = "Too large to read", ReasonUnreadable = "Could not read";
+        ReasonNotVerified = "Sender not verified by the mail server", ReasonTooLarge = "Too large to read", ReasonUnreadable = "Could not read",
+        ReasonArchived = "The site is archived";
 
     private readonly SemaphoreSlim _turn = new(1, 1);
 
@@ -120,8 +121,9 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
                     continue;
                 }
 
-                // A contact whose account has an area (Q77) gets no email about what that account may not see.
-                var recipients = Contacts(siteUid).Where(c => c.ReceivesMessages && InAreaOf(c.Address, conversation) && InAreaOf(c.Address, message)).ToList();
+                // An archived site (Q75) gets no email, and a contact whose account has an area (Q77) none about what that account may not see.
+                var recipients = ArchivedSites.Is(rows.Find, siteUid) ? []
+                    : Contacts(siteUid).Where(c => c.ReceivesMessages && InAreaOf(c.Address, conversation) && InAreaOf(c.Address, message)).ToList();
                 if (recipients.Count == 0)
                 {
                     store.Dequeue(item.Id);
@@ -274,6 +276,7 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
             : mail.TooLarge ? ReasonTooLarge
             : token is null ? ReasonNoCode
             : conversation is not { Table: "Conversations", Deleted: false, SiteUid: { } siteUid } ? ReasonNoConversation
+            : ArchivedSites.Is(rows.Find, siteUid) ? ReasonArchived
             : (sender = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, mail.FromAddress))) is null
               || !InAreaOf(sender.Address, conversation) ? ReasonUnknownSender
             : reply.Length == 0 ? ReasonEmpty
@@ -310,7 +313,8 @@ public sealed class MailBridgeService(MailSettingsStore settings, MailStore stor
     {
         if (store.FindHeld(id) is not { } held) return new MailOutcome(404, "not_found");
         var target = conversationUid ?? held.ConversationUid;
-        if (target is null || rows.Find(target) is not { Table: "Conversations", Deleted: false, SiteUid: { } siteUid }) return new MailOutcome(400, "invalid_request");
+        if (target is null || rows.Find(target) is not { Table: "Conversations", Deleted: false, SiteUid: { } siteUid } || ArchivedSites.Is(rows.Find, siteUid))
+            return new MailOutcome(400, "invalid_request");
         var text = MailBridge.ReplyText(held.Body);
         if (text.Length == 0) return new MailOutcome(400, "invalid_request");
         var contact = Contacts(siteUid).FirstOrDefault(c => MailBridge.SameAddress(c.Address, held.FromAddress));

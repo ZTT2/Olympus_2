@@ -113,7 +113,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     public bool NoUnitsMatch => IsLoaded && _all.Count > 0 && _shown.Count == 0;
 
     /// <summary>The scope chip (S8): "All sites", or the site the Site chip picks.</summary>
-    public string ScopeText => Filters.ValueOf(SiteKey) ?? "All sites";
+    public string ScopeText => Filters.ValueOf(SiteKey) ?? GroupChip.Chosen ?? "All sites";
 
     public bool CanEdit => _host.CanEdit;
 
@@ -176,6 +176,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
             _siteIds.TryAdd(name, id);
 
         UpdateChips(intervals is not null, followUps is not null);
+        ReadTagsAndSystems();
         UpdateBulkChoices(physicists);
         OnPropertyChanged(nameof(AllRows));
         OnPropertyChanged(nameof(Sites));
@@ -269,7 +270,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     /// <summary>Filters off the UI thread (FND-04), then shows the rows, keeping the selected units that are still shown.</summary>
     public async Task ApplyFilters()
     {
-        if (await Filters.FilterAsync(_all, Keep) is not { } kept) return;
+        if (await Filters.FilterAsync(_all, (r, q) => Keep(r, q) && TagChip.Keep(q, r.SiteId, r.UnitId) && GroupChip.Keep(q, r.SiteId)) is not { } kept) return;
         var sorted = Sorted(kept, Filters.Sort).ToList();
         var pending = _pendingSelect;
         _pendingSelect = null;
@@ -380,6 +381,13 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     private void Move()
     {
         if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.MoveUnit(row);
+    }
+
+    /// <summary>Merge Duplicate Unit… (Q72).</summary>
+    [RelayCommand]
+    private void MergeDuplicate()
+    {
+        if (CanEdit && SelectedRow is { } row) _host.MergeUnit(row);
     }
 
     [RelayCommand]

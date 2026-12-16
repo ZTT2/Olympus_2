@@ -138,6 +138,12 @@ public sealed record EquipmentRegisterRow(Units Unit, int SiteId, string SiteNam
 
     /// <summary>Who services the unit (company, engineer).</summary>
     public string? ServiceContact => Unit.ServiceContact;
+
+    /// <summary>The unit's tags and its site's (Q70).</summary>
+    public string TagsText { get; set; } = string.Empty;
+
+    /// <summary>The health system its site belongs to (Q31).</summary>
+    public string HealthSystem { get; set; } = string.Empty;
 }
 
 /// <summary>A choice in a bulk action's menu ("Set primary physicist" → a name).</summary>
@@ -169,6 +175,12 @@ public interface IEquipmentRegisterHost
 
     /// <summary>Move to Site… (EQM.11): the unit and its history to another site and room.</summary>
     void MoveUnit(EquipmentRegisterRow row);
+
+    /// <summary>Merge Duplicate Unit… (Q72), also where an earlier merge into the unit is undone.</summary>
+    void MergeUnit(EquipmentRegisterRow row);
+
+    /// <summary>Assign Sites to Group with these sites ticked (Q31).</summary>
+    void AssignSites(IReadOnlyCollection<int> siteIds) { }
 
     /// <summary>Remind Me… (Q8) on a unit: the shared dialog.</summary>
     void RemindMe(EquipmentRegisterRow row);

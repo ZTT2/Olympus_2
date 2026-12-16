@@ -68,6 +68,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             results[i] = change.Op == SyncOp.Upsert ? run.Upsert(change) : Invalid(change);
         }
 
+        run.MoveUpWhatStayed();
+
         var response = new PushResponse(request.BatchId, results.Select((r, i) => r ?? Invalid(changes[i])).ToArray());
         w.SaveBatch(auth.DeviceUid, request.BatchId, auth.Account.AccountUid, JsonSerializer.Serialize(response, Json), now);
         w.Commit();
@@ -132,13 +134,15 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
+        /// <summary>The row this push has for a record of <paramref name="table"/>, or null: a kept record may come after its duplicate (Q72).</summary>
+        private JsonObject? InThisPush(TableDef table, string uid) => (request.Changes ?? []).FirstOrDefault(c => c.Uid == uid && c.Op == SyncOp.Upsert && c.Table == table.Name)?.Row;
+
+        private bool DeletedInThisPush(string uid) => (request.Changes ?? []).Any(c => c.Op == SyncOp.Delete && c.Uid == uid);
+
         /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
         {
-            string? SiteOf(string column) =>
-                SyncPayload.LinkUid(row, column) is { } parentUid && w.Find(parentUid) is { } parent
-                    ? SyncPayload.LinkUid(SyncPayload.Row(Parse(parent.Payload)), "SiteID")
-                    : null;
+            string? SiteOf(string column) => SyncPayload.LinkUid(row, column) is { } parentUid ? w.Find(parentUid)?.SiteUid : null;
             var unitSite = SiteOf("UnitID");
             return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
         }
@@ -183,7 +187,17 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var heldBefore = table.Name == DraftHolders.Table && KeepHolders(row, storedPayload) && stored is { Deleted: false } && change.BaseSeq == stored.Seq
                              && !ConflictResolver.IsLocked(table, storedPayload!);
 
-            var kept = KeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq, w);
+            // So does a contact's limit (Q77), and the status that staff gave a unit when they answered its site (Q76).
+            var keptColumns = KeptColumns.Restore(table.Name, row, stored, storedPayload, change.BaseSeq, w);
+            // An edit made on an older version carries the merge and archive of that version: it neither undoes nor repeats them (Q72, Q75).
+            // One that a person undid on that computer says so (D361).
+            var undone = MergedRecords.Covers(table.Name) && stored is not null && change.BaseSeq != stored.Seq
+                ? MergedRecords.KeepStates(w, uid, row, SyncPayload.Row(storedPayload!), change.Ended) : [];
+            // It carries the place in the site groups of that version too: only a real move counts, and no site goes into a deleted group.
+            var kept = stored is not null && SiteGroupNesting.KeepForOlderApp(w, Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion), table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq, DeletedInThisPush);
+            var placed = kept || stored is not null && change.BaseSeq != stored.Seq && SiteGroupNesting.KeepPlace(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), change.BaseSeq);
+            placed |= SiteGroupNesting.LeaveDeletedGroup(w, table.Name, row);
+            placed |= stored is not null && SiteGroupNesting.PutRight(w, table.Name, uid, row, SyncPayload.Row(storedPayload!), target => InThisPush(table, target));
 
             if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
@@ -216,6 +230,22 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (parent.Deleted) deletedParents.Add(parent);
             }
 
+            var storedRow = stored is { Deleted: false } ? SyncPayload.Row(storedPayload!) : null;
+            var mergeProblem = auth.Account.AccessLevel != AccessLevel.Administrator && MergedRecords.IsForAdministrators(w, table, uid, row, storedRow)
+                ? ChangeReason.Forbidden
+                : MergedRecords.Problem(w, table, uid, row, storedRow, target => InThisPush(table, target));
+            if (mergeProblem is not null)
+                return mergeProblem == ChangeReason.MissingParent
+                    ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: mergeProblem, OtherUid: MergedRecords.TargetOf(row)), false)
+                    // The service's version goes back, so the computer that sent the merge does not keep one nobody else has (Q72).
+                    : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, mergeProblem, storedPayload) : Rejected(uid, mergeProblem), false);
+            if (MergedRecords.Covers(table.Name) && MergedRecords.TargetOf(row) is { } mergedInto && w.Find(mergedInto) is { Deleted: true } gone) deletedParents.Add(gone);
+
+            if (SiteGroupNesting.Problem(w, table.Name, uid, row, target => InThisPush(table, target)) is { } placeProblem)
+                return placeProblem == ChangeReason.MissingParent
+                    ? (new ChangeResult(uid, ChangeStatus.Retry, Reason: placeProblem, OtherUid: SyncPayload.LinkUid(row, SiteGroupNesting.Parent)), false)
+                    : (stored is { Deleted: false } ? new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, placeProblem, storedPayload) : Rejected(uid, placeProblem), false);
+
             if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
@@ -226,8 +256,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (table.Name == "RecordAttachments" && !resolution.Unchanged && OnTestSignedElsewhere(row))
                 return (Rejected(uid, ChangeReason.SignedConflict), false);
 
-            // Only the holders (or a kept column) were missing: a new version all the same, or the computer that lacks them would never pull them again.
-            if ((heldBefore || kept) && resolution.Unchanged) resolution = Resolution.Accept;
+            // Only the holders (or a kept column, Q76 and Q77) were missing: a new version all the same, or the computer that lacks them would never
+            // pull them again. The same for a record whose place in the site groups was put right above: the computer that sent the other place pulls this one.
+            if ((heldBefore || keptColumns || placed) && resolution.Unchanged) resolution = Resolution.Accept;
 
             if (resolution.Status == ChangeStatus.Skipped) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: resolution.Reason), false);
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)
@@ -251,6 +282,18 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (resolution.Status == ChangeStatus.Lost || resolution.Status == ChangeStatus.Rejected)
             {
                 var current = stored!;
+                // The values of the change lose against a newer edit, but that edit did not decide the merge or archive: the undo counts.
+                if (resolution.Status == ChangeStatus.Lost && undone.Count > 0 && !current.Deleted)
+                {
+                    var without = Parse(current.Payload);
+                    foreach (var columns in undone) RecordStates.Copy(columns, new JsonObject(), SyncPayload.Row(without));
+                    if (RowDerivation.NaturalKey(table, SyncPayload.Row(without)) is { } ownKey && w.LiveWithKey(table.Name, ownKey, uid) is { } holder)
+                        return (Rejected(uid, ChangeReason.Duplicate, otherUid: holder.Uid), false);
+                    w.AddHistory(current, "replaced", now);
+                    var apart = Write(table, uid, without, SyncPayload.Hash(without), current.ChangedAt, current.ChangedAt);
+                    if (!AfterWrite(table, apart, without, current)) return (Rejected(uid, ChangeReason.Invalid), false);
+                    current = apart;
+                }
                 if (resolution.Status == ChangeStatus.Lost || resolution.Reason is ChangeReason.SignedConflict or ChangeReason.AmendmentConflict)
                 {
                     var kind = resolution.Status == ChangeStatus.Lost ? "lost" : resolution.Reason!;
@@ -272,7 +315,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             var written = Write(table, uid, merged, hash, changedAt, change.ChangedAt);
             if (!AfterWrite(table, written, merged, stored)) return (Rejected(uid, ChangeReason.Invalid), false);
-            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq), true);
+            // The computer takes the place that was put right with this answer, so its next edit does not undo it before a pull.
+            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq, Payload: placed && AccessLevel.IsStaff(auth.Account.AccessLevel) ? Parse(written.Payload) : null), true);
         }
 
         /// <summary>
@@ -305,6 +349,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 w.AddHistory(r, "restored", now);
                 // The account that brings a record back is its last writer: who deleted it says nothing about who vouches for it now.
                 var back = r with { Seq = w.AllocateSeq(), Deleted = false, DeleteGroup = null, ChangedBy = auth.Account.Username };
+                if (SiteGroupNesting.BackFrom(w, back, set.ContainsKey) is { } placed) back = back with { Payload = SyncPayload.Canonical(placed), PayloadHash = SyncPayload.Hash(placed) };
                 back = back with { ClientVisible = SyncSchema.Find(back.Table) is { } t && RowDerivation.ClientVisible(w, t, SyncPayload.Row(Parse(back.Payload))) };
                 w.Put(back, null);
                 AfterRestoreOrDelete(back);
@@ -344,6 +389,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 members.Add(new DeleteMember(table, change.Uid!, change.BaseSeq, stored is null ? null : Record(stored)));
             }
 
+            foreach (var (_, change) in markers.Where(m => m.Change.Table == SiteGroupNesting.Groups))
+                if (w.Find(change.Uid!) is { Deleted: false } group)
+                    foreach (var (site, payload) in SiteGroupNesting.ClearedWith(w, request.CatalogueVersion, group, auth.DeviceUid, change.ChangedAt)) PutPlace(site, payload);
+
             var inGroup = members.Select(m => m.Uid).ToHashSet(StringComparer.Ordinal);
             // Imported past results (Q37): judged before the rest of the group, since what uses them may go in this batch too.
             var importRefusal = members.Select(m => w.Find(m.Uid) is { } live ? _imports.Refusal(live, inGroup, judgeFirst) : null).FirstOrDefault(r => r is not null);
@@ -368,7 +417,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // against a design) keeps the group: deleting would leave it pointing at nothing (§8.4, D189).
             var stillLinked = false;
             foreach (var member in members.Where(m => m.Stored is { Deleted: false }))
-                foreach (var referrer in w.LiveReferrers(member.Uid, SyncSchema.RequiredLinksTo(member.Table.Name)))
+                foreach (var referrer in w.LiveReferrers(member.Uid, [.. SyncSchema.RequiredLinksTo(member.Table.Name), .. MergedRecords.LinksTo(member.Table.Name)]))
                 {
                     if (inGroup.Contains(referrer.Uid) || visited.Contains(referrer.Uid)) continue;
                     judgeFirst(referrer.Uid);
@@ -403,6 +452,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     };
                     w.Put(gone, null);
                     AfterRestoreOrDelete(gone);
+                    if (gone.Table == SiteGroupNesting.Groups)
+                    {
+                        _deletedGroups.Add(gone);
+                        MoveUp(gone, all: false);
+                    }
                     results.Add((index, new ChangeResult(member.Uid, ChangeStatus.Accepted, gone.Seq)));
                 }
                 if (!resolution.Unchanged)
@@ -434,6 +488,31 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     member.Uid == topUid ? restoredGroup : null)));
             }
             return results;
+        }
+
+        /// <summary>
+        /// The sites and groups that another computer put in a site group deleted here go up to the group it was in, as the app does with
+        /// those it knows. Not yet one this push deletes too (<paramref name="all"/>): it may go.
+        /// </summary>
+        private void MoveUp(StoredRow group, bool all)
+        {
+            foreach (var member in SiteGroupNesting.MembersOf(w, group.Uid).Where(m => all || !DeletedInThisPush(m.Uid)))
+                PutPlace(member, SiteGroupNesting.MovedUp(w, member, group.Uid));
+        }
+
+        private readonly List<StoredRow> _deletedGroups = [];
+
+        /// <summary>After every delete of the push is judged: what stayed of it goes up too (a site with a signed test, a group changed elsewhere).</summary>
+        public void MoveUpWhatStayed()
+        {
+            foreach (var group in _deletedGroups) MoveUp(group, all: true);
+        }
+
+        /// <summary>Writes a site or group with another place. Its change time stays: the move is no edit that beats a person's.</summary>
+        private void PutPlace(StoredRow member, JsonObject payload)
+        {
+            w.AddHistory(member, "replaced", now);
+            w.Put(member with { Seq = w.AllocateSeq(), Payload = SyncPayload.Canonical(payload), PayloadHash = SyncPayload.Hash(payload) }, null);
         }
 
         private List<StoredRow> Subtree(StoredRow top)
@@ -491,9 +570,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                      && ClientAreas.Signature(tie, payload) != ClientAreas.Signature(tie, Parse(before.Payload)))
                 w.RequireAreaReset();
 
-            if (before is not null && before.SiteUid != written.SiteUid)
+            if (MergedRecords.Covers(table.Name))
             {
-                w.MoveDescendants(written.Uid, written.SiteUid);   // a unit moved to another site takes its records with it (§6.5)
+                if (MergedRecords.Follow(w, written, before)) w.RequireScopeReset(null);
+            }
+            else if (before is not null && before.SiteUid != written.SiteUid)
+            {
+                w.MoveDescendants(written.Uid, written.SiteUid);
                 w.RequireScopeReset(null);
             }
 

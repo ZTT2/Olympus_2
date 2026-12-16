@@ -22,14 +22,20 @@ public sealed record SearchQuery(IReadOnlySet<string> Kinds, IReadOnlyList<strin
         ["d"] = SearchHit.Document, ["doc"] = SearchHit.Document
     };
 
+    /// <summary>The operator that searches the archived sites (Q75) instead of those in use.</summary>
+    public const string ArchivedOperator = "archived";
+
+    /// <summary>True when the query is for the records of archived sites.</summary>
+    public bool Archived { get; init; }
+
     /// <summary>The operator that limits the results to one site's records.</summary>
     public const string InOperator = "in";
 
     /// <summary>The help line the search box shows: every operator in one sentence.</summary>
-    public const string Help = "Narrow the search: s: sites, u: units, t: tests, m: messages, d: documents, in:<site> one site (for example u: in:north ct).";
+    public const string Help = "Narrow the search: s: sites, u: units, t: tests, m: messages, d: documents, in:<site> one site, archived: archived sites (for example u: in:north ct).";
 
     /// <summary>True when the query used an operator (the Actions group is then left out).</summary>
-    public bool HasOperators => Kinds.Count > 0 || SiteWords.Count > 0;
+    public bool HasOperators => Kinds.Count > 0 || SiteWords.Count > 0 || Archived;
 
     /// <summary>True when results of <paramref name="kind"/> may be listed.</summary>
     public bool Allows(string kind) => Kinds.Count == 0 || Kinds.Contains(kind);
@@ -46,6 +52,7 @@ public sealed record SearchQuery(IReadOnlySet<string> Kinds, IReadOnlyList<strin
         var kinds = new HashSet<string>(StringComparer.Ordinal);
         var siteWords = new List<string>();
         var words = new List<string>();
+        var archived = false;
         foreach (var token in GlobalSearch.Words(text))
         {
             var colon = token.IndexOf(':');
@@ -57,6 +64,13 @@ public sealed record SearchQuery(IReadOnlySet<string> Kinds, IReadOnlyList<strin
 
             var name = token[..colon];
             var rest = token[(colon + 1)..];
+            if (name == ArchivedOperator)
+            {
+                archived = true;
+                if (rest.Length > 0) words.Add(rest);
+                continue;
+            }
+
             if (name == InOperator)
             {
                 if (rest.Length > 0) siteWords.Add(rest);
@@ -73,6 +87,6 @@ public sealed record SearchQuery(IReadOnlySet<string> Kinds, IReadOnlyList<strin
             words.Add(token);   // a time ("08:30"), a link or a word with a colon
         }
 
-        return new SearchQuery(kinds, siteWords, words);
+        return new SearchQuery(kinds, siteWords, words) { Archived = archived };
     }
 }

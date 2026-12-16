@@ -88,10 +88,14 @@ public static partial class ClientRequests
         var day = (request.EventDate ?? today).Date;
         int? added = null, retired = null;
         if (request.NewUnit is { } reported) added = AddReported(transaction, request, reported, actor, day);
-        if (request.UnitId is { } goneId && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $u", ("$u", goneId)) > 0)
+        if (request.UnitId is { } goneId && EquipmentManager.UnitInUse(transaction, goneId) is { } gone)
         {
             if (added == goneId) throw new InvalidOperationException("The new unit has the serial number of the unit it replaces. Decline the report and ask the site to check it.");
-            if (EquipmentManager.RetireUnit(transaction, goneId, day, $"{request.Kind}, reported by {request.CreatedByName ?? "the site"}", added)) retired = goneId;
+            if (!gone.IsRetired)
+            {
+                EquipmentManager.RetireUnit(transaction, gone, day, $"{request.Kind}, reported by {request.CreatedByName ?? "the site"}", added);
+                retired = goneId;
+            }
         }
 
         Db.Execute(transaction, "UPDATE ClientRequests SET Status = $s, DecidedBy = $by, DecidedDate = $d WHERE ID = $id",

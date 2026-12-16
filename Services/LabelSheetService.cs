@@ -14,7 +14,7 @@ namespace Olympus_2.Services;
 /// its record link, the record's name, where it is and its serial number. Scanning the code into the search box (Ctrl+K) opens the
 /// record. Call it on the pool.
 /// </summary>
-public static class LabelSheetService
+public static partial class LabelSheetService
 {
     public const string Title = "QR labels";
 

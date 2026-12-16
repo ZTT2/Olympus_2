@@ -219,6 +219,7 @@ Run only the test classes that match a name:
 | `Olympus.Simulation/`, `Olympus.Simulation.Gpu/` | Phantom and imaging simulation, and its GPU back end |
 | `Olympus.PhantomQa/` | Phantom image analysis |
 | `Olympus.SyncService/`, `Olympus.Sync.Contracts/` | Sync service and its shared contracts |
+| `Olympus.Browser/` | Client pages for a web browser, served by the sync service |
 | `deploy/` | Deployment files and runbook for the sync service |
 | `Packaging/` | Build and release scripts |
 | `Tests/`, `tools/` | Test projects; test runner and data generators |

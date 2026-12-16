@@ -118,7 +118,7 @@ public static partial class ClientRequests
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "ClientRequests")) return new List<ClientRequest>();
         var area = ClientAccess.AreaRowsOf(viewer ?? GlobalConfig.currentUser);
-        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests ORDER BY CreatedDate DESC, ID DESC", Read)
+        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests WHERE {LiveRecords.SiteId("SiteID")} ORDER BY CreatedDate DESC, ID DESC", Read)
             .Where(r => (siteIds is null || siteIds.Contains(r.SiteId)) && (area is null || area.Shows(connection, "ClientRequests", r.Id))).ToList();
     }
 
@@ -127,7 +127,7 @@ public static partial class ClientRequests
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "ClientRequests")) return new List<ClientRequest>();
-        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests WHERE Status IN ($s, $a) ORDER BY CreatedDate, ID", Read,
+        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests WHERE Status IN ($s, $a) AND {LiveRecords.SiteId("SiteID")} ORDER BY CreatedDate, ID", Read,
             ("$s", ClientWrites.Open), ("$a", ClientWrites.Acknowledged));
     }
 

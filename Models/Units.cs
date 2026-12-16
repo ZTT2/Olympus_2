@@ -35,6 +35,12 @@ public class Units
     /// <summary>In service, Out of service or Retired (<see cref="UnitServiceStatus"/>); null reads as In service.</summary>
     public string? ServiceStatus { get; set; }
 
+    /// <summary>
+    /// The stored status when this copy was read. A save that did not change it leaves the status that is stored then (Q76): an editor can be
+    /// open while the staff answer to a site's down mark comes with a sync.
+    /// </summary>
+    internal (bool Known, string? Value) StatusRead { get; set; }
+
     /// <summary>The date the unit was installed at its site (date part only); null when not known.</summary>
     public System.DateTime? InstallDate { get; set; }
 
@@ -77,6 +83,11 @@ public class Units
     /// <summary>The unit that replaced this retired one (same site); null for none.</summary>
     public int? ReplacedByUnitID { get; set; }
 
+    /// <summary>The unit this duplicate was merged into (Q72); null for a unit of its own.</summary>
+    public int? MergedIntoID { get; set; }
+
+    public System.DateTime? MergedDate { get; set; }
+
     /// <summary>True unless the unit is out of service or retired.</summary>
     public bool IsInService => UnitServiceStatus.IsInService(ServiceStatus);
 
@@ -113,6 +124,7 @@ public class Units
         TestIntervalMonths = other.TestIntervalMonths;
         ManufactureDate = other.ManufactureDate;
         ServiceStatus = other.ServiceStatus;
+        StatusRead = other.StatusRead;
         InstallDate = other.InstallDate;
         AcceptanceTestDate = other.AcceptanceTestDate;
         SoftwareVersion = other.SoftwareVersion;
@@ -127,6 +139,8 @@ public class Units
         ReplacedByUnitID = other.ReplacedByUnitID;
         WarrantyEndDate = other.WarrantyEndDate;
         ServiceContractEndDate = other.ServiceContractEndDate;
+        MergedIntoID = other.MergedIntoID;
+        MergedDate = other.MergedDate;
     }
 
     /// <summary>

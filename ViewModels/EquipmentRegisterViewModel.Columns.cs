@@ -66,7 +66,7 @@ public sealed partial class EquipmentRegisterViewModel
     private static readonly ColumnDef[] ColumnCatalogue =
     [
         new("Site", "Site", true), new("Modality", "Modality", true), new("Serial", "Serial", true), new("Room", "Room", true),
-        new("Department", "Department", false), new("Installed", "Installed", false), new("Age", "Age", false),
+        new("Tags", "Tags", false), new("HealthSystem", "Site group", false), new("Department", "Department", false), new("Installed", "Installed", false), new("Age", "Age", false),
         new("Software", "Software version", false), new("ReferenceModel", "Reference model", false),
         new("Interval", "Test interval", false), new("LastTested", "Last tested", true), new("NextDue", "Next due", true),
         new("DueIn", "Due in", false), new("Status", "Status", true), new("FollowUps", "Follow-ups", true),
@@ -140,6 +140,8 @@ public sealed partial class EquipmentRegisterViewModel
                 if (EditsInList) Source.WithItemTemplate<EquipmentRegisterRow>("Room", RoomEditor, r => r.Room);
                 else Source.WithItemText<EquipmentRegisterRow, string>("Room", r => r.Room);
                 break;
+            case "Tags": Source.WithItemWrappedText<EquipmentRegisterRow>("Tags", r => r.TagsText, TrimmedGridColumns.Share(2), minWidth: 110); break;
+            case "HealthSystem": Source.WithItemWrappedText<EquipmentRegisterRow>("Site group", r => r.HealthSystem, TrimmedGridColumns.Share(2), minWidth: 130); break;
             case "Department": Source.WithItemText<EquipmentRegisterRow, string>("Department", r => r.Department); break;
             case "Installed": Source.WithItemTemplate<EquipmentRegisterRow>("Installed", r => TextCell(r.InstalledText), r => EquipmentRegisterRow.DateKey(r.Unit.InstallDate)); break;
             case "Age": Source.WithItemTemplate<EquipmentRegisterRow>("Age", r => TextCell(r.AgeText), r => r.AgeSortKey); break;
@@ -281,6 +283,10 @@ public sealed partial class EquipmentRegisterViewModel
     /// <summary>A saved view from before EQM.09 names the grouped view "By site": read it as Grouped by site.</summary>
     internal static ListViewState Upgrade(ListViewState state)
     {
+        // The Health system chip (2.93) kept the name; the Site group chip keeps the group's key.
+        if (state.Text("HealthSystem") is { Length: > 0 } name && !state.ContainsKey(SiteGroupFilter.Key)
+            && HealthSystemTree.Read().Nodes.FirstOrDefault(n => n.System.Name == name) is { } group)
+            state = new ListViewState(state).With(SiteGroupFilter.Key, group.Key);
         if (state.Text("View") != LegacyBySiteMode) return state;
         var copy = new ListViewState(state).With("View", GroupedMode);
         if (!copy.ContainsKey(GroupByKey)) copy.With(GroupByKey, GroupBySite);

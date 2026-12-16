@@ -12,7 +12,11 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>What the Site Map shows: every site, the due schedule of the units in use and their work states.</summary>
-public sealed record SiteMapInput(IReadOnlyList<Sites> Sites, IReadOnlyList<DueItem> Schedule, IReadOnlyDictionary<int, WorkState> Work);
+public sealed record SiteMapInput(IReadOnlyList<Sites> Sites, IReadOnlyList<DueItem> Schedule, IReadOnlyDictionary<int, WorkState> Work)
+{
+    /// <summary>The site groups to choose from.</summary>
+    public HealthSystemTree Groups { get; init; } = HealthSystemTree.Empty;
+}
 
 /// <summary>
 /// The Site Map dialog (glossary: Site Map; Dashboard, administrators and physicists; hidden from clients): a pin per site
@@ -40,6 +44,7 @@ public sealed partial class SiteMapViewModel : ViewModelBase
         _read = read;
         _geocoder = geocoder;
         TileSource = tiles;
+        GroupChoice.Changed += ApplyFilters;
         Location = new SiteLocationEditorViewModel(geocoder, () => LocatingSite?.AddressText ?? string.Empty);
         Reload();
     }
@@ -50,7 +55,7 @@ public sealed partial class SiteMapViewModel : ViewModelBase
         var sites = EquipmentManager.GetSites();
         var units = EquipmentManager.GetUnits().Where(u => !u.IsRetired).ToList();
         var schedule = TestSchedule.GetSchedule(units, sites, today);
-        return new SiteMapInput(sites, schedule, UnitWork.For(schedule));
+        return new SiteMapInput(sites, schedule, UnitWork.For(schedule)) { Groups = HealthSystemTree.Read() };
     }
 
     /// <summary>The part of the world shown; the map control pans and zooms it.</summary>
@@ -67,6 +72,9 @@ public sealed partial class SiteMapViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<string> _physicistChoices = new[] { SiteMap.AllPhysicists };
 
     [ObservableProperty] private string _selectedPhysicist = SiteMap.AllPhysicists;
+
+    /// <summary>Only the sites of one site group, and of the groups in it.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
 
     /// <summary>Only sites with a unit overdue or due within 30 days.</summary>
     [ObservableProperty] private bool _dueWithin30Days;
@@ -85,6 +93,7 @@ public sealed partial class SiteMapViewModel : ViewModelBase
     private void Reload()
     {
         var input = _read();
+        GroupChoice.Use(input.Groups);
         (_allPins, _allMissing) = SiteMap.Build(input.Sites, input.Schedule, input.Work);
         var choices = SiteMap.PhysicistChoices(_allPins, _allMissing);
         PhysicistChoices = choices;
@@ -94,8 +103,8 @@ public sealed partial class SiteMapViewModel : ViewModelBase
 
     private void ApplyFilters()
     {
-        Pins = _allPins.Where(p => SiteMap.Passes(p.Physicists, p.NeedsVisitSoon, SelectedPhysicist, DueWithin30Days)).ToList();
-        Missing.ReplaceAll(_allMissing.Where(m => SiteMap.Passes(m.Physicists, m.NeedsVisitSoon, SelectedPhysicist, DueWithin30Days)));
+        Pins = _allPins.Where(p => GroupChoice.Keep(p.SiteId) && SiteMap.Passes(p.Physicists, p.NeedsVisitSoon, SelectedPhysicist, DueWithin30Days)).ToList();
+        Missing.ReplaceAll(_allMissing.Where(m => GroupChoice.Keep(m.Site.SiteID) && SiteMap.Passes(m.Physicists, m.NeedsVisitSoon, SelectedPhysicist, DueWithin30Days)));
         OnPropertyChanged(nameof(HasMissing));
         Summary = $"{Pins.Count.Plural("site")} on the map" + (Missing.Count > 0 ? $" · {Missing.Count} without a location" : string.Empty);
     }

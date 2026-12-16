@@ -31,9 +31,10 @@ public static class SignedReportArchive
     public static IReadOnlyList<SignedReport> Read(User? viewer, int? siteId = null)
     {
         var visible = ClientAccess.VisibleSiteIds(viewer);
-        var sites = EquipmentManager.GetSites().Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)) && (siteId is null || id == siteId))
+        // An archived site stays closed, but its signed reports stay the client's to read (Q75).
+        var sites = EquipmentManager.GetAllSites().Where(s => s.SiteID is { } id && (visible is null || visible.Contains(id)) && (siteId is null || id == siteId))
             .ToDictionary(s => s.SiteID!.Value);
-        return EquipmentManager.GetUnits()
+        return EquipmentManager.GetAllUnits()
             .Where(u => u.id is not null && u.SiteID is { } site && sites.ContainsKey(site) && ClientAccess.InArea(viewer, u.Modality))
             .SelectMany(u => TestManager.GetSessions(u.id!.Value).Where(s => s is { IsComplete: true, IsSigned: true, Id: not null })
                 .Select(s => new SignedReport(sites[u.SiteID!.Value], u, s)))

@@ -50,9 +50,10 @@ public static class ClientWriteCheck
         if (ClientAreaFilter.Of(user, me, rows.FindHead, rows.Find) is { } area && ((stored is not null && !area.Allows(stored)) || !area.Allows(table.Name, merged)))
             return false;
 
-        var sites = ClientScopes.SitesOf(user);
+        var sites = ClientScopes.SitesOf(user, rows.Find);
         var site = stored?.SiteUid ?? RowDerivation.SiteUid(rows, table, uid, row);
         if (site is null || !sites.Contains(site)) return false;
+        if (ArchivedSites.Is(rows.Find, site)) return false;   // an archived client (Q75) is read only until it is restored
 
         foreach (var column in table.Columns.Where(c => c.Kind == ColumnKind.Link && rule.Allows(c.Name)))
         {
@@ -92,7 +93,7 @@ public static class ClientWriteCheck
         // A retest request names a follow-up of its own unit only (as the app checks, D309).
         if (string.Equals(table.Name, "ClientRequests", StringComparison.OrdinalIgnoreCase)
             && SyncPayload.LinkUid(row, "TestIssueID") is { } issueUid
-            && (UnitOfIssue(rows, issueUid) is not { } issueUnit || issueUnit != SyncPayload.LinkUid(row, "UnitID")))
+            && (UnitOfIssue(rows, issueUid) is not { } issueUnit || !SameRecord(rows, issueUnit, SyncPayload.LinkUid(row, "UnitID"))))
             return false;
 
         // A requested document is sent as a file on the account's own message in the item's own conversation, and one file answers
@@ -120,13 +121,17 @@ public static class ClientWriteCheck
         }
 
         if (rule.SameParent is { } same
-            && (SyncPayload.LinkUid(row, same.Link) is not { } child || rows.Find(child)?.ParentUid != SyncPayload.LinkUid(row, same.Parent)))
+            && (SyncPayload.LinkUid(row, same.Link) is not { } child || !SameRecord(rows, rows.Find(child)?.ParentUid, SyncPayload.LinkUid(row, same.Parent))))
             return false;
 
         if (rule.NameColumn is { } name) row[name] = ClientWrites.DisplayName(userRow);
         if (rule.StampColumn is { } stamp) row[stamp] = ClientWrites.Stamp(now);
         return true;
     }
+
+    /// <summary>True when both name one record, or records merged into one (Q72): a computer names the kept unit, the test its own.</summary>
+    private static bool SameRecord(IRowWriter rows, string? a, string? b) =>
+        a == b || a is not null && b is not null && MergedRecords.Resolve(rows.Find, a) == MergedRecords.Resolve(rows.Find, b);
 
     /// <summary>The unit of a follow-up's test session (TestIssues.SessionID → TestSessions.UnitID), or null.</summary>
     private static string? UnitOfIssue(IRowWriter rows, string issueUid)

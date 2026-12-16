@@ -70,13 +70,18 @@ public sealed class ClientReadService(PullService pull)
     private ClientView Load(Account account)
     {
         var view = new ClientView();
+        var merged = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var change in pull.ReadAll(account, Tables))
         {
             var row = change.Row!;
             switch (change.Table)
             {
+                case "Sites" or "Units" when MergedRecords.TargetOf(row) is { } kept:
+                    merged[change.Uid] = kept;   // a duplicate: its records are read as the kept record's (Q72)
+                    break;
                 case "Sites":
                     view.Sites[change.Uid] = Text(row, "SiteName") ?? "Unnamed site";
+                    if (ArchivedSites.IsArchived(row)) view.Archived.Add(change.Uid);
                     break;
                 case "Units":
                     if (SyncPayload.LinkUid(row, "SiteID") is { } unitSite) view.Units.Add(new UnitRow(change.Uid, unitSite, row));
@@ -95,6 +100,10 @@ public sealed class ClientReadService(PullService pull)
                     break;
             }
         }
+
+        for (var i = 0; merged.Count > 0 && i < view.Units.Count; i++) view.Units[i] = view.Units[i] with { Site = MergedRecords.Follow(merged, view.Units[i].Site) };
+        for (var i = 0; merged.Count > 0 && i < view.Sessions.Count; i++) view.Sessions[i] = view.Sessions[i] with { Unit = MergedRecords.Follow(merged, view.Sessions[i].Unit) };
+        foreach (var rule in view.Rules.Where(r => merged.ContainsKey(r.Key.Item1)).ToList()) view.Rules.TryAdd((MergedRecords.Follow(merged, rule.Key.Item1), rule.Key.Item2), rule.Value);
 
         foreach (var session in view.Sessions)
             if (session.Date is { } tested && (!view.LastTested.TryGetValue(session.Unit, out var known) || tested > known))
@@ -116,8 +125,12 @@ public sealed class ClientReadService(PullService pull)
         public Dictionary<(string Site, string Modality), int?> Rules { get; } = new();
         public Dictionary<string, int?> Standard { get; } = new(StringComparer.Ordinal);   // by TestIntervals Uid
 
+        /// <summary>Archived sites (Q75): their units and tests can be read, but nothing is due.</summary>
+        public HashSet<string> Archived { get; } = new(StringComparer.Ordinal);
+
         public int? IntervalFor(UnitRow unit)
         {
+            if (Archived.Contains(unit.Site)) return null;
             var key = Modality(Text(unit.Row, "Modality"));
             return DueRules.IntervalFor(Number(unit.Row, "TestIntervalMonths"),
                 key.Length > 0 && Rules.TryGetValue((unit.Site, key), out var own) ? own : null,

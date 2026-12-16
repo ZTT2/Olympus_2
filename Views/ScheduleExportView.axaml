@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="640"
              x:Class="Olympus_2.Views.ScheduleExportView"
@@ -23,7 +24,11 @@
                 <ComboBox x:Name="ScheduleSourceBox" shadUi:ControlAssist.Label="What to send *" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"
                           HorizontalAlignment="Stretch" IsVisible="{Binding ChooseSource}" />
                 <ComboBox x:Name="ScheduleSiteBox" shadUi:ControlAssist.Label="Site *" ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}"
-                          HorizontalAlignment="Stretch" IsVisible="{Binding ShowSite}" />
+                          HorizontalAlignment="Stretch" IsVisible="{Binding ShowSite}" IsEnabled="{Binding CanChooseSite}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowGroup}">
+                    <TextBlock Classes="FieldLabel" Text="Or a site group" />
+                    <views:SiteGroupBox DataContext="{Binding GroupChoice}" />
+                </StackPanel>
                 <ComboBox x:Name="ScheduleFrequencyBox" shadUi:ControlAssist.Label="How often *" ItemsSource="{Binding Frequencies}"
                           SelectedItem="{Binding Frequency}" HorizontalAlignment="Stretch" />
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">

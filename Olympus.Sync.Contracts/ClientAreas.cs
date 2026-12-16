@@ -172,6 +172,7 @@ public static class ClientAreas
         var parts = new JsonArray();
         foreach (var column in tie.UnitLink is { } unit ? [unit] : tie.Links.Select(l => l.Name).Append(tie.ModalityColumn).OfType<string>())
             parts.Add(row[column]?.DeepClone());
+        if (tie.Table == "Units") parts.Add(row["MergedIntoID"]?.DeepClone());   // a duplicate is in the area of the unit that stays (Q72)
         if (tie.UnitLink is null)
             foreach (var (child, column) in tie.ChildUnits)
                 foreach (var uid in UnitsOfChild(payload, child, column).Order(StringComparer.Ordinal)) parts.Add((JsonNode)uid);

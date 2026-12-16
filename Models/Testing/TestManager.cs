@@ -205,14 +205,15 @@ public static partial class TestManager
     /// <summary>
     /// The unit's newest completed test on or before the given day, other than the one being edited, with its results.
     /// This is what a new or edited test is compared with ("Previous"). An imported test counts too for staff; when the test being edited
-    /// is signed, only one it was signed with (<see cref="ShownTo"/>).
+    /// is signed, only one it was signed with (<see cref="ShownTo"/>). With <paramref name="sameUnit"/> (a report, the editor and the check before
+    /// signing) only tests that name the same unit themselves count, not those of a duplicate that was merged (<see cref="RecordedPlaces"/>).
     /// </summary>
-    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore)
+    public static TestSession? GetPreviousCompleted(int unitId, int? excludeSessionId, DateTime onOrBefore, bool sameUnit = false)
     {
         var id = Db.Query($"""
                           SELECT ID FROM TestSessions
                           WHERE UnitID = $u AND {StoredStatus("TestSessions")} AND ID IS NOT $x AND TestDate <= $d
-                            AND {ShownTo("TestSessions", "$x")}
+                            AND {ShownTo("TestSessions", "$x")}{(!sameUnit ? "" : excludeSessionId is null ? $" AND {RecordedPlaces.NamesUnit("TestSessions", "$u")}" : $" AND {RecordedPlaces.SameUnit("TestSessions", "$x")}")}
                           ORDER BY TestDate DESC, ID DESC LIMIT 1
                           """,
             r => r.Int(0), ("$u", unitId), ("$x", excludeSessionId), ("$d", EndOf(onOrBefore))).FirstOrDefault();
@@ -299,6 +300,7 @@ public static partial class TestManager
         // The stored row is read under the write lock (BEGIN IMMEDIATE), so the signed/unsigned decision, the version and
         // the audit's "before" values can't be outdated by another writer before this save writes.
         using var transaction = Db.BeginWrite(connection);
+        session.UnitId = MergedLinks.Resolve(transaction, "Units", session.UnitId);   // merged into another unit while the editor was open (Q72)
         var stored = session.Id is { } existingId ? GetSession(transaction, columns, existingId) : null;
         // The test was deleted since the editor opened it (another window): saving would write results that belong to no test.
         if (session.Id is not null && stored is null) throw new InvalidOperationException("That test no longer exists.");
@@ -686,10 +688,11 @@ public static partial class TestManager
     /// (<see cref="TestResult.LeftOutByRules"/>) is not one of them. With <paramref name="shownTo"/>, the id of a test, only what that
     /// test is compared with (<see cref="ShownTo"/>): the trend of its report.
     /// </summary>
-    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, int? shownTo = null)
+    public static List<ResultPoint> GetResults(IReadOnlyCollection<int>? unitIds, int? shownTo = null, bool sameUnit = false)
     {
         if (unitIds is { Count: 0 }) return new List<ResultPoint>();
         var filter = unitIds is null ? "" : $" AND s.UnitID IN ({string.Join(",", unitIds.Distinct())})";
+        if (sameUnit && shownTo is not null) filter += $" AND {RecordedPlaces.SameUnit("s", "$shown")}";
         return Db.Query($"""
                          SELECT s.UnitID, s.ID, s.TestDate, r.TestID, r.TestName, r.Section, r.Method, r.ResultValue, r.ResultUnit,
                                 r.Decimals, r.Status, r.LimitMin, r.LimitMax, {ImportMarkColumns}

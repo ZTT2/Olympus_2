@@ -15,6 +15,7 @@ Every file has an overview and a table of its members with inputs, outputs and b
 - [Olympus.SyncService/Endpoints](#olympussyncserviceendpoints) (3 files)
 - [Olympus.SyncService/Files](#olympussyncservicefiles) (3 files)
 - [Olympus.SyncService/Sync](#olympussyncservicesync) (5 files)
+- [Olympus.Browser](#olympusbrowser) (by folder)
 - [tools/FormFactorGen](#toolsformfactorgen) (1 files)
 - [tools/IrStrengthCal](#toolsirstrengthcal) (3 files)
 - [tools/XsecGen](#toolsxsecgen) (5 files)
@@ -626,6 +627,23 @@ The columns the service derives from a payload on push (§10.1), so that pulls, 
 | `RowDerivation.NaturalKey` | `table`, `row` | string? | The natural key with case and surrounding spaces removed; null when every part is empty. |
 | `RowDerivation.ClientVisible` | `w`, `table`, `row` | bool | True when a client account may see the record under the catalogue's client row filter. |
 | `RowDerivation.FileHashes` | `node` | IReadOnlyCollection<string> | The SHA-256 of every file reference in the payload, children included. |
+
+## Olympus.Browser
+
+The browser client (D363): an Avalonia WebAssembly app (`net10.0-browser`) that the sync service serves at `/app/`. Described by folder; [its README](../../Olympus.Browser/README.md) has the rules and how to run it. Tests: `Tests/Olympus.Browser.Tests`.
+
+| File or folder | What it does |
+|---|---|
+| `Program.cs`, `App.axaml(.cs)`, `BrowserFonts.cs` | Start with the page's address; theme, page templates, IBM Plex Sans. |
+| `BrowserHistory.cs`, `wwwroot/history.js` | One browser history entry per step of `ShellViewModel.BackDepth`; Back calls `GoBack`, Forward is undone. |
+| `Services/ServiceAddress` | The service's address: the page's origin, or `?api=` when the page and that service are both on this computer. |
+| `Services/ClientApi`, `ClientSession`, `WireJson` | Sign-in and the new-password step; the signed-in calls, tokens in memory, one refresh for calls made together, `Expired` once when the service no longer takes the sign-in. |
+| `Services/ClientProblems` | `ClientProblemException` (its message is a sentence for the person), `SessionOverException`, `PageText`. |
+| `Services/IdleSignOut` | Active, Warning (the last minute), TimedOut after 15 minutes; input cannot undo TimedOut. |
+| `ViewModels/ShellViewModel` | Sign-in or page, navigation, back stack, unread badge, idle sign-out; `Leave` drops all pages. |
+| `ViewModels/PageViewModel` and its pages | `ReloadAsync` with loading, empty and problem states; Dashboard, Units (search), Unit detail, Messages (drafts per conversation, mark read, send). |
+| `ViewModels/UnitStatusWord` | The word, sentence and colour of a due state; `PageFormat` for dates. |
+| `Views/`, `Styles/` | One view per page; `ShellView` sets the width classes; `Sizes.axaml` sets the theme's sizes in page pixels. |
 
 ## tools/FormFactorGen
 

@@ -11,7 +11,7 @@ namespace Olympus.SyncService.Sync;
 public static class UnitChangeReadCheck
 {
     /// <summary>The first catalogue version whose app knows the reports.</summary>
-    public const int FirstCatalogue = 70;
+    public const int FirstCatalogue = 71;
 
     /// <param name="catalogueVersion">The version the app names; null for an app that names none.</param>
     public static bool IsHidden(StoredRow row, int? catalogueVersion) =>

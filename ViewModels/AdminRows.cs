@@ -19,7 +19,7 @@ public partial class SiteChoice : ObservableObject
     public SiteChoice(Sites site, bool selected)
     {
         SiteId = site.SiteID ?? 0;
-        Name = site.Name ?? "Unnamed site";
+        Name = (site.Name ?? "Unnamed site") + (site.IsArchived ? " (archived)" : "");
         Detail = string.Join(" · ", new[] { site.FacilityName, site.City, site.State }.Where(x => !string.IsNullOrWhiteSpace(x)));
         _isSelected = selected;
     }

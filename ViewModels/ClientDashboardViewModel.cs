@@ -117,7 +117,9 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
     public bool ShowsScopeText => !CanPickSite && ScopeText.Length > 0;
 
     /// <summary>The one line under the header for an account with no sites, or null.</summary>
-    public string? Notice => _all.Sites.Count == 0 && IsLimited
+    public string? Notice => _all.ArchivedSites.Count > 0
+        ? $"{string.Join(", ", _all.ArchivedSites)}: your medical physicist closed this site. You can still open its signed reports."
+        : _all.Sites.Count == 0 && IsLimited
         ? "No sites have been assigned to this account yet. Please contact your medical physicist."
         : null;
 

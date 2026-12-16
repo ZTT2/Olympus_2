@@ -25,12 +25,21 @@ public partial class DashboardViewModel
             () => user.AccessLevel == AccessLevels.Client ? new List<OpenDraft>() : OpenDrafts.For(user),
             drafts =>
             {
-                MyOpenDrafts.ReplaceAll(drafts);
-                DraftRows = drafts.Select(d => new DraftRow(d, System.DateTime.Today)).ToList();
-                OnPropertyChanged(nameof(HasMyOpenDrafts));
-                OnPropertyChanged(nameof(MyOpenDraftsText));
-                ShowNextActions();
+                _allDrafts = drafts;
+                ShowMyOpenDrafts();
             });
+    }
+
+    private IReadOnlyList<OpenDraft> _allDrafts = [];
+
+    /// <summary>The drafts of the chosen site group.</summary>
+    private void ShowMyOpenDrafts()
+    {
+        MyOpenDrafts.ReplaceAll(_allDrafts.Where(d => GroupChoice.Keep(d.SiteId)).ToList());
+        DraftRows = MyOpenDrafts.Select(d => new DraftRow(d, System.DateTime.Today)).ToList();
+        OnPropertyChanged(nameof(HasMyOpenDrafts));
+        OnPropertyChanged(nameof(MyOpenDraftsText));
+        ShowNextActions();
     }
 
     /// <summary>Resume: the draft open in the testing dialog, over its unit's Test Results tab.</summary>

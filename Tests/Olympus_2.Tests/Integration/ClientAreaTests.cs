@@ -5,6 +5,7 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Messages;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Tests.TestSupport;
 using Olympus_2.ViewModels;
 
@@ -79,6 +80,86 @@ public class ClientAreaTests
         Assert.DoesNotContain(preview.Requests!, r => r.Id == mrRequest);
         seed.As(limited);
         Assert.Contains(plain, Conversations.Read(sites).Conversations.Select(c => c.Id));
+    }
+
+    /// <summary>A save writes only what the user changed: a limit, or a status that staff gave with an answer, can come with a sync while an editor is open.</summary>
+    [Fact]
+    public void An_open_editor_does_not_bring_back_the_limit_or_the_status_it_was_opened_with()
+    {
+        using var seed = new ClientSiteSeed();
+        seed.As(seed.Admin);
+        var id = seed.AddAccount("jo", AccessLevels.Client, ClientArea.Store(["CT"])).UserId!.Value;
+        var account = UserManager.GetUser(id)!;
+        var unit = EquipmentManager.GetUnit(seed.Ct.id!.Value)!.Clone();
+        Olympus_2.Data.Db.Execute("UPDATE Users SET ClientModalities = $m WHERE ID = $id", ("$m", ClientArea.Store(["MRI"])), ("$id", id));
+        Olympus_2.Data.Db.Execute("UPDATE Units SET ServiceStatus = $s WHERE ID = $id", ("$s", UnitServiceStatus.OutOfService), ("$id", unit.id));
+
+        account.PhoneNumber = "555 0177";
+        UserManager.SaveAccount(account, null, [seed.Site], null, false);
+        unit.Room = "9";
+        Assert.True(EquipmentManager.EditUnit(unit));
+
+        Assert.Equal(("555 0177", ClientArea.Store(["MRI"])), (UserManager.GetUser(id)!.PhoneNumber, UserManager.GetUser(id)!.ClientModalities));
+        Assert.Equal(("9", UnitServiceStatus.OutOfService), (EquipmentManager.GetUnit(unit.id!.Value)!.Room, EquipmentManager.GetUnit(unit.id!.Value)!.ServiceStatus));
+
+        // What the user does change is saved, from the same copies.
+        account.ClientModalities = ClientArea.NoLimit;
+        UserManager.SaveAccount(account, null, [seed.Site], null, false);
+        Assert.Null(ClientAccess.AreaOf(UserManager.GetUser(id)));
+        unit.ServiceStatus = null;
+        Assert.True(EquipmentManager.EditUnit(unit));
+        Assert.True(EquipmentManager.GetUnit(unit.id!.Value)!.IsInService);
+    }
+
+    [Fact]
+    public void A_merged_unit_is_in_the_area_of_the_unit_that_stays()
+    {
+        using var seed = new ClientSiteSeed();
+        seed.As(seed.Admin);
+        var duplicate = seed.AddUnit("SN-MR-2", "MRI", "Signa", "2");   // the MR unit once more
+        var test = seed.Session(duplicate, DateTime.Today.AddDays(-30));
+        var limited = seed.AddAccount("jo", AccessLevels.Client, ClientArea.Store(["CT"]));
+        bool Sees()
+        {
+            using var connection = Olympus_2.Data.Db.Open();
+            var area = ClientAccess.AreaRowsOf(limited)!;
+            var (tests, unit) = (area.Shows(connection, "TestSessions", test), area.Shows(connection, "Units", duplicate.id));
+            Assert.Equal(tests, unit);
+            return unit;
+        }
+        RecordMerges.Merge(MergeKind.Unit, seed.Mr.id!.Value, duplicate.id!.Value, new Dictionary<string, MergeTake>());
+        Assert.False(Sees());
+        // The unit that stays gets another modality; the duplicate keeps the old one, and what it holds goes along all the same.
+        var kept = EquipmentManager.GetUnit(seed.Mr.id!.Value)!.Clone();
+        kept.Modality = "CT";
+        Assert.True(EquipmentManager.EditUnit(kept));
+        Assert.True(Sees());
+    }
+
+    /// <summary>An archived site keeps its signed reports for the client (Q75), in its area only; the search box reads units of archived sites too.</summary>
+    [Fact]
+    public void The_limit_holds_for_an_archived_site_and_for_the_search_box()
+    {
+        using var seed = new ClientSiteSeed();
+        seed.As(seed.Admin);
+        seed.Session(seed.Ct, DateTime.Today.AddDays(-30), acknowledged: true);
+        seed.Session(seed.Mr, DateTime.Today.AddDays(-30), acknowledged: true);
+        var limited = seed.AddAccount("jo", AccessLevels.Client, ClientArea.Store(["CT"]));
+        var sites = new HashSet<int> { seed.Site };
+        for (var round = 0; round < 2; round++)
+        {
+            foreach (var signedIn in new[] { limited, seed.Admin })   // the contact, and staff who preview its pages
+            {
+                seed.As(signedIn);
+                Assert.Equal([seed.Ct.id], ClientDashboard.Load(sites, null, DateTime.Today, limited).Reports.Select(r => r.Unit.id));
+                Assert.Equal([seed.Ct.id], SignedReportArchive.Read(limited).Select(r => r.Unit.id));
+            }
+
+            seed.As(limited);
+            Assert.DoesNotContain(GlobalSearch.BuildIndex().Entries, e => e.Hit.UnitId == seed.Mr.id);
+            seed.As(seed.Admin);
+            if (round == 0) SiteArchive.Archive(seed.Site, "Closed", DateTime.Now);
+        }
     }
 
     [Fact]

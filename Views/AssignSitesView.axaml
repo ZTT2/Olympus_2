@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.AssignSitesView"
+             x:DataType="vm:AssignSitesViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Assign Sites to Group: the group, then the sites that go in it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Assign Sites to Group" Lead="A site is in one group at most: it leaves the group it is in now. Sites you do not tick stay where they are."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <ComboBox x:Name="GroupBox" shadUi:ControlAssist.Label="Site group" HorizontalAlignment="Stretch" PlaceholderText="Choose a group" ItemsSource="{Binding Places}"
+                          SelectedItem="{Binding Place}" ItemTemplate="{x:Static views:SiteGroupBox.PlaceLine}" SelectionBoxItemTemplate="{x:Static views:SiteGroupBox.PlaceName}"
+                          AutomationProperties.Name="Site group" />
+                <views:SiteTickListView DataContext="{Binding Sites}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Check" PrimaryCommand="{Binding AssignCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

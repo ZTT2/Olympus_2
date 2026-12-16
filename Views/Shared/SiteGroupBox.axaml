@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:DataType="vm:SiteGroupChoice"
+             x:Class="Olympus_2.Views.SiteGroupBox">
+    <!-- The drop-down of site groups (SiteGroupChoice): a group is indented under the group it is in -->
+    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+              ToolTip.Tip="Show the sites of one site group, and of the groups in it" AutomationProperties.Name="Site group">
+        <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SiteGroupOption">
+                <TextBlock Text="{Binding Label}" Margin="{Binding Level, Converter={x:Static views:TreeIndent.Instance}}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </ComboBox.ItemTemplate>
+        <ComboBox.SelectionBoxItemTemplate>
+            <DataTemplate x:DataType="vm:SiteGroupOption">
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </ComboBox.SelectionBoxItemTemplate>
+    </ComboBox>
+</UserControl>

@@ -148,9 +148,9 @@ public static class VisitReminders
         List<VisitReminderCandidate> visits;
         try
         {
-            visits = Db.Query("""
+            visits = Db.Query($"""
                               SELECT t.ID, t.SiteID, COALESCE(s.SiteName, ''), t.StartAt FROM CalendarTasks t JOIN Sites s ON s.ID = t.SiteID
-                              WHERE t.Kind = $kind AND t.IsScheduled = 1 AND t.IsCompleted = 0 AND t.SiteID IS NOT NULL
+                              WHERE t.Kind = $kind AND t.IsScheduled = 1 AND t.IsCompleted = 0 AND t.SiteID IS NOT NULL AND {LiveRecords.Site("s")}
                               """, r => new VisitReminderCandidate(r.GetInt32(0), r.GetInt32(1), r.GetString(2),
                     DateTime.Parse(r.GetString(3), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)), ("$kind", TaskKinds.Store(TaskKind.Visit)));
         }

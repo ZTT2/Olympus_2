@@ -23,6 +23,9 @@ public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet
     /// <summary>The colleagues the viewer covers for today (Q16): their units are planned with the viewer's own, on the viewer's tasks.</summary>
     public Models.Planning.CoverSet Cover { get; init; } = Models.Planning.CoverSet.None;
 
+    /// <summary>The site groups to choose from.</summary>
+    public HealthSystemTree Groups { get; init; } = HealthSystemTree.Empty;
+
     /// <summary>
     /// Reads what Plan Week needs: the units in use and their schedule, the units already on the calendar, and the physicists:
     /// the viewer, and for an administrator every account named as a unit's Primary physicist. Boards opens Plan Week with it.
@@ -37,7 +40,8 @@ public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet
                 .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
         return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today)
         {
-            Cover = Models.Planning.WorkCoverStore.For(viewer, today)
+            Cover = Models.Planning.WorkCoverStore.For(viewer, today),
+            Groups = HealthSystemTree.Read()
         };
     }
 }
@@ -107,6 +111,8 @@ public partial class WeekPlanViewModel : ViewModelBase
         _physicist = Physicists.FirstOrDefault(p => p.Value.UserId == input.Viewer.UserId) ?? Physicists.FirstOrDefault();
         _window = WindowChoices[1];
         _limit = LimitChoices[2];
+        GroupChoice.Use(input.Groups);
+        GroupChoice.Changed += Build;
         Build();
     }
 
@@ -114,6 +120,9 @@ public partial class WeekPlanViewModel : ViewModelBase
     public IReadOnlyList<PlanChoice<User>> Physicists { get; }
     public IReadOnlyList<PlanChoice<int>> WindowChoices { get; }
     public IReadOnlyList<PlanChoice<int>> LimitChoices { get; }
+
+    /// <summary>Plans only the sites of one site group, and of the groups in it.</summary>
+    public SiteGroupChoice GroupChoice { get; } = new();
 
     /// <summary>Administrators plan for any physicist with units; a physicist plans their own.</summary>
     public bool CanChoosePhysicist => _input.Viewer.IsAdministrator && Physicists.Count > 1;
@@ -140,7 +149,7 @@ public partial class WeekPlanViewModel : ViewModelBase
 
     public string EmptyText => Physicist is null
         ? "No physicist to plan for."
-        : $"No units of {Physicist.Label} are overdue or due in the next {Window.Value} days, or they are on the calendar already.";
+        : $"No units of {Physicist.Label}{(GroupChoice.Chosen is { } group ? " in " + group : "")} are overdue or due in the next {Window.Value} days, or they are on the calendar already.";
 
     /// <summary>"4 sites · 12 units · 2 for next week".</summary>
     [ObservableProperty] private string _summary = string.Empty;
@@ -161,7 +170,8 @@ public partial class WeekPlanViewModel : ViewModelBase
         var physicist = Physicist?.Value;
         var units = physicist is null
             ? new List<DueItem>()
-            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist) || physicist.UserId == _input.Viewer.UserId && _input.Cover.Covers(i.Unit.Owner)).ToList();
+            : _input.Schedule.Where(i => GroupChoice.Keep(i.Unit.SiteID)
+                && (WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist) || physicist.UserId == _input.Viewer.UserId && _input.Cover.Covers(i.Unit.Owner))).ToList();
         var plan = WeekPlanner.Plan(units, Week.Value, _input.Today, Window.Value, Limit.Value,
             i => i.Unit.id is { } id && _input.ScheduledUnitIds.Contains(id) || _input.OpenTaskNames.Contains(i.TaskName));
         _building = true;

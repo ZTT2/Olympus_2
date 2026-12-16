@@ -117,8 +117,9 @@ public static class DashboardCharts
     /// Every chart, in the order the Dashboard shows them (reads the database). With <paramref name="include"/>, only the charts
     /// whose title it accepts are built, and a read no included chart needs is never made (DSH-23: hidden cards cost nothing).
     /// </summary>
+    /// <param name="history">Only the tests, follow-ups, QC, shielding and dose reports of these units and sites; null for all. Test equipment is of no site.</param>
     public static IReadOnlyList<DashboardChart> Load(IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, DateTime today,
-        Func<string, bool>? include = null)
+        Func<string, bool>? include = null, ChartHistory? history = null)
     {
         today = today.Date;
         var allUnits = units;
@@ -129,14 +130,14 @@ public static class DashboardCharts
         var from = FirstMonth(today);
         var fromLastYear = from.AddMonths(-Months);   // the per-month charts keep the same months a year earlier (DSH.20)
         var schedule = Defer(() => TestSchedule.GetSchedule(units, sites, today));
-        var sessionsTwoYears = Defer(() => CompletedSessions(fromLastYear));
+        var sessionsTwoYears = Defer(() => CompletedSessions(fromLastYear).Where(s => history.HasUnit(s.UnitId)).ToList());
         var sessions = Defer(() => sessionsTwoYears.Value.Where(s => s.Date >= from).ToList());
-        var issues = Defer(() => TestIssues.Get(includeResolved: true));
-        var turnaround = Defer(() => TurnaroundRows(from, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
+        var issues = Defer(() => TestIssues.Get(includeResolved: true).Where(i => history.HasUnit(i.UnitId)).ToList());
+        var turnaround = Defer(() => TurnaroundRows(from, history, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null)));
-        var qc = Defer(() => QcRecords(QcFrom(today)));
+        var qc = Defer(() => QcRecords(QcFrom(today), history));
         var instruments = Defer(() => Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>()));
-        var doseReportsTwoYears = Defer(() => DoseReports(fromLastYear));
+        var doseReportsTwoYears = Defer(() => DoseReports(fromLastYear, history));
         var doseReports = Defer(() => doseReportsTwoYears.Value.Where(r => r.Date >= from).ToList());
 
         var builders = new (string Title, Func<DashboardChart> Build)[]
@@ -158,8 +159,8 @@ public static class DashboardCharts
             (SessionsByOverallResult, () => OverallResults(sessions.Value.Select(s => s.OverallResult))),
             (SessionsByPhysicist, () => Physicists(sessions.Value.Select(s => s.Physicist))),
             (SessionsByModality, () => SessionModalities(sessions.Value.Select(s => s.UnitId is { } id && unitModality.TryGetValue(id, out var m) ? m : null))),
-            (FailedResultsPerMonth, () => FailedPerMonth(FailedResultMonths(fromLastYear), today)),
-            (MostFailedTests, () => MostFailed(FailedTests(from))),
+            (FailedResultsPerMonth, () => FailedPerMonth(FailedResultMonths(fromLastYear, history), today)),
+            (MostFailedTests, () => MostFailed(FailedTests(from, history))),
             (TurnaroundPerMonth, () => Turnaround(turnaround.Value, today)),
             (TurnaroundByPhysicist, () => TurnaroundPhysicists(turnaround.Value)),
             (TurnaroundBySite, () => TurnaroundSites(turnaround.Value)),
@@ -174,9 +175,9 @@ public static class DashboardCharts
             (InstrumentsByCalibrationState, () => CalibrationStates(instruments.Value.Select(i => i.StateOn(today)))),
             (InstrumentsByCategory, () => Categories(instruments.Value.Select(i => i.Category))),
 
-            (DesignsByStatus, () => DesignStatuses(Statuses("ShieldingDesigns", "SELECT Status, COUNT(*) FROM ShieldingDesigns GROUP BY Status"))),
+            (DesignsByStatus, () => DesignStatuses(Statuses("ShieldingDesigns", $"SELECT Status, COUNT(*) FROM ShieldingDesigns WHERE {history.UnitsSql("UnitID")} GROUP BY Status"))),
             (VerificationsByResult, () => VerificationResults(Statuses("ShieldingVerifications",
-                "SELECT Result, COUNT(*) FROM ShieldingVerifications WHERE Status IN ($c, $s) GROUP BY Result",
+                $"SELECT Result, COUNT(*) FROM ShieldingVerifications WHERE Status IN ($c, $s) AND {history.UnitsSql("UnitID")} GROUP BY Result",
                 ("$c", VerificationStatuses.Complete), ("$s", VerificationStatuses.Signed)))),
             (DoseReportsPerMonth, () => DoseReportMonths(CountByMonth(doseReportsTwoYears.Value.Select(r => r.Date)), today)),
             (DoseReportsByExamType, () => ExamTypes(doseReports.Value.Select(r => r.ExamType))),
@@ -558,7 +559,7 @@ public static class DashboardCharts
     /// The signed, complete test sessions tested since <paramref name="from"/>, with their report delivery (if any) and
     /// the unit's site name.
     /// </summary>
-    private static List<TurnaroundRow> TurnaroundRows(DateTime from, IReadOnlyDictionary<int, string?> unitSite)
+    private static List<TurnaroundRow> TurnaroundRows(DateTime from, ChartHistory? history, IReadOnlyDictionary<int, string?> unitSite)
     {
         var deliveries = ReportDeliveries.All();
         return Read("TestSessions", c => Db.Query(c,
@@ -566,7 +567,7 @@ public static class DashboardCharts
                     "WHERE Status = $s AND SignedDate IS NOT NULL AND TestDate >= $from",
                     r => (Id: r.Int(0) ?? 0, Date: ParseDate(r.Str(1)), Signed: ParseDate(r.Str(2)), UnitId: r.Int(3), Physicist: r.Str(4)),
                     ("$s", TestSession.Complete), ("$from", From(from)))
-                .Where(r => r.Date is not null)
+                .Where(r => r.Date is not null && history.HasUnit(r.UnitId))
                 .Select(r =>
                 {
                     var delivery = deliveries.GetValueOrDefault(r.Id);
@@ -605,17 +606,17 @@ public static class DashboardCharts
         "FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID WHERE s.Status = $s AND r.Status = $f AND s.TestDate >= $from AND " +
         TestManager.NotLeftOutByRules;
 
-    private static Dictionary<string, int> FailedResultMonths(DateTime from) =>
+    private static Dictionary<string, int> FailedResultMonths(DateTime from, ChartHistory? history) =>
         Read("TestResults", c => Db.Query(c,
-                "SELECT substr(s.TestDate, 1, 7), COUNT(*) " + FailedResultsSql + " GROUP BY substr(s.TestDate, 1, 7)",
+                "SELECT substr(s.TestDate, 1, 7), COUNT(*) " + FailedResultsSql + " AND " + history.UnitsSql("s.UnitID") + " GROUP BY substr(s.TestDate, 1, 7)",
                 r => (Month: r.Str(0) ?? string.Empty, Count: r.Int(1) ?? 0),
                 ("$s", TestSession.Complete), ("$f", TestStatus.Fail), ("$from", From(from)))
             .ToDictionary(r => r.Month, r => r.Count),
             new Dictionary<string, int>());
 
-    private static List<ChartValue> FailedTests(DateTime from) =>
+    private static List<ChartValue> FailedTests(DateTime from, ChartHistory? history) =>
         Read("TestResults", c => Db.Query(c,
-                "SELECT r.TestName, COUNT(*) " + FailedResultsSql + " GROUP BY r.TestName",
+                "SELECT r.TestName, COUNT(*) " + FailedResultsSql + " AND " + history.UnitsSql("s.UnitID") + " GROUP BY r.TestName",
                 r => new ChartValue(string.IsNullOrWhiteSpace(r.Str(0)) ? "Unnamed test" : r.Str(0)!, r.Int(1) ?? 0),
                 ("$s", TestSession.Complete), ("$f", TestStatus.Fail), ("$from", From(from))),
             new List<ChartValue>());
@@ -623,17 +624,17 @@ public static class DashboardCharts
     private static DateTime QcFrom(DateTime today) =>
         new[] { WeekStart(today).AddDays(-7 * (Weeks - 1)), today.AddDays(1 - QcDays) }.Min();
 
-    private static List<DatedRow> QcRecords(DateTime from) =>
+    private static List<DatedRow> QcRecords(DateTime from, ChartHistory? history) =>
         Read("QcRecords", c => Db.Query(c,
-                "SELECT PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $from",
+                $"SELECT PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $from AND {history.UnitsSql("UnitID")}",
                 r => (Date: ParseDate(r.Str(0)), Status: r.Str(1)), ("$from", From(from)))
             .Where(r => r.Date is not null)
             .Select(r => new DatedRow(r.Date!.Value, r.Status)).ToList(),
             new List<DatedRow>());
 
-    private static List<DoseRow> DoseReports(DateTime from) =>
+    private static List<DoseRow> DoseReports(DateTime from, ChartHistory? history) =>
         Read("DoseReports", c => Db.Query(c,
-                "SELECT ExamDate, ExamType FROM DoseReports WHERE ExamDate >= $from",
+                $"SELECT ExamDate, ExamType FROM DoseReports WHERE ExamDate >= $from AND {history.SitesSql("SiteID")}",
                 r => (Date: ParseDate(r.Str(0)), Type: r.Str(1)), ("$from", From(from)))
             .Where(r => r.Date is not null)
             .Select(r => new DoseRow(r.Date!.Value, r.Type)).ToList(),

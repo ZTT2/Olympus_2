@@ -64,10 +64,14 @@ public sealed class ClientAreaFilter(ClientArea area, string? userUid, Func<stri
         if (ClientAreas.TieOf(table) is not { } tie) return null;
         _known[uid] = false;   // a record that leads back to itself is outside
         var judged = tie.ParentDecides && parentUid is not null ? InArea(parentUid, depth + 1) ?? false
-            : payload() is { } p ? Shows(tie, p, depth) : false;
+            : payload() is { } p ? (table == "Units" ? OfKeptUnit(p, depth) : null) ?? Shows(tie, p, depth) : false;
         _known[uid] = judged;
         return judged;
     }
+
+    /// <summary>For a unit that was merged into another (Q72): whether the unit that stays is in the area; null when it was not merged, or that unit is not here.</summary>
+    private bool? OfKeptUnit(JsonObject payload, int depth) =>
+        MergedRecords.TargetOf(SyncPayload.Row(payload)) is { } kept ? InArea(kept, depth + 1) : null;
 
     private bool Shows(AreaTie tie, JsonObject payload, int depth)
     {
