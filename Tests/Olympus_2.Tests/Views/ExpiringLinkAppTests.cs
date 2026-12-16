@@ -279,6 +279,35 @@ public class ExpiringLinkAppTests
     }
 
     [AvaloniaFact]
+    public void The_switch_keeps_its_tick_until_the_question_is_answered()
+    {
+        using var seed = Seed();
+        ExpiringLinkCalls.Turn(true);
+        Action? yes = null;
+        var list = new ExpiringLinkListViewModel((_, _, _) => { }, () => GlobalConfig.currentUser, (_, _, _, go) => yes = go, () => new FakeLinks());
+        list.Load();
+        var view = new ExpiringLinkListView { DataContext = list };
+        var window = TestWindows.Show(view, 900, 700);
+        try
+        {
+            Settle();
+            var box = view.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "LinksOnBox");
+            Assert.True(box.IsChecked);
+            box.IsChecked = false;
+            Settle();
+            Assert.True(box.IsChecked);
+            yes!();
+            Settle();
+            Assert.False(box.IsChecked);
+            Assert.False(ExpiringLinkCalls.IsOn);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Clients_and_trainees_see_no_answers_and_only_an_administrator_turns_links_on()
     {
         using var seed = Seed();
