@@ -299,6 +299,13 @@ public sealed class MoneyPagesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_text_field_of_a_mark_is_named_after_its_label()
+    {
+        var view = new Olympus_2.Views.Money.MoneyMarkView { DataContext = new MoneyMarkViewModel(new DialogManager(), "Mark Paid", "", "Save", (_, _) => { }) { TextLabel = "Payment reference" } };
+        Assert.Equal("Payment reference", Avalonia.Automation.AutomationProperties.GetName(view.FindControl<Avalonia.Controls.TextBox>("TextField")!));
+    }
+
+    [AvaloniaFact]
     public void Back_to_draft_of_a_refused_invoice_first_says_that_it_gets_a_new_number()
     {
         var invoice = Invoices.Issue(Invoices.SaveDraft(_f.Draft()));

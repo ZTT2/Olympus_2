@@ -87,8 +87,8 @@ public static class ChangeReason
 }
 
 /// <summary>
-/// The answer to one change. <see cref="Payload"/> is the server's current payload for <c>lost</c> and for a rejection that
-/// carries one; <see cref="Restored"/> is the whole restored group for a rejected delete (§8.4); <see cref="OtherUid"/> is the
+/// The answer to one change. <see cref="Payload"/> is the server's current payload for <c>lost</c>, for a rejection that
+/// carries one and for an accepted change of which the service kept a value; <see cref="Restored"/> is the whole restored group for a rejected delete (§8.4); <see cref="OtherUid"/> is the
 /// existing record (duplicate) or the missing parent (retry).
 /// </summary>
 public sealed record ChangeResult(

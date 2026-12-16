@@ -152,6 +152,9 @@ public sealed class MoneySyncTests
         {
             Invoices.BackToDraft(lost);
             Assert.Null(Invoices.Get(lost)!.Number);
+            var history = AuditTrail.For(Invoices.Entity, lost.ToString());   // the number and the mark that a client's copy may have
+            Assert.Contains(history, e => e is { Field: "Number", OldValue: "INV-0001" } && string.IsNullOrEmpty(e.NewValue));
+            Assert.Contains(history, e => e.Field == "Sent" && e.OldValue == Day.ToString("yyyy-MM-dd") && string.IsNullOrEmpty(e.NewValue));
             Invoices.Issue(lost);
         });
         await h.SyncAllAsync();
@@ -399,5 +402,94 @@ public sealed class MoneySyncTests
         await h.SignInAsync(at, user.Username!);
         using var connection = at.Open();
         SyncStore.SetSessionAccount(connection, user.Username!);
+    }
+
+    /// <summary>The service kept a payment that this computer had not heard of. A second edit on the version of that answer must not take it off.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_second_edit_before_the_pull_does_not_take_the_payment_mark_off(bool savedDuringThePush)
+    {
+        using var h = new SyncHarness();
+        var (a, b) = (await ComputerAsync(h, "A"), await ComputerAsync(h, "B"));
+        h.AddSite(a, "North");
+        await h.SyncAllAsync();
+        var idA = h.As(a, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(a, "North"))))).Id;
+        var agreementA = h.As(a, () => Agreement(Site(a, "North")));
+        await h.SyncAllAsync();
+        var idB = h.As(b, () => Invoices.All().Single().Id);
+        var agreementB = h.As(b, () => ServiceAgreements.All().Single().Id);
+        h.As(a, () =>
+        {
+            Invoices.MarkPaid(idA, Day.AddDays(9), "Transfer 12");
+            ServiceAgreements.Renew(agreementA, Day.AddYears(2));
+        });
+        await h.SyncAsync(a);
+        await Fixtures.Later();
+
+        void Title(string title)
+        {
+            using var connection = b.Open();
+            Db.Execute(connection, "UPDATE ServiceAgreements SET Title = $t WHERE ID = $id", ("$t", title), ("$id", agreementB));   // a plain edit of another field
+        }
+
+        h.As(b, () => Invoices.MarkSent(idB, Day.AddDays(1)));   // b has not heard of the payment or the renewal
+        Title("First edit");
+        void Second()
+        {
+            h.As(b, () => Invoices.MarkSent(idB, Day.AddDays(2)));
+            Title("Second edit");
+        }
+
+        if (savedDuringThePush)
+        {
+            b.Interceptor.BeforePush = async () =>
+            {
+                await Fixtures.Later();
+                Second();
+            };
+            await h.SyncAsync(b);
+        }
+        else
+        {
+            b.Interceptor.Faults = (request, _) => request.RequestUri?.AbsolutePath == "/sync/pull" ? Fault.BeforeSend : Fault.None;
+            await h.SyncAsync(b, expectSuccess: false);
+            b.Interceptor.Faults = null;
+            Assert.Equal(Day.AddDays(9), h.As(b, () => Invoices.Get(idB)!.PaidDate));   // with the answer, before any pull
+            await Fixtures.Later();
+            Second();
+        }
+
+        await h.SyncAllAsync();
+        foreach (var (at, id, agreement) in new[] { (a, idA, agreementA), (b, idB, agreementB) })
+        {
+            var invoice = h.As(at, () => Invoices.Get(id)!);
+            Assert.Equal((Day.AddDays(2), Day.AddDays(9), "Transfer 12"), (invoice.SentDate, invoice.PaidDate, invoice.PaidReference));
+            var kept = h.As(at, () => ServiceAgreements.All().Single(x => x.Id == agreement));
+            Assert.Equal(("Second edit", Day.AddYears(2)), (kept.Title, kept.End));
+        }
+    }
+
+    [Fact]
+    public async Task A_refused_document_that_is_void_already_says_that_it_stays_here()
+    {
+        using var h = new SyncHarness();
+        var (a, b) = (await ComputerAsync(h, "A"), await ComputerAsync(h, "B"));
+        h.AddSite(a, "North");
+        await h.SyncAllAsync();
+        var backup = h.SnapshotService();
+        var lost = h.As(a, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(a, "North"), visit: false)))).Id;
+        await h.SyncAsync(a);
+        h.As(a, () => Invoices.Void(lost, "Twice"));
+        await h.SyncAsync(a);
+        h.RestoreService(backup);
+        h.As(b, () => Invoices.Issue(Invoices.SaveDraft(Draft(Site(b, "North"), 30m, visit: false))));
+        await h.SyncAsync(b);   // b got number 1 before a came back
+        await h.SyncAsync(a);
+
+        var conflict = Assert.Single(h.As(a, () => SyncConflictList.For(a.Context.ConnectionString, "admin", true)));
+        Assert.Contains("stays on this computer only", new Olympus_2.ViewModels.SyncConflictRow(conflict, TimeZoneInfo.Utc, false).Explanation);
+        var answered = conflict with { TableName = MoneyTables.Quotes, LocalPayload = conflict.LocalPayload!.Replace("\"Void\"", "\"Accepted\"") };
+        Assert.Contains("Make a new quote", new Olympus_2.ViewModels.SyncConflictRow(answered, TimeZoneInfo.Utc, false).Explanation);
     }
 }

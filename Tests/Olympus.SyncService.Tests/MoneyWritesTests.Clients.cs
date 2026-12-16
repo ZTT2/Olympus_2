@@ -138,4 +138,41 @@ public sealed partial class MoneyWritesTests
         var latest = await LatestAsync(_admin, invoice);
         Assert.Equal(latest!.Seq, (await _admin.PushOneAsync(Invoice(invoice, "Issued", [Line("100")], latest.Seq, 60, paid: "2026-11-10", reference: "BACS 1"))).Seq);
     }
+
+    /// <summary>The answer has what the service kept, so the sender's next edit does not take it off; an ordinary answer stays small.</summary>
+    [Fact]
+    public async Task The_answer_gives_back_a_kept_mark_and_nothing_for_an_ordinary_change()
+    {
+        await SetUpAsync();
+        string invoice = NewUid(), agreement = NewUid();
+        var issued = await _admin.PushOneAsync(Invoice(invoice, "Issued", [Line("100")]));
+        var paid = await _admin.PushOneAsync(Invoice(invoice, "Issued", [Line("100")], issued.Seq, 10, paid: "2026-11-10", reference: "BACS 1"));
+        Assert.All([issued, paid], r => Assert.Null(r.Payload));
+        var sent = await _second.PushOneAsync(Invoice(invoice, "Issued", [Line("100")], issued.Seq, 50, sent: "2026-11-09"));
+        Accepted(sent);
+        var held = SyncPayload.Row(sent.Payload!);
+        Assert.Equal(("2026-11-10", "BACS 1", "2026-11-09"), ((string?)held["PaidDate"], (string?)held["PaidReference"], (string?)held["SentDate"]));
+
+        var first = await _admin.PushOneAsync(Agreement(agreement, _site));
+        var renewal = Agreement(agreement, _site, baseSeq: first.Seq, at: 10);
+        renewal.Row!["EndDate"] = "2027-12-31";
+        Assert.Null((await _admin.PushOneAsync(renewal)).Payload);
+        Assert.Equal("2027-12-31", (string?)SyncPayload.Row((await _second.PushOneAsync(Agreement(agreement, _site, "New title", first.Seq, 50))).Payload!)["EndDate"]);
+    }
+
+    /// <summary>An app from before these tables can't name a plan or a mark in its delete, so they do not hold the unit up.</summary>
+    [Fact]
+    public async Task An_older_app_deletes_a_unit_that_has_a_replacement_plan_and_a_marked_test()
+    {
+        await SetUpAsync();
+        string plan = NewUid(), session = NewUid(), mark = NewUid();
+        Assert.All((await _admin.PushAsync(TestSession(session, _unit), Up(MoneyTables.ReplacementPlans, plan, Row(("UnitID", Link(_unit)), ("EndOfSupport", "2028-12-31"))),
+            Up(MoneyTables.OutsideWork, mark, Row(("Kind", "Test"), ("SiteID", Link(_site)), ("SessionID", Link(session)), ("VisitDate", "2026-11-05"), ("Reason", "Extra test"))))).Results, Accepted);
+        _second.CatalogueVersion = MoneyTables.FirstCatalogue - 1;
+        var store = _s.Get<IRowStore>();
+        var group = await _second.PushAsync(Del("TestSessions", session, store.Find(session)!.Seq, _unit, Clock.At(6)), Del("Units", _unit, store.Find(_unit)!.Seq, _site, Clock.At(6)));
+        Assert.All(group.Results, Accepted);
+        Assert.True(store.Find(_unit)!.Deleted);
+        Assert.True(store.Find(plan)!.Deleted);
+    }
 }

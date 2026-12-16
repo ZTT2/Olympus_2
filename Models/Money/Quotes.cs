@@ -266,7 +266,7 @@ public static class Quotes
         var quote = Read(transaction, "q.ID = $id", ("$id", id)).FirstOrDefault() ?? throw new InvalidOperationException("This document no longer exists.");
         if (!quote.IsOpen || (!quote.IsWaitingForNumber && !MoneyDocumentStore.IsRefused(transaction, MoneyTables.Quotes, id))) throw new ArgumentException("This quote has its number. Withdraw it, and make a new one.");
         Db.Execute(transaction, "UPDATE Quotes SET State = 'Draft', Number = NULL, IssuedBy = NULL, IssuedDate = NULL, ModifiedDate = $now WHERE ID = $id", ("$now", MoneyDocumentStore.Now), ("$id", id));
-        AuditTrail.RecordChanges(transaction, Entity, MoneyDocumentStore.Key(id), [("State", quote.State, MoneyDocuments.Draft)]);
+        AuditTrail.RecordChanges(transaction, Entity, MoneyDocumentStore.Key(id), [("State", quote.State, MoneyDocuments.Draft), ("Number", quote.Number is null ? null : quote.NumberText, null)]);
         transaction.Commit();
     }
 

@@ -17,7 +17,7 @@
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
                 <controls:DateField Label="{Binding DateLabel}" SelectedDate="{Binding Date}" IsVisible="{Binding HasDate}" />
-                <TextBox x:Name="TextField" shadUi:ControlAssist.Label="{Binding TextLabel}" MaxLength="500" AcceptsReturn="False" Text="{Binding Text}" IsVisible="{Binding HasText}" />
+                <TextBox x:Name="TextField" shadUi:ControlAssist.Label="{Binding TextLabel}" AutomationProperties.Name="{Binding TextLabel, FallbackValue=Text}" MaxLength="500" AcceptsReturn="False" Text="{Binding Text}" IsVisible="{Binding HasText}" />
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>

@@ -240,7 +240,8 @@ public static class Invoices
     /// <summary>Takes an issued document back to a draft that has no number yet, or that the sync service refused (<see cref="IsRefused"/>).</summary>
     public static void BackToDraft(int id) =>
         Change(id, "UPDATE Invoices SET State = 'Draft', Number = NULL, IssuedBy = NULL, IssuedDate = NULL, SentDate = NULL, PaidDate = NULL, PaidReference = NULL, ModifiedDate = $now WHERE ID = $id",
-            "State", MoneyDocuments.Draft, i => i.IsWaitingForNumber || IsRefused(id) ? null : "This document has its number. Correct it with a credit note, or void it.");
+            "State", MoneyDocuments.Draft, i => i.IsWaitingForNumber || IsRefused(id) ? null : "This document has its number. Correct it with a credit note, or void it.",
+            i => [("Number", i.Number is null ? null : i.NumberText, null), ("Sent", i.SentDate?.ToIsoDay(), null), ("Paid", i.PaidDate?.ToIsoDay(), null), ("Paid reference", i.PaidReference, null)]);
 
     /// <summary>True when the sync service refused the issued document, so that only this computer has it.</summary>
     public static bool IsRefused(int id) => MoneyDocumentStore.IsRefused(MoneyTables.Invoices, id);
@@ -270,7 +271,11 @@ public static class Invoices
     }
 
     /// <summary>Changes the marks of one document from what is stored now, never from what a page read earlier.</summary>
-    private static void Change(int id, string sql, string field, string? value, Func<Invoice, string?> refusal, params (string, object?)[] parameters)
+    private static void Change(int id, string sql, string field, string? value, Func<Invoice, string?> refusal, params (string, object?)[] parameters) =>
+        Change(id, sql, field, value, refusal, _ => [], parameters);
+
+    /// <param name="taken">What the change takes off besides <paramref name="field"/>, for the audit trail.</param>
+    private static void Change(int id, string sql, string field, string? value, Func<Invoice, string?> refusal, Func<Invoice, IEnumerable<(string Field, string? Old, string? New)>> taken, params (string, object?)[] parameters)
     {
         PriceAccess.EnsureCanChange();
         using var connection = Db.Open();
@@ -283,7 +288,7 @@ public static class Invoices
             EnsureVisitsCanBeBilled(transaction, credited, billed);
         Db.Execute(transaction, sql, [.. parameters, ("$id", id), ("$now", MoneyDocumentStore.Now)]);
         var before = field switch { "Sent" => invoice.SentDate?.ToIsoDay(), "Paid" => invoice.PaidDate?.ToIsoDay(), _ => invoice.State };
-        AuditTrail.RecordChanges(transaction, Entity, MoneyDocumentStore.Key(id), [(field, before, value)]);
+        AuditTrail.RecordChanges(transaction, Entity, MoneyDocumentStore.Key(id), [(field, before, value), .. taken(invoice)]);
         transaction.Commit();
     }
 

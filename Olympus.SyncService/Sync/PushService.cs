@@ -340,8 +340,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             var written = Write(table, uid, merged, hash, changedAt, change.ChangedAt);
             if (!AfterWrite(table, written, merged, stored)) return (Rejected(uid, ChangeReason.Invalid), false);
-            // The computer takes the place that was put right with this answer, so its next edit does not undo it before a pull.
-            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq, Payload: placed && AccessLevel.IsStaff(auth.Account.AccessLevel) ? Parse(written.Payload) : null), true);
+            // The computer takes the place that was put right, or the mark or column that was kept, with this answer: its next edit does not undo it before a pull.
+            return (new ChangeResult(uid, ChangeStatus.Accepted, written.Seq, Payload: (placed || keptColumns) && AccessLevel.IsStaff(auth.Account.AccessLevel) ? Parse(written.Payload) : null), true);
         }
 
         /// <summary>
