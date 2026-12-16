@@ -1,6 +1,6 @@
 namespace Olympus.Sync.Contracts;
 
-/// <summary>The table of service engineers' answers (Q91, catalogue 75). Staff only: no client or trainee account ever receives one.</summary>
+/// <summary>The table of service engineers' answers (Q91, catalogue 76). Staff only: no client or trainee account ever receives one.</summary>
 public static partial class SyncSchema
 {
     private static TableDef[] LinkTableDefs() =>

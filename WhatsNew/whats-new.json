@@ -162,7 +162,7 @@
     ]
   },
   {
-    "version": "2.101.0",
+    "version": "2.102.0",
     "items": [
       { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },
       { "page": "SiteWorkspace", "title": "Records in tabs", "text": "Press the pin in the header to keep a site, unit or test as a tab. Ctrl+Tab changes tabs, and they come back at your next sign-in." },

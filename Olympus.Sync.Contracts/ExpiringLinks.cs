@@ -95,7 +95,7 @@ public static class EngineerFixes
     public const string Table = "EngineerFixes", AuditEntity = "EngineerFix";
 
     /// <summary>The first catalogue with the table.</summary>
-    public const int FirstCatalogue = 75;
+    public const int FirstCatalogue = 76;
 
     public const string New = "New", Accepted = "Accepted", Dismissed = "Dismissed";
 

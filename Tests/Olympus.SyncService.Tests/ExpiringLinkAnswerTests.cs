@@ -251,7 +251,7 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
     public async Task The_follow_up_is_deleted_by_an_older_app_and_the_answer_stays()
     {
         await AnsweredAsync();
-        _w.Admin.CatalogueVersion = 73;
+        _w.Admin.CatalogueVersion = EngineerFixes.FirstCatalogue - 1;
         Assert.Equal(ChangeStatus.Accepted, (await _w.Admin.PushOneAsync(Del("TestIssues", _w.Issue, _w.IssueSeq))).Status);
         Fix();
     }
@@ -263,7 +263,7 @@ public sealed class ExpiringLinkAnswerTests : IDisposable
         var pat = new SyncDriver(_w.S, _w.Pat);
         static int Count(IEnumerable<PulledChange> changes) => changes.Count(c => c.Table is EngineerFixes.Table or "RecordAttachments");
         Assert.Equal(2, Count(await pat.PullAllAsync()));
-        pat.CatalogueVersion = 73;
+        pat.CatalogueVersion = EngineerFixes.FirstCatalogue - 1;
         Assert.Equal(0, Count(await pat.PullAllAsync()));
         pat.PullNamesCatalogue = false;
         Assert.Equal(0, Count(await pat.PullAllAsync()));

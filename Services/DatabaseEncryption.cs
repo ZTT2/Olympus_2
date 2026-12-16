@@ -458,7 +458,7 @@ public static partial class DatabaseEncryption
 
     // ------------------------------------------------------------------ state
 
-    /// <param name="WasUsed">False only until the database was made or found (<see cref="MarkUsed"/>); a state file from before 2.101.0 has null and counts as used.</param>
+    /// <param name="WasUsed">False only until the database was made or found (<see cref="MarkUsed"/>); a state file from before 2.102.0 has null and counts as used.</param>
     /// <param name="StartedEmptyAt">When a person started with an empty database in place of a lost one.</param>
     /// <param name="RestoredAt">When a person restored a backup after that.</param>
     /// <param name="Join">The copy of a join that has not ended (<see cref="InterruptedJoin"/>).</param>

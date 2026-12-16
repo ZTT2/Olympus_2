@@ -50,7 +50,7 @@ public static class ProblemReports
     /// <summary>An account that can report to the administrators in Olympus; others have the email draft.</summary>
     public static bool CanSend(User? user) => user is not null && AccessLevels.CanUsePhysicistApplications(user.AccessLevel);
 
-    /// <summary>"Olympus 2.101.0, Windows 11 (X64), page Dashboard": no computer name and no user name.</summary>
+    /// <summary>"Olympus 2.102.0, Windows 11 (X64), page Dashboard": no computer name and no user name.</summary>
     public static string DetailsText(string page) =>
         $"Olympus {typeof(ProblemReports).Assembly.GetName().Version?.ToString(3)}, {RuntimeInformation.OSDescription.Trim()} ({RuntimeInformation.OSArchitecture}), page {page}";
 

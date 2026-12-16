@@ -101,7 +101,7 @@ public sealed class MissingDatabaseTests : IDisposable
         Assert.Equal(DatabaseLockState.Missing, Start());
         Forget();
 
-        // The state file of a version before 2.101.0.
+        // The state file of a version before 2.102.0.
         File.Delete(backup);
         var state = Path.Combine(_folder, DatabaseEncryption.StateFileName);
         foreach (var path in new[] { state, state + ".bak" }) File.WriteAllText(path, """{"InstallationId":"abc","RecoveryKeySaved":true}""");
