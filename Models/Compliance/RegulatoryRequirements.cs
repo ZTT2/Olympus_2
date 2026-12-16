@@ -229,7 +229,7 @@ public static class RegulatoryRequirements
             clean = clean with { Id = id };
             AuditTrail.Record(transaction, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null, $"{clean.Status}: {Named(clean)}");
             // The first change of a built-in requirement: what differs from the text that comes with Olympus.
-            if (BuiltIn(clean.BuiltInKey) is { } original && clean.Status == RequirementStatus.Changed) RecordChanges(transaction, original, clean);
+            if (BuiltIn(clean.BuiltInKey) is { } original && clean.Status == RequirementStatus.Changed) AuditChanges(transaction, original, clean);
         }
         else
         {
@@ -239,13 +239,14 @@ public static class RegulatoryRequirements
                                         Frequency = $frequency, Citation = $citation, Url = $url, Status = $status, ModifiedDate = $now
                                     WHERE ID = $id
                                     """, p);
-            RecordChanges(transaction, before, clean);
+            AuditChanges(transaction, before, clean);
         }
         transaction.Commit();
         return clean;
     }
 
-    private static void RecordChanges(SqliteTransaction transaction, RegulatoryRequirement before, RegulatoryRequirement after) =>
+    private static void AuditChanges(SqliteTransaction transaction, RegulatoryRequirement before, RegulatoryRequirement after)
+    {
         AuditTrail.RecordChanges(transaction, AuditEntity, after.Id!.Value.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
         {
             ("Jurisdiction", before.Jurisdiction, after.Jurisdiction),
@@ -258,4 +259,5 @@ public static class RegulatoryRequirements
             ("Url", before.Url, after.Url),
             ("Status", before.Status.ToString(), after.Status.ToString())
         });
+    }
 }
