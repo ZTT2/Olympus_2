@@ -17,7 +17,7 @@ public sealed class InspectionsTabViewModel : ComplianceTabViewModel
     public InspectionsTabViewModel(Func<DateTime>? today = null) : base("Inspections")
     {
         _today = today ?? (() => DateTime.Today);
-        Fields.Add(new ComplianceField("Site", FieldKind.Choice));
+        Fields.Add(new ComplianceField("Site", FieldKind.Choice) { StartsEmpty = true });
         Fields.Add(new ComplianceField("Inspection date", FieldKind.Date));
         Fields.Add(new ComplianceField("Agency"));
         Fields.Add(new ComplianceField("Inspector"));
@@ -39,7 +39,7 @@ public sealed class InspectionsTabViewModel : ComplianceTabViewModel
     {
         _sites = SiteNames(null, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
-        if (string.IsNullOrEmpty(Field("Site").Text)) Field("Site").Text = _sites.Keys.FirstOrDefault();
+        if (string.IsNullOrEmpty(Field("Site").Text) && _sites.Count == 1) Field("Site").Text = _sites.Keys.First();
         _byId.Clear();
         var today = _today();
         foreach (var inspection in RegulatorInspections.All(Sites))

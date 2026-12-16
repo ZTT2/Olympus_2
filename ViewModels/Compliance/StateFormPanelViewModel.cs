@@ -140,6 +140,10 @@ public sealed partial class StateFormPanelViewModel : ObservableObject
 
     public ObservableCollection<string> TestChoices { get; } = [];
 
+    public bool HasMaps => Maps.Count > 0;
+
+    public bool HasTests => TestChoices.Count > 0;
+
     [ObservableProperty] private StateFormMap? _map;
 
     [ObservableProperty] private string? _site;
@@ -159,6 +163,7 @@ public sealed partial class StateFormPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(SiteChoices));
         Maps.Clear();
         foreach (var map in StateFormMaps.All().Where(m => !m.IsEmpty)) Maps.Add(map);
+        OnPropertyChanged(nameof(HasMaps));
     }
 
     partial void OnSiteChanged(string? value)
@@ -166,6 +171,7 @@ public sealed partial class StateFormPanelViewModel : ObservableObject
         TestChoices.Clear();
         _sessions = value is not null && _sites.TryGetValue(value, out var id) ? TestManager.GetSessionsForSite(id).Take(40).ToList() : [];
         foreach (var s in _sessions) TestChoices.Add(Label(s));
+        OnPropertyChanged(nameof(HasTests));
         Test = null;
         ShowPreview();
     }

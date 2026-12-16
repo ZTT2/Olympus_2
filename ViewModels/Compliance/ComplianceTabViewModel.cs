@@ -29,8 +29,13 @@ public sealed partial class ComplianceField : ObservableObject
     public FieldKind Kind { get; }
 
     public IReadOnlyList<string> Choices { get; set; }
+    public bool HasChoices => Choices.Count > 0;
+    public string ChoicePlaceholder => HasChoices ? "Choose" : $"No {Label.ToLowerInvariant()} to choose yet. Add one first.";
 
     public string? Hint { get; }
+
+    /// <summary>A choice that is never picked for the person (a site, a person): it stays empty until chosen, unless the list holds one only. What was chosen stays after a save.</summary>
+    public bool StartsEmpty { get; init; }
 
     public bool IsText => Kind == FieldKind.Text;
 
@@ -46,7 +51,8 @@ public sealed partial class ComplianceField : ObservableObject
 
     public void Clear()
     {
-        Text = Kind == FieldKind.Choice ? Choices.FirstOrDefault() : "";
+        if (StartsEmpty) Text = Choices.Count == 1 ? Choices[0] : Text is { Length: > 0 } kept && Choices.Contains(kept) ? kept : "";
+        else Text = Kind == FieldKind.Choice ? Choices.FirstOrDefault() : "";
         Date = null;
     }
 }

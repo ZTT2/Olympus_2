@@ -29,7 +29,7 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
     public BadgesTabViewModel(Func<DateTime>? today = null) : base("Badge doses")
     {
         _today = today ?? (() => DateTime.Today);
-        Fields.Add(new ComplianceField("Site", FieldKind.Choice));
+        Fields.Add(new ComplianceField("Site", FieldKind.Choice) { StartsEmpty = true });
         Fields.Add(new ComplianceField("Period start", FieldKind.Date));
         Fields.Add(new ComplianceField("Period end", FieldKind.Date));
         Fields.Add(new ComplianceField("Name"));
@@ -58,7 +58,7 @@ public sealed class BadgesTabViewModel : ComplianceTabViewModel
         _sites = SiteNames(open, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
         ImportPanel?.SetSites(_sites);
-        if (string.IsNullOrEmpty(Field("Site").Text)) Field("Site").Text = _sites.Keys.FirstOrDefault();
+        if (string.IsNullOrEmpty(Field("Site").Text) && _sites.Count == 1) Field("Site").Text = _sites.Keys.First();
         _byId.Clear();
         var names = _sites.ToDictionary(s => s.Value, s => s.Key);
         foreach (var line in BadgeResults.For(me, null, Sites))

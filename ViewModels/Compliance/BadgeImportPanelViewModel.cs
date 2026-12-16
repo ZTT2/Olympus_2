@@ -124,10 +124,10 @@ public sealed partial class BadgeImportPanelViewModel : ObservableObject
             FileName = name;
             Columns = CsvColumnRow.For(table, BadgeImport.Fields, BadgeImport.GuessMapping(table.Headers).Select(BadgeImport.Info).ToList());
         }
-        catch (Exception ex) when (ex is InvalidDataException or FormatException or InvalidOperationException or ArgumentException)
-        {
-            Message = "Olympus can't read this file: " + ex.Message;
-        }
+        catch (InvalidDataException ex) { Message = "Olympus can't read this file: " + ex.Message; }
+        catch (FormatException ex) { Message = "Olympus can't read this file: " + ex.Message; }
+        catch (InvalidOperationException ex) { Message = "Olympus can't read this file: " + ex.Message; }
+        catch (ArgumentException ex) { Message = "Olympus can't read this file: " + ex.Message; }
     }
 
     private void Reset()

@@ -12,13 +12,13 @@
                 <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Fill a form from a test" /></Border>
                 <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
                     <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Form" AutomationProperties.Name="Form"
-                              ItemsSource="{Binding Maps}" SelectedItem="{Binding Map}">
+                              IsEnabled="{Binding HasMaps}" PlaceholderText="No form yet. An administrator maps a state form first." ItemsSource="{Binding Maps}" SelectedItem="{Binding Map}">
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="models:StateFormMap"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
                     <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Site" AutomationProperties.Name="Site"
                               ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}" />
                     <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test" AutomationProperties.Name="Test"
-                              ItemsSource="{Binding TestChoices}" SelectedItem="{Binding Test}" />
+                              IsEnabled="{Binding HasTests}" PlaceholderText="No test to choose yet. Pick the site first." ItemsSource="{Binding TestChoices}" SelectedItem="{Binding Test}" />
                     <Border Classes="Callout Warning" IsVisible="{Binding HasNotice}"><TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Notice}" /></Border>
                     <ItemsControl ItemsSource="{Binding Preview}">
                         <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>

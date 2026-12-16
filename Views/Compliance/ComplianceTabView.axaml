@@ -77,7 +77,7 @@
                                         <TextBox IsVisible="{Binding IsText}" Text="{Binding Text}" MaxLength="1000" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
                                                  shadUi:ControlAssist.Hint="{Binding Hint}" />
                                         <controls:DateField IsVisible="{Binding IsDate}" Label="{Binding Label}" SelectedDate="{Binding Date}" />
-                                        <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
+                                        <ComboBox IsVisible="{Binding IsChoice}" IsEnabled="{Binding HasChoices}" PlaceholderText="{Binding ChoicePlaceholder}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding Label}" AutomationProperties.Name="{Binding Label}"
                                                   ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" />
                                     </StackPanel>
                                 </DataTemplate>

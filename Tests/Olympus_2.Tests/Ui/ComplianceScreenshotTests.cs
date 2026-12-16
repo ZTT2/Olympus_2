@@ -39,11 +39,27 @@ public class ComplianceScreenshotTests
                                       new BadgeResult(0, site, new DateTime(2026, 7, 1), new DateTime(2026, 9, 30), "B. Worker", "B-18", "Tech", 6, 6, 6, null, null, null, "", null, null, null)], "q3.csv", DateTime.Today);
         StateFormMaps.Save(0, "Texas RAD-1", "TX", "x.pdf", "abc", new Dictionary<string, string> { ["SiteName"] = "site.name", ["Overall"] = "test.overall" }, null);
 
+        var dana = Account("dana", "Dana", "Reyes");
+        BadgeReaders.Grant(admin, site, dana.UserId!.Value);
+        var report = "Name,Badge,Period start,Period end,DDE,LDE,SDE,SDE-ME,Comment\nC. Worker,B-21,2026-10-01,2026-12-31,2,1,3,9,x\nD. Worker,B-22,2026-10-01,2026-12-31,0.3,0.4,0.5,1,y\n";
         var tabs = new Dictionary<string, Action<ComplianceTabViewModel>>
         {
             ["Lead aprons"] = t => { Assert.Equal(2, t.Rows.Count); Assert.Contains(t.Rows, r => r.Title.Contains("A-17", StringComparison.Ordinal) && r.Status.Contains("eject", StringComparison.OrdinalIgnoreCase)); },
             ["Badge doses"] = t => { Assert.Equal(2, t.Rows.Count); Assert.NotNull(t.ImportPanel); Assert.NotNull(t.Below); },
             ["State forms"] = t => { Assert.Single(t.Rows); Assert.Equal("Texas RAD-1", t.Rows[0].Title); Assert.Contains("2 fields mapped", t.Rows[0].Detail); },
+            ["Badge doses import and access"] = t =>
+            {
+                var panel = t.ImportPanel!;
+                panel.Load("q4.csv", System.Text.Encoding.UTF8.GetBytes(report));
+                panel.Site = panel.SiteChoices.Single();
+                panel.PreviewCommand.Execute(null);
+                Assert.Contains("2 results for 2 people to import", panel.Summary);
+                Assert.Contains("highest dose 3 mSv", panel.Summary);
+                Assert.Contains("Not imported: \"SDE-ME\", \"Comment\"", panel.Warning);
+                Assert.Contains("Is the unit right?", panel.Warning);
+                var row = Assert.Single(t.Below!.Rows);
+                Assert.Equal("Dana Reyes (dana)", row.Title);
+            },
             ["Credentials"] = t => Assert.NotNull(t.Lead)
         };
 
@@ -59,7 +75,8 @@ public class ComplianceScreenshotTests
                 foreach (var (title, check) in tabs)
                 {
                     var home = new HomeViewModel(new PageFactory(PageScreenshotTests.Create));
-                    var window = new Window { Width = 2133, Height = 1200, Content = new HomeView { DataContext = home } };
+                    var tall = title.Contains("import", StringComparison.Ordinal);
+                    var window = new Window { Width = 2133, Height = tall ? 3700 : 1200, Content = new HomeView { DataContext = home } };
                     try
                     {
                         window.Show();
@@ -67,9 +84,10 @@ public class ComplianceScreenshotTests
                         home.GoToComplianceCommand.Execute(null);
                         PageScreenshotTests.Settle();
                         var page = Assert.IsType<ComplianceViewModel>(home.CurrentView);
-                        page.Show(title);
+                        var tabTitle = tall ? "Badge doses" : title;
+                        page.Show(tabTitle);
                         PageScreenshotTests.Settle();
-                        var tab = page.Tabs.Single(t => t.Title == title);
+                        var tab = page.Tabs.Single(t => t.Title == tabTitle);
                         tab.Reload();
                         PageScreenshotTests.Settle();
                         check(tab);                                                                   // the numbers on the page are the ones that were stored

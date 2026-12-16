@@ -17,7 +17,7 @@ public sealed class TrainingTabViewModel : ComplianceTabViewModel
     public TrainingTabViewModel(Func<DateTime>? today = null) : base("Training")
     {
         _today = today ?? (() => DateTime.Today);
-        Fields.Add(new ComplianceField("Site", FieldKind.Choice));
+        Fields.Add(new ComplianceField("Site", FieldKind.Choice) { StartsEmpty = true });
         Fields.Add(new ComplianceField("Person"));
         Fields.Add(new ComplianceField("Checklist", FieldKind.Choice, [TrainingLog.AllChecklists, "Daily QC", "Weekly QC"]));
         Fields.Add(new ComplianceField("Trained on", FieldKind.Date));
@@ -36,7 +36,7 @@ public sealed class TrainingTabViewModel : ComplianceTabViewModel
     {
         _sites = SiteNames(null, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
-        if (string.IsNullOrEmpty(Field("Site").Text)) Field("Site").Text = _sites.Keys.FirstOrDefault();
+        if (string.IsNullOrEmpty(Field("Site").Text) && _sites.Count == 1) Field("Site").Text = _sites.Keys.First();
         var today = _today();
         _byId.Clear();
         foreach (var (name, siteId) in _sites)

@@ -19,7 +19,7 @@ public sealed class ApronsTabViewModel : ComplianceTabViewModel
     public ApronsTabViewModel(Func<DateTime>? today = null) : base("Lead aprons")
     {
         _today = today ?? (() => DateTime.Today);
-        Fields.Add(new ComplianceField("Site", FieldKind.Choice));
+        Fields.Add(new ComplianceField("Site", FieldKind.Choice) { StartsEmpty = true });
         Fields.Add(new ComplianceField("Kind", FieldKind.Choice, LeadApron.Kinds.Select(k => k.Text).ToList()));
         Fields.Add(new ComplianceField("Item code", hint: "The number on the item."));
         Fields.Add(new ComplianceField("Description"));
@@ -38,7 +38,7 @@ public sealed class ApronsTabViewModel : ComplianceTabViewModel
     {
         _sites = SiteNames(null, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
-        if (string.IsNullOrEmpty(Field("Site").Text)) Field("Site").Text = _sites.Keys.FirstOrDefault();
+        if (string.IsNullOrEmpty(Field("Site").Text) && _sites.Count == 1) Field("Site").Text = _sites.Keys.First();
         _items.Clear();
         var today = _today();
         foreach (var (name, siteId) in _sites)

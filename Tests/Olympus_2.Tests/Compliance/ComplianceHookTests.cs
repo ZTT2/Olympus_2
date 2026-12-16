@@ -259,4 +259,51 @@ public class ComplianceHookTests
         Assert.Empty(BadgeReaders.SitesOf(second.UserId!.Value));
         Assert.NotEqual(first.UserId, second.UserId);
     }
+
+    public static IEnumerable<object[]> AddForms()
+    {
+        yield return [(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel>)(() => new Olympus_2.ViewModels.Compliance.BadgesTabViewModel(() => Today))];
+        yield return [(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel>)(() => new Olympus_2.ViewModels.Compliance.ApronsTabViewModel(() => Today))];
+        yield return [(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel>)(() => new Olympus_2.ViewModels.Compliance.InspectionsTabViewModel(() => Today))];
+        yield return [(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel>)(() => new Olympus_2.ViewModels.Compliance.TrainingTabViewModel(() => Today))];
+    }
+
+    [Theory]
+    [MemberData(nameof(AddForms))]
+    public void An_add_form_never_picks_the_site_for_the_person_with_two_sites_and_save_without_one_says_so(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel> make)
+    {
+        using var db = TestDatabase.Create();
+        db.AddSiteAndUnit("North Clinic", "SN-1");
+        db.AddSiteAndUnit("South Clinic", "SN-2");
+        GlobalConfig.currentUser = Admin;
+        var tab = make();
+        tab.Reload();
+        var site = tab.Fields.Single(f => f.Label == "Site");
+        Assert.Equal(2, site.Choices.Count);
+        Assert.True(string.IsNullOrEmpty(site.Text));
+        foreach (var field in tab.Fields.Where(f => f.Label != "Site"))
+        {
+            if (field.IsDate) field.Date = Today;
+            else if (!field.IsChoice) field.Text = "x";
+        }
+
+        tab.SaveCommand.Execute(null);
+        Assert.Equal("Choose the site.", tab.ErrorMessage);
+        Assert.Empty(tab.Rows);
+        site.Text = "South Clinic";
+        tab.SaveCommand.Execute(null);                                            // the site stays as chosen after the save
+        Assert.Equal("South Clinic", site.Text);
+    }
+
+    [Theory]
+    [MemberData(nameof(AddForms))]
+    public void An_add_form_takes_the_only_site_there_is(Func<Olympus_2.ViewModels.Compliance.ComplianceTabViewModel> make)
+    {
+        using var db = TestDatabase.Create();
+        db.AddSiteAndUnit("North Clinic", "SN-1");
+        GlobalConfig.currentUser = Admin;
+        var tab = make();
+        tab.Reload();
+        Assert.Equal("North Clinic", tab.Fields.Single(f => f.Label == "Site").Text);
+    }
 }
