@@ -155,11 +155,13 @@ for ($n = $projects.Count; $n -lt $Shards; $n++) {
 foreach ($p in $projects) {
     $groups = @(for ($i = 0; $i -lt $p.Groups; $i++) { [pscustomobject]@{ Seconds = 0.0; Filters = [Collections.Generic.List[string]]::new() } })
     foreach ($u in $p.Units | Sort-Object Seconds -Descending) {
-        $g = $groups | Sort-Object Seconds | Select-Object -First 1
+        # By count on a tie: units recorded at 0 s would all go to one group and leave others empty.
+        $g = $groups | Sort-Object Seconds, { $_.Filters.Count } | Select-Object -First 1
         $g.Seconds += $u.Seconds
         $g.Filters.Add($u.Filter)
     }
     for ($i = 0; $i -lt $p.Groups; $i++) {
+        if ($groups[$i].Filters.Count -eq 0) { continue }   # without a filter the process would run every test
         $running.Add((Start-TestProcess "$($p.Name).$($i + 1)" $p.Dll @($groups[$i].Filters | ForEach-Object { '-method'; $_ })))
     }
     Write-Host ("Running {0} classes of {1} in {2} process(es)" -f $p.Classes, $p.Name, $p.Groups)
