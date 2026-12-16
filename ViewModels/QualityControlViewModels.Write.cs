@@ -161,7 +161,7 @@ public partial class QualityControlViewModel
         QcRecord? record = null;
         try
         {
-            var by = GlobalConfig.currentUser?.DisplayName;
+            var by = row.DoneBy.NullIfBlank() ?? GlobalConfig.currentUser?.DisplayName;
             // QC.07: a value recorded after today's failed one is its repeat, noted with the reason.
             var repeatNote = row.IsRepeat ? QcRepeats.Note(row.RepeatReason) : null;
             if (!await TryAsync("QC", async () => record = await Loader.Heavy(() => QualityControl.Record(id, DateTime.Today, value, by, repeatNote)),

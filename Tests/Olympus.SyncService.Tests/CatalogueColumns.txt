@@ -142,6 +142,22 @@ PastResultImports: ID Kind FileName FileHash Company ImportedDate ImportedByUser
 VisitRatings: ID SiteID SessionID VisitDate Stars Comment RatedByUserID RatedByName RatedDate ModifiedDate Uid
 UnitDownMarks: ID UnitID Kind Note MarkedByUserID MarkedByName MarkedDate ReceivedDate Uid
 HealthSystems: ID Name Notes CreatedBy CreatedDate Uid
+PhysicistCredentials: ID UserID Kind Title Issuer State Number IssuedDate ExpiryDate Notes Uid
+ContinuingEducation: ID UserID CompletedDate Title Credits Category Provider Notes Uid
+LeadApronItems: ID SiteID Kind ItemCode Description Location InServiceDate RetiredDate RetiredReason Notes Uid
+LeadApronChecks: ID ItemID CheckDate Kind Result Findings CheckedBy Uid
+SafetyNotices: ID Reference Title Issuer NoticeDate Severity Make Model SoftwareText ActionRequired Details CreatedDate CreatedBy ClosedDate Uid
+SafetyNoticeUnits: ID NoticeID UnitID MatchState ActionState ActionDate ActionBy ActionNote Uid
+BadgeResults: ID SiteID PeriodStart PeriodEnd WearerName BadgeNumber WearerGroup DeepMsv ShallowMsv LensMsv ImportedDate ImportedBy SourceFile ReviewState ReviewedBy ReviewedDate ReviewNote Uid
+TrainingRecords: ID SiteID PersonName UserID Checklist TrainedDate TrainerName ExpiresDate Notes Uid
+StateFormMaps: ID Name State FormFile FormHash FieldMap Notes CreatedDate ModifiedDate Uid
+StandardRevisions: ID ResourceID Revision Note MarkedDate MarkedBy Uid
+StandardReviewItems: ID RevisionID OwnerKind OwnerKey OwnerLabel Page State ReviewedBy ReviewedDate ReviewNote Uid
+RegulatorInspections: ID SiteID InspectionDate Agency Inspector Scope Outcome Notes Uid
+InspectionCitations: ID InspectionID Reference Description ResponseDue ResponseSentDate ProofNote Status ClosedDate Uid
+TeamSkills: ID UserID Modality TestKey QualifiedDate SignedOffBy ReviewDate Notes Uid
+LogbookEntries: ID UserID SessionUid UnitLabel SiteName Modality TestType TestDate DraftedDate SignedDate SignedBy Hours HoursSource Uid
+BadgeReaders: ID SiteID UserID GrantedDate GrantedBy Uid
 ServiceAgreements: ID Title SiteID HealthSystemID StartDate EndDate Renews NoticeDays Reference Notes CreatedBy CreatedDate ModifiedDate Uid
 ServiceAgreementLines: ID AgreementID LineKey SortOrder Description Covers Modality UnitID TimesPerYear Per
 AgreementPrices: ID AgreementID Currency ModifiedDate Uid

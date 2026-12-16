@@ -130,6 +130,17 @@
     ]
   },
   {
+    "version": "2.99.0",
+    "items": [
+      { "page": "Compliance", "title": "Compliance in one place", "text": "Credentials, lead aprons, safety notices, badge doses, training, inspections, standards and skills each have a tab. The bell shows what is due." },
+      { "page": "Compliance", "title": "Badge doses stay private", "text": "Only administrators, and physicists given the right for a site, read them. Import a vendor CSV or Excel report and check the preview first." },
+      { "page": "Compliance", "title": "Lead aprons", "text": "Record the yearly checks with photos and save the reject list as a PDF." },
+      { "page": "Compliance", "title": "State forms", "text": "Fill a state's PDF form from a signed test and save it. Olympus never sends the form, and says when the test is not signed." },
+      { "page": "QualityControl", "title": "Who did the check", "text": "Once a site has training records, choose who did a QC check from the people trained for it." },
+      { "page": "Logbook", "title": "Trainee logbook", "text": "A trainee sees the tests started, the signature each got and the hours recorded." }
+    ]
+  },
+  {
     "version": "2.100.0",
     "items": [
       { "page": "Settings", "title": "Unlock and sign with Windows Hello", "text": "Use your face, finger or Windows PIN after the idle lock and for Sign and Lock. It is off until you turn it on with your password." },
@@ -137,7 +148,7 @@
       { "page": "Settings", "title": "Quick capture from any program", "text": "Press Win+Alt+O in any program and the Quick capture box opens. Change the key or turn it off in Settings." },
       { "page": "Settings", "title": "Olympus on the taskbar", "text": "Right-click the taskbar button for New follow-up. Your last units can show there too, when you turn that on." },
       { "page": "Admin", "title": "Two practices on one computer", "text": "Add a second practice with its own database, accounts and backups, and change between them with Switch Practice." },
-      { "page": "Admin", "title": "Report a Problem", "text": "Tell your administrators what went wrong from the account menu. You see each part before it goes, and nothing leaves the practice." },
+      { "page": "Admin", "title": "Report a Problem", "text": "Tell your administrators what went wrong from the account menu. You see each part before it goes, and you can take parts out." },
       { "page": "Admin", "title": "A lost database is never replaced in silence", "text": "If the database file is gone, Olympus stops and offers your backups. Backups are listed by the date in their name." }
     ]
   }

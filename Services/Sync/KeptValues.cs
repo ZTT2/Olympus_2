@@ -18,6 +18,7 @@ internal static class KeptValues
     private static IEnumerable<string> ColumnsOf(string table, string status) => table switch
     {
         _ when MoneyDocuments.Covers(table) => MoneyDocuments.MarksOf(table).SelectMany(g => g).Append("State").Append("Number"),
+        _ when ComplianceWrites.StateColumns.TryGetValue(table, out var state) => state,   // a state or done mark the service kept (QoL D4)
         MoneyTables.Agreements => ["EndDate"],
         "Users" when status == ChangeStatus.Accepted => [ClientAreas.Column],
         "Units" when status == ChangeStatus.Accepted => ["ServiceStatus"],

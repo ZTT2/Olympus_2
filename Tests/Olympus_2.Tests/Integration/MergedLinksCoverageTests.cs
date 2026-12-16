@@ -18,6 +18,7 @@ public sealed class MergedLinksCoverageTests
     private static readonly Dictionary<string, string> NotMoved = new(StringComparer.Ordinal)
     {
         ["AuditLog.EntityUid"] = "The history stays where it was written; AuditTrail.For reads the merged records' entries too.",
+        ["BadgeReaders.SiteID"] = "A right to read badge doses stays on the site it was given for: a merge gives nobody a new right (Q45).",
         ["SimulatedStudies.SimulatedUnitID"] = "A link to SimulatedUnits, not to Units."
     };
 

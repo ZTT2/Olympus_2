@@ -28,6 +28,8 @@ public static class UserGuide
         [ApplicationPageNames.Dashboard] = new("dashboard.md"),
         [ApplicationPageNames.Boards] = new("boards.md"),
         [ApplicationPageNames.Messages] = new("messages.md"),
+        [ApplicationPageNames.Compliance] = new("compliance.md"),
+        [ApplicationPageNames.Logbook] = new("compliance.md", "logbook"),
         [ApplicationPageNames.EquipmentManager] = new("equipment-manager.md"),
         [ApplicationPageNames.SiteWorkspace] = new("site-workspace.md"),
         [ApplicationPageNames.QualityControl] = new("daily-qc.md"),

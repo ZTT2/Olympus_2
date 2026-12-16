@@ -90,6 +90,11 @@ public sealed partial class ShellQolScreenshotTests
         {
             SignInAsAdmin(db);
             var home = new HomeViewModel(new Olympus_2.Factories.PageFactory(name => name == ApplicationPageNames.SiteWorkspace ? new SiteWorkspaceViewModel() : new PageViewModel { PageName = name }));
+            foreach (var kept in home.RecordTabs.Tabs.ToList()) home.RecordTabs.CloseCommand.Execute(kept);   // the second theme gets the tabs of the first back
+            // Laid out while it is still empty: the strip learns about tabs that come later.
+            var strip = new RecordTabsView { DataContext = home.RecordTabs };
+            var early = Olympus_2.Tests.TestSupport.TestWindows.Show(strip, 1200, 100);
+            Assert.False(strip.FindControl<ScrollViewer>("TabScroll")!.IsVisible);
             foreach (var (site, unitId) in new[] { (north.SiteID!.Value, (int?)null), (mercy.SiteID!.Value, null), (mercy.SiteID.Value, unit.id) })
             {
                 home.OpenSiteWorkspace(site, unitId);
@@ -97,6 +102,10 @@ public sealed partial class ShellQolScreenshotTests
                 if (home.RecordTabs.CanKeep) home.RecordTabs.KeepCommand.Execute(null);
             }
             Assert.Equal(3, home.RecordTabs.Tabs.Count);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(strip.FindControl<ScrollViewer>("TabScroll")!.IsEffectivelyVisible);
+            Assert.Equal(3, strip.FindControl<ItemsControl>("TabStripItems")!.GetRealizedContainers().Count());
+            early.Close();
             Shoot(new Window { Width = 1500, Height = 900, Content = new HomeView { DataContext = home } }, folder, "record-tabs", theme);
         });
     }

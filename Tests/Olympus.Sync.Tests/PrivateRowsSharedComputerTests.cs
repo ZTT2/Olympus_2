@@ -2,6 +2,7 @@ using Olympus.Sync.Contracts;
 using Olympus.Sync.Tests.Harness;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Compliance;
 using Olympus_2.Models.Planning;
 using Olympus_2.Models.Records;
 using Olympus_2.Services.Sync;
@@ -60,6 +61,8 @@ public sealed class PrivateRowsSharedComputerTests
                 case "Watches": Watches.Add(id, null, site); break;
                 case "ScheduledSends": ScheduledSends.AddEmail($"{user.Username} {n}", "The report follows.", ["front.desk@example.com"], Soon); break;
                 case "TimeOffNotes": TimeOffStore.Save(0, id, Soon.Date.AddDays(10 * n), Soon.Date.AddDays(10 * n + 1), $"{user.Username} {n}", user); break;
+                case "PhysicistCredentials": Credentials.Save(0, id, "Licence", $"{user.Username} {n}", null, null, null, null, Soon.Date.AddDays(n), null, user); break;
+                case "ContinuingEducation": Credentials.SaveEducation(0, id, DateTime.Today.AddDays(-n), $"{user.Username} {n}", 1, null, null, null, user); break;
                 case "VisitExpenses": Olympus_2.Models.Money.VisitExpenses.Save(0, site, Soon.Date, Olympus_2.Models.Money.ExpenseKind.Parking, 12.5m, "USD", $"{user.Username} {n}", null); break;
                 default: throw new InvalidOperationException($"{table} is a new private table: add its row here, and check that its owner gets it back.");
             }
@@ -146,5 +149,61 @@ public sealed class PrivateRowsSharedComputerTests
         h.As(at, () => ScheduledSends.Cancel(pat.UserId!.Value, queued.Id), pat);
         await h.SyncAsync(at);
         Assert.Equal(1, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'ScheduledSends' AND json_extract(Payload, '$.row.State') = 'Cancelled'"));
+    }
+
+
+    /// <summary>The account signed in on the shared computer as an administrator.</summary>
+    private static async Task SignInAdministratorAsync(SyncHarness h, Installation at, User admin)
+    {
+        at.Context = at.Context with { Account = admin.Username!, LocalAccessLevel = AccessLevels.Administrator };
+        await h.SignInAsync(at, admin.Username!);
+        using var connection = at.Open();
+        SyncStore.SetSessionAccount(connection, admin.Username!);
+    }
+
+    [Fact]
+    public async Task Badge_doses_follow_the_right_an_administrator_gives_and_leave_the_computer_when_it_goes()
+    {
+        using var h = new SyncHarness();
+        var (at, pat, dana) = await SharedAsync(h);
+        var admin = Person(h, at, SyncHarness.AdminUsername);
+        var north = (int)Fixtures.Count(at, "SELECT ID FROM Sites ORDER BY ID LIMIT 1");
+        long Badges() => Fixtures.Count(at, "SELECT COUNT(*) FROM BadgeResults");
+
+        await SignInAdministratorAsync(h, at, admin);
+        h.As(at, () => BadgeResults.Add(admin, north, [new BadgeResult(0, north, new DateTime(2026, 7, 1), new DateTime(2026, 9, 30), "A. Worker", "B1", null, 1.5, null, null, null, null, null, "", null, null, null)], null, DateTime.Today), admin);
+        h.As(at, () => BadgeReaders.Grant(admin, north, pat.UserId!.Value), admin);
+        await h.SyncAsync(at);
+        Assert.Equal(1, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE TableName = 'BadgeResults' AND Deleted = 0"));
+
+        // Pat holds the right: the result comes to this computer for pat; dana, on the same computer, has none and it leaves.
+        await SignInAsync(h, at, pat);
+        PullFromTheStart(at);
+        await h.SyncAsync(at);
+        Assert.Equal(1, Badges());
+        await SignInAsync(h, at, dana);
+        await h.SyncAsync(at);
+        Assert.Equal(0, Badges());
+        await SignInAsync(h, at, pat);
+        await h.SyncAsync(at);
+        Assert.Equal(1, Badges());   // it comes back for pat
+
+        // The administrator takes the right away: the next run of pat takes the result off the computer, with nothing left in the outbox or the conflicts.
+        await SignInAdministratorAsync(h, at, admin);
+        h.As(at, () => BadgeReaders.Revoke(admin, north, pat.UserId!.Value), admin);
+        await h.SyncAsync(at);
+        await SignInAsync(h, at, pat);
+        await h.SyncAsync(at);
+        Assert.Equal(0, Badges());
+        Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncOutbox WHERE TableName = 'BadgeResults'"));
+        Assert.Equal(0, Fixtures.Count(at, "SELECT COUNT(*) FROM SyncConflicts WHERE TableName = 'BadgeResults'"));
+
+        // And a right given again brings it back, with no restart of the pull by hand.
+        await SignInAdministratorAsync(h, at, admin);
+        h.As(at, () => BadgeReaders.Grant(admin, north, pat.UserId!.Value), admin);
+        await h.SyncAsync(at);
+        await SignInAsync(h, at, pat);
+        await h.SyncAsync(at);
+        Assert.Equal(1, Badges());
     }
 }

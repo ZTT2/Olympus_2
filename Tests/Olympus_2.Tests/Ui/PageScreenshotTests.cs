@@ -46,6 +46,7 @@ public sealed class PageScreenshotTests
         (ApplicationPageNames.Resource, "GoToResourcesCommand"),
         (ApplicationPageNames.TestSuites, "GoToTestSuitesCommand"),
         (ApplicationPageNames.ReportTemplates, "GoToReportTemplatesCommand"),
+        (ApplicationPageNames.Compliance, "GoToComplianceCommand"),
         (ApplicationPageNames.Admin, "GoToAdminCommand"),
         (ApplicationPageNames.Settings, "GoToSettingsCommand"),
         (ApplicationPageNames.ClientDashboard, "GoToClientDashboardCommand"),
@@ -84,6 +85,7 @@ public sealed class PageScreenshotTests
         ApplicationPageNames.Cbt => new CbtViewModel(),
         ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
         ApplicationPageNames.SiteWorkspace => new SiteWorkspaceViewModel(),
+        ApplicationPageNames.Compliance => new Olympus_2.ViewModels.Compliance.ComplianceViewModel(),
         _ => new PageViewModel { PageName = page },
     };
 
@@ -106,7 +108,7 @@ public sealed class PageScreenshotTests
         UiStyleService.Refresh();
     }
 
-    private static void Settle()
+    internal static void Settle()
     {
         for (var i = 0; i < 12; i++)
         {

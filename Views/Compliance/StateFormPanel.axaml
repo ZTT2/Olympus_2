@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             xmlns:models="clr-namespace:Olympus_2.Models.Compliance"
+             x:Class="Olympus_2.Views.Compliance.StateFormPanel"
+             x:DataType="vm:StateFormPanelViewModel">
+    <!-- State forms (Q50): map a fillable PDF (administrators), then fill it from a test (staff) and save it. Nothing is sent. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <Border Classes="Panel">
+            <StackPanel>
+                <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Fill a form from a test" /></Border>
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Form" AutomationProperties.Name="Form"
+                              IsEnabled="{Binding HasMaps}" PlaceholderText="No form yet. An administrator maps a state form first." ItemsSource="{Binding Maps}" SelectedItem="{Binding Map}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="models:StateFormMap"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Site" AutomationProperties.Name="Site"
+                              ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}" />
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test" AutomationProperties.Name="Test"
+                              IsEnabled="{Binding HasTests}" PlaceholderText="No test to choose yet. Pick the site first." ItemsSource="{Binding TestChoices}" SelectedItem="{Binding Test}" />
+                    <Border Classes="Callout Warning" IsVisible="{Binding HasNotice}"><TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Notice}" /></Border>
+                    <ItemsControl ItemsSource="{Binding Preview}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="FillButton" Classes="Primary" HorizontalAlignment="Left" Content="Save Filled Form…" Command="{Binding SaveFilledCommand}" CommandParameter="{Binding #FillButton}" />
+                    <Border Classes="Callout Warning" IsVisible="{Binding IsAsking}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Question}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Primary" Content="Yes, Fill as Draft" Command="{Binding YesCommand}" />
+                                <Button Classes="Ghost" Content="No" Command="{Binding NoCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Classes="Panel" IsVisible="{Binding IsAdministrator}">
+            <StackPanel>
+                <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Map a new form" /></Border>
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                    <Button x:Name="OpenButton" Classes="Secondary" HorizontalAlignment="Left" Content="Open Form…" Command="{Binding OpenFormCommand}" CommandParameter="{Binding #OpenButton}" />
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasForm}">
+                        <TextBox shadUi:ControlAssist.Label="Name" AutomationProperties.Name="Name" Text="{Binding MapName}" MaxLength="200" />
+                        <TextBox shadUi:ControlAssist.Label="State" AutomationProperties.Name="State" Text="{Binding MapState}" MaxLength="100" />
+                        <ItemsControl ItemsSource="{Binding FieldRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FormFieldRow">
+                                    <Grid ColumnDefinitions="2*,*,2*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapSm}">
+                                        <TextBlock Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding KindText}" />
+                                        <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Name}" ItemsSource="{Binding Keys}" SelectedItem="{Binding Key}">
+                                            <ComboBox.ItemTemplate><DataTemplate x:DataType="models:FormDataKey"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Classes="Primary" HorizontalAlignment="Left" Content="Save Map" Command="{Binding SaveMapCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

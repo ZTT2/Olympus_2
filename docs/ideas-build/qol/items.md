@@ -21,9 +21,9 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | D1 Sites and units | claude/qol-d1-sites | Q24 Q26 Q27 Q31 Q70 Q72 Q73 Q75 | merged 2.95.0 (ed326f41), D361 and D362 |
 | D2 Clients and vendors | claude/qol-d2-clients | Q29 Q48 Q76 Q77 Q78 Q90 | merged 2.97.0 (c3d02bac), D365 and D366 |
 | D3 Agreements and money | claude/qol-d3-money | Q30 Q47 Q92 Q93 Q94 | merged 2.98.0 (900d19de), D367 and D368 |
-| D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | building |
-| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | todo |
-| E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | todo |
+| D4 Compliance and people | claude/qol-d4-compliance | Q41 Q42 Q43 Q45 Q46 Q50 Q95 Q96 Q97 Q98 | merged 2.99.0 (4f37432a), D369, D370 |
+| E1 Shell and sign-in | claude/qol-e1-shell | Q23 Q32 Q33 Q85 Q86 | building |
+| E2 Signed PDFs, links | claude/qol-e2-portal | Q87 Q88 Q91 | building |
 
 ## Items
 
@@ -66,15 +66,15 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q37 | M | Import past test results from a spreadsheet | Map columns to tests; past results land as signed historic sessions, so trends and previous values work from day one | Reuse CsvMapping (block 17) and the QC history import | merged (2.94.0, 04266f94) |
 | Q38 | L | Seed baselines from the last provider's report | Drop the previous company's PDF report; pull units, dates and key results into a draft history to review | The PDF text reader exists (RES.06). Mock-up: each line Matched or Check | merged (2.94.0, 04266f94) |
 | Q40 | M | Show measurement uncertainty | Combine the instrument's calibration uncertainty with the spread of repeats; show the result with its ±; a fail inside its uncertainty is marginal | Mock-up: "± 1.2 kV (k=2)", Marginal. Never change the stored pass or fail silently | merged (2.93.0, 3cb676c3) |
-| Q41 | M | Physicist credentials and CE | Board certification, state registrations and licences with expiry, CE credits counting CBT completions; warns 90 days ahead; admins see the team | Nothing tracks the people | todo |
-| Q42 | M | Lead apron inventory and checks | A site's aprons, thyroid shields and gloves with IDs, yearly visual and fluoro checks, photos, pass or reject; the site gets a reject list | Only PPE text in site access notes | todo |
-| Q43 | M | Manufacturer safety notices on units | Enter a recall or notice by make, model and software; list affected units on all sites; track the action to close each | Software versions are stored, not linked to notices | todo |
-| Q45 | M | Staff dosimetry badge results | Import a site's badge vendor report each quarter through a column mapper; check against investigation levels; flag anyone over for the RSO | Staff badge doses are not covered. Confidential: staff only, never to clients | todo |
-| Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | todo |
+| Q41 | M | Physicist credentials and CE | Board certification, state registrations and licences with expiry, CE credits counting CBT completions; warns 90 days ahead; admins see the team | Nothing tracks the people | merged (2.99.0, 4f37432a) |
+| Q42 | M | Lead apron inventory and checks | A site's aprons, thyroid shields and gloves with IDs, yearly visual and fluoro checks, photos, pass or reject; the site gets a reject list | Only PPE text in site access notes | merged (2.99.0, 4f37432a) |
+| Q43 | M | Manufacturer safety notices on units | Enter a recall or notice by make, model and software; list affected units on all sites; track the action to close each | Software versions are stored, not linked to notices | merged (2.99.0, 4f37432a) |
+| Q45 | M | Staff dosimetry badge results | Import a site's badge vendor report each quarter through a column mapper; check against investigation levels; flag anyone over for the RSO | Staff badge doses are not covered. Confidential: staff only, never to clients | merged (2.99.0, 4f37432a) |
+| Q46 | S-M | Site staff training log | Who at a site is trained for daily QC, which checklist, when it lapses; only trained techs are offered for QC sign-off | Techs record QC; training is not recorded | merged (2.99.0, 4f37432a) |
 | Q47 | S-M | Visit expenses with receipt photos | Parking, hotel and meal costs on a visit with a receipt photo, included in the mileage export | VisitTravel holds mileage only | merged (2.98.0, 900d19de) |
 | Q48 | S | Visit feedback from the site | When the report is acknowledged, the contact can rate the visit 1 to 5 and leave a line; site Overview; sums per physicist | Clients acknowledge reports | merged (2.97.0, c3d02bac) |
 | Q49 | S | Read readings back aloud | Press a key: Olympus reads the section's entered values back | Voice entry types readings. Mock-up: Ctrl+R in Data Entry. Sim Med has text to speech: reuse | merged (2.90.0, c6f13a43) |
-| Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | todo |
+| Q50 | M-L | Fill the state's survey form | Map a state's PDF form fields to Olympus results once; each visit then fills the form | State filing pack is generic. Zack supplies the PDF: build the mapper for any AcroForm PDF | merged (2.99.0, 4f37432a) |
 | Q51 | S | Fill down and fill series | Data Entry and QC grids: Ctrl+D copies the cell above down the selection; dragging the corner continues a series | Grids paste blocks and have undo | merged (2.90.1, 33b1bad9) |
 | Q52 | S | Sort by several columns | Shift+click a second header to sort within the first | One column at a time. Mock-up: 1 and 2 on the headers | merged (2.90.1, 33b1bad9) |
 | Q53 | S-M | Filter from the column header | Click a header for its values with tick boxes and counts | Filter bar has search and chips | merged (2.90.1, 33b1bad9) |
@@ -108,10 +108,10 @@ The **Today** part says what the app had on 2.88.2; check the code again before 
 | Q92 | M | Quotes from agreement prices | Quote PDF from the agreement price list; becomes planned work when accepted | Billing exports past work only | merged (2.98.0, 900d19de) |
 | Q93 | M | Draft invoices and track payment | Billable visits become numbered draft invoices per client; mark sent and paid; see what is outstanding | Unbilled visits tile and billing CSV exist | merged (2.98.0, 900d19de) |
 | Q94 | M | Capital planning report for clients | Per site: each unit's age, end-of-support date, failure trend, replace-by year, as a PDF | Install dates and fleet analytics exist | merged (2.98.0, 900d19de) |
-| Q95 | M | Standard revision alerts | Mark a cited standard as revised; every suite and limit citing it is flagged for review | DocumentCitations (block 23) and SupersededByID exist | todo |
-| Q96 | M | Regulator inspection log | Each inspection: date, inspector, citations, response due, proof sent; open citations show in Needs attention | Regulatory clock tracks deadlines only | todo |
-| Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | todo |
-| Q98 | M | Residency logbook | For trainees, every test drafted and signed off counts by modality and type, with hours | Trainees draft and get signed off; nothing totals them | todo |
+| Q95 | M | Standard revision alerts | Mark a cited standard as revised; every suite and limit citing it is flagged for review | DocumentCitations (block 23) and SupersededByID exist | merged (2.99.0, 4f37432a) |
+| Q96 | M | Regulator inspection log | Each inspection: date, inspector, citations, response due, proof sent; open citations show in Needs attention | Regulatory clock tracks deadlines only | merged (2.99.0, 4f37432a) |
+| Q97 | M | Team skills matrix | Who is qualified for which modality and test; planning suggests only qualified people; gaps show | Permissions only | merged (2.99.0, 4f37432a) |
+| Q98 | M | Residency logbook | For trainees, every test drafted and signed off counts by modality and type, with hours | Trainees draft and get signed off; nothing totals them | merged (2.99.0, 4f37432a) |
 | Q99 | S-M | Hand over a unit's full history | Tests, reports, follow-ups, service and an images list for one unit as one ZIP | Fleet export and site packs exist | merged (2.94.0, 04266f94) |
 | Q100 | L | Client portal on the web | Clients see units, reports, follow-ups and QC in a browser through the sync server | D341 has a browser client at /app with /client/* endpoints: extend | covered by the browser client project |
 
@@ -178,6 +178,12 @@ One line per choice: `Q<n>: choice (why)`.
 - Q47: the owner of an expense can change it at any time. A scheduled mileage export sends expenses only when a person ticks it.
 - Q92, Q93: the service gives the numbers; an issued number is kept or refused, never replaced. Only administrators see prices until the practice setting says otherwise. An accepted quote becomes ordinary planned visits, with the usual visit reminder.
 - Q94: Not known where there is no data; the failure trend prints its counts.
+- Q45: badge doses are open only to administrators, and to physicists that an administrator named for that site. The import never picks a site, shows site, period, unit and highest dose first, and drops its preview on any change. Ring and wrist doses are recognised but not stored.
+- Q42: a photo is saved again without camera data; a rejected item stays on the reject list until a later check passes or it is retired.
+- Q50: an administrator maps a state PDF form once; XFA and JavaScript are taken out of the filled copy; a form from an unsigned test asks first and is named DRAFT-not-signed. No real state form was tested yet.
+- Q96 and all evidence tables: only an administrator deletes. A deliberate step back in a state wins over an old copy.
+- Q98: the logbook takes hours only from recorded time. An account with logbook lines cannot be deleted, only suspended.
+- Q41 to Q98: the site in an add form stays empty unless only one site is possible.
 
 ## Sync server redeploy
 
@@ -196,6 +202,8 @@ and a sync from a test copy. On failure: go back to the tagged image and report 
 | 2026-12-16 00:30 UTC | 2.96.0 (879feeed, before: c8b5ca32) | 70 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.96.0` (it has the browser client of batch 1). Not checked: two real computers that sync groups. |
 | 2026-12-16 02:05 UTC | 2.96.1 (aa9312fd, before: 879feeed) | 70 | Done: Microsoft.Data.Sqlite.Core 10.0.16 (efcore issue 39008: one pooled connection for two threads; 0 in 266,112 opens, before 19 and 11 in about 270,000). `/health` and `/app/` good, no errors in the log, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.96.1`. |
 | 2026-12-16 03:05 UTC | 2.97.0 (0476bff2, before: aa9312fd) | 71 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.97.0`. Not checked: a real client computer with a modality limit. |
+| 2026-12-16 04:10 UTC | 2.98.0 (5150f1b5, before: 0476bff2) | 72 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites and 580 units before and after. Old image kept as `olympus-sync:rollback-before-2.98.0`. Caution: after the first agreement, quote or invoice, a server older than 2.98.0 does not know these tables. |
+| 2026-12-16 06:52 UTC | 2.99.0 (65c02c4f, before: 5150f1b5) | 73 | Done: `/health` and `/app/` good, no errors in the log, backup current, 144 sites, 580 units, 3 tests and 4 accounts before and after. Old image kept as `olympus-sync:rollback-before-2.99.0`. Caution: after the first compliance record, a server older than 2.99.0 does not know these tables. |
 
 ## Leftovers
 

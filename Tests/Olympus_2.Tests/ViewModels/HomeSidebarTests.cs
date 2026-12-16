@@ -30,7 +30,7 @@ public class HomeSidebarTests
     /// <summary>The sidebar's pages in the approved order: route and label.</summary>
     private static readonly (string Route, string Label)[] SidebarPages =
     [
-        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
+        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"), ("Compliance", "Compliance"),
         ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Site Groups"), ("ServiceAgreements", "Agreements"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
@@ -207,7 +207,7 @@ public class HomeSidebarTests
         {
             Assert.True(main.IsTrainee);
             var shown = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).Select(i => SidebarLabels.Of(i));
-            Assert.Equal(new[] { "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT" }, shown);
+            Assert.Equal(new[] { "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Logbook" }, shown);
             Assert.Equal(new[] { "PHYSICS TOOLS", "EDUCATION AND TRAINING" }, view.GetVisualDescendants().OfType<TextBlock>()
                 .Where(t => t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible).Select(t => t.Text));
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<TextBox>(), t => t.Name == "SearchBox" && t.IsEffectivelyVisible);
@@ -268,7 +268,7 @@ public class HomeSidebarTests
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
-        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Keyboard Shortcuts", "-", "Wall Display", "Switch Practice", "Sign out", "Exit Olympus…" },
+        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Report a Problem…", "Keyboard Shortcuts", "-", "Wall Display", "Switch Practice", "Sign out", "Exit Olympus…" },
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
@@ -338,7 +338,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Site Groups", "Agreements", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Messages", "Site Workspace", "Compliance", "Equipment Manager", "QC", "Follow-ups", "Site Groups", "Agreements", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => SidebarLabels.Of(i)));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

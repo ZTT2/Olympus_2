@@ -77,6 +77,8 @@
         <PackageReference Include="SkiaSharp" />
         <PackageReference Include="QRCoder" />
         <PackageReference Include="QuestPDF" />
+        <PackageReference Include="PDFsharp" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" />
         <PackageReference Include="ShadUI" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" />
         <PackageReference Include="NAudio.WinMM" />

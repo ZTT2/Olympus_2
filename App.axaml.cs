@@ -55,6 +55,8 @@ public partial class App : Application
         collection.AddTransient<QualityControlViewModel>();
         collection.AddTransient<DailyQcViewModel>();
         collection.AddTransient<ViewModels.Messages.MessagesViewModel>();
+        collection.AddTransient<ViewModels.Compliance.ComplianceViewModel>();
+        collection.AddTransient<ViewModels.Compliance.LogbookViewModel>();
         collection.AddTransient<DosimetryViewModel>();
         collection.AddTransient<FollowUpsViewModel>();
         collection.AddTransient<HealthSystemsViewModel>();
@@ -82,6 +84,8 @@ public partial class App : Application
             ApplicationPageNames.QualityControl => x.GetRequiredService<QualityControlViewModel>(),
             ApplicationPageNames.DailyQc => x.GetRequiredService<DailyQcViewModel>(),
             ApplicationPageNames.Messages => x.GetRequiredService<ViewModels.Messages.MessagesViewModel>(),
+            ApplicationPageNames.Compliance => x.GetRequiredService<ViewModels.Compliance.ComplianceViewModel>(),
+            ApplicationPageNames.Logbook => x.GetRequiredService<ViewModels.Compliance.LogbookViewModel>(),
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
             ApplicationPageNames.HealthSystems => x.GetRequiredService<HealthSystemsViewModel>(),

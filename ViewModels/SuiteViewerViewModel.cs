@@ -83,6 +83,7 @@ public sealed class SuiteViewerTest
             _ => string.Empty
         };
         Reference = Olympus_2.Models.Documents.DocumentReference.Readable(test.Reference);
+        RevisionFlag = Olympus_2.Models.Compliance.StandardRevisions.FlagFor(Olympus_2.Models.Documents.CitationOwnerKinds.SuiteTest, test.Id) ?? Olympus_2.Models.Compliance.StandardRevisions.FlagFor(Olympus_2.Models.Documents.CitationOwnerKinds.TestLimit, test.Id) ?? string.Empty;
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
         if (pageSet is not null || suite is not null) Pages = (pageSet ?? new SuiteViewerPageSet(suite!)).PagesFor(test.Id);
         Formula = test.Formula ?? string.Empty;
@@ -144,6 +145,11 @@ public sealed class SuiteViewerTest
 
     /// <summary>True when the test has a reference.</summary>
     public bool HasReference => Reference.Length > 0;
+
+    /// <summary>Q95: a standard this test cites was marked as revised and its place is still to review; a flag only, the test is not changed.</summary>
+    public string RevisionFlag { get; }
+
+    public bool HasRevisionFlag => RevisionFlag.Length > 0;
 
     /// <summary>The test's inputs, in order.</summary>
     public IReadOnlyList<SuiteViewerInput> Inputs { get; }

@@ -144,7 +144,7 @@ flowchart TB
 
 ### 2.2 Start-up sequence
 
-`Program.Main` (Velopack, then `AppStart.Begin`: one Olympus at a time and the open practice's data folder, D-NEW-E1a) → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
+`Program.Main` (Velopack, then `AppStart.Begin`: one Olympus at a time and the open practice's data folder, D371) → `App.Initialize` → `App.OnFrameworkInitializationCompleted`:
 
 1. Builds the DI container (`App.BuildServices`). `MainViewModel`, `HomeViewModel`, `ResourceViewModel` and a `DialogManager` are singletons. The other page view models are transient (rebuilt on each navigation); the six `IDisposable` pages (Admin, Test Suites, Report Templates, Settings, DICOM Viewer, Simulation) are created with `new` so the container does not keep them, and `HomeViewModel` disposes each when it leaves it.
 2. Registers a `Func<ApplicationPageNames, PageViewModel>` factory, wrapped by `PageFactory`.

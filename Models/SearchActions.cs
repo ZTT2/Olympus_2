@@ -83,6 +83,8 @@ public static class SearchActions
         new(ApplicationPageNames.ClientReportViewer, "Client Report Viewer", ClientPage),
         new(ApplicationPageNames.DailyQc, "Daily QC", static u => u?.IsDailyQcTechnologist == true),
         new(ApplicationPageNames.Messages, "Messages", static u => u is { IsTrainee: false }),
+        new(ApplicationPageNames.Compliance, "Compliance", Physicist),
+        new(ApplicationPageNames.Logbook, "Logbook", static u => u is { IsTrainee: true }),
         new(ApplicationPageNames.Settings, "Settings", static _ => true),
         new(ApplicationPageNames.Admin, "Administration", Administrator),
     };

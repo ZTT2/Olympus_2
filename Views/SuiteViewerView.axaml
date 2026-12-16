@@ -68,6 +68,7 @@
                                                     <TextBlock Classes="Secondary" IsVisible="{Binding HasLayerText}" Text="{Binding LayerText}" />
                                                     <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasReference}"
                                                                Text="{Binding Reference, StringFormat='Reference: {0}'}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasRevisionFlag}" Text="{Binding RevisionFlag}" />
 
                                                     <!-- Inputs. -->
                                                     <StackPanel Classes="StackXxs" IsVisible="{Binding HasInputs}">

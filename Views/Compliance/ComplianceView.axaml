@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:cviews="clr-namespace:Olympus_2.Views.Compliance"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             x:Class="Olympus_2.Views.Compliance.ComplianceView"
+             x:DataType="vm:ComplianceViewModel">
+    <!-- The Compliance page (QoL D4): a site group filter and one tab for each kind of record -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+        <controls:PageHeader Grid.Row="0" Title="Compliance" Lead="{x:Static vm:ComplianceViewModel.Lead}" RefreshCommand="{Binding RefreshCommand}">
+            <controls:PageHeader.Scope>
+                <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
+            </controls:PageHeader.Scope>
+        </controls:PageHeader>
+        <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}" Margin="{DynamicResource UnitTabInset}">
+            <TabControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ComplianceTabViewModel">
+                    <TextBlock Text="{Binding Title}" />
+                </DataTemplate>
+            </TabControl.ItemTemplate>
+            <TabControl.ContentTemplate>
+                <DataTemplate x:DataType="vm:ComplianceTabViewModel">
+                    <cviews:ComplianceTabView />
+                </DataTemplate>
+            </TabControl.ContentTemplate>
+        </TabControl>
+    </Grid>
+</UserControl>

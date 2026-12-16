@@ -41,6 +41,9 @@
         <PackageVersion Include="SharpZipLib" Version="1.4.2" />
         <PackageVersion Include="QRCoder" Version="1.7.0" />
         <PackageVersion Include="QuestPDF" Version="2026.9.1" />
+        <PackageVersion Include="PDFsharp" Version="6.2.1" />
+        <!-- PDFsharp asks for 8.0.1, which has known vulnerabilities (GHSA-846f-f764-76mx); the fixed version is named here so it wins. -->
+        <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
         <PackageVersion Include="ShadUI" Version="0.2.4" />
         <PackageVersion Include="SkiaSharp" Version="3.119.4" />
         <PackageVersion Include="TreeDataGrid.Controls.Avalonia" Version="12.2.0" />

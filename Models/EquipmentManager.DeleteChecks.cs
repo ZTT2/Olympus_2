@@ -45,6 +45,13 @@ public static partial class EquipmentManager
         var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
         if (units > 0 && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id AND MergedIntoID IS NULL", ("$id", id)) == 0)
             throw new InvalidOperationException($"The site \"{name}\" holds a unit that was merged into another one. Undo that merge first, then delete the site.");
+        // Records of the compliance group (QoL D4). Badge doses and rights are confidential: the words for them name nothing and send the person to an administrator.
+        if (Db.ScalarLong(transaction, "SELECT (SELECT COUNT(*) FROM BadgeResults WHERE SiteID = $id) + (SELECT COUNT(*) FROM BadgeReaders WHERE SiteID = $id)", ("$id", id)) > 0)
+            throw new InvalidOperationException(GlobalConfig.currentUser?.IsAdministrator == true ? "This site still has badge results or readers. Delete them under Compliance first, then delete the site." : "An administrator must delete this site.");
+        var compliance = Db.ScalarLong(transaction, "SELECT (SELECT COUNT(*) FROM LeadApronItems WHERE SiteID = $id) + (SELECT COUNT(*) FROM TrainingRecords WHERE SiteID = $id) + (SELECT COUNT(*) FROM RegulatorInspections WHERE SiteID = $id)", ("$id", id));
+        var recordsText = compliance.Plural("compliance record");
+        if (compliance > 0)
+            throw new InvalidOperationException($"The site \"{name}\" still has {recordsText} (lead aprons, training or inspections). Delete them under Compliance first, then delete the site.");
         var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
         var documents = SiteDocumentManager.CountForSite(transaction, id);
         if (units > 0 || reports > 0 || documents > 0)
@@ -76,6 +83,8 @@ public static partial class EquipmentManager
     private static void EnsureUnitDeletable(SqliteTransaction transaction, int id, string label)
     {
         EnsureHoldsNoMerge(transaction, "Units", id, $"This unit ({label})");
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SafetyNoticeUnits WHERE UnitID = $id", ("$id", id)) > 0)
+            throw new InvalidOperationException($"This unit ({label}) is named on a safety notice. Take it off the notice under Compliance first, then delete the unit.");
         var signedSessions = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND SignedDate IS NOT NULL", ("$id", id));
         var signedVerifications = Shielding.ShieldingVerificationManager.CountSignedForUnit(transaction, id);
         if (signedSessions > 0 || signedVerifications > 0)

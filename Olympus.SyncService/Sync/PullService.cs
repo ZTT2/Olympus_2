@@ -124,7 +124,7 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         }
         // A price list, a quote, an invoice or the history of one, for a physicist while the practice keeps prices to administrators (D3).
         if (scope is null && PriceReadCheck.IsHidden(row, account, store.Find, store.FindHead)) return GoneUnnamed(row);
-        return IsPrivateToAnother(row, account) ? GoneUnnamed(row)
+        return IsPrivateToAnother(row, account) || ComplianceReadCheck.IsHidden(row, account, store.Find, ComplianceReadCheck.From(store)) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row));

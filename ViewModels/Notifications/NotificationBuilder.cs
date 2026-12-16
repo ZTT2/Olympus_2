@@ -78,6 +78,9 @@ public static class NotificationBuilder
             $"qcdigest:{d.SiteId}:{Day(d.WeekStart)}", $"Weekly QC digest · {d.SiteName}", d.Summary, "Ready to print",
             false, d.WeekEnd, new DashboardDestination(ApplicationPageNames.QualityControl))));
         if (LostMoveNotice(sources.LostMoves, now) is { } lost) items.Add(lost);
+        if (sources.Compliance.Total > 0)
+            items.Add(new NotificationItem(NotificationKind.Compliance, $"compliance:{sources.Compliance.Text}", $"Compliance: {sources.Compliance.Total} to look at", sources.Compliance.Text, "Needs review", false, now,
+                new DashboardDestination(ApplicationPageNames.Compliance), sources.Compliance.Total));
         if (sources.SyncConflicts > 0)
             items.Add(new NotificationItem(NotificationKind.SyncConflict, $"sync:{sources.SyncConflicts}",
                 sources.SyncConflicts.Plural("sync conflict"), "Review them in the sync status at the foot of the sidebar",

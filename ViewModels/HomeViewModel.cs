@@ -12,7 +12,6 @@ namespace Olympus_2.ViewModels;
 
 public partial class HomeViewModel : PageViewModel
 {
-    
     // Assigned by ShowStartPage() in the constructor.
     [ObservableProperty] private PageViewModel _currentView = null!;
 
@@ -238,9 +237,8 @@ public partial class HomeViewModel : PageViewModel
     {
         switch (destination.Page)
         {
-            case ApplicationPageNames.Messages:
-                OpenMessages(destination.ConversationKey);
-                break;
+            case ApplicationPageNames.Compliance: OpenCompliance(null); break;
+            case ApplicationPageNames.Messages: OpenMessages(destination.ConversationKey); break;
             case ApplicationPageNames.EquipmentManager:
                 // A unit or site (its tests, a new test, the visit) opens in the Site Workspace (EQM-04); the register keeps the lens.
                 if (destination is { LensView: null, SiteId: { } hubSite } && CanOpenPhysicistApplications)
@@ -729,6 +727,7 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.QualityControl: GoToQualityControl(); break;
             case ApplicationPageNames.DailyQc: GoToDailyQc(); break;
             case ApplicationPageNames.Messages: GoToMessages(); break;
+            case ApplicationPageNames.Compliance: GoToCompliance(); break; case ApplicationPageNames.Logbook: GoToLogbook(); break;
             case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
             case ApplicationPageNames.HealthSystems: GoToHealthSystems(); break;
             case ApplicationPageNames.ServiceAgreements: GoToServiceAgreements(); break;

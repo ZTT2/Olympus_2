@@ -80,6 +80,9 @@ internal static class MergedRecords
             foreach (var merged in w.LiveReferrers(at, LinksTo("Sites"))) queue.Enqueue(merged.Uid);
         }
 
+        // Badge doses (Q45): a merge puts the doses of one site under the site that stays, so a physicist with the right on that one would read the others'.
+        if (w.LiveNaming(ComplianceWrites.Badges, null, "SiteID", sites).Count > 0 || w.LiveNaming(ComplianceWrites.Readers, null, "SiteID", sites).Count > 0) return true;
+
         return w.LiveNaming("Users", "ClientSites", "SiteID", sites).Any(u => w.Find(u) is { } user && !AccessLevel.IsStaff(AccessLevel.FromPayload(RowOf(user)["AccessLevel"]) ?? AccessLevel.Client));
     }
 

@@ -29,5 +29,7 @@ public enum ApplicationPageNames
     DailyQc,
     Messages,
     HealthSystems,
+    Compliance,
+    Logbook,
     ServiceAgreements
 }

@@ -17,12 +17,13 @@
             <controls:Banner Tone="Warn" Text="{Binding IntegrityWarning}" />
             <controls:Banner Tone="Warn" Text="{Binding DiskWarning}" />
 
-            <!-- The unencrypted copies of the encryption upgrade, while there are any (after an empty start nothing deletes them by itself) -->
+            <!-- The unencrypted copies of the encryption upgrade, while there are any (after an empty start nothing deletes them by itself).
+                 Not Destructive here: that style is for the Danger Zone; the question before the delete has it -->
             <StackPanel x:Name="PlainCopies" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasPlainCopies}">
                 <controls:Banner Tone="Warn" Text="{Binding PlainCopiesText}" />
                 <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
                     <Button Classes="Secondary" Command="{Binding OpenPlainCopiesFolderCommand}" Content="Open Folder" />
-                    <Button Classes="Destructive" Command="{Binding DeletePlainCopiesCommand}" Content="Delete Unencrypted Copies…" />
+                    <Button Classes="Secondary" Command="{Binding DeletePlainCopiesCommand}" Content="Delete Unencrypted Copies…" />
                 </WrapPanel>
             </StackPanel>
 
