@@ -33,37 +33,73 @@ public partial class HomeView : UserControl
 
     private Olympus_2.ViewModels.Notifications.NotificationCentreViewModel? _notificationCentre;
 
-    /// <summary>
-    /// Wires the notification centre to this view: its timer (every few minutes), Open closing the flyout, the sync conflicts row
-    /// opening the sync status flyout, the daily summary's Open opening the bell's flyout, and the taskbar flash.
-    /// </summary>
+    /// <summary>The view model this view listens to now: set only while the view is in a window.</summary>
+    private HomeViewModel? _connected;
+
+    private readonly DispatcherDraftTimer _clockTimer = new();
+    private readonly DispatcherDraftTimer _refreshTimer = new();
+
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
-        if (_notificationCentre is { } old)
-        {
-            old.OpenRequested -= OnNotificationOpened;
-            old.SyncStatusRequested -= OnSyncStatusRequested;
-            old.ShowRequested -= OnNotificationsShowRequested;
-            old.DailySummaryShown -= OnDailySummaryShown;
-            old.AttentionRequested -= OnDailySummaryShown;
-            Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
-        }
+        Disconnect();
         // The account's sidebar pages, order and start folded (SET.15).
-        HookSidebarLayout();
         if (ViewModel is not null) ApplySidebarLayout(startOfSession: true);
+        if (this.IsAttachedToVisualTree()) Connect();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Connect();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Disconnect();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <summary>
+    /// Wires the notification centre to this view: its timer (every few minutes), Open closing the flyout, the sync conflicts row
+    /// opening the sync status flyout, the daily summary's Open opening the bell's flyout, and the taskbar flash; also the header
+    /// clock and the saved sidebar layout. Only while the view is in a window: the static events and the running timers would
+    /// otherwise keep the shell of every sign-in alive.
+    /// </summary>
+    private void Connect()
+    {
+        if (_connected is not null || ViewModel is not { } home) return;
+        _connected = home;
+        Services.SidebarLayoutStore.Changed += OnSidebarLayoutChanged;
         // The header clock reads the time again on each whole minute.
-        ViewModel?.Clock.AttachTimer(new DispatcherDraftTimer());
-        _notificationCentre = ViewModel?.NotificationCentre;
-        if (_notificationCentre is not { } centre) return;
+        home.Clock.AttachTimer(_clockTimer);
+        var centre = _notificationCentre = home.NotificationCentre;
         centre.OpenRequested += OnNotificationOpened;
         centre.SyncStatusRequested += OnSyncStatusRequested;
         centre.ShowRequested += OnNotificationsShowRequested;
         centre.DailySummaryShown += OnDailySummaryShown;
         centre.AttentionRequested += OnDailySummaryShown;
-        centre.AttachTimer(new DispatcherDraftTimer(), afterSave: new DispatcherDraftTimer());
+        centre.AttachTimer(_refreshTimer, afterSave: new DispatcherDraftTimer());
         Olympus_2.Models.Audit.AuditTrail.EntryWritten += OnAuditEntryWritten;
         // The search box waits for a pause in typing and searches in the background (SHL-04).
-        ViewModel?.UseSearchTimer(new DispatcherDraftTimer());
+        home.UseSearchTimer(new DispatcherDraftTimer());
+    }
+
+    /// <summary>Lets go of everything <see cref="Connect"/> took (the view left the window, or got another view model).</summary>
+    private void Disconnect()
+    {
+        if (_connected is not { } home) return;
+        _connected = null;
+        _notificationCentre = null;
+        Services.SidebarLayoutStore.Changed -= OnSidebarLayoutChanged;
+        home.Clock.DetachTimer(_clockTimer);
+        var centre = home.NotificationCentre;
+        centre.OpenRequested -= OnNotificationOpened;
+        centre.SyncStatusRequested -= OnSyncStatusRequested;
+        centre.ShowRequested -= OnNotificationsShowRequested;
+        centre.DailySummaryShown -= OnDailySummaryShown;
+        centre.AttentionRequested -= OnDailySummaryShown;
+        centre.DetachTimer(_refreshTimer);
+        Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
     }
 
     private int _savePosted;

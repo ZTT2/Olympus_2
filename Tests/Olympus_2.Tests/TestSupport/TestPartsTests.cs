@@ -10,10 +10,6 @@ public sealed class TestPartsTests
     /// <summary>Not pages of the sidebar: the sign-in page, the shell itself and the unlock page.</summary>
     private static readonly ApplicationPageNames[] NotSidebarPages = [ApplicationPageNames.Login, ApplicationPageNames.Home, ApplicationPageNames.UnlockDatabase];
 
-    /// <summary>Sidebar pages that the page list never had. Take one out when it goes in the list; a new page goes in the list, not here.</summary>
-    private static readonly ApplicationPageNames[] NeverListed =
-        [ApplicationPageNames.DailyQc, ApplicationPageNames.HealthSystems, ApplicationPageNames.Logbook, ApplicationPageNames.ServiceAgreements];
-
     private static List<(MethodInfo Method, string Test, int Part, int Parts)> SplitMethods() =>
         typeof(TestPartsTests).Assembly.GetTypes()
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
@@ -59,6 +55,6 @@ public sealed class TestPartsTests
     {
         var listed = PageScreenshotTests.Pages.Select(p => p.Page).ToList();
         Assert.Equal(listed.Count, listed.Distinct().Count());
-        Assert.Equal(Enum.GetValues<ApplicationPageNames>().Except(NotSidebarPages).Except(NeverListed).Order(), listed.Order());
+        Assert.Equal(Enum.GetValues<ApplicationPageNames>().Except(NotSidebarPages).Order(), listed.Order());
     }
 }

@@ -36,8 +36,7 @@ public sealed class PageTabsSmokeTests
         var unitId = unit.id!.Value;
 
         var scenarios = PageScreenshotTests.Pages
-            .Select(p => (Name: p.Page.ToString(), Go: (Action<HomeViewModel>)(h =>
-                ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(p.Command)!.GetValue(h)!).Execute(null))))
+            .Select(p => (Name: p.Page.ToString(), Go: (Action<HomeViewModel>)(h => PageScreenshotTests.Go(h, p.Page, p.Command))))
             .Append(("SiteWorkspace with a site", h => h.OpenSiteWorkspace(siteId, null)))
             .Append(("SiteWorkspace with a unit", h => h.OpenSiteWorkspace(siteId, unitId)))
             .Append(("EquipmentManager with a unit",

@@ -85,6 +85,7 @@ function Start-TestProcess([string]$Name, [string]$Dll, [string[]]$Arguments) {
     $rsp = Join-Path $results "$Name.rsp"
     $all = @('-noLogo', '-noColor', '-reporter', 'quiet', '-xml', (Join-Path $results "$Name.xml")) + $Arguments
     [IO.File]::WriteAllLines($rsp, [string[]]$all)
+    $env:OLYMPUS_WINDOWS_LEFT_OPEN = Join-Path $results "$Name.windows.txt"   # WindowsLeftOpen writes its counts there
     $process = Start-Process dotnet -ArgumentList "`"$Dll`" @@ `"$rsp`"" -NoNewWindow -PassThru `
         -RedirectStandardOutput (Join-Path $results "$Name.out.txt") -RedirectStandardError (Join-Path $results "$Name.err.txt")
     $null = $process.Handle   # keep the handle so ExitCode and the CPU time can be read after the process ends
@@ -226,6 +227,22 @@ Write-Host ("{0}: {1} passed, {2} failed, {3} skipped in {4:n0} s (slowest proce
     $longest.Key, $longest.Value) -ForegroundColor $colour
 Write-Host ("CPU time {0:n0} s over {1:n0} s ({2:n1} of {3} logical processors busy on average)" -f `
     $cpu, $clock.Elapsed.TotalSeconds, ($cpu / $clock.Elapsed.TotalSeconds), [Environment]::ProcessorCount)
+
+# Windows that tests left open (closed after the test, WindowsLeftOpen): each one slows every later style or theme switch.
+$left = @{}; $stuck = @{}
+foreach ($file in Get-ChildItem $results -Filter '*.windows.txt') {
+    foreach ($line in Get-Content $file.FullName) {
+        $parts = $line -split "`t"
+        if ($parts.Count -ne 3) { continue }
+        $left[$parts[2]] = [int]$left[$parts[2]] + [int]$parts[0]
+        if ([int]$parts[1] -gt 0) { $stuck[$parts[2]] = [int]$stuck[$parts[2]] + [int]$parts[1] }
+    }
+}
+if ($left.Count -gt 0) {
+    $worst = $left.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 | ForEach-Object { "$($_.Key -replace '^Olympus_2\.Tests\.', '') $($_.Value)" }
+    Write-Host ("Windows left open by tests and closed for them: {0} in {1} classes. Worst: {2}" -f ($left.Values | Measure-Object -Sum).Sum, $left.Count, ($worst -join ', ')) -ForegroundColor Yellow
+}
+if ($stuck.Count -gt 0) { Write-Host "Windows that did not close: $(($stuck.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ', ')" -ForegroundColor Yellow }
 
 # Backlog drift is a warning, never a test failure (see docs/backlog.md rule 6).
 try {

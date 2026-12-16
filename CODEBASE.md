@@ -1381,7 +1381,8 @@ Run the whole suite with `tools/Run-Tests.ps1` from the repository root, after `
   * deletes the temp folder at exit.
 
   `UseInvariantNumbers()` re-applies en-US on the UI thread.
-* **`SignedOutAfterEachTestAttribute`** (`Infrastructure/SignedOutAfterEachTest.cs`, applied to the whole assembly): signs out after every test, because the run order is random and a test that left an account signed in would change the next one's result.
+* **`SignedOutAfterEachTestAttribute`** (`Infrastructure/SignedOutAfterEachTest.cs`, applied to the whole assembly): closes the windows the test left open, then signs out after every test, because the run order is random and a test that left an account signed in would change the next one's result.
+* **`WindowsLeftOpen`** (`Infrastructure/WindowsLeftOpen.cs`): closes every window still open after a test, because an open window makes each later style or theme switch in the process slower. A class with a `Dispose` closes its own first; what it leaves is closed before the next UI test. `tools/Run-Tests.ps1` prints how many windows were closed and the worst classes.
 * **`TestDatabase`** (`IDisposable`):
   * `Create()` gives a fresh, fully migrated database file (a copy of a template built once per run; `Create(includeSuites: true)` still builds and seeds per test), signs out (`currentUser = null`) and restores the previous path on dispose.
   * `RenameTable(from, to)` makes a page's read fail and work again (the load-failure tests).

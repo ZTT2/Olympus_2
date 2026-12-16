@@ -68,5 +68,17 @@ public class HeaderClockTests
         var other = new FakeTimer();
         clock.AttachTimer(other);
         Assert.False(other.Running);
+
+        // A shell that is gone takes its own timer away; the next shell's timer then runs the clock, at the right time at once.
+        clock.DetachTimer(other);
+        Assert.True(timer.Running);
+        clock.DetachTimer(timer);
+        Assert.False(timer.Running);
+        time.Now = time.Now.AddMinutes(7);
+        timer.Fire();
+        Assert.Equal("00:00", clock.TimeText);
+        clock.AttachTimer(other);
+        Assert.True(other.Running);
+        Assert.Equal("00:07", clock.TimeText);
     }
 }

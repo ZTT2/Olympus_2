@@ -160,7 +160,7 @@ public sealed class DropDownListTests
                     try
                     {
                         Settle();
-                        ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(home)!).Execute(null);
+                        PageScreenshotTests.Go(home, page, command);
                         Settle();
                         var view = window.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => ReferenceEquals(c.DataContext, home.CurrentView) && c is UserControl) ?? (Control)window;
                         if (labels[b] is null)

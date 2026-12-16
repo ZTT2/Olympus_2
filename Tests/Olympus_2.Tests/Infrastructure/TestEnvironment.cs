@@ -28,7 +28,8 @@ public static class TestAppBuilder
         AppBuilder.Configure<App>()
             .UseSkia()
             .WithOlympusFonts()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .AfterSetup(_ => WindowsLeftOpen.Track());
 }
 
 /// <summary>
@@ -113,6 +114,7 @@ public static class TestEnvironment
 
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
+            WindowsLeftOpen.WriteCounts(Environment.GetEnvironmentVariable(WindowsLeftOpen.CountsFileVariable));
             try
             {
                 SqliteConnection.ClearAllPools();

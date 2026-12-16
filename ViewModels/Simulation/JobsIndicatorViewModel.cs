@@ -67,13 +67,23 @@ public sealed record JobRow(SimulationJobInfo Info, IReadOnlyList<StageStep> Ste
 public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposable
 {
     private readonly Func<string?> _studyOnScreen;
+    private readonly Action _handler;
     private bool _disposed;
 
     /// <param name="studyOnScreen">The Uid of the simulated study on screen, if any (its job is left out).</param>
     public JobsIndicatorViewModel(Func<string?> studyOnScreen)
     {
         _studyOnScreen = studyOnScreen ?? throw new ArgumentNullException(nameof(studyOnScreen));
-        SimulationJobs.Changed += OnJobsChanged;
+        // Weak: the indicator's delegate reaches the shell and its open page, which the static event would keep for good.
+        var weak = new WeakReference<JobsIndicatorViewModel>(this);
+        Action? handler = null;
+        handler = () =>
+        {
+            if (weak.TryGetTarget(out var indicator)) indicator.OnJobsChanged();
+            else SimulationJobs.Changed -= handler;
+        };
+        _handler = handler;
+        SimulationJobs.Changed += _handler;
         Refresh();
     }
 
@@ -162,6 +172,6 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
     {
         if (_disposed) return;
         _disposed = true;
-        SimulationJobs.Changed -= OnJobsChanged;
+        SimulationJobs.Changed -= _handler;
     }
 }
