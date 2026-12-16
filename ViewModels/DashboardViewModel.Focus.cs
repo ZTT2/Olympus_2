@@ -168,6 +168,7 @@ public partial class DashboardViewModel
         foreach (var check in VisitPlanning.Upcoming)
         foreach (var line in check.Lines.Where(l => l.IsProblem))
             list.Add(Models.Dashboard.NextActions.Readiness(check.Visit, line, today));
+        if (Models.Compliance.ComplianceAttention.Read(Olympus_2.Data.GlobalConfig.currentUser, inputs.Data.Sites.Select(s => s.SiteID).OfType<int>(), today) is { Total: > 0 } compliance) list.Add(Models.Dashboard.NextActions.Compliance(compliance));
         foreach (var deadline in RegulatoryDeadlines.Where(d => d.DaysLeft <= RegulatoryClock.SoonDays))
             list.Add(Models.Dashboard.NextActions.Regulatory(deadline));
         foreach (var review in ReviewsForMe)
@@ -234,6 +235,9 @@ public partial class DashboardViewModel
                 break;
             case NextActionKind.WaitingOnSite when action is { SiteId: { } site, Id: { } issue } && workspace:
                 SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.FollowUp(site, action.UnitId, issue) with { ReturnLabel = ReturnLabel });
+                break;
+            case NextActionKind.Compliance:
+                OpenRequested?.Invoke(new DashboardDestination(Olympus_2.Data.ApplicationPageNames.Compliance));
                 break;
             case NextActionKind.RegulatoryDeadline when action.SiteId is { } site && workspace:
                 SiteWorkspaceNavigator.Open((action.Id is { } doc ? SiteWorkspaceRequest.Document(site, doc)

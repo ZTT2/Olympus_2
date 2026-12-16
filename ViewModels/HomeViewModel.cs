@@ -12,7 +12,6 @@ namespace Olympus_2.ViewModels;
 
 public partial class HomeViewModel : PageViewModel
 {
-    
     // Assigned by ShowStartPage() in the constructor.
     [ObservableProperty] private PageViewModel _currentView = null!;
 
@@ -238,6 +237,7 @@ public partial class HomeViewModel : PageViewModel
     {
         switch (destination.Page)
         {
+            case ApplicationPageNames.Compliance: OpenCompliance(null); break;
             case ApplicationPageNames.Messages:
                 OpenMessages(destination.ConversationKey);
                 break;

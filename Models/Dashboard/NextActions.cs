@@ -17,7 +17,8 @@ public enum NextActionKind
     ApproveTasks,
     OverdueSite,
     OverloadedWeek,
-    WaitingOnSite
+    WaitingOnSite,
+    Compliance
 }
 
 /// <summary>
@@ -42,6 +43,7 @@ public sealed record NextAction(NextActionKind Kind, string Title, string Reason
         NextActionKind.ApproveTasks => "Approve",
         NextActionKind.OverdueSite => "Overdue",
         NextActionKind.OverloadedWeek => "Week",
+        NextActionKind.Compliance => "Compliance",
         _ => "Waiting"
     };
 
@@ -78,6 +80,10 @@ public static class NextActions
         return new NextAction(NextActionKind.VisitReadiness, $"Before the {visit.WhenText(today)} visit: {line.Text}", visit.SiteName,
             (line.Tone == "Bad" ? 85 : 60) + Math.Max(0, VisitReadiness.DaysAhead - daysAway), "Open Site", visit.TaskId, visit.SiteId);
     }
+
+    /// <summary>The Compliance page has things to look at: counts only, no names or doses (QoL D4).</summary>
+    public static NextAction Compliance(Models.Compliance.ComplianceAttention attention) =>
+        new(NextActionKind.Compliance, $"Compliance: {attention.Total} to look at", attention.Text, 55, "Open Compliance");
 
     public static NextAction Regulatory(RegulatoryDeadline deadline) =>
         new(NextActionKind.RegulatoryDeadline, $"Regulatory: {deadline.Text}", deadline.DaysLeft < 0 ? $"{-deadline.DaysLeft} days late" : $"due in {Days(deadline.DaysLeft)}",
