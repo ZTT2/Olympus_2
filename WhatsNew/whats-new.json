@@ -201,5 +201,11 @@
       { "page": "Resource", "title": "The rules themselves, without a network", "text": "Resources, Regulations now has a table of requirements. Search it, or filter by state, modality and topic. It works without a network." },
       { "page": "Resource", "title": "Make the table of requirements yours", "text": "Administrators add, edit and remove requirements for the whole team. A removed or edited one can be restored at any time." }
     ]
+  },
+  {
+    "version": "2.104.1",
+    "items": [
+      { "page": "Resource", "title": "Requirements of Montana and Tennessee", "text": "The table of requirements in Resources, Regulations now has Montana and Tennessee too." }
+    ]
   }
 ]
