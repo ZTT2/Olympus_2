@@ -179,6 +179,26 @@ public class AuthorityLimitTests
         Assert.Empty(Run(80).Verdicts);
     }
 
+    // ------------------------------------------------------------------ suite editor
+
+    [Fact]
+    public void Picking_a_state_names_the_authority_until_the_author_renames_it()
+    {
+        var limit = new SuiteAuthorityLimit { Authority = "State" };
+        var edits = 0;
+        var row = new Olympus_2.ViewModels.AuthorityLimitRow(limit, () => edits++, _ => { });
+        row.Jurisdiction = Olympus_2.ViewModels.LimitJurisdiction.All.Single(j => j.Code == "US-TX");
+        Assert.Equal(("US-TX", "Texas"), (limit.Jurisdiction, limit.Authority));
+        row.Authority = "Texas DSHS";
+        row.Jurisdiction = Olympus_2.ViewModels.LimitJurisdiction.All.Single(j => j.Code == "US-NM");
+        Assert.Equal("Texas DSHS", limit.Authority);
+        row.Max = " 90 ";
+        row.Advisory = true;
+        Assert.Equal(("90", false), (limit.Limits.Max, limit.Regulatory));
+        Assert.Equal(5, edits);
+        Assert.Equal(Olympus_2.ViewModels.LimitJurisdiction.Everywhere, Olympus_2.ViewModels.LimitJurisdiction.All[0].Title);
+    }
+
     // ------------------------------------------------------------------ stored with the result
 
     [Fact]

@@ -399,6 +399,7 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
             if (string.Equals(Test.Kind, stored, StringComparison.OrdinalIgnoreCase)) return;
             Test.Kind = stored;
             if (stored == SuiteTest.Informational) Test.Limits = null;
+            if (stored != SuiteTest.Numeric) Test.AuthorityLimits = null;   // regulatory limits are for numeric tests only
             LastEditedField = nameof(Kind);
             Edited();
         }

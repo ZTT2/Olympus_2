@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
@@ -160,6 +161,38 @@
                                     <TextBlock Classes="Hint" Text="{Binding BaseLimitPass, StringFormat='Base: {0}'}" IsVisible="{Binding IsLimitsChanged}" />
                                 </StackPanel>
                             </Grid>
+
+                            <!-- Regulatory limits: a regulator's or another body's limits beside the practice's, each judged on its own (Meets, Marginal, Does not meet) -->
+                            <StackPanel x:Name="RegulatoryLimits" Classes="StackSm" IsVisible="{Binding CanHaveAuthorityLimits}">
+                                <TextBlock Classes="FieldLabel Stacked" Text="Regulatory limits" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Limits a state, country or other body sets, beside yours. Each result gets a verdict for each one that applies to the unit's state. A regulatory limit not met fails the result; an advisory one asks for your call." />
+                                <ItemsControl ItemsSource="{Binding AuthorityLimitRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AuthorityLimitRow">
+                                            <Grid ColumnDefinitions="1.2*,1.2*,*,*,1.5*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <ComboBox Grid.Column="0" shadUi:ControlAssist.Label="Applies in" HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding Jurisdictions}" SelectedItem="{Binding Jurisdiction}" />
+                                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Authority" PlaceholderText="Texas, ACR" Text="{Binding Authority}" />
+                                                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Minimum" PlaceholderText="Formula" Text="{Binding Min}" />
+                                                <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Maximum" PlaceholderText="Formula" Text="{Binding Max}" />
+                                                <TextBox Grid.Column="4" shadUi:ControlAssist.Label="Citation" PlaceholderText="25 TAC 289.227(j)" Text="{Binding Citation}" />
+                                                <CheckBox Grid.Column="5" VerticalAlignment="Bottom" Content="Advisory" IsChecked="{Binding Advisory}"
+                                                          ToolTip.Tip="On: a recommendation (ACR, a manufacturer). It gets a verdict but does not fail the result." />
+                                                <Button Grid.Column="6" Classes="Ghost IconButton" VerticalAlignment="Bottom" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove This Limit">
+                                                    <LucideIcon Kind="Trash" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AddAuthorityLimitCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Plus" />
+                                        <TextBlock Text="Add Regulatory Limit" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
