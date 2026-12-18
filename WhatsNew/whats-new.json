@@ -207,5 +207,15 @@
     "items": [
       { "page": "Resource", "title": "Requirements of Montana and Tennessee", "text": "The table of requirements in Resources, Regulations now has Montana and Tennessee too." }
     ]
+  },
+  {
+    "version": "2.105.0",
+    "items": [
+      { "page": "SiteWorkspace", "title": "A verdict for each regulator", "text": "A test can carry state, federal or ACR limits beside yours. Each result shows Meets, Marginal or Does not meet for each one that applies to the unit's state, and so does the report." },
+      { "page": "SiteWorkspace", "title": "Your call on safety", "text": "When a limit is not met, is close, or is only advice, choose Safe to use, Use with restrictions or Remove from service on the Summary tab. Signing waits for it, and the report prints it." },
+      { "page": "TestSuites", "title": "Regulatory limits in a suite", "text": "In the suite editor, add regulatory limits to a test: where they apply, who sets them, the limits and the citation. Mark one advisory when it is a recommendation." },
+      { "page": "SiteWorkspace", "title": "Country and state of a site", "text": "Sites have a country and a state, and a mobile unit can be regulated somewhere else. A site with no state is marked No state." },
+      { "page": "SiteWorkspace", "title": "One state rule for every site", "text": "In Test Intervals and Rules, tick Also give these rules to the other sites in the state to copy them to every site there." }
+    ]
   }
 ]

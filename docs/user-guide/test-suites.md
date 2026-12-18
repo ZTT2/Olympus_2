@@ -137,6 +137,17 @@ Each group can be collapsed by clicking its heading.
   **Formula Reference** button opens the formula syntax and the list of functions.
 - **Limits**: the pass and fail limits. **Within ± % Of Target** fills both limits at once: enter a
   target and a percentage, and the limits become the target minus and plus that percentage of it.
+- **Regulatory limits**: limits a state, a country or another body sets, beside yours. **Add Regulatory
+  Limit** adds a row: **Applies in** (a state, a country, or Everywhere), **Authority** (the name the
+  verdict prints, filled in from the state), **Minimum** and **Maximum** (formulas, like your limits),
+  **Citation**, and **Advisory** for a recommendation such as ACR's. A unit gets only the limits of its
+  own state and country (its site's, or its own **Regulated in**). Each result shows **Meets**,
+  **Marginal** (within 10 % of the limit) or **Does not meet** for each. A regulatory limit not met fails
+  the result, and the result's limits become the stricter ones; an advisory one does not fail it. When
+  a limit is not met, is close, or is only advisory, the physicist records a **Physicist's call** on
+  the Summary tab (**Safe to use**, **Use with restrictions** or **Remove from service**, with a note)
+  before signing. A unit whose site has no state gets only its country's limits, and the testing
+  dialog says so.
 - **For each**: makes the test repeat for every X-ray detector, transducer or collimator fitted to the unit. The choices are **None**, **Each X-ray detector**, **Each transducer** and **Each collimator**; a suite offers only the kind that fits its modality (detectors for X-ray, transducers for ultrasound, collimators for gamma cameras). When the test runs, the tester gets one row per fitted component, all in the same test, each named after the component and its serial number. A unit with none of that kind fitted gets one row, marked Not performed, with a note such as "No transducers fitted." In the formula, `{probe.…}` (transducer), `{detector.…}` or `{collimator.…}` reads the component's own values, for example `{probe.freqMax}`; type the prefix and a dot to see the list. A test marked for each cannot own an input page; it reads a shared page. The live preview uses sample component values.
 - **Live preview**: the test as the tester will see it, with sample readings you type in. Results of
   other tests used in a formula appear in the **other results** table. Enter sample values for the
