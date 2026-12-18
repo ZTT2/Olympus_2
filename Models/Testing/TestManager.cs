@@ -336,7 +336,7 @@ public static partial class TestManager
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
                 throw new InvalidOperationException("This test is signed and locked. Enter a reason to save an amendment.");
             // An amendment signs the test again, so it needs the physicist's call as a signature does.
-            if (CallBlocker(session) is { } call) throw new InvalidOperationException(call);
+            if (PhysicistCall.Blocker(session) is { } call) throw new InvalidOperationException(call);
             session.Version = stored.Version + 1;
             session.SignedBy = stored.SignedBy;
             session.SignedCredentials = stored.SignedCredentials;
@@ -580,7 +580,7 @@ public static partial class TestManager
         // TST.05: a test flagged to check later blocks signing until its flag is cleared in the testing dialog.
         if (FlagBlocker(session) is { } flagged) throw new InvalidOperationException(flagged);
         // Authority verdicts that leave the unit's safety to the physicist wait for the physicist's call.
-        if (CallBlocker(session) is { } call) throw new InvalidOperationException(call);
+        if (PhysicistCall.Blocker(session) is { } call) throw new InvalidOperationException(call);
         AfterStoredRead.Value?.Invoke(transaction);
 
         var when = at ?? DateTime.UtcNow;
@@ -605,20 +605,6 @@ public static partial class TestManager
         if (flagged.Count == 0) return null;
         return $"{TextTools.Plural(flagged.Count, "test is", "tests are")} flagged to check: {string.Join(", ", flagged)}. " +
                "Clear the flags in the testing dialog first.";
-    }
-
-    /// <summary>
-    /// Why the session can't be signed without the physicist's call: "kVp accuracy needs your call: a regulatory or advisory limit is not met or is close.
-    /// Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.", or null when no call is needed or one is recorded.
-    /// </summary>
-    public static string? CallBlocker(TestSession session)
-    {
-        var tests = PhysicistCall.TestsNeedingCall(session.CountedResults);
-        if (tests.Count == 0) return null;
-        if (session.PhysicistCall is { NeedsNote: true }) return $"Add a note to your call \"{session.PhysicistCall.Call}\" on the Summary tab first.";
-        if (session.PhysicistCall is not null) return null;
-        return $"{string.Join(", ", tests)} {(tests.Count == 1 ? "needs" : "need")} your call: a regulatory or advisory limit is not met, is close, or is only advisory. " +
-               "Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.";
     }
 
     /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>

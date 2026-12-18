@@ -53,15 +53,15 @@ public sealed class PhysicistCallTests
 
         var loaded = TestManager.GetSession(session.Id!.Value)!;
         Assert.Equal(AuthorityVerdict.Marginal, Assert.Single(Assert.Single(loaded.Results).Verdicts).Verdict);
-        Assert.Contains("kVp accuracy needs your call", TestManager.CallBlocker(loaded));
+        Assert.Contains("kVp accuracy needs your call", PhysicistCall.Blocker(loaded));
 
         loaded.PhysicistCall = new PhysicistCall(PhysicistCall.UseWithRestrictions, null);
-        Assert.Contains("Add a note", TestManager.CallBlocker(loaded));
+        Assert.Contains("Add a note", PhysicistCall.Blocker(loaded));
 
         loaded.PhysicistCall = new PhysicistCall(PhysicistCall.SafeToUse, "Within the state limit; ACR advice noted");
         TestManager.SaveSession(loaded);
         var again = TestManager.GetSession(session.Id!.Value)!;
         Assert.Equal(PhysicistCall.SafeToUse, again.PhysicistCall!.Call);
-        Assert.Null(TestManager.CallBlocker(again));
+        Assert.Null(PhysicistCall.Blocker(again));
     }
 }

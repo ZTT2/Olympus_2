@@ -8,7 +8,7 @@ namespace Olympus_2.Models.Testing;
 /// <summary>
 /// The physicist's call (glossary): the physicist's own judgement of whether the unit is safe to use, recorded on a test session when its authority
 /// verdicts leave it to them: a regulatory or advisory limit not met, a result close to one, or a test held only to advisory limits. Stored as JSON in
-/// <c>TestSessions.PhysicistCall</c>; signing waits for it when it is needed (<see cref="TestManager.CallBlocker"/>).
+/// <c>TestSessions.PhysicistCall</c>; signing waits for it when it is needed (<see cref="PhysicistCall.Blocker"/>).
 /// </summary>
 public sealed record PhysicistCall(string Call, string? Note)
 {
@@ -47,4 +47,18 @@ public sealed record PhysicistCall(string Call, string? Note)
         results.Where(r => r.ResultValue is not null && r.Verdicts.Count > 0 &&
                            (r.Verdicts.Any(v => v.Verdict != Suites.Formulas.AuthorityVerdict.Meets) || !r.Verdicts.Any(v => v.Regulatory)))
             .Select(r => r.TestName).ToList();
+
+    /// <summary>
+    /// Why the session can't be signed without the physicist's call: "kVp accuracy needs your call: a regulatory or advisory limit is not met or is close.
+    /// Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.", or null when no call is needed or one is recorded.
+    /// </summary>
+    public static string? Blocker(TestSession session)
+    {
+        var tests = TestsNeedingCall(session.CountedResults);
+        if (tests.Count == 0) return null;
+        if (session.PhysicistCall is { NeedsNote: true }) return $"Add a note to your call \"{session.PhysicistCall.Call}\" on the Summary tab first.";
+        if (session.PhysicistCall is not null) return null;
+        return $"{string.Join(", ", tests)} {(tests.Count == 1 ? "needs" : "need")} your call: a regulatory or advisory limit is not met, is close, or is only advisory. " +
+               "Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.";
+    }
 }

@@ -9,7 +9,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The physicist's call on the Summary tab: Safe to use, Use with restrictions or Remove from service, with a note, when the authority verdicts leave the
-/// unit's safety to the physicist (<see cref="PhysicistCall.TestsNeedingCall"/>). Signing waits for it then (<see cref="TestManager.CallBlocker"/>).
+/// unit's safety to the physicist (<see cref="PhysicistCall.TestsNeedingCall"/>). Signing waits for it then (<see cref="PhysicistCall.Blocker"/>).
 /// </summary>
 public partial class TestSessionEditorViewModel
 {
