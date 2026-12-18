@@ -1,0 +1,21 @@
+# Ideas batch 4: living handoff
+
+Read this first if you pick the work up. Items and status: [items.md](items.md). Worker brief: [BRIEF.md](BRIEF.md).
+Project thread: "Build the 17 experimental idea picks" (Olympus project). Zack's rules: merge and push green work to master
+yourself (fetch first, take the next free version and D number); after merging an app change run the Mac release
+(`./Packaging/release.sh` on the MacBook via Remote Control, procedure in docs/updater-plan.md); Windows release.ps1
+waits until Zack's PC is back (about 2026-12-25). The batch 3 thread is merging to master at the same time: always
+fetch before renumbering, and do not run a Mac release while theirs is running.
+
+## Setup (cloud container)
+- `apt-get install dotnet-sdk-10.0` (Ubuntu 24.04 repos). PowerShell: tarball from GitHub releases
+  (powershell-7.5.4-linux-x64.tar.gz) to /opt/pwsh, symlink /usr/local/bin/pwsh. NuGet reachable.
+- Workers: one git worktree per group under /home/user/wt/<group>, branch claude/b4-<group>.
+
+## Plan
+Wave 1: G1 (results over time), G2 (records and trust), G3 (CT imaging physics) in parallel → merge.
+Wave 2: G4 (MR and clinical-image QA), G5 (rules and Claude) → merge.
+Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at merge. Each wave raises the minor once.
+
+## Log
+- 2026-12-18: picks received (17 of 20), docs written; baseline check on master 2.104.1.
