@@ -63,6 +63,7 @@ public partial class DoseReportEditorViewModel
         SelectedProtocol = list.FirstOrDefault(p => p.Id == keep);
         UpdateProtocolCheck();
         LoadTubeOutput();   // DOS.12: the ticked unit's last measured tube output
+        LoadDisplayFactors();   // B3.07: the ticked unit's KAP and Ka,r display factors
     }
 
     /// <summary>The chosen protocol's reference against the CTDIvol typed (and the phantom, when typed).</summary>

@@ -180,6 +180,7 @@ public static class DatabaseSchema
         DoseMonitoringStudies.CreateTables();
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
+        DisplayFactors.CreateTables();   // the units' KAP and Ka,r display factors (B3.07)
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
         ReferenceComponents.CreateTables();

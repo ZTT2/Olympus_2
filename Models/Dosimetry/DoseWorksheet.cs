@@ -45,7 +45,13 @@ public static class DoseWorksheet
     public const string ProjectionKey = "projection";
 
     /// <summary>Worksheet fields that hold text, not a number (skipped by the calculation's number check).</summary>
-    private static bool IsTextField(string key) => key is "region" or ProjectionKey;
+    private static bool IsTextField(string key) => key is "region" or ProjectionKey or FactorSourceKey;
+
+    /// <summary>The fluoroscopy worksheet's display factors and their source (B3.07): the displayed values stay as typed.</summary>
+    public const string KarFactorKey = "karFactor", KapFactorKey = "kapFactor", FactorSourceKey = "factorSource";
+
+    /// <summary>The corrected KAP of a fluoroscopy report with a KAP display factor (B3.07).</summary>
+    public const string KapCorrected = "Kerma-area product, display factor applied (Gy·cm²)";
 
     public static IReadOnlyList<string> MethodsFor(string examType) => examType switch
     {
@@ -84,6 +90,9 @@ public static class DoseWorksheet
             {
                 new("kar", "Reference air kerma (Ka,r)", "mGy", "As displayed or recorded by the unit"),
                 new("kap", "Kerma-area product", "Gy·cm²", "Recorded for the report", Optional: true),
+                new(KarFactorKey, "Ka,r display factor", "", "Measured ÷ displayed Ka,r at the unit's test; empty for none (the displayed Ka,r is kept)", Optional: true),
+                new(KapFactorKey, "KAP display factor", "", "Measured ÷ displayed KAP at the unit's test; empty for none", Optional: true),
+                new(FactorSourceKey, "Display factor from", "", "The test the factors come from, printed with the working", Optional: true),
                 new("firp", "Focus to interventional reference point", "cm", "Source-to-isocentre distance minus 15 cm"),
                 new("fsd", "Focus-to-skin distance", "cm"),
                 new("bsf", "Backscatter factor", ""),
@@ -180,8 +189,27 @@ public static class DoseWorksheet
                 }
                 case FluoroReferenceKerma:
                 {
-                    var d = DoseCalculator.SkinDoseFromReferenceAirKermaMgy(values["kar"], values["firp"], values["fsd"], values["bsf"], values["table"]);
-                    steps.Add($"D = {F(values["kar"])} mGy × ({F(values["firp"])} ÷ {F(values["fsd"])})² × {F(values["bsf"])} × {F(values["table"])} = {F(d)} mGy");
+                    var kar = values["kar"];
+                    var source = inputs.TryGetValue(FactorSourceKey, out var from) && !string.IsNullOrWhiteSpace(from) ? $" ({from.Trim()})" : string.Empty;
+                    if (values.TryGetValue(KarFactorKey, out var karFactor))
+                    {
+                        if (DisplayFactors.Problem(DisplayFactors.Kar, karFactor) is { } bad) return new DoseCalculation(results, steps, "Ka,r display factor: " + bad);
+                        steps.Add($"Ka,r = {F(kar)} mGy displayed × {DisplayFactors.Format(karFactor)} display factor{source} = {F(kar * karFactor)} mGy");
+                        kar *= karFactor;
+                    }
+
+                    if (values.TryGetValue(KapFactorKey, out var kapFactor))
+                    {
+                        if (DisplayFactors.Problem(DisplayFactors.Kap, kapFactor) is { } bad) return new DoseCalculation(results, steps, "KAP display factor: " + bad);
+                        if (values.TryGetValue("kap", out var kap))
+                        {
+                            steps.Add($"KAP = {F(kap)} Gy·cm² displayed × {DisplayFactors.Format(kapFactor)} display factor{source} = {F(kap * kapFactor)} Gy·cm²");
+                            results[KapCorrected] = kap * kapFactor;
+                        }
+                    }
+
+                    var d = DoseCalculator.SkinDoseFromReferenceAirKermaMgy(kar, values["firp"], values["fsd"], values["bsf"], values["table"]);
+                    steps.Add($"D = {F(kar)} mGy × ({F(values["firp"])} ÷ {F(values["fsd"])})² × {F(values["bsf"])} × {F(values["table"])} = {F(d)} mGy");
                     steps.Add("Ka,r is cumulative over all beam angles, so this is an upper estimate of peak skin dose.");
                     results[SkinDose] = d;
                     break;

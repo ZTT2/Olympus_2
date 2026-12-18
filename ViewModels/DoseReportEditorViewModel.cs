@@ -202,6 +202,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
             }));
         Recalculate();
         OfferTubeOutput();
+        OfferDisplayFactors();
     }
 
     private Dictionary<string, string?> CurrentInputs()

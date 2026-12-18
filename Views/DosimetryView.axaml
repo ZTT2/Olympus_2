@@ -171,6 +171,21 @@
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMonitoringCorrections}" OnContent="Test corrections" OffContent="Test corrections"
                                           ToolTip.Tip="Show how far each CT console's displayed CTDIvol was from the measured value at its last signed test" />
                         </Grid>
+                        <!-- B3.07: the units' KAP and Ka,r display factors, applied only when switched on -->
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsProjectionMonitoring}">
+                            <TextBlock Grid.Column="0" Name="DisplayFactorText" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="{Binding DisplayFactorText}" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ApplyDisplayFactors}" OnContent="Apply display factors" OffContent="Apply display factors"
+                                          IsVisible="{Binding HasDisplayFactorText}"
+                                          ToolTip.Tip="Multiply each study's KAP and Ka,r by its unit's display factor (measured ÷ displayed at its test); the imported values are kept" />
+                            <Button Grid.Column="2" Classes="Secondary" Command="{Binding OpenDisplayFactorsCommand}" IsVisible="{Binding CanEdit}"
+                                    ToolTip.Tip="Set each unit's KAP and Ka,r display factor, from its test or typed">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Gauge" />
+                                    <TextBlock Text="Display Factors…" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding MonitoringSourceText}" />
                     </StackPanel>
                 </Grid>

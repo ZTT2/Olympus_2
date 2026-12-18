@@ -250,11 +250,11 @@
                                                ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
                                         <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding Suggestion.ValueText, FallbackValue={x:Null}}" />
                                         <controls:StatusPill Tone="Info" VerticalAlignment="Center" ToolTip.Tip="{Binding Suggestion.SourceText, FallbackValue={x:Null}}"
-                                                             Text="{Binding Suggestion.DateText, StringFormat='From test {0}', FallbackValue={x:Null}}" />
+                                                             Text="{Binding Suggestion.ChipText, FallbackValue={x:Null}}" />
                                         <Button Classes="Link" Content="Use Value" Command="{Binding UseSuggestionCommand}"
-                                                ToolTip.Tip="Put this measured output in the box (and its kVp, when that box is empty)" />
+                                                ToolTip.Tip="{Binding SuggestionTip}" />
                                         <Button Classes="Link" Content="Type My Own" Command="{Binding DismissSuggestionCommand}"
-                                                ToolTip.Tip="Hide this offer and type the output yourself" />
+                                                ToolTip.Tip="Hide this offer and type the value yourself" />
                                     </WrapPanel>
                                 </Grid>
                             </DataTemplate>

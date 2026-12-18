@@ -45,6 +45,9 @@
                                             <LucideIcon Kind="Ellipsis" />
                                             <Button.Flyout>
                                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="Reissue Signed Reports…" CommandParameter="{Binding}"
+                                                              ToolTip.Tip="Draw the signed reports of older versions again with the newest published version, as amendments"
+                                                              Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).ReissueReportsOfCommand}" />
                                                     <MenuItem Header="Delete template" Classes="Destructive" CommandParameter="{Binding}"
                                                               Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).DeleteTemplateOfCommand}" />
                                                 </MenuFlyout>
