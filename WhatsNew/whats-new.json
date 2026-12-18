@@ -217,5 +217,12 @@
       { "page": "SiteWorkspace", "title": "Country and state of a site", "text": "Sites have a country and a state, and a mobile unit can be regulated somewhere else. A site with no state is marked No state." },
       { "page": "SiteWorkspace", "title": "One state rule for every site", "text": "In Test Intervals and Rules, tick Also give these rules to the other sites in the state to copy them to every site there." }
     ]
+  },
+  {
+    "version": "2.106.0",
+    "items": [
+      { "page": "Resource", "title": "Regulations of other countries", "text": "Resources › Regulations has a Country box: the European Union, France, Germany, Italy, Spain, the United Kingdom, China, Japan and South Korea join the United States, with their requirements, agencies and links." },
+      { "page": "Resource", "title": "EU rules in an EU country", "text": "In Germany, France, Italy or Spain, European Union as well keeps the EU's requirements on the table, as Federal as well does for a state." }
+    ]
   }
 ]
