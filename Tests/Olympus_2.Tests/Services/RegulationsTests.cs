@@ -28,9 +28,12 @@ public class RegulationsTests
     public void The_built_in_data_has_Federal_and_every_state_with_links_and_known_modalities()
     {
         var all = RegulationLibrary.All;
-        Assert.Equal(UsStates.All.Prepend(RegulationLibrary.Federal), all.Select(j => j.Name));
+        var us = RegulationLibrary.Within(RegulationLibrary.DefaultCountry);
+        Assert.Equal(UsStates.All.Prepend(RegulationLibrary.Federal), us.Select(j => j.Name));
+        Assert.Equal(us, all.Take(us.Count));   // the United States first
         Assert.Null(all[0].AgreementState);
-        Assert.All(all.Skip(1), j => Assert.NotNull(j.AgreementState));
+        Assert.All(us.Skip(1), j => Assert.NotNull(j.AgreementState));
+        Assert.All(all.Skip(us.Count), j => Assert.Null(j.AgreementState));   // an NRC agreement is American
         Assert.Equal(41, all.Count(j => j.AgreementState == true));   // the NRC's list on 2026-10-29
         Assert.All(all, j => Assert.NotEmpty(j.Programs));
         Assert.All(all.Where(j => j.AgreementState == false), j => Assert.True(j.NrcLicensesMedicalUse, j.Name));
@@ -45,6 +48,7 @@ public class RegulationsTests
         Assert.Equal(keys.Count, keys.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(RegulationLibrary.Modalities, all[0].Rules.Select(r => r.Modality).Distinct().OrderBy(m => RegulationLibrary.Modalities.ToList().IndexOf(m)));   // Federal covers every modality
         Assert.All(all.Skip(1).Where(j => j.Rules.Count == 0), j => Assert.False(string.IsNullOrWhiteSpace(j.Note), j.Name));   // an empty page says why
+        Assert.All(all.Skip(us.Count), j => Assert.All(j.Rules, r => Assert.StartsWith(j.Code.ToLowerInvariant() + "/", r.Key)));   // other countries: keyed by code
     }
 
     [Fact]
@@ -183,7 +187,8 @@ public class RegulationsTests
         Assert.True(tab.HasNoGroups);
         Assert.Contains("Ultrasound", tab.EmptyText);
 
-        tab.ShowFederalCommand.Execute(null);
+        Assert.Equal("Federal regulations apply as well.", tab.ParentText);
+        tab.ShowParentCommand.Execute(null);
         Assert.Equal("21 CFR Part 892", Assert.Single(Assert.Single(tab.Groups).Rows).Citation);
         string? opened = null;
         tab.Open = (_, url) => { opened = url; return Task.FromResult(true); };

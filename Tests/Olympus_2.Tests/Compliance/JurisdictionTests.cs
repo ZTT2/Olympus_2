@@ -19,7 +19,7 @@ public class JurisdictionTests
         Assert.Equal("US", all[0].Code);
         Assert.Equal("United States", all[0].CountryTitle);
         Assert.Null(all[0].Parent);
-        Assert.All(all.Skip(1), j =>
+        Assert.All(all.Skip(1).TakeWhile(j => j.Code.StartsWith("US-", StringComparison.Ordinal)), j =>
         {
             Assert.Equal("US", j.Parent);
             Assert.Matches("^US-[A-Z]{2}$", j.Code);
@@ -27,7 +27,9 @@ public class JurisdictionTests
         Assert.Equal("US-TX", RegulationLibrary.Find("Texas")!.Code);
         Assert.Equal("US-DC", RegulationLibrary.Find("District of Columbia")!.Code);
         Assert.Equal(all.Count, all.Select(j => j.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(new[] { "US" }, RegulationLibrary.Countries.Select(c => c.Code));
+        Assert.Equal(UsStates.All.Length, all.Count(j => j.Parent == "US"));
+        Assert.Equal(new[] { "US", "CN", "FR", "DE", "IT", "JP", "KR", "ES", "GB" }, RegulationLibrary.Countries.Select(c => c.Code));   // the EU is a union, not a country
+        Assert.All(all.Where(j => j.Parent == "EU"), j => Assert.True(j.IsCountry, j.Name));
         Assert.Equal(UsStates.All, RegulationLibrary.RegionsOf(null).Select(r => r.Name));
         Assert.All(RequirementLibrary.All, s => Assert.Equal(RegulationLibrary.Find(s.Jurisdiction)!.Code, s.Code));
     }
@@ -37,6 +39,7 @@ public class JurisdictionTests
     {
         Assert.Equal(new[] { "US-TX", "US" }, RegulationLibrary.Chain("us-tx").Select(j => j.Code));
         Assert.Equal(new[] { "US" }, RegulationLibrary.Chain("US").Select(j => j.Code));
+        Assert.Equal(new[] { "DE", "EU" }, RegulationLibrary.Chain("de").Select(j => j.Code));   // a member state: the European Union's rules apply as well
         Assert.Empty(RegulationLibrary.Chain("XX-YY"));
         Assert.Empty(RegulationLibrary.Chain(null));
     }

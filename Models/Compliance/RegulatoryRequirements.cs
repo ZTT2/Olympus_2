@@ -146,7 +146,7 @@ public static class RegulatoryRequirements
     /// <summary>Why the requirement can't be saved, or null.</summary>
     public static string? Problem(RegulatoryRequirement entry)
     {
-        if (RegulationLibrary.Find(entry.Jurisdiction) is null) return "Choose Federal or a state.";
+        if (RegulationLibrary.Find(entry.Jurisdiction) is null) return "Choose a jurisdiction.";
         if (ModalityGroup.FindResourceTab(entry.Modality) is null) return "Choose a modality, or General.";
         if (!RequirementLibrary.Topics.Contains(entry.Topic)) return "Choose a topic.";
         if (string.IsNullOrWhiteSpace(entry.Requirement)) return "Enter the requirement.";

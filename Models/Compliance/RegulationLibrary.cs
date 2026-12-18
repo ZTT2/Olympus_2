@@ -96,6 +96,21 @@ public static class RegulationLibrary
     }
 
     /// <summary>
+    /// What the Country box of the Regulations tab offers: every country and union of countries (a code without a dash), the United States first, then by
+    /// <see cref="Jurisdiction.CountryTitle"/>.
+    /// </summary>
+    public static IReadOnlyList<Jurisdiction> National =>
+        All.Where(j => j.Code.IndexOf('-') < 0).OrderBy(j => j.Code == DefaultCountry ? 0 : 1).ThenBy(j => j.CountryTitle, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>The country (or union) that <paramref name="jurisdiction"/> belongs to: itself for a country, the country of a region; null for an unknown name.</summary>
+    public static Jurisdiction? NationalOf(string? jurisdiction) =>
+        Find(jurisdiction) is { } j ? FindCode(j.Code.IndexOf('-') is var dash and >= 0 ? j.Code[..dash] : j.Code) : null;
+
+    /// <summary>The jurisdictions of a country's own page set: the country, then its regions (Federal, then the states). Empty for an unknown code.</summary>
+    public static IReadOnlyList<Jurisdiction> Within(string? countryCode) =>
+        FindCode(countryCode) is { } country ? RegionsOf(country.Code).Prepend(country).ToList() : [];
+
+    /// <summary>
     /// The code of a place given as a country code (null: <see cref="DefaultCountry"/>) and a region name, abbreviation or code ("Texas", "TX", "US-TX"): the
     /// region's code, else the country's when the region is empty, else null (an unknown country, or a region the country does not have).
     /// </summary>

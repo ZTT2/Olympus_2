@@ -16,17 +16,20 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// The Requirements view of the Regulations tab (D382): one table of what the regulations ask for, in every jurisdiction, read without a network. The filter bar
-/// searches every column and narrows by jurisdiction, modality and topic. Administrators add, edit, remove and restore rows; the editor opens in the Resources
+/// The Requirements view of the Regulations tab (D382): one table of what the regulations ask for, in the jurisdictions of the country chosen on the tab, read
+/// without a network. The filter bar searches every column and narrows by jurisdiction, modality and topic. Administrators add, edit, remove and restore rows; the editor opens in the Resources
 /// page's side sheet.
 /// </summary>
 public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
 {
-    public const string JurisdictionKey = "Jurisdiction", ModalityKey = "Modality", TopicKey = "Topic", FederalKey = "Federal", RemovedKey = "Removed";
+    public const string JurisdictionKey = "Jurisdiction", ModalityKey = "Modality", TopicKey = "Topic", ParentKey = "Parent", RemovedKey = "Removed";
 
     private readonly ResourceViewModel _page;
     private List<RegulatoryRequirement> _all = [];
-    private FilterChip? _federal;
+    private FilterChip? _parent;
+    private string _country = RegulationLibrary.DefaultCountry;
+    /// <summary>The names of the country's jurisdictions (Federal and the states), and of those above the chosen one (Federal, the European Union).</summary>
+    private HashSet<string> _within = [], _above = [];
     private bool _syncing;
 
     /// <summary>Test seam: opens a link (the default browser).</summary>
@@ -45,7 +48,7 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
             .WithTemplateColumn<RegulatoryRequirement>("Status", new FuncDataTemplate<RegulatoryRequirement>((r, _) => StatusCell(r?.Status)))
             .WithWrappedText("Topic", r => r.Topic, TrimmedGridColumns.Share(0.8), 150);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection.SelectedItem;
-        Filters.AddChoice(JurisdictionKey, "Jurisdiction", RegulationLibrary.All.Select(j => j.Name));
+        Filters.AddChoice(JurisdictionKey, "Jurisdiction", Scope());
         Filters.AddChoice(ModalityKey, "Modality", RegulationLibrary.Modalities);
         Filters.AddChoice(TopicKey, "Topic", RequirementLibrary.Topics);
         Filters.Changed += (_, _) => Show();
@@ -54,6 +57,40 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
     protected override ToastManager? Toasts => _page.Toast;
 
     public FilterBarState Filters { get; } = new();
+
+    /// <summary>
+    /// The code of the country the tab shows (<c>US</c>): the table holds its jurisdictions, and the jurisdiction filter offers them. Set by the tab's Country box.
+    /// </summary>
+    public string Country
+    {
+        get => _country;
+        set
+        {
+            if (string.Equals(value, _country, StringComparison.OrdinalIgnoreCase) || RegulationLibrary.FindCode(value) is null) return;
+            _country = value;
+            var place = Place;
+            _syncing = true;
+            try
+            {
+                // In the standard order: the jurisdiction chip comes first, as when the page opened.
+                var chips = Filters.Chips.Where(c => c.Key is ModalityKey or TopicKey).Select(c => (c.Key, c.Label, c.Options, c.Value)).ToList();
+                foreach (var chip in Filters.Chips.Where(c => c.IsChoice).ToList()) Filters.Remove(chip);
+                Filters.AddChoice(JurisdictionKey, "Jurisdiction", Scope());
+                foreach (var (key, label, options, chosen) in chips)
+                    if (Filters.AddChoice(key, label, options) is { } again && chosen is not null) again.Choose(chosen);
+                if (place is not null && Scope().Contains(place)) Filters.Chip(JurisdictionKey)!.Choose(place);
+            }
+            finally
+            {
+                _syncing = false;
+            }
+            OnPropertyChanged();
+            Show();
+        }
+    }
+
+    /// <summary>The names of the jurisdictions of <see cref="Country"/>, in the order of the tab.</summary>
+    private List<string> Scope() => RegulationLibrary.Within(_country).Select(j => j.Name).ToList();
 
     public FlatTreeDataGridSource<RegulatoryRequirement> Source { get; }
 
@@ -80,9 +117,10 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
     {
         get
         {
-            if (Place is { } place && RequirementLibrary.Find(place) is null)
+            var place = Place ?? RegulationLibrary.FindCode(_country)?.Name ?? RegulationLibrary.Federal;
+            if (RequirementLibrary.Find(place) is null)
                 return $"Olympus has no built-in requirements of {place} yet. Choose Agencies and Links for its regulations.";
-            var read = RequirementLibrary.Find(Place ?? RegulationLibrary.Federal)!.Read;
+            var read = RequirementLibrary.Find(place)!.Read;
             return $"A summary for quick use, read at the source on {read.ToShortDateString()}. Rules change, and not every rule is here: read the regulation itself before you rely on it.";
         }
     }
@@ -90,8 +128,13 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
     /// <summary>The jurisdiction the filter names, or null for all.</summary>
     public string? Place => Filters.ValueOf(JurisdictionKey);
 
-    /// <summary>Narrows the table to a jurisdiction (the other view of the tab shows it); one without requirements shows all.</summary>
-    internal void Select(string jurisdiction) => Filters.Chip(JurisdictionKey)?.Choose(jurisdiction);
+    /// <summary>Narrows the table to a jurisdiction of <see cref="Country"/> (the other view of the tab shows it); its country's own shows the whole country.</summary>
+    internal void Select(string jurisdiction)
+    {
+        // A country with one jurisdiction needs no choice: its table is that jurisdiction.
+        if (Scope().Count == 1) Filters.Chip(JurisdictionKey)?.Choose(null);
+        else Filters.Chip(JurisdictionKey)?.Choose(jurisdiction);
+    }
 
     private static Control StatusCell(RequirementStatus? status) => status switch
     {
@@ -120,17 +163,21 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
         _syncing = true;
         try
         {
-            // "Federal as well" only means something next to a state; it starts on, because federal rules apply there too.
-            var isState = Place is { } p && p != RegulationLibrary.Federal;
-            if (isState && _federal is null)
+            // "Federal as well" next to a state, "European Union as well" in a member state; it starts on, because those rules apply there too.
+            _within = Scope().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var here = RegulationLibrary.Find(Place) ?? (_within.Count == 1 ? RegulationLibrary.FindCode(_country) : null);
+            var above = here is null ? [] : RegulationLibrary.Chain(here.Code).Skip(1).Select(j => j.Name).ToList();
+            _above = above.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var label = above.Count == 0 ? null : $"{string.Join(" and ", above)} as well";
+            if (_parent is not null && _parent.Label != label)
             {
-                _federal = Filters.AddToggle(FederalKey, "Federal as well");
-                _federal.IsActive = true;
+                Filters.Remove(_parent);
+                _parent = null;
             }
-            else if (!isState && _federal is not null)
+            if (label is not null && _parent is null)
             {
-                Filters.Remove(_federal);
-                _federal = null;
+                _parent = Filters.AddToggle(ParentKey, label);
+                _parent.IsActive = true;
             }
         }
         finally
@@ -140,7 +187,7 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
 
         var query = Filters.Query;
         var kept = Selected;
-        var rows = _all.Where(r => Matches(r, query)).ToList();
+        var rows = _all.Where(r => Matches(r, query, _within, _above)).ToList();
         Source.Items = rows;
         if (kept is not null && rows.FindIndex(r => Same(r, kept)) is >= 0 and var at && Source.RowSelection is { } selection) selection.SelectedIndex = new IndexPath(at);
         else Selected = null;
@@ -153,10 +200,12 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
 
     private static bool Same(RegulatoryRequirement a, RegulatoryRequirement b) => a.BuiltInKey is { } key ? key == b.BuiltInKey : b.BuiltInKey is null && a.Id == b.Id;
 
-    private static bool Matches(RegulatoryRequirement r, FilterQuery query)
+    private static bool Matches(RegulatoryRequirement r, FilterQuery query, HashSet<string> within, HashSet<string> above)
     {
         if (query.IsOn(RemovedKey) != (r.Status == RequirementStatus.Removed)) return false;
-        if (query.ValueOf(JurisdictionKey) is { } place && r.Jurisdiction != place && !(query.IsOn(FederalKey) && r.Jurisdiction == RegulationLibrary.Federal)) return false;
+        var asWell = query.IsOn(ParentKey) && above.Contains(r.Jurisdiction);
+        if (!within.Contains(r.Jurisdiction) && !asWell) return false;
+        if (query.ValueOf(JurisdictionKey) is { } place && r.Jurisdiction != place && !asWell) return false;
         if (query.ValueOf(ModalityKey) is { } modality && r.Modality != modality) return false;
         if (query.ValueOf(TopicKey) is { } topic && r.Topic != topic) return false;
         return query.Matches(r.Requirement, r.Limit, r.Frequency, r.Citation, r.Topic, r.Modality, r.Jurisdiction);
@@ -186,7 +235,7 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
         if (!CanChange) return;
         OpenEditor(new RegulatoryRequirement
         {
-            Jurisdiction = Place ?? RegulationLibrary.Federal, Modality = Filters.ValueOf(ModalityKey) ?? ModalityGroup.General, Topic = Filters.ValueOf(TopicKey) ?? RequirementLibrary.Topics[0]
+            Jurisdiction = Place ?? RegulationLibrary.FindCode(_country)?.Name ?? RegulationLibrary.Federal, Modality = Filters.ValueOf(ModalityKey) ?? ModalityGroup.General, Topic = Filters.ValueOf(TopicKey) ?? RequirementLibrary.Topics[0]
         });
     }
 
@@ -204,7 +253,13 @@ public sealed partial class RegulatoryRequirementsViewModel : ViewModelBase
             ShowsTools = true;
             if (!saved || editor.Result is not { } result) return;
             Reload();
-            if (!Matches(result, Filters.Query)) Filters.ClearAll();   // the saved row is on screen
+            if (!Matches(result, Filters.Query, _within, _above))
+            {
+                // The saved row is on screen.
+                Filters.ClearAll();
+                _page.Regulations.Select(result.Jurisdiction);   // its country on the tab
+                Select(result.Jurisdiction);
+            }
             var rows = (IReadOnlyList<RegulatoryRequirement>)Source.Items;
             for (var i = 0; i < rows.Count; i++)
                 if (Same(rows[i], result) && Source.RowSelection is { } selection) selection.SelectedIndex = new IndexPath(i);

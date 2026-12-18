@@ -23,16 +23,16 @@ One filter bar under the header serves both views: **Search the library** (Ctrl+
 
 **Needs specs** (with its count) keeps only the reference models that still have an empty core field or an unconfirmed name. Turn it on with a site chosen to work through the models your sites use first.
 
-## Federal and state regulations
+## Regulations
 
-The page has two tabs: **Reference Library** (everything above) and **Regulations**. The Regulations tab has two views.
+The page has two tabs: **Reference Library** (everything above) and **Regulations**. The Regulations tab has two views, and a **Country** box above them: the **United States** (Federal and every state), the **European Union**, France, Germany, Italy, Spain, the United Kingdom, China, Japan or South Korea. Both views show the country you choose.
 
 ### Requirements
 
 One table of what the regulations ask for: the requirement, its limit, how often, and the citation. It works without a network.
 
 1. Type in the search box: part of a requirement, a limit or a citation.
-2. Choose a **Jurisdiction**, **Modality** or **Topic** to make the table shorter. With a state, **Federal as well** keeps the federal rows on the table.
+2. Choose a **Jurisdiction**, **Modality** or **Topic** to make the table shorter. With a state, **Federal as well** keeps the federal rows on the table; in an EU country, **European Union as well** keeps the EU's rows.
 3. **Open Web Page** shows the regulation of the selected row on the official website (this needs a network).
 
 The table is a summary in Olympus's own words, with the day it was read at the source. It doesn't hold every rule, and rules change: read the regulation itself before you rely on it. A line under the table says so when a state has no built-in requirements yet.
@@ -45,11 +45,11 @@ Administrators can also change the table for the whole team:
 
 ### Agencies and links
 
-1. Choose **Agencies and Links**, then **Federal** or a state in the first box. Each has its own page.
-2. The top card names the agencies for X-ray machines and radioactive materials. **Open Website** opens the agency's page. An **Agreement State** licenses radioactive materials itself; elsewhere the NRC does.
+1. Choose **Agencies and Links**. In the United States, choose **Federal** or a state in the next box; each has its own page. Another country has one page.
+2. The top card names the agencies for X-ray machines and radioactive materials. **Open Website** opens the agency's page. An **Agreement State** licenses radioactive materials itself; elsewhere the NRC does. A state's page links to **Federal**, an EU country's to the **European Union**.
 3. Below, the regulations are grouped: **General** first, then each modality. The second box keeps one modality. **Open** shows the regulation on the official website.
 
-The built-in entries are citations and links, with the day Olympus collected them. They don't list every rule, and rules change: read the regulation itself before you rely on it.
+The built-in entries are citations and links, with the day Olympus collected them. Outside the United States they are Olympus's English summary of the official texts; some of those are in the country's own language. They don't list every rule, and rules change: read the regulation itself before you rely on it.
 
 Physicists and administrators can also:
 

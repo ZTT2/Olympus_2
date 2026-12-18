@@ -49,7 +49,8 @@ public class RegulatoryRequirementsTests
                     Citation = r.Citation, Url = r.Url
                 }));
                 Assert.False(string.IsNullOrWhiteSpace(r.Url), r.Key);
-                Assert.StartsWith(s.Jurisdiction.ToLowerInvariant().Replace(' ', '-') + "/", r.Key);
+                // A key starts with the jurisdiction: its name in the United States (released so, D382), its code elsewhere.
+                Assert.StartsWith((s.Code.StartsWith("US", StringComparison.Ordinal) ? s.Jurisdiction.ToLowerInvariant().Replace(' ', '-') : s.Code.ToLowerInvariant()) + "/", r.Key);
             });
         });
         var keys = all.SelectMany(s => s.Rows).Select(r => r.Key).ToList();
@@ -160,7 +161,7 @@ public class RegulatoryRequirementsTests
         var page = new ResourceViewModel { SelectedSection = 1 };
         var table = page.Regulations.Requirements;
         Assert.True(page.Regulations.ShowsRequirements);
-        Assert.Equal(RegulatoryRequirements.All().Count, Rows(table).Count);
+        Assert.Equal(RegulatoryRequirements.All().Count(r => RegulationLibrary.NationalOf(r.Jurisdiction)?.Code == "US"), Rows(table).Count);   // the United States first
 
         table.Filters.SearchText = "air kerma rate";
         Assert.NotEmpty(Rows(table));
@@ -176,7 +177,7 @@ public class RegulatoryRequirementsTests
         table.Select("Texas");
         Assert.Contains(Rows(table), r => r.Jurisdiction == "Texas");
         Assert.Contains(Rows(table), r => r.Jurisdiction == RegulationLibrary.Federal);   // federal rules apply in a state too
-        table.Filters.Chip(RegulatoryRequirementsViewModel.FederalKey)!.IsActive = false;
+        table.Filters.Chip(RegulatoryRequirementsViewModel.ParentKey)!.IsActive = false;
         Assert.All(Rows(table), r => Assert.Equal("Texas", r.Jurisdiction));
 
         page.Regulations.ShowsLinks = true;   // the same state in the other view
@@ -186,12 +187,51 @@ public class RegulatoryRequirementsTests
         Assert.Equal("Add Requirement", page.AddText);
 
         table.Filters.ClearAll();
-        Assert.Null(table.Filters.Chip(RegulatoryRequirementsViewModel.FederalKey));
+        Assert.Null(table.Filters.Chip(RegulatoryRequirementsViewModel.ParentKey));
         string? opened = null;
         table.Open = (_, url) => { opened = url; return Task.FromResult(true); };
         table.Source.RowSelection!.SelectedIndex = new IndexPath(Rows(table).ToList().FindIndex(r => r.BuiltInKey == FluoroRate));
         await table.OpenLinkCommand.ExecuteAsync(null);
         Assert.Equal("https://www.ecfr.gov/current/title-21/section-1020.32#p-1020.32(d)(2)(ii)", opened);
+    }
+
+    [AvaloniaFact]
+    public void Another_country_shows_in_both_views_with_the_European_Union_as_well()
+    {
+        using var db = TestDatabase.Create();
+        var page = new ResourceViewModel { SelectedSection = 1 };
+        var tab = page.Regulations;
+        var table = tab.Requirements;
+        Assert.Equal(("US", "United States"), (tab.SelectedCountry.Code, tab.SelectedCountry.Name));
+        Assert.Equal(new[] { "CN", "DE", "EU", "FR", "GB", "IT", "JP", "KR", "ES" }.Order(), tab.Countries.Skip(1).Select(c => c.Code).Order());
+
+        tab.SelectedCountry = tab.Countries.Single(c => c.Code == "DE");
+        Assert.Equal("DE", table.Country);
+        Assert.Contains(Rows(table), r => r.Jurisdiction == "Germany");
+        Assert.Contains(Rows(table), r => r.Jurisdiction == "European Union");   // the EU's rules apply in Germany too
+        Assert.DoesNotContain(Rows(table), r => r.Jurisdiction == RegulationLibrary.Federal);
+        Assert.Equal("European Union as well", table.Filters.Chip(RegulatoryRequirementsViewModel.ParentKey)!.Label);
+        table.Filters.Chip(RegulatoryRequirementsViewModel.ParentKey)!.IsActive = false;
+        Assert.All(Rows(table), r => Assert.Equal("Germany", r.Jurisdiction));
+        Assert.Contains("read at the source", table.SourceText);
+
+        tab.ShowsLinks = true;
+        Assert.Equal("Germany regulations", tab.PageTitle);
+        Assert.False(tab.HasRegions);
+        Assert.Equal(string.Empty, tab.AgreementText);
+        Assert.Equal("European Union regulations apply as well.", tab.ParentText);
+        Assert.NotEmpty(tab.Groups);
+        tab.ShowParentCommand.Execute(null);
+        Assert.Equal(("EU", "European Union regulations"), (tab.SelectedCountry.Code, tab.PageTitle));
+        Assert.False(tab.HasParent);
+
+        tab.Select("Texas");   // a state brings its country back
+        Assert.Equal("US", tab.SelectedCountry.Code);
+        Assert.True(tab.HasRegions);
+        Assert.Equal("Texas regulations", tab.PageTitle);
+        tab.ShowsRequirements = true;
+        Assert.Equal("US", table.Country);
+        Assert.Contains(Rows(table), r => r.Jurisdiction == "Texas");
     }
 
     [AvaloniaFact]

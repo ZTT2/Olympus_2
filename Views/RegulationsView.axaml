@@ -7,17 +7,22 @@
              x:Class="Olympus_2.Views.RegulationsView"
              x:DataType="vm:RegulationsViewModel"
              x:Name="Root">
-    <!-- The Regulations tab of the Resources page: the table of requirements (D382), or a page for Federal and for each state with its agencies and
-         its regulations by modality (D381) -->
+    <!-- The Regulations tab of the Resources page: the table of requirements (D382), or a page for each jurisdiction of the chosen country with its
+         agencies and its regulations by modality (D381) -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
+    <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
+    <ComboBox AutomationProperties.Name="Country" MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center"
+              ItemsSource="{Binding Countries}" SelectedItem="{Binding SelectedCountry, Mode=TwoWay}"
+              ToolTip.Tip="Whose regulations both views show: a country, or the European Union" />
     <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="View">
         <StackPanel Orientation="Horizontal">
             <RadioButton Classes="Segment" GroupName="RegulationsView" Content="Requirements" IsChecked="{Binding ShowsRequirements, Mode=TwoWay}"
                          ToolTip.Tip="A table of what the regulations ask for. It works without a network" />
             <RadioButton Classes="Segment" GroupName="RegulationsView" Content="Agencies and Links" IsChecked="{Binding ShowsLinks, Mode=TwoWay}"
-                         ToolTip.Tip="Who regulates what in each state, with links to the regulations and your team's notes" />
+                         ToolTip.Tip="Who regulates what, with links to the regulations and your team's notes" />
         </StackPanel>
     </Border>
+    </WrapPanel>
 
     <views:RegulatoryRequirementsView Grid.Row="1" DataContext="{Binding Requirements}"
                                       IsVisible="{Binding #Root.((vm:RegulationsViewModel)DataContext).ShowsRequirements}" />
@@ -26,7 +31,7 @@
           controls:ListShortcuts.AddCommand="{Binding AddCommand}">
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
             <ComboBox x:Name="JurisdictionBox" AutomationProperties.Name="Jurisdiction" MinWidth="{DynamicResource ComboMinWidth}"
-                      ItemsSource="{Binding Jurisdictions}" SelectedItem="{Binding SelectedJurisdiction, Mode=TwoWay}"
+                      ItemsSource="{Binding Jurisdictions}" SelectedItem="{Binding SelectedJurisdiction, Mode=TwoWay}" IsVisible="{Binding HasRegions}"
                       ToolTip.Tip="Federal, or a state: each has its own page" />
             <ComboBox AutomationProperties.Name="Modality" MinWidth="{DynamicResource ComboMinWidth}"
                       ItemsSource="{Binding Modalities}" SelectedItem="{Binding SelectedModality, Mode=TwoWay}"
@@ -64,9 +69,9 @@
                             </ItemsControl>
                             <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding AgreementText}" IsVisible="{Binding IsState}" />
                             <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
-                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsState}">
-                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="Federal regulations apply as well." />
-                                <Button Classes="Link" VerticalAlignment="Center" Content="Show Federal" Command="{Binding ShowFederalCommand}" />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasParent}">
+                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding ParentText}" />
+                                <Button Classes="Link" VerticalAlignment="Center" Content="{Binding ShowParentText}" Command="{Binding ShowParentCommand}" />
                             </WrapPanel>
                             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SourceText}" />
                         </StackPanel>

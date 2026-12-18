@@ -2004,6 +2004,1026 @@
       ],
       "note": "Olympus found no state page for an X-ray program. Ask the Wyoming Department of Health which rules apply. The Wyoming agreement with the NRC covers only certain source material and mill tailings, so the NRC licenses medical use.",
       "rules": []
+    },
+    {
+      "name": "China",
+      "code": "CN",
+      "programs": [
+        {
+          "scope": "Radiation safety licence, environmental impact assessment, accident reporting",
+          "agency": "Ministry of Ecology and Environment (MEE)",
+          "url": "https://www.mee.gov.cn/"
+        },
+        {
+          "scope": "Radiological diagnosis and treatment licence, health standards (WS/GBZ), occupational health",
+          "agency": "National Health Commission (NHC)",
+          "url": "https://www.nhc.gov.cn/"
+        },
+        {
+          "scope": "Radiation hygiene standards library and technical support",
+          "agency": "National Institute for Radiological Protection, China CDC",
+          "url": "https://nirp.chinacdc.cn/"
+        }
+      ],
+      "note": "China regulates by two tracks: environmental authorities (MEE and provincial bureaus) issue radiation safety licences under Decree 449, and health authorities (NHC and local health commissions) license radiological diagnosis and treatment and enforce testing, dosimetry and occupational health through certified testing bodies.",
+      "rules": [
+        {
+          "key": "cn/general/state-council-decree-449",
+          "modality": "General",
+          "citation": "Decree 449 (as amended 2019)",
+          "title": "Regulations on the Safety and Protection of Radioisotopes and Radiation-Emitting Devices",
+          "requirement": "Sets licensing (5-year term), annual self-assessment, dose monitoring and accident reporting.",
+          "url": "https://www.gov.cn/gongbao/content/2019/content_5468884.htm"
+        },
+        {
+          "key": "cn/general/nhc-order-46",
+          "modality": "General",
+          "citation": "NHC Order 46",
+          "title": "Administrative Provisions on Radiological Diagnosis and Treatment",
+          "requirement": "Health licence, acceptance and annual status testing by certified bodies, dosimetry and health surveillance.",
+          "url": "https://www.pds.gov.cn/upload/files/2022/2/12/%E4%B8%AD%E5%8D%8E%E4%BA%BA%E6%B0%91%E5%85%B1%E5%92%8C%E5%9B%BD%E5%8D%AB%E7%94%9F%E9%83%A8%E4%BB%A4%E7%AC%AC46%E5%8F%B7%20%E6%94%BE%E5%B0%84%E8%AF%8A%E7%96%97%E7%AE%A1%E7%90%86%E8%A7%84%E5%AE%9A.pdf"
+        },
+        {
+          "key": "cn/general/gb-18871-2002",
+          "modality": "General",
+          "citation": "GB 18871-2002",
+          "title": "Basic Standards for Protection against Ionizing Radiation and for the Safety of Radiation Sources",
+          "requirement": "Dose limits (20 mSv/yr averaged over 5 years) and medical exposure principles.",
+          "url": "https://lab.bjmu.edu.cn/docs/20180328181700265072.pdf"
+        },
+        {
+          "key": "cn/general/gbz-128-2019",
+          "modality": "General",
+          "citation": "GBZ 128-2019",
+          "title": "Specifications for Individual Monitoring of Occupational External Exposure",
+          "requirement": "Monitoring period at most 3 months, dosimeter placement and lifelong records.",
+          "url": "https://nirp.chinacdc.cn/fswsfgbz/bz/gjzywsbz/202409/P020240919581547885711.pdf"
+        },
+        {
+          "key": "cn/x-ray/gbz-130-2020",
+          "modality": "X-Ray",
+          "citation": "GBZ 130-2020",
+          "title": "Requirements for Radiological Protection in Diagnostic Radiology",
+          "requirement": "Room size, shielding, outside dose-rate limits, aprons, annual testing and DRLs.",
+          "url": "https://nirp.chinacdc.cn/fgbz/bzgf/202403/W020240310333408292253.pdf"
+        },
+        {
+          "key": "cn/x-ray/ws-76-2020",
+          "modality": "X-Ray",
+          "citation": "WS 76-2020",
+          "title": "Specification for Testing of Quality Control in Medical X-ray Diagnostic Equipment",
+          "requirement": "Acceptance, annual status and periodic stability tests with limits for kVp, time, output.",
+          "url": "https://nirp.chinacdc.cn/fgbz/bzgf/202403/W020240310340006720013.pdf"
+        },
+        {
+          "key": "cn/ct/ws-519-2019",
+          "modality": "CT",
+          "citation": "WS 519-2019",
+          "title": "Specification for Testing of Quality Control in X-ray Computed Tomography",
+          "requirement": "CT number, noise, uniformity, CTDI and resolution limits with stability frequencies.",
+          "url": "https://nirp.chinacdc.cn/fgbz/bzgf/202403/W020240310340008858666.pdf"
+        },
+        {
+          "key": "cn/nuclear-medicine/ws-523-2026",
+          "modality": "Nuclear Medicine",
+          "citation": "WS 523-2026",
+          "title": "Standard for Testing of Quality Control in Gamma Cameras and SPECT",
+          "requirement": "Annual status test and weekly to six-monthly stability tests; effective 1 Jul 2027, replaces WS 523-2019.",
+          "url": "https://www.nhc.gov.cn/fzs/c100048/202607/985c9a82b46349d38816cdaf1189ba35/files/WS%20523%E2%80%942026.pdf"
+        }
+      ]
+    },
+    {
+      "name": "European Union",
+      "code": "EU",
+      "isUnion": true,
+      "programs": [
+        {
+          "scope": "EU atomic energy law and radiation protection policy",
+          "agency": "European Commission, Directorate-General for Energy (Radiation Protection unit)",
+          "url": "https://energy.ec.europa.eu/topics/nuclear-energy/radiation-protection_en"
+        },
+        {
+          "scope": "Legal texts",
+          "agency": "EUR-Lex (Publications Office of the European Union)",
+          "url": "https://eur-lex.europa.eu/"
+        }
+      ],
+      "note": "EU law sets basic requirements through Council Directive 2013/59/Euratom, which each Member State transposes into national law; national regulators license, inspect and set detailed QA rules. The Commission issues non-binding guidance such as Radiation Protection No. 162.",
+      "rules": [
+        {
+          "key": "eu/general/dir-2013-59-dose-limits",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 9-12",
+          "title": "Basic Safety Standards Directive: dose limits",
+          "requirement": "Worker 20 mSv/yr, public 1 mSv/yr, pregnancy and student rules.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-24-29",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 24-29",
+          "title": "BSS Directive: notification, registration and licensing",
+          "requirement": "Imaging sources need registration or licence; nuclear medicine administrations need licence.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-36-43",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 36-43",
+          "title": "BSS Directive: workplace classification, monitoring, dose records",
+          "requirement": "Controlled and supervised areas, Category A/B, records kept to age 75 and at least 30 years.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-51",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 51",
+          "title": "BSS Directive: outside workers",
+          "requirement": "Host and employer share protection duties for outside workers.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-55-57",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 55-57",
+          "title": "BSS Directive: justification, optimisation, responsibilities",
+          "requirement": "Each medical exposure justified in advance; DRLs; practitioner responsibility.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-58",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 58",
+          "title": "BSS Directive: procedures, MPE involvement, clinical audit",
+          "requirement": "Written protocols, MPE involvement scaled to risk, DRL review.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-60",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 60",
+          "title": "BSS Directive: medical radiological equipment",
+          "requirement": "Inventory, QA, acceptance and regular performance testing, dose displays on CT and interventional.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-61-64",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 61-64",
+          "title": "BSS Directive: special practices, pregnancy, accidental exposure, population dose",
+          "requirement": "Event recording and declaration, special QA for CT/interventional/paediatric.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/dir-2013-59-art-79-84",
+          "modality": "General",
+          "citation": "Directive 2013/59/Euratom Art. 79-84",
+          "title": "BSS Directive: recognition of experts, MPE, RPE, RPO",
+          "requirement": "Medical physics expert responsible for dosimetry, QA and acceptance testing.",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013L0059"
+        },
+        {
+          "key": "eu/general/ec-rp-162",
+          "modality": "General",
+          "citation": "EC RP 162",
+          "title": "Criteria for acceptability of medical radiological equipment (2012)",
+          "requirement": "Official EC guidance on acceptability and suspension levels for diagnostic radiology, nuclear medicine and radiotherapy equipment.",
+          "url": "https://op.europa.eu/en/publication-detail/-/publication/44b83446-1634-4106-a976-11d61fab5f3e"
+        }
+      ]
+    },
+    {
+      "name": "France",
+      "code": "FR",
+      "parent": "EU",
+      "programs": [
+        {
+          "scope": "Radiation protection, licensing, inspection of medical X-ray and nuclear medicine",
+          "agency": "Nuclear Safety and Radiation Protection Authority (ASNR, formerly ASN)",
+          "url": "https://www.asn.fr/"
+        },
+        {
+          "scope": "Medical device quality control (CQDM), approval of external QC bodies",
+          "agency": "French National Agency for the Safety of Medicines and Health Products (ANSM)",
+          "url": "https://ansm.sante.fr/"
+        },
+        {
+          "scope": "Dose reference levels data collection and analysis",
+          "agency": "Institut de radioprotection et de surete nucleaire (IRSN, now part of ASNR)",
+          "url": "https://nrd.asnr.fr/"
+        },
+        {
+          "scope": "Statutes and codes (Code de la sante publique, Code du travail)",
+          "agency": "Legifrance (official gazette service)",
+          "url": "https://www.legifrance.gouv.fr/"
+        }
+      ],
+      "note": "Medical radiation protection is governed by the Code de la sante publique (patients, art. R.1333-x) and the Code du travail (workers, art. R.4451-x), implementing Directive 2013/59/Euratom, with ASNR decisions setting technical rules and registration/declaration regimes. ANSM decisions fix mandatory internal and external quality control, with external QC done by ANSM-approved bodies.",
+      "rules": [
+        {
+          "key": "fr/ct/ansm-2026-12-09",
+          "modality": "CT",
+          "citation": "ANSM decision 09/12/2026",
+          "title": "Decision setting the rules for quality control of CT scanners",
+          "requirement": "New CT QC rules from 19 June 2027; until then the decision of 22 Nov 2007 as amended applies.",
+          "url": "https://ansm.sante.fr/actualites/decision-du-09-12-2026-fixant-les-modalites-du-controle-de-qualite-des-tomodensitometres"
+        },
+        {
+          "key": "fr/ct/ansm-2026-annexes",
+          "modality": "CT",
+          "citation": "ANSM decision 09/12/2026 Annexes",
+          "title": "CT quality control annexes (A external, B internal)",
+          "requirement": "Test lists, periodicities and numeric limits for CT QC.",
+          "url": "https://ansm.sante.fr/uploads/2026/12/10/20261209-decision-tomodensitometrie-annexes.pdf"
+        },
+        {
+          "key": "fr/xray/ansm-2016-11-21-drd",
+          "modality": "X-Ray",
+          "citation": "ANSM decision 21/11/2016 (radiodiagnostic)",
+          "title": "Quality control of certain radiodiagnostic installations",
+          "requirement": "Yearly external QC and audit for radiography and fluoroscopy units; weekly film processor checks.",
+          "url": "https://ansm.sante.fr/uploads/2021/02/16/drd-a-2016.pdf"
+        },
+        {
+          "key": "fr/fluoro/ansm-2016-11-21-dri",
+          "modality": "Fluoroscopy",
+          "citation": "ANSM decision 21/11/2016 (interventional)",
+          "title": "Quality control of radiodiagnostic installations used for interventional procedures",
+          "requirement": "Quarterly and yearly internal QC, yearly external QC by approved body.",
+          "url": "https://ansm.sante.fr/uploads/2026/08/04/20260804-cqdm-radiodiagnostic-radiologie-inteventionnelle-decision-21-11-2016-v7.pdf"
+        },
+        {
+          "key": "fr/mammo/ansm-2025-01-13",
+          "modality": "Mammography",
+          "citation": "ANSM decision 13/01/2025",
+          "title": "Quality control of digital mammography installations",
+          "requirement": "Internal QC daily to monthly; external QC with audit every 6 months.",
+          "url": "https://ansm.sante.fr/uploads/2025/01/14/20250114-decision-modalites-controle-mammographie-numerique.pdf"
+        },
+        {
+          "key": "fr/dental/ansm-2008-12-08",
+          "modality": "Dental",
+          "citation": "ANSM decision 08/12/2008",
+          "title": "Quality control of dental radiology installations (application guide v3)",
+          "requirement": "Intraoral and panoramic units under internal and external QC.",
+          "url": "https://ansm.sante.fr/uploads/2026/06/15/20260615-controle-installations-radiologie-dentaire-ga-d-d08-v3.pdf"
+        },
+        {
+          "key": "fr/nm/ansm-2008-11-25",
+          "modality": "Nuclear Medicine",
+          "citation": "ANSM decision 25/11/2008",
+          "title": "Quality control of diagnostic nuclear medicine installations",
+          "requirement": "Internal QC at daily to yearly intervals; see ANSM list of decisions.",
+          "url": "https://ansm.sante.fr/documents/reference/controle-des-installations-de-medecine-nucleaire-radiologie-dentaire-radiodiagnostic-radiotherapie-externe-scanographie-osteodensitometrie/impression/119"
+        },
+        {
+          "key": "fr/general/asn-2019-dc-0667",
+          "modality": "General",
+          "citation": "ASN decision 2019-DC-0667",
+          "title": "Methods for evaluating patient doses and diagnostic reference levels",
+          "requirement": "Yearly dose evaluations, comparison to NRD, data sent to IRSN.",
+          "url": "https://nrd.asnr.fr/sites/nrd/files/2023-12/Decision_NRD_2019.pdf"
+        },
+        {
+          "key": "fr/general/asn-2017-dc-0591",
+          "modality": "General",
+          "citation": "ASN decision 2017-DC-0591",
+          "title": "Minimum technical design rules for rooms with X-ray devices",
+          "requirement": "Room design, signalling, interlocks, technical report.",
+          "url": "https://annual-report.asn.fr/content/download/50880/pdf_file/Fiche%20relative%20%C3%A0%20la%20D%C3%A9cision%20n%C2%B0%202017-DC-0591%20de%20l%E2%80%99ASN%20du%2013%20juin%202017.pdf"
+        },
+        {
+          "key": "fr/general/r4451-6",
+          "modality": "General",
+          "citation": "Code du travail R.4451-6",
+          "title": "Dose limits for workers exposed to ionising radiation",
+          "requirement": "20 mSv effective, 20 mSv lens, 500 mSv skin/extremities per 12 months.",
+          "url": "https://code.travail.gouv.fr/code-du-travail/r4451-6"
+        },
+        {
+          "key": "fr/general/asn-principales-dispositions",
+          "modality": "General",
+          "citation": "ASN guide of main radiation protection provisions in medical and dental radiology",
+          "title": "Main regulatory radiation protection provisions in medical and dental radiology",
+          "requirement": "Summary of CSP and Code du travail duties: medical physicist, POPM, registration regimes, classification.",
+          "url": "https://www.asn.fr/content/download/50876/pdf_file/Principales%20dispositions%20r%C3%A9glementaires%20de%20radioprotection%20applicables%20en%20radiologie%20m%C3%A9dicale%20et%20dentaire.pdf"
+        }
+      ]
+    },
+    {
+      "name": "Germany",
+      "code": "DE",
+      "parent": "EU",
+      "programs": [
+        {
+          "scope": "Federal radiation protection policy and law; issues the QS guidelines",
+          "agency": "Federal Ministry for the Environment, Climate Action, Nature Conservation and Nuclear Safety (BMUKN, formerly BMUV)",
+          "url": "https://www.bundesumweltministerium.de/"
+        },
+        {
+          "scope": "Diagnostic reference values, medical exposure surveys, technical expertise",
+          "agency": "Federal Office for Radiation Protection (BfS)",
+          "url": "https://www.bfs.de/"
+        },
+        {
+          "scope": "Licensing and inspection of medical X-ray and radioactive-material use, enforced by Land authorities (Länder)",
+          "agency": "Competent Land radiation protection authorities (Länder)",
+          "url": "https://www.bfs.de/"
+        },
+        {
+          "scope": "Quality review of medical radiation use",
+          "agency": "Medical and dental bodies (ärztliche und zahnärztliche Stellen)",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__130.html"
+        }
+      ],
+      "note": "Medical radiation use is governed by the Radiation Protection Act (StrlSchG) and Radiation Protection Ordinance (StrlSchV 2018), enforced by the Länder authorities. Quality assurance rules sit in federal QS guidelines, and medical and dental bodies review practices.",
+      "rules": [
+        {
+          "key": "de/general/strlschg",
+          "modality": "General",
+          "citation": "StrlSchG",
+          "title": "Radiation Protection Act",
+          "requirement": "Basic law: licences, dose limits (§§ 78-80), patient records (§ 85).",
+          "url": "https://www.gesetze-im-internet.de/strlschg/"
+        },
+        {
+          "key": "de/general/strlschv",
+          "modality": "General",
+          "citation": "StrlSchV 2018",
+          "title": "Radiation Protection Ordinance",
+          "requirement": "Detailed duties for medical use: equipment, QA, medical physics expert, incidents.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/"
+        },
+        {
+          "key": "de/x-ray/strlschv-88",
+          "modality": "X-Ray",
+          "citation": "StrlSchV § 88",
+          "title": "Maintenance and expert inspection",
+          "requirement": "X-ray equipment inspected by an approved expert at least every 5 years.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__88.html"
+        },
+        {
+          "key": "de/general/strlschv-115",
+          "modality": "General",
+          "citation": "StrlSchV § 115",
+          "title": "Acceptance tests",
+          "requirement": "Acceptance test by manufacturer or supplier before use and after relevant changes.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__115.html"
+        },
+        {
+          "key": "de/general/strlschv-116",
+          "modality": "General",
+          "citation": "StrlSchV § 116",
+          "title": "Constancy tests",
+          "requirement": "Regular tests against reference values; intervals set by QS guidelines.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__116.html"
+        },
+        {
+          "key": "de/general/strlschv-131",
+          "modality": "General",
+          "citation": "StrlSchV §§ 131-132",
+          "title": "Medical physics expert",
+          "requirement": "Mandatory involvement in CT, nuclear medicine and significant-dose fluoroscopy.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__131.html"
+        },
+        {
+          "key": "de/general/strlschv-108",
+          "modality": "General",
+          "citation": "StrlSchV § 108",
+          "title": "Significant incidents",
+          "requirement": "Notify without delay; summary report within 6 months.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__108.html"
+        },
+        {
+          "key": "de/general/strlschv-130",
+          "modality": "General",
+          "citation": "StrlSchV §§ 128-130",
+          "title": "Medical and dental bodies (ärztliche Stellen)",
+          "requirement": "Designated bodies review quality, DRL compliance and incident systems.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__130.html"
+        },
+        {
+          "key": "de/general/strlschv-125",
+          "modality": "General",
+          "citation": "StrlSchV § 125",
+          "title": "Diagnostic reference values (BfS)",
+          "requirement": "BfS reviews DRLs at least every 3 years.",
+          "url": "https://www.gesetze-im-internet.de/strlschv_2018/__125.html"
+        },
+        {
+          "key": "de/x-ray/qs-rl",
+          "modality": "X-Ray",
+          "citation": "QS-RL Röntgendiagnostik (28.08.2024)",
+          "title": "QA Guideline for X-ray diagnostics",
+          "requirement": "Test intervals, tolerances and test standards (DIN 6868 series) for X-ray QA.",
+          "url": "https://www.bundesumweltministerium.de/fileadmin/Daten_BMU/Download_PDF/Strahlenschutz/qs_rl_roentgendiagnostik_bf.pdf"
+        },
+        {
+          "key": "de/general/rahmen-rl",
+          "modality": "General",
+          "citation": "Rahmen-RL QS (10.01.2025)",
+          "title": "Framework QA Guideline",
+          "requirement": "Common rules for acceptance/constancy tests and records.",
+          "url": "https://www.bundesumweltministerium.de/fileadmin/Daten_BMU/Download_PDF/Strahlenschutz/rahmen-richtlinie_qualitaetssicherung_bf.pdf"
+        },
+        {
+          "key": "de/general/drw-2022",
+          "modality": "General",
+          "citation": "BfS DRW notice 17.11.2022",
+          "title": "Diagnostic reference values for X-ray",
+          "requirement": "Published DRLs for CT, radiography, mammography, fluoroscopy.",
+          "url": "https://www.klinikum.uni-heidelberg.de/fileadmin/strahlenschutz/linkimages/PDF/DRW-Roentgen_2022-11-17.pdf"
+        },
+        {
+          "key": "de/general/drw-update",
+          "modality": "General",
+          "citation": "BfS press release 02.02.2023",
+          "title": "DRL update 2023",
+          "requirement": "About 15% lower values and 13 new DRLs.",
+          "url": "https://www.bfs.de/SharedDocs/Pressemitteilungen/BfS/EN/2023/002.html"
+        },
+        {
+          "key": "de/general/strlschg-78",
+          "modality": "General",
+          "citation": "StrlSchG §§ 78, 80",
+          "title": "Dose limits",
+          "requirement": "Worker and public dose limits.",
+          "url": "https://www.gesetze-im-internet.de/strlschg/__78.html"
+        },
+        {
+          "key": "de/general/strlschg-85",
+          "modality": "General",
+          "citation": "StrlSchG § 85",
+          "title": "Records of medical exposure",
+          "requirement": "Retention 30 yr, 10 yr adults, until age 28 for minors.",
+          "url": "https://www.gesetze-im-internet.de/strlschg/__85.html"
+        }
+      ]
+    },
+    {
+      "name": "Italy",
+      "code": "IT",
+      "parent": "EU",
+      "programs": [
+        {
+          "scope": "Nuclear safety and radiation protection inspectorate; registration of sources, authorisations",
+          "agency": "Ispettorato Nazionale per la Sicurezza Nucleare e la Radioprotezione (ISIN)",
+          "url": "https://www.isinucleare.it/en"
+        },
+        {
+          "scope": "Medical exposures policy, DRLs, health surveillance",
+          "agency": "Ministry of Health",
+          "url": "https://www.salute.gov.it"
+        },
+        {
+          "scope": "Technical scientific support, DRLs",
+          "agency": "Istituto Superiore di Sanita (ISS)",
+          "url": "https://www.iss.it"
+        }
+      ],
+      "note": "Radiation protection is governed by D.Lgs. 101/2020 (Directive 2013/59/Euratom transposition); ISIN oversees sources, regions and local health bodies handle most medical-facility checks. Medical exposures are in Titolo XIII.",
+      "rules": [
+        {
+          "key": "it/general/d.lgs.-101-2020",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020",
+          "title": "Legislative Decree 101/2020 implementing Directive 2013/59/Euratom",
+          "requirement": "Main Italian ionizing radiation law; replaces D.Lgs. 230/1995",
+          "url": "https://www.normattiva.it/eli/id/2020/08/12/20G00121"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-normattiva",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 (Normattiva)",
+          "title": "Legislative Decree 101/2020, consolidated text",
+          "requirement": "Up-to-date text on Normattiva",
+          "url": "https://www.normattiva.it/eli/id/2020/08/12/20G00121"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-titolo-xiii",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 Titolo XIII",
+          "title": "Medical exposures (Arts. 155-171)",
+          "requirement": "Justification, optimisation, DRLs, medical physicist, QA and equipment tests",
+          "url": "https://www.radioterapiaitalia.it/wp-content/uploads/2023/07/DLgs-101-20-_novita-e-conferme-in-riferimento-alle-esposizioni-mediche.pdf"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-art.-146",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 Art. 146",
+          "title": "Dose limits for workers and public",
+          "requirement": "Dose limits article",
+          "url": "https://www.unipg.it/files/pagine/448/dlgs-101-2020.pdf"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-art.-163",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 Art. 163",
+          "title": "Equipment: QA programme, acceptance and functional tests",
+          "requirement": "RIR and medical physicist duties",
+          "url": "https://www.radioterapiaitalia.it/wp-content/uploads/2023/07/DLgs-101-20-_novita-e-conferme-in-riferimento-alle-esposizioni-mediche.pdf"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-art.-160",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 Art. 160",
+          "title": "Medical physicist responsibilities",
+          "requirement": "Dosimetry, QC, collaudo",
+          "url": "https://www.radioterapiaitalia.it/wp-content/uploads/2023/07/DLgs-101-20-_novita-e-conferme-in-riferimento-alle-esposizioni-mediche.pdf"
+        },
+        {
+          "key": "it/general/d.lgs.-101-2020-art.-168",
+          "modality": "General",
+          "citation": "D.Lgs. 101/2020 Art. 168",
+          "title": "Dose data collection and audits",
+          "url": "https://www.radioterapiaitalia.it/wp-content/uploads/2023/07/DLgs-101-20-_novita-e-conferme-in-riferimento-alle-esposizioni-mediche.pdf"
+        },
+        {
+          "key": "it/general/isin-guidance-on-d.lgs.-101-2020",
+          "modality": "General",
+          "citation": "ISIN guidance on D.Lgs. 101/2020",
+          "title": "ISIN summary of the new decree",
+          "url": "https://www.isinucleare.it/en/news/ionizing-radiation-and-nuclear-safety-what-changes-with-the-new-decree"
+        }
+      ]
+    },
+    {
+      "name": "Japan",
+      "code": "JP",
+      "programs": [
+        {
+          "scope": "Medical facility radiation safety (X-ray, CT, NM, therapy), prefectural inspection",
+          "agency": "Ministry of Health, Labour and Welfare (MHLW)",
+          "url": "https://www.mhlw.go.jp/english/"
+        },
+        {
+          "scope": "Workplace radiation protection for workers",
+          "agency": "MHLW Labour Standards Bureau / Labour Standards Inspection Offices",
+          "url": "https://www.mhlw.go.jp/english/"
+        },
+        {
+          "scope": "RI Act licensing (radioisotopes, non-medical)",
+          "agency": "Nuclear Regulation Authority (NRA)",
+          "url": "https://www.nra.go.jp/english/"
+        },
+        {
+          "scope": "Facility notification and on-site inspection",
+          "agency": "Prefectural governors / health-center city mayors",
+          "url": "https://www.mhlw.go.jp/english/"
+        },
+        {
+          "scope": "Diagnostic reference levels (guidance)",
+          "agency": "Japan Network for Research and Information on Medical Exposures (J-RIME)",
+          "url": "https://j-rime.qst.go.jp/"
+        }
+      ],
+      "note": "Medical radiation use is governed mainly by the Medical Care Act and its Enforcement Regulations (MHLW), with prefectural governors receiving notifications and inspecting. Worker protection falls under the Ionizing Radiation Ordinance, and RI Act licensing (NRA) now applies mainly outside hospital diagnostic RI use.",
+      "rules": [
+        {
+          "key": "jp/general/mca-enforcement-reg-ch4",
+          "modality": "General",
+          "citation": "Medical Care Act Enf. Reg. Ch. 4 (Art. 24-30-27)",
+          "title": "Enforcement Regulations of the Medical Care Act (Ordinance of MHW No. 50 of 1948): radiation protection",
+          "requirement": "X-ray equipment notification, equipment protection, room shielding, controlled areas, worker dose limits, measurements, records.",
+          "url": "https://laws.e-gov.go.jp/document?lawid=323M40000100050"
+        },
+        {
+          "key": "jp/general/mhlw-mcr-excerpt",
+          "modality": "General",
+          "citation": "Medical Care Act Enf. Reg. Ch. 4",
+          "title": "MHLW excerpt of Chapter 4 radiation provisions",
+          "url": "https://www.mhlw.go.jp/content/10800000/001089881.pdf"
+        },
+        {
+          "key": "jp/general/mca",
+          "modality": "General",
+          "citation": "Medical Care Act (Act No. 205 of 1948)",
+          "title": "Medical Care Act",
+          "url": "https://laws.e-gov.go.jp/document?lawid=323AC0000000205"
+        },
+        {
+          "key": "jp/general/notice-0312-7",
+          "modality": "General",
+          "citation": "MHLW Notice Iseihatsu 0312 No. 7 (12 Mar 2019)",
+          "title": "Notice on the 2019 amendment: medical radiation safety management and radiopharmaceuticals",
+          "requirement": "Appoint a safety manager, write a policy, train staff yearly, record doses for CT, angiography and PET.",
+          "url": "https://www.mhlw.go.jp/content/10800000/001161287.pdf"
+        },
+        {
+          "key": "jp/general/irr",
+          "modality": "General",
+          "citation": "Ionizing Radiation Ordinance (MHLW Ord. No. 41 of 1972)",
+          "title": "Ionizing Radiation Ordinance (worker protection)",
+          "requirement": "Controlled areas, dose limits, dosimetry, health checks, 30-year record keeping.",
+          "url": "https://laws.e-gov.go.jp/document?lawid=347M50002000041"
+        },
+        {
+          "key": "jp/general/irr-notice-253",
+          "modality": "General",
+          "citation": "Labour Standards Bureau Notice Kihatsu 253 (2001)",
+          "title": "Notice on 2001 IRR amendment: dosimetry, health checks, 30-year records",
+          "url": "https://www.mhlw.go.jp/content/11300000/000689299.pdf"
+        },
+        {
+          "key": "jp/general/irr-translation",
+          "modality": "General",
+          "citation": "Ionizing Radiation Ordinance (English)",
+          "title": "Japanese Law Translation: Ionizing Radiation Ordinance",
+          "url": "https://www.japaneselawtranslation.go.jp/en/laws/view/2865/en"
+        },
+        {
+          "key": "jp/nm/ri-act",
+          "modality": "Nuclear Medicine",
+          "citation": "Act No. 167 of 1957 (RI Act)",
+          "title": "Act on the Prevention of Radiation Hazards due to Radioisotopes etc.",
+          "requirement": "RI licensing; an exemption for diagnostic RI devices in hospitals (now under the Medical Care Act) was proposed in 2025.",
+          "url": "https://laws.e-gov.go.jp/document?lawid=332AC0000000167"
+        },
+        {
+          "key": "jp/nm/nra-ri-medical-split",
+          "modality": "Nuclear Medicine",
+          "citation": "NRA briefing 30 Jul 2025",
+          "title": "How the RI Act and Medical Care Act divide medical RI regulation (PET, diagnostic RI)",
+          "url": "https://www.nra.go.jp/data/000477241.pdf"
+        },
+        {
+          "key": "jp/drl/jdrl-2020",
+          "modality": "General",
+          "citation": "J-RIME Japan DRLs 2020",
+          "title": "Japan Diagnostic Reference Levels 2020 (English)",
+          "requirement": "Guidance values near the 75th percentile; not dose limits.",
+          "url": "https://j-rime.qst.go.jp/report/DRL2020_Engver.pdf"
+        },
+        {
+          "key": "jp/drl/jdrl-2025",
+          "modality": "General",
+          "citation": "J-RIME Japan DRLs 2025",
+          "title": "Japan Diagnostic Reference Levels 2025 (Japanese)",
+          "requirement": "Updated 7 Jul 2025; CT values lower than 2020; paediatric cardiac CT added.",
+          "url": "https://j-rime.qst.go.jp/report/JapanDRLs2025_ja.pdf"
+        },
+        {
+          "key": "jp/drl/j-rime-site",
+          "modality": "General",
+          "citation": "J-RIME",
+          "title": "J-RIME Medical Exposure Research Information Network",
+          "url": "https://j-rime.qst.go.jp/"
+        }
+      ]
+    },
+    {
+      "name": "South Korea",
+      "code": "KR",
+      "programs": [
+        {
+          "scope": "Diagnostic radiation generators (inspection agencies registered)",
+          "agency": "Korea Disease Control and Prevention Agency (KDCA)",
+          "url": "https://www.kdca.go.kr"
+        },
+        {
+          "scope": "Medical Service Act, health policy and special medical equipment",
+          "agency": "Ministry of Health and Welfare (MOHW)",
+          "url": "https://www.mohw.go.kr"
+        },
+        {
+          "scope": "Special medical equipment QC inspections",
+          "agency": "Korea Institute for Quality Control of Medical Imaging (KIQCMI)",
+          "url": "https://www.kiqcmi.or.kr"
+        },
+        {
+          "scope": "Radioisotopes and nuclear materials licensing",
+          "agency": "Nuclear Safety and Security Commission (NSSC)",
+          "url": "https://www.nssc.go.kr"
+        }
+      ],
+      "note": "Diagnostic X-ray is regulated under Medical Service Act Art. 37 and the MOHW rules, with reports to local public health offices and inspections by KDCA-registered agencies. Radioisotopes and NM fall under the Nuclear Safety Act (NSSC); CT, MRI and mammography QC is done under the Special Medical Equipment Rules.",
+      "rules": [
+        {
+          "key": "kr/general/msa-37",
+          "modality": "General",
+          "citation": "Medical Service Act Art. 37",
+          "title": "Medical Service Act (diagnostic radiation generators)",
+          "requirement": "Report, inspect and safety-manage diagnostic radiation generators.",
+          "url": "https://elaw.klri.re.kr/eng_service/lawViewTitle.do?hseq=71785"
+        },
+        {
+          "key": "kr/general/rule-diagnostic-radiation",
+          "modality": "General",
+          "citation": "MOHW Ordinance 1185 (in force 9 Jul 2026)",
+          "title": "Rules on Safety Management of Diagnostic Radiation Generating Devices",
+          "requirement": "Report, 3-yearly inspection, shielding, safety manager, dosimetry, health exams, records.",
+          "url": "https://www.law.go.kr/법령/진단용방사선발생장치의안전관리에관한규칙"
+        },
+        {
+          "key": "kr/general/kdca-training-notice",
+          "modality": "General",
+          "citation": "KDCA Notice 2023-18 (draft amendment)",
+          "title": "Safety manager training and training institution designation",
+          "requirement": "Initial training within 1 year of appointment; the draft proposed moving refresher training from every 2 to every 3 years (KDCA said 2 years in 2025).",
+          "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=134196839"
+        },
+        {
+          "key": "kr/general/rule-art6",
+          "modality": "General",
+          "citation": "Rules Art. 6",
+          "title": "Inspection and measurement agencies",
+          "requirement": "Agencies register with KDCA for 4 years.",
+          "url": "https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=900710901&chrClsCd=010202"
+        },
+        {
+          "key": "kr/ct/special-medical-equipment",
+          "modality": "CT",
+          "citation": "MOHW Ordinance 1179",
+          "title": "Rules on Installation and Operation of Special Medical Equipment",
+          "requirement": "Annual document and 3-yearly on-site QC inspection for CT, MRI, mammography.",
+          "url": "https://www.law.go.kr/법령/특수의료장비의설치및운영에관한규칙"
+        },
+        {
+          "key": "kr/ct/sme-annex-2",
+          "modality": "CT",
+          "citation": "SME Rules Annex 2",
+          "title": "Types and cycles of QC inspection",
+          "requirement": "Document inspection yearly, detailed inspection every 3 years.",
+          "url": "https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq=147276975&bylClsCd=110201"
+        },
+        {
+          "key": "kr/ct/sme-annex-3",
+          "modality": "CT",
+          "citation": "SME Rules Annex 3",
+          "title": "QC inspection criteria (phantom and clinical images)",
+          "requirement": "Phantom and clinical image criteria for CT, MRI, mammography (file dated 2007; check for a later version).",
+          "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=102209643"
+        },
+        {
+          "key": "kr/general/kdca-report-2023",
+          "modality": "General",
+          "citation": "KDCA 2023 report",
+          "title": "Trends in national medical radiation safety management",
+          "requirement": "Overview of dose limits, dosimetry and health exams.",
+          "url": "https://www.kdca.go.kr/bbs/kdca/246/224146/download.do"
+        },
+        {
+          "key": "kr/nuclear-medicine/nuclear-safety-act",
+          "modality": "Nuclear Medicine",
+          "citation": "Nuclear Safety Act Art. 53",
+          "title": "Nuclear Safety Act (English translation)",
+          "requirement": "NSSC licence to use radioisotopes or radiation generating devices.",
+          "url": "https://elaw.klri.re.kr/eng_service/lawViewTitle.do?hseq=55155"
+        },
+        {
+          "key": "kr/general/kdca-press-2025-dose",
+          "modality": "General",
+          "citation": "KDCA press release, 24 Sep 2025",
+          "title": "Radiation worker doses down 63% over 20 years (KDCA)",
+          "requirement": "States the worker limit (50 mSv/yr, 100 mSv/5 yr) and 2-yearly refresher training for safety managers.",
+          "url": "https://www.kdca.go.kr/bbs/kdca/42/215408/artclView.do"
+        }
+      ]
+    },
+    {
+      "name": "Spain",
+      "code": "ES",
+      "parent": "EU",
+      "programs": [
+        {
+          "scope": "Nuclear safety and radiation protection regulator; authorises UTPRs and dosimetry services",
+          "agency": "Consejo de Seguridad Nuclear (CSN)",
+          "url": "https://www.csn.es"
+        },
+        {
+          "scope": "X-ray installation registration (regional) and central registry",
+          "agency": "Autonomous community industry/health departments; Ministry of Industry",
+          "url": "https://www.boe.es"
+        },
+        {
+          "scope": "Medical exposures and health authority notification",
+          "agency": "Ministry of Health (Ministerio de Sanidad)",
+          "url": "https://www.sanidad.gob.es"
+        }
+      ],
+      "note": "Radiation protection is set by RD 1029/2022 (general), RD 601/2019 (medical exposures) and RD 1085/2009 (X-ray installations); CSN supervises UTPRs and dosimetry, regions register installations.",
+      "rules": [
+        {
+          "key": "es/general/rd-1029-2022",
+          "modality": "General",
+          "citation": "RD 1029/2022",
+          "title": "Regulation on health protection against ionizing radiation",
+          "requirement": "Replaces RD 783/2001; dose limits, worker classification, medical surveillance",
+          "url": "https://www.boe.es/eli/es/rd/2022/12/20/1029"
+        },
+        {
+          "key": "es/general/rd-1029-2022-english",
+          "modality": "General",
+          "citation": "RD 1029/2022 (English)",
+          "title": "RD 1029/2022 English translation (CSN)",
+          "url": "https://www.csn.es/documents/10182/1369702/Royal+Decree+1029-2022+of+20+December%2C+approving+the+Regulation+on+health+protection+against+the+dangers+arising+from+exposure+to+ionising+radiation/c73131b4-721d-c651-11d3-1eaad0fcd501"
+        },
+        {
+          "key": "es/general/rd-601-2019",
+          "modality": "General",
+          "citation": "RD 601/2019",
+          "title": "Justification and optimisation of use of radiation in medical exposures",
+          "requirement": "Radiophysics specialist, QA, DRLs, acceptance tests",
+          "url": "https://www.boe.es/buscar/pdf/2019/BOE-A-2019-15604-consolidado.pdf"
+        },
+        {
+          "key": "es/x-ray/rd-1976-1999",
+          "modality": "X-Ray",
+          "citation": "RD 1976/1999",
+          "title": "Quality criteria in radiodiagnosis",
+          "requirement": "QC programme, tolerances in Annex III, reference doses Annex I",
+          "url": "https://www.boe.es/buscar/pdf/1999/BOE-A-1999-24717-consolidado.pdf"
+        },
+        {
+          "key": "es/x-ray/rd-1085-2009",
+          "modality": "X-Ray",
+          "citation": "RD 1085/2009",
+          "title": "Installation and use of X-ray devices for medical diagnosis",
+          "requirement": "Registration, UTPR/SPR, installation types",
+          "url": "https://www.csn.es/documents/10182/896582/Real%20Decreto%201085-2009,%20de%203%20de%20julio,%20por%20el%20que%20se%20aprueba%20el%20Reglamento%20sobre%20instalaci%C3%B3n%20y%20utilizaci%C3%B3n%20de%20aparatos%20de%20rayos%20X%20con%20fines%20de%20diagn%C3%B3stico%20m%C3%A9dico"
+        },
+        {
+          "key": "es/general/rd-1029-2022-art.-11-15",
+          "modality": "General",
+          "citation": "RD 1029/2022 Art. 11-15",
+          "title": "Dose limits",
+          "url": "https://www.csn.es/documents/10182/1369702/Royal+Decree+1029-2022+of+20+December%2C+approving+the+Regulation+on+health+protection+against+the+dangers+arising+from+exposure+to+ionising+radiation/c73131b4-721d-c651-11d3-1eaad0fcd501"
+        },
+        {
+          "key": "es/general/rd-601-2019-art.-16",
+          "modality": "General",
+          "citation": "RD 601/2019 Art. 16",
+          "title": "Equipment: inventory, acceptance and functional tests",
+          "url": "https://www.boe.es/buscar/pdf/2019/BOE-A-2019-15604-consolidado.pdf"
+        },
+        {
+          "key": "es/general/rd-1085-2009-art.-12",
+          "modality": "General",
+          "citation": "RD 1085/2009 Art. 12",
+          "title": "Declaration of X-ray installations",
+          "url": "https://www.csn.es/documents/10182/896582/Real%20Decreto%201085-2009,%20de%203%20de%20julio,%20por%20el%20que%20se%20aprueba%20el%20Reglamento%20sobre%20instalaci%C3%B3n%20y%20utilizaci%C3%B3n%20de%20aparatos%20de%20rayos%20X%20con%20fines%20de%20diagn%C3%B3stico%20m%C3%A9dico"
+        }
+      ]
+    },
+    {
+      "name": "United Kingdom",
+      "code": "GB",
+      "programs": [
+        {
+          "scope": "Occupational radiation protection (IRR17), registration/consent, Great Britain",
+          "agency": "Health and Safety Executive (HSE)",
+          "url": "https://www.hse.gov.uk/radiation/ionising/index.htm"
+        },
+        {
+          "scope": "Nuclear licensed sites (IRR17 appropriate authority)",
+          "agency": "Office for Nuclear Regulation (ONR)",
+          "url": "https://www.onr.org.uk/"
+        },
+        {
+          "scope": "IR(ME)R enforcement and incident notification, England",
+          "agency": "Care Quality Commission (CQC)",
+          "url": "https://www.cqc.org.uk/"
+        },
+        {
+          "scope": "National diagnostic reference levels and medical dosimetry",
+          "agency": "UK Health Security Agency (UKHSA)",
+          "url": "https://www.gov.uk/guidance/ukhsa-medical-dosimetry-group"
+        },
+        {
+          "scope": "IR(ME)R enforcement, Wales",
+          "agency": "Healthcare Inspectorate Wales (HIW)",
+          "url": "https://www.hiw.org.uk/"
+        },
+        {
+          "scope": "Occupational radiation protection, Northern Ireland",
+          "agency": "Health and Safety Executive for Northern Ireland (HSENI)",
+          "url": "https://www.hseni.gov.uk/"
+        }
+      ],
+      "note": "Two statutory instruments cover the field: IRR17 (staff and public protection, enforced by HSE) and IR(ME)R 2017 (patient protection, enforced by CQC in England, with separate bodies in Scotland, Wales and Northern Ireland). Northern Ireland has its own equivalents with the same structure.",
+      "rules": [
+        {
+          "key": "gb/general/irr17",
+          "modality": "General",
+          "citation": "SI 2017/1075",
+          "title": "The Ionising Radiations Regulations 2017",
+          "requirement": "Employer duties for work with ionising radiation: registration, dose limits, RPA, local rules, classified persons, records.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1075/contents"
+        },
+        {
+          "key": "gb/general/irr17-sch3",
+          "modality": "General",
+          "citation": "IRR17 Sch. 3",
+          "title": "IRR17 Schedule 3: Dose limits",
+          "requirement": "Annual dose limits for employees, trainees and the public.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1075/schedule/3"
+        },
+        {
+          "key": "gb/general/irr17-reg-14",
+          "modality": "General",
+          "citation": "IRR17 reg. 14",
+          "title": "IRR17 reg. 14: Radiation protection adviser",
+          "requirement": "Consult a suitable RPA on Schedule 4 matters.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1075/regulation/14"
+        },
+        {
+          "key": "gb/general/irr17-reg-32",
+          "modality": "General",
+          "citation": "IRR17 reg. 32",
+          "title": "IRR17 reg. 32: Duties of manufacturers etc",
+          "requirement": "Installers carry out a critical examination in consultation with the RPA.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1075/regulation/32"
+        },
+        {
+          "key": "gb/general/irmer",
+          "modality": "General",
+          "citation": "SI 2017/1322",
+          "title": "The Ionising Radiation (Medical Exposure) Regulations 2017",
+          "requirement": "Patient protection: procedures, DRLs, MPE, equipment QA, incident reporting.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/contents"
+        },
+        {
+          "key": "gb/general/irmer-reg-6",
+          "modality": "General",
+          "citation": "IR(ME)R 2017 reg. 6",
+          "title": "IR(ME)R reg. 6: Procedures, protocols and QA programmes",
+          "requirement": "Written procedures, protocols and DRL review.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/regulation/6"
+        },
+        {
+          "key": "gb/general/irmer-reg-8",
+          "modality": "General",
+          "citation": "IR(ME)R 2017 reg. 8",
+          "title": "IR(ME)R reg. 8: Accidental or unintended exposure",
+          "requirement": "Investigate and notify the enforcing authority.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/regulation/8"
+        },
+        {
+          "key": "gb/general/irmer-reg-14",
+          "modality": "General",
+          "citation": "IR(ME)R 2017 reg. 14",
+          "title": "IR(ME)R reg. 14: Expert advice",
+          "requirement": "Medical physics expert appointment and involvement.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/regulation/14"
+        },
+        {
+          "key": "gb/general/irmer-reg-15",
+          "modality": "General",
+          "citation": "IR(ME)R 2017 reg. 15",
+          "title": "IR(ME)R reg. 15: Equipment general duties",
+          "requirement": "Inventory, QA programme, acceptance and performance testing.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/regulation/15"
+        },
+        {
+          "key": "gb/general/irmer-reg-16",
+          "modality": "General",
+          "citation": "IR(ME)R 2017 reg. 16",
+          "title": "IR(ME)R reg. 16: Equipment installed on or after 6 Feb 2018",
+          "requirement": "Dose information and transfer features.",
+          "url": "https://www.legislation.gov.uk/uksi/2017/1322/regulation/16"
+        },
+        {
+          "key": "gb/general/l121",
+          "modality": "General",
+          "citation": "HSE L121 (guidance)",
+          "title": "Work with ionising radiation: ACOP and guidance (L121)",
+          "requirement": "Approved Code of Practice for IRR17; guidance, not law itself.",
+          "url": "https://www.hse.gov.uk/pUbns/books/l121.htm"
+        },
+        {
+          "key": "gb/general/ukhsa-ndrl",
+          "modality": "General",
+          "citation": "UKHSA NDRL (guidance)",
+          "title": "National Diagnostic Reference Levels (NDRLs)",
+          "requirement": "Official UK DRLs for CT, radiography, dental, mammography; guidance.",
+          "url": "https://www.gov.uk/government/publications/diagnostic-radiology-national-diagnostic-reference-levels-ndrls/ndrl"
+        },
+        {
+          "key": "gb/general/hse-legalbase",
+          "modality": "General",
+          "citation": "HSE legal base",
+          "title": "HSE ionising radiation legal base",
+          "requirement": "Overview of IRR17 and related UK regimes.",
+          "url": "https://www.hse.gov.uk/Radiation/ionising/legalbase.htm"
+        },
+        {
+          "key": "gb/general/ir-ni-irr",
+          "modality": "General",
+          "citation": "SR 2017 No. 229 (NI)",
+          "title": "The Ionising Radiations Regulations (Northern Ireland) 2017",
+          "requirement": "Northern Ireland equivalent of IRR17.",
+          "url": "https://www.legislation.gov.uk/nisr/2017/229/contents"
+        },
+        {
+          "key": "gb/general/ir-ni-irmer",
+          "modality": "General",
+          "citation": "SR 2018 No. 17 (NI)",
+          "title": "The Ionising Radiation (Medical Exposure) Regulations (Northern Ireland) 2018",
+          "requirement": "Northern Ireland equivalent of IR(ME)R.",
+          "url": "https://www.legislation.gov.uk/nisr/2018/17/contents"
+        }
+      ]
     }
   ]
 }

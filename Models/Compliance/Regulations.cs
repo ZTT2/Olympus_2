@@ -122,7 +122,7 @@ public static class Regulations
     /// <summary>Why the entry can't be saved, or null.</summary>
     public static string? Problem(Regulation entry)
     {
-        if (RegulationLibrary.Find(entry.Jurisdiction) is null) return "Choose Federal or a state.";
+        if (RegulationLibrary.Find(entry.Jurisdiction) is null) return "Choose a jurisdiction.";
         if (ModalityGroup.FindResourceTab(entry.Modality) is null) return "Choose a modality, or General.";
         if (string.IsNullOrWhiteSpace(entry.Citation)) return "Enter the citation.";
         if (string.IsNullOrWhiteSpace(entry.Title)) return "Enter a title.";

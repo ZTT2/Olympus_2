@@ -14,7 +14,13 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>A choice of the jurisdiction box: Federal or a state, with how many of its regulations are due for review.</summary>
+/// <summary>A choice of the Country box of the Regulations tab: a country or the European Union, by its code.</summary>
+public sealed record CountryChoice(string Code, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>A choice of the jurisdiction box: Federal, a state or a country, with how many of its regulations are due for review.</summary>
 public sealed record JurisdictionChoice(string Name, int DueCount)
 {
     public string Label => DueCount == 0 ? Name : $"{Name} ({DueCount} to review)";
@@ -64,8 +70,8 @@ public sealed record RegulationGroup(string Name, IReadOnlyList<RegulationRow> R
 }
 
 /// <summary>
-/// The Regulations tab of the Resources page (D381): one page for Federal and for each state, chosen in a drop-down, with its agencies and its regulations
-/// grouped by modality. The built-in citations are read only; physicists and administrators add their own, write notes, set a review date and mark a
+/// The Regulations tab of the Resources page (D381): a Country box for both views, then one page for each jurisdiction of the country (Federal and each state;
+/// another country has one), chosen in a drop-down, with its agencies and its regulations grouped by modality. The built-in citations are read only; physicists and administrators add their own, write notes, set a review date and mark a
 /// regulation as reviewed. The editor opens in the Resources page's side sheet.
 /// </summary>
 public sealed partial class RegulationsViewModel : ViewModelBase
@@ -83,7 +89,26 @@ public sealed partial class RegulationsViewModel : ViewModelBase
     {
         _page = page;
         Requirements = new RegulatoryRequirementsViewModel(page);
+        Countries = RegulationLibrary.National.Select(j => new CountryChoice(j.Code, j.CountryTitle)).ToList();
+        _selectedCountry = Countries[0];
         _selectedJurisdiction = new JurisdictionChoice(RegulationLibrary.Federal, 0);
+    }
+
+    /// <summary>The countries, and the European Union, whose regulations come with Olympus: the United States first.</summary>
+    public IReadOnlyList<CountryChoice> Countries { get; }
+
+    /// <summary>The country both views show. Choosing one shows its national page and narrows the table to it.</summary>
+    [ObservableProperty] private CountryChoice _selectedCountry;
+
+    /// <summary>The jurisdiction box shows only for a country with regions (the United States: Federal and the states).</summary>
+    public bool HasRegions => Jurisdictions.Count > 1;
+
+    partial void OnSelectedCountryChanged(CountryChoice value)
+    {
+        Requirements.Country = value.Code;
+        if (_filling) return;
+        FillJurisdictions();
+        Show();
     }
 
     protected override ToastManager? Toasts => _page.Toast;
@@ -113,7 +138,7 @@ public sealed partial class RegulationsViewModel : ViewModelBase
     {
         // The same jurisdiction in both views.
         if (value) Requirements.Select(Place);
-        else if (Requirements.Place is { } place) Select(place);
+        else Select(Requirements.Place ?? RegulationLibrary.FindCode(SelectedCountry.Code)?.Name ?? Place);
         _page.RaiseHeaderChanged();
     }
 
@@ -130,19 +155,31 @@ public sealed partial class RegulationsViewModel : ViewModelBase
 
     private Jurisdiction Info => RegulationLibrary.Find(Place) ?? RegulationLibrary.All[0];
 
-    public string PageTitle => Info.IsFederal ? "Federal regulations" : $"{Place} regulations";
+    public string PageTitle => $"{Info.Name} regulations";
 
     public IReadOnlyList<RegulationProgram> Programs => Info.Programs;
 
     public string? Note => Info.Note;
     public bool HasNote => !string.IsNullOrWhiteSpace(Note);
 
-    /// <summary>Who licenses the radioactive materials that medicine uses in a state (Wyoming's agreement does not cover them); empty for Federal.</summary>
-    public string AgreementText => Info.IsFederal ? string.Empty
+    /// <summary>Who licenses the radioactive materials that medicine uses in a state (Wyoming's agreement does not cover them); empty elsewhere.</summary>
+    public string AgreementText => !IsState ? string.Empty
         : Info.NrcLicensesMedicalUse ? "The NRC licenses the radioactive materials that medicine uses here."
         : "Agreement State: the state licenses radioactive materials.";
 
-    public bool IsState => !Info.IsFederal;
+    /// <summary>A state of the United States.</summary>
+    public bool IsState => Info.Parent == RegulationLibrary.DefaultCountry;
+
+    /// <summary>The jurisdiction whose regulations apply here as well (Federal for a state, the European Union for a member state), or null.</summary>
+    private Jurisdiction? Above => RegulationLibrary.FindCode(Info.Parent);
+
+    public bool HasParent => Above is not null;
+
+    /// <summary>"Federal regulations apply as well."</summary>
+    public string ParentText => Above is { } above ? $"{above.Name} regulations apply as well." : string.Empty;
+
+    /// <summary>"Show Federal", "Show European Union".</summary>
+    public string ShowParentText => Above is { } above ? $"Show {above.Name}" : string.Empty;
 
     public bool HasNoGroups => Groups.Count == 0;
 
@@ -181,7 +218,7 @@ public sealed partial class RegulationsViewModel : ViewModelBase
         try
         {
             Jurisdictions.Clear();
-            foreach (var j in RegulationLibrary.All) Jurisdictions.Add(new JurisdictionChoice(j.Name, due.GetValueOrDefault(j.Name)));
+            foreach (var j in RegulationLibrary.Within(SelectedCountry.Code)) Jurisdictions.Add(new JurisdictionChoice(j.Name, due.GetValueOrDefault(j.Name)));
             SelectedJurisdiction = Jurisdictions.FirstOrDefault(j => j.Name == place) ?? Jurisdictions[0];
         }
         finally
@@ -201,16 +238,37 @@ public sealed partial class RegulationsViewModel : ViewModelBase
         foreach (var name in new[]
                  {
                      nameof(Place), nameof(PageTitle), nameof(Programs), nameof(Note), nameof(HasNote), nameof(AgreementText), nameof(IsState), nameof(HasNoGroups),
-                     nameof(EmptyText), nameof(CanEdit)
+                     nameof(EmptyText), nameof(CanEdit), nameof(HasParent), nameof(ParentText), nameof(ShowParentText), nameof(HasRegions)
                  })
             OnPropertyChanged(name);
     }
 
-    /// <summary>Shows a jurisdiction's page.</summary>
-    public void Select(string jurisdiction) => SelectedJurisdiction = Jurisdictions.FirstOrDefault(j => j.Name == jurisdiction) ?? SelectedJurisdiction;
+    /// <summary>Shows a jurisdiction's page, in its country.</summary>
+    public void Select(string jurisdiction)
+    {
+        if (RegulationLibrary.NationalOf(jurisdiction) is { } country && country.Code != SelectedCountry.Code && Countries.FirstOrDefault(c => c.Code == country.Code) is { } choice)
+        {
+            _filling = true;
+            try
+            {
+                SelectedCountry = choice;
+            }
+            finally
+            {
+                _filling = false;
+            }
+            FillJurisdictions();
+        }
+        SelectedJurisdiction = Jurisdictions.FirstOrDefault(j => j.Name == jurisdiction) ?? SelectedJurisdiction;
+        Show();
+    }
 
+    /// <summary>Show Federal (on a state's page), Show European Union (on a member state's).</summary>
     [RelayCommand]
-    private void ShowFederal() => Select(RegulationLibrary.Federal);
+    private void ShowParent()
+    {
+        if (Above is { } above) Select(above.Name);
+    }
 
     /// <summary>Opens a program's or regulation's page in the browser.</summary>
     [RelayCommand]
