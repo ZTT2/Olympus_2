@@ -20,7 +20,7 @@ public static class ReviewContent
     /// Session columns added after the hash form was fixed: each counts only when it has a value, so the hash of a session without
     /// one is the same as before and earlier approvals stay valid (TST.06 room conditions).
     /// </summary>
-    public static IReadOnlyList<string> OptionalSessionColumns { get; } = ["RoomConditions"];
+    public static IReadOnlyList<string> OptionalSessionColumns { get; } = ["RoomConditions", "PhysicistCall"];
 
     /// <summary>The child tables the hash covers, whole.</summary>
     public static IReadOnlyList<string> ChildTables { get; } = ["TestResults", "TestSessionInstruments"];

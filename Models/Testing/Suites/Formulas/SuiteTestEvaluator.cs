@@ -408,7 +408,7 @@ public static class SuiteTestEvaluator
         var minExclusive = limitMin is not null && test.Limits?.MinExclusive == true;
         var maxExclusive = limitMax is not null && test.Limits?.MaxExclusive == true;
         var verdicts = new List<AuthorityVerdict>(authorityLimits.Count);
-        foreach (var authority in authorityLimits)
+        foreach (var authority in authorityLimits.Where(a => !a.IsEmpty))
         {
             var (error, verdict) = Judge(authority, compared, scope);
             if (error is not null) return Stop(error);

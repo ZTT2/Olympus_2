@@ -5,23 +5,34 @@ using Olympus.Sync.Contracts;
 namespace Olympus.SyncService.Sync;
 
 /// <summary>
-/// What an app from before catalogue 67 drops when it saves a test: the measurement uncertainty (Q40) and the missing feature (Q11) of a
-/// result, which live inside the <c>InputData</c> JSON of <c>TestResults</c>. Children are replaced whole, so only the service can see it.
+/// What an older app drops when it saves a test: the measurement uncertainty (Q40) and the missing feature (Q11) of a result (before
+/// catalogue 67), and its authority verdicts (regulatory limits, before catalogue 80), which live inside the <c>InputData</c> JSON of <c>TestResults</c>. Children are replaced whole, so only the service can see it.
 /// The narrow rule (not <see cref="SyncSchema.MinimumPushVersion"/>): a change that keeps them, and every test without them, goes on.
 /// </summary>
 internal static class NewerResultValues
 {
-    /// <summary>The catalogue version whose apps know the values.</summary>
-    public const int Since = 67;
+    /// <summary>The newest catalogue version whose apps know every value.</summary>
+    public const int Since = 80;
 
-    private static readonly string[] Keys = [":uncertainty", ":missingFeature"];
-
-    /// <summary>True when a result of the stored test holds one of the values and the pushed results no longer do.</summary>
-    public static bool Dropped(TableDef table, JsonObject? stored, JsonObject? pushedChildren)
+    /// <summary>Each value's key and the catalogue version from which apps know it.</summary>
+    private static readonly Dictionary<string, int> KeysSince = new(StringComparer.OrdinalIgnoreCase)
     {
-        if (table.Name != "TestSessions" || stored is null || pushedChildren?["TestResults"] is not JsonArray pushed) return false;
+        [":uncertainty"] = 67, [":missingFeature"] = 67, [":verdicts"] = 80
+    };
+
+    private static readonly string[] Keys = [.. KeysSince.Keys];
+
+    /// <summary>
+    /// The newest catalogue version among the values that a result of the stored test holds and the pushed results no longer do, when the pushing
+    /// data is from before it (<paramref name="version"/>); null when nothing such was dropped.
+    /// </summary>
+    public static int? Dropped(TableDef table, JsonObject? stored, JsonObject? pushedChildren, int version)
+    {
+        if (version >= Since || table.Name != "TestSessions" || stored is null || pushedChildren?["TestResults"] is not JsonArray pushed) return null;
         var before = Held(SyncPayload.Children(stored)?["TestResults"] as JsonArray);
-        return before.Count > 0 && !before.IsSubsetOf(Held(pushed));
+        before.ExceptWith(Held(pushed));
+        var lost = before.Select(h => KeysSince[h[(h.LastIndexOf('\n') + 1)..]]).Where(since => since > version).ToList();
+        return lost.Count == 0 ? null : lost.Max();
     }
 
     private static HashSet<string> Held(JsonArray? results)

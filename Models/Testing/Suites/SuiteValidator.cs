@@ -10,8 +10,8 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 namespace Olympus_2.Models.Testing.Suites;
 
 /// <summary>
-/// Checks a suite definition before publishing: S401 to S428 (errors; S413 is an invalid readings rule, S414 to S424 and S426 to S427 are
-/// input-page and for-each checks, S428 a constant id used twice), W502 to W513 (warnings) and I506 (info).
+/// Checks a suite definition before publishing: S401 to S429 (errors; S413 is an invalid readings rule, S414 to S424 and S426 to S427 are
+/// input-page and for-each checks, S428 a constant id used twice, S429 a regulatory limit with no value), W502 to W513 (warnings) and I506 (info).
 /// S405 means an override layer has no make; a duplicate test id in the base is reported as S403.
 /// S410 is a walkthrough step whose step image is missing (only checked when the caller passes an image check), S411 is a suite test
 /// with no walkthrough steps, and S412 is a walkthrough step with neither text nor a step image.
@@ -240,7 +240,11 @@ public static partial class SuiteValidator
             if (!checkAll && rt.Origin == ResolvedOrigin.Base) continue;
             var hasLimits = test.Limits is { } lim &&
                 (!string.IsNullOrWhiteSpace(lim.Min) || !string.IsNullOrWhiteSpace(lim.Max) || !string.IsNullOrWhiteSpace(lim.Pass))
-                || test.AuthorityLimits is { Count: > 0 };
+                || test.AuthorityLimits?.Any(a => !a.IsEmpty) == true;
+            for (var i = 0; i < (test.AuthorityLimits?.Count ?? 0); i++)
+                if (test.AuthorityLimits![i].IsEmpty)
+                    problems.Add(new SuiteProblem("S429", ProblemSeverity.Error, scope, test.Id,
+                        prefix + $"Regulatory limit {i + 1} ({test.AuthorityLimits[i].Authority}) of '{test.Id}' has no minimum, maximum or pass."));
             if (test.IsInformational && hasLimits)
                 problems.Add(new SuiteProblem("S409", ProblemSeverity.Error, scope, test.Id, prefix + "An Informational test can't have limits."));
             if (!test.IsChecklist && !test.IsInformational && !hasLimits)
@@ -278,7 +282,12 @@ public static partial class SuiteValidator
             Use(FormulaPart.Min, test.Limits?.Min);
             Use(FormulaPart.Max, test.Limits?.Max);
             Use(FormulaPart.Pass, test.Limits?.Pass);
-            foreach (var formula in test.AuthorityLimitFormulas) Use(FormulaPart.Max, formula);
+            foreach (var authority in test.AuthorityLimits ?? [])
+            {
+                Use(FormulaPart.Min, authority.Limits.Min);
+                Use(FormulaPart.Max, authority.Limits.Max);
+                Use(FormulaPart.Pass, authority.Limits.Pass);
+            }
 
             // A formula that doesn't parse says nothing about which inputs it reads; the parse error is reported already.
             if (unparsed) continue;

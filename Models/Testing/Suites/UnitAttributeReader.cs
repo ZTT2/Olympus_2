@@ -243,7 +243,9 @@ public static class UnitAttributeReader
 
         // Authority limits of a jurisdiction are chosen by the unit's: the session's snapshot keeps it, so a retest chooses the same.
         if (family == VariableKind.Unit && definition.Tests.Concat(definition.Overrides.SelectMany(l => l.Ops).Select(o => o.Test).OfType<SuiteTest>())
-                .Any(t => t.AuthorityLimits?.Any(a => a.Jurisdiction is not null) == true))
+                .Any(t => t.AuthorityLimits?.Any(a => a.Jurisdiction is not null) == true)
+            || definition.Overrides.SelectMany(l => l.Ops).Any(o => o.Set?["authorityLimits"] is System.Text.Json.Nodes.JsonArray patched
+                && patched.OfType<System.Text.Json.Nodes.JsonObject>().Any(a => a["jurisdiction"] is not null)))
             keys.Add(JurisdictionKey);
         return keys.ToList();
     }

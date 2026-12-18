@@ -55,6 +55,10 @@ public static class SuiteResolver
             var kept = limits.Where(a => a.Jurisdiction is null || chain.Contains(a.Jurisdiction)).ToList();
             regionLeftOut |= limits.Except(kept).Any(a => Compliance.UnitJurisdiction.IsRegion(a.Jurisdiction));
             resolvedTest.Test.AuthorityLimits = kept.Count == 0 ? null : kept;
+            // A numeric test held only to limits of other places has none here: it records its result rather than pass on nothing.
+            var ownLimits = resolvedTest.Test.Limits is { } own &&
+                            (!string.IsNullOrWhiteSpace(own.Min) || !string.IsNullOrWhiteSpace(own.Max) || !string.IsNullOrWhiteSpace(own.Pass));
+            if (kept.Count == 0 && !ownLimits && !resolvedTest.Test.IsChecklist && !resolvedTest.Test.IsInformational) resolvedTest.Test.Kind = SuiteTest.Informational;
         }
 
         var hasRegion = chain.Any(Compliance.UnitJurisdiction.IsRegion);

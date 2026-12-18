@@ -70,10 +70,10 @@ public static partial class TestManager
         Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
         // TST.06: the room's temperature, pressure and humidity when the test was done (JSON, RoomConditions). Synced.
         Db.EnsureColumns(connection, "TestSessions", (RoomConditionsColumn, "TEXT"));
-        // The physicist's call on the unit when its authority verdicts leave it to them (JSON, PhysicistCall). Synced.
-        Db.EnsureColumns(connection, "TestSessions", (PhysicistCallColumn, "TEXT"));
         // Q69: the Uids of the accounts that held the draft; none of them reviews the test (D306). Synced; only ever added to.
         Db.EnsureColumns(connection, "TestSessions", (DraftHolders.Column, "TEXT"));
+        // The physicist's call on the unit when its authority verdicts leave it to them (JSON, PhysicistCall). Synced.
+        Db.EnsureColumns(connection, "TestSessions", (PhysicistCallColumn, "TEXT"));
         EnsureImportColumns(connection);   // Q37: past results from before Olympus
 
         Db.Execute(connection, """
@@ -335,6 +335,8 @@ public static partial class TestManager
             Permissions.Ensure(Permission.SignTests, Permissions.SignRefusal);   // ADM.16: an amendment signs the test again
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
                 throw new InvalidOperationException("This test is signed and locked. Enter a reason to save an amendment.");
+            // An amendment signs the test again, so it needs the physicist's call as a signature does.
+            if (CallBlocker(session) is { } call) throw new InvalidOperationException(call);
             session.Version = stored.Version + 1;
             session.SignedBy = stored.SignedBy;
             session.SignedCredentials = stored.SignedCredentials;

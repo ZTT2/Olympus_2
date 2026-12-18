@@ -47,7 +47,11 @@ public static partial class SuiteValidator
         {
             var hasLimits = test.Limits is { } lim &&
                             (!string.IsNullOrWhiteSpace(lim.Min) || !string.IsNullOrWhiteSpace(lim.Max) || !string.IsNullOrWhiteSpace(lim.Pass))
-                            || test.AuthorityLimits is { Count: > 0 };
+                            || test.AuthorityLimits?.Any(a => !a.IsEmpty) == true;
+            for (var i = 0; i < (test.AuthorityLimits?.Count ?? 0); i++)
+                if (test.AuthorityLimits![i].IsEmpty)
+                    problems.Add(new SuiteProblem("S429", ProblemSeverity.Error, "base", test.Id,
+                        $"Regulatory limit {i + 1} ({test.AuthorityLimits[i].Authority}) of '{test.Id}' has no minimum, maximum or pass."));
             if (test.IsInformational && hasLimits)
                 problems.Add(new SuiteProblem("S409", ProblemSeverity.Error, "base", test.Id, "An Informational test can't have limits."));
             if (!test.IsChecklist && !test.IsInformational && !hasLimits)
@@ -72,7 +76,8 @@ public static partial class SuiteValidator
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var unparsed = false;
         foreach (var (part, text) in new[] { (FormulaPart.Formula, test.Formula), (FormulaPart.Min, test.Limits?.Min), (FormulaPart.Max, test.Limits?.Max),
-                     (FormulaPart.Pass, test.Limits?.Pass) }.Concat(test.AuthorityLimitFormulas.Select(f => (FormulaPart.Max, f))))
+                     (FormulaPart.Pass, test.Limits?.Pass) }.Concat((test.AuthorityLimits ?? []).SelectMany(a => new[]
+                     { (FormulaPart.Min, a.Limits.Min), (FormulaPart.Max, a.Limits.Max), (FormulaPart.Pass, a.Limits.Pass) })))
         {
             if (string.IsNullOrWhiteSpace(text)) continue;
             var check = FormulaValidator.Validate(text, new ValidationContext(part, test.Id, inputIds, constantIds, byId));

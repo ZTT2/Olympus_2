@@ -45,6 +45,14 @@ public partial class TestSessionEditorViewModel
 
     public bool HasCallProblem => CallProblem.Length > 0;
 
+    /// <summary>Clear Call: takes back a call that is no longer wanted (the readings changed and no call is needed).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ClearCall()
+    {
+        PhysicistCallChoice = null;
+        PhysicistCallNote = null;
+    }
+
     private void InitPhysicistCall(TestSession? session)
     {
         PhysicistCallChoice = session?.PhysicistCall?.Call;

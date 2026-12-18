@@ -717,6 +717,15 @@
                                     </Grid>
                                     <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" IsVisible="{Binding HasCallProblem}"
                                                Text="{Binding CallProblem}" />
+                                    <Button Classes="Link" HorizontalAlignment="Left" Content="Clear Call" Command="{Binding ClearCallCommand}"
+                                            ToolTip.Tip="Take back the call; it is no longer printed on the report">
+                                        <Button.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="CanEdit" />
+                                                <Binding Path="PhysicistCallChoice" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                                            </MultiBinding>
+                                        </Button.IsVisible>
+                                    </Button>
                                 </StackPanel>
                             </Border>
 

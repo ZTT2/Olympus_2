@@ -79,6 +79,36 @@ public class AuthorityLimitTests
     }
 
     [Fact]
+    public void An_authority_limit_with_no_value_is_S429_and_gives_no_verdict()
+    {
+        var test = T("kvp", "{x}", min: "75");
+        test.AuthorityLimits = new List<SuiteAuthorityLimit> { new() { Authority = "Texas", Jurisdiction = "US-TX" } };
+        Assert.Contains(SuiteValidator.Validate(new SuiteDefinition { Tests = { test } }), p => p.Code == "S429");
+        Assert.Empty(SuiteTestEvaluator.Evaluate(test, V("x=80"), NoConstants).Verdicts);
+    }
+
+    [Fact]
+    public void A_test_held_only_to_another_states_limits_records_its_result()
+    {
+        var test = T("kvp", "{x}");
+        test.AuthorityLimits = new List<SuiteAuthorityLimit> { Texas(max: "90") };
+        var resolved = SuiteResolver.Resolve(new SuiteDefinition { Tests = { test } }, null, null, Unit("US-NV"));
+        Assert.True(resolved.Tests[0].Test.IsInformational);
+        Assert.Equal(TestStatus.Recorded, SuiteTestEvaluator.Evaluate(resolved.Tests[0].Test, V("x=95"), NoConstants).Evaluation.Status);
+    }
+
+    [Fact]
+    public void A_state_limit_patched_in_by_a_layer_snapshots_the_jurisdiction()
+    {
+        var definition = new SuiteDefinition { Tests = { T("kvp", "{x}", min: "75") } };
+        definition.Overrides.Add(new() { Make = "Acme", Ops = { new() { Op = OverrideOp.Patch, Id = "kvp", Set = new JsonObject
+        {
+            ["authorityLimits"] = new JsonArray(new JsonObject { ["authority"] = "Texas", ["jurisdiction"] = "US-TX", ["max"] = "90" })
+        } } } });
+        Assert.Contains(UnitAttributeReader.JurisdictionKey, UnitAttributeReader.UsedKeys(definition));
+    }
+
+    [Fact]
     public void A_state_limit_makes_the_suite_snapshot_the_jurisdiction()
     {
         Assert.Contains(UnitAttributeReader.JurisdictionKey, UnitAttributeReader.UsedKeys(Suite(Texas(max: "90"))));

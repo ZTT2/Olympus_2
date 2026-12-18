@@ -231,9 +231,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 
             // Q11, Q40: an older app's save dropped result values it does not know. From the older app itself it is refused; sent by that
             // app after its update it is a conflict with the stored version, never a plain next version.
-            var dropsValues = Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion) < NewerResultValues.Since
-                              && NewerResultValues.Dropped(table, storedPayload, change.Children);
-            if (dropsValues && request.CatalogueVersion < NewerResultValues.Since) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
+            var droppedSince = NewerResultValues.Dropped(table, storedPayload, change.Children,
+                Math.Min(request.CatalogueVersion, change.DataVersion ?? request.CatalogueVersion));
+            var dropsValues = droppedSince is not null;
+            if (droppedSince is { } since && request.CatalogueVersion < since) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
 
             // Required parents: missing → retry later in the run; deleted → an insert-only change skips, anything else brings them back.
             var deletedParents = new List<StoredRow>();

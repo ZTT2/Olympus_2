@@ -255,6 +255,9 @@ public sealed class SuiteAuthorityLimit
     /// <summary>True when the limit is the law where it applies (default); false for an advisory limit.</summary>
     public bool Regulatory { get; set; } = true;
 
+    /// <summary>True when the limit has no minimum, maximum or pass yet (an error, S429): it holds the result to nothing.</summary>
+    [JsonIgnore] public bool IsEmpty => string.IsNullOrWhiteSpace(Limits.Min) && string.IsNullOrWhiteSpace(Limits.Max) && string.IsNullOrWhiteSpace(Limits.Pass);
+
     /// <summary>"Texas, 25 TAC 289.227(j)(3)": the authority and its citation, as a verdict names them.</summary>
     [JsonIgnore] public string Title => string.IsNullOrWhiteSpace(Citation) ? Authority : $"{Authority}, {Citation}";
 }

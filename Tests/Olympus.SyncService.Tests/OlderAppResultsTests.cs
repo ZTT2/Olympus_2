@@ -77,6 +77,17 @@ public sealed class OlderAppResultsTests : IDisposable
     }
 
     [Fact]
+    public async Task An_app_from_before_verdicts_may_not_drop_them_but_keeps_the_older_values_it_knows()
+    {
+        await SetUpAsync();
+        var middle = new SyncDriver(_s, await _s.SignInAsync("admin", device: "Middle PC")) { CatalogueVersion = 79 };
+        const string withVerdicts = """{"x":"80",":uncertainty":"1.2;2",":verdicts":"[]x"}""";
+        var seq = (await _new.PushOneAsync(Test(_test, withVerdicts, Lacking))).Seq!.Value;
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.UpgradeRequired), Pair(await middle.PushOneAsync(Test(_test, WithBoth, Lacking, seq, 1))));
+        Assert.Equal(ChangeStatus.Accepted, (await middle.PushOneAsync(Test(_test, withVerdicts, Lacking, seq, 1, "noted"))).Status);
+    }
+
+    [Fact]
     public async Task An_app_that_knows_them_may_take_them_away()
     {
         await SetUpAsync();

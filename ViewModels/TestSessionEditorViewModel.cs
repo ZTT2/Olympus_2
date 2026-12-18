@@ -778,6 +778,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
                 Attempts = t.EarlierAttempts.ToList()
             }).ToList(),
             Room = RoomConditionsNow()?.ToJson(),
+            Call = PhysicistCallNow()?.ToJson(),
             Instruments = SessionEquipment.Selected()
         });
     }
