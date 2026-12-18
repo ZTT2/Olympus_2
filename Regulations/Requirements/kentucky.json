@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Kentucky",
+  "code": "US-KY",
   "read": "2026-12-16",
   "rows": [
     { "key": "kentucky/902-kar-100-105-section-2-2-a", "modality": "X-Ray", "topic": "Operation", "requirement": "Do not run an x-ray system that fails the rules unless the Cabinet gave a written exemption", "citation": "902 KAR 100:105, Section 2(2)(a)", "url": "https://apps.legislature.ky.gov/law/kar/titles/902/100/105/" },

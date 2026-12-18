@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Ohio",
+  "code": "US-OH",
   "read": "2026-12-16",
   "rows": [
     { "key": "ohio/ohio-adm.-code-3701-1-66-02-b", "modality": "General", "topic": "Operation", "requirement": "Expose a person or animal to the useful beam only on a licensed practitioner's order; no exposures for training or demonstration", "citation": "Ohio Adm. Code 3701:1-66-02(B)", "url": "https://codes.ohio.gov/ohio-administrative-code/chapter-3701:1-66" },

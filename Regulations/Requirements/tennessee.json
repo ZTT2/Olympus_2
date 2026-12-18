@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Tennessee",
+  "code": "US-TN",
   "read": "2026-12-16",
   "rows": [
     { "key": "tennessee/tenn.-comp.-r.-regs.-0400-20-10-.24-1", "modality": "General", "topic": "Registration and licensing", "requirement": "Register each radiation machine with the Division after you get it; give the FDA 510K number first", "frequency": "Within 10 days after acquisition", "citation": "Tenn. Comp. R. & Regs. 0400-20-10-.24(1)", "url": "https://www.law.cornell.edu/regulations/tennessee/Tenn-Comp-R-Regs-0400-20-10-.24" },

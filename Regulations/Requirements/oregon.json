@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Oregon",
+  "code": "US-OR",
   "read": "2026-12-16",
   "rows": [
     { "key": "oregon/oar-333-106-0010-2", "modality": "General", "topic": "Operation", "requirement": "A system that does not meet these rules may not be used for diagnosis or therapy.", "citation": "OAR 333-106-0010(2)", "url": "https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=1301" },

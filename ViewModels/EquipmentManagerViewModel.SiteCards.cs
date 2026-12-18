@@ -110,6 +110,9 @@ public partial class EquipmentManagerViewModel
             .Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
     }
 
+    /// <summary>The chip of a site whose state is missing or unknown: its units get no state limits.</summary>
+    internal const string NoStateChip = "No state";
+
     /// <summary>A site's card: its units and, once the test intervals are read, how many are overdue.</summary>
     private SiteCard BuildCard(Sites s, IImage? photo)
     {
@@ -121,6 +124,8 @@ public partial class EquipmentManagerViewModel
             var overdue = units.Count(u => TestSchedule.Evaluate(u, intervals, DateTime.Today).IsOverdue);
             (chip, kind) = overdue > 0 ? ($"{overdue.ToString(CultureInfo.CurrentCulture)} overdue", ChipKind.Error) : ("All up to date", ChipKind.Pass);
         }
+        // A site without a state gets no state limits: say so, after overdue tests.
+        if (kind != ChipKind.Error && Models.Compliance.UnitJurisdiction.WithoutRegion([s]).Count > 0) (chip, kind) = (NoStateChip, ChipKind.Warning);
 
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, FullAddress(s), s.State?.Trim(), s.FacilityName,
             s.Shortcode, photo, units.Count.Plural("unit"), chip, kind, _pendingSync.IsPending("Sites", s.SiteID));

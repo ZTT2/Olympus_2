@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Vermont",
+  "code": "US-VT",
   "read": "2026-12-16",
   "rows": [
     { "key": "vermont/vt.-radiological-health-rule-part-a-5.4.1", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply to the department for registration of each radiation machine facility before it operates", "frequency": "Before operation", "citation": "Vt. Radiological Health Rule Part A § 5.4.1", "url": "https://www.healthvermont.gov/sites/default/files/document/reg-radiological-health.pdf" },

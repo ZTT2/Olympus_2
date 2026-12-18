@@ -33,7 +33,7 @@ public class AuditCoverageTests
                 ["ServiceStatus"] = "ServiceStatus", ["InstallDate"] = "InstallDate", ["AcceptanceTestDate"] = "AcceptanceTestDate",
                 ["SoftwareVersion"] = "SoftwareVersion", ["Location"] = "Location", ["ServiceContact"] = "ServiceContact",
                 ["ServiceContract"] = "ServiceContract", ["WarrantyEndDate"] = "WarrantyEndDate", ["ServiceContractEndDate"] = "ServiceContractEndDate",
-                ["Features"] = "Features", ["DetectorSerial"] = "DetectorSerial", ["TubeSerial"] = "TubeSerial"
+                ["Features"] = "Features", ["DetectorSerial"] = "DetectorSerial", ["TubeSerial"] = "TubeSerial", ["RegulatedIn"] = "RegulatedIn"
             },
             new Dictionary<string, string>()),
         new("Site", "Models/EquipmentManager.cs", "EditSite", "Sites",
@@ -42,7 +42,7 @@ public class AuditCoverageTests
                 ["FacilityName"] = "FacilityName", ["SiteName"] = "SiteName", ["AddressLine1"] = "AddressLine1", ["AddressLine2"] = "AddressLine2",
                 ["City"] = "City", ["State"] = "State", ["ZIP"] = "ZIP", ["Photopath"] = "Photopath", ["Shortcode"] = "Shortcode",
                 ["CurrentTestStatus"] = "CurrentTestStatus", ["Owner"] = "Owner",
-                ["Latitude"] = "Latitude", ["Longitude"] = "Longitude"
+                ["Latitude"] = "Latitude", ["Longitude"] = "Longitude", ["Country"] = "Country"
             },
             new Dictionary<string, string>()),
         new("User", "Models/UserManager.cs", "UpdateProfile", "Users",

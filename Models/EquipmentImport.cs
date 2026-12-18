@@ -228,6 +228,12 @@ public static class EquipmentImport
                 problems.Add(siteIdText is null
                     ? "No site name."
                     : $"Site ID {siteIdText} is not a site here, and the row has no site name.");
+            // The state as the site editor stores it: "TX", "tx" and "Texas" are Texas; a state the site's country does not have is refused.
+            if (siteValues.State is { } stateText)
+            {
+                if (Compliance.RegulationLibrary.RegionNamed(site?.Country, stateText) is { } region) siteValues = siteValues with { State = region.Name };
+                else problems.Add($"Unknown state \"{stateText}\".");
+            }
             var siteKey = site?.Name.Norm() ?? siteValues.Name.Norm();
             var siteAction = site is null
                 ? newSites.Contains(siteKey) ? ImportAction.NoChange : ImportAction.Create

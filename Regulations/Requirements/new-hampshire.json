@@ -1,5 +1,6 @@
 {
   "jurisdiction": "New Hampshire",
+  "code": "US-NH",
   "read": "2026-12-16",
   "rows": [
     { "key": "new-hampshire/he-p-4020.05-a-1", "modality": "General", "topic": "Dose limits", "requirement": "Adult annual occupational limit, total effective dose (more limiting of this or 0.5 Sv to any organ)", "limit": "0.05 Sv (5 rem)", "frequency": "Per year", "citation": "He-P 4020.05(a)(1)", "url": "https://gc.nh.gov/rules/state_agencies/he-p4001-4022.html" },

@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Nevada",
+  "code": "US-NV",
   "read": "2026-12-16",
   "rows": [
     { "key": "nevada/nac-459.154-1", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply to the Division to register each operational radiation machine after you install it", "limit": "Within 30 days after installing", "frequency": "Once per machine", "citation": "NAC 459.154(1)", "url": "https://www.leg.state.nv.us/nac/nac-459.html" },

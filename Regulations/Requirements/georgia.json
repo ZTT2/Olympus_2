@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Georgia",
+  "code": "US-GA",
   "read": "2026-12-16",
   "rows": [
     { "key": "georgia/ga.-comp.-r.-regs.-111-8-90-.02-1-a", "modality": "General", "topic": "Registration and licensing", "requirement": "All users of radiation machines register with the Department, one application for each facility", "frequency": "Before use", "citation": "Ga. Comp. R. & Regs. 111-8-90-.02(1)(a)", "url": "https://rules.sos.ga.gov/gac/111-8-90" },

@@ -19,7 +19,25 @@ public sealed record BuiltInRegulation(string Key, string Modality, string Citat
 /// </summary>
 public sealed record Jurisdiction(string Name, bool? AgreementState, IReadOnlyList<RegulationProgram> Programs, string? Note, IReadOnlyList<BuiltInRegulation> Rules)
 {
+    /// <summary>The jurisdiction code (glossary): ISO 3166, such as <c>US</c> for a country or <c>US-TX</c> for one of its regions. Never changes once released.</summary>
+    public string Code { get; init; } = string.Empty;
+
+    /// <summary>The code of the jurisdiction whose rules also apply here (<c>US</c> for a state); null for a country or a union of countries.</summary>
+    public string? Parent { get; init; }
+
+    /// <summary>The country's name where <see cref="Name"/> is not it (the United States is "Federal" on the Regulations tab); null otherwise.</summary>
+    public string? CountryName { get; init; }
+
     public bool IsFederal => Name == RegulationLibrary.Federal;
+
+    /// <summary>True for a union of countries (the European Union): its rules apply in its members, but no site is in it as its country.</summary>
+    public bool IsUnion { get; init; }
+
+    /// <summary>True for a jurisdiction that a site can be in as its country: a code without a dash that is not a union.</summary>
+    public bool IsCountry => !IsUnion && Code.IndexOf('-') < 0;
+
+    /// <summary>The name a country picker shows.</summary>
+    public string CountryTitle => CountryName ?? Name;
 
     /// <summary>A state where the NRC, not the state, licenses the radioactive materials that medicine uses: one of its agencies is the NRC.</summary>
     public bool NrcLicensesMedicalUse => !IsFederal && Programs.Any(p => p.Agency == RegulationLibrary.Nrc);
@@ -49,6 +67,56 @@ public static class RegulationLibrary
 
     public static Jurisdiction? Find(string? name) => All.FirstOrDefault(j => string.Equals(j.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The country of a site whose country is not set.</summary>
+    public const string DefaultCountry = "US";
+
+    /// <summary>A jurisdiction by its code (<c>US-TX</c>, any case), or null.</summary>
+    public static Jurisdiction? FindCode(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? null : All.FirstOrDefault(j => string.Equals(j.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The jurisdictions whose rules apply in <paramref name="code"/>: itself first, then its parent and the parent's parent (a Texas site: Texas, then the United
+    /// States; a Bavarian one: Bavaria, Germany, the European Union). Empty for an unknown code.
+    /// </summary>
+    public static IReadOnlyList<Jurisdiction> Chain(string? code)
+    {
+        var chain = new List<Jurisdiction>();
+        for (var j = FindCode(code); j is not null && !chain.Contains(j); j = FindCode(j.Parent)) chain.Add(j);
+        return chain;
+    }
+
+    /// <summary>The countries a site can be in, in file order (the United States first).</summary>
+    public static IReadOnlyList<Jurisdiction> Countries => All.Where(j => j.IsCountry).ToList();
+
+    /// <summary>The regions of a country (the states of the United States), in file order; empty for a country without regions or an unknown code.</summary>
+    public static IReadOnlyList<Jurisdiction> RegionsOf(string? countryCode)
+    {
+        var country = FindCode(string.IsNullOrWhiteSpace(countryCode) ? DefaultCountry : countryCode);
+        return country is null ? [] : All.Where(j => !j.IsCountry && string.Equals(j.Parent, country.Code, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    /// <summary>
+    /// The code of a place given as a country code (null: <see cref="DefaultCountry"/>) and a region name, abbreviation or code ("Texas", "TX", "US-TX"): the
+    /// region's code, else the country's when the region is empty, else null (an unknown country, or a region the country does not have).
+    /// </summary>
+    public static string? CodeFor(string? countryCode, string? region)
+    {
+        var country = FindCode(string.IsNullOrWhiteSpace(countryCode) ? DefaultCountry : countryCode);
+        if (country is null) return null;
+        if (string.IsNullOrWhiteSpace(region)) return country.Code;
+        return RegionNamed(country.Code, region)?.Code;
+    }
+
+    /// <summary>The region of a country by its name, the part of its code after the dash ("TX") or its whole code; null when there is none.</summary>
+    public static Jurisdiction? RegionNamed(string? countryCode, string? region)
+    {
+        var text = UsStates.Normalize(region?.Trim());
+        if (string.IsNullOrEmpty(text)) return null;
+        return RegionsOf(countryCode).FirstOrDefault(j => string.Equals(j.Name, text, StringComparison.OrdinalIgnoreCase)
+                                                          || string.Equals(j.Code, text, StringComparison.OrdinalIgnoreCase)
+                                                          || string.Equals(j.Code[(j.Code.IndexOf('-') + 1)..], text, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>A built-in regulation by its key, with its jurisdiction, or null.</summary>
     public static (Jurisdiction Jurisdiction, BuiltInRegulation Rule)? FindRule(string? key) =>
         All.SelectMany(j => j.Rules, (j, r) => (j, r)).Where(x => x.r.Key == key).Select(x => ((Jurisdiction, BuiltInRegulation)?)(x.j, x.r)).FirstOrDefault();
@@ -63,6 +131,11 @@ public static class RegulationLibrary
         using var stream = typeof(RegulationLibrary).Assembly.GetManifestResourceStream(ResourceName) ?? throw new FileNotFoundException(ResourceName);
         var file = JsonSerializer.Deserialize<FileShape>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         if (file?.Jurisdictions is not { Count: > 0 } all) throw new InvalidDataException("The built-in regulations are empty.");
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var j in all)
+            if (string.IsNullOrWhiteSpace(j.Code) || !codes.Add(j.Code)) throw new InvalidDataException($"The built-in jurisdiction {j.Name} has no code of its own.");
+        foreach (var j in all)
+            if (j.Parent is { } parent && !codes.Contains(parent)) throw new InvalidDataException($"The parent {parent} of {j.Name} is not a built-in jurisdiction.");
         return (file.Collected, all);
     }
 }

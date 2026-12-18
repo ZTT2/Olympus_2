@@ -1,5 +1,6 @@
 {
   "jurisdiction": "South Dakota",
+  "code": "US-SD",
   "read": "2026-12-16",
   "rows": [
     { "key": "south-dakota/arsd-44-03-01-04", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply for a license for each radiation source, device or radioactive material facility; get the license before operating the equipment", "limit": "Apply within 30 days after installation or purchase", "frequency": "Within 30 days", "citation": "ARSD 44:03:01:04", "url": "https://sdlegislature.gov/Rules/Administrative/44:03:01" },

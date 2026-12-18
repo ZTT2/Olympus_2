@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Missouri",
+  "code": "US-MO",
   "read": "2026-12-16",
   "rows": [
     { "key": "missouri/19-csr-20-10.010-29", "modality": "X-Ray", "topic": "Equipment", "requirement": "Protective diagnostic tube housing leakage at 1 m with the tube at maximum current and voltage", "limit": "0.10 roentgen in 1 hour at 1 m", "citation": "19 CSR 20-10.010(29)", "url": "https://www.law.cornell.edu/regulations/missouri/19-CSR-20-10-010" },

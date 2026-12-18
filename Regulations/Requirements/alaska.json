@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Alaska",
+  "code": "US-AK",
   "read": "2026-12-16",
   "rows": [
     { "key": "alaska/7-aac-18.010-a", "modality": "Nuclear Medicine", "topic": "Radioactive materials", "requirement": "A machine or process that makes radioactive material (for example a cyclotron) needs written department approval before it runs", "limit": "Approval needed", "citation": "7 AAC 18.010(a)", "url": "https://www.law.cornell.edu/regulations/alaska/7-AAC-18.010" },

@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Hawaii",
+  "code": "US-HI",
   "read": "2026-12-16",
   "rows": [
     { "key": "hawaii/har-11-45-22-a", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply to the department for a license before buying, getting or operating a radiation machine", "limit": "At least 60 days before", "frequency": "Before purchase or first use", "citation": "HAR § 11-45-22(a)", "url": "https://health.hawaii.gov/opppd/files/2015/06/11-45.pdf" },

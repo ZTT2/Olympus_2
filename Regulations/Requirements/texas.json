@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Texas",
+  "code": "US-TX",
   "read": "2026-12-16",
   "rows": [
     { "key": "texas/25-tac-289.227-i-1", "modality": "General", "topic": "Operation", "requirement": "Post a technique chart at the control panel and make all operators use it", "citation": "25 TAC 289.227(i)(1)", "url": "https://www.dshs.texas.gov/sites/default/files/radiation/pdffiles/Rules/227_fn__5__2013.pdf" },

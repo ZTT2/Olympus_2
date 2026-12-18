@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Virginia",
+  "code": "US-VA",
   "read": "2026-12-16",
   "rows": [
     { "key": "virginia/12vac5-481-280-a", "modality": "X-Ray", "topic": "Shielding and surveys", "requirement": "Make floor plans, shielding specifications and equipment layout of new or changed installations available to the agency for review before building", "frequency": "Before construction", "citation": "12VAC5-481-280 A", "url": "https://law.lis.virginia.gov/admincode/title12/agency5/chapter481/section280/" },

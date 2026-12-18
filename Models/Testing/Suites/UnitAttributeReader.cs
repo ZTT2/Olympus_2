@@ -17,8 +17,18 @@ public static class UnitAttributeReader
     private static readonly (string Key, string Label, UnitAttributeKind Kind)[] UnitRecordKeys =
     {
         ("make", "Make", UnitAttributeKind.Text), ("brand", "Brand", UnitAttributeKind.Text), ("model", "Model", UnitAttributeKind.Text),
-        ("serial", "Serial number", UnitAttributeKind.Text), ("manufactureDate", "Manufacture date", UnitAttributeKind.Number)
+        ("serial", "Serial number", UnitAttributeKind.Text), ("manufactureDate", "Manufacture date", UnitAttributeKind.Number),
+        (JurisdictionKey, "Jurisdiction", UnitAttributeKind.Text), (CountryKey, "Country", UnitAttributeKind.Text), (StateKey, "State or region", UnitAttributeKind.Text)
     };
+
+    /// <summary>The unit's jurisdiction code (<c>US-TX</c>; <see cref="Compliance.UnitJurisdiction"/>).</summary>
+    public const string JurisdictionKey = "jurisdiction";
+
+    /// <summary>The code of the unit's country (<c>US</c>).</summary>
+    public const string CountryKey = "country";
+
+    /// <summary>The name of the unit's state or region ("Texas"); no value when the site has none.</summary>
+    public const string StateKey = "state";
 
     /// <summary>A date as the number a formula compares: yyyymmdd (10 June 2006 is 20060610).</summary>
     public static double DateNumber(DateTime date) => date.Year * 10000 + date.Month * 100 + date.Day;
@@ -62,7 +72,22 @@ public static class UnitAttributeReader
             ValuesFor(unit, ReferenceDataManager.GetReferenceModel(unit.ReferenceModelID)), StringComparer.Ordinal);
         foreach (var (key, value) in FleetAverages.For(unit)) values[key] = value;
         foreach (var (key, value) in ForEachExpander.HybridValues(unit)) values[key] = value;
+        foreach (var (key, value) in JurisdictionValues(Compliance.UnitJurisdiction.CodeOf(unit))) values[key] = value;
         return UnitFeatures.Overlay(values, unit);   // what the unit itself has or lacks (Q11) wins over its model
+    }
+
+    /// <summary>
+    /// The jurisdiction attributes of a unit whose jurisdiction code is <paramref name="code"/>: the code, its country's code and its region's name. A missing
+    /// value (no site, or a site without a state) makes a formula that reads it say so (E310) rather than guess.
+    /// </summary>
+    public static IEnumerable<KeyValuePair<string, UnitAttributeValue>> JurisdictionValues(string? code)
+    {
+        var chain = Compliance.RegulationLibrary.Chain(code);
+        var region = chain.FirstOrDefault(j => !j.IsCountry && !j.IsUnion);
+        var country = chain.FirstOrDefault(j => j.IsCountry);
+        yield return new(JurisdictionKey, new UnitAttributeValue("Jurisdiction", TextValue(chain.Count > 0 ? chain[0].Code : null)));
+        yield return new(CountryKey, new UnitAttributeValue("Country", TextValue(country?.Code)));
+        yield return new(StateKey, new UnitAttributeValue("State or region", TextValue(region?.Name)));
     }
 
     /// <summary>The attribute keys a suite of this modality may read, with their labels and kinds.</summary>

@@ -117,6 +117,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         DetectorSerial = existing.DetectorSerial;
         TubeSerial = existing.TubeSerial;
         Location = existing.Location;
+        RegulatedIn = Models.Compliance.RegulationLibrary.FindCode(existing.RegulatedIn)?.Code;
         ServiceContact = existing.ServiceContact;
         ServiceContract = existing.ServiceContract;
         WarrantyEndDate = existing.WarrantyEndDate;
@@ -223,6 +224,30 @@ public partial class UnitEditorViewModel : ViewModelBase
     [ObservableProperty] private DateTime? _acceptanceTestDate;
     [ObservableProperty] private string? _softwareVersion;
     [ObservableProperty] private string? _location;
+
+    /// <summary>The unit's own jurisdiction code (a mobile unit); null: its site's.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RegulatedInTitle))]
+    private string? _regulatedIn;
+
+    /// <summary>The first choice of Regulated in: no jurisdiction of its own.</summary>
+    public const string SitesJurisdiction = "Its site's state";
+
+    /// <summary>Its site's, then every state or region ("Texas"; outside the United States "Bavaria, Germany").</summary>
+    public IReadOnlyList<string> RegulatedInOptions { get; } =
+        Models.Compliance.RegulationLibrary.Countries.SelectMany(c => Models.Compliance.RegulationLibrary.RegionsOf(c.Code)).Select(RegionTitle).Prepend(SitesJurisdiction).ToArray();
+
+    public string RegulatedInTitle
+    {
+        get => Models.Compliance.RegulationLibrary.FindCode(RegulatedIn) is { } place ? RegionTitle(place) : SitesJurisdiction;
+        set => RegulatedIn = Models.Compliance.RegulationLibrary.Countries.SelectMany(c => Models.Compliance.RegulationLibrary.RegionsOf(c.Code))
+            .FirstOrDefault(r => RegionTitle(r) == value)?.Code;
+    }
+
+    private static string RegionTitle(Models.Compliance.Jurisdiction region) =>
+        region.Parent is null || region.Parent == Models.Compliance.RegulationLibrary.DefaultCountry
+            ? region.Name
+            : $"{region.Name}, {Models.Compliance.RegulationLibrary.FindCode(region.Parent)?.CountryTitle ?? region.Parent}";
     [ObservableProperty] private string? _serviceContact;
     [ObservableProperty] private string? _serviceContract;
 
@@ -429,6 +454,7 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.TubeSerial = Blank(TubeSerial);
         unit.Features = Features.ToStored();
         unit.Location = Blank(Location);
+        unit.RegulatedIn = RegulatedIn;
         unit.ServiceContact = Blank(ServiceContact);
         unit.ServiceContract = Blank(ServiceContract);
         unit.WarrantyEndDate = WarrantyEndDate?.Date;

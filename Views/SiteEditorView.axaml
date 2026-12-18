@@ -99,8 +99,15 @@
                     </StackPanel>
                     <StackPanel Grid.Row="2" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                         <ComboBox HorizontalAlignment="Stretch"
-                                  PlaceholderText="Select a state"
-                                  shadUi:ControlAssist.Label="State *"
+                                  PlaceholderText="Select a country"
+                                  shadUi:ControlAssist.Label="Country"
+                                  IsVisible="{Binding HasCountryChoice}"
+                                  ItemsSource="{Binding CountryOptions}"
+                                  SelectedItem="{Binding CountryTitle}" />
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="Select one"
+                                  shadUi:ControlAssist.Label="{Binding StateLabel}"
+                                  IsVisible="{Binding HasRegions}"
                                   ItemsSource="{Binding StateOptions}"
                                   SelectedItem="{Binding State}"
                                   Classes.Error="{Binding StateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

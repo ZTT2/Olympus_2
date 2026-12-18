@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Minnesota",
+  "code": "US-MN",
   "read": "2026-12-16",
   "rows": [
     { "key": "minnesota/minn.-r.-4732.0200-subp.-2", "modality": "General", "topic": "Registration and licensing", "requirement": "Register new radiation-producing equipment and get approval before operating it", "citation": "Minn. R. 4732.0200, subp. 2", "url": "https://www.revisor.mn.gov/rules/4732/full" },

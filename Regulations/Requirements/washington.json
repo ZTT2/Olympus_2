@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Washington",
+  "code": "US-WA",
   "read": "2026-12-16",
   "rows": [
     { "key": "washington/wac-246-224-0050-1", "modality": "General", "topic": "Registration and licensing", "requirement": "Register each radiation machine facility through the state business license service after first use", "frequency": "Within 15 days after first use", "citation": "WAC 246-224-0050(1)", "url": "https://app.leg.wa.gov/wac/default.aspx?cite=246-224&full=true" },

@@ -144,6 +144,9 @@ public static class DatabaseSchema
             // Q72, Q75, Q31: a merged site, an archived site (an archived client) and the health system a site belongs to.
             Db.EnsureColumns(connection, "Sites", ("MergedIntoID", "INTEGER"), ("MergedDate", "TEXT"), ("MergedBy", "TEXT"), ("MergedValues", "TEXT"),
                 ("ArchivedDate", "TEXT"), ("ArchivedBy", "TEXT"), ("ArchivedReason", "TEXT"), ("HealthSystemID", "INTEGER"));
+            // A site's country and a unit's own jurisdiction (regulatory limits): codes such as US and US-NM; null means the United States and the site's.
+            Db.EnsureColumns(connection, "Sites", ("Country", "TEXT"));
+            Db.EnsureColumns(connection, "Units", ("RegulatedIn", "TEXT"));
 
             // A client account marked as a site technologist enters Daily QC for its sites (D305; administrators set it).
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));

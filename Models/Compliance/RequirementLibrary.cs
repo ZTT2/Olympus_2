@@ -10,7 +10,11 @@ namespace Olympus_2.Models.Compliance;
 public sealed record BuiltInRequirement(string Key, string Modality, string Topic, string Requirement, string? Limit, string? Frequency, string Citation, string Url);
 
 /// <summary>The built-in regulatory requirements of one jurisdiction, and the day they were read at their source.</summary>
-public sealed record RequirementSheet(string Jurisdiction, DateTime Read, IReadOnlyList<BuiltInRequirement> Rows);
+public sealed record RequirementSheet(string Jurisdiction, DateTime Read, IReadOnlyList<BuiltInRequirement> Rows)
+{
+    /// <summary>The code of <see cref="Jurisdiction"/> (<c>US-TX</c>).</summary>
+    public string Code { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// The regulatory requirements built into Olympus (<c>Regulations/Requirements/*.json</c>, one embedded file per jurisdiction): what a regulation asks for, in
@@ -45,6 +49,8 @@ public static class RequirementLibrary
             using var stream = assembly.GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
             var sheet = JsonSerializer.Deserialize<RequirementSheet>(stream, options);
             if (sheet?.Rows is not { Count: > 0 }) throw new InvalidDataException($"The built-in requirements in {name} are empty.");
+            if (RegulationLibrary.FindCode(sheet.Code) is not { } place || !string.Equals(place.Name, sheet.Jurisdiction, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The code of the built-in requirements in {name} is not the code of {sheet.Jurisdiction}.");
             sheets.Add(sheet);
         }
         var order = RegulationLibrary.All.Select((j, i) => (j.Name, i)).ToDictionary(x => x.Name, x => x.i, StringComparer.OrdinalIgnoreCase);

@@ -49,6 +49,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         Al1 = site.AddressLine1;
         Al2 = site.AddressLine2;
         City = site.City;
+        Country = Models.Compliance.RegulationLibrary.FindCode(site.Country)?.Code;
         State = UsStates.Normalize(site.State);
         Zip = site.ZIP;
         _testStatus = site.CurrentTestStatus;
@@ -120,7 +121,36 @@ public partial class SiteEditorViewModel : ViewModelBase
     partial void OnZipChanged(string? value) { ZipError = null; ClearMatches(); }
     partial void OnShortcodeChanged(string? value) => ShortcodeError = null;
 
-    public string[] StateOptions => UsStates.All;
+    /// <summary>The site's country as a jurisdiction code; null is the United States (<see cref="Models.Compliance.RegulationLibrary.DefaultCountry"/>).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateOptions), nameof(StateLabel), nameof(CountryTitle), nameof(HasRegions))]
+    private string? _country;
+
+    partial void OnCountryChanged(string? value)
+    {
+        StateError = null;
+        if (State is { } state && !StateOptions.Contains(state, StringComparer.OrdinalIgnoreCase)) State = null;
+    }
+
+    /// <summary>The countries a site can be in; the picker shows only when there is more than one.</summary>
+    public string[] CountryOptions { get; } = Models.Compliance.RegulationLibrary.Countries.Select(c => c.CountryTitle).ToArray();
+
+    public bool HasCountryChoice => CountryOptions.Length > 1;
+
+    /// <summary>The country picker's choice, by its name.</summary>
+    public string? CountryTitle
+    {
+        get => Models.Compliance.RegulationLibrary.FindCode(Country ?? Models.Compliance.RegulationLibrary.DefaultCountry)?.CountryTitle;
+        set => Country = Models.Compliance.RegulationLibrary.Countries.FirstOrDefault(c => c.CountryTitle == value)?.Code;
+    }
+
+    /// <summary>The states or regions of the site's country (the states and the District of Columbia for the United States).</summary>
+    public string[] StateOptions => Models.Compliance.RegulationLibrary.RegionsOf(Country).Select(r => r.Name).ToArray();
+
+    /// <summary>True when the country has regions: then one must be chosen.</summary>
+    public bool HasRegions => StateOptions.Length > 0;
+
+    public string StateLabel => (Country ?? Models.Compliance.RegulationLibrary.DefaultCountry) == Models.Compliance.RegulationLibrary.DefaultCountry ? "State *" : "Region *";
 
     private bool _addAnyway;
 
@@ -184,9 +214,9 @@ public partial class SiteEditorViewModel : ViewModelBase
             .Need("Parent Facility", FacilityName, e => FacilityNameError = e)
             .Need("Site Name", Name, e => NameError = e)
             .Need("Address Line 1", Al1, e => Al1Error = e)
-            .Need("City", City, e => CityError = e)
-            .Need("State", State, e => StateError = e)
-            .Need("ZIP", Zip, e => ZipError = e)
+            .Need("City", City, e => CityError = e);
+        if (HasRegions) required.Need(StateLabel.TrimEnd('*', ' '), State, e => StateError = e);   // a country without regions has no state to choose
+        required.Need("ZIP", Zip, e => ZipError = e)
             .Need("Shortcode", Shortcode, e => ShortcodeError = e);
         if (required.Message is { } missing)
         {
@@ -219,7 +249,8 @@ public partial class SiteEditorViewModel : ViewModelBase
         site.AddressLine1 = Al1?.Trim();
         site.AddressLine2 = Al2.NullIfBlank();
         site.City = City?.Trim();
-        site.State = State;
+        site.State = HasRegions ? State : null;
+        site.Country = Country is null || Country == Models.Compliance.RegulationLibrary.DefaultCountry ? null : Country;
         site.ZIP = Zip?.Trim();
         site.Shortcode = Shortcode?.Trim();
         site.FacilityName = FacilityName?.Trim();

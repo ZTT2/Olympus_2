@@ -56,6 +56,9 @@ public class Units
     /// <summary>The X-ray tube's serial number (Q13); null when not recorded.</summary>
     public string? TubeSerial { get; set; }
 
+    /// <summary>The jurisdiction code whose rules apply to this unit when they are not its site's (a mobile unit: <c>US-NM</c>); null means the site's.</summary>
+    public string? RegulatedIn { get; set; }
+
     /// <summary>What this unit has or lacks, as ticked (<see cref="Testing.UnitFeatures"/>, "aec=no;dualFocus=yes"); null when never answered.</summary>
     public string? Features { get; set; }
 
@@ -130,6 +133,7 @@ public class Units
         SoftwareVersion = other.SoftwareVersion;
         DetectorSerial = other.DetectorSerial;
         TubeSerial = other.TubeSerial;
+        RegulatedIn = other.RegulatedIn;
         Features = other.Features;
         Location = other.Location;
         ServiceContact = other.ServiceContact;

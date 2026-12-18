@@ -1,5 +1,6 @@
 {
   "jurisdiction": "North Dakota",
+  "code": "US-ND",
   "read": "2026-12-16",
   "rows": [
     { "key": "north-dakota/n.d.a.c.-33.1-10-02-03-1", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply to the department for registration of each radiation machine facility before it operates, on the department form", "frequency": "Before operation", "citation": "N.D.A.C. 33.1-10-02-03(1)", "url": "https://ndlegis.gov/information/acdata/pdf/33.1-10-02.pdf" },

@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Wisconsin",
+  "code": "US-WI",
   "read": "2026-12-16",
   "rows": [
     { "key": "wisconsin/wis.-admin.-code-dhs-157.86-1-a-1.", "modality": "General", "topic": "Registration and licensing", "requirement": "Pay an annual registration fee for each site and each x-ray tube (physician, clinic, hospital, chiropractor, podiatric, veterinary, industrial sites)", "limit": "$50 per site plus $50 per x-ray tube", "frequency": "Every 12 months", "citation": "Wis. Admin. Code DHS 157.86(1)(a)1.", "url": "https://docs.legis.wisconsin.gov/code/admin_code/dhs/110/157.pdf" },

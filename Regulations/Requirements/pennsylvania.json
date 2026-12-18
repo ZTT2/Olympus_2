@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Pennsylvania",
+  "code": "US-PA",
   "read": "2026-12-16",
   "rows": [
     { "key": "pennsylvania/25-pa.-code-216.2-a-1", "modality": "General", "topic": "Registration and licensing", "requirement": "Register each radiation-producing machine with the Department after getting it", "limit": "30 days", "frequency": "Within 30 days after acquisition", "citation": "25 Pa. Code § 216.2(a)(1)", "url": "https://www.pacodeandbulletin.gov/secure/pacode/data/025/chapter216/025_0216.pdf" },

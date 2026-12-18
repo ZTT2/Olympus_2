@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Federal",
+  "code": "US",
   "read": "2026-12-16",
   "rows": [
     { "key": "federal/10-cfr-20.1201-a-1-i", "modality": "General", "topic": "Dose limits", "requirement": "Occupational dose limit for adults, whole body (total effective dose equivalent)", "limit": "5 rem (0.05 Sv)", "frequency": "Per year", "citation": "10 CFR 20.1201(a)(1)(i)", "url": "https://www.ecfr.gov/current/title-10/section-20.1201#p-20.1201(a)(1)(i)" },

@@ -3,6 +3,8 @@
   "jurisdictions": [
     {
       "name": "Federal",
+      "code": "US",
+      "countryName": "United States",
       "programs": [
         {
           "scope": "Radioactive materials",
@@ -283,6 +285,8 @@
     },
     {
       "name": "Alabama",
+      "code": "US-AL",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -324,6 +328,8 @@
     },
     {
       "name": "Alaska",
+      "code": "US-AK",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -349,6 +355,8 @@
     },
     {
       "name": "Arizona",
+      "code": "US-AZ",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -390,6 +398,8 @@
     },
     {
       "name": "Arkansas",
+      "code": "US-AR",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -417,6 +427,8 @@
     },
     {
       "name": "California",
+      "code": "US-CA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -444,6 +456,8 @@
     },
     {
       "name": "Colorado",
+      "code": "US-CO",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -490,6 +504,8 @@
     },
     {
       "name": "Connecticut",
+      "code": "US-CT",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -518,6 +534,8 @@
     },
     {
       "name": "Delaware",
+      "code": "US-DE",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -543,6 +561,8 @@
     },
     {
       "name": "District of Columbia",
+      "code": "US-DC",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -568,6 +588,8 @@
     },
     {
       "name": "Florida",
+      "code": "US-FL",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -609,6 +631,8 @@
     },
     {
       "name": "Georgia",
+      "code": "US-GA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -641,6 +665,8 @@
     },
     {
       "name": "Hawaii",
+      "code": "US-HI",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -666,6 +692,8 @@
     },
     {
       "name": "Idaho",
+      "code": "US-ID",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -691,6 +719,8 @@
     },
     {
       "name": "Illinois",
+      "code": "US-IL",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -725,6 +755,8 @@
     },
     {
       "name": "Indiana",
+      "code": "US-IN",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -771,6 +803,8 @@
     },
     {
       "name": "Iowa",
+      "code": "US-IA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -812,6 +846,8 @@
     },
     {
       "name": "Kansas",
+      "code": "US-KS",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -839,6 +875,8 @@
     },
     {
       "name": "Kentucky",
+      "code": "US-KY",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -859,6 +897,8 @@
     },
     {
       "name": "Louisiana",
+      "code": "US-LA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -879,6 +919,8 @@
     },
     {
       "name": "Maine",
+      "code": "US-ME",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -906,6 +948,8 @@
     },
     {
       "name": "Maryland",
+      "code": "US-MD",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -926,6 +970,8 @@
     },
     {
       "name": "Massachusetts",
+      "code": "US-MA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -965,6 +1011,8 @@
     },
     {
       "name": "Michigan",
+      "code": "US-MI",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -998,6 +1046,8 @@
     },
     {
       "name": "Minnesota",
+      "code": "US-MN",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1065,6 +1115,8 @@
     },
     {
       "name": "Mississippi",
+      "code": "US-MS",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1085,6 +1137,8 @@
     },
     {
       "name": "Missouri",
+      "code": "US-MO",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -1117,6 +1171,8 @@
     },
     {
       "name": "Montana",
+      "code": "US-MT",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -1156,6 +1212,8 @@
     },
     {
       "name": "Nebraska",
+      "code": "US-NE",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1183,6 +1241,8 @@
     },
     {
       "name": "Nevada",
+      "code": "US-NV",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1210,6 +1270,8 @@
     },
     {
       "name": "New Hampshire",
+      "code": "US-NH",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1256,6 +1318,8 @@
     },
     {
       "name": "New Jersey",
+      "code": "US-NJ",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1298,6 +1362,8 @@
     },
     {
       "name": "New Mexico",
+      "code": "US-NM",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1326,6 +1392,8 @@
     },
     {
       "name": "New York",
+      "code": "US-NY",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1352,6 +1420,8 @@
     },
     {
       "name": "North Carolina",
+      "code": "US-NC",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1386,6 +1456,8 @@
     },
     {
       "name": "North Dakota",
+      "code": "US-ND",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1425,6 +1497,8 @@
     },
     {
       "name": "Ohio",
+      "code": "US-OH",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1464,6 +1538,8 @@
     },
     {
       "name": "Oklahoma",
+      "code": "US-OK",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1496,6 +1572,8 @@
     },
     {
       "name": "Oregon",
+      "code": "US-OR",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1528,6 +1606,8 @@
     },
     {
       "name": "Pennsylvania",
+      "code": "US-PA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1562,6 +1642,8 @@
     },
     {
       "name": "Rhode Island",
+      "code": "US-RI",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1589,6 +1671,8 @@
     },
     {
       "name": "South Carolina",
+      "code": "US-SC",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1616,6 +1700,8 @@
     },
     {
       "name": "South Dakota",
+      "code": "US-SD",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -1648,6 +1734,8 @@
     },
     {
       "name": "Tennessee",
+      "code": "US-TN",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1675,6 +1763,8 @@
     },
     {
       "name": "Texas",
+      "code": "US-TX",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1707,6 +1797,8 @@
     },
     {
       "name": "Utah",
+      "code": "US-UT",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1753,6 +1845,8 @@
     },
     {
       "name": "Vermont",
+      "code": "US-VT",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1773,6 +1867,8 @@
     },
     {
       "name": "Virginia",
+      "code": "US-VA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1793,6 +1889,8 @@
     },
     {
       "name": "Washington",
+      "code": "US-WA",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1832,6 +1930,8 @@
     },
     {
       "name": "West Virginia",
+      "code": "US-WV",
+      "parent": "US",
       "agreementState": false,
       "programs": [
         {
@@ -1858,6 +1958,8 @@
     },
     {
       "name": "Wisconsin",
+      "code": "US-WI",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {
@@ -1890,6 +1992,8 @@
     },
     {
       "name": "Wyoming",
+      "code": "US-WY",
+      "parent": "US",
       "agreementState": true,
       "programs": [
         {

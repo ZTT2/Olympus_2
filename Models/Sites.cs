@@ -8,6 +8,9 @@ public class Sites
     public string? AddressLine2 { get; set; }
     public string? City { get; set; }
     public string? State { get; set; }
+
+    /// <summary>The site's country as a jurisdiction code (<c>US</c>); null means the United States (<see cref="Compliance.RegulationLibrary.DefaultCountry"/>). <see cref="State"/> is a region of it.</summary>
+    public string? Country { get; set; }
     public string? ZIP { get; set; }
     public string? PhotoPath { get; set; }
     public string? CurrentTestStatus { get; set; }
@@ -57,6 +60,7 @@ public class Sites
         AddressLine2 = other.AddressLine2;
         City = other.City;
         State = other.State;
+        Country = other.Country;
         ZIP = other.ZIP;
         PhotoPath = other.PhotoPath;
         CurrentTestStatus = other.CurrentTestStatus;

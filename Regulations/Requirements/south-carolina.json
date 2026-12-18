@@ -1,5 +1,6 @@
 {
   "jurisdiction": "South Carolina",
+  "code": "US-SC",
   "read": "2026-12-16",
   "rows": [
     { "key": "south-carolina/s.c.-code-regs.-61-64-rhb-1.4.4.2.1", "modality": "General", "topic": "Reports", "requirement": "Survey instruments used for equipment tests and area surveys need a calibration, and after any repair that could change accuracy", "limit": "At most 24 months between calibrations", "frequency": "Every 24 months", "citation": "S.C. Code Regs. 61-64, RHB 1.4.4.2.1", "url": "https://des.sc.gov/sites/des/files/Library/Regulations/R.61-64.pdf" },

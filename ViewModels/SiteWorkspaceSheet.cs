@@ -69,12 +69,12 @@ public sealed partial class WorkspaceSheet : ObservableObject
     // The fields of each editor (as drawn by Views/SiteWorkspaceSheetBody.axaml).
     internal static readonly IReadOnlySet<string> SiteFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Name", "FacilityName", "Al1", "Al2", "City", "State", "Zip", "Shortcode", "Owner", "Photo"
+        "Name", "FacilityName", "Al1", "Al2", "City", "Country", "State", "Zip", "Shortcode", "Owner", "Photo"
     };
 
     internal static readonly IReadOnlySet<string> UnitFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Modality", "Make", "Model", "SerialNumber", "ModelNumber", "SoftwareVersion", "DetectorSerial", "TubeSerial", "Location", "Department", "Room", "LocalID",
+        "Modality", "Make", "Model", "SerialNumber", "ModelNumber", "SoftwareVersion", "DetectorSerial", "TubeSerial", "Location", "Department", "Room", "LocalID", "RegulatedIn",
         "ServiceStatus", "SelectedInterval", "CustomIntervalMonths", "Owner", "ManufactureDate", "InstallDate", "AcceptanceTestDate",
         "ServiceContact", "ServiceContract", "Notes", "Photo"
     };

@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Alabama",
+  "code": "US-AL",
   "read": "2026-12-16",
   "rows": [
     { "key": "alabama/ala.-admin.-code-r.-420-3-26-.06-3-b", "modality": "General", "topic": "Operation", "requirement": "Exposure of people to the useful beam only for healing arts, each ordered by a licensed practitioner, PA, nurse practitioner or nurse midwife", "citation": "Ala. Admin. Code r. 420-3-26-.06(3)(b)", "url": "https://www.alabamapublichealth.gov/radiation/assets/part_06.pdf" },

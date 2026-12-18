@@ -21,7 +21,7 @@ public static partial class RecordMerges
     private static readonly Field[] SiteFields =
     [
         new("SiteName", "Site name"), new("FacilityName", "Facility"), new("Shortcode", "Short code"), new("AddressLine1", "Address"), new("AddressLine2", "Address line 2"),
-        new("City", "City"), new("State", "State"), new("ZIP", "ZIP"), new("Owner", "Primary physicist"), new("Latitude", "Latitude"), new("Longitude", "Longitude"),
+        new("City", "City"), new("State", "State"), new("Country", "Country"), new("ZIP", "ZIP"), new("Owner", "Primary physicist"), new("Latitude", "Latitude"), new("Longitude", "Longitude"),
         new("HealthSystemID", "Site group", HealthSystems.SiteField), new("Photopath", "Photo")
     ];
 
@@ -32,7 +32,7 @@ public static partial class RecordMerges
         new("ReferenceModelID", "Reference model", "ReferenceModel"), new("TestIntervalMonths", "Test interval (months)"), new("ServiceStatus", "Service status"),
         new("ManufactureDate", "Manufacture date"), new("InstallDate", "Install date"), new("AcceptanceTestDate", "Acceptance test date"),
         new("SoftwareVersion", "Software version"), new("ServiceContact", "Service contact"), new("ServiceContract", "Service contract"),
-        new("WarrantyEndDate", "Warranty ends"), new("ServiceContractEndDate", "Service contract ends"), new("Notes", "Notes", null, Both: true), new("Photopath", "Photo")
+        new("WarrantyEndDate", "Warranty ends"), new("ServiceContractEndDate", "Service contract ends"), new("RegulatedIn", "Regulated in"), new("Notes", "Notes", null, Both: true), new("Photopath", "Photo")
     ];
 
     /// <summary>Records a site has one of (per <paramref name="Key"/>): when both sites have one, the person chooses whose counts.</summary>

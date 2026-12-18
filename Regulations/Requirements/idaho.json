@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Idaho",
+  "code": "US-ID",
   "read": "2026-12-16",
   "rows": [
     { "key": "idaho/idapa-16.02.27.003.01", "modality": "General", "topic": "Registration and licensing", "requirement": "License every x-ray machine with the Department, unless a federal facility owns and operates it or Idaho Code 56-1046(4) exempts it", "citation": "IDAPA 16.02.27.003.01", "url": "https://adminrules.idaho.gov/rules/current/16/160227.pdf" },

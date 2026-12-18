@@ -1,5 +1,6 @@
 {
   "jurisdiction": "Arizona",
+  "code": "US-AZ",
   "read": "2026-12-16",
   "rows": [
     { "key": "arizona/r9-7-202-b", "modality": "General", "topic": "Registration and licensing", "requirement": "Apply to register a radiation machine after it is installed", "limit": "30 days", "frequency": "Within 30 days", "citation": "R9-7-202(B)", "url": "https://www.azdhs.gov/documents/licensing/radiation-regulatory/rules/rules-aac-9-7.pdf" },

@@ -38,8 +38,10 @@
                             <TextBlock Classes="ErrorText" Text="{Binding CityError}" IsVisible="{Binding CityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="State *" PlaceholderText="Select a state"
-                                      ItemsSource="{Binding StateOptions}" SelectedItem="{Binding State}"
+                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Country" PlaceholderText="Select a country"
+                                      IsVisible="{Binding HasCountryChoice}" ItemsSource="{Binding CountryOptions}" SelectedItem="{Binding CountryTitle}" />
+                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding StateLabel}" PlaceholderText="Select one"
+                                      IsVisible="{Binding HasRegions}" ItemsSource="{Binding StateOptions}" SelectedItem="{Binding State}"
                                       Classes.Error="{Binding StateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             <TextBlock Classes="ErrorText" Text="{Binding StateError}" IsVisible="{Binding StateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
@@ -116,11 +118,14 @@
                     </StackPanel>
                     <StackPanel Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="SectionLabel" Text="WHERE IT IS" />
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Location" PlaceholderText="Building, floor or wing" Text="{Binding Location}" />
                             <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Department" PlaceholderText="Department" Text="{Binding Department}" />
                             <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Room" PlaceholderText="Room" Text="{Binding Room}" />
                             <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Local ID" PlaceholderText="The site's own label" Text="{Binding LocalID}" />
+                            <ComboBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Regulated in"
+                                      ToolTip.Tip="Whose regulatory limits apply to this unit. Change it only for a mobile unit that works under another state's rules."
+                                      ItemsSource="{Binding RegulatedInOptions}" SelectedItem="{Binding RegulatedInTitle}" />
                         </Grid>
                     </StackPanel>
                     <StackPanel Spacing="{DynamicResource SpaceMd}">

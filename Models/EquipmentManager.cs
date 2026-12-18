@@ -20,13 +20,13 @@ public static partial class EquipmentManager
 
     private const string SiteColumns =
         "ID, FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner, Latitude, Longitude, " +
-        "MergedIntoID, MergedDate, ArchivedDate, ArchivedBy, ArchivedReason, HealthSystemID";
+        "MergedIntoID, MergedDate, ArchivedDate, ArchivedBy, ArchivedReason, HealthSystemID, Country";
 
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
         "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, " +
         "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, " +
-        "RetiredDate, RetiredReason, ReplacedByUnitID, WarrantyEndDate, ServiceContractEndDate, Features, DetectorSerial, TubeSerial, MergedIntoID, MergedDate";
+        "RetiredDate, RetiredReason, ReplacedByUnitID, WarrantyEndDate, ServiceContractEndDate, Features, DetectorSerial, TubeSerial, MergedIntoID, MergedDate, RegulatedIn";
 
     private static string? Day(System.DateTime? date) => date?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -47,7 +47,7 @@ public static partial class EquipmentManager
         City = r.Str(5), State = r.Str(6), ZIP = r.Str(7), PhotoPath = r.Str(8), Shortcode = r.Str(9),
         CurrentTestStatus = r.Str(10), Owner = r.Str(11), Latitude = r.Real(12), Longitude = r.Real(13),
         MergedIntoID = r.Int(14), MergedDate = r.Date(15), ArchivedDate = r.Date(16), ArchivedBy = r.Str(17), ArchivedReason = r.Str(18),
-        HealthSystemID = r.Int(19)
+        HealthSystemID = r.Int(19), Country = r.Str(20)
     };
 
     private static (string, object?)[] SiteParameters(Sites s) =>
@@ -55,7 +55,7 @@ public static partial class EquipmentManager
         ("$FacilityName", s.FacilityName), ("$name", s.Name), ("$AL1", s.AddressLine1), ("$AL2", s.AddressLine2),
         ("$City", s.City), ("$State", s.State), ("$ZIP", s.ZIP), ("$Photopath", s.PhotoPath),
         ("$Shortcode", s.Shortcode), ("$CurrentTestStatus", s.CurrentTestStatus), ("$Owner", s.Owner),
-        ("$Latitude", s.Latitude), ("$Longitude", s.Longitude),
+        ("$Latitude", s.Latitude), ("$Longitude", s.Longitude), ("$Country", s.Country),
         ("$sid", s.SiteID)
     ];
 
@@ -75,8 +75,8 @@ public static partial class EquipmentManager
     internal static bool AddSite(SqliteTransaction transaction, Sites site)
     {
         var id = Db.Insert(transaction, """
-                                           INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner, Latitude, Longitude)
-                                           SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner, $Latitude, $Longitude
+                                           INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner, Latitude, Longitude, Country)
+                                           SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner, $Latitude, $Longitude, $Country
                                            WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name AND MergedIntoID IS NULL)
                                            """, SiteParameters(site));
         var added = id > 0;   // 0: a row of that name was already there, nothing inserted
@@ -104,7 +104,7 @@ public static partial class EquipmentManager
                                 UPDATE Sites
                                 SET FacilityName = $FacilityName, SiteName = $name, AddressLine1 = $AL1, AddressLine2 = $AL2,
                                     City = $City, State = $State, ZIP = $ZIP, Photopath = $Photopath, Shortcode = $Shortcode,
-                                    CurrentTestStatus = $CurrentTestStatus, Owner = $Owner, Latitude = $Latitude, Longitude = $Longitude
+                                    CurrentTestStatus = $CurrentTestStatus, Owner = $Owner, Latitude = $Latitude, Longitude = $Longitude, Country = $Country
                                 WHERE ID = $sid
                                 """, parameters);
         if (before is not null)
@@ -116,6 +116,7 @@ public static partial class EquipmentManager
                 ("AddressLine2", before.AddressLine2, site.AddressLine2),
                 ("City", before.City, site.City),
                 ("State", before.State, site.State),
+                ("Country", before.Country, site.Country),
                 ("ZIP", before.ZIP, site.ZIP),
                 ("Photopath", before.PhotoPath, site.PhotoPath),
                 ("Shortcode", before.Shortcode, site.Shortcode),
@@ -210,7 +211,7 @@ public static partial class EquipmentManager
         SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24),
         RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27),
         WarrantyEndDate = r.Date(28), ServiceContractEndDate = r.Date(29), Features = r.Str(30),
-        DetectorSerial = r.Str(31), TubeSerial = r.Str(32), MergedIntoID = r.Int(33), MergedDate = r.Date(34)
+        DetectorSerial = r.Str(31), TubeSerial = r.Str(32), MergedIntoID = r.Int(33), MergedDate = r.Date(34), RegulatedIn = r.Str(35)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>
@@ -225,7 +226,7 @@ public static partial class EquipmentManager
         ("$AcceptanceTestDate", Day(u.AcceptanceTestDate)), ("$SoftwareVersion", u.SoftwareVersion), ("$Location", u.Location),
         ("$ServiceContact", u.ServiceContact), ("$ServiceContract", u.ServiceContract),
         ("$WarrantyEndDate", Day(u.WarrantyEndDate)), ("$ServiceContractEndDate", Day(u.ServiceContractEndDate)), ("$Features", u.Features),
-        ("$DetectorSerial", u.DetectorSerial), ("$TubeSerial", u.TubeSerial),
+        ("$DetectorSerial", u.DetectorSerial), ("$TubeSerial", u.TubeSerial), ("$RegulatedIn", u.RegulatedIn),
         ("$ID", u.id)
     ];
 
@@ -248,8 +249,8 @@ public static partial class EquipmentManager
     internal static bool AddUnit(SqliteTransaction transaction, Units unit)
     {
         var id = Db.Insert(transaction, """
-                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, WarrantyEndDate, ServiceContractEndDate, Features, DetectorSerial, TubeSerial)
-                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract, $WarrantyEndDate, $ServiceContractEndDate, $Features, $DetectorSerial, $TubeSerial
+                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, WarrantyEndDate, ServiceContractEndDate, Features, DetectorSerial, TubeSerial, RegulatedIn)
+                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract, $WarrantyEndDate, $ServiceContractEndDate, $Features, $DetectorSerial, $TubeSerial, $RegulatedIn
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber AND MergedIntoID IS NULL)
                                            """, UnitParameters(unit));
         var added = id > 0;   // 0: a unit with that serial number was already there, nothing inserted
@@ -285,7 +286,7 @@ public static partial class EquipmentManager
                                     SoftwareVersion = $SoftwareVersion, Location = $Location, ServiceContact = $ServiceContact,
                                     ServiceContract = $ServiceContract, WarrantyEndDate = $WarrantyEndDate,
                                     ServiceContractEndDate = $ServiceContractEndDate, Features = $Features,
-                                    DetectorSerial = $DetectorSerial, TubeSerial = $TubeSerial
+                                    DetectorSerial = $DetectorSerial, TubeSerial = $TubeSerial, RegulatedIn = $RegulatedIn
                                 WHERE ID = $ID
                                 """, parameters);
         // A unit moved to another site takes its clinical protocols along, off the old site's library.
@@ -320,6 +321,7 @@ public static partial class EquipmentManager
                 ("SoftwareVersion", before.SoftwareVersion, unit.SoftwareVersion),
                 ("DetectorSerial", before.DetectorSerial, unit.DetectorSerial),
                 ("TubeSerial", before.TubeSerial, unit.TubeSerial),
+                ("RegulatedIn", before.RegulatedIn, unit.RegulatedIn),
                 ("Location", before.Location, unit.Location),
                 ("ServiceContact", before.ServiceContact, unit.ServiceContact),
                 ("ServiceContract", before.ServiceContract, unit.ServiceContract),

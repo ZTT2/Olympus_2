@@ -1,5 +1,6 @@
 {
   "jurisdiction": "North Carolina",
+  "code": "US-NC",
   "read": "2026-12-16",
   "rows": [
     { "key": "north-carolina/10a-ncac-15-.0203-a", "modality": "General", "topic": "Registration and licensing", "requirement": "Register each x-ray machine and the facility with the state agency; the first machine registered also registers the facility", "citation": "10A NCAC 15 .0203(a)", "url": "https://reports.oah.state.nc.us/ncac/title%2010a%20-%20health%20and%20human%20services/chapter%2015%20-%20radiation%20protection/chapter%2015%20rules.pdf" },
