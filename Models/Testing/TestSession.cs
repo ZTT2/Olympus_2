@@ -98,6 +98,9 @@ public sealed partial class TestSession
     /// <summary>The room's temperature, pressure and humidity when the test was done (TST.06; <c>TestSessions.RoomConditions</c>), or null.</summary>
     public RoomConditions? RoomConditions { get; set; }
 
+    /// <summary>The physicist's call on the unit (<c>TestSessions.PhysicistCall</c>), or null when none was recorded.</summary>
+    public PhysicistCall? PhysicistCall { get; set; }
+
     /// <summary>
     /// A line to show when the editor opens (Start from last: "Started from the 12 March 2027 test ... This test uses v3: ...").
     /// Not stored.

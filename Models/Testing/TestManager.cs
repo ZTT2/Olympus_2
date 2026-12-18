@@ -70,6 +70,8 @@ public static partial class TestManager
         Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
         // TST.06: the room's temperature, pressure and humidity when the test was done (JSON, RoomConditions). Synced.
         Db.EnsureColumns(connection, "TestSessions", (RoomConditionsColumn, "TEXT"));
+        // The physicist's call on the unit when its authority verdicts leave it to them (JSON, PhysicistCall). Synced.
+        Db.EnsureColumns(connection, "TestSessions", (PhysicistCallColumn, "TEXT"));
         // Q69: the Uids of the accounts that held the draft; none of them reviews the test (D306). Synced; only ever added to.
         Db.EnsureColumns(connection, "TestSessions", (DraftHolders.Column, "TEXT"));
         EnsureImportColumns(connection);   // Q37: past results from before Olympus
@@ -243,11 +245,18 @@ public static partial class TestManager
     /// <summary>The <c>TestSessions</c> column of the room conditions (TST.06): JSON of <see cref="RoomConditions"/>.</summary>
     private const string RoomConditionsColumn = "RoomConditions";
 
+    /// <summary>The <c>TestSessions</c> column of the physicist's call: JSON of <see cref="PhysicistCall"/>.</summary>
+    private const string PhysicistCallColumn = "PhysicistCall";
+
     private static void ReadRoomConditions(SqliteConnection connection, TestSession session)
     {
-        if (session.Id is not { } id || !Db.HasColumn(connection, "TestSessions", RoomConditionsColumn)) return;
-        session.RoomConditions = RoomConditions.FromJson(
-            Db.Query(connection, $"SELECT {RoomConditionsColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault());
+        if (session.Id is not { } id) return;
+        if (Db.HasColumn(connection, "TestSessions", RoomConditionsColumn))
+            session.RoomConditions = RoomConditions.FromJson(
+                Db.Query(connection, $"SELECT {RoomConditionsColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault());
+        if (Db.HasColumn(connection, "TestSessions", PhysicistCallColumn))
+            session.PhysicistCall = PhysicistCall.FromJson(
+                Db.Query(connection, $"SELECT {PhysicistCallColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault());
     }
 
     /// <summary>
@@ -266,6 +275,9 @@ public static partial class TestManager
         if (Db.HasColumn(transaction.Connection!, "TestSessions", RoomConditionsColumn))
             session.RoomConditions = RoomConditions.FromJson(Db.Query(transaction,
                 $"SELECT {RoomConditionsColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault());
+        if (Db.HasColumn(transaction.Connection!, "TestSessions", PhysicistCallColumn))
+            session.PhysicistCall = PhysicistCall.FromJson(Db.Query(transaction,
+                $"SELECT {PhysicistCallColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault());
         return session;
     }
 
@@ -438,6 +450,9 @@ public static partial class TestManager
         if (Db.HasColumn(connection, "TestSessions", RoomConditionsColumn))
             Db.Execute(transaction, $"UPDATE TestSessions SET {RoomConditionsColumn} = $rc WHERE ID = $id",
                 ("$rc", session.RoomConditions?.ToJson()), ("$id", session.Id));
+        if (Db.HasColumn(connection, "TestSessions", PhysicistCallColumn))
+            Db.Execute(transaction, $"UPDATE TestSessions SET {PhysicistCallColumn} = $call WHERE ID = $id",
+                ("$call", session.PhysicistCall?.ToJson()), ("$id", session.Id));
         UpdateUnitStatus(transaction, session.UnitId);
         WriteAudit(transaction, session, stored, now);
         // Every failed result of a completed test is followed up until it is resolved: opened with the save or not at all.
@@ -483,6 +498,7 @@ public static partial class TestManager
             ("Notes", before.Notes, session.Notes),
             ("Instruments", InstrumentNames(before), InstrumentNames(session)),
             ("RoomConditions", before.RoomConditions?.Text, session.RoomConditions?.Text),
+            ("PhysicistCall", before.PhysicistCall?.Text, session.PhysicistCall?.Text),
             ("FormulaRules", before.FormulaRules?.ToString(CultureInfo.InvariantCulture), session.FormulaRules?.ToString(CultureInfo.InvariantCulture)),
         }, at);
 
@@ -561,6 +577,8 @@ public static partial class TestManager
         if (TestReviews.SignBlocker(transaction, session) is { } review) throw new InvalidOperationException(review);
         // TST.05: a test flagged to check later blocks signing until its flag is cleared in the testing dialog.
         if (FlagBlocker(session) is { } flagged) throw new InvalidOperationException(flagged);
+        // Authority verdicts that leave the unit's safety to the physicist wait for the physicist's call.
+        if (CallBlocker(session) is { } call) throw new InvalidOperationException(call);
         AfterStoredRead.Value?.Invoke(transaction);
 
         var when = at ?? DateTime.UtcNow;
@@ -585,6 +603,20 @@ public static partial class TestManager
         if (flagged.Count == 0) return null;
         return $"{TextTools.Plural(flagged.Count, "test is", "tests are")} flagged to check: {string.Join(", ", flagged)}. " +
                "Clear the flags in the testing dialog first.";
+    }
+
+    /// <summary>
+    /// Why the session can't be signed without the physicist's call: "kVp accuracy needs your call: a regulatory or advisory limit is not met or is close.
+    /// Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.", or null when no call is needed or one is recorded.
+    /// </summary>
+    public static string? CallBlocker(TestSession session)
+    {
+        var tests = PhysicistCall.TestsNeedingCall(session.CountedResults);
+        if (tests.Count == 0) return null;
+        if (session.PhysicistCall is { NeedsNote: true }) return $"Add a note to your call \"{session.PhysicistCall.Call}\" on the Summary tab first.";
+        if (session.PhysicistCall is not null) return null;
+        return $"{string.Join(", ", tests)} {(tests.Count == 1 ? "needs" : "need")} your call: a regulatory or advisory limit is not met, is close, or is only advisory. " +
+               "Choose Safe to use, Use with restrictions or Remove from service on the Summary tab first.";
     }
 
     /// <summary>The refusal when a sign's guarded UPDATE finds the row no longer unsigned; nothing was written.</summary>

@@ -110,6 +110,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _sessionId = existing?.Id;
         LoadInstruments(existing);
         InitRoomConditions(existing);
+        InitPhysicistCall(existing);
         UpdateSummary();
         InitImages();
         InitTimer();
@@ -222,6 +223,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _sessionId = IsTrial ? null : session.Id;
         LoadInstruments(_existing);
         InitRoomConditions(_existing ?? session);
+        InitPhysicistCall(_existing ?? session);
         UpdateSummary();
         InitImages();
         InitTimer();
@@ -537,6 +539,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         Summary.Update(Tests.Select(t => t.Status).ToList());
         RefreshGroups();
+        RaisePhysicistCallChanged();
     }
 
     // ------------------------------------------------------------------ saving and exporting
@@ -579,6 +582,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         session.Results.AddRange(_archived);
         session.Instruments = SessionEquipment.Selected();
         session.RoomConditions = RoomConditionsNow();
+        session.PhysicistCall = PhysicistCallNow();
         session.FollowUpPlans = FollowUpPlansNow();
         session.OverallResult = TestStatus.Overall(session.CountedResults.Select(r => r.Status));   // as the summary: not the rows kept for left-out tests
         return session;

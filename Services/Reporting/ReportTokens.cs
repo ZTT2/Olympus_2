@@ -193,6 +193,7 @@ public static class ReportTokens
             ["session.testType"] = c => c.Session.TestType,
             ["session.status"] = c => c.Session.Status,
             ["session.overall"] = c => c.Session.OverallResult ?? TestStatus.Incomplete,
+            ["session.physicistCall"] = c => c.Session.PhysicistCall?.Text ?? string.Empty,
             ["session.physicist"] = c => c.Session.Physicist,
             ["session.version"] = c => c.Session.Version.ToString(CultureInfo.CurrentCulture),
             ["session.signedBy"] = c => c.Session.SignedBy,

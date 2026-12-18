@@ -50,6 +50,9 @@ internal sealed class ResultBadgeBlock : IBlockRenderer
         {
             col.Item().Border(1).BorderColor(colour).PaddingVertical(6).PaddingHorizontal(14)
                 .Text(result.ToUpperInvariant()).FontSize(12).SemiBold().FontColor(colour);
+            // The physicist's call stands with the overall result: it is the physicist's word on whether the unit is safe to use.
+            if (session.PhysicistCall is { } call)
+                col.Item().PaddingTop(4).AlignRight().Text("Physicist's call: " + call.Text).FontSize(8).SemiBold().FontColor(ReportStyle.Ink);
             if (!block.Flag("showCounts")) return;
             var passes = session.Results.Count(r => r.Status == TestStatus.Pass);
             var fails = session.Results.Count(r => r.Status == TestStatus.Fail);

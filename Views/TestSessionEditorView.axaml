@@ -703,6 +703,23 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- The physicist's call: whether the unit is safe to use when its authority verdicts leave it to the physicist; signing waits for it -->
+                            <Border Name="PhysicistCallCard" Classes="Panel Padded" IsVisible="{Binding ShowPhysicistCall}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="FieldLabel" Text="Physicist's call" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding CallPrompt}" />
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <ComboBox Grid.Column="0" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Call"
+                                                  PlaceholderText="Choose a call" IsEnabled="{Binding CanEdit}"
+                                                  ItemsSource="{Binding PhysicistCallOptions}" SelectedItem="{Binding PhysicistCallChoice}" />
+                                        <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Note" PlaceholderText="{Binding CallNoteHint}"
+                                                 TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding PhysicistCallNote}" />
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" IsVisible="{Binding HasCallProblem}"
+                                               Text="{Binding CallProblem}" />
+                                </StackPanel>
+                            </Border>
+
                             <!-- TST.03: time per section from the test timer -->
                             <StackPanel Classes="StackXs" IsVisible="{Binding HasSectionTimes}">
                                 <TextBlock Classes="FieldLabel" Text="{Binding TimerText, StringFormat='Time on this test: {0}'}" />
