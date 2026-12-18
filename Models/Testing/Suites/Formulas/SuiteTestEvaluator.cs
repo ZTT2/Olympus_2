@@ -474,10 +474,21 @@ public sealed record AuthorityVerdict(string Authority, string? Jurisdiction, st
     public const string DoesNotMeet = "Does not meet";
 
     /// <summary>"Texas, 25 TAC 289.227(j)": who and where, as the verdict line names them.</summary>
-    public string Title => string.IsNullOrWhiteSpace(Citation) ? Authority : $"{Authority}, {Citation}";
+    [System.Text.Json.Serialization.JsonIgnore] public string Title => string.IsNullOrWhiteSpace(Citation) ? Authority : $"{Authority}, {Citation}";
 
     /// <summary>"Does not meet Texas, 25 TAC 289.227(j) (advisory)".</summary>
-    public string Text => $"{Verdict} {Title}{(Regulatory ? string.Empty : " (advisory)")}";
+    [System.Text.Json.Serialization.JsonIgnore] public string Text => $"{Verdict} {Title}{(Regulatory ? string.Empty : " (advisory)")}";
 
-    public bool IsMet => Verdict != DoesNotMeet;
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsMet => Verdict != DoesNotMeet;
+
+    /// <summary>The verdicts as <c>TestResults.InputData</c> keeps them (<see cref="TestResult.VerdictsKey"/>).</summary>
+    public static string ToStored(IEnumerable<AuthorityVerdict> verdicts) => System.Text.Json.JsonSerializer.Serialize(verdicts.ToList());
+
+    /// <summary>The stored verdicts; an unreadable value gives none.</summary>
+    public static List<AuthorityVerdict> FromStored(string? stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored)) return new List<AuthorityVerdict>();
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<AuthorityVerdict>>(stored)?.Where(v => v is not null).ToList() ?? new List<AuthorityVerdict>(); }
+        catch (System.Text.Json.JsonException) { return new List<AuthorityVerdict>(); }
+    }
 }

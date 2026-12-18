@@ -178,6 +178,7 @@ public partial class TestEntryViewModel : ObservableObject
         OnPropertyChanged(nameof(AppliesNotice));
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(HasDetail));
+        RaiseVerdictsChanged();
         RefreshMissingFeature(missingBefore);
     }
 
@@ -258,7 +259,8 @@ public partial class TestEntryViewModel : ObservableObject
                 LimitMinExclusive = suiteResult.LimitMinExclusive,
                 LimitMaxExclusive = suiteResult.LimitMaxExclusive,
                 Notes = Notes.NullIfBlank(),
-                Inputs = Values()
+                Inputs = Values(),
+                Verdicts = suiteResult.StoredValue is null ? new() : suiteResult.Verdicts.ToList()
             });
 
         var evaluation = TestEvaluator.Evaluate(Definition, Values(), NotPerformed);

@@ -169,6 +169,7 @@ public static partial class TestManager
         return new TestResult
         {
             ReviewFlag = reserved.ReviewFlag, MissingFeature = reserved.MissingFeature, Uncertainty = reserved.Uncertainty, EarlierAttempts = reserved.EarlierAttempts,
+            Verdicts = reserved.Verdicts,
             Id = r.Int(0), SessionId = r.Int(1) ?? 0, TestId = r.Str(2) ?? string.Empty, TestName = r.Str(3) ?? string.Empty,
             Section = r.Str(4), Method = r.Str(5), ResultValue = r.Real(6), ResultUnit = r.Str(7), Decimals = r.Int(8) ?? 2,
             Status = r.Str(9) ?? TestStatus.Incomplete, LimitMin = r.Real(10), LimitMax = r.Real(11), Notes = r.Str(12),

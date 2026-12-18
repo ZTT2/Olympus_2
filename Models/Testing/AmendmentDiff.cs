@@ -172,6 +172,7 @@ public static class AmendmentDiff
         if (key == TestResult.MissingFeatureKey) return "Not applicable because";
         if (key == TestResult.UncertaintyKey) return "Measurement uncertainty";
         if (key == TestResult.AttemptsKey) return "Earlier attempts";
+        if (key == TestResult.VerdictsKey) return "Authority verdicts";
         if (key.StartsWith(':')) return key[1..];
         var hash = key.LastIndexOf('#');
         return hash > 0 && int.TryParse(key[(hash + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)

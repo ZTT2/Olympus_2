@@ -179,6 +179,7 @@ public partial class TestEntryViewModel
     {
         ReviewFlag = stored?.ReviewFlag;
         Uncertainty = stored?.Uncertainty;
+        _storedVerdicts = stored?.Verdicts.ToList() ?? new();
         foreach (var attempt in stored?.EarlierAttempts ?? new List<double>()) EarlierAttempts.Add(attempt);
     }
 

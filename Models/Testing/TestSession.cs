@@ -282,6 +282,18 @@ public sealed class TestResult
     /// <summary>"± 1.2 kV (k=2)", or empty.</summary>
     public string UncertaintyText => Uncertainty is { } u ? ResultUncertainty.Format(u.Expanded, u.Coverage, ResultUnit) : string.Empty;
 
+    /// <summary>The input key that stores <see cref="Verdicts"/> in <c>TestResults.InputData</c>.</summary>
+    public const string VerdictsKey = ":verdicts";
+
+    /// <summary>
+    /// The authority verdicts (glossary) of the result as worked out when the test was saved: Meets, Marginal or Does not meet for each authority limit that
+    /// applied to the unit. Empty when the test has none. A regulatory one that is not met has already failed the result.
+    /// </summary>
+    public List<AuthorityVerdict> Verdicts { get; set; } = new();
+
+    /// <summary>True when an authority limit, regulatory or advisory, is not met.</summary>
+    public bool HasUnmetVerdict => Verdicts.Any(v => !v.IsMet);
+
     /// <summary>Failed by no more than the uncertainty of the result (<see cref="ResultUncertainty.IsMarginalFail"/>).</summary>
     public bool IsMarginalFail => ResultUncertainty.IsMarginalFail(Status, ResultValue, LimitMin, LimitMax, Uncertainty?.Expanded);
 
@@ -292,6 +304,7 @@ public sealed class TestResult
         MissingFeature = inputs.Remove(MissingFeatureKey, out var missing) ? missing.NullIfBlank() : null;
         Uncertainty = inputs.Remove(UncertaintyKey, out var uncertainty) ? ResultUncertainty.FromStored(uncertainty) : null;
         EarlierAttempts = inputs.Remove(AttemptsKey, out var attempts) ? ReadAttempts(attempts) : new List<double>();
+        Verdicts = inputs.Remove(VerdictsKey, out var verdicts) ? AuthorityVerdict.FromStored(verdicts) : new List<AuthorityVerdict>();
     }
 
     private static List<double> ReadAttempts(string? json)
@@ -307,6 +320,7 @@ public sealed class TestResult
         var copy = (TestResult)MemberwiseClone();
         copy.Inputs = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
         copy.EarlierAttempts = new List<double>(EarlierAttempts);
+        copy.Verdicts = new List<AuthorityVerdict>(Verdicts);
         return copy;
     }
 
@@ -332,7 +346,8 @@ public sealed class TestResult
         var strict = StrictLimitsText;
         var flag = ReviewFlag.NullIfBlank();
         var missing = MissingFeature.NullIfBlank();
-        if (!LeftOutByRules && strict is null && flag is null && missing is null && Uncertainty is null && EarlierAttempts.Count == 0) return JsonSerializer.Serialize(Inputs);
+        if (!LeftOutByRules && strict is null && flag is null && missing is null && Uncertainty is null && EarlierAttempts.Count == 0 && Verdicts.Count == 0)
+            return JsonSerializer.Serialize(Inputs);
         var stored = new Dictionary<string, string?>(Inputs, StringComparer.OrdinalIgnoreCase);
         if (LeftOutByRules) stored[LeftOutByRulesKey] = "true";
         if (strict is not null) stored[StrictLimitsKey] = strict;
@@ -340,6 +355,7 @@ public sealed class TestResult
         if (missing is not null) stored[MissingFeatureKey] = missing;
         if (Uncertainty is { } uncertainty) stored[UncertaintyKey] = uncertainty.ToStored();
         if (EarlierAttempts.Count > 0) stored[AttemptsKey] = JsonSerializer.Serialize(EarlierAttempts);
+        if (Verdicts.Count > 0) stored[VerdictsKey] = AuthorityVerdict.ToStored(Verdicts);
         return JsonSerializer.Serialize(stored);
     }
 

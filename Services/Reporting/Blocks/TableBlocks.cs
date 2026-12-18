@@ -114,7 +114,7 @@ public static class TableBlocks
 internal sealed class SummaryTableBlock : IBlockRenderer
 {
     private static readonly string[] DefaultColumns = { "number", "test", "section", "result", "limits", "status" };
-    private static readonly string[] KnownColumns = { "number", "test", "section", "result", "limits", "status", "previous", "change", "notes" };
+    private static readonly string[] KnownColumns = { "number", "test", "section", "result", "limits", "status", "verdicts", "previous", "change", "notes" };
 
     /// <inheritdoc />
     public string Type => "summaryTable";
@@ -146,6 +146,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         "status" => "Status",
         "previous" => "Previous",
         "change" => "Change",
+        "verdicts" => "Regulatory limits",
         _ => "Notes"
     };
 
@@ -161,6 +162,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
             case "status": cols.RelativeColumn(0.9f); break;
             case "previous": cols.RelativeColumn(1.2f); break;
             case "change": cols.RelativeColumn(1f); break;
+            case "verdicts": cols.RelativeColumn(2f); break;
             default: cols.RelativeColumn(2f); break;
         }
     }
@@ -181,6 +183,10 @@ internal sealed class SummaryTableBlock : IBlockRenderer
     /// <summary>"84.1 kV ± 1.2 kV (k=2)": the result with its measurement uncertainty when it has one (Q40).</summary>
     internal static string ResultText(TestResult r) => $"{r.ResultDisplay} {r.ResultUnit}".Trim() + (r.Uncertainty is null ? string.Empty : " " + r.UncertaintyText);
 
+    /// <summary>"Meets Texas, 25 TAC 289.227" and one such line for each other authority verdict; "—" without any.</summary>
+    internal static string VerdictsText(TestResult r) =>
+        r.Verdicts.Count == 0 || r.ResultValue is null ? "—" : string.Join("\n", r.Verdicts.Select(v => v.Text));
+
     /// <summary>The status colour, amber for a pass near its limit (RPT.12).</summary>
     private static string StatusColorOf(TestResult r, ReportContext context) =>
         ReportInsights.IsNearLimit(r, context) ? ReportInsights.NearLimitColor : StatusColor(r.Status);
@@ -197,6 +203,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
             : ReportInsights.IsNearLimit(r, context) ? $"{r.Status} · {ReportInsights.NearLimitText}" : r.IsMarginalFail ? $"{r.Status} · marginal" : r.Status,
         "previous" => Previous(r, context),
         "change" => Change(r, context),
+        "verdicts" => VerdictsText(r),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
     };
 
@@ -207,6 +214,9 @@ internal sealed class SummaryTableBlock : IBlockRenderer
             .Where(c => KnownColumns.Contains(c)).Distinct().ToList();
         if (columns.Count == 0) columns = DefaultColumns.ToList();
         var rows = Rows(block, context);
+        // Authority verdicts are part of the result: a table of results that have them shows them after the status, listed or not.
+        if (!columns.Contains("verdicts") && rows.Any(r => r.Verdicts.Count > 0))
+            columns.Insert(columns.Contains("status") ? columns.IndexOf("status") + 1 : columns.Count, "verdicts");
         var group = block.Flag("groupBySection");
         var testColor = block.Str("testColor") == "accent" ? context.Layout.Styles.Accent : Ink;
         var statusColor = block.Flag("statusColor", true);

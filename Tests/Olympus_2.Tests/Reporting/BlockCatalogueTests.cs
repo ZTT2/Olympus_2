@@ -54,7 +54,7 @@ public class BlockCatalogueTests
         Assert.Equal(PropertyKind.OrderedChoices, columns.Kind);
         Assert.Equal(new[] { "number", "test", "section", "result", "limits", "status" }, StringsOf(columns));
         Assert.Equal(
-            new[] { "number", "test", "section", "result", "limits", "status", "previous", "change", "notes" },
+            new[] { "number", "test", "section", "result", "limits", "status", "verdicts", "previous", "change", "notes" },
             columns.Choices);
 
         var filter = Prop("summaryTable", "filter");

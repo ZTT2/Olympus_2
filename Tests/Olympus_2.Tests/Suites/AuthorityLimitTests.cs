@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Olympus_2.Models.Testing;
+using TestResult = Olympus_2.Models.Testing.TestResult;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using static Olympus_2.Tests.SuiteFormulas.FormulaTestHelpers;
@@ -176,5 +177,36 @@ public class AuthorityLimitTests
     public void A_test_without_authority_limits_has_no_verdicts()
     {
         Assert.Empty(Run(80).Verdicts);
+    }
+
+    // ------------------------------------------------------------------ stored with the result
+
+    [Fact]
+    public void Verdicts_are_kept_in_the_results_input_data_and_read_back()
+    {
+        var verdicts = Run(83, Texas(max: "82"), Acr(min: "70")).Verdicts.ToList();
+        var stored = new TestResult { ResultValue = 83, Inputs = { ["x"] = "83" }, Verdicts = verdicts }.InputsJson();
+        var inputs = TestResult.InputsFromJson(stored);
+        var back = new TestResult();
+        back.TakeReservedKeys(inputs);
+        Assert.Equal(verdicts, back.Verdicts);
+        Assert.Equal(new[] { "x" }, inputs.Keys);
+        Assert.True(back.HasUnmetVerdict);
+        Assert.Equal("Authority verdicts", AmendmentDiff.ReadingLabel(TestResult.VerdictsKey));
+    }
+
+    [Fact]
+    public void A_result_without_verdicts_stores_none()
+    {
+        Assert.DoesNotContain(TestResult.VerdictsKey, new TestResult { Inputs = { ["x"] = "1" } }.InputsJson());
+        Assert.Empty(AuthorityVerdict.FromStored("not json"));
+    }
+
+    [Fact]
+    public void The_report_lists_each_verdict_on_its_own_line()
+    {
+        var result = new TestResult { ResultValue = 83, Verdicts = Run(83, Texas(max: "82"), Acr(min: "70")).Verdicts.ToList() };
+        Assert.Equal("Does not meet Texas, 25 TAC 289.227\nMeets ACR (advisory)", Olympus_2.Services.Reporting.Blocks.SummaryTableBlock.VerdictsText(result));
+        Assert.Equal("—", Olympus_2.Services.Reporting.Blocks.SummaryTableBlock.VerdictsText(new TestResult { ResultValue = 1 }));
     }
 }

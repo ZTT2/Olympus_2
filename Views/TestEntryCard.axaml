@@ -410,6 +410,18 @@
                 </StackPanel>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEarlierAttempts}" Text="{Binding AttemptsText}" />
 
+                <!-- Authority verdicts: Meets, Marginal or Does not meet for each regulatory or advisory limit that applies to the unit -->
+                <ItemsControl Name="VerdictRows" ItemsSource="{Binding VerdictLines}" IsVisible="{Binding HasVerdicts}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VerdictLine">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Text}" VerticalAlignment="Center" />
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <!-- TST.08: this test's last results on the unit, with today's at the end -->
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHistory}">
                     <controls:Sparkline Width="{DynamicResource ComboMinWidth}" Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding SparkPoints}" />

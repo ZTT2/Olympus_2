@@ -91,7 +91,7 @@ public static partial class BlockCatalogue
             Prop("title", "Title", PropertyKind.Text, Str("Summary of results")),
             Prop("columns", "Columns", PropertyKind.OrderedChoices,
                 Strings("number", "test", "section", "result", "limits", "status"),
-                choices: ["number", "test", "section", "result", "limits", "status", "previous", "change", "notes"]),
+                choices: ["number", "test", "section", "result", "limits", "status", "verdicts", "previous", "change", "notes"]),
             Prop("filter", "Filter", PropertyKind.Choice, Str("all"), choices: ["all", "failed", "section"]),
             Prop("section", "Section", PropertyKind.Section, null),
             Prop("groupBySection", "Group by section", PropertyKind.Boolean, Bool(false)),
