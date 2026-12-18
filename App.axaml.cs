@@ -134,7 +134,7 @@ public partial class App : Application
                     // Not installed (skipped, failed or too slow): Olympus starts as it is.
                     StartOlympus();
                     desktop.MainWindow?.Show();
-                });
+                }) { BeforeApply = Services.AppUpdates.KeepForRollBack };
                 desktop.MainWindow = window;
                 window.Opened += (_, _) => _ = window.RunAsync();
                 base.OnFrameworkInitializationCompleted();
@@ -342,6 +342,15 @@ public partial class App : Application
                 // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello
                 if (OperatingSystem.IsWindowsVersionAtLeast(10))
                     Services.HelloUnlock.Current = Services.HelloUnlock.For(new Services.WindowsHello(() => window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero));
+            }
+
+            // The release smoke test (B3.14) opens every page and exits: no background work, no update checks.
+            if (Services.ReleaseSmoke.IsRunning)
+            {
+                var smokeWindow = desktop.MainWindow!;
+                var main = (MainViewModel)smokeWindow.DataContext!;
+                smokeWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() => _ = Services.ReleaseSmoke.RunAsync(smokeWindow, main, desktop));
+                return;
             }
 
             // A locked database starts them when it is unlocked (above).

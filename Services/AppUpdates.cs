@@ -31,6 +31,21 @@ public interface IAppUpdateBackend
 
     /// <summary>Starts the helper that waits for Olympus to close, installs the app update and, with <paramref name="restart"/>, starts Olympus again.</summary>
     void ApplyAfterExit(AppUpdateOffer offer, bool restart);
+
+    /// <summary>The installed app version (null for a copy that was not installed, and for fakes).</summary>
+    string? InstalledVersion => null;
+
+    /// <summary>Where the installer keeps its packages: the installed version's full package is there (B3.13).</summary>
+    string? PackagesFolder => null;
+
+    /// <summary>Follows another update channel from the next check on (B3.12): "win", "win-pilot" and so on.</summary>
+    void UseChannel(string? channel) { }
+
+    /// <summary>
+    /// The app version kept in <paramref name="folder"/> (a feed index and one full package, <see cref="AppRollback"/>), even when it is
+    /// older than the installed one; null when there is none. Download and install it like any app update (B3.13).
+    /// </summary>
+    Task<AppUpdateOffer?> CheckFolderAsync(string folder, CancellationToken cancel) => Task.FromResult<AppUpdateOffer?>(null);
 }
 
 public enum AppUpdateState
@@ -62,11 +77,15 @@ public sealed class AppUpdater
     private ITimer? _timer;
     private AppUpdateOffer? _ready;
     private bool _applied;
+    private bool _rollingBack;
+    private readonly Func<string?> _skipVersion;
 
-    public AppUpdater(IAppUpdateBackend backend, TimeProvider clock)
+    /// <param name="skipVersion">The app version a roll back left behind (B3.13): a check never offers it.</param>
+    public AppUpdater(IAppUpdateBackend backend, TimeProvider clock, Func<string?>? skipVersion = null)
     {
         _backend = backend;
         _clock = clock;
+        _skipVersion = skipVersion ?? (() => null);
         if (!backend.IsInstalled)
         {
             State = AppUpdateState.NotInstalled;
@@ -90,6 +109,15 @@ public sealed class AppUpdater
 
     /// <summary>True when Restart Now asked for it: the exit path then starts Olympus again after the install.</summary>
     public bool RestartAfterExit { get; set; }
+
+    /// <summary>True after <see cref="RollBackTo"/>: the ready app version is the previous one.</summary>
+    public bool IsRollingBack => _rollingBack;
+
+    /// <summary>
+    /// Runs just before a newer app version installs on exit (not before a roll back): keeps the installed version's package and a
+    /// database snapshot so the update can be rolled back (B3.13). Must not throw; a failure is logged and the install goes on.
+    /// </summary>
+    public Action<AppUpdateOffer>? BeforeApply { get; set; }
 
     /// <summary>Any change of <see cref="State"/> or <see cref="LastChecked"/>.</summary>
     public event Action? Changed;
@@ -128,13 +156,13 @@ public sealed class AppUpdater
     /// </summary>
     public async Task CheckNowAsync(CancellationToken cancel = default)
     {
-        if (State == AppUpdateState.NotInstalled || _applied) return;
+        if (State == AppUpdateState.NotInstalled || _applied || _rollingBack) return;
         if (Interlocked.Exchange(ref _running, 1) == 1) return;
         try
         {
             SetState(AppUpdateState.Checking);
             var offer = await _backend.CheckAsync(cancel).ConfigureAwait(false);
-            if (offer is null || offer.Version == _ready?.Version)
+            if (offer is null || offer.Version == _ready?.Version || offer.Version == _skipVersion())
             {
                 LastChecked = _clock.GetUtcNow();
                 SetState(_ready is null ? AppUpdateState.Idle : AppUpdateState.Ready);
@@ -178,6 +206,12 @@ public sealed class AppUpdater
     {
         Stop();
         if (_ready is null || _applied) return false;
+        if (!_rollingBack && BeforeApply is { } before)
+        {
+            try { before(_ready); }
+            catch (Exception e) { LogService.Error("App updates: could not keep the installed version for a roll back", e); }
+        }
+
         try
         {
             _backend.ApplyAfterExit(_ready, RestartAfterExit);
@@ -193,9 +227,24 @@ public sealed class AppUpdater
         }
     }
 
+    /// <summary>
+    /// A roll back (B3.13): <paramref name="previous"/>, already downloaded, replaces any ready app update and installs when Olympus
+    /// exits, with a restart. No check runs after this.
+    /// </summary>
+    public void RollBackTo(AppUpdateOffer previous)
+    {
+        Stop();
+        _rollingBack = true;
+        _ready = previous;
+        RestartAfterExit = true;
+        LogService.Info($"App updates: rolling back to Olympus {previous.Version}; it installs when Olympus restarts");
+        SetState(AppUpdateState.Ready);
+    }
+
     /// <summary>One sentence about the updater for Settings › About Olympus.</summary>
     public string StatusText => State switch
     {
+        AppUpdateState.Ready when _rollingBack => $"Olympus {ReadyVersion} (the previous version) installs when Olympus restarts.",
         AppUpdateState.NotInstalled => "This copy of Olympus was not installed with the Olympus installer, so it does not update itself.",
         AppUpdateState.Checking => "Checking for updates…",
         AppUpdateState.Downloading => $"Downloading Olympus {DownloadingVersion}…",
@@ -225,10 +274,32 @@ public static class AppUpdates
     public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
 
     private static readonly Lazy<AppUpdater> current = new(() =>
-        new AppUpdater(Backend, TimeProvider.System));
+        new AppUpdater(Backend, TimeProvider.System, () => Settings.SkipVersion) { BeforeApply = KeepForRollBack });
 
     private static readonly Lazy<IAppUpdateBackend> backend = new(() =>
-        new VelopackUpdateBackend(Environment.GetEnvironmentVariable("OLYMPUS_UPDATE_FEED") is { Length: > 0 } feed ? feed : FeedUrl));
+        new VelopackUpdateBackend(Environment.GetEnvironmentVariable("OLYMPUS_UPDATE_FEED") is { Length: > 0 } feed ? feed : FeedUrl,
+            AppUpdateSettings.ChannelName(Settings.Channel)));
+
+    private static AppUpdateSettings? settings;
+
+    /// <summary>This computer's update channel and skipped version (<c>app-updates.json</c>), read once.</summary>
+    public static AppUpdateSettings Settings => settings ??= AppUpdateSettings.Load();
+
+    /// <summary>
+    /// Settings › About Olympus › Update channel (B3.12): saves the choice and follows that channel from the next check on. Leaving
+    /// the pilot channel never goes back to an older version: the computer waits until everyone's channel catches up.
+    /// </summary>
+    public static bool SetChannel(AppUpdateChannel channel)
+    {
+        Settings.Channel = channel;
+        var saved = Settings.Save();
+        Backend.UseChannel(AppUpdateSettings.ChannelName(channel));
+        LogService.Info($"App updates: this computer follows the {(channel == AppUpdateChannel.Pilot ? "pilot" : "normal")} update channel");
+        return saved;
+    }
+
+    /// <summary>Before a newer app version installs (on exit or at launch): keeps what a roll back needs (B3.13). Never throws.</summary>
+    public static void KeepForRollBack(AppUpdateOffer offer) => AppRollback.KeepPrevious(Backend, offer.Version, DateTime.Now);
 
     public static AppUpdater Current => current.Value;
 
@@ -243,7 +314,7 @@ public static class AppUpdates
     public static AppUpdateOffer? CheckAtLaunch()
     {
         if (Environment.GetEnvironmentVariable("OLYMPUS_NO_LAUNCH_UPDATE") is { Length: > 0 }) return null;
-        return Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout)).GetAwaiter().GetResult();
+        return Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout, Settings.SkipVersion)).GetAwaiter().GetResult();
     }
 
     private static int started;
@@ -298,7 +369,8 @@ public static class AppUpdateLaunch
     public static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>A newer version on the feed, or null. Never throws; never waits longer than <paramref name="timeout"/>.</summary>
-    public static async Task<AppUpdateOffer?> CheckAsync(IAppUpdateBackend backend, TimeSpan timeout)
+    /// <param name="skipVersion">The version a roll back left behind (B3.13): not offered.</param>
+    public static async Task<AppUpdateOffer?> CheckAsync(IAppUpdateBackend backend, TimeSpan timeout, string? skipVersion = null)
     {
         try
         {
@@ -314,6 +386,12 @@ public static class AppUpdateLaunch
             }
 
             var offer = await check.ConfigureAwait(false);
+            if (offer is not null && offer.Version == skipVersion)
+            {
+                LogService.Info($"App updates: Olympus {offer.Version} was rolled back on this computer; it is not installed again");
+                return null;
+            }
+
             if (offer is not null) LogService.Info($"App updates: Olympus {offer.Version} is on the update feed; installing it before start");
             return offer;
         }
@@ -328,8 +406,9 @@ public static class AppUpdateLaunch
     /// Downloads <paramref name="offer"/> and installs it, which ends this process and starts the new version. Returns
     /// only when it did not (a fake backend returns <see cref="LaunchUpdateOutcome.Restarting"/>). Never throws.
     /// </summary>
+    /// <param name="beforeApply">Runs after the download, just before the install (B3.13: keeps the version for a roll back). Must not throw.</param>
     public static async Task<LaunchUpdateOutcome> InstallAsync(IAppUpdateBackend backend, AppUpdateOffer offer,
-        Action<int>? progress, CancellationToken cancel)
+        Action<int>? progress, CancellationToken cancel, Action<AppUpdateOffer>? beforeApply = null)
     {
         try
         {
@@ -349,6 +428,8 @@ public static class AppUpdateLaunch
 
         try
         {
+            try { beforeApply?.Invoke(offer); }
+            catch (Exception e) { LogService.Error("App updates: could not keep the installed version for a roll back", e); }
             LogService.Info($"App updates: installing Olympus {offer.Version}; Olympus starts again after it");
             backend.ApplyAndRestart(offer);
             return LaunchUpdateOutcome.Restarting;
@@ -364,21 +445,52 @@ public static class AppUpdateLaunch
 /// <summary>Velopack's update manager behind <see cref="IAppUpdateBackend"/>.</summary>
 internal sealed class VelopackUpdateBackend : IAppUpdateBackend
 {
-    private readonly UpdateManager? _manager;
+    private readonly string _feedUrl;
+    private string? _channel;
+    private UpdateManager? _manager;
 
-    public VelopackUpdateBackend(string feedUrl)
+    /// <param name="channel">The update channel to follow (B3.12); null for the one the installed copy came from.</param>
+    public VelopackUpdateBackend(string feedUrl, string? channel = null)
+    {
+        _feedUrl = feedUrl;
+        _channel = channel;
+        _manager = Create(feedUrl, channel, downgrade: false);
+    }
+
+    private static UpdateManager? Create(string source, string? channel, bool downgrade)
     {
         try
         {
-            _manager = new UpdateManager(feedUrl);
+            return new UpdateManager(source, new UpdateOptions { ExplicitChannel = channel, AllowVersionDowngrade = downgrade });
         }
         catch (Exception e)
         {
             LogService.Warn("App updates: the update manager could not start; this copy does not update itself", e);
+            return null;
         }
     }
 
     public bool IsInstalled => _manager?.IsInstalled == true;
+
+    public string? InstalledVersion => _manager?.CurrentVersion?.ToString();
+
+    public string? PackagesFolder => IsInstalled ? Velopack.Locators.VelopackLocator.Current.PackagesDir : null;
+
+    public void UseChannel(string? channel)
+    {
+        if (channel == _channel) return;
+        _channel = channel;
+        if (Create(_feedUrl, channel, downgrade: false) is { } manager) _manager = manager;
+    }
+
+    public async Task<AppUpdateOffer?> CheckFolderAsync(string folder, CancellationToken cancel)
+    {
+        // The kept folder holds one older version: allow the downgrade, and keep the same channel name as its index file.
+        var manager = Create(folder, _channel ?? AppUpdateSettings.ChannelName(AppUpdateChannel.Everyone), downgrade: true) ?? throw new InvalidOperationException("The update manager did not start");
+        var info = await manager.CheckForUpdatesAsync().ConfigureAwait(false);
+        cancel.ThrowIfCancellationRequested();
+        return info is null ? null : new AppUpdateOffer(info.TargetFullRelease.Version.ToString(), new FolderUpdate(manager, info));
+    }
 
     public AppUpdateOffer? Downloaded =>
         _manager?.UpdatePendingRestart is { } asset ? new AppUpdateOffer(asset.Version.ToString(), asset) : null;
@@ -390,20 +502,29 @@ internal sealed class VelopackUpdateBackend : IAppUpdateBackend
         return info is null ? null : new AppUpdateOffer(info.TargetFullRelease.Version.ToString(), info);
     }
 
-    public Task DownloadAsync(AppUpdateOffer offer, Action<int>? progress, CancellationToken cancel) =>
-        Manager.DownloadUpdatesAsync((UpdateInfo)offer.Handle, progress, cancel);
+    public Task DownloadAsync(AppUpdateOffer offer, Action<int>? progress, CancellationToken cancel) => offer.Handle switch
+    {
+        FolderUpdate f => f.Manager.DownloadUpdatesAsync(f.Info, progress, cancel),
+        _ => Manager.DownloadUpdatesAsync((UpdateInfo)offer.Handle, progress, cancel),
+    };
 
-    public void ApplyAndRestart(AppUpdateOffer offer) => Manager.ApplyUpdatesAndRestart(Asset(offer));
+    public void ApplyAndRestart(AppUpdateOffer offer) => ManagerFor(offer).ApplyUpdatesAndRestart(Asset(offer));
 
     public void ApplyAfterExit(AppUpdateOffer offer, bool restart) =>
-        Manager.WaitExitThenApplyUpdates(Asset(offer), silent: !restart, restart: restart);
+        ManagerFor(offer).WaitExitThenApplyUpdates(Asset(offer), silent: !restart, restart: restart);
+
+    private UpdateManager ManagerFor(AppUpdateOffer offer) => offer.Handle is FolderUpdate f ? f.Manager : Manager;
 
     private static VelopackAsset Asset(AppUpdateOffer offer) => offer.Handle switch
     {
         UpdateInfo info => info.TargetFullRelease,
+        FolderUpdate f => f.Info.TargetFullRelease,
         VelopackAsset a => a,
         _ => throw new ArgumentException("Not a Velopack app update", nameof(offer)),
     };
 
     private UpdateManager Manager => _manager ?? throw new InvalidOperationException("The update manager did not start");
+
+    /// <summary>An app version from a kept folder (a roll back), with the update manager that reads that folder.</summary>
+    private sealed record FolderUpdate(UpdateManager Manager, UpdateInfo Info);
 }

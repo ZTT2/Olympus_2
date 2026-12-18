@@ -85,12 +85,15 @@ public sealed class AppUpdateWindow : Window
     /// <summary>The status line (tests read it).</summary>
     public string StatusText => _status.Text ?? string.Empty;
 
+    /// <summary>Runs just before the install: keeps the installed version for a roll back (B3.13; the app sets it, tests leave it null).</summary>
+    public Action<AppUpdateOffer>? BeforeApply { get; init; }
+
     /// <summary>Downloads and installs the app update. Ends the process on success; otherwise starts Olympus as it is.</summary>
     public async Task RunAsync()
     {
         _cancel.CancelAfter(AppUpdateLaunch.DownloadTimeout);
         var outcome = await AppUpdateLaunch.InstallAsync(_backend, _offer,
-            percent => Dispatcher.UIThread.Post(() => ShowProgress(percent)), _cancel.Token);
+            percent => Dispatcher.UIThread.Post(() => ShowProgress(percent)), _cancel.Token, BeforeApply);
 
         if (outcome == LaunchUpdateOutcome.Restarting)
         {

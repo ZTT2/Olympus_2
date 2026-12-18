@@ -101,6 +101,8 @@ public static class CrashHandler
         }
 
         e.Handled = true;
+        // The release smoke test (B3.14) records the error (the log line above) and goes on: no message box waits for a click.
+        if (ReleaseSmoke.IsRunning) return;
         ShowMessage(e.Exception, draft);
     }
 
