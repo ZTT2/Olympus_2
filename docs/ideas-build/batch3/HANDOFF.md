@@ -1,0 +1,18 @@
+# Ideas batch 3: living handoff
+
+Read this first if you pick the work up. Items and status: [items.md](items.md). Worker brief: [BRIEF.md](BRIEF.md).
+Project thread: "Build the 35 batch-3 picks" (Olympus project). Zack's rules: merge and push green work to master
+yourself (fetch first, take the next free version and D number); after merging an app change run the Mac release
+(`./Packaging/release.sh` on the MacBook via Remote Control, procedure in docs/updater-plan.md); Windows release.ps1
+waits until Zack's PC is back (about 2026-12-25).
+
+## Setup (cloud container)
+- `apt-get install dotnet-sdk-10.0 powershell` (Ubuntu 24.04 repos); NuGet reachable. Clean Release build ~3 min.
+- Workers: one git worktree per group under /home/user/wt/<group>, branch claude/b3-<group>.
+
+## Plan
+Waves: (1) G1 + G2 + G3 in parallel → merge. (2) G4 + G5 → merge. (3) G6 + G7 → merge.
+Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at merge.
+
+## Log
+- 2026-12-18: picks received (35), docs written, baseline check on master 2.104.1 running.
