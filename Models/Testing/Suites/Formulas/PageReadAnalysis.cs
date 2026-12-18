@@ -52,7 +52,7 @@ public sealed class PageReadAnalysis
                     else Value(page,table,r.Item);
                 }
             }
-            foreach (var text in new[] { test.Formula,test.Limits?.Min,test.Limits?.Max,test.Limits?.Pass,test.Applies })
+            foreach (var text in new[] { test.Formula,test.Limits?.Min,test.Limits?.Max,test.Limits?.Pass,test.Applies }.Concat(test.AuthorityLimitFormulas))
                 if (FormulaParser.Parse(text).Root is { } root) Read(root);
             while (pending.Count > 0)
             {

@@ -48,7 +48,7 @@ public static class PageEvaluator
             foreach (var reference in FormulaWalker.DataReferences(root).Where(r => !r.RowReference)) if (nodes.ContainsKey(reference.NodeId)) required.Add(reference.NodeId);
         }
         foreach (var test in tests)
-            foreach (var text in new[] { test.Formula,test.Limits?.Min,test.Limits?.Max,test.Limits?.Pass,test.Applies })
+            foreach (var text in new[] { test.Formula,test.Limits?.Min,test.Limits?.Max,test.Limits?.Pass,test.Applies }.Concat(test.AuthorityLimitFormulas))
                 if (FormulaParser.Parse(text).Root is { } root) Read(root);
         var pending = new Queue<string>(required);
         while (pending.Count > 0)

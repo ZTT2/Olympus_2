@@ -33,7 +33,39 @@ public static class SuiteResolver
     /// </summary>
     public static ResolvedSuite Resolve(SuiteDefinition definition, string? make, string? model,
         IReadOnlyDictionary<string, UnitAttributeValue>? attributes = null, FormulaRuleSet rules = FormulaRuleSets.Newest) =>
-        ApplyConditions(TestsFor(definition, make, model), attributes, rules);
+        ApplyJurisdiction(ApplyConditions(TestsFor(definition, make, model), attributes, rules), attributes);
+
+    /// <summary>The notice of a unit whose site has no state, when a suite has state limits that could have applied.</summary>
+    public const string NoStateNotice = "No state limits apply: the unit's site has no state.";
+
+    /// <summary>
+    /// Keeps the authority limits that apply to the unit: those of no jurisdiction and those of a jurisdiction in the chain of the unit's own
+    /// (<see cref="UnitAttributeReader.JurisdictionKey"/>; Texas, then the United States). A unit without a state keeps its country's and says so
+    /// (<see cref="NoStateNotice"/>); a unit without a site keeps only those of no jurisdiction.
+    /// </summary>
+    private static ResolvedSuite ApplyJurisdiction(ResolvedSuite resolved, IReadOnlyDictionary<string, UnitAttributeValue>? attributes)
+    {
+        if (!resolved.Tests.Any(t => t.Test.AuthorityLimits?.Any(a => a.Jurisdiction is not null) == true)) return resolved;
+        var code = attributes?.GetValueOrDefault(UnitAttributeReader.JurisdictionKey)?.Value is { IsText: true } text ? text.Text : null;
+        var chain = Compliance.RegulationLibrary.Chain(code).Select(j => j.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var regionLeftOut = false;
+        foreach (var resolvedTest in resolved.Tests)
+        {
+            if (resolvedTest.Test.AuthorityLimits is not { } limits) continue;
+            var kept = limits.Where(a => a.Jurisdiction is null || chain.Contains(a.Jurisdiction)).ToList();
+            regionLeftOut |= limits.Except(kept).Any(a => Compliance.UnitJurisdiction.IsRegion(a.Jurisdiction));
+            resolvedTest.Test.AuthorityLimits = kept.Count == 0 ? null : kept;
+        }
+
+        var hasRegion = chain.Any(Compliance.UnitJurisdiction.IsRegion);
+        if (!regionLeftOut || hasRegion) return resolved;
+        return new ResolvedSuite
+        {
+            Scope = resolved.Scope, Make = resolved.Make, Model = resolved.Model, Equipment = resolved.Equipment, GeneralNotes = resolved.GeneralNotes,
+            Constants = resolved.Constants, Tests = resolved.Tests, Pages = resolved.Pages, Problems = resolved.Problems,
+            Notices = resolved.Notices.Append(NoStateNotice).ToList(), LeftOutIds = resolved.LeftOutIds
+        };
+    }
 
     /// <summary>The suite for a make and model with its override layers, before any condition is evaluated.</summary>
     internal static ResolvedSuite TestsFor(SuiteDefinition definition, string? make, string? model)

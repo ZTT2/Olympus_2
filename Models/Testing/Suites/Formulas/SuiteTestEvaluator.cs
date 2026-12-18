@@ -49,6 +49,9 @@ public sealed class SuiteTestResult
     /// <summary>The problem that made the test Incomplete (E3xx, or F1xx for a formula that doesn't parse), or null.</summary>
     public FormulaError? Error { get; }
 
+    /// <summary>The verdict of each authority limit that applies to the unit, in the suite's order; empty when it has none or no result.</summary>
+    public IReadOnlyList<AuthorityVerdict> Verdicts { get; init; } = Array.Empty<AuthorityVerdict>();
+
     /// <summary>
     /// For a test that is Not performed only because a test it needs was not performed (E307): the name of the test the
     /// physicist marked, the original source and not just the direct parent. Null for every other test.
@@ -309,7 +312,7 @@ public static class SuiteTestEvaluator
         // A test that reads a test which is Not performed is Not performed too, whatever its own readings are (board decision 2026-11-08).
         var readTests = new List<string>();
         if (formula.Root is not null) readTests.AddRange(FormulaWalker.TestIds(formula.Root));
-        foreach (var limit in new[] { test.Limits?.Pass, test.Limits?.Min, test.Limits?.Max })
+        foreach (var limit in new[] { test.Limits?.Pass, test.Limits?.Min, test.Limits?.Max }.Concat(test.AuthorityLimitFormulas))
         {
             if (string.IsNullOrWhiteSpace(limit)) continue;
             var parsed = FormulaParser.Parse(limit);
@@ -361,7 +364,8 @@ public static class SuiteTestEvaluator
         bool passed;
         double? limitMin = null;
         double? limitMax = null;
-        if (!string.IsNullOrWhiteSpace(test.Limits?.Pass))
+        if (test.Limits is null && test.AuthorityLimits is { Count: > 0 }) passed = true;   // only authority limits: they decide
+        else if (!string.IsNullOrWhiteSpace(test.Limits?.Pass))
         {
             var pass = FormulaEvaluator.Evaluate(test.Limits!.Pass, scope);
             if (pass.Error is not null) return Stop(pass.Error);
@@ -396,6 +400,84 @@ public static class SuiteTestEvaluator
             passed = TestFormat.WithinLimits(compared, limitMin, limitMax, test.Limits?.MinExclusive == true, test.Limits?.MaxExclusive == true);
         }
 
-        return Make(test, raw, passed ? TestStatus.Pass : TestStatus.Fail, detailText, null, stored, compared, limitMin, limitMax);
+        if (test.AuthorityLimits is not { Count: > 0 } authorityLimits)
+            return Make(test, raw, passed ? TestStatus.Pass : TestStatus.Fail, detailText, null, stored, compared, limitMin, limitMax);
+
+        // Authority limits (regulatory limits): a verdict each. A regulatory one that is not met fails the result; the stored limits are the
+        // strictest of the practice's and the regulatory ones, so every reader of LimitMin and LimitMax sees the limits the result was held to.
+        var minExclusive = limitMin is not null && test.Limits?.MinExclusive == true;
+        var maxExclusive = limitMax is not null && test.Limits?.MaxExclusive == true;
+        var verdicts = new List<AuthorityVerdict>(authorityLimits.Count);
+        foreach (var authority in authorityLimits)
+        {
+            var (error, verdict) = Judge(authority, compared, scope);
+            if (error is not null) return Stop(error);
+            verdicts.Add(verdict!);
+            if (!authority.Regulatory) continue;
+            if (verdict!.Verdict == AuthorityVerdict.DoesNotMeet) passed = false;
+            if (verdict.Min is { } min && (limitMin is null || min > limitMin || (min == limitMin && verdict.MinExclusive)))
+                (limitMin, minExclusive) = (min, verdict.MinExclusive);
+            if (verdict.Max is { } max && (limitMax is null || max < limitMax || (max == limitMax && verdict.MaxExclusive)))
+                (limitMax, maxExclusive) = (max, verdict.MaxExclusive);
+        }
+
+        return new SuiteTestResult(test.Id, test.Name, new TestEvaluation(raw, passed ? TestStatus.Pass : TestStatus.Fail, detailText), stored, compared,
+            limitMin, limitMax, null) { LimitMinExclusive = minExclusive, LimitMaxExclusive = maxExclusive, Verdicts = verdicts };
     }
+
+    /// <summary>One authority limit against the compared value: its verdict, or the problem that stops the test.</summary>
+    private static (FormulaError? Error, AuthorityVerdict? Verdict) Judge(SuiteAuthorityLimit authority, double compared, FormulaScope scope)
+    {
+        var limits = authority.Limits;
+        bool met;
+        double? min = null, max = null;
+        if (!string.IsNullOrWhiteSpace(limits.Pass))
+        {
+            var pass = FormulaEvaluator.Evaluate(limits.Pass, scope);
+            if (pass.Error is not null) return (pass.Error, null);
+            if (pass.Value is not { IsBoolean: true } flag) return (new FormulaError("E300", $"pass of {authority.Authority} must be a true/false formula", 0, 0), null);
+            met = flag.Boolean;
+        }
+        else
+        {
+            foreach (var (text, isMin) in new[] { (limits.Min, true), (limits.Max, false) })
+            {
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                var value = FormulaEvaluator.Evaluate(text, scope);
+                if (value.Error is not null) return (value.Error, null);
+                var name = isMin ? "min" : "max";
+                if (value.Number is not { } number) return (new FormulaError("E300", $"{name} of {authority.Authority} must be a number", 0, 0), null);
+                if (!double.IsFinite(number)) return (new FormulaError("E305", $"{name} of {authority.Authority} is not a finite number", 0, 0), null);
+                if (isMin) min = number;
+                else max = number;
+            }
+            met = TestFormat.WithinLimits(compared, min, max, limits.MinExclusive, limits.MaxExclusive);
+        }
+
+        var verdict = !met ? AuthorityVerdict.DoesNotMeet
+            : ResultMargin.IsMarginal(TestStatus.Pass, compared, min, max) ? AuthorityVerdict.Marginal
+            : AuthorityVerdict.Meets;
+        return (null, new AuthorityVerdict(authority.Authority, authority.Jurisdiction, authority.Citation, authority.RequirementKey, min, max,
+            min is not null && limits.MinExclusive, max is not null && limits.MaxExclusive, authority.Regulatory, verdict));
+    }
+}
+
+/// <summary>
+/// The verdict of one authority limit on a result (glossary): Meets, Marginal (met, within 10 % of the limit) or Does not meet, with the authority, its citation and the
+/// limits it held the result to. Regulatory or advisory as the limit is.
+/// </summary>
+public sealed record AuthorityVerdict(string Authority, string? Jurisdiction, string? Citation, string? RequirementKey, double? Min, double? Max,
+    bool MinExclusive, bool MaxExclusive, bool Regulatory, string Verdict)
+{
+    public const string Meets = "Meets";
+    public const string Marginal = "Marginal";
+    public const string DoesNotMeet = "Does not meet";
+
+    /// <summary>"Texas, 25 TAC 289.227(j)": who and where, as the verdict line names them.</summary>
+    public string Title => string.IsNullOrWhiteSpace(Citation) ? Authority : $"{Authority}, {Citation}";
+
+    /// <summary>"Does not meet Texas, 25 TAC 289.227(j) (advisory)".</summary>
+    public string Text => $"{Verdict} {Title}{(Regulatory ? string.Empty : " (advisory)")}";
+
+    public bool IsMet => Verdict != DoesNotMeet;
 }

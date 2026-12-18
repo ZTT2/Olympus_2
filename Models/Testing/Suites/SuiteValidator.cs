@@ -173,7 +173,7 @@ public static partial class SuiteValidator
             if (test.IsChecklist) continue;
             var own = checkAll || rt.Origin != ResolvedOrigin.Base;
             var read = new List<string>();
-            foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+            foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass }.Concat(test.AuthorityLimitFormulas))
             {
                 if (string.IsNullOrWhiteSpace(text) || FormulaParser.Parse(text).Root is not { } root) continue;
                 foreach (var id in FormulaWalker.TestIds(root))
@@ -239,7 +239,8 @@ public static partial class SuiteValidator
             var test = rt.Test;
             if (!checkAll && rt.Origin == ResolvedOrigin.Base) continue;
             var hasLimits = test.Limits is { } lim &&
-                (!string.IsNullOrWhiteSpace(lim.Min) || !string.IsNullOrWhiteSpace(lim.Max) || !string.IsNullOrWhiteSpace(lim.Pass));
+                (!string.IsNullOrWhiteSpace(lim.Min) || !string.IsNullOrWhiteSpace(lim.Max) || !string.IsNullOrWhiteSpace(lim.Pass))
+                || test.AuthorityLimits is { Count: > 0 };
             if (test.IsInformational && hasLimits)
                 problems.Add(new SuiteProblem("S409", ProblemSeverity.Error, scope, test.Id, prefix + "An Informational test can't have limits."));
             if (!test.IsChecklist && !test.IsInformational && !hasLimits)
@@ -277,6 +278,7 @@ public static partial class SuiteValidator
             Use(FormulaPart.Min, test.Limits?.Min);
             Use(FormulaPart.Max, test.Limits?.Max);
             Use(FormulaPart.Pass, test.Limits?.Pass);
+            foreach (var formula in test.AuthorityLimitFormulas) Use(FormulaPart.Max, formula);
 
             // A formula that doesn't parse says nothing about which inputs it reads; the parse error is reported already.
             if (unparsed) continue;
@@ -581,7 +583,7 @@ public static partial class SuiteValidator
 
     private static IEnumerable<string> TestsRead(SuiteTest test)
     {
-        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass }.Concat(test.AuthorityLimitFormulas))
         {
             if (string.IsNullOrWhiteSpace(formula) || FormulaParser.Parse(formula).Root is not { } root) continue;
             var ids = new List<string>();
@@ -592,7 +594,7 @@ public static partial class SuiteValidator
 
     private static bool ReadsComponent(SuiteTest test)
     {
-        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass })
+        foreach (var formula in new[] { test.Formula, test.Applies, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass }.Concat(test.AuthorityLimitFormulas))
         {
             if (string.IsNullOrWhiteSpace(formula) || FormulaParser.Parse(formula).Root is not { } root) continue;
             var found = false;

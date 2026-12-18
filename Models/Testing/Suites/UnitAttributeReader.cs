@@ -241,6 +241,10 @@ public static class UnitAttributeReader
                 if (op.Set is { } set) CollectPatch(set, Add);
             }
 
+        // Authority limits of a jurisdiction are chosen by the unit's: the session's snapshot keeps it, so a retest chooses the same.
+        if (family == VariableKind.Unit && definition.Tests.Concat(definition.Overrides.SelectMany(l => l.Ops).Select(o => o.Test).OfType<SuiteTest>())
+                .Any(t => t.AuthorityLimits?.Any(a => a.Jurisdiction is not null) == true))
+            keys.Add(JurisdictionKey);
         return keys.ToList();
     }
 
@@ -258,6 +262,7 @@ public static class UnitAttributeReader
         add(test.Limits?.Min);
         add(test.Limits?.Max);
         add(test.Limits?.Pass);
+        foreach (var formula in test.AuthorityLimitFormulas) add(formula);
     }
 
     private static void CollectPatch(JsonNode? node, Action<string?> add)

@@ -567,7 +567,7 @@ public static partial class SuiteJson
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
                 "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds", "forEach",
-                "changeFlagPercent", "minutes", "testCases", "library", "requirements");
+                "changeFlagPercent", "minutes", "testCases", "library", "requirements", "authorityLimits");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)

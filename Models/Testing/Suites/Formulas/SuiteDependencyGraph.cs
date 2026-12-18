@@ -64,7 +64,7 @@ public sealed class SuiteDependencyGraph
             if (!seen.Add(t.Id) || t.IsChecklist) continue;
             var source = index[t.Id];
             var found = new SortedSet<int>();
-            foreach (var text in new[] { t.Formula, t.Limits?.Min, t.Limits?.Max, t.Limits?.Pass, t.When })
+            foreach (var text in new[] { t.Formula, t.Limits?.Min, t.Limits?.Max, t.Limits?.Pass, t.When }.Concat(t.AuthorityLimitFormulas))
             {
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 var parsed = FormulaParser.Parse(text);

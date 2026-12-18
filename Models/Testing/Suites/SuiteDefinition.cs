@@ -131,6 +131,18 @@ public sealed class SuiteTest
     public List<string>? Requirements { get; set; }
 
     /// <summary>
+    /// The authority limits (glossary): limits of this test that a regulator or another body sets beside the practice's own <see cref="Limits"/>, each with its
+    /// citation. One tied to a jurisdiction applies only to units in it or under it (<see cref="Compliance.RegulationLibrary.Chain"/>); the resolver keeps those
+    /// and leaves the rest out. Null means none. Optional and additive (suite file key <c>authorityLimits</c>, written only when set).
+    /// </summary>
+    public List<SuiteAuthorityLimit>? AuthorityLimits { get; set; }
+
+    /// <summary>The min, max and pass formulas of every authority limit, in order (empty ones included), for the readers that walk a test's formulas.</summary>
+    [JsonIgnore]
+    public IEnumerable<string?> AuthorityLimitFormulas =>
+        AuthorityLimits?.SelectMany(a => new[] { a.Limits.Min, a.Limits.Max, a.Limits.Pass }) ?? Enumerable.Empty<string?>();
+
+    /// <summary>
     /// Set only on a for-each instance, never stored: the key of the fitted component under test (<see cref="ForEachExpander"/>).
     /// Empty on the one Not performed row of a unit with none of that kind fitted.
     /// </summary>
@@ -217,6 +229,34 @@ public sealed class SuiteLimits
     /// <summary>True when the result must be strictly below <see cref="Max"/> (prints "&lt; max"); false: at or below.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MaxExclusive { get; set; }
+}
+
+/// <summary>
+/// One authority limit (glossary) of a suite test: who sets it (<see cref="Authority"/>, such as "Texas" or "ACR"), where it applies (<see cref="Jurisdiction"/>, a
+/// jurisdiction code, or null for everywhere), its citation, and its limits as formulas like the test's own. A regulatory one is the law there: failing it fails the
+/// result. An advisory one (a recommendation, an accreditation body's) is shown beside the result and asks for the physicist's call, but does not fail it.
+/// </summary>
+public sealed class SuiteAuthorityLimit
+{
+    /// <summary>Who sets the limit, as printed ("Texas", "United States", "ACR"); at most 100 characters.</summary>
+    public string Authority { get; set; } = string.Empty;
+
+    /// <summary>The jurisdiction code where the limit applies (<c>US-TX</c>); null: it applies to every unit (ACR, a manufacturer).</summary>
+    public string? Jurisdiction { get; set; }
+
+    /// <summary>Where the limit is written ("25 TAC 289.227(j)(3)"); at most 200 characters.</summary>
+    public string? Citation { get; set; }
+
+    /// <summary>The key of the regulatory requirement it comes from (<see cref="Compliance.RegulatoryRequirement.BuiltInKey"/>); null when none.</summary>
+    public string? RequirementKey { get; set; }
+
+    public SuiteLimits Limits { get; set; } = new();
+
+    /// <summary>True when the limit is the law where it applies (default); false for an advisory limit.</summary>
+    public bool Regulatory { get; set; } = true;
+
+    /// <summary>"Texas, 25 TAC 289.227(j)(3)": the authority and its citation, as a verdict names them.</summary>
+    [JsonIgnore] public string Title => string.IsNullOrWhiteSpace(Citation) ? Authority : $"{Authority}, {Citation}";
 }
 
 /// <summary>Parameters for made-up demonstration readings (<see cref="TestSample"/> plus the generator style).</summary>

@@ -663,6 +663,15 @@ public static partial class FormulaValidator
             Add(test, "pass", FormulaPart.Pass, test.Limits?.Pass);
             if (test.Limits is { } limits && !string.IsNullOrWhiteSpace(limits.Pass) && (!string.IsNullOrWhiteSpace(limits.Min) || !string.IsNullOrWhiteSpace(limits.Max)))
                 problems.Add(new FormulaProblem(test.Id, "pass", new FormulaError("F212", "pass can't be combined with min or max", 0, 0)));
+            if (!test.IsInformational)
+                for (var i = 0; i < (test.AuthorityLimits?.Count ?? 0); i++)
+                {
+                    var authority = test.AuthorityLimits![i];
+                    var name = $"authorityLimits[{i.ToString(System.Globalization.CultureInfo.InvariantCulture)}]";
+                    Add(test, name + ".min", FormulaPart.Min, authority.Limits.Min);
+                    Add(test, name + ".max", FormulaPart.Max, authority.Limits.Max);
+                    Add(test, name + ".pass", FormulaPart.Pass, authority.Limits.Pass);
+                }
 
             void Add(SuiteTest owner, string name, FormulaPart part, string? text)
             {
