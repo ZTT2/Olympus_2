@@ -54,6 +54,10 @@
                         <TextBlock Text="Add Rule" />
                     </StackPanel>
                 </Button>
+                <!-- A regional interval: the same state rule for every site in the state -->
+                <CheckBox IsVisible="{Binding HasRegionSites}" IsChecked="{Binding CopyToRegion}" ToolTip.Tip="{Binding CopyToRegionHint}">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding CopyToRegionText}" />
+                </CheckBox>
             </StackPanel>
         </ScrollViewer>
         <shadUi:Card.Footer>

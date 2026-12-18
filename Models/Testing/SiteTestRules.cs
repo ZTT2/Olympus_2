@@ -173,6 +173,33 @@ public static class SiteTestRules
         transaction.Commit();
     }
 
+    /// <summary>
+    /// The other live sites in the same state or region as <paramref name="site"/> (same jurisdiction code), by name; empty when the site has no region.
+    /// Where a state rule sets an interval for every site in the state, <see cref="CopyToSites"/> gives it to them in one go.
+    /// </summary>
+    public static List<Sites> SitesInSameRegion(Sites site, IEnumerable<Sites> sites)
+    {
+        var code = Compliance.UnitJurisdiction.CodeOf(site);
+        if (!Compliance.UnitJurisdiction.IsRegion(code)) return new List<Sites>();
+        return sites.Where(s => s.SiteID != site.SiteID && !s.IsArchived && string.Equals(Compliance.UnitJurisdiction.CodeOf(s), code, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// Gives each of <paramref name="siteIds"/> the rules <paramref name="rules"/> (a regional interval: one state rule for every site in the state). A site's
+    /// rule for the same modality is replaced; its rules for other modalities stay. Each site is saved and audited as <see cref="Save"/> saves one.
+    /// </summary>
+    public static void CopyToSites(IEnumerable<int> siteIds, IReadOnlyList<SiteTestRule> rules)
+    {
+        if (Problem(rules) is { } problem) throw new ArgumentException(problem, nameof(rules));
+        var copied = rules.Select(r => Key(r.Modality)).ToHashSet();
+        foreach (var siteId in siteIds.Distinct())
+        {
+            var merged = ForSite(siteId).Where(r => !copied.Contains(Key(r.Modality))).Concat(rules.Select(r => r with { Id = 0, SiteId = siteId })).ToList();
+            Save(siteId, merged);
+        }
+    }
+
     /// <summary>"CT: Every 12 months · Required: …; Every modality: …" (the audit text); null without rules.</summary>
     public static string? Describe(IEnumerable<SiteTestRule> rules)
     {

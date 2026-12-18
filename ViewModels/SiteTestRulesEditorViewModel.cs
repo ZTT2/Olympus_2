@@ -66,7 +66,22 @@ public partial class SiteTestRulesEditorViewModel : ViewModelBase
         _modalities = siteModalities.Select(m => Olympus_2.Data.Modalities.Normalize(m) ?? m).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m!)
             .Concat(Olympus_2.Data.Modalities.All).Distinct(StringComparer.OrdinalIgnoreCase).Prepend(SiteTestRules.EveryModality).ToList();
         foreach (var rule in rules) Rows.Add(new SiteTestRuleRow(_modalities, rule, Remove));
+        _regionSites = SiteTestRules.SitesInSameRegion(site, EquipmentManager.GetSites());
+        var region = Olympus_2.Models.Compliance.RegulationLibrary.FindCode(Olympus_2.Models.Compliance.UnitJurisdiction.CodeOf(site))?.Name;
+        CopyToRegionText = $"Also give these rules to the {_regionSites.Count.Plural("other site")} in {region}";
+        CopyToRegionHint = "A state rule for every site: a site's rule for the same modality is replaced, its other rules stay. " +
+                           string.Join(", ", _regionSites.Take(5).Select(s => s.Name)) + (_regionSites.Count > 5 ? "…" : string.Empty);
     }
+
+    private readonly List<Sites> _regionSites;
+
+    /// <summary>The site has other live sites in its state or region, so the rules can be copied to them (a regional interval).</summary>
+    public bool HasRegionSites => _regionSites.Count > 0;
+
+    public string CopyToRegionText { get; }
+    public string CopyToRegionHint { get; }
+
+    [ObservableProperty] private bool _copyToRegion;
 
     public string Lead { get; }
     public ObservableCollection<SiteTestRuleRow> Rows { get; } = new();
@@ -112,7 +127,11 @@ public partial class SiteTestRulesEditorViewModel : ViewModelBase
             return;
         }
 
-        if (Attempt(() => SiteTestRules.Save(_siteId, rules), "Could not save the test rules.") is { } failure)
+        if (Attempt(() =>
+            {
+                SiteTestRules.Save(_siteId, rules);
+                if (CopyToRegion && rules.Count > 0) SiteTestRules.CopyToSites(_regionSites.Select(s => s.SiteID ?? 0).Where(id => id > 0), rules);
+            }, "Could not save the test rules.") is { } failure)
         {
             ValidationMessage = failure;
             return;

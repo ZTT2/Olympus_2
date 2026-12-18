@@ -109,4 +109,33 @@ public class JurisdictionTests
         Assert.Equal("US-TX", UnitJurisdiction.CodeOf(EquipmentManager.GetUnits().Single(u => u.SerialNumber == "J-1")));
         Assert.Null(EquipmentManager.GetSite(site.SiteID!.Value)!.Country);
     }
+
+    [Fact]
+    public void A_state_rule_can_be_copied_to_every_site_in_the_state()
+    {
+        using var db = TestDatabase.Create();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        Sites Add(string name, string state)
+        {
+            var site = new Sites { Name = name, FacilityName = name, AddressLine1 = "1 Main", City = "Town", State = state, ZIP = "79901", Shortcode = name[..2] };
+            Assert.True(EquipmentManager.AddSite(site));
+            return site;
+        }
+
+        var austin = Add("Austin", "Texas");
+        var dallas = Add("Dallas", "Texas");
+        var reno = Add("Reno", "Nevada");
+        Olympus_2.Models.Testing.SiteTestRules.Save(dallas.SiteID!.Value, [new(0, dallas.SiteID!.Value, Modalities.CT, 6, null, "Old"), new(0, dallas.SiteID!.Value, Modalities.XRayRoom, 24, null, null)]);
+
+        var others = Olympus_2.Models.Testing.SiteTestRules.SitesInSameRegion(austin, EquipmentManager.GetSites());
+        Assert.Equal(new[] { "Dallas" }, others.Select(s => s.Name));
+
+        var rule = new Olympus_2.Models.Testing.SiteTestRule(0, austin.SiteID!.Value, Modalities.CT, 12, null, "25 TAC 289.227");
+        Olympus_2.Models.Testing.SiteTestRules.CopyToSites(others.Select(s => s.SiteID!.Value), [rule]);
+        var dallasRules = Olympus_2.Models.Testing.SiteTestRules.ForSite(dallas.SiteID!.Value);
+        Assert.Equal(2, dallasRules.Count);
+        Assert.Equal((12, "25 TAC 289.227"), dallasRules.Where(r => r.Modality == Modalities.CT).Select(r => (r.IntervalMonths ?? 0, r.Reason)).Single());
+        Assert.Equal(24, dallasRules.Single(r => r.Modality == Modalities.XRayRoom).IntervalMonths);
+        Assert.Empty(Olympus_2.Models.Testing.SiteTestRules.ForSite(reno.SiteID!.Value));
+    }
 }
