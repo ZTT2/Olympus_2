@@ -16,3 +16,4 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 
 ## Log
 - 2026-12-18: picks received (35), docs written, baseline check on master 2.104.1 running.
+- 2026-12-18: baseline full Run-Tests on master in the cloud: 58 min, one Olympus_2.Tests shard OOM-killed (exit 137) while 3 workers built, JoiningTests sync test timed out under load. Rule from now: workers run the Release build + filtered tests only; the lead runs the full suite at merge with workers idle (try `-Shards 2`). Run-Tests' backlog check calls `powershell`, absent on Linux (harmless).
