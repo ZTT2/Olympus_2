@@ -45,6 +45,10 @@
                                 <NumericUpDown Value="{Binding BreastHvl}" Minimum="0" Increment="0.01" FormatString="0.###" MinWidth="110" AutomationProperties.Name="Half-value layer in mm Al" />
                             </StackPanel>
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Measured with (target/filter, e.g. W/Rh)" />
+                                <TextBox Text="{Binding BreastTargetFilter}" MinWidth="110" PlaceholderText="W/Rh" AutomationProperties.Name="Target and filter the output and HVL were measured with" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Classes="Caption" Text="Measured above the detector (cm)" />
                                 <NumericUpDown Value="{Binding BreastOutputHeight}" Minimum="0" Increment="0.5" FormatString="0.#" MinWidth="110" AutomationProperties.Name="Height of the measuring point above the detector in cm" />
                             </StackPanel>

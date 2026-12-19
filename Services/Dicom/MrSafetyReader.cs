@@ -12,7 +12,7 @@ using Olympus_2.Models.Dosimetry;
 namespace Olympus_2.Services.Dicom;
 
 /// <summary>
-/// Reads the scanner's SAR, dB/dt, operating mode and (when the practice names a tag) B1+rms from the headers of MR series (B5.19).
+/// Reads the scanner's SAR, dB/dt, operating mode and B1+rms (the standard attribute (0018,1320), else a tag the practice names) from the headers of MR series (B5.19).
 /// Classic images: SAR (0018,1316) and dB/dt (0018,1318). Enhanced MR: the Specific Absorption Rate Sequence (0018,9239; definition
 /// IEC whole body, partial body, head), the Gradient Output (0018,9182) of type dB/dt, and the Operating Mode Sequence (0018,9176; RF
 /// and gradient). The first image of each series that carries any of them is kept. No patient name or ID is read.
@@ -22,6 +22,9 @@ public static class MrSafetyReader
     public const int MaxFiles = 20000;
 
     // (0018,9239) Specific Absorption Rate Sequence and its items, (0018,9176) Operating Mode Sequence and its items.
+    /// <summary>The standard B1rms attribute (0018,1320), in µT.</summary>
+    public static readonly DicomTag B1rmsTag = new(0x0018, 0x1320);
+
     private static readonly DicomTag SarSequence = new(0x0018, 0x9239);
     private static readonly DicomTag SarDefinition = new(0x0018, 0x9179);
     private static readonly DicomTag SarValue = new(0x0018, 0x9181);
@@ -77,8 +80,10 @@ public static class MrSafetyReader
             if (dbdt is null && (DicomFileReader.Text(item, GradientOutputType) ?? string.Empty).ToUpperInvariant().Contains("DB_DT"))
                 dbdt = DicomTagMap.Number(item, GradientOutput);
 
-        double? b1 = null;
-        foreach (var tag in b1Tags)
+        // the standard B1rms (0018,1320), µT, first; a private tag the practice named only when the standard one is absent
+        double? b1 = DicomTagMap.Number(ds, B1rmsTag) is { } std and > 0 ? std : null;
+        if (b1 is null)
+            foreach (var tag in b1Tags)
             if (DicomTagMap.Number(ds, tag) is { } v and > 0) { b1 = v; break; }
 
         if (sar is null && head is null && dbdt is null && rfMode is null && b1 is null) return null;

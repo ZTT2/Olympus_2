@@ -37,7 +37,11 @@ public sealed record BreastDoseFactors
     /// <summary>s by target/filter ("W/Rh").</summary>
     public IReadOnlyDictionary<string, double> S { get; init; } = new Dictionary<string, double>();
 
-    /// <summary>The built-in tables: g from Dance 2000 (2 to 8 cm), c = 1 (50 % glandular), s per target/filter, T = 1.</summary>
+    /// <summary>s for tomosynthesis by target/filter, then thickness (cm): Dance 2011 gives W/Al a value per thickness. Used instead of <see cref="S"/> for a DBT exam.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<(double Thickness, double Value)>> STomo { get; init; } =
+        new Dictionary<string, IReadOnlyList<(double, double)>>();
+
+    /// <summary>The built-in tables: g from Dance 2000 (2 to 11 cm), c = 1 (50 % glandular), s per target/filter, T = 1.</summary>
     public static BreastDoseFactors Default { get; } = Parse(DefaultText, out _)!;
 
     public const string DefaultText = """
@@ -52,7 +56,11 @@ public sealed record BreastDoseFactors
         g 6.0: 0.135 0.154 0.172 0.192 0.214 0.236 0.261
         g 7.0: 0.114 0.130 0.145 0.163 0.177 0.202 0.224
         g 8.0: 0.098 0.112 0.126 0.140 0.154 0.175 0.195
-        # c = 1 assumes a 50 % glandular breast. Enter the c factors for your population's glandularity (Dance 2000) to change it.
+        # 9 to 11 cm: the end columns are a reviewer's recall of Dance 2000 (verify); the columns between follow the 8 cm row's shape.
+        g 9.0: 0.086 0.098 0.111 0.123 0.136 0.154 0.172
+        g 10.0: 0.076 0.087 0.099 0.110 0.121 0.138 0.154
+        g 11.0: 0.069 0.079 0.089 0.099 0.109 0.124 0.139
+        # c = 1 assumes a 50 % glandular breast: every estimate says so while c is 1. Enter the c factors for your population's glandularity (Dance 2000) to change it.
         c 2.0: 1.000
         c 8.0: 1.000
         # T = 1 means no tomosynthesis correction. Enter Dance 2011's T for the unit's angular range to change it.
@@ -64,6 +72,12 @@ public sealed record BreastDoseFactors
         s Rh/Al: 1.044
         s W/Rh: 1.042
         s W/Ag: 1.042
+        s W/Al: 1.05
+        # "sT <target/filter> <cm>:" is s for tomosynthesis exams of that thickness (Dance 2011, W/Al about 1.08 to 1.21): used instead of "s" for a DBT exam
+        # when the target/filter has such rows. The 2 and 8 cm ends are a reviewer's recall and the 5 cm row is between them: verify, then edit.
+        sT W/Al 2.0: 1.08
+        sT W/Al 5.0: 1.145
+        sT W/Al 8.0: 1.21
         """;
 
     /// <summary>The tables from their text; null with <paramref name="problem"/> set when a line cannot be read or a table is missing.</summary>
@@ -75,6 +89,7 @@ public sealed record BreastDoseFactors
         var c = new List<(double, double)>();
         var t = new List<(double, double)>();
         var s = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        var sTomo = new Dictionary<string, List<(double, double)>>(StringComparer.OrdinalIgnoreCase);
         var number = NumberStyles.Float;
         var inv = CultureInfo.InvariantCulture;
         var number1 = 0;
@@ -115,6 +130,11 @@ public sealed record BreastDoseFactors
                 case "S" when nums.Count == 1:
                     s[parts[1]] = nums[0];
                     break;
+                case "ST" when nums.Count == 1 && parts[1].LastIndexOf(' ') is > 0 and var sp && double.TryParse(parts[1][(sp + 1)..], number, inv, out var st):
+                    var key = parts[1][..sp].Trim();
+                    if (!sTomo.TryGetValue(key, out var list)) sTomo[key] = list = new List<(double, double)>();
+                    list.Add((st, nums[0]));
+                    break;
                 default:
                     problem = $"Line {number1}: could not read \"{head}\".";
                     return null;
@@ -126,7 +146,8 @@ public sealed record BreastDoseFactors
         {
             HvlColumns = hvl, G = g.OrderBy(r => r.Item1).ToList(),
             C = (c.Count > 0 ? c : new List<(double, double)> { (2, 1) }).OrderBy(r => r.Item1).ToList(),
-            T = (t.Count > 0 ? t : new List<(double, double)> { (2, 1) }).OrderBy(r => r.Item1).ToList(), S = s
+            T = (t.Count > 0 ? t : new List<(double, double)> { (2, 1) }).OrderBy(r => r.Item1).ToList(), S = s,
+            STomo = sTomo.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<(double Thickness, double Value)>)kv.Value.OrderBy(r => r.Item1).ToList(), StringComparer.OrdinalIgnoreCase)
         };
     }
 
@@ -140,6 +161,8 @@ public sealed record BreastDoseFactors
         foreach (var (th, v) in C) text.AppendLine($"c {N(th)}: {N(v)}");
         foreach (var (th, v) in T) text.AppendLine($"T {N(th)}: {N(v)}");
         foreach (var (k, v) in S) text.AppendLine($"s {k}: {N(v)}");
+        foreach (var (k, rows) in STomo)
+            foreach (var (th, v) in rows) text.AppendLine($"sT {k} {N(th)}: {N(v)}");
         return text.ToString();
     }
 
@@ -182,6 +205,13 @@ public sealed record BreastDoseFactors
     {
         var key = $"{Short(target)}/{Short(filter)}";
         return S.TryGetValue(key, out var v) ? v : null;
+    }
+
+    /// <summary>s for an exam: for tomosynthesis the per-thickness row of the target/filter when the table has one, else <see cref="SFactor(string?, string?)"/>.</summary>
+    public double? SFactor(string? target, string? filter, double thicknessCm, bool tomo)
+    {
+        var key = $"{Short(target)}/{Short(filter)}";
+        return tomo && STomo.TryGetValue(key, out var rows) && rows.Count > 0 ? Interpolate(rows.Select(r => (r.Thickness, r.Value)).ToList(), thicknessCm) : SFactor(target, filter);
     }
 
     /// <summary>"Molybdenum" or "MOLY" → "Mo", "Rhodium" or "RH" → "Rh", "Tungsten" → "W", "Silver" → "Ag", "Aluminum" → "Al".</summary>

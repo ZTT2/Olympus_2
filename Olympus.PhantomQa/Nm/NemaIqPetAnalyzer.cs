@@ -7,8 +7,8 @@ namespace Olympus.PhantomQa.Nm;
 /// the contrast recovery (hot: Q_H = (C_H ÷ C_B − 1) ÷ (a_H ÷ a_B − 1) × 100; cold: Q_C = (1 − C_C ÷ C_B) × 100) with C_H the mean in a ROI of the
 /// sphere's inner diameter on the central slice and C_B the mean of the background ROIs of that size, and the background variability
 /// N = SD of the background ROI means ÷ their mean × 100, over background ROIs of that size on the central slice and the slices 10 and 20 mm
-/// either side. The standard asks for 12 ROIs per slice; this analysis places as many as fit (spread over the background, away from the
-/// spheres and the wall) and says how many. The activity ratio a_H ÷ a_B is the table's (4 or 8).
+/// either side. The standard asks for 12 ROIs per slice; this analysis places as many as fit (around the phantom's edge, away from the
+/// spheres, the lung insert and the wall) and says how many. The activity ratio a_H ÷ a_B is the table's (4 or 8).
 /// </summary>
 public sealed class NemaIqPetAnalyzer(PetPhantomTable? table = null) : IPhantomAnalyzer
 {
@@ -97,12 +97,18 @@ public sealed class NemaIqPetAnalyzer(PetPhantomTable? table = null) : IPhantomA
             }
             double cb = means.Average();
             double sd = Math.Sqrt(means.Sum(m => (m - cb) * (m - cb)) / (means.Count - 1));
-            double recovery = t.Hot ? (sphere / cb - 1) / (_table.ActivityRatio - 1) * 100 : (1 - sphere / cb) * 100;
             double variability = sd / cb * 100;
             readings[PhantomReadings.Mean(t.Id)] = sphere;
             readings[PhantomReadings.Mean("bg-" + t.Id)] = cb;
-            metrics.Add(new QaMetric(RecoveryTest(t.Id), group, $"{t.Label}: contrast recovery ({(t.Hot ? "hot" : "cold")})", "%", recovery, null, recovery,
-                NmAttributes.F($"Sphere {sphere:0.0}, background {cb:0.0}") + (t.Hot ? NmAttributes.F($", activity ratio {_table.ActivityRatio:0.#}:1") : string.Empty), null, t.Id, window));
+            if (t.Hot && Math.Abs(_table.ActivityRatio - 1) < 1e-9)
+                metrics.Add(new QaMetric(RecoveryTest(t.Id), group, $"{t.Label}: contrast recovery (hot)", "%", null, null, null, string.Empty,
+                    "Not computed: the activity ratio is 1:1, so hot contrast recovery (a_H ÷ a_B − 1 = 0) is undefined. Set the table's activity ratio (4 or 8).", t.Id, window));
+            else
+            {
+                double recovery = t.Hot ? (sphere / cb - 1) / (_table.ActivityRatio - 1) * 100 : (1 - sphere / cb) * 100;
+                metrics.Add(new QaMetric(RecoveryTest(t.Id), group, $"{t.Label}: contrast recovery ({(t.Hot ? "hot" : "cold")})", "%", recovery, null, recovery,
+                    NmAttributes.F($"Sphere {sphere:0.0}, background {cb:0.0}") + (t.Hot ? NmAttributes.F($", activity ratio {_table.ActivityRatio:0.#}:1") : string.Empty), null, t.Id, window));
+            }
             metrics.Add(new QaMetric(VariabilityTest(t.Id), "Background variability", $"{t.Label}: background variability", "%", variability, null, variability,
                 NmAttributes.F($"{means.Count} background ROIs of {t.DiameterMm:0} mm on {slices.Count} slices (NEMA asks for {RoisPerSlice} per slice)"), null, null, window));
         }
@@ -112,31 +118,53 @@ public sealed class NemaIqPetAnalyzer(PetPhantomTable? table = null) : IPhantomA
     }
 
     /// <summary>
-    /// Up to <see cref="RoisPerSlice"/> centres for background ROIs of radius <paramref name="radius"/>: on a 4 mm grid inside the phantom
-    /// (the wall and every sphere kept <see cref="ClearanceMm"/> clear), each new one the farthest from those chosen (the first the nearest to the centre).
+    /// Up to <see cref="RoisPerSlice"/> centres for background ROIs of radius <paramref name="radius"/>: first NEMA's pattern of 12 positions around the
+    /// phantom near its edge (one per 30 degrees, the outermost valid spot on each ray from the phantom's centre), then, if some are not valid, spots
+    /// from a 4 mm grid, each the farthest from those chosen. A spot is valid when its ROI plus <see cref="ClearanceMm"/> lies inside the phantom's
+    /// activity mask on the central slice (so a non-circular phantom is handled), and keeps <see cref="ClearanceMm"/> clear of every sphere and of the lung insert.
     /// </summary>
     internal static List<(double X, double Y)> BackgroundSpots(PetPlacement place, double radius, List<(double R, double X, double Y)> spheres)
     {
-        var candidates = new List<(double X, double Y)>();
-        double limit = place.PhantomRadiusMm - radius - ClearanceMm;
-        for (double dy = -limit; dy <= limit; dy += 4)
-            for (double dx = -limit; dx <= limit; dx += 4)
-            {
-                if (dx * dx + dy * dy > limit * limit) continue;
-                double x = place.CentreX + dx, y = place.CentreY + dy;
-                if (spheres.Any(s => Math.Sqrt((x - s.X) * (x - s.X) + (y - s.Y) * (y - s.Y)) < radius + s.R + ClearanceMm)) continue;
-                candidates.Add((x, y));
-            }
-        var chosen = new List<(double X, double Y)>();
-        if (candidates.Count == 0) return chosen;
-        chosen.Add(candidates.MinBy(c => (c.X - place.CentreX) * (c.X - place.CentreX) + (c.Y - place.CentreY) * (c.Y - place.CentreY)));
-        while (chosen.Count < RoisPerSlice)
+        bool Valid(double x, double y)
         {
-            var next = candidates.MaxBy(c => chosen.Min(h => (c.X - h.X) * (c.X - h.X) + (c.Y - h.Y) * (c.Y - h.Y)));
-            // an ROI may not overlap one already placed
-            if (chosen.Min(h => Math.Sqrt((next.X - h.X) * (next.X - h.X) + (next.Y - h.Y) * (next.Y - h.Y))) < 2 * radius * 0.9) break;
-            chosen.Add(next);
+            if (spheres.Any(s => Math.Sqrt((x - s.X) * (x - s.X) + (y - s.Y) * (y - s.Y)) < radius + s.R + ClearanceMm)) return false;
+            if (place.Lung is { } l && Math.Sqrt((x - l.X) * (x - l.X) + (y - l.Y) * (y - l.Y)) < radius + l.R + ClearanceMm) return false;
+            var d = NuclearImages.Disc(place.Lesion, x, y, radius + ClearanceMm);
+            return d.Count > 0 && d.Min > 0.25 * place.TypicalValue;
         }
-        return chosen;
+
+        bool Free(List<(double X, double Y)> chosen, double x, double y) =>
+            chosen.All(h => Math.Sqrt((x - h.X) * (x - h.X) + (y - h.Y) * (y - h.Y)) >= 2 * radius * 0.9);
+
+        var result = new List<(double X, double Y)>();
+        double maxR = place.PhantomRadiusMm * 1.4;
+        for (int k = 0; k < RoisPerSlice; k++)
+        {
+            double a = k * 2 * Math.PI / RoisPerSlice;
+            for (double rad = maxR; rad >= 0; rad -= 2)
+            {
+                double x = place.CentreX + rad * Math.Cos(a), y = place.CentreY + rad * Math.Sin(a);
+                if (!Valid(x, y)) continue;
+                if (Free(result, x, y)) result.Add((x, y));
+                break;
+            }
+        }
+        if (result.Count >= RoisPerSlice) return result;
+        var candidates = new List<(double X, double Y)>();
+        for (double dy = -maxR; dy <= maxR; dy += 4)
+            for (double dx = -maxR; dx <= maxR; dx += 4)
+            {
+                double x = place.CentreX + dx, y = place.CentreY + dy;
+                if (Valid(x, y)) candidates.Add((x, y));
+            }
+        while (result.Count < RoisPerSlice && candidates.Count > 0)
+        {
+            var next = result.Count == 0
+                ? candidates.MinBy(c => (c.X - place.CentreX) * (c.X - place.CentreX) + (c.Y - place.CentreY) * (c.Y - place.CentreY))
+                : candidates.MaxBy(c => result.Min(h => (c.X - h.X) * (c.X - h.X) + (c.Y - h.Y) * (c.Y - h.Y)));
+            if (!Free(result, next.X, next.Y)) break;   // an ROI may not overlap one already placed
+            result.Add(next);
+        }
+        return result;
     }
 }

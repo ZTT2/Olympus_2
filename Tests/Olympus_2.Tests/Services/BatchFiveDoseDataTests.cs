@@ -35,7 +35,9 @@ public class BatchFiveDoseDataTests
         // Halfway between 3 and 4 cm and between HVL 0.30 and 0.35: the mean of the four corners.
         Assert.Equal((0.274 + 0.309 + 0.207 + 0.235) / 4, f.GFactor(3.5, 0.325), 6);
         Assert.Equal(0.390, f.GFactor(1.0, 0.30), 6);    // thinner than the table: the first row
-        Assert.Equal(0.195, f.GFactor(12, 0.60), 6);     // thicker and wider than the table: the last cell
+        Assert.Equal(0.139, f.GFactor(12, 0.60), 6);     // thicker and wider than the table (11 cm is the last row): the last cell
+        Assert.Equal(0.172, f.GFactor(9, 0.60), 6);      // 9 cm: the reviewer-recalled end value
+        Assert.Equal(0.069, f.GFactor(11, 0.30), 6);
         Assert.Equal(1.042, f.SFactor("Tungsten", "Rhodium"));
         Assert.Null(f.SFactor("Cu", "Cu"));
     }
@@ -71,6 +73,37 @@ public class BatchFiveDoseDataTests
         Assert.Null(BreastDoseModel.Estimate(Exam(), new BreastUnitInputs { HvlMm = 0.4 }, BreastDoseFactors.Default));      // no output
         Assert.Null(BreastDoseModel.Estimate(Exam(), new BreastUnitInputs { OutputMgyPerMas = 0.1 }, BreastDoseFactors.Default));   // no HVL
         Assert.Null(BreastDoseModel.Estimate(Exam(thicknessMm: 0), Unit, BreastDoseFactors.Default));
+    }
+
+    [Fact]
+    public void W_Al_has_an_s_factor_and_a_tomosynthesis_row_per_thickness_and_the_text_round_trips()
+    {
+        var f = BreastDoseFactors.Default;
+        Assert.Equal(1.05, f.SFactor("Tungsten", "Aluminum"));
+        Assert.Equal(1.05, f.SFactor("W", "Al", 5, tomo: false));
+        Assert.Equal(1.145, f.SFactor("W", "Al", 5, tomo: true)!.Value, 6);
+        Assert.Equal(1.21, f.SFactor("W", "Al", 9, tomo: true)!.Value, 6);          // beyond the last row: the last value
+        Assert.Equal(1.042, f.SFactor("W", "Rh", 5, tomo: true));                    // no per-thickness rows: the plain s
+        var again = BreastDoseFactors.Parse(f.ToText(), out var problem)!;
+        Assert.Null(problem);
+        Assert.Equal(1.145, again.SFactor("W", "Al", 5, tomo: true)!.Value, 6);
+        Assert.Equal(1.05, again.SFactor("W", "Al"));
+    }
+
+    [Fact]
+    public void An_exam_with_another_target_filter_than_the_measured_one_has_no_estimate_and_c_of_one_is_said()
+    {
+        var unit = Unit with { TargetFilter = "Mo/Mo" };
+        var same = BreastDoseModel.Estimate(Exam(target: "Molybdenum", filter: "MOLY"), unit, BreastDoseFactors.Default);
+        Assert.NotNull(same);
+        Assert.Contains("50 % glandularity assumed (c = 1)", same!.Working);
+        Assert.Contains(same.Notes, n => n.Contains("50 % glandularity", StringComparison.Ordinal));
+        Assert.Null(BreastDoseModel.Estimate(Exam(target: "W", filter: "Rh"), unit, BreastDoseFactors.Default));
+        var rows = BreastDoseReview.Review(new[] { Exam(target: "W", filter: "Rh", agd: 1.2, key: "x") }, _ => unit, BreastDoseFactors.Default);
+        Assert.Contains("measured with Mo/Mo, this exam used W/Rh", rows[0].NoEstimateReason);
+        Assert.Equal("Agrees (50 % glandularity assumed (c = 1))", BreastDoseReview.Review(new[] { Exam(key: "y", agd: BreastDoseModel.Estimate(Exam(), Unit, BreastDoseFactors.Default)!.AgdMgy) },
+            _ => Unit, BreastDoseFactors.Default)[0].FlagText);
+        Assert.Equal("Mo/Mo", BreastUnitInputs.Parse(unit.ToText()).TargetFilter);
     }
 
     [Fact]
@@ -137,13 +170,13 @@ public class BatchFiveDoseDataTests
     }
 
     [Fact]
-    public void An_image_header_gives_the_exposure_and_a_small_organ_dose_is_read_as_gray()
+    public void An_image_header_gives_the_exposure_and_its_organ_dose_is_read_as_decigray()
     {
         var ds = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian)
         {
             { DicomTag.Modality, "MG" }, { DicomTag.SOPClassUID, "1.2.840.10008.5.1.4.1.1.1.2" }, { DicomTag.KVP, "28" }, { DicomTag.AnodeTargetMaterial, "TUNGSTEN" },
             { DicomTag.FilterMaterial, "RHODIUM" }, { DicomTag.BodyPartThickness, "47" }, { DicomTag.Exposure, "95" }, { DicomTag.DistanceSourceToDetector, "660" },
-            { DicomTag.OrganDose, "0.0021" }, { DicomTag.EntranceDoseInmGy, "6.1" }, { DicomTag.ImageLaterality, "R" }, { DicomTag.ViewPosition, "MLO" },
+            { DicomTag.OrganDose, "0.021" }, { DicomTag.EntranceDoseInmGy, "6.1" }, { DicomTag.ImageLaterality, "R" }, { DicomTag.ViewPosition, "MLO" },
         };
         var e = MammoRdsr.FromImage(ds)!;
         Assert.Equal((28.0, 47.0, 95.0, 66.0), (e.Kvp, e.ThicknessMm, e.Mas, e.SidCm));
@@ -270,9 +303,10 @@ public class BatchFiveDoseDataTests
         var limits = new MrImplantLimits(FieldStrengthT: 3, MaxWholeBodySarWkg: 2, MaxB1rmsUt: 2.5, MaxOperatingMode: "NORMAL");
         var fits = MrProtocolLibrary.Check(stats.Where(s => s.UnitId == 1), limits);
         var diffusion = fits.Single(f => f.Protocol.Protocol == "Diffusion");
-        Assert.True(diffusion.Fits);
-        Assert.Contains("B1+rms", diffusion.Unknown);   // absent in the headers: not a pass
-        Assert.StartsWith("Fits what the header shows", diffusion.Text);
+        Assert.False(diffusion.Fits);                   // B1+rms is absent in the headers: not known, never a pass
+        Assert.Contains("B1+rms", diffusion.Unknown);
+        Assert.StartsWith("Not known to fit", diffusion.Text);
+        Assert.Empty(diffusion.Misses);
         var t2Fit = fits.Single(f => f.Protocol.Protocol.StartsWith("T2", StringComparison.OrdinalIgnoreCase));
         Assert.False(t2Fit.Fits);
         Assert.Contains(t2Fit.Misses, m => m.Contains("whole-body SAR up to 2.2"));
@@ -280,6 +314,33 @@ public class BatchFiveDoseDataTests
 
         var wrongField = MrProtocolLibrary.Check(stats, new MrImplantLimits(FieldStrengthT: 1.5));
         Assert.All(wrongField, f => Assert.False(f.Fits));
+    }
+
+    [Fact]
+    public void Head_sar_is_checked_and_a_missing_field_strength_or_head_sar_is_not_known_not_a_pass()
+    {
+        var withHead = new MrSeriesRecord { UnitId = 1, Protocol = "brain", WholeBodySarWkg = 1, HeadSarWkg = 3.5, FieldStrengthT = 3 };
+        var noHead = new MrSeriesRecord { UnitId = 1, Protocol = "knee", WholeBodySarWkg = 1, FieldStrengthT = null };
+        var stats = MrProtocolLibrary.Stats(new[] { withHead, noHead });
+        var fits = MrProtocolLibrary.Check(stats, new MrImplantLimits(FieldStrengthT: 3, MaxHeadSarWkg: 3.2));
+        var brain = fits.Single(f => f.Protocol.Protocol == "brain");
+        Assert.False(brain.Fits);
+        Assert.Contains(brain.Misses, m => m.Contains("head SAR up to 3.5"));
+        var knee = fits.Single(f => f.Protocol.Protocol == "knee");
+        Assert.False(knee.Fits);
+        Assert.Equal(new[] { "field strength", "head SAR" }, knee.Unknown);
+        Assert.True(MrProtocolLibrary.Check(stats, new MrImplantLimits(MaxHeadSarWkg: 4)).Single(f => f.Protocol.Protocol == "brain").Fits);
+    }
+
+    [Fact]
+    public void The_standard_B1rms_attribute_is_read_first_and_a_named_private_tag_is_the_fallback()
+    {
+        var ds = MrHeader("1.9", "t2", 1.0);
+        ds.Add(DicomVR.DS, new DicomTag(0x0021, 0x1099), "2.4");
+        Assert.Equal(2.4, MrSafetyReader.FromDataset(ds, MrSafetyReader.B1Tags("0021,1099"))!.Record.B1rmsUt);
+        ds.Add(DicomVR.DS, new DicomTag(0x0018, 0x1320), "1.7");
+        Assert.Equal(1.7, MrSafetyReader.FromDataset(ds, MrSafetyReader.B1Tags("0021,1099"))!.Record.B1rmsUt);
+        Assert.Equal(1.7, MrSafetyReader.FromDataset(ds, Array.Empty<DicomTag>())!.Record.B1rmsUt);   // no setting needed
     }
 
     [Fact]
@@ -338,6 +399,40 @@ public class BatchFiveDoseDataTests
         Assert.Equal(p, DoseOperators.Pseudonyms(names.Reverse()));
         Assert.Equal("AA", DoseOperators.Letters(26));
         Assert.Equal("Z", DoseOperators.Letters(25));
+    }
+
+    [Fact]
+    public void A_stored_book_keeps_each_operators_letter_when_the_set_of_names_changes_and_the_book_round_trips()
+    {
+        var book = OperatorPseudonymBook.Create();
+        var first = DoseOperators.Pseudonyms(new[] { "Adams, Ann", "Baker, Bob" }, book);
+        Assert.True(book.Changed);
+        var stored = OperatorPseudonymBook.Parse(book.ToText())!;
+        // a later view holds another set of names (a unit's scope): the letters of the ones already seen do not move, a new name gets the next free one
+        var later = DoseOperators.Pseudonyms(new[] { "Chen, Cy", "Baker, Bob", "adams,  ANN" }, stored);
+        Assert.Equal(first[DoseOperators.Key("Adams, Ann")], later[DoseOperators.Key("Adams, Ann")]);
+        Assert.Equal(first[DoseOperators.Key("Baker, Bob")], later[DoseOperators.Key("Baker, Bob")]);
+        Assert.Equal("Operator C", later[DoseOperators.Key("Chen, Cy")]);
+        Assert.DoesNotContain("Adams", book.ToText());   // only salted hashes are stored
+        Assert.Null(OperatorPseudonymBook.Parse("salt\nnot-a-line"));
+        // another installation (another salt) need not give the same letters
+        Assert.NotEqual(book.HashOf("x"), OperatorPseudonymBook.Create().HashOf("x"));
+    }
+
+    [Fact]
+    public void The_book_is_stored_in_a_setting_that_is_not_synced()
+    {
+        using var db = TestDatabase.Create();
+        TestUsers.SignInAsAdmin(db);
+        using (var c = Olympus_2.Data.Db.Open())
+            Olympus_2.Data.Db.Execute(c, "CREATE TABLE IF NOT EXISTS AppSettings (Key TEXT NOT NULL PRIMARY KEY, Value TEXT, Uid TEXT)");
+        var book = OperatorPseudonymBook.Load();
+        var letters = DoseOperators.Pseudonyms(new[] { "Adams, Ann", "Baker, Bob" }, book);
+        Assert.True(book.Save());
+        var again = DoseOperators.Pseudonyms(new[] { "Baker, Bob" }, OperatorPseudonymBook.Load());
+        Assert.Equal(letters[DoseOperators.Key("Baker, Bob")], again[DoseOperators.Key("Baker, Bob")]);
+        var synced = Olympus.Sync.Contracts.SyncSchema.Tables.Single(t => t.Name == "AppSettings").SyncedKeys!;
+        Assert.DoesNotContain(OperatorPseudonymBook.SettingKey, synced);
     }
 
     [Fact]

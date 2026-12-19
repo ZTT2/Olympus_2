@@ -31,7 +31,7 @@ public sealed record MrSeriesRecord
 
     public double? HeadSarWkg { get; init; }
 
-    /// <summary>B1+rms in µT, from a tag the practice named in Settings; usually absent.</summary>
+    /// <summary>B1+rms in µT: the standard B1rms (0018,1320) when present, else a tag the practice named in Settings; often absent.</summary>
     public double? B1rmsUt { get; init; }
 
     /// <summary>The RF operating mode: <see cref="MrProtocolLibrary.ModeNormal"/>, FirstLevel, SecondLevel, or null when not given.</summary>
@@ -61,7 +61,8 @@ public sealed record MrImportPlan(IReadOnlyList<MrSeriesRecord> ToAdd, int Dupli
 
 /// <summary>A protocol of one scanner with its observed values (B5.19): the count, the SAR spread, the B1+rms when present and the modes.</summary>
 public sealed record MrProtocolStats(int UnitId, string Protocol, int Series, double? SarMedian, double? SarP95, double? SarMax, double? B1rmsMedian,
-    double? B1rmsMax, int WithB1rms, double? DbdtMax, IReadOnlyDictionary<string, int> OperatingModes, IReadOnlyDictionary<string, int> DbdtModes, double? FieldStrengthT)
+    double? B1rmsMax, int WithB1rms, double? DbdtMax, IReadOnlyDictionary<string, int> OperatingModes, IReadOnlyDictionary<string, int> DbdtModes, double? FieldStrengthT,
+    double? HeadSarMax = null)
 {
     private static string Num(double? v) => DoseMonitoringStats.Format(v);
     public string SeriesText => Series.ToString(CultureInfo.CurrentCulture);
@@ -76,10 +77,15 @@ public sealed record MrProtocolStats(int UnitId, string Protocol, int Series, do
 public sealed record MrImplantLimits(double? FieldStrengthT = null, double? MaxWholeBodySarWkg = null, double? MaxHeadSarWkg = null, double? MaxB1rmsUt = null,
     double? MaxDbdtTPerS = null, string? MaxOperatingMode = null);
 
-/// <summary>Whether one scanner's protocol fits an implant's limits, with the reason for each miss and each unknown.</summary>
+/// <summary>
+/// Whether one scanner's protocol fits an implant's limits, with the reason for each miss and each unknown. <see cref="Fits"/> is true only when every
+/// limit was checked against a value and none was exceeded: a value the headers do not carry is "not known", never a pass.
+/// </summary>
 public sealed record MrProtocolFit(MrProtocolStats Protocol, bool Fits, IReadOnlyList<string> Misses, IReadOnlyList<string> Unknown)
 {
-    public string Text => !Fits ? "Does not fit: " + string.Join("; ", Misses) : Unknown.Count > 0 ? "Fits what the header shows; not known: " + string.Join("; ", Unknown) : "Fits";
+    public string Text => Misses.Count > 0 ? "Does not fit: " + string.Join("; ", Misses) + (Unknown.Count > 0 ? "; also not known: " + string.Join(", ", Unknown) : string.Empty)
+        : Unknown.Count > 0 ? "Not known to fit (what the header shows is within the limits); not known: " + string.Join(", ", Unknown)
+        : "Fits";
 }
 
 /// <summary>
@@ -140,6 +146,7 @@ public static class MrProtocolLibrary
                 var list = g.ToList();
                 var name = list.Select(r => r.Protocol.NullIfBlank()).FirstOrDefault(p => p is not null) ?? "(no protocol)";
                 var sar = list.Select(r => r.WholeBodySarWkg).OfType<double>().ToList();
+                var head = list.Select(r => r.HeadSarWkg).OfType<double>().ToList();
                 var b1 = list.Select(r => r.B1rmsUt).OfType<double>().ToList();
                 var dbdt = list.Select(r => r.DbdtTPerS).OfType<double>().ToList();
                 static Dictionary<string, int> Count(IEnumerable<string?> modes) =>
@@ -147,7 +154,7 @@ public static class MrProtocolLibrary
                 return new MrProtocolStats(g.Key.UnitId, name, list.Count, DoseMonitoringStats.Percentile(sar, 50), DoseMonitoringStats.Percentile(sar, 95),
                     sar.Count > 0 ? sar.Max() : null, DoseMonitoringStats.Percentile(b1, 50), b1.Count > 0 ? b1.Max() : null, b1.Count,
                     dbdt.Count > 0 ? dbdt.Max() : null, Count(list.Select(r => r.OperatingMode)), Count(list.Select(r => r.DbdtMode)),
-                    list.Select(r => r.FieldStrengthT).OfType<double>().DefaultIfEmpty().Max() is var f and > 0 ? f : null);
+                    list.Select(r => r.FieldStrengthT).OfType<double>().DefaultIfEmpty().Max() is var f and > 0 ? f : null, head.Count > 0 ? head.Max() : null);
             })
             .OrderByDescending(s => s.Series).ThenBy(s => s.Protocol, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -156,7 +163,7 @@ public static class MrProtocolLibrary
 
     /// <summary>
     /// Which protocols fit an implant's limits. A limit is checked against the protocol's highest observed value; when the header
-    /// carried no value for a limit (B1+rms is often absent) the protocol is "not known" for it, not a pass. A scanner whose field
+    /// carried no value for a limit (B1+rms, head SAR or the field strength) the protocol is "not known" for it, not a pass. A scanner whose field
     /// strength differs from the implant's is a miss. Call it with <see cref="Stats"/> of the scanner's records.
     /// </summary>
     public static IReadOnlyList<MrProtocolFit> Check(IEnumerable<MrProtocolStats> protocols, MrImplantLimits limits)
@@ -166,12 +173,22 @@ public static class MrProtocolLibrary
         {
             var misses = new List<string>();
             var unknown = new List<string>();
-            if (limits.FieldStrengthT is { } b0 && p.FieldStrengthT is { } field && Math.Abs(field - b0) > 0.1)
-                misses.Add($"{T(field)} T scanner, implant is conditional at {T(b0)} T");
+            if (limits.FieldStrengthT is { } b0)
+            {
+                if (p.FieldStrengthT is not { } field) unknown.Add("field strength");
+                else if (Math.Abs(field - b0) > 0.1) misses.Add($"{T(field)} T scanner, implant is conditional at {T(b0)} T");
+            }
+
             if (limits.MaxWholeBodySarWkg is { } sar)
             {
                 if (p.SarMax is not { } max) unknown.Add("whole-body SAR");
                 else if (max > sar) misses.Add($"whole-body SAR up to {T(max)} W/kg, limit {T(sar)}");
+            }
+
+            if (limits.MaxHeadSarWkg is { } headLimit)
+            {
+                if (p.HeadSarMax is not { } max) unknown.Add("head SAR");
+                else if (max > headLimit) misses.Add($"head SAR up to {T(max)} W/kg, limit {T(headLimit)}");
             }
 
             if (limits.MaxB1rmsUt is { } b1)
@@ -192,7 +209,7 @@ public static class MrProtocolLibrary
                 else if (p.OperatingModes.Keys.Max(Rank) > Rank(mode)) misses.Add($"{p.OperatingModes.Keys.OrderByDescending(Rank).First().ToLowerInvariant()} mode, limit {mode.ToLowerInvariant()}");
             }
 
-            return new MrProtocolFit(p, misses.Count == 0, misses, unknown);
+            return new MrProtocolFit(p, misses.Count == 0 && unknown.Count == 0, misses, unknown);
         }).ToList();
     }
 

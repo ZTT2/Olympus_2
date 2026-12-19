@@ -142,6 +142,7 @@ public static class PhantomQaSeries
     private static void AddNuclearAttributes(DicomHeader first, Dictionary<string, string> attributes)
     {
         if (first.FilePath is not { Length: > 0 } path || !System.IO.File.Exists(path)) return;
+        DateOnly? injectionDate = null;
         try
         {
             DicomSetup.EnsureInitialised();
@@ -155,15 +156,30 @@ public static class PhantomQaSeries
             {
                 Put(NmAttributes.InjectedDoseBq, DicomTagMap.Number(seq.Items[0], FellowOakDicom.DicomTag.RadionuclideTotalDose));
                 Put(NmAttributes.HalfLifeSeconds, DicomTagMap.Number(seq.Items[0], FellowOakDicom.DicomTag.RadionuclideHalfLife));
-                Put(NmAttributes.InjectionSeconds, SecondsOfDay(DicomFileReader.Text(seq.Items[0], FellowOakDicom.DicomTag.RadiopharmaceuticalStartTime)));
+                // the injection's date and time: Radiopharmaceutical Start DateTime (0018,1078) when present, else the start time alone
+                var startDateTime = DicomFileReader.Text(seq.Items[0], FellowOakDicom.DicomTag.RadiopharmaceuticalStartDateTime);
+                injectionDate = DateOnlyOf(startDateTime);
+                var startTime = startDateTime is { Length: > 8 } ? startDateTime[8..] : DicomFileReader.Text(seq.Items[0], FellowOakDicom.DicomTag.RadiopharmaceuticalStartTime);
+                Put(NmAttributes.InjectionSeconds, SecondsOfDay(startTime) ?? SecondsOfDay(DicomFileReader.Text(seq.Items[0], FellowOakDicom.DicomTag.RadiopharmaceuticalStartTime)));
             }
-            Put(NmAttributes.ScanSeconds, SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.AcquisitionTime)) ?? SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.SeriesTime)));
+            // Decay Correction START refers to the series' start: the Series Time (else the acquisition time), with the date that goes with it
+            var seriesTime = SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.SeriesTime));
+            var scan = seriesTime ?? SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.AcquisitionTime));
+            Put(NmAttributes.ScanSeconds, scan);
+            var scanDate = seriesTime is not null
+                ? DateOnlyOf(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.SeriesDate))
+                : DateOnlyOf(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.AcquisitionDate)) ?? DateOnlyOf(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.AcquisitionDateTime));
+            if (injectionDate is { } inj && scanDate is { } sc) Put(NmAttributes.DayOffset, sc.DayNumber - inj.DayNumber);
         }
         catch (Exception e) when (e is System.IO.IOException or FellowOakDicom.DicomException or UnauthorizedAccessException)
         {
             // the analysis then says which header value is missing
         }
     }
+
+    /// <summary>The date of a DICOM date (YYYYMMDD) or date-time (YYYYMMDDHHMMSS...); null when it is not one.</summary>
+    public static DateOnly? DateOnlyOf(string? text) =>
+        text is { Length: >= 8 } t && DateOnly.TryParseExact(t[..8], "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
 
     /// <summary>A DICOM time (HHMMSS[.ffffff]) as seconds after midnight; null when it is not one.</summary>
     public static double? SecondsOfDay(string? time)

@@ -70,6 +70,9 @@ public sealed record BreastUnitInputs
     /// <summary>The beam HVL in mm Al from the signed test.</summary>
     public double? HvlMm { get; init; }
 
+    /// <summary>The target/filter the output and HVL were measured with ("W/Rh"); blank when not recorded. Both apply to that combination only.</summary>
+    public string? TargetFilter { get; init; }
+
     /// <summary>The source-to-detector distance (cm) used when an exam's header has none.</summary>
     public double DefaultSidCm { get; init; } = 66;
 
@@ -80,11 +83,11 @@ public sealed record BreastUnitInputs
 
     public static string Key(int unitId) => $"BreastDose.Unit.{unitId}";
 
-    /// <summary>"output|kvp|height|exponent|hvl|sid|source" in invariant numbers.</summary>
+    /// <summary>"output|kvp|height|exponent|hvl|sid|source|target/filter" in invariant numbers.</summary>
     public string ToText()
     {
         static string N(double? v) => v?.ToString("0.####", CultureInfo.InvariantCulture) ?? string.Empty;
-        return string.Join('|', N(OutputMgyPerMas), N(OutputKvp), N(OutputHeightCm), N(KvpExponent), N(HvlMm), N(DefaultSidCm), Source ?? string.Empty);
+        return string.Join('|', N(OutputMgyPerMas), N(OutputKvp), N(OutputHeightCm), N(KvpExponent), N(HvlMm), N(DefaultSidCm), Source ?? string.Empty, TargetFilter ?? string.Empty);
     }
 
     public static BreastUnitInputs Parse(string? text)
@@ -94,7 +97,7 @@ public sealed record BreastUnitInputs
         return new BreastUnitInputs
         {
             OutputMgyPerMas = D(0), OutputKvp = D(1), OutputHeightCm = D(2) ?? 4.5, KvpExponent = D(3) ?? 2, HvlMm = D(4), DefaultSidCm = D(5) ?? 66,
-            Source = p.Length > 6 ? p[6].NullIfBlank() : null
+            Source = p.Length > 6 ? p[6].NullIfBlank() : null, TargetFilter = p.Length > 7 ? p[7].NullIfBlank() : null
         };
     }
 
@@ -121,8 +124,14 @@ public sealed record BreastUnitInputs
 /// <summary>The Dance model's result for one exposure with every factor, so the working can be shown.</summary>
 public sealed record BreastDoseEstimate(double KMgy, double G, double C, double S, double T, double AgdMgy, IReadOnlyList<string> Notes)
 {
+    /// <summary>The text added to the estimate and its flag while c is 1: the breast is taken to be 50 % glandular.</summary>
+    public const string GlandularityAssumed = "50 % glandularity assumed (c = 1)";
+
+    /// <summary>True while c is 1, i.e. no glandularity correction for the patient's breast was applied.</summary>
+    public bool AssumesFiftyPercentGlandularity => Math.Abs(C - 1) < 1e-9;
+
     public string Working => $"AGD = K {DoseMonitoringStats.Format(KMgy)} × g {G:0.###} × c {C:0.###} × s {S:0.###}" + (T != 1 ? $" × T {T:0.###}" : string.Empty) +
-                             $" = {DoseMonitoringStats.Format(AgdMgy)} mGy";
+                             $" = {DoseMonitoringStats.Format(AgdMgy)} mGy" + (AssumesFiftyPercentGlandularity ? $" ({GlandularityAssumed})" : string.Empty);
 }
 
 /// <summary>
@@ -132,10 +141,23 @@ public sealed record BreastDoseEstimate(double KMgy, double G, double C, double 
 /// </summary>
 public static class BreastDoseModel
 {
-    /// <summary>The estimate; null when the exam lacks thickness, kVp or mAs, or the unit lacks an output or an HVL.</summary>
+    /// <summary>Why an exam's target/filter rules the estimate out: the unit's output and HVL were measured with another combination. Null when they agree or none was recorded.</summary>
+    public static string? TargetFilterMismatch(MammoExam exam, BreastUnitInputs unit)
+    {
+        if (string.IsNullOrWhiteSpace(unit.TargetFilter) || string.IsNullOrWhiteSpace(exam.Target) && string.IsNullOrWhiteSpace(exam.Filter)) return null;
+        var parts = unit.TargetFilter.Split('/', '-', StringSplitOptions.TrimEntries);
+        var measured = parts.Length == 2 ? $"{BreastDoseFactors.Short(parts[0])}/{BreastDoseFactors.Short(parts[1])}" : unit.TargetFilter.Trim();
+        var examTf = $"{BreastDoseFactors.Short(exam.Target)}/{BreastDoseFactors.Short(exam.Filter)}";
+        return string.Equals(measured, examTf, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : $"Output and HVL were measured with {measured}, this exam used {examTf}";
+    }
+
+    /// <summary>The estimate; null when the exam lacks thickness, kVp or mAs, the unit lacks an output or an HVL, or the exam's target/filter differs from the one measured.</summary>
     public static BreastDoseEstimate? Estimate(MammoExam exam, BreastUnitInputs unit, BreastDoseFactors factors)
     {
         if (exam.ThicknessMm is not > 0 || exam.Kvp is not > 0 || exam.Mas is not > 0 || unit.OutputMgyPerMas is not > 0) return null;
+        if (TargetFilterMismatch(exam, unit) is not null) return null;
         var hvl = exam.HvlMm ?? unit.HvlMm;
         if (hvl is not > 0) return null;
         var notes = new List<string>();
@@ -149,8 +171,10 @@ public static class BreastDoseModel
         var k = output * exam.Mas.Value * Math.Pow(distanceToOutput / distanceToSurface, 2);
         var g = factors.GFactor(thicknessCm, hvl.Value);
         var c = factors.CFactor(thicknessCm);
-        var s = factors.SFactor(exam.Target, exam.Filter);
+        var s = factors.SFactor(exam.Target, exam.Filter, thicknessCm, exam.IsTomo);
         if (s is null) notes.Add("Target/filter not in the s table: s taken as 1.");
+        if (string.IsNullOrWhiteSpace(unit.TargetFilter)) notes.Add("The target/filter the output and HVL were measured with is not recorded: they are applied to every exam.");
+        if (Math.Abs(c - 1) < 1e-9) notes.Add(BreastDoseEstimate.GlandularityAssumed + ".");
         var t = exam.IsTomo ? factors.TFactor(thicknessCm) : 1;
         if (thicknessCm < factors.G[0].Thickness || thicknessCm > factors.G[^1].Thickness) notes.Add("Thickness outside the g table: the nearest row was used.");
         return new BreastDoseEstimate(k, g, c, s ?? 1, t, k * g * c * (s ?? 1) * t, notes);
@@ -158,7 +182,8 @@ public static class BreastDoseModel
 }
 
 /// <summary>One exam with its estimate and what the cross-check found (B5.17).</summary>
-public sealed record BreastExamReview(MammoExam Exam, BreastDoseEstimate? Estimate, double? DifferencePercent, bool Differs, bool Outlier, string? OutlierNote)
+public sealed record BreastExamReview(MammoExam Exam, BreastDoseEstimate? Estimate, double? DifferencePercent, bool Differs, bool Outlier, string? OutlierNote,
+    string? NoEstimateReason = null)
 {
     public string DateText => Exam.StudyDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
     public string ViewText => string.Join(' ', new[] { Exam.Laterality, Exam.View }.Where(v => !string.IsNullOrWhiteSpace(v))) is { Length: > 0 } t ? t : "—";
@@ -171,8 +196,13 @@ public sealed record BreastExamReview(MammoExam Exam, BreastDoseEstimate? Estima
 
     /// <summary>"Differs from the estimate", "Outlier for its thickness", both, or "No estimate" when the unit has no output or HVL.</summary>
     public string FlagText => Estimate is null && Exam.HeaderAgdMgy is null ? "No dose"
-        : string.Join("; ", new[] { Differs ? "Header differs from the estimate" : null, Outlier ? OutlierNote ?? "Outlier for its thickness" : null }.OfType<string>()) is { Length: > 0 } t ? t
-        : Estimate is null ? "No estimate (output or HVL missing)" : "Agrees";
+        : string.Join("; ", new[]
+        {
+            Differs ? "Header differs from the estimate" + (Estimate?.AssumesFiftyPercentGlandularity == true ? $" ({BreastDoseEstimate.GlandularityAssumed})" : string.Empty) : null,
+            Outlier ? OutlierNote ?? "Outlier for its thickness" : null
+        }.OfType<string>()) is { Length: > 0 } t ? t
+        : Estimate is null ? NoEstimateReason is { } why ? "No estimate: " + why : "No estimate (output or HVL missing)"
+        : Estimate.AssumesFiftyPercentGlandularity ? "Agrees (" + BreastDoseEstimate.GlandularityAssumed + ")" : "Agrees";
 
     public string FlagClass => Differs || Outlier ? "Fail" : Estimate is null ? "Neutral" : "Pass";
 }
@@ -223,7 +253,8 @@ public static class BreastDoseReview
                 outlier = true;
                 note = $"Outlier for {(int)Math.Floor(e.ThicknessMm.Value / BandMm) * BandMm:0}–{((int)Math.Floor(e.ThicknessMm.Value / BandMm) + 1) * BandMm:0} mm (median {DoseMonitoringStats.Format(f.Median)} mGy)";
             }
-            rows.Add(new BreastExamReview(e, est, diff, diff is { } d && Math.Abs(d) > thresholdPercent, outlier, note));
+            rows.Add(new BreastExamReview(e, est, diff, diff is { } d && Math.Abs(d) > thresholdPercent, outlier, note,
+                est is null ? BreastDoseModel.TargetFilterMismatch(e, inputs[e.UnitId]) : null));
         }
 
         return rows;

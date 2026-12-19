@@ -162,7 +162,8 @@ public class DrRawAnalyzerTests
     [Fact]
     public void The_field_DQE_of_a_quantum_limited_detector_equals_its_squared_MTF()
     {
-        const double q = 30174, kerma = 2.5, blur = 0.15;
+        double q = DqeBeamQualities.Default.SnrSquaredPerMm2PerMicrogray;
+        const double kerma = 2.5, blur = 0.15;
         var series = QuantumDetector(kerma, q, blur);
         var result = Run(new DetectorDqeAnalyzer(), series, new() { [DetectorDqeAnalyzer.KermaParameterPrefix + 1] = kerma });
 
@@ -181,7 +182,7 @@ public class DrRawAnalyzerTests
     [Fact]
     public void Without_a_typed_kerma_the_DQE_is_relative_and_labelled_trend_only()
     {
-        var series = QuantumDetector(2.5, 30174, 0.15);
+        var series = QuantumDetector(2.5, DqeBeamQualities.Default.SnrSquaredPerMm2PerMicrogray, 0.15);
         var result = Run(new DetectorDqeAnalyzer(), series);
 
         var rel = Metric(result, DetectorDqeAnalyzer.RelativeDqeTest(1));
@@ -197,7 +198,8 @@ public class DrRawAnalyzerTests
     [Fact]
     public void Three_flats_with_a_kerma_measure_the_response_and_linearise_a_square_root_detector()
     {
-        const double pitch = 0.1, q = 30174;
+        const double pitch = 0.1;
+        double q = DqeBeamQualities.Default.SnrSquaredPerMm2PerMicrogray;
         // a detector whose value is the square root of the exposure: only the measured response puts it right
         double Value(double k) => 40 * Math.Sqrt(q * k * pitch * pitch);
         var slices = new List<QaSlice>();
@@ -221,9 +223,22 @@ public class DrRawAnalyzerTests
     }
 
     [Fact]
+    public void Flats_with_the_same_kerma_give_the_through_origin_gain_and_the_2015_beam_qualities_are_set()
+    {
+        var notes = new List<string>();
+        var response = Response.Fit([(2.5, 100.0), (2.5, 102.0)], false, notes);
+        Assert.True(response.Known);
+        Assert.Equal(101.0 / 2.5, response.Gain, 9);
+        Assert.Equal(0, response.Offset);
+        Assert.Contains(notes, n => n.Contains("through the origin", StringComparison.Ordinal));
+        Assert.False(Response.Fit([(2.5, 100.0), (2.5, 102.0)], true, []).Known);   // a LOG image cannot be linearised from one kerma
+        Assert.Equal([20673.0, 29653.0, 32490.0, 31007.0], DqeBeamQualities.All.Select(q => q.SnrSquaredPerMm2PerMicrogray));
+    }
+
+    [Fact]
     public void A_series_without_an_edge_image_measures_no_DQE_and_says_why()
     {
-        var series = QuantumDetector(2.5, 30174, 0.15, kermaOnly: true);
+        var series = QuantumDetector(2.5, DqeBeamQualities.Default.SnrSquaredPerMm2PerMicrogray, 0.15, kermaOnly: true);
         var flat = series.Slices[0];
         var two = Series([flat, Slice(768, 768, 0.1, 1, (c, r) => flat.Values[0], 20, 5)]);
         var result = Run(new DetectorDqeAnalyzer(), two, new() { [DetectorDqeAnalyzer.KermaParameterPrefix + 1] = 2.5 });

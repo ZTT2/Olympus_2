@@ -101,6 +101,7 @@ public partial class DosimetryViewModel
     [ObservableProperty] private decimal? _breastOutput;
     [ObservableProperty] private decimal? _breastOutputKvp;
     [ObservableProperty] private decimal? _breastHvl;
+    [ObservableProperty] private string? _breastTargetFilter;
     [ObservableProperty] private decimal? _breastOutputHeight = 4.5m;
     [ObservableProperty] private decimal? _breastKvpExponent = 2;
     [ObservableProperty] private decimal? _breastSid = 66;
@@ -146,6 +147,7 @@ public partial class DosimetryViewModel
         BreastOutput = (decimal?)i.OutputMgyPerMas;
         BreastOutputKvp = (decimal?)i.OutputKvp;
         BreastHvl = (decimal?)i.HvlMm;
+        BreastTargetFilter = i.TargetFilter;
         BreastOutputHeight = (decimal)i.OutputHeightCm;
         BreastKvpExponent = (decimal)i.KvpExponent;
         BreastSid = (decimal)i.DefaultSidCm;
@@ -163,6 +165,7 @@ public partial class DosimetryViewModel
             OutputMgyPerMas = (double?)BreastOutput is > 0 and var o ? o : null, OutputKvp = (double?)BreastOutputKvp is > 0 and var k ? k : null,
             HvlMm = (double?)BreastHvl is > 0 and var h ? h : null, OutputHeightCm = (double?)BreastOutputHeight is > 0 and var oh ? oh : 4.5,
             KvpExponent = (double?)BreastKvpExponent is > 0 and var x ? x : 2, DefaultSidCm = (double?)BreastSid is > 0 and var s ? s : 66,
+            TargetFilter = string.IsNullOrWhiteSpace(BreastTargetFilter) ? null : BreastTargetFilter.Trim(),
             Source = BreastOutput is not null && _breastInputs.GetValueOrDefault(id)?.OutputMgyPerMas == (double?)BreastOutput ? _breastInputs[id].Source : null
         };
         BreastMessage = TryNow(() => BreastUnitInputs.Save(id, inputs), "The unit's inputs could not be saved.") ?? "Saved.";
@@ -247,7 +250,9 @@ public partial class DosimetryViewModel
     private string ApplyMore(IReadOnlyList<DoseMonitoringStudy> unitStudies)
     {
         var minimum = (int)Math.Max(1, OperatorMinimumCases ?? DoseOperators.DefaultMinimumCases);
-        OperatorRows.ReplaceAll(DoseOperators.ByProcedureAndOperator(unitStudies, minimum, ShowOperatorNames));
+        var pseudonyms = ShowOperatorNames ? null : OperatorPseudonymBook.Load();
+        OperatorRows.ReplaceAll(DoseOperators.ByProcedureAndOperator(unitStudies, minimum, ShowOperatorNames, pseudonyms));
+        pseudonyms?.Save();
         var exams = _mammoExams.Where(e => InMonitoringScope(e.UnitId)).ToList();
         MammoRows.ReplaceAll(BreastDoseReview.Review(exams, id => _breastInputs.GetValueOrDefault(id) ?? new BreastUnitInputs(), _breastFactors,
             (double)(BreastThreshold ?? (decimal)BreastDoseReview.DefaultThresholdPercent)));

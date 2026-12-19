@@ -22,8 +22,14 @@ public static class MammoRdsr
     /// <summary>The Breast Tomosynthesis Image Storage SOP class.</summary>
     public const string TomosynthesisSop = "1.2.840.10008.5.1.4.1.1.13.1.3";
 
-    /// <summary>An Organ Dose below this is taken to be in Gy (an average glandular dose under 0.02 mGy is not clinical), above it in mGy.</summary>
-    public const double OrganDoseGyBelow = 0.02;
+    /// <summary>The Organ Dose attribute (0040,0316) of an image header is in dGy (DICOM PS3.3 C.8.11.1 / C.8.7.3): multiply by this for mGy.</summary>
+    public const double OrganDoseDgyToMgy = 100;
+
+    /// <summary>A header organ dose above this many mGy (after conversion) is not a plausible per-view average glandular dose; see <see cref="IsAbsurdHeaderDose"/>.</summary>
+    public const double AbsurdHeaderDoseMgy = 50;
+
+    /// <summary>True when a header dose in mGy is implausible for one mammography view (zero, negative or above <see cref="AbsurdHeaderDoseMgy"/>); only a flag, the value is not rewritten.</summary>
+    public static bool IsAbsurdHeaderDose(double? mgy) => mgy is { } v && (v <= 0 || v > AbsurdHeaderDoseMgy);
 
     /// <summary>The mammography events of a report: those with a compression thickness, a header dose or a target/filter. Empty for CT and other reports.</summary>
     public static IReadOnlyList<MammoEvent> Events(DicomDataset ds)
@@ -58,7 +64,7 @@ public static class MammoRdsr
         var tomo = (a.EventType is { } t && !t.Contains("stationary", StringComparison.OrdinalIgnoreCase)) ||
                    (a.Text ?? string.Empty).Contains("tomo", StringComparison.OrdinalIgnoreCase) ||
                    (a.View ?? string.Empty).Contains("tomo", StringComparison.OrdinalIgnoreCase);
-        var organ = a.Organ is { } o && o < OrganDoseGyBelow ? o * 1000 : a.Organ;
+        var organ = a.Organ;   // an RDSR item carries its own unit, already converted to mGy by Dose()
         return new MammoEvent
         {
             Laterality = a.Laterality, View = a.View, IsTomo = tomo, Kvp = a.Kvp, Target = a.Target, Filter = a.Filter, ThicknessMm = a.Thickness,
@@ -148,8 +154,7 @@ public static class MammoRdsr
     {
         if (!IsMammographyImage(ds)) return null;
         var mas = DicomTagMap.Number(ds, DicomTag.Exposure) ?? (DicomTagMap.Number(ds, DicomTag.ExposureInuAs) is { } uas ? uas / 1000 : null);
-        var organ = DicomTagMap.Number(ds, DicomTag.OrganDose);
-        if (organ is < OrganDoseGyBelow) organ *= 1000;
+        var organ = DicomTagMap.Number(ds, DicomTag.OrganDose) * OrganDoseDgyToMgy;   // (0040,0316) is in dGy
         var filters = DicomFileReader.Text(ds, DicomTag.FilterMaterial);
         return new MammoEvent
         {

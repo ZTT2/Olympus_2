@@ -94,6 +94,19 @@ internal sealed class Response
             }
             return new Response(pts, pts[0].Value / pts[0].Kerma, 0, 0, false, true);
         }
+        // flats whose kerma values barely differ (the same kerma typed for each, say) leave a straight-line fit with 0 ÷ 0: use the through-origin gain
+        double meanK = pts.Average(p => p.Kerma), meanV = pts.Average(p => p.Value);
+        if (pts[^1].Kerma - pts[0].Kerma <= 1e-6 * meanK)
+        {
+            if (mustBePiecewise)
+            {
+                notes.Add("The image is LOG: three or more flats with different kerma values are needed to linearise it, so the DQE is relative.");
+                return new Response(pts, double.NaN, 0, double.NaN, false, false);
+            }
+            notes.Add("The flats' kerma values do not differ, so the response is taken through the origin (gain = mean value ÷ mean kerma) and its linearity is not checked.");
+            double g = meanV / meanK;
+            return new Response(pts, g, 0, 0, false, g > 0);
+        }
         // least squares value = gain · K + offset
         double n = pts.Length, sk = pts.Sum(p => p.Kerma), sv = pts.Sum(p => p.Value), skk = pts.Sum(p => p.Kerma * p.Kerma), skv = pts.Sum(p => p.Kerma * p.Value);
         double gain = (n * skv - sk * sv) / (n * skk - sk * sk), offset = (sv - gain * sk) / n;

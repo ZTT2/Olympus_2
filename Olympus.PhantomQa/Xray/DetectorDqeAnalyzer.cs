@@ -5,9 +5,9 @@ namespace Olympus.PhantomQa.Xray;
 
 /// <summary>
 /// The SNR² of the incident beam per unit air kerma, q (photons / mm² / µGy), of the IEC 62220-1 radiation qualities. These are the
-/// values the standard's tables give as best recalled for the 2003 edition; they are editable settings, not constants of this analysis,
-/// and every one is marked "verify" until checked against IEC 62220-1-1:2015 (they depend on the spectrum, so a different tube
-/// filtration or a mammography beam needs its own number).
+/// values of IEC 62220-1-1:2015 as recalled by a reviewer (the 2003 edition's were 21759, 30174, 32362 and 31077); they are editable
+/// settings, not constants of this analysis, and every one is marked "verify" until checked against the standard (they depend on the
+/// spectrum, so a different tube filtration or a mammography beam needs its own number).
 /// </summary>
 public static class DqeBeamQualities
 {
@@ -18,7 +18,7 @@ public static class DqeBeamQualities
 
     public static IReadOnlyList<Quality> All { get; } =
     [
-        new("RQA3", 21759, SourceText), new("RQA5", 30174, SourceText), new("RQA7", 32362, SourceText), new("RQA9", 31077, SourceText),
+        new("RQA3", 20673, SourceText), new("RQA5", 29653, SourceText), new("RQA7", 32490, SourceText), new("RQA9", 31007, SourceText),
     ];
 
     /// <summary>The default quality: RQA5, the one detectors are specified at.</summary>
@@ -204,6 +204,8 @@ public sealed class DetectorDqeAnalyzer : DrRawAnalyzer
             notes.Add($"Only {response.Points} flat{(response.Points == 1 ? " has" : "s have")} a kerma: with three or more the response is measured and its linearity checked.");
         if (!absolute)
             notes.Add(ka is null ? "No detector air kerma is typed for the NPS flat: the DQE is relative (trend only)."
+                : !response.Known ? "The response could not be measured from the flats with a kerma (see the notes above): the DQE is relative (trend only)."
+                : !(q > 0) ? "The beam quality's q is not above zero: the DQE is relative (trend only)."
                 : "The DQE is relative (trend only).");
 
         var readings = PhantomReadings.FromHeader(series);

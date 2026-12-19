@@ -25,7 +25,7 @@ public sealed record FloodResult(int Bin, double PixelMm, int Rows, int Columns,
 
 /// <summary>
 /// The NEMA NU 1 flood uniformity arithmetic (integral and differential uniformity of the UFOV and CFOV) on a count image: rebin to
-/// about 6.4 mm, find the UFOV, smooth with the 9-point kernel (1 2 1 / 2 4 2 / 1 2 1), then (max − min) ÷ (max + min) over the field
+/// about 6.4 mm, build the UFOV mask (pixels at or above the edge fraction of the central mean, then a one-pixel 4-neighbour erosion), smooth with the 9-point kernel (1 2 1 / 2 4 2 / 1 2 1), then (max − min) ÷ (max + min) over the field
 /// and over every run of 5 pixels in each row and column.
 /// </summary>
 public static class FloodUniformity
@@ -49,22 +49,25 @@ public static class FloodUniformity
             }
         double centre = Mean(binned, bc, br * 2 / 5, bc * 2 / 5, br * 3 / 5, bc * 3 / 5);
         if (!(centre > 0)) throw new PhantomAnalysisException("The image has no counts in its centre: it is not a flood.");
-        // the UFOV: from the centre outwards, the rows and columns whose mean over the middle half stays at or above the edge fraction of the centre's
-        bool InRow(int r) => Mean(binned, bc, r, bc / 4, r, bc * 3 / 4) >= settings.EdgeFraction * centre;
-        bool InCol(int c) => Mean(binned, bc, br / 4, c, br * 3 / 4, c) >= settings.EdgeFraction * centre;
-        int top = br / 2, bottom = br / 2, left = bc / 2, right = bc / 2;
-        while (top > 0 && InRow(top - 1)) top--;
-        while (bottom < br - 1 && InRow(bottom + 1)) bottom++;
-        while (left > 0 && InCol(left - 1)) left--;
-        while (right < bc - 1 && InCol(right + 1)) right++;
+        // the UFOV is a per-pixel mask (NEMA NU 1): every pixel at or above the edge fraction of the central mean, then each pixel with an excluded
+        // 4-neighbour (or on the image border) is excluded too, a one-pixel erosion. A round field gives a round mask; the box below only bounds it.
+        var mask = UfovMask(binned, br, bc, settings.EdgeFraction * centre);
+        int top = br, bottom = -1, left = bc, right = -1;
+        for (int r = 0; r < br; r++)
+            for (int c = 0; c < bc; c++)
+                if (mask[r * bc + c])
+                {
+                    top = Math.Min(top, r); bottom = Math.Max(bottom, r); left = Math.Min(left, c); right = Math.Max(right, c);
+                }
         if (bottom - top < 6 || right - left < 6) throw new PhantomAnalysisException("No flooded field was found: the image is not a uniform flood.");
-        var smooth = Smooth(binned, br, bc, top, bottom, left, right);
-        var ufov = Field(smooth, bc, top, bottom, left, right, settings.DifferentialWindow);
+        var smooth = Smooth(binned, br, bc, mask);
+        var ufov = Field(smooth, mask, bc, top, bottom, left, right, settings.DifferentialWindow);
+        // the CFOV: 75 % of the UFOV's linear dimensions, centred on the UFOV, again only the masked pixels
         int h = bottom - top + 1, w = right - left + 1;
         int ch = Math.Max(settings.DifferentialWindow, (int)Math.Round(h * settings.CfovFraction)), cw = Math.Max(settings.DifferentialWindow, (int)Math.Round(w * settings.CfovFraction));
         int ct = top + (h - ch) / 2, cl = left + (w - cw) / 2;
-        var cfov = Field(smooth, bc, ct, Math.Min(bottom, ct + ch - 1), cl, Math.Min(right, cl + cw - 1), settings.DifferentialWindow);
-        double counts = Mean(binned, bc, top, left, bottom, right);
+        var cfov = Field(smooth, mask, bc, ct, Math.Min(bottom, ct + ch - 1), cl, Math.Min(right, cl + cw - 1), settings.DifferentialWindow);
+        double counts = MaskedMean(binned, mask);
         string? warning = counts < settings.MinCountsPerPixel
             ? NmAttributes.F($"{counts:0} counts per pixel (after rebinning to {bin * pixelMm:0.0} mm) is below the {settings.MinCountsPerPixel:0} NEMA NU 1 asks for: Poisson noise adds to the uniformity, so the result is not comparable with the NEMA specification. A daily low-count flood is for trending, not for the specification.")
             : null;
@@ -86,19 +89,44 @@ public static class FloodUniformity
         return n == 0 ? 0 : sum / n;
     }
 
-    /// <summary>The 9-point weighted smoothing inside the UFOV; a neighbour outside it is left out and the weights renormalised.</summary>
-    internal static double[] Smooth(double[] a, int rows, int cols, int top, int bottom, int left, int right)
+    /// <summary>The UFOV mask: pixels at or above <paramref name="threshold"/>, minus every pixel with an excluded 4-neighbour (outside the image counts as excluded).</summary>
+    internal static bool[] UfovMask(double[] a, int rows, int cols, double threshold)
+    {
+        var above = new bool[a.Length];
+        for (int i = 0; i < a.Length; i++) above[i] = a[i] >= threshold;
+        var o = new bool[a.Length];
+        for (int r = 1; r < rows - 1; r++)
+            for (int c = 1; c < cols - 1; c++)
+            {
+                int i = r * cols + c;
+                o[i] = above[i] && above[i - 1] && above[i + 1] && above[i - cols] && above[i + cols];
+            }
+        return o;
+    }
+
+    private static double MaskedMean(double[] a, bool[] mask)
+    {
+        double sum = 0;
+        int n = 0;
+        for (int i = 0; i < a.Length; i++)
+            if (mask[i]) { sum += a[i]; n++; }
+        return n == 0 ? 0 : sum / n;
+    }
+
+    /// <summary>The 9-point weighted smoothing at each masked pixel; a neighbour outside the mask is left out and the weights renormalised.</summary>
+    internal static double[] Smooth(double[] a, int rows, int cols, bool[] mask)
     {
         var o = new double[a.Length];
-        for (int r = top; r <= bottom; r++)
-            for (int c = left; c <= right; c++)
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
             {
+                if (!mask[r * cols + c]) continue;
                 double sum = 0, weight = 0;
                 for (int dr = -1; dr <= 1; dr++)
                     for (int dc = -1; dc <= 1; dc++)
                     {
                         int rr = r + dr, cc = c + dc;
-                        if (rr < top || rr > bottom || cc < left || cc > right) continue;
+                        if (rr < 0 || rr >= rows || cc < 0 || cc >= cols || !mask[rr * cols + cc]) continue;
                         double wt = (dr == 0 ? 2 : 1) * (dc == 0 ? 2 : 1);
                         sum += wt * a[rr * cols + cc];
                         weight += wt;
@@ -110,38 +138,47 @@ public static class FloodUniformity
 
     private static double Nonuniformity(double min, double max) => max + min > 0 ? (max - min) / (max + min) * 100 : 0;
 
-    private static FloodFieldResult Field(double[] s, int cols, int top, int bottom, int left, int right, int window)
+    private static FloodFieldResult Field(double[] s, bool[] mask, int cols, int top, int bottom, int left, int right, int window)
     {
         double min = double.MaxValue, max = double.MinValue;
+        int n = 0;
         for (int r = top; r <= bottom; r++)
             for (int c = left; c <= right; c++)
             {
+                if (!mask[r * cols + c]) continue;
                 min = Math.Min(min, s[r * cols + c]);
                 max = Math.Max(max, s[r * cols + c]);
+                n++;
             }
+        if (n == 0) return new FloodFieldResult(0, 0, 0, 0, 0, 0);
         double x = 0, y = 0;
+        // a differential window is 5 contiguous masked pixels
         for (int r = top; r <= bottom; r++)
             for (int c = left; c + window - 1 <= right; c++)
             {
                 double lo = double.MaxValue, hi = double.MinValue;
-                for (int k = 0; k < window; k++)
+                bool whole = true;
+                for (int k = 0; k < window && whole; k++)
                 {
+                    whole = mask[r * cols + c + k];
                     lo = Math.Min(lo, s[r * cols + c + k]);
                     hi = Math.Max(hi, s[r * cols + c + k]);
                 }
-                x = Math.Max(x, Nonuniformity(lo, hi));
+                if (whole) x = Math.Max(x, Nonuniformity(lo, hi));
             }
         for (int c = left; c <= right; c++)
             for (int r = top; r + window - 1 <= bottom; r++)
             {
                 double lo = double.MaxValue, hi = double.MinValue;
-                for (int k = 0; k < window; k++)
+                bool whole = true;
+                for (int k = 0; k < window && whole; k++)
                 {
+                    whole = mask[(r + k) * cols + c];
                     lo = Math.Min(lo, s[(r + k) * cols + c]);
                     hi = Math.Max(hi, s[(r + k) * cols + c]);
                 }
-                y = Math.Max(y, Nonuniformity(lo, hi));
+                if (whole) y = Math.Max(y, Nonuniformity(lo, hi));
             }
-        return new FloodFieldResult(Nonuniformity(min, max), x, y, (bottom - top + 1) * (right - left + 1), min, max);
+        return new FloodFieldResult(Nonuniformity(min, max), x, y, n, min, max);
     }
 }

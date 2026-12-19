@@ -17,7 +17,8 @@ public sealed record PetTarget(string Id, string Label, bool Hot, double Diamete
 /// not published coordinates. Read from and written as JSON (<see cref="ToJson"/>, <see cref="FromJson"/>), so the physicist can keep the
 /// layout of the phantom in use. <see cref="ActivityRatio"/> is the hot inserts' activity concentration over the background's (NEMA NU 2 IQ: 4 or 8).
 /// </summary>
-public sealed record PetPhantomTable(string Name, string Source, double UniformRadiusMm, double SnapMm, double ActivityRatio, IReadOnlyList<PetTarget> Targets)
+public sealed record PetPhantomTable(string Name, string Source, double UniformRadiusMm, double SnapMm, double ActivityRatio, IReadOnlyList<PetTarget> Targets,
+    double LungInsertDiameterMm = 0)
 {
     /// <summary>
     /// The ACR PET phantom stand-in: hot cylinders of 25, 16, 12 and 8 mm and cold regions (bone, air, water, 25 mm) on a ring of 55 mm
@@ -37,7 +38,7 @@ public sealed record PetPhantomTable(string Name, string Source, double UniformR
     [
         new("sphere-10", "10 mm", true, 10, 57.2, 0), new("sphere-13", "13 mm", true, 13, 57.2, 60), new("sphere-17", "17 mm", true, 17, 57.2, 120),
         new("sphere-22", "22 mm", true, 22, 57.2, 180), new("sphere-28", "28 mm", false, 28, 57.2, 240), new("sphere-37", "37 mm", false, 37, 57.2, 300),
-    ]);
+    ], LungInsertDiameterMm: 50);   // the lung insert: about 50 mm across (verify against your phantom's drawing; editable in the table)
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -61,9 +62,22 @@ public sealed record PetPhantomTable(string Name, string Source, double UniformR
 
 /// <summary>Where a PET phantom lies in a series: the slices by z, the slice through the inserts, the phantom's centre there and each insert's centre.</summary>
 internal sealed record PetPlacement(List<QaSlice> Slices, int LesionIndex, double CentreX, double CentreY, double TypicalValue, double PhantomRadiusMm,
-    Dictionary<string, (double X, double Y)> Positions, bool Pinned)
+    Dictionary<string, (double X, double Y)> Positions, bool Pinned, (double X, double Y, double R)? Lung = null, bool LungFound = false)
 {
     public QaSlice Lesion => Slices[LesionIndex];
+
+    /// <summary>
+    /// The lung insert's centre in a slice: the coldest disc (0.6 of the insert's radius) within 30 mm of the centroid, when it is under 40 % of the typical
+    /// value; else the centroid itself with Found false. Tables without a lung insert give the centroid.
+    /// </summary>
+    internal static (double X, double Y, bool Found) FindLung(QaSlice slice, double cx, double cy, double typical, PetPhantomTable table)
+    {
+        if (!(table.LungInsertDiameterMm > 0)) return (cx, cy, false);
+        double probe = 0.6 * table.LungInsertDiameterMm / 2;
+        var snap = NuclearImages.Snap(slice, cx, cy, probe, 30, false);
+        double m = NuclearImages.Disc(slice, snap.X, snap.Y, probe).Mean;
+        return double.IsFinite(m) && m < 0.4 * typical ? (snap.X, snap.Y, true) : (cx, cy, false);
+    }
 
     /// <summary>Finds the phantom: the slice through the hot inserts (or the pinned one), its centre, and each insert snapped to the local extreme.</summary>
     public static PetPlacement Locate(QaSeries series, PetPhantomTable table, PhantomAnalysisSettings settings, string station, List<string> notes)
@@ -80,10 +94,11 @@ internal sealed record PetPlacement(List<QaSlice> Slices, int LesionIndex, doubl
         {
             if (centres[i] is not { } c || c.AreaMm2 < 0.5 * maxArea) continue;
             double score = 0;
+            var (sx, sy, _) = FindLung(slices[i], c.X, c.Y, c.Typical, table);   // the ring is centred on the lung insert when there is one
             foreach (var t in hot)
             {
                 var (dx, dy) = t.Offset;
-                double m = NuclearImages.Disc(slices[i], c.X + dx, c.Y + dy, Math.Max(0.35 * t.DiameterMm, slices[i].ColumnSpacingMm)).Mean;
+                double m = NuclearImages.Disc(slices[i], sx + dx, sy + dy, Math.Max(0.35 * t.DiameterMm, slices[i].ColumnSpacingMm)).Mean;
                 score += double.IsFinite(m) ? m / c.Typical : 0;
             }
             if (score > bestScore)
@@ -97,14 +112,19 @@ internal sealed record PetPlacement(List<QaSlice> Slices, int LesionIndex, doubl
         if (best < 0) throw new PhantomAnalysisException("No slice through the phantom's inserts was found.");
         var (cx, cy, typical, area) = centres[best]!.Value;
         var lesion = slices[best];
+        // the sphere ring is centred on the lung insert (the cold region near the centroid), not on the centroid: the phantom is not a circle
+        var (rx, ry, lungFound) = FindLung(lesion, cx, cy, typical, table);
+        (double X, double Y, double R)? lung = table.LungInsertDiameterMm > 0 ? (rx, ry, table.LungInsertDiameterMm / 2) : null;
+        if (table.LungInsertDiameterMm > 0 && !lungFound)
+            notes.Add("No cold lung insert was found near the phantom's centre: the sphere ring is centred on the activity centroid and the lung is assumed to be there.");
         var positions = new Dictionary<string, (double X, double Y)>();
         foreach (var t in table.Targets)
         {
             var (dx, dy) = t.Offset;
             double probe = Math.Max(0.35 * t.DiameterMm, Math.Min(lesion.ColumnSpacingMm, lesion.RowSpacingMm));
-            positions[t.Id] = NuclearImages.Snap(lesion, cx + dx, cy + dy, probe, table.SnapMm, t.Hot);
+            positions[t.Id] = NuclearImages.Snap(lesion, rx + dx, ry + dy, probe, table.SnapMm, t.Hot);
         }
         notes.Add(NmAttributes.F($"The inserts are in slice {lesion.ViewerIndex + 1}; each ROI is moved up to {table.SnapMm:0} mm to the local extreme from the table's place ({table.Name}). {table.Source}"));
-        return new PetPlacement(slices, best, cx, cy, typical, Math.Sqrt(area / Math.PI), positions, pinned);
+        return new PetPlacement(slices, best, cx, cy, typical, Math.Sqrt(area / Math.PI), positions, pinned, lung, lungFound);
     }
 }

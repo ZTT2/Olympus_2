@@ -54,7 +54,7 @@ public class NmAnalyzerTests
         var result = AnalyseFlood(Flood(128, 3.2, (c, r) => c < 8 || r < 8 || c > 119 || r > 119 ? 100 : 2500 + (c is 60 or 61 && r is 60 or 61 ? 500 : 0)));
         Assert.True(M(result, GammaFloodAnalyzer.UfovDifferentialTest) > 2);
         Assert.True(M(result, GammaFloodAnalyzer.UfovIntegralTest) > 2);
-        Assert.Contains("UFOV 358 × 358", result.Metrics[0].Detail, StringComparison.Ordinal);   // 56 of 64 binned pixels (the 4-pixel border either side is excluded)
+        Assert.Contains("UFOV 346 × 346", result.Metrics[0].Detail, StringComparison.Ordinal);   // 56 of 64 binned pixels (the 4-pixel border either side is excluded), then the one-pixel erosion leaves 54 = 346 mm
     }
 
     [Fact]
@@ -118,6 +118,28 @@ public class NmAnalyzerTests
         var none = SuvAttributes();
         none[NmAttributes.DecayCorrection] = "NONE";
         Assert.Contains("decay corrected", NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, none)).Why, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Decay_correction_ADMIN_does_not_decay_the_dose_again_and_the_dates_count_the_days()
+    {
+        var admin = SuvAttributes();
+        admin[NmAttributes.DecayCorrection] = "ADMIN";
+        // already decayed to the injection: weight (g) over the injected dose as it is, whatever the times
+        Assert.Equal(70000 / 1e8, NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, admin)).Factor!.Value, 12);
+        admin.Remove(NmAttributes.InjectionSeconds);
+        Assert.Null(NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, admin)).Why);   // no times needed
+
+        // START with the dates: injected at 20:00, scanned at 21:00 the next day is 25 h, not 1 h
+        var days = SuvAttributes();
+        days[NmAttributes.InjectionSeconds] = "72000";
+        days[NmAttributes.ScanSeconds] = "75600";
+        days[NmAttributes.DayOffset] = "1";
+        Assert.Equal(70000 / (1e8 * Math.Pow(2, -(25 * 3600) / 6586.2)), NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, days)).Factor!.Value, 12);
+        days[NmAttributes.DayOffset] = "0";
+        Assert.Equal(70000 / (1e8 * Math.Pow(2, -3600 / 6586.2)), NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, days)).Factor!.Value, 12);
+        days[NmAttributes.ScanSeconds] = "3600";   // before the injection on the same day: a header error, not a wrap
+        Assert.Contains("before the injection", NmAttributes.SuvFactor(Volume("PT", 8, 4, 3, 4, (_, _, _) => 1, days)).Why, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -211,9 +233,9 @@ public class NmAnalyzerTests
     public void The_NEMA_phantom_gives_contrast_recovery_per_sphere_and_background_variability()
     {
         var table = PetPhantomTable.NemaIq;
-        var series = Volume("PT", 96, 2.5, 25, 4, (x, y, z) =>
+        var series = Volume("PT", 128, 2.5, 25, 4, (x, y, z) =>
         {
-            if (x * x + y * y > 100 * 100) return 0;
+            if (x * x + y * y > 140 * 140) return 0;
             double v = 1000;
             foreach (var t in table.Targets)
             {
@@ -237,12 +259,60 @@ public class NmAnalyzerTests
         Assert.Contains(result.Metrics, m => m.Detail.Contains("background ROIs of 10 mm", StringComparison.Ordinal));
     }
 
+    private static QaSeries NemaPhantom(double hotValue, double lungX, double lungY, double lungValue = 0)
+    {
+        var table = PetPhantomTable.NemaIq;
+        // an elliptical (non-circular) phantom, 145 x 110 mm semi-axes, off-centre in the image; the lung insert and the sphere ring sit off the ellipse's centre
+        return Volume("PT", 128, 2.5, 25, 4, (x, y, z) =>
+        {
+            double ex = (x - 5) / 145, ey = y / 110;
+            if (ex * ex + ey * ey > 1) return 0;
+            if ((x - lungX) * (x - lungX) + (y - lungY) * (y - lungY) <= 25 * 25) return lungValue;
+            double v = 1000;
+            foreach (var t in table.Targets)
+            {
+                var (dx, dy) = t.Offset;
+                double d2 = (x - lungX - dx) * (x - lungX - dx) + (y - lungY - dy) * (y - lungY - dy) + (z - 48) * (z - 48);
+                if (d2 <= t.DiameterMm * t.DiameterMm / 4) v = t.Hot ? hotValue : 0;
+            }
+            return v;
+        });
+    }
+
+    [Fact]
+    public void The_sphere_ring_is_centred_on_the_lung_insert_and_the_background_ROIs_keep_off_the_lung_and_inside_the_phantom()
+    {
+        var series = NemaPhantom(4000, -9, 6);
+        var result = new NemaIqPetAnalyzer().Analyse(PhantomAnalysisInputs.Of(NemaIqPetAnalyzer.ImageRole, series), PhantomAnalysisSettings.For(NemaIqPetAnalyzer.Preset),
+            TestContext.Current.CancellationToken);
+        // the 22 mm hot sphere sits at the lung centre + (-57.2, 0): found there, so full recovery (a ROI of its own diameter takes in a few rim voxels)
+        Assert.InRange(M(result, NemaIqPetAnalyzer.RecoveryTest("sphere-22")), 65, 101);   // found there (a ROI of its own diameter loses its rim voxels); 0 would mean the ring was centred on the centroid
+        Assert.DoesNotContain(result.Fit.Notes, n => n.Contains("No cold lung insert", StringComparison.Ordinal));
+        // flat background of 1000 and no noise: any ROI on the lung, a sphere or outside the ellipse would break the zero variability
+        foreach (var t in PetPhantomTable.NemaIq.Targets)
+            Assert.Equal(0, M(result, NemaIqPetAnalyzer.VariabilityTest(t.Id)), 6);
+        Assert.Contains(result.Metrics, m => m.Detail.Contains("background ROIs of 10 mm", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_activity_ratio_of_one_gives_no_hot_recovery_instead_of_dividing_by_zero()
+    {
+        var table = PetPhantomTable.NemaIq with { ActivityRatio = 1 };
+        var series = NemaPhantom(1000, 0, 0);
+        var result = new NemaIqPetAnalyzer(table).Analyse(PhantomAnalysisInputs.Of(NemaIqPetAnalyzer.ImageRole, series), PhantomAnalysisSettings.For(NemaIqPetAnalyzer.Preset),
+            TestContext.Current.CancellationToken);
+        var hot = result.Metrics.Single(m => m.Test == NemaIqPetAnalyzer.RecoveryTest("sphere-22"));
+        Assert.Null(hot.Measured);
+        Assert.Contains("Not computed", hot.Missing ?? string.Empty, StringComparison.Ordinal);
+        Assert.NotNull(result.Metrics.Single(m => m.Test == NemaIqPetAnalyzer.RecoveryTest("sphere-37")).Measured);   // a cold sphere does not need the ratio
+    }
+
     [Fact]
     public void Noise_gives_a_background_variability()
     {
         var random = new Random(3);
         double Noise() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
-        var series = Volume("PT", 96, 2.5, 25, 4, (x, y, _) => x * x + y * y > 100 * 100 ? 0 : 1000 + 100 * Noise());
+        var series = Volume("PT", 128, 2.5, 25, 4, (x, y, _) => x * x + y * y > 140 * 140 ? 0 : 1000 + 100 * Noise());
         var result = new NemaIqPetAnalyzer().Analyse(PhantomAnalysisInputs.Of(NemaIqPetAnalyzer.ImageRole, series), PhantomAnalysisSettings.For(NemaIqPetAnalyzer.Preset),
             TestContext.Current.CancellationToken);
         // 100 on 1000 per voxel, averaged over a 10 mm ROI of about 13 voxels: about 3 %

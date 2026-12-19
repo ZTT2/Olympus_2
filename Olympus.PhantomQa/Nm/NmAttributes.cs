@@ -23,8 +23,11 @@ public static class NmAttributes
     /// <summary>Patient Weight, kg.</summary>
     public const string WeightKg = "PetWeightKg";
 
-    /// <summary>The acquisition (else series) time of the first image, seconds after midnight.</summary>
+    /// <summary>The reference time of the pixel values, seconds after midnight: the Series Time (else the acquisition time) of the first image, the "START" of Decay Correction.</summary>
     public const string ScanSeconds = "PetScanSeconds";
+
+    /// <summary>Whole days from the injection's date to the scan's date, when the header carries both dates; without it a scan time before the injection time is taken as the next day.</summary>
+    public const string DayOffset = "PetScanDayOffset";
 
     /// <summary>Decay Correction (0054,1102): "START", "ADMIN" or "NONE".</summary>
     public const string DecayCorrection = "PetDecayCorrection";
@@ -37,8 +40,10 @@ public static class NmAttributes
 
     /// <summary>
     /// The factor that turns a PET concentration in Bq/mL into SUV (body weight; QIBA FDG-PET profile, DICOM PS3.3 C.8.9.1): the weight in
-    /// grams over the injected activity decayed to the scan time. A scan taken the day after the injection counts a day more (a negative
-    /// interval is taken as crossing midnight). Null, with the reason, when the header lacks a value or the pixels are not decay corrected to the start.
+    /// grams over the injected activity decayed to the scan time. Decay Correction (0054,1102) decides: START (the pixels are decayed to the
+    /// series' reference time) decays the dose from the injection to that time; ADMIN (the pixels are already decayed to the injection) leaves the dose as
+    /// injected; NONE gives no SUV. The interval counts whole days by the headers' dates (<see cref="DayOffset"/>); without them a negative interval
+    /// is taken as crossing midnight once. Null, with the reason, when the header lacks a value.
     /// </summary>
     public static (double? Factor, string? Why) SuvFactor(QaSeries series)
     {
@@ -50,10 +55,17 @@ public static class NmAttributes
         if (decay.Equals("NONE", StringComparison.OrdinalIgnoreCase)) return (null, "The image is not decay corrected: SUV is not defined.");
         if (series.Number(InjectedDoseBq) is not { } dose || !(dose > 0)) return (null, "The header has no injected dose.");
         if (series.Number(WeightKg) is not { } weight || !(weight > 0)) return (null, "The header has no patient weight.");
+        // ADMIN: the pixels are already decayed back to the administration time, so the injected dose is the dose they refer to
+        if (decay.Equals("ADMIN", StringComparison.OrdinalIgnoreCase)) return (weight * 1000 / dose, null);
         if (series.Number(HalfLifeSeconds) is not { } half || !(half > 0)) return (null, "The header has no half-life.");
         if (series.Number(InjectionSeconds) is not { } inj || series.Number(ScanSeconds) is not { } scan) return (null, "The header has no injection or scan time.");
         double dt = scan - inj;
-        if (dt < 0) dt += 86400;
+        if (series.Number(DayOffset) is { } days)
+        {
+            dt += Math.Round(days) * 86400;
+            if (dt < 0) return (null, "The scan's date and time are before the injection's: check the header's dates.");
+        }
+        else if (dt < 0) dt += 86400;
         return (weight * 1000 / (dose * DecayFactor(dt, half)), null);
     }
 

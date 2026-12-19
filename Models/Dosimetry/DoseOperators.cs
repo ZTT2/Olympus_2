@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using Olympus_2.Data;
 
 namespace Olympus_2.Models.Dosimetry;
 
@@ -42,14 +43,16 @@ public static class DoseOperators
     public static string Key(string? name) => (name ?? string.Empty).Replace('^', ' ').Norm();
 
     /// <summary>
-    /// "Operator A", "Operator B"… for each distinct name (ignoring case and spacing). The letters follow a SHA-256 of the key, not the
-    /// alphabet, so the order says nothing about the name; the same names always get the same letters.
+    /// "Operator A", "Operator B"… for each distinct name (ignoring case and spacing). With a <paramref name="book"/> (the installation's stored
+    /// index, <see cref="OperatorPseudonymBook"/>) a name keeps the index it was first given, so "Operator B" is the same person in every view
+    /// and export; new names are given the next free indices in the order of their salted hash, not the alphabet. Without a book the indices
+    /// follow an unsalted SHA-256 of the key (stable for the same set of names only).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Pseudonyms(IEnumerable<string?> names)
+    public static IReadOnlyDictionary<string, string> Pseudonyms(IEnumerable<string?> names, OperatorPseudonymBook? book = null)
     {
-        var keys = names.Select(Key).Where(k => k.Length > 0).Distinct(StringComparer.Ordinal)
-            .OrderBy(k => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(k))), StringComparer.Ordinal).ToList();
-        return keys.Select((k, i) => (k, i)).ToDictionary(x => x.k, x => "Operator " + Letters(x.i), StringComparer.Ordinal);
+        book ??= OperatorPseudonymBook.Ephemeral();
+        var keys = names.Select(Key).Where(k => k.Length > 0).Distinct(StringComparer.Ordinal).OrderBy(book.HashOf, StringComparer.Ordinal).ToList();
+        return keys.ToDictionary(k => k, k => "Operator " + Letters(book.IndexOf(k)), StringComparer.Ordinal);
     }
 
     /// <summary>0 → A, 25 → Z, 26 → AA.</summary>
@@ -65,10 +68,11 @@ public static class DoseOperators
     /// <paramref name="showNames"/> false shows the pseudonyms; studies without an operator are one "Not recorded" row per procedure and
     /// are never compared.
     /// </summary>
-    public static IReadOnlyList<DoseOperatorRow> ByProcedureAndOperator(IEnumerable<DoseMonitoringStudy> studies, int minimumCases, bool showNames)
+    public static IReadOnlyList<DoseOperatorRow> ByProcedureAndOperator(IEnumerable<DoseMonitoringStudy> studies, int minimumCases, bool showNames,
+        OperatorPseudonymBook? book = null)
     {
         var projection = studies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList();
-        var pseudonyms = Pseudonyms(projection.Select(s => s.OperatorName));
+        var pseudonyms = Pseudonyms(projection.Select(s => s.OperatorName), book);
         var display = projection.Where(s => Key(s.OperatorName).Length > 0).GroupBy(s => Key(s.OperatorName))
             .ToDictionary(g => g.Key, g => g.Select(s => s.OperatorName!.Trim()).GroupBy(n => n).OrderByDescending(n => n.Count()).First().Key);
         var rows = new List<DoseOperatorRow>();
@@ -105,5 +109,94 @@ public static class DoseOperators
         static string? N(double? v) => v?.ToString("0.###", CultureInfo.InvariantCulture);
         foreach (var r in rows)
             yield return new[] { r.Procedure, r.Operator, r.Cases.ToString(CultureInfo.InvariantCulture), N(r.KapMedian), N(r.KapP75), N(r.KarMedian), N(r.KarMax), r.CompareText };
+    }
+}
+
+/// <summary>
+/// The installation's operator pseudonyms (B5.22): a random salt and, for each operator seen, the hash of salt + name key and the index it was
+/// given. Kept in <c>AppSettings</c> under <see cref="SettingKey"/>, which is not one of the synced keys, so it stays on this computer: the same
+/// person is the same letter in every view and export here, and the name cannot be recovered from the stored hash without the name.
+/// </summary>
+public sealed class OperatorPseudonymBook
+{
+    /// <summary>The AppSettings key; local only (never in the synced keys of <c>SyncSchema</c>).</summary>
+    public const string SettingKey = "DoseOperators.Pseudonyms";
+
+    private readonly string _salt;
+    private readonly Dictionary<string, int> _indices;
+
+    private OperatorPseudonymBook(string salt, Dictionary<string, int> indices)
+    {
+        _salt = salt;
+        _indices = indices;
+    }
+
+    /// <summary>True after an index was given that <see cref="Save"/> has not stored yet.</summary>
+    public bool Changed { get; private set; }
+
+    /// <summary>A book that is not stored: no salt, indices from the order of the hashes. For tests and for callers with nowhere to store one.</summary>
+    public static OperatorPseudonymBook Ephemeral() => new(string.Empty, new Dictionary<string, int>(StringComparer.Ordinal));
+
+    /// <summary>A new book with a random salt.</summary>
+    public static OperatorPseudonymBook Create() => new(Convert.ToHexString(RandomNumberGenerator.GetBytes(16)), new Dictionary<string, int>(StringComparer.Ordinal));
+
+    /// <summary>The stored book, or a new one (with <see cref="Changed"/> set) when none is stored or it cannot be read.</summary>
+    public static OperatorPseudonymBook Load()
+    {
+        var book = Parse(AppSettings.Get(SettingKey));
+        if (book is not null) return book;
+        var fresh = Create();
+        fresh.Changed = true;
+        return fresh;
+    }
+
+    /// <summary>"salt" on the first line, then one "hash=index" per operator; null when the text is not a book.</summary>
+    public static OperatorPseudonymBook? Parse(string? text)
+    {
+        var lines = (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (lines.Length == 0) return null;
+        var indices = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var line in lines.Skip(1))
+        {
+            var parts = line.Split('=');
+            if (parts.Length != 2 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var i)) return null;
+            indices[parts[0]] = i;
+        }
+
+        return new OperatorPseudonymBook(lines[0], indices);
+    }
+
+    public string ToText() => _salt + "\n" + string.Join('\n', _indices.OrderBy(p => p.Value).Select(p => $"{p.Key}={p.Value.ToString(CultureInfo.InvariantCulture)}"));
+
+    /// <summary>The hex SHA-256 of the salt and the name key.</summary>
+    public string HashOf(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_salt + "|" + key)));
+
+    /// <summary>The index of an operator's name key: the stored one, else the next free one (stored on <see cref="Save"/>). Ephemeral books use the key's rank by hash.</summary>
+    public int IndexOf(string key)
+    {
+        var hash = HashOf(key);
+        if (_indices.TryGetValue(hash, out var i)) return i;
+        i = _indices.Count == 0 ? 0 : _indices.Values.Max() + 1;
+        _indices[hash] = i;
+        Changed = true;
+        return i;
+    }
+
+    /// <summary>Stores the book when it changed; a read-only account or a failed write leaves it unsaved (the letters then hold for this session only).</summary>
+    public bool Save()
+    {
+        if (!Changed) return true;
+        try
+        {
+            ClientAccess.EnsureCanEdit();
+            using var connection = Db.Open();
+            AppSettings.Set(connection, SettingKey, ToText());
+            Changed = false;
+            return true;
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            return false;
+        }
     }
 }
