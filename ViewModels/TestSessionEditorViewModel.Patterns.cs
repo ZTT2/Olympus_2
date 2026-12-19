@@ -18,18 +18,26 @@ public partial class TestSessionEditorViewModel
         InnerDialog.CreateDialog(new DisplayPatternsViewModel(InnerDialog, ApplyPatternAnswer)).Dismissible().Show();
     }
 
-    /// <summary>Writes the answer into every input page that has the pattern's table; returns how many cells it wrote.</summary>
+    /// <summary>Writes a Pass into the empty cells (nothing typed yet, or the N/A default) of the rows the pattern's question covers; returns how many it wrote. Typed answers are never replaced.</summary>
     internal int ApplyPatternAnswer(DisplayPattern pattern, PatternAnswer answer, int monitor)
     {
         var written = 0;
         foreach (var page in InputPages)
         {
-            var keys = DisplayPatterns.Fill([page.Definition], pattern, answer, monitor).Where(p => page.KnownKey(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+            var keys = DisplayPatterns.Fill([page.Definition], pattern, answer, monitor).Where(p => page.KnownKey(p.Key) && IsEmpty(page, p.Key))
+                .ToDictionary(p => p.Key, p => p.Value);
             if (keys.Count == 0) continue;
             page.Replace(keys);
             written += keys.Count;
         }
 
         return written;
+    }
+
+    internal static bool IsEmpty(InputPageViewModel page, string key)
+    {
+        if (!Models.Testing.Suites.PageKeys.TryParse(key, out var k) || k.Row is not { } row) return false;
+        var stored = page.Tables.FirstOrDefault(t => t.Definition.Id == k.Table)?.Stored(row, k.Column!);
+        return string.IsNullOrEmpty(stored) || stored == "N/A";
     }
 }

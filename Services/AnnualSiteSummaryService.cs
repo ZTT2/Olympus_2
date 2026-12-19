@@ -52,7 +52,7 @@ public static class AnnualSiteSummaryService
     {
         col.Item().Element(c => Summary(c, data.Counts));
         col.Item().Element(c => UnitTable(c, data.Units));
-        if (data.Downtime.Count > 0) col.Item().Element(c => DowntimeTable(c, data.Downtime, data.Period.To.Year));
+        if (data.Downtime.Count > 0) col.Item().Element(c => DowntimeTable(c, data.Downtime, data.Period.Label));
         col.Item().Element(c => SessionTable(c, data.Sessions));
     }
 
@@ -158,9 +158,9 @@ public static class AnnualSiteSummaryService
     });
 
     /// <summary>Days out of service per unit (B3.06), only when some unit had any.</summary>
-    private static void DowntimeTable(IContainer container, IReadOnlyList<UnitDowntimeSummary> units, int year) => container.Column(col =>
+    private static void DowntimeTable(IContainer container, IReadOnlyList<UnitDowntimeSummary> units, string period) => container.Column(col =>
     {
-        Heading(col, $"Days out of service in {year}");
+        Heading(col, $"Days out of service, {period}");
         col.Item().PaddingTop(4).Table(table =>
         {
             table.ColumnsDefinition(c => { c.RelativeColumn(2.5f); c.RelativeColumn(0.8f); c.RelativeColumn(4f); });

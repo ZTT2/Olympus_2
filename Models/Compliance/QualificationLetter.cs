@@ -48,10 +48,10 @@ public static class QualificationLetters
             .OrderByDescending(c => c.TestedHere).ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>True when the text of a test's Physicist or SignedBy column names the account (its display name or its user name).</summary>
+    /// <summary>True when the text of a test's Physicist or SignedBy column names the account (exactly its display name or its user name).</summary>
     public static bool Names(string text, User user) =>
-        text.Contains(user.DisplayName, StringComparison.CurrentCultureIgnoreCase)
-        || (!string.IsNullOrWhiteSpace(user.Username) && text.Contains(user.Username, StringComparison.CurrentCultureIgnoreCase));
+        string.Equals(text.Trim(), user.DisplayName, StringComparison.CurrentCultureIgnoreCase)
+        || (!string.IsNullOrWhiteSpace(user.Username) && string.Equals(text.Trim(), user.Username, StringComparison.CurrentCultureIgnoreCase));
 
     private static List<string> TesterNames(int siteId, int year) =>
         Db.Query("""

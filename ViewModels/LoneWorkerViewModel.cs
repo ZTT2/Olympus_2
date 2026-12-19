@@ -78,6 +78,7 @@ public sealed partial class LoneWorkerViewModel : ViewModelBase
         EmailNote = CanEmail
             ? "The sync service sends it, even when this computer is shut. A buddy with no email address in their profile gets the notice only."
             : "No email goes: the sync service has no mail server set up. Your buddy still gets a notice in their bell.";
+        EmailNote += " If this computer is offline when you start, your buddy sees it only after it next syncs.";
     }
 
 

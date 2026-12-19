@@ -389,12 +389,12 @@ public static partial class SyncSchema
             Root("SiteKeys", B, "ID# SiteID>Sites Kind Label Identifier HolderUserID>?Users HolderName OutDate DueBackDate ReturnedDate LostDate Notes", site: "SiteID",
                 note: "B3.01: a key, badge, fob or code the practice holds for a site: who has it (HolderName, and the account when it is a staff member), the day it was signed out, " +
                       "the day it is due back, the day it came back and the day it was reported lost. Never holds a code's digits. Staff only."),
-            Root("LoneWorkerCheckIns", B, "ID# UserID>Users BuddyUserID>Users SiteID>?Sites Place StartedAt ExpectedEnd State EndedAt SendToken",
+            Root("LoneWorkerCheckIns", B, "ID# UserID>Users BuddyUserID>?Users SiteID>?Sites Place StartedAt ExpectedEnd State EndedAt SendToken", owner: "UserID",
                 note: "B3.02: a staff member's lone-worker check-in: where, when they expect to be out (UTC), the buddy who is told when it runs out, and State (Active, Out). " +
-                      "SendToken names the queued email of Send later that tells the buddy; it is cancelled with the check-in. Staff only; off until the person turns the feature on."),
-            Root("OnCallRota", B, "ID# WeekStart UserID>?Users PersonName Phone Hours Notes", clientRows: "1 = 1", clientHidden: new() { ["UserID"] = null },
+                      "SendToken names the queued email of Send later that tells the buddy; it is cancelled with the check-in. Staff only; off until the person turns the feature on. Only the owning account writes a row (OwnRowsWriteCheck); the buddy pulls it (BuddyUserID is emptied when the buddy's account is deleted)."),
+            Root("OnCallRota", B, "ID# WeekStart UserID>?Users PersonName Phone Hours Notes", clientRows: "1 = 1", clientHidden: new() { ["UserID"] = null, ["Notes"] = null },
                 note: "B3.03: the on-call physicist of one week (WeekStart, a Monday, yyyy-MM-dd): the name and phone the practice publishes and the hours they answer. Written by " +
-                      "administrators (AdministratorTables); staff and client accounts read it (a client account sees the week's name, phone and hours, never the account)."),
+                      "administrators (AdministratorTables); staff and client accounts read it (a client account sees the week's name, phone and hours, never the account or the notes)."),
             Root("UnitDowntime", B, "ID# UnitID>Units Kind ServiceCallID>?ServiceCalls IssueID>?TestIssues FromDate ToDate Reason", site: "UnitID>Units.SiteID",
                 note: "B3.06: time a unit was out of service that its down marks do not show. Kind ServiceCall or FollowUp names the record that took the unit down (its own opened and closed days " +
                       "are the period); Kind Manual has FromDate and ToDate typed by hand. Staff only."),

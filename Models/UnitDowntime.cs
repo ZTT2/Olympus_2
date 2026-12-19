@@ -188,14 +188,26 @@ public static class UnitDowntime
     public static UnitDowntimeSummary ForUnit(int unitId, string label, int year, DateTime today)
     {
         var (from, to) = Year(year, today);
+        return ForUnit(unitId, label, from, to, today);
+    }
+
+    /// <summary>The unit's days out of service between two days (the annual summary's own period) and the periods that touch it, newest first.</summary>
+    public static UnitDowntimeSummary ForUnit(int unitId, string label, DateTime from, DateTime to, DateTime today)
+    {
         var all = PeriodsOf([unitId], today);
-        var inYear = all.Where(p => p.From.Date <= to && (p.To ?? today).Date >= from).OrderByDescending(p => p.From).ToList();
-        return new UnitDowntimeSummary(unitId, label, DaysIn(all, from, to, today), inYear);
+        var inSpan = all.Where(p => p.From.Date <= to.Date && (p.To ?? today).Date >= from.Date).OrderByDescending(p => p.From).ToList();
+        return new UnitDowntimeSummary(unitId, label, DaysIn(all, from, to, today), inSpan);
     }
 
     /// <summary>Each of the site's units with downtime in the year, most days first; a unit with none is left out.</summary>
-    public static List<UnitDowntimeSummary> ForSite(IEnumerable<Units> units, int year, DateTime today) =>
-        units.Where(u => u.id is not null).Select(u => ForUnit(u.id!.Value, Units.MakeModelLabel(u), year, today)).Where(s => s.Days > 0)
+    public static List<UnitDowntimeSummary> ForSite(IEnumerable<Units> units, int year, DateTime today)
+    {
+        var (from, to) = Year(year, today);
+        return ForSite(units, from, to, today);
+    }
+
+    public static List<UnitDowntimeSummary> ForSite(IEnumerable<Units> units, DateTime from, DateTime to, DateTime today) =>
+        units.Where(u => u.id is not null).Select(u => ForUnit(u.id!.Value, Units.MakeModelLabel(u), from, to, today)).Where(s => s.Days > 0)
             .OrderByDescending(s => s.Days).ThenBy(s => s.UnitLabel, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     // ---- writes (staff)
@@ -258,4 +270,19 @@ public static class UnitDowntime
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'UnitDowntime'") == 0) return;
         Db.Execute(transaction, "DELETE FROM UnitDowntime WHERE UnitID = $u", ("$u", unitId));
     }
+
+    /// <summary>Removes the rows that flag a deleted service call as having taken its unit down (inside the caller's transaction).</summary>
+    internal static void ForgetServiceCall(SqliteTransaction transaction, int serviceCallId)
+    {
+        if (HasTable(transaction)) Db.Execute(transaction, "DELETE FROM UnitDowntime WHERE ServiceCallID = $c", ("$c", serviceCallId));
+    }
+
+    /// <summary>Removes the rows that flag the follow-ups matching <paramref name="where"/> (a TestIssues condition) as having taken a unit down; call before they are deleted.</summary>
+    internal static void ForgetFollowUps(SqliteTransaction transaction, string where, params (string Name, object? Value)[] parameters)
+    {
+        if (HasTable(transaction)) Db.Execute(transaction, $"DELETE FROM UnitDowntime WHERE IssueID IN (SELECT ID FROM TestIssues WHERE {where})", parameters);
+    }
+
+    private static bool HasTable(SqliteTransaction transaction) =>
+        Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'UnitDowntime'") > 0;
 }

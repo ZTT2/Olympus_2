@@ -62,7 +62,7 @@ public static class LoneWorkerCheckIns
                                CREATE TABLE IF NOT EXISTS LoneWorkerCheckIns (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                    UserID  INTEGER NOT NULL,
-                                   BuddyUserID  INTEGER NOT NULL,
+                                   BuddyUserID  INTEGER,
                                    SiteID  INTEGER,
                                    Place  TEXT NOT NULL,
                                    StartedAt  TEXT NOT NULL,
@@ -195,6 +195,10 @@ public static class LoneWorkerCheckIns
         }
 
         MoveEmail(me, check.SendToken, end);
+        // The first email already went out (the buddy was told it ran out): the added time gets its own, for the new end.
+        if (check.SendToken is { } token && EmailWentOut(me, token) && !HasQueuedEmail(me, token)
+            && UserManager.GetUser(check.BuddyUserId) is { } buddy && MailAddress(buddy) is { } address)
+            QueueEmail(me, address, check.Place, end, token, now);
     }
 
     private static LoneWorkerCheckIn? Find(int id)
@@ -256,6 +260,9 @@ public static class LoneWorkerCheckIns
             // no queue on this computer
         }
     }
+
+    private static bool EmailWentOut(User me, string token) =>
+        me.UserId is { } uid && Db.Query("SELECT 1 FROM ScheduledSends WHERE UserID = $u AND State IN ('Sending', 'Sent') AND Subject = $s", r => r.GetInt32(0), ("$u", uid), ("$s", Subject(token))).Count > 0;
 
     /// <summary>True when an email is queued for this check-in (a test and the dialog use it).</summary>
     public static bool HasQueuedEmail(User me, string? token) =>

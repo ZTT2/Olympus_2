@@ -95,6 +95,12 @@ public sealed partial class DisplayPatternsViewModel : ViewModelBase
             return;
         }
 
+        if (result == PatternAnswer.Fail)
+        {
+            Message = "Fail noted. Nothing is filled: mark the rows that failed in the test yourself.";
+            return;
+        }
+
         var filled = 0;
         if (Attempt(() => filled = _apply(Selected.Pattern, result, Monitor), "Could not fill the test.") is { } failed)
         {
@@ -103,8 +109,8 @@ public sealed partial class DisplayPatternsViewModel : ViewModelBase
         }
 
         Message = filled == 0
-            ? "This test has no cells for that pattern."
-            : $"{result}: filled {filled} cell{(filled == 1 ? "" : "s")} for {MonitorText.Split(" (")[0]}.";
+            ? "Nothing to fill: the rows this pattern covers already have an answer, or this test has none."
+            : $"Pass: filled {filled} cell{(filled == 1 ? "" : "s")} for {MonitorText.Split(" (")[0]}.";
     }
 
     [RelayCommand]

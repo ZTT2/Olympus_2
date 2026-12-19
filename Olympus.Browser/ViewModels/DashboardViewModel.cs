@@ -53,7 +53,7 @@ public sealed partial class DashboardViewModel(ClientSession session, Action<str
                 .Select(u => new UnitRow(u.Label, PageFormat.Join(u.Modality, u.Room), UnitStatusWord.Of(u.State, u.NextDue, dashboard.Today),
                     new RelayCommand(() => openUnit(u.UnitUid)))).ToList(),
             new RelayCommand(() => showSiteUnits(s.SiteName)))).ToList();
-        OnCallText = dashboard.OnCall is { Count: > 0 } onCall ? "On call this week: " + string.Join("; ", onCall.Select(o => o.Text)) : "";
+        OnCallText = ClientOnCall.ForDay(dashboard.OnCall, DateOnly.FromDateTime(DateTime.Today)) is { Count: > 0 } onCall ? "On call this week: " + string.Join("; ", onCall.Select(o => o.Text)) : "";
         var (overdue, dueSoon) = (dashboard.Sites.Sum(s => s.Overdue), dashboard.Sites.Sum(s => s.DueSoon));
         Summary = overdue + dueSoon == 0
             ? "No unit is overdue or due in the next 30 days."

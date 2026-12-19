@@ -25,8 +25,8 @@ public sealed record DisplayPatternInfo(DisplayPattern Pattern, string Name, str
 {
     public string Hint => Table switch
     {
-        "pattern" => "The answer fills every row of the pattern assessment for the monitor you choose.",
-        "un80" => "The answer fills the uniformity pattern assessment for the monitor you choose.",
+        "pattern" => "Pass fills only the empty rows this pattern's question covers, for the monitor you choose. Fail fills nothing: mark the rows that failed yourself.",
+        "un80" => "Pass fills the empty uniformity rows for the monitor you choose. Fail fills nothing: mark the failing row yourself.",
         _ => "A visual aid: nothing is filled in the test."
     };
 
@@ -181,27 +181,44 @@ public static class DisplayPatterns
     // ---- the answer into the monitors suite
 
     private static readonly string[] PassWords = ["Pass", "Yes"];
-    private static readonly string[] FailWords = ["Fail", "No"];
+
+    // What each pattern's question covers, as words of a row's label (matched without case). A row naming one of the Except words is never filled: the drawn pattern
+    // does not show it (the "3 Quality Control patches" of the TG18 image, centring) or the question does not ask it (artifacts, for the colour patterns).
+    private static readonly string[] QcRows = ["0%", "95%", "gray step", "grey step", "grayscale", "ramp", "alphanumeric", "line-pair", "line pair"];
+    private static readonly string[] SqcRows = ["0%", "95%", "grayscale", "ramp"];
+    private static readonly string[] UniformityRows = ["artifact", "non-uniform"];
+    private static readonly string[] Except = ["quality control", "centered", "centred"];
+
+    /// <summary>The labels of the pattern table's rows that the pattern's question covers.</summary>
+    private static bool Covers(DisplayPattern pattern, string label)
+    {
+        if (Except.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase))) return false;
+        var words = pattern switch { DisplayPattern.Tg18Qc => QcRows, DisplayPattern.Tg270Sqc => SqcRows, DisplayPattern.Tg18Un80 => UniformityRows, _ => [] };
+        return words.Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
-    /// The cells an answer fills, as page keys with their values, for monitor 1 or 2 (columns m1 and m2). The pattern table takes every row; the uniformity table its one
-    /// row. The words come from the column's own choices (Pass and Fail, or Yes and No). Not sure, a pattern with no table, and a suite without the table give nothing.
+    /// The cells a Pass fills, as page keys with their values, for monitor 1 or 2 (columns m1 and m2): only the rows of the pattern table that this pattern's question covers (by their
+    /// labels), and for UN80 also its uniformity table's one row. The word comes from the column's own choices (Pass or Yes). Fail, Not sure, a pattern with no table and a suite
+    /// without the table give nothing: a fail says which row failed, and only the person knows.
     /// </summary>
     public static Dictionary<string, string?> Fill(IEnumerable<SuitePage> pages, DisplayPattern pattern, PatternAnswer answer, int monitor)
     {
         var keys = new Dictionary<string, string?>(StringComparer.Ordinal);
-        if (answer == PatternAnswer.NotSure || Info(pattern).Table is not { } tableId) return keys;
+        if (answer != PatternAnswer.Pass || Info(pattern).Table is null) return keys;
         var columnId = monitor == 2 ? "m2" : "m1";
-        var words = answer == PatternAnswer.Pass ? PassWords : FailWords;
         foreach (var page in pages)
-        foreach (var table in page.Tables.Where(t => t.Id == tableId))
+        foreach (var table in page.Tables.Where(t => t.Id is "pattern" or "un80"))
         {
             var column = table.Columns.FirstOrDefault(c => c.Id == columnId && c.Kind == PageColumn.Choice);
-            var word = words.FirstOrDefault(w => column?.Items?.Contains(w, StringComparer.OrdinalIgnoreCase) == true);
+            var word = PassWords.Select(w => column?.Items?.FirstOrDefault(i => string.Equals(i, w, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(i => i is not null);
             if (column is null || word is null) continue;
-            word = column.Items!.First(i => string.Equals(i, word, StringComparison.OrdinalIgnoreCase));
+            var labels = table.Rows.Labels ?? [];
             for (var row = 1; row <= PageRowRule.MaxRows(table); row++)
-                keys[PageKeys.TableCell(page.Id, table.Id, columnId, row)] = word;
+            {
+                var covered = table.Id == "un80" ? pattern == DisplayPattern.Tg18Un80 : row <= labels.Count && Covers(pattern, labels[row - 1]);
+                if (covered) keys[PageKeys.TableCell(page.Id, table.Id, columnId, row)] = word;
+            }
         }
 
         return keys;

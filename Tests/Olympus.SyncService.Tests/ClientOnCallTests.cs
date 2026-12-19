@@ -22,7 +22,7 @@ public sealed class ClientOnCallTests : IDisposable
         var admin = new SyncDriver(_s, await _s.SignInAsync("admin"));
         Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(User(NewUid(), "admin", AccessLevel.Administrator))).Status);
         var site = NewUid();
-        await admin.PushAsync(Site(site, "Alpha"), Line("2026-11-02", "Dana Reyes", "555-0100", "24 hours"), Line("2026-11-09", "Lee Cho", "555-0101"));
+        await admin.PushAsync(Site(site, "Alpha"), Line("2026-11-02", "Dana Reyes", "555-0100", "24 hours"), Line("2026-11-09", "Lee Cho", "555-0101"), Line("2026-11-23", "Far Away", "555-0102"));
         _s.AddAccount("cli", AccessLevel.Client);
         Assert.Equal(ChangeStatus.Accepted, (await admin.PushOneAsync(User(NewUid(), "cli", AccessLevel.Client, site))).Status);
         var client = new SyncDriver(_s, await _s.SignInAsync("cli", device: "cli PC"));
@@ -31,9 +31,13 @@ public sealed class ClientOnCallTests : IDisposable
         response.EnsureSuccessStatusCode();
         var dashboard = (await response.Content.ReadFromJsonAsync<ClientDashboardResponse>(Json))!;
 
-        var line = Assert.Single(dashboard.OnCall!);
-        Assert.Equal(("Dana Reyes", "555-0100", "24 hours"), (line.Person, line.Phone, line.Hours));
-        Assert.Equal("Dana Reyes, 555-0100, 24 hours", line.Text);
+        // The service's own week (Sunday 8 Nov: week of Mon 2 Nov) and the week after both come, with their Mondays, for a client whose local date differs.
+        Assert.Equal(2, dashboard.OnCall!.Count);
+        var sunday = ClientOnCall.ForDay(dashboard.OnCall, new DateOnly(2026, 11, 8));
+        Assert.Equal("Dana Reyes, 555-0100, 24 hours", Assert.Single(sunday).Text);
+        var monday = ClientOnCall.ForDay(dashboard.OnCall, new DateOnly(2026, 11, 9));   // a client already in Monday, east of UTC
+        Assert.Equal("Lee Cho, 555-0101", Assert.Single(monday).Text);
+        Assert.Empty(ClientOnCall.ForDay(dashboard.OnCall, new DateOnly(2026, 12, 1)));
     }
 
     [Fact]

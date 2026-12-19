@@ -6,11 +6,21 @@ namespace Olympus.Sync.Contracts;
 /// </summary>
 public sealed record ClientDashboardResponse(DateOnly Today, IReadOnlyList<ClientDashboardSite> Sites, IReadOnlyList<ClientOnCall>? OnCall = null);
 
-/// <summary>One line of this week's on-call rota (B3.03): who to ring, on what number and when they answer.</summary>
-public sealed record ClientOnCall(string Person, string? Phone, string? Hours, string? Notes)
+/// <summary>
+/// One line of the on-call rota (B3.03): who to ring, on what number and when they answer, for the week that starts on <see cref="WeekStart"/> (a Monday). The service sends the
+/// lines of its own UTC week and the weeks either side, so a client far from UTC still finds its own local week; <see cref="ForDay"/> picks them.
+/// </summary>
+public sealed record ClientOnCall(string Person, string? Phone, string? Hours, DateOnly WeekStart)
 {
     /// <summary>"Dana Reyes, 555-0100, 24 hours".</summary>
     public string Text => string.Join(", ", new[] { Person, Phone, Hours }.Where(t => !string.IsNullOrWhiteSpace(t)));
+
+    /// <summary>The Monday of the week that holds <paramref name="day"/>.</summary>
+    public static DateOnly Monday(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    /// <summary>The lines of the week that holds <paramref name="day"/> (the client's own local date).</summary>
+    public static IReadOnlyList<ClientOnCall> ForDay(IEnumerable<ClientOnCall>? lines, DateOnly day) =>
+        lines?.Where(l => l.WeekStart == Monday(day)).ToList() ?? [];
 }
 
 /// <summary>

@@ -195,7 +195,7 @@ public static class AnnualSiteSummaryData
         var followUps = units.SelectMany(u => TestIssues.Get(u.id, includeResolved: true).Select(i => i with { UnitId = u.id!.Value })).ToList();
         var summary = Build(new AnnualSummaryInput(site, period, units, sessions, counts, followUps, TestSchedule.GetIntervals(), now));
         var downtime = ClientAccess.CanEdit(GlobalConfig.currentUser)
-            ? UnitDowntime.ForSite(units, period.To.Year, period.To.Date)
+            ? UnitDowntime.ForSite(units, period.From.Date, period.To.Date, period.To.Date)
             : [];
         return summary with { Letterhead = PracticeBrandManager.LoadLetterhead(), Downtime = downtime };
     }

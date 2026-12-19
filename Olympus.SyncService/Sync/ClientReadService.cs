@@ -36,8 +36,9 @@ public sealed class ClientReadService(PullService pull)
                 .Select(s => new ClientDashboardSite(s, view.Sites[s], 0, 0, 0, [])))
             .OrderBy(s => s.SiteName, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var week = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
-        var onCall = view.OnCall.Where(o => o.Week == week).Select(o => o.Line).ToList();
+        // The weeks either side of the service's UTC week too: the client picks its own local week.
+        var week = ClientOnCall.Monday(today);
+        var onCall = view.OnCall.Where(o => o.Week >= week.AddDays(-7) && o.Week <= week.AddDays(7)).Select(o => o.Line).ToList();
         return new ClientDashboardResponse(today, result, onCall);
     }
 
@@ -98,7 +99,7 @@ public sealed class ClientReadService(PullService pull)
                     break;
                 case "OnCallRota":
                     if (Date(row, "WeekStart") is { } weekStart && Text(row, "PersonName") is { Length: > 0 } person)
-                        view.OnCall.Add((weekStart, new ClientOnCall(person, Text(row, "Phone"), Text(row, "Hours"), Text(row, "Notes"))));
+                        view.OnCall.Add((weekStart, new ClientOnCall(person, Text(row, "Phone"), Text(row, "Hours"), weekStart)));
                     break;
                 case "TestIntervals":
                     // The modality is the row's local key and is not on the wire; the Uid is made from it (StandardUid).
