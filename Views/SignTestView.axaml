@@ -54,7 +54,7 @@
                             <Button Classes="Outline Small" HorizontalAlignment="Left" Command="{Binding AskClaudeCommand}" IsEnabled="{Binding CanAsk}"
                                     ToolTip.Tip="Optional second reader: Claude asks questions about this test. It never passes, fails or blocks anything.">
                                 <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="MessageCircleQuestion" />
+                                    <LucideIcon Kind="MessageCircleQuestionMark" />
                                     <TextBlock Text="Ask Claude" />
                                 </StackPanel>
                             </Button>

@@ -99,7 +99,7 @@ public partial class ClaudeAssistantTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit("Reader Site", "SN-READ");
-        TestResult Row(double value, string status = TestStatus.Pass, string? note = null) => new()
+        Olympus_2.Models.Testing.TestResult Row(double value, string status = TestStatus.Pass, string? note = null) => new()
         {
             TestId = "hvl", TestName = "Half-value layer", ResultValue = value, ResultUnit = "mm Al", Status = status, LimitMin = 2.5, Notes = note, Decimals = 1
         };
