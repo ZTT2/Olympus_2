@@ -77,7 +77,11 @@ public sealed partial class AdminAuditTrailViewModel : ObservableObject, IDispos
     {
         try
         {
-            var result = await Task.Run(AuditChain.Verify);
+            var result = await Task.Run(() =>
+            {
+                AuditChain.SealPending();   // entries that arrived by sync; Verify itself writes nothing
+                return AuditChain.Verify();
+            });
             _notify("Audit chain", result.Summary, result.IsWhole);
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)

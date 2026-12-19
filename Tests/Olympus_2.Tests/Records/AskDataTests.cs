@@ -120,6 +120,39 @@ public class AskDataTests
     }
 
     [Fact]
+    public void A_runaway_query_is_stopped()
+    {
+        using var db = TestDatabase.Create();
+        using var source = Db.Open();
+        using var copy = AskData.OpenReadOnlyCopy(source, AccessLevels.Administrator);
+        var before = AskData.QueryTimeout;
+        AskData.QueryTimeout = TimeSpan.FromMilliseconds(400);
+        try
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var e = Assert.Throws<InvalidOperationException>(() =>
+                AskData.Run(copy, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i FROM n WHERE i < 0"));
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(8), "the query ran far past its limit");
+            Assert.Contains("was stopped", e.Message);
+        }
+        finally
+        {
+            AskData.QueryTimeout = before;
+        }
+
+        Assert.Equal("1", AskData.Run(copy, "SELECT 1").Rows[0][0]);   // the copy still answers afterwards
+    }
+
+    [Theory]
+    [InlineData("SELECT * FROM pragma_table_info('Units')")]
+    [InlineData("SELECT name FROM pragma_database_list")]
+    [InlineData("PRAGMA table_info(Units)")]
+    public void Pragmas_and_pragma_table_functions_are_refused(string sql)
+    {
+        Assert.NotNull(AskData.Check(sql));
+    }
+
+    [Fact]
     public void Rules_leave_an_unreadable_question_to_the_person()
     {
         Assert.Null(AskData.ByRules("what is the meaning of life"));

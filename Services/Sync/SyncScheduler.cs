@@ -118,6 +118,22 @@ public sealed class SyncScheduler
     }
 
     /// <summary>
+    /// Takes the one-run lock for something that must not overlap a sync run (applying a sync file, B5.25): null when a run is going.
+    /// A run that is due waits until the returned hold is disposed.
+    /// </summary>
+    public IDisposable? TryHold() => _oneRun.Wait(0) ? new Hold(_oneRun) : null;
+
+    private sealed class Hold(SemaphoreSlim gate) : IDisposable
+    {
+        private int _released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0) gate.Release();
+        }
+    }
+
+    /// <summary>
     /// Cancels the run in progress, if any, and waits for it to end (at most <see cref="CancelWait"/>). The schedule goes on;
     /// its next run builds a new context (another account, database or folder). True when no run is left going.
     /// </summary>

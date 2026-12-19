@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
@@ -59,12 +60,12 @@ public static class AskData
     // ------------------------------------------------------------------ the query check
 
     private static readonly Regex Forbidden = new(
-        @"\b(attach|detach|pragma|insert|update|delete|drop|create|alter|replace|vacuum|reindex|analyze|savepoint|release|begin|commit|rollback|load_extension|readfile|writefile|edit|zipfile|fts3_tokenizer|sqlite_\w+|randomblob|zeroblob)\b",
+        @"\b(attach|detach|pragma\w*|insert|update|delete|drop|create|alter|replace|vacuum|reindex|analyze|savepoint|release|begin|commit|rollback|load_extension|readfile|writefile|edit|zipfile|fts3_tokenizer|sqlite_\w+|randomblob|zeroblob)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Why <paramref name="sql"/> is not one plain read of the views, or null when it is. One statement; it starts with SELECT or WITH;
-    /// no comments, no semicolon inside, none of the words that write, attach or load. The copy holds only the views, and its connection
+    /// no comments, no semicolon inside, none of the words that write, attach or load, and no PRAGMA (the statement or a <c>pragma_*</c> table function). The copy holds only the views, and its connection
     /// is read-only: that is the real guard. This check keeps the shown query plain and turns a refused word into a clear message.
     /// </summary>
     public static string? Check(string? sql)
@@ -98,7 +99,7 @@ public static class AskData
                 using var read = source.CreateCommand();
                 read.CommandText = view.FillSql + $" LIMIT {MaxRowsPerView}";
                 using var reader = read.ExecuteReader();
-                using var transaction = memory.BeginTransaction();
+                using var transaction = Db.BeginWrite(memory);
                 using var insert = memory.CreateCommand();
                 insert.Transaction = transaction;
                 insert.CommandText = $"INSERT INTO {view.Name} VALUES ({string.Join(", ", view.Columns.Select((_, i) => "$p" + i))})";
@@ -131,7 +132,8 @@ public static class AskData
         {
             using var command = readOnlyCopy.CreateCommand();
             command.CommandText = $"SELECT * FROM ({sql.Trim().TrimEnd(';')}) LIMIT {MaxResultRows + 1}";
-            command.CommandTimeout = 10;
+            // CommandTimeout does nothing for SQLite's own work, so a timer asks SQLite to stop the statement (sqlite3_interrupt).
+            using var stopper = new Timer(_ => Stop(readOnlyCopy), null, QueryTimeout, Timeout.InfiniteTimeSpan);
             using var reader = command.ExecuteReader();
             var columns = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToList();
             var rows = new List<IReadOnlyList<string>>();
@@ -144,9 +146,28 @@ public static class AskData
             var truncated = rows.Count > MaxResultRows;
             return new AskTable(columns, truncated ? rows.Take(MaxResultRows).ToList() : rows, truncated);
         }
+        catch (SqliteException e) when (e.SqliteErrorCode == 9)
+        {
+            throw new InvalidOperationException($"The query took longer than {QueryTimeout.TotalSeconds:0} seconds and was stopped. Ask for less, or narrow it down.", e);
+        }
         catch (SqliteException e)
         {
             throw new InvalidOperationException("The query did not run: " + e.Message, e);
+        }
+    }
+
+    /// <summary>How long a query may run before it is stopped.</summary>
+    internal static TimeSpan QueryTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    private static void Stop(SqliteConnection connection)
+    {
+        try
+        {
+            if (connection.Handle is { IsInvalid: false } handle) SQLitePCL.raw.sqlite3_interrupt(handle);
+        }
+        catch (ObjectDisposedException)
+        {
+            // the query ended and the connection was closed first
         }
     }
 

@@ -22,6 +22,25 @@ public class AuditChainTests
         Db.Execute(connection, sql, p);
     }
 
+    private static byte[] Key(TestDatabase db) => AuditChain.SecretsAt(db.Path).Read(AuditChain.KeyNameFor(db.Path))!;
+
+    /// <summary>What someone with a copy of the database but without the key can do: make every hash again, with this key, and set the mark.</summary>
+    private static void Rechain(byte[] key)
+    {
+        var head = string.Empty;
+        using var connection = Db.Open();
+        var rows = Db.Query(connection, "SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid FROM AuditLog ORDER BY ID",
+            r => (Id: r.GetInt64(0), Text: AuditChain.Canonical(r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5),
+                r.IsDBNull(6) ? null : r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8), r.IsDBNull(9) ? null : r.GetString(9))));
+        foreach (var (id, text) in rows)
+        {
+            head = AuditChain.HashOf(key, head, text);
+            Db.Execute(connection, "UPDATE AuditLog SET Hash = $h WHERE ID = $id", ("$h", head), ("$id", id));
+        }
+
+        Db.Execute(connection, "UPDATE AuditChainMark SET Head = $h, SealedId = $i", ("$h", head), ("$i", rows[^1].Id));
+    }
+
     private static long FirstId() => Db.Query("SELECT MIN(ID) FROM AuditLog", r => r.GetInt64(0))[0];
 
     [Fact]
@@ -46,8 +65,9 @@ public class AuditChainTests
         var hashes = Db.Query("SELECT Hash FROM AuditLog ORDER BY ID", r => r.GetString(0));
         Assert.Equal(3, hashes.Distinct().Count());
         var first = Db.Query("SELECT At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue FROM AuditLog ORDER BY ID LIMIT 1",
-            r => AuditChain.Canonical(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetString(6), r.GetString(7)))[0];
-        Assert.Equal(AuditChain.HashOf(string.Empty, first), hashes[0]);
+            r => AuditChain.Canonical(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetString(6), r.GetString(7), null))[0];
+        Assert.Equal(AuditChain.HashOf(Key(db), string.Empty, first), hashes[0]);
+        Assert.NotEqual(AuditChain.HashOf(System.Text.Encoding.UTF8.GetBytes("another key, 32 bytes long......"), string.Empty, first), hashes[0]);   // a keyed hash, not a plain one
     }
 
     [Fact]
@@ -117,6 +137,13 @@ public class AuditChainTests
         Write(2);
         Sql("INSERT INTO AuditLog (At, UserName, Entity, EntityID, Action, Field, NewValue) VALUES ('2026-12-01T10:00:00.0000000Z', 'other', 'Unit', '9', 'Changed', 'Room', '7')");
 
+        // Verify writes nothing: the pulled entry waits, unsealed, until something seals it.
+        var waiting = AuditChain.Verify();
+        Assert.True(waiting.IsWhole);
+        Assert.Equal(2, waiting.Checked);
+        Assert.Equal(1, waiting.Unsealed);
+        Assert.Null(Db.Query("SELECT Hash FROM AuditLog WHERE UserName = 'other'", r => r.IsDBNull(0) ? null : r.GetString(0))[0]);
+        AuditChain.SealPending();
         Assert.True(AuditChain.Verify().IsWhole);
         Assert.Equal(3, AuditChain.Verify().Checked);
         Sql("UPDATE AuditLog SET NewValue = '8' WHERE UserName = 'other'");
@@ -129,5 +156,83 @@ public class AuditChainTests
         using var db = TestDatabase.Create();
         Assert.Equal(0, AuditChain.Verify().Checked);
         Assert.True(AuditChain.Verify().IsWhole);
+    }
+
+    [Fact]
+    public void Blanking_tail_or_all_hashes_is_reported_as_a_break()
+    {
+        using var db = TestDatabase.Create();
+        Write(6);
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+
+        Sql("UPDATE AuditLog SET Hash = NULL WHERE ID >= $id", ("$id", ids[4]));
+        var tail = AuditChain.Verify();
+        Assert.False(tail.IsWhole);
+        Assert.Equal(ids[4], tail.FirstBreakId);
+        Assert.Null(Db.Query("SELECT Hash FROM AuditLog WHERE ID = $id", r => r.IsDBNull(0) ? null : r.GetString(0), ("$id", ids[4]))[0]);   // checking changed nothing
+
+        Sql("UPDATE AuditLog SET Hash = NULL");
+        var all = AuditChain.Verify();
+        Assert.False(all.IsWhole);
+        Assert.Equal(ids[0], all.FirstBreakId);
+        Assert.Equal(6, Db.Query("SELECT COUNT(*) FROM AuditLog WHERE Hash IS NULL", r => r.GetInt64(0))[0]);
+
+        // Writing again must not quietly seal the blanked entries over again.
+        Write(1);
+        Assert.False(AuditChain.Verify().IsWhole);
+    }
+
+    [Fact]
+    public void Removing_the_newest_entries_is_a_break()
+    {
+        using var db = TestDatabase.Create();
+        Write(5);
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+        Sql("DELETE FROM AuditLog WHERE ID >= $id", ("$id", ids[3]));
+
+        Assert.False(AuditChain.Verify().IsWhole);
+    }
+
+    [Fact]
+    public void Retargeting_EntityUid_breaks_the_chain()
+    {
+        using var db = TestDatabase.Create();
+        Write(4);
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+        Sql("UPDATE AuditLog SET EntityUid = 'a-record-it-is-not-about' WHERE ID = $id", ("$id", ids[1]));
+
+        var result = AuditChain.Verify();
+
+        Assert.False(result.IsWhole);
+        Assert.Equal(ids[1], result.FirstBreakId);
+    }
+
+    [Fact]
+    public void A_recomputed_chain_fails_against_the_anchor()
+    {
+        using var db = TestDatabase.Create();
+        Write(5);
+        Assert.True(AuditChain.Verify().IsWhole);   // the anchor now holds the head, outside the database
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+        Assert.NotNull(AuditChain.SecretsAt(db.Path).Read(AuditChain.AnchorNameFor(db.Path)));
+
+        // Without the key: plain SHA-256 hashes do not pass.
+        Sql("UPDATE AuditLog SET NewValue = 'forged' WHERE ID = $id", ("$id", ids[2]));
+        Assert.False(AuditChain.Verify().IsWhole);
+
+        // With the key (a thief of the whole machine): the chain is whole again by itself, but not the one the anchor remembers.
+        Rechain(Key(db));
+        var result = AuditChain.Verify();
+        Assert.False(result.IsWhole);
+        Assert.Contains("remembers", result.Problem + "made again");
+
+        // An older copy of the database put back: shorter than what the anchor remembers.
+        using var other = TestDatabase.Create();
+        Write(3);
+        Assert.True(AuditChain.Verify().IsWhole);
+        var last = Db.Query("SELECT MAX(ID) FROM AuditLog", r => r.GetInt64(0))[0];
+        Sql("DELETE FROM AuditLog WHERE ID = $id", ("$id", last));
+        Rechain(Key(other));
+        Assert.False(AuditChain.Verify().IsWhole);
     }
 }

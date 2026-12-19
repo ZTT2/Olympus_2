@@ -73,6 +73,10 @@ public sealed partial class MultiUserSyncViewModel
         await ApplySyncFileAt(path);
     }
 
+    /// <summary>
+    /// Opens the file, shows what it would do (the maker is what the file says, not verified) and applies it only when the person
+    /// confirms: the changes become this account's own edits, which the sync service checks at the next sync.
+    /// </summary>
     internal async Task ApplySyncFileAt(string path)
     {
         if (_user() is not { } user) return;
@@ -83,9 +87,10 @@ public sealed partial class MultiUserSyncViewModel
             try
             {
                 var bytes = await File.ReadAllBytesAsync(path);
-                var done = await OfflineSyncFile.ImportAsync(OfflineSyncFile.ContextFor(user, cs, assets), bytes, password);
-                FileResult = done.Summary + (done.Notes.Count > 0 ? " " + string.Join("; ", done.Notes) + "." : string.Empty);
-                NotifyUser(Title, FileResult);
+                var context = OfflineSyncFile.ContextFor(user, cs, assets);
+                var preview = await OfflineSyncFile.PreviewAsync(context, bytes, password);
+                _confirm("Apply this sync file?", preview.Text + (preview.Notes.Count > 0 ? " " + string.Join("; ", preview.Notes) + "." : string.Empty), "Apply",
+                    () => _ = ApplyConfirmedAsync(context, bytes, password, preview));
             }
             catch (SyncFileException e)
             {
@@ -94,9 +99,34 @@ public sealed partial class MultiUserSyncViewModel
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
             {
-                FileResult = UserMessages.For(e, "The sync file could not be applied.");
+                FileResult = UserMessages.For(e, "The sync file could not be read.");
                 NotifyUser(Title, FileResult, success: false);
             }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ApplyConfirmedAsync(SyncContext context, byte[] bytes, string password, SyncFilePreview preview)
+    {
+        IsBusy = true;
+        try
+        {
+            var done = await OfflineSyncFile.ImportAsync(context, bytes, password, preview);
+            FileResult = done.Summary + (done.Notes.Count > 0 ? " " + string.Join("; ", done.Notes) + "." : string.Empty);
+            NotifyUser(Title, FileResult);
+        }
+        catch (SyncFileException e)
+        {
+            FileResult = e.Message;
+            NotifyUser(Title, e.Message, success: false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            FileResult = UserMessages.For(e, "The sync file could not be applied.");
+            NotifyUser(Title, FileResult, success: false);
         }
         finally
         {

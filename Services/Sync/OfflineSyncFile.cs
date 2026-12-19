@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Services.Sync;
 
@@ -23,26 +24,55 @@ public sealed class SyncFileException(string message) : Exception(message);
 public sealed record SyncFileExport(string FileId, int Changes, byte[] Bytes);
 
 /// <summary>What <see cref="OfflineSyncFile.ImportAsync"/> did: records applied, records left as they were here, and why.</summary>
-public sealed record SyncFileImport(string FileId, int Applied, int KeptHere, int Refused, IReadOnlyList<string> Notes)
+public sealed record SyncFileImport(string FileId, int Applied, int KeptHere, int Refused, IReadOnlyList<string> Notes, int Signed = 0)
 {
     public string Summary =>
-        $"Applied {Applied} {(Applied == 1 ? "change" : "changes")}" +
+        $"Applied {Applied} {(Applied == 1 ? "change" : "changes")} as your own edits; the sync service checks them at the next sync" +
         (KeptHere > 0 ? $"; kept this computer's version of {KeptHere} (newer here, or a change of its own waits for the sync service to judge)" : string.Empty) +
+        (Signed > 0 ? $"; left out {Signed} signed or approved {(Signed == 1 ? "record" : "records")} (signatures never travel in a file)" : string.Empty) +
         (Refused > 0 ? $"; refused {Refused} (not allowed for this account or this kind of record)" : string.Empty) + ".";
+}
+
+/// <summary>
+/// What a sync file would do, shown to the person before anything is written (B5.25). The maker is what the file says: nothing in the
+/// file is verified, so it is shown as a claim.
+/// </summary>
+public sealed record SyncFilePreview(string FileId, string? ClaimedMaker, int? ClaimedLevel, string? Device, DateTimeOffset? ExportedAt,
+    IReadOnlyDictionary<string, int> Applies, int KeptHere, int Refused, int Signed, IReadOnlyList<string> Notes)
+{
+    public int Total => Applies.Values.Sum();
+
+    public string Text
+    {
+        get
+        {
+            var made = $"The file says it was made by {ClaimedMaker ?? "someone"}" + (Device is { Length: > 0 } ? $" on {Device}" : string.Empty) +
+                       (ExportedAt is { } at ? $" at {at.LocalDateTime:yyyy-MM-dd HH:mm}" : string.Empty) + " (not verified).";
+            var per = Applies.Count == 0 ? "nothing" : string.Join(", ", Applies.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key} {p.Value}"));
+            return $"{made} It would change {Total} {(Total == 1 ? "record" : "records")}: {per}. " +
+                   $"Kept as they are here: {KeptHere}. Left out because signed or approved: {Signed}. Refused: {Refused}. " +
+                   "The changes are made as your own edits under your account and go to the sync service at the next sync, which checks them again.";
+        }
+    }
 }
 
 /// <summary>
 /// B5.25: sync by file for sites that never reach the sync service. <see cref="Export"/> writes this computer's pending sync changes
 /// (those in the outbox since the last export, or all of them) into one file locked with a password
-/// (<see cref="SyncFileCrypto"/>: PBKDF2-SHA256 and AES-256-GCM). <see cref="ImportAsync"/> opens such a file on another computer and
-/// gives its changes to the same <see cref="SyncApplier"/> as a pull from the service, so the same rules hold: a record with a change of
-/// its own waiting keeps this computer's version and the service judges it at the next push, and a record already newer here is
-/// not overwritten. The applier checks no access (the service does that for a pull), so this class does it first, in
-/// <see cref="Allows"/>: only staff accounts export or import; accounts, own-account rows, prices, the audit trail and administrator-only
-/// settings never travel (the last only between administrators); a signed record is never changed. The file names the sync service it
-/// belongs to (the <c>ServiceId</c> both computers joined) and carries a random id: a file for another practice is refused, and a
-/// file already exported or applied here is refused (<c>SyncFileReceipts</c>). The computer that made the file still pushes its own
-/// changes to the service, which judges them as it always does; the file only brings them to a computer on the way.
+/// (<see cref="SyncFileCrypto"/>: PBKDF2-SHA256 and AES-256-GCM). A file is UNVERIFIED input: the password only shows the file was
+/// not changed after it was made, not who made it, so <see cref="ImportAsync"/> treats applying one exactly like the importing account
+/// making those edits by hand. <see cref="PreviewAsync"/> shows what would change (counts per table, the maker as the file claims,
+/// what is left out) and the person confirms; then the changes are written as ordinary tracked local edits under the importer's
+/// account (the triggers queue them in the outbox with the record's own base version), one audit entry per record names the file and
+/// the claimed maker, and the sync service checks access and conflicts for them at the next sync as it does for any edit. Nothing from
+/// a file is marked as accepted by the service, and the file's own account and access level decide nothing. The importer's access
+/// decides what is allowed (<see cref="Allows"/>): only staff accounts export or import; accounts, own-account rows, prices, the audit
+/// trail and administrator-only settings never travel (the last only between administrators); a signed, approved or locked record is
+/// never changed and a signed or approved incoming record is left out; file-path columns never travel (they are removed on export and
+/// import), and nothing from <c>SyncAttachments</c>. A change not newer than the record's last change here changes nothing. The whole file
+/// is applied in one transaction that starts by writing its receipt (<c>SyncFileReceipts</c>), with the sync scheduler held, so a file
+/// interrupted midway is not applied at all and a file is never applied twice. The file names the sync service it belongs to (the
+/// <c>ServiceId</c> both computers joined): a file for another practice is refused.
 /// Not carried: deletes (they stay in the outbox until the service is reached).
 /// </summary>
 public static class OfflineSyncFile
@@ -113,11 +143,14 @@ public static class OfflineSyncFile
                 var table = SyncSchema.Find(p.Table);
                 if (Allows(table, p.Uid, accessLevel) is not null) continue;
                 if (translator.Read(table!, p.Uid) is not { } payload) continue;   // gone since (a delete stays in the outbox)
+                var row = (JsonObject)SyncPayload.Row(payload).DeepClone();
+                var kids = SyncPayload.Children(payload)?.DeepClone() as JsonObject;
+                StripPaths(table!, row, kids);   // file paths never travel in a file
                 changes.Add(new JsonObject
                 {
                     ["table"] = table!.Name, ["uid"] = p.Uid, ["baseSeq"] = p.Base,
                     ["changedAt"] = DateTimeOffset.TryParse(p.At, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("O", CultureInfo.InvariantCulture) : p.At,
-                    ["row"] = SyncPayload.Row(payload).DeepClone(), ["children"] = SyncPayload.Children(payload)?.DeepClone()
+                    ["row"] = row, ["children"] = kids
                 });
             }
         }
@@ -145,14 +178,52 @@ public static class OfflineSyncFile
         Db.Execute(transaction, "INSERT INTO SyncFileReceipts (FileId, Direction, At, Account, Applied, Skipped) VALUES ($f, $d, $at, $a, $n, $s)",
             ("$f", fileId), ("$d", direction), ("$at", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$a", account), ("$n", applied), ("$s", skipped));
 
+    /// <summary>
+    /// Removes the file-path columns (<see cref="ColumnKind.Path"/>, <see cref="ColumnKind.JsonPaths"/>) from a record's row and its
+    /// children, in place; returns how many values it removed. A path in a file would be placed under this computer's Assets folder
+    /// by the translator, so a forged one could point outside it: paths never travel by file, on export or on import.
+    /// </summary>
+    internal static int StripPaths(TableDef table, JsonObject? row, JsonObject? children)
+    {
+        var removed = 0;
+        void Strip(TableDef t, JsonObject? o)
+        {
+            if (o is null) return;
+            foreach (var column in t.Columns.Where(c => c.Kind is ColumnKind.Path or ColumnKind.JsonPaths))
+                if (o.Remove(column.Name)) removed++;
+        }
+
+        Strip(table, row);
+        if (children is not null)
+            foreach (var child in SyncSchema.ChildrenOf(table.Name))
+                if (children[child.Name] is JsonArray rows)
+                    foreach (var childRow in rows) Strip(child, childRow as JsonObject);
+        return removed;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SignedColumn = new(@"^(Signed|Approved|Locked|Signature)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>True when the incoming record is signed, approved or locked: by its table's lock rule, or a value in a column named for it.</summary>
+    internal static bool IsSigned(TableDef table, JsonObject row, JsonObject? children)
+    {
+        if (ConflictResolver.IsLocked(table, SyncPayload.Compose(table, (JsonObject)row.DeepClone(), (JsonObject?)children?.DeepClone()))) return true;
+        foreach (var column in table.Columns.Where(c => SignedColumn.IsMatch(c.Name)))
+        {
+            if (row[column.Name] is not JsonValue value) continue;
+            if (value.TryGetValue<string>(out var text) ? text.Length > 0
+                : value.TryGetValue<bool>(out var flag) ? flag
+                : !value.TryGetValue<long>(out var number) || number != 0) return true;
+        }
+
+        return false;
+    }
+
     // ------------------------------------------------------------------ import
 
-    /// <summary>
-    /// Opens a sync file and applies its changes through <see cref="SyncApplier"/>, as the signed-in account in
-    /// <paramref name="context"/> (its <see cref="SyncContext.LocalAccessLevel"/> decides what is allowed).
-    /// </summary>
-    /// <exception cref="SyncFileException">Wrong password, damaged file, another practice, already applied, a run in progress.</exception>
-    public static async Task<SyncFileImport> ImportAsync(SyncContext context, byte[] file, string password, CancellationToken cancel = default)
+    private sealed record Opened(JsonObject Envelope, string FileId, JsonArray Changes);
+
+    /// <summary>Opens and checks a file (password, format, practice, receipt) without changing anything.</summary>
+    private static Opened Open(SyncContext context, byte[] file, string password)
     {
         if (!IsStaff(context.LocalAccessLevel)) throw new SyncFileException("Only staff accounts apply sync files.");
         JsonObject envelope;
@@ -173,15 +244,20 @@ public static class OfflineSyncFile
             throw new SyncFileException(e is InvalidDataException { Message.Length: > 0 } ? e.Message : "This is not a readable Olympus sync file.");
         }
 
-        var fileId = envelope["fileId"]?.GetValue<string>();
-        var serviceId = envelope["serviceId"]?.GetValue<string>();
-        if (envelope["format"]?.GetValue<int>() != Format || string.IsNullOrEmpty(fileId) || fileId.Length > 64 || string.IsNullOrEmpty(serviceId))
-            throw new SyncFileException("This sync file's format is not one this version reads.");
-        if ((envelope["catalogue"]?.GetValue<int>() ?? int.MaxValue) > SyncSchema.Version)
-            throw new SyncFileException("This sync file was made by a newer Olympus. Update this computer first.");
-        if (envelope["accessLevel"]?.GetValue<int>() is not { } madeBy || !IsStaff(madeBy))
-            throw new SyncFileException("This sync file was not made by a staff account.");
-        if (AppSync.Scheduler.Running) throw new SyncFileException("A sync run is in progress. Try again when it has finished.");
+        string? fileId, serviceId;
+        try
+        {
+            fileId = envelope["fileId"]?.GetValue<string>();
+            serviceId = envelope["serviceId"]?.GetValue<string>();
+            if (envelope["format"]?.GetValue<int>() != Format || string.IsNullOrEmpty(fileId) || fileId.Length > 64 || string.IsNullOrEmpty(serviceId))
+                throw new SyncFileException("This sync file's format is not one this version reads.");
+            if ((envelope["catalogue"]?.GetValue<int>() ?? int.MaxValue) > SyncSchema.Version)
+                throw new SyncFileException("This sync file was made by a newer Olympus. Update this computer first.");
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException)
+        {
+            throw new SyncFileException("This is not a readable Olympus sync file.");
+        }
 
         using (var connection = Db.Open(context.ConnectionString))
         {
@@ -194,61 +270,242 @@ public static class OfflineSyncFile
 
         var list = envelope["changes"] as JsonArray ?? throw new SyncFileException("This sync file has no list of changes.");
         if (list.Count > MaxChanges) throw new SyncFileException("This sync file holds more changes than one file may.");
-        var notes = new List<string>();
-        var accepted = new List<PulledChange>();
-        var refused = 0;
-        var keptNewer = 0;
-        using (var connection = Db.Open(context.ConnectionString))
-        using (var transaction = connection.BeginTransaction())
+        return new Opened(envelope, fileId!, list);
+    }
+
+    private sealed record Accepted(TableDef Table, string Uid, JsonObject Row, JsonObject? Children);
+
+    private sealed class Plan
+    {
+        public List<Accepted> Accepted { get; } = [];
+        public Dictionary<string, int> PerTable { get; } = new(StringComparer.Ordinal);
+        public List<string> Notes { get; } = [];
+        public int Refused { get; set; }
+        public int KeptHere { get; set; }
+        public int Signed { get; set; }
+
+        public void Refuse(string note)
         {
-            var translator = new SyncTranslator(transaction, context.AssetsRoot);
-            foreach (var node in list)
+            Refused++;
+            if (Notes.Count < 20) Notes.Add(note);
+        }
+    }
+
+    /// <summary>
+    /// Sorts the file's changes the way applying them would, without writing: which would be applied, kept as they are here, left out
+    /// as signed, or refused. Everything in a change is treated as unverified.
+    /// </summary>
+    private static Plan Classify(SqliteTransaction transaction, SyncContext context, JsonArray list)
+    {
+        var plan = new Plan();
+        var translator = new SyncTranslator(transaction, context.AssetsRoot);
+        foreach (var node in list)
+        {
+            if (node is not JsonObject c || c["table"] is not JsonValue { } tv || !tv.TryGetValue<string>(out var tableName)
+                || c["uid"] is not JsonValue uv || !uv.TryGetValue<string>(out var uid) || !SyncUid.IsValid(uid)
+                || c["row"] is not JsonObject incoming)
             {
-                if (node is not JsonObject c || c["table"]?.GetValue<string>() is not { } tableName || c["uid"]?.GetValue<string>() is not { Length: > 0 } uid
-                    || c["row"] is not JsonObject row)
-                {
-                    refused++;
-                    continue;
-                }
-
-                var table = SyncSchema.Find(tableName);
-                var local = table is { IsRecord: true } ? translator.Read(table, uid) : null;
-                if (Allows(table, uid, context.LocalAccessLevel, local) is { } why)
-                {
-                    refused++;
-                    if (notes.Count < 20) notes.Add($"{tableName}: {why}");
-                    continue;
-                }
-
-                // A record this computer already holds at a newer service version than the file's change was made on: the service
-                // would call that a conflict, so the newer version stays (§6.3).
-                var baseSeq = c["baseSeq"]?.GetValue<long>() ?? 0;
-                var heldSeq = Db.Query(transaction, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u", r => r.GetInt64(0), ("$t", table!.Name), ("$u", uid)).FirstOrDefault();
-                if (heldSeq > baseSeq)
-                {
-                    keptNewer++;
-                    continue;
-                }
-
-                var changedAt = DateTimeOffset.TryParse(c["changedAt"]?.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : DateTimeOffset.UtcNow;
-                accepted.Add(new PulledChange(table.Name, uid, baseSeq, SyncOp.Upsert, changedAt, envelope["account"]?.GetValue<string>(),
-                    (JsonObject)row.DeepClone(), c["children"] is JsonObject kids ? (JsonObject)kids.DeepClone() : null));
+                plan.Refused++;
+                continue;
             }
+
+            var table = SyncSchema.Find(tableName);
+            var local = table is { IsRecord: true } && translator.Exists(table.Name) ? translator.Read(table, uid) : null;
+            if (Allows(table, uid, context.LocalAccessLevel, local) is { } why)
+            {
+                plan.Refuse($"{tableName}: {why}");
+                continue;
+            }
+
+            if (!translator.Exists(table!.Name))
+            {
+                plan.Refuse($"{tableName}: this computer has no such table");
+                continue;
+            }
+
+            var row = (JsonObject)incoming.DeepClone();
+            var kids = c["children"] is JsonObject k ? (JsonObject)k.DeepClone() : null;
+            StripPaths(table!, row, kids);
+            if (IsSigned(table!, row, kids))
+            {
+                plan.Signed++;
+                continue;
+            }
+
+            // A record with a change of its own waiting here, or deleted here and not yet sent, keeps this computer's version.
+            if (SyncApplier.HasPendingChange(transaction, table!.Name, uid))
+            {
+                plan.KeptHere++;
+                continue;
+            }
+
+            // A record this computer already holds at a newer service version than the file's change was made on: the service would
+            // call that a conflict, so the newer version stays (§6.3).
+            long baseSeq;
+            try
+            {
+                baseSeq = c["baseSeq"]?.GetValue<long>() ?? 0;
+            }
+            catch (Exception e) when (e is InvalidOperationException or FormatException)
+            {
+                plan.Refuse($"{tableName}: the version in the file is not a number");
+                continue;
+            }
+
+            var state = Db.Query(transaction, "SELECT Seq, UpdatedAt FROM SyncRowState WHERE TableName = $t AND RowUid = $u",
+                r => (Seq: r.GetInt64(0), At: r.IsDBNull(1) ? null : r.GetString(1)), ("$t", table.Name), ("$u", uid)).FirstOrDefault();
+            if (state.Seq > baseSeq)
+            {
+                plan.KeptHere++;
+                continue;
+            }
+
+            // The file's change must be newer than this record's last change here, whatever the file says about itself.
+            if (!DateTimeOffset.TryParse(c["changedAt"] is JsonValue cv && cv.TryGetValue<string>(out var changed) ? changed : null, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal, out var changedAt))
+            {
+                plan.Refuse($"{tableName}: the file does not say when the change was made");
+                continue;
+            }
+
+            if (state.At is not null && DateTimeOffset.TryParse(state.At, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var last) && changedAt <= last)
+            {
+                plan.KeptHere++;
+                continue;
+            }
+
+            plan.Accepted.Add(new Accepted(table, uid, row, kids));
+            plan.PerTable[table.Name] = plan.PerTable.GetValueOrDefault(table.Name) + 1;
         }
 
-        var applier = new SyncApplier(context) { Waiting = [] };
-        await applier.ApplyAsync(accepted, cancel).ConfigureAwait(false);
-        applier.SettlePulled();
-        var keptLocal = applier.Waiting.Count;
+        return plan;
+    }
 
-        using (var connection = Db.Open(context.ConnectionString))
-        using (var transaction = Db.BeginWrite(connection))
+    /// <summary>
+    /// Opens a sync file and says what it would do, changing nothing: the person confirms this before <see cref="ImportAsync"/>.
+    /// The maker and access level in it are shown as claims; nothing else uses them.
+    /// </summary>
+    /// <exception cref="SyncFileException">Wrong password, damaged file, another practice, already applied.</exception>
+    public static Task<SyncFilePreview> PreviewAsync(SyncContext context, byte[] file, string password, CancellationToken cancel = default) =>
+        Task.Run(() =>
         {
-            Receipt(transaction, fileId, "Applied", context.Account, applier.Applied, refused + keptNewer + keptLocal);
-            transaction.Commit();
-        }
+            var opened = Open(context, file, password);
+            using var connection = Db.Open(context.ConnectionString);
+            using var transaction = connection.BeginTransaction();
+            var plan = Classify(transaction, context, opened.Changes);
+            return PreviewOf(opened, plan);
+        }, cancel);
 
+    private static SyncFilePreview PreviewOf(Opened opened, Plan plan)
+    {
+        string? Text(string key) => opened.Envelope[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        int? level = opened.Envelope["accessLevel"] is JsonValue l && l.TryGetValue<int>(out var n) ? n : null;
+        DateTimeOffset? at = DateTimeOffset.TryParse(Text("exportedAt"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : null;
+        return new SyncFilePreview(opened.FileId, Text("account"), level, Text("device"), at, new Dictionary<string, int>(plan.PerTable), plan.KeptHere, plan.Refused, plan.Signed, plan.Notes);
+    }
+
+    /// <summary>Tests: called after each record of an import is written, with how many are written so far.</summary>
+    internal static Action<int>? AfterEachRecord { get; set; }
+
+    /// <summary>
+    /// Applies a sync file as the signed-in account in <paramref name="context"/> making the same edits by hand: tracked local edits
+    /// (queued in the outbox with the record's own base version, under this account), one audit entry per record, nothing marked as
+    /// accepted by the service. <paramref name="confirmed"/> is the preview the person saw for this file. All of it happens in one
+    /// transaction that begins with the file's receipt, with the sync scheduler held.
+    /// </summary>
+    /// <exception cref="SyncFileException">Wrong password, damaged file, another practice, already applied, a run in progress, not the file that was previewed.</exception>
+    public static async Task<SyncFileImport> ImportAsync(SyncContext context, byte[] file, string password, SyncFilePreview confirmed, CancellationToken cancel = default)
+    {
+        var opened = Open(context, file, password);
+        if (!string.Equals(confirmed.FileId, opened.FileId, StringComparison.Ordinal)) throw new SyncFileException("This is not the file that was shown. Open it again.");
+        using var hold = AppSync.Scheduler.TryHold() ?? throw new SyncFileException("A sync run is in progress. Try again when it has finished.");
+        var result = await Task.Run(() => Apply(context, opened, cancel), cancel).ConfigureAwait(false);
         AppSync.NotifyStatusChanged();
-        return new SyncFileImport(fileId, applier.Applied, keptNewer + keptLocal, refused, notes);
+        return result;
+    }
+
+    private static SyncFileImport Apply(SyncContext context, Opened opened, CancellationToken cancel)
+    {
+        var claimed = opened.Envelope["account"] is JsonValue v && v.TryGetValue<string>(out var maker) ? maker : null;
+        var importer = context.Account ?? "(unknown)";
+        using var connection = Db.Open(context.ConnectionString);
+        using var transaction = Db.BeginWrite(connection);
+        try
+        {
+            // The receipt first, in the same write lock: a file is applied once, whatever else happens.
+            try
+            {
+                Receipt(transaction, opened.FileId, "Applied", context.Account, 0, 0);
+            }
+            catch (SqliteException e) when (e.SqliteErrorCode == 19)
+            {
+                throw new SyncFileException("This sync file was already applied (or made) on this computer.");
+            }
+
+            var plan = Classify(transaction, context, opened.Changes);
+            var translator = new SyncTranslator(transaction, context.AssetsRoot);
+            var tables = new HashSet<string>(StringComparer.Ordinal);
+            var uids = new HashSet<string>(StringComparer.Ordinal);
+            var applied = 0;
+            foreach (var change in plan.Accepted)
+            {
+                cancel.ThrowIfCancellationRequested();
+                Db.Execute(transaction, "SAVEPOINT file_change");
+                try
+                {
+                    if (WriteOne(transaction, translator, change, importer, opened.FileId, claimed))
+                    {
+                        Db.Execute(transaction, "RELEASE file_change");
+                        applied++;
+                        tables.Add(change.Table.Name);
+                        uids.Add(change.Uid);
+                        AfterEachRecord?.Invoke(applied);
+                        continue;
+                    }
+
+                    plan.Refuse($"{change.Table.Name}: a record it belongs to is not here");
+                }
+                catch (Exception e) when (e is InvalidOperationException or FormatException or JsonException or InvalidCastException
+                                               or SqliteException { SqliteErrorCode: 19 })
+                {
+                    context.Log.Warn($"A sync file change could not be written: {change.Table.Name} {change.Uid}", e);
+                    plan.Refuse($"{change.Table.Name}: the values in the file do not fit");
+                }
+
+                Db.Execute(transaction, "ROLLBACK TO file_change");
+                Db.Execute(transaction, "RELEASE file_change");
+                translator.Unresolved.Clear();
+            }
+
+            Db.Execute(transaction, "UPDATE SyncFileReceipts SET Applied = $n, Skipped = $s WHERE FileId = $f",
+                ("$n", applied), ("$s", plan.Refused + plan.KeptHere + plan.Signed), ("$f", opened.FileId));
+            transaction.Commit();
+            if (uids.Count > 0) context.Notifier.RecordsChanged(tables, uids);
+            return new SyncFileImport(opened.FileId, applied, plan.KeptHere, plan.Refused, plan.Notes, plan.Signed);
+        }
+        catch
+        {
+            transaction.Rollback();   // nothing of the file stays, and neither does its receipt: it can be applied again
+            throw;
+        }
+    }
+
+    /// <summary>Writes one record as the importer's own tracked edit; false when a record it needs is not here (nothing is written).</summary>
+    private static bool WriteOne(SqliteTransaction transaction, SyncTranslator translator, Accepted change, string importer, string fileId, string? claimed)
+    {
+        var table = change.Table;
+        var unitBefore = SyncApplier.CountedUnit(transaction, table, change.Uid);
+        // No SyncApplying row: the triggers queue the record in the outbox under the signed-in account, with the base version this
+        // computer holds, as for a save from the app. Seq and AcceptedHash are not touched: the service has not accepted anything.
+        if (translator.Write(table, change.Uid, change.Row, change.Children, out var localId) == WriteOutcome.MissingParent) return false;
+        SyncApplier.RecordUnresolved(transaction, translator, table, change.Uid);
+        Db.Execute(transaction, "DELETE FROM SyncInbox WHERE TableName = $t AND RowUid = $u", ("$t", table.Name), ("$u", change.Uid));
+        SyncApplier.ResolveLinksTo(transaction, table, change.Uid, localId);
+        SyncApplier.RecomputeDerived(transaction, table, localId);
+        SyncApplier.RecomputeUnits(transaction, unitBefore, SyncApplier.CountedUnit(transaction, table, change.Uid));
+        Db.Execute(transaction, "UPDATE SyncOutbox SET Account = $a WHERE TableName = $t AND RowUid = $u", ("$a", importer), ("$t", table.Name), ("$u", change.Uid));
+        AuditTrail.Record(transaction, table.Name, Convert.ToString(localId, CultureInfo.InvariantCulture) ?? change.Uid, AuditTrail.SyncFileApplied,
+            "Sync file", null, $"{fileId}; the file says it was made by {claimed ?? "someone"} (not verified)", user: importer);
+        return true;
     }
 }

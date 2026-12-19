@@ -43,6 +43,9 @@ public static class AuditTrail
     /// <summary>A stored value the program changed to fix a calculation error (e.g. A14-21), not a user's edit.</summary>
     public const string Corrected = "Corrected";
 
+    /// <summary>A change from a sync file was written as an edit of the account that applied the file (B5.25); its new value names the file and who the file says made it.</summary>
+    public const string SyncFileApplied = "Sync file applied";
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
