@@ -1,0 +1,117 @@
+using Olympus_2.Services.Privacy;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.Privacy;
+
+/// <summary>
+/// The patient-detail scan in front of "attach these files" (B3.29): what passes, what is held, and each choice. The Claude picture check
+/// is a fake (its statics are only set in this class).
+/// </summary>
+public class AttachmentPrivacyCheckTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("olympus-b329-").FullName;
+    private readonly List<IReadOnlyList<string>> _attached = [];
+
+    public void Dispose()
+    {
+        AttachmentPrivacyCheck.PictureCheck = null;
+        AttachmentPrivacyCheck.PictureCheckOn = null;
+        Directory.Delete(_folder, true);
+    }
+
+    private string Write(string name, byte[] data)
+    {
+        var path = Path.Combine(_folder, name);
+        File.WriteAllBytes(path, data);
+        return path;
+    }
+
+    private AttachmentPrivacyCheck Check() => new(paths =>
+    {
+        _attached.Add(paths);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public async Task Clean_files_pass_and_a_file_with_details_waits_for_a_choice()
+    {
+        var clean = Write("clean.txt", "kVp within 5 %"u8.ToArray());
+        var flagged = Write("call.txt", "MRN: 1234567"u8.ToArray());
+        var check = Check();
+
+        var now = await check.ScreenAsync([clean, flagged]);
+
+        Assert.Equal([clean], now);
+        var row = Assert.Single(check.Held);
+        Assert.True(check.HasHeld);
+        Assert.Equal("MRN", row.Summary);
+        Assert.Contains("not attached", check.Lead);
+        Assert.Empty(_attached);   // nothing of the held file goes anywhere yet
+    }
+
+    [Fact]
+    public async Task Each_choice_attaches_the_copy_the_original_or_nothing()
+    {
+        var check = Check();
+        await check.ScreenAsync([Write("a.txt", "Patient name: Jane Doe"u8.ToArray()), Write("b.txt", "DOB 1950-01-02"u8.ToArray()),
+            Write("c.txt", "Accession no. A1"u8.ToArray())]);
+        var (a, b, c) = (check.Held[0], check.Held[1], check.Held[2]);
+
+        await a.AttachCopyCommand.ExecuteAsync(null);
+        var copy = Assert.Single(Assert.Single(_attached));
+        Assert.Equal("a (redacted).txt", Path.GetFileName(copy));
+        Assert.DoesNotContain("Jane", File.ReadAllText(copy));
+        Assert.Equal("Patient name: Jane Doe", File.ReadAllText(Path.Combine(_folder, "a.txt")));   // the original is not changed
+
+        await b.AttachOriginalCommand.ExecuteAsync(null);
+        Assert.Equal(Path.Combine(_folder, "b.txt"), _attached[1].Single());
+
+        await c.LeaveCommand.ExecuteAsync(null);
+        Assert.Equal(2, _attached.Count);
+        Assert.False(check.HasHeld);
+    }
+
+    [Fact]
+    public async Task A_picture_goes_to_Claude_only_when_the_check_is_turned_on()
+    {
+        var calls = 0;
+        AttachmentPrivacyCheck.PictureCheck = (name, _, _) =>
+        {
+            calls++;
+            return Task.FromResult(new PatientDetailScanResult(name, PatientDetailOutcome.Found, [new PatientDetailFinding("patient name", 0)], false, "Claude saw these."));
+        };
+        var picture = Write("screen.png", PatientDetailScanTests.Png());
+
+        AttachmentPrivacyCheck.PictureCheckOn = false;
+        var off = Check();
+        Assert.Equal([picture], await off.ScreenAsync([picture]));
+        Assert.Equal(0, calls);
+        Assert.Null(off.Note);   // pictures are not listed as unchecked
+
+        AttachmentPrivacyCheck.PictureCheckOn = true;
+        var on = Check();
+        Assert.Empty(await on.ScreenAsync([picture]));
+        Assert.Equal(1, calls);
+        var row = Assert.Single(on.Held);
+        Assert.False(row.CanRedact);
+        Assert.Equal("Patient name", row.Summary);
+    }
+
+    [Fact]
+    public async Task A_failed_Claude_check_attaches_the_picture_as_before()
+    {
+        AttachmentPrivacyCheck.PictureCheckOn = true;
+        AttachmentPrivacyCheck.PictureCheck = (_, _, _) => throw new Olympus_2.Services.Assistant.ClaudeApiException("offline");
+        var picture = Write("screen.png", PatientDetailScanTests.Png());
+        Assert.Equal([picture], await Check().ScreenAsync([picture]));
+    }
+
+    [Fact]
+    public async Task A_scanned_pdf_passes_with_a_note()
+    {
+        var scan = Write("scan.pdf", PatientDetailScanTests.ReportPdf());
+        var check = Check();
+        Assert.Equal([scan], await check.ScreenAsync([scan]));
+        Assert.Contains("scanned PDF", check.Note);
+    }
+}

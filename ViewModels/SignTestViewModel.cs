@@ -26,7 +26,14 @@ public partial class SignTestViewModel : ViewModelBase
         : this(dialog, "Sign Test", $"{session.TestType} of {session.TestDateDisplay} · {session.OverallResult}", session.Physicist,
             (by, credentials, confirmedWith) => TestManager.Sign(session.Id!.Value, by, credentials, confirmedWith: confirmedWith))
     {
+        // B3.31: the optional Claude second reader, only on a computer with a key
+        if (session.Id is { } id && Services.Assistant.ClaudeClient.HasKey) SecondReader = new SecondReaderViewModel(id);
     }
+
+    /// <summary>B3.31: Ask Claude, the optional second reader of a test session; null (hidden) without a key or for another record.</summary>
+    public SecondReaderViewModel? SecondReader { get; }
+
+    public bool HasSecondReader => SecondReader is not null;
 
     /// <summary>Signs any record: <paramref name="sign"/> receives the name and credentials and may throw to refuse.</summary>
     public SignTestViewModel(DialogManager dialog, string title, string summary, string? defaultSigner, Action<string, string> sign)
@@ -146,6 +153,7 @@ public partial class SignTestViewModel : ViewModelBase
         }
 
         _isClosed = true;
+        SecondReader?.Stop();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
@@ -196,5 +204,9 @@ public partial class SignTestViewModel : ViewModelBase
     }
 
     /// <summary>The dialog went away in any way (Cancel, Esc, a click outside it): an answer that still comes signs nothing.</summary>
-    public void Closed() => _isClosed = true;
+    public void Closed()
+    {
+        _isClosed = true;
+        SecondReader?.Stop();
+    }
 }

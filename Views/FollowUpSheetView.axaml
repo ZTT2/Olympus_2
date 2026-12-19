@@ -201,6 +201,7 @@
         <!-- FUP.12: photos and files (RecordAttachments) -->
         <StackPanel Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="SectionLabel" Text="PHOTOS AND FILES" />
+            <views:HeldAttachmentList DataContext="{Binding AttachmentPrivacy}" />
             <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasAttachments}" Text="No photos or files." />
             <ItemsControl ItemsSource="{Binding Attachments}">
                 <ItemsControl.ItemTemplate>

@@ -33,9 +33,16 @@ public partial class FollowUpsViewModel : IDragFileSource
 
     private int _attachmentRequest;
 
+    private IssueRow? _heldFor;
+
+    /// <summary>B3.29: the patient-detail scan before files are attached to a follow-up; files with patient details wait here for a choice.</summary>
+    public AttachmentPrivacyCheck AttachmentPrivacy => field ??= new AttachmentPrivacyCheck(paths =>
+        _heldFor is { } held ? AddFilesAsync(held, paths) : Task.CompletedTask);
+
     private async Task LoadAttachmentsAsync(IssueRow? row)
     {
         var request = ++_attachmentRequest;
+        if (_heldFor is not null && row?.Issue.Id != _heldFor.Issue.Id) AttachmentPrivacy.Clear();
         Attachments.Clear();
         HasAttachments = false;
         if (row is null) return;
@@ -86,8 +93,19 @@ public partial class FollowUpsViewModel : IDragFileSource
         await AttachFilesAsync(row, [image.WriteTemporaryFile()]);
     }
 
-    /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up.</summary>
+    /// <summary>
+    /// Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up, after the patient-detail scan (B3.29): a file
+    /// with patient details waits in <see cref="AttachmentPrivacy"/> for the person's choice.
+    /// </summary>
     public async Task AttachFilesAsync(IssueRow row, System.Collections.Generic.IReadOnlyList<string> paths)
+    {
+        if (_heldFor is not null && _heldFor.Issue.Id != row.Issue.Id) AttachmentPrivacy.Clear();
+        _heldFor = row;
+        var now = await AttachmentPrivacy.ScreenAsync(paths);
+        if (now.Count > 0) await AddFilesAsync(row, now);
+    }
+
+    private async Task AddFilesAsync(IssueRow row, System.Collections.Generic.IReadOnlyList<string> paths)
     {
         var id = row.Issue.Id;
         if (await AttemptAsync(() => Loader.Heavy(() =>

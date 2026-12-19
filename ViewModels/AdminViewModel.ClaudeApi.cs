@@ -17,6 +17,9 @@ public partial class AdminViewModel
 
     [ObservableProperty] private string _claudeApiStatus = ClaudeStatus();
 
+    /// <summary>B3.29: Claude checks pictures for patient details before they are attached (off by default; saved with Save Key).</summary>
+    [ObservableProperty] private bool _claudeChecksPictures = ClaudeClient.ChecksAttachedPictures;
+
     public bool CanStoreClaudeKey => ClaudeClient.CanStoreKey;
 
     private static string ClaudeStatus() => !ClaudeClient.CanStoreKey
@@ -29,10 +32,15 @@ public partial class AdminViewModel
     [RelayCommand]
     private void SaveClaudeApi()
     {
-        if (!Try("Claude API", () => ClaudeClient.Save(ClaudeApiKey, ClaudeModel), "The Claude API settings are saved on this computer.",
+        if (!Try("Claude API", () =>
+                {
+                    ClaudeClient.Save(ClaudeApiKey, ClaudeModel);
+                    ClaudeClient.SetChecksAttachedPictures(ClaudeChecksPictures);
+                }, "The Claude API settings are saved on this computer.",
                 "Could not save the Claude API key.")) return;
         ClaudeApiKey = null;
         ClaudeModel = ClaudeClient.Model;
+        ClaudeChecksPictures = ClaudeClient.ChecksAttachedPictures;
         ClaudeApiStatus = ClaudeStatus();
     }
 
@@ -40,6 +48,7 @@ public partial class AdminViewModel
     private void RemoveClaudeApi()
     {
         if (!Try("Claude API", ClaudeClient.RemoveKey, "The Claude API key is removed from this computer.", "Could not remove the key.")) return;
+        ClaudeChecksPictures = ClaudeClient.ChecksAttachedPictures;
         ClaudeApiStatus = ClaudeStatus();
     }
 }

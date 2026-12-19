@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models.Testing"
              mc:Ignorable="d" d:DesignWidth="{DynamicResource DialogWidthMd}" d:DesignHeight="380"
              x:Class="Olympus_2.Views.SignTestView"
              x:DataType="viewmodel:SignTestViewModel"
@@ -34,6 +35,31 @@
                         <TextBlock Classes="ErrorText" Text="{Binding CredentialsError}"
                                    IsVisible="{Binding CredentialsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
+                    <!-- B3.31: the optional Claude second reader (a key on this computer); questions only, signing never waits for it -->
+                    <Border Classes="Callout" IsVisible="{Binding HasSecondReader}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" DataContext="{Binding SecondReader}" x:DataType="viewmodel:SecondReaderViewModel">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+                            <ItemsControl ItemsSource="{Binding Questions}" IsVisible="{Binding HasQuestions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:SecondReaderQuestion">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="Outline Small" HorizontalAlignment="Left" Command="{Binding AskClaudeCommand}" IsEnabled="{Binding CanAsk}"
+                                    ToolTip.Tip="Optional second reader: Claude asks questions about this test. It never passes, fails or blocks anything.">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="MessageCircleQuestion" />
+                                    <TextBlock Text="Ask Claude" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                     <!-- Q33: only for a person who turned Windows Hello on; the password is always offered -->
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AsksToConfirm}">
                         <TextBlock x:Name="ConfirmText" Classes="Hint" TextWrapping="Wrap" Text="{Binding ConfirmText}" />

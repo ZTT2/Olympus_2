@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="200"
+             x:DataType="vm:AttachmentPrivacyCheck"
+             x:Class="Olympus_2.Views.HeldAttachmentList">
+    <!-- B3.29: files the patient-detail scan held back, each with its choice. Nothing is attached (or synced) until one is made.
+         DataContext: the list's AttachmentPrivacyCheck. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Border Classes="Callout Warning" IsVisible="{Binding HasHeld}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Lead}" />
+                <ItemsControl ItemsSource="{Binding Held}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HeldAttachmentRow">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Body" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding FileName}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" IsEnabled="{Binding !IsBusy}">
+                                    <Button Classes="Primary Small" IsVisible="{Binding CanRedact}" Content="Attach Redacted Copy"
+                                            ToolTip.Tip="Attach a new copy with the patient details blacked out; the original is not attached"
+                                            Command="{Binding AttachCopyCommand}" />
+                                    <Button Classes="Outline Small" IsVisible="{Binding CanRedact}" Content="Open Copy"
+                                            ToolTip.Tip="Look at the redacted copy before you attach it" Command="{Binding OpenCopyCommand}" />
+                                    <Button Classes="Outline Small" Content="Attach Original"
+                                            ToolTip.Tip="Attach the file as it is: it syncs to the practice server with the patient details"
+                                            Command="{Binding AttachOriginalCommand}" />
+                                    <Button Classes="Ghost Small" Content="Don't Attach" Command="{Binding LeaveCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+    </StackPanel>
+</UserControl>

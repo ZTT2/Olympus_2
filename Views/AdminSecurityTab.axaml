@@ -64,6 +64,9 @@
                                  AutomationProperties.Name="Claude API key" IsEnabled="{Binding CanStoreClaudeKey}" />
                         <TextBox Text="{Binding ClaudeModel}" PlaceholderText="Model id" AutomationProperties.Name="Claude model id"
                                  IsEnabled="{Binding CanStoreClaudeKey}" />
+                        <CheckBox IsChecked="{Binding ClaudeChecksPictures}" IsEnabled="{Binding CanStoreClaudeKey}"
+                                  Content="Check pictures for patient details before they are attached"
+                                  ToolTip.Tip="Off: pictures are attached without a check (Olympus can't read text in pictures itself). On: each picture attached on this computer is sent to Claude, without its camera data, and Claude names the kinds of patient detail it sees." />
                         <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SaveClaudeApiCommand}"
                                 IsEnabled="{Binding CanStoreClaudeKey}"
                                 ToolTip.Tip="Keep the key on this computer only. Fill from Document then sends a spec sheet's text, and Ask Olympus the question typed, to the Claude API.">

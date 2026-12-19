@@ -43,7 +43,11 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     {
         _table = table;
         _canEdit = canEdit;
+        Privacy = new AttachmentPrivacyCheck(AddFilesAsync);
     }
+
+    /// <summary>B3.29: the patient-detail scan before files are attached; files with patient details wait here for a choice.</summary>
+    public AttachmentPrivacyCheck Privacy { get; }
 
     public BulkObservableCollection<RecordAttachment> Files { get; } = new();
 
@@ -64,6 +68,7 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     public async Task ShowAsync(int? recordId)
     {
         var request = ++_request;
+        if (recordId != _recordId) Privacy.Clear();
         _recordId = recordId;
         Message = null;
         Files.Clear();
@@ -138,8 +143,19 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
         await AttachAsync([image.WriteTemporaryFile()]);
     }
 
-    /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown.</summary>
+    /// <summary>
+    /// Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown, after the patient-detail scan (B3.29):
+    /// a file with patient details waits in <see cref="Privacy"/> for the person's choice.
+    /// </summary>
     public async Task AttachAsync(IReadOnlyList<string> paths)
+    {
+        if (_recordId is null || !CanEdit) return;
+        var now = await Privacy.ScreenAsync(paths);
+        if (now.Count > 0) await AddFilesAsync(now);
+    }
+
+    /// <summary>Adds the files to the record shown, as they are (a choice made on a held file comes here).</summary>
+    private async Task AddFilesAsync(IReadOnlyList<string> paths)
     {
         if (_recordId is not { } id || !CanEdit) return;
         if (await AttemptAsync(() => Loader.Heavy(() =>
