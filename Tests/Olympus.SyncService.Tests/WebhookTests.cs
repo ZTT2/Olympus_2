@@ -123,8 +123,17 @@ public sealed class WebhookTests : IDisposable
     [InlineData("fe80::1", true)]
     [InlineData("::", true)]
     [InlineData("64:ff9b::a00:1", true)]
+    [InlineData("2001::1", true)]             // Teredo
+    [InlineData("2001:20::1", true)]          // ORCHIDv2
+    [InlineData("2001:10::1", true)]          // ORCHID
+    [InlineData("2001:db8::1", true)]         // documentation
+    [InlineData("2002:a00:1::1", true)]       // 6to4
+    [InlineData("fc00::1", true)]             // unique local
+    [InlineData("4000::1", true)]             // outside 2000::/3
+    [InlineData("::1", true)]
     [InlineData("93.184.216.34", false)]
     [InlineData("2606:4700::1111", false)]
+    [InlineData("2a00:1450::1", false)]
     public void Only_public_unicast_addresses_are_allowed(string address, bool blocked) =>
         Assert.Equal(blocked, WebhookTargets.IsBlocked(IPAddress.Parse(address)));
 
@@ -224,8 +233,13 @@ public sealed class WebhookTests : IDisposable
         var hook = _s.Get<WebhookStore>().List().Single();
         Assert.NotNull(hook.PausedAt);
 
-        _transport.Answer = 200;
+        // An event while paused is dropped and counted, never sent later.
         var fresh = await _s.SignInAsync("admin", device: "Admin PC 2");   // the first session's access token ran out in that hour
+        await new SyncDriver(_s, fresh).PushAsync(PracticeApiTests.Session(NewUid(), _unit, "2026-11-09", signed: true, "Pass"));
+        await Service.RunOnceAsync(CancellationToken.None);
+        Assert.Equal(1, _s.Get<WebhookStore>().List().Single().Dropped);
+
+        _transport.Answer = 200;
         Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/admin/webhooks/{id}/resume", fresh)).StatusCode);
         await Service.RunOnceAsync(CancellationToken.None);
         Assert.Equal(WebhookService.PauseAfterFailures + 2, _transport.Posts.Count);
@@ -241,5 +255,54 @@ public sealed class WebhookTests : IDisposable
         await _admin.PushAsync(PracticeApiTests.Session(_test, _unit, "2026-11-08", signed: true, "Pass"));
         await Service.RunOnceAsync(CancellationToken.None);
         Assert.Empty(_transport.Posts);
+    }
+
+    [Fact]
+    public async Task A_hook_stops_when_the_administrator_who_added_it_loses_access()
+    {
+        await SetUpAsync();
+        await AddHookAsync();
+        await Service.RunOnceAsync(CancellationToken.None);
+        await _admin.PushAsync(PracticeApiTests.Session(_test, _unit, "2026-11-08", signed: true, "Pass"));
+        var admin = _s.Get<AccountStore>().FindByUsername("admin")!;
+        _s.Get<AccountStore>().SetDisabled(admin.AccountUid, true);
+
+        await Service.RunOnceAsync(CancellationToken.None);
+
+        Assert.Empty(_transport.Posts);
+        Assert.True(_s.Get<WebhookStore>().List().Single().Stopped);
+    }
+
+    [Fact]
+    public async Task The_list_shows_only_the_host_and_the_address_is_stored_encrypted()
+    {
+        await SetUpAsync();
+        var response = await AddAsync("https://hooks.example.org/olympus/receiver-key-12345?token=abc", WebhookEvents.TestSigned);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var list = await (await _s.GetAsync("/admin/webhooks", _session)).Content.ReadAsStringAsync();
+        Assert.Contains("https://hooks.example.org/…", list);
+        Assert.DoesNotContain("receiver-key", list);
+
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_s.Folder, "rows.db")};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Url FROM Webhooks";
+        Assert.DoesNotContain("hooks.example.org", (string)command.ExecuteScalar()!);
+    }
+
+    [Fact]
+    public async Task Old_gone_out_marks_are_pruned()
+    {
+        await SetUpAsync();
+        await AddHookAsync();
+        await Service.RunOnceAsync(CancellationToken.None);
+        await _admin.PushAsync(PracticeApiTests.Session(_test, _unit, "2026-11-08", signed: true, "Pass"));
+        await Service.RunOnceAsync(CancellationToken.None);
+        Assert.Equal(1, _s.Get<WebhookStore>().SeenCount());
+
+        _s.Time.Advance(TimeSpan.FromDays(WebhookStore.KeepSeenDays + 1));
+        await Service.RunOnceAsync(CancellationToken.None);
+        Assert.Equal(0, _s.Get<WebhookStore>().SeenCount());
     }
 }

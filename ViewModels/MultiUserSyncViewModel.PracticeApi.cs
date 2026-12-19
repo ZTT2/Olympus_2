@@ -16,14 +16,24 @@ public sealed record ApiTokenRow(PracticeApiToken Token)
 {
     public string Title => Token.Name;
 
-    /// <summary>"Reads sites, due · made 12 Dec 2026 · last used 18 Dec 2026", or "Revoked 13 Dec 2026".</summary>
+    /// <summary>"Reads sites, due · made 12 Dec 2026 · expires 12 Dec 2027 · last used 18 Dec 2026", "Revoked 13 Dec 2026" or "Expired 12 Dec 2027".</summary>
     public string Detail => Token.RevokedAt is { } revoked
         ? $"Revoked {Day(revoked)}"
-        : $"Reads {string.Join(", ", Token.Scopes)} · made {Day(Token.CreatedAt)}" + (Token.LastUsedAt is { } used ? $" · last used {Day(used)}" : " · not used yet");
+        : IsExpired ? $"Expired {Day(Token.ExpiresAt!.Value)}"
+        : $"Reads {string.Join(", ", Token.Scopes)} · made {Day(Token.CreatedAt)}" + (Token.ExpiresAt is { } until ? $" · expires {Day(until)}" : "") +
+          (Token.LastUsedAt is { } used ? $" · last used {Day(used)}" : " · not used yet");
 
-    public bool CanRevoke => Token.RevokedAt is null;
+    private bool IsExpired => Token.ExpiresAt is { } until && until <= DateTimeOffset.UtcNow;
+
+    public bool CanRevoke => Token.RevokedAt is null && !IsExpired;
 
     private static string Day(DateTimeOffset at) => at.LocalDateTime.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
+}
+
+/// <summary>A choice of how long a new practice API token works.</summary>
+public sealed record ApiTokenLife(int Days, string Name)
+{
+    public override string ToString() => Name;
 }
 
 /// <summary>One webhook on the card.</summary>
@@ -32,7 +42,9 @@ public sealed record WebhookRow(PracticeWebhook Hook)
     public string Title => $"{Hook.Name} · {Hook.Url}";
 
     public string Detail => $"On {string.Join(", ", Hook.Events)}" + (Hook.Waiting > 0 ? $" · {Hook.Waiting} waiting" : "") +
-                            (Hook.PausedAt is not null ? $" · paused after {Hook.Failures} failed deliveries" : "");
+                            (Hook.Dropped > 0 ? $" · {Hook.Dropped} {(Hook.Dropped == 1 ? "event" : "events")} dropped" : "") +
+                            (Hook.Stopped ? " · stopped: the administrator who added it no longer has access; add it again" : "") +
+                            (Hook.PausedAt is not null ? $" · paused after {Hook.Failures} failed deliveries; events while paused are dropped, not sent later" : "");
 
     public bool IsPaused => Hook.PausedAt is not null;
 }
@@ -54,6 +66,11 @@ public sealed partial class MultiUserSyncViewModel
     [ObservableProperty] private bool _apiReadsUnits = true;
     [ObservableProperty] private bool _apiReadsDue = true;
     [ObservableProperty] private bool _apiReadsResults;
+
+    /// <summary>How long a new token works: the choices, and the one picked (a year unless changed).</summary>
+    public IReadOnlyList<ApiTokenLife> ApiTokenLives { get; } = [new(90, "90 days"), new(365, "1 year"), new(730, "2 years")];
+
+    [ObservableProperty] private ApiTokenLife? _apiTokenLife;
     [ObservableProperty] private string _webhookName = string.Empty;
     [ObservableProperty] private string _webhookUrl = string.Empty;
     [ObservableProperty] private bool _webhookOnSigned = true;
@@ -114,7 +131,8 @@ public sealed partial class MultiUserSyncViewModel
 
         if (ApiClient() is not { } client) return;
         var secret = string.Empty;
-        ApiProblem = await CallServiceAsync(async () => secret = await client.IssueApiTokenAsync(ApiTokenName.Trim(), scopes, CancellationToken.None), "issue token")
+        ApiProblem = await CallServiceAsync(async () => secret = await client.IssueApiTokenAsync(ApiTokenName.Trim(), scopes, (ApiTokenLife ?? ApiTokenLives[1]).Days,
+            CancellationToken.None), "issue token")
                      ?? string.Empty;
         if (ApiProblem.Length > 0) return;
         ShowSecret(secret, $"The token for {ApiTokenName.Trim()}. Copy it now: it is not shown again. The practice system sends it as \"Authorization: Bearer …\".");

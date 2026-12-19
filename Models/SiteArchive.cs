@@ -68,7 +68,8 @@ public static partial class SiteArchive
         Dashboard.UnbilledVisits.Build(Dashboard.UnbilledVisits.Read(today).Where(v => v.SiteId == siteId), Services.BillingExportLog.Default.Ranges(), today).Count;
 
     /// <summary>Archives the site, with an optional reason; the audit trail records who and when.</summary>
-    public static void Archive(int siteId, string? reason, DateTime now)
+    /// <param name="alsoRecord">More audit rows written in the same transaction (the retention schedule's, B3.28).</param>
+    public static void Archive(int siteId, string? reason, DateTime now, Action<SqliteTransaction>? alsoRecord = null)
     {
         ClientAccess.EnsureCanEdit();
         var why = reason.NullIfBlank();
@@ -82,6 +83,7 @@ public static partial class SiteArchive
         Db.Execute(transaction, "UPDATE Sites SET ArchivedDate = $at, ArchivedBy = $by, ArchivedReason = $why WHERE ID = $id",
             ("$at", day), ("$by", GlobalConfig.currentUser?.DisplayName), ("$why", why), ("$id", siteId));
         AuditTrail.Record(transaction, "Site", siteId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, Field, null, why is null ? "Yes" : $"Yes: {why}");
+        alsoRecord?.Invoke(transaction);
         transaction.Commit();
     }
 

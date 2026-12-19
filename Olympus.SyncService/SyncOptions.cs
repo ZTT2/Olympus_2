@@ -109,6 +109,12 @@ public sealed class SyncOptions
     public int ApiRequestsPerMinute { get; set; } = 60;
 
     /// <summary>
+    /// Requests the practice API answers in a minute across every token together (B3.30), so many tokens can't load the service
+    /// either. Key: <c>Sync:ApiRequestsPerMinuteTotal</c>.
+    /// </summary>
+    public int ApiRequestsPerMinuteTotal { get; set; } = 600;
+
+    /// <summary>
     /// Webhooks (B3.30): off by default. While off, no hook can be added and nothing is sent; the service's operator turns them
     /// on. Key: <c>Sync:Webhooks</c>.
     /// </summary>

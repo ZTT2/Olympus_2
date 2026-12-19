@@ -187,4 +187,4 @@ FetalDoseRequests: ID RequestID PatientMrn PatientName PatientBirthDate Referenc
 UnitDisplayFactors: ID UnitID Quantity Factor MeasuredDate SessionID Source SetBy SetDate Uid
 DoseExplainers: ID UnitID Code Content PublishedBy PublishedDate RevokedDate Uid
 RetentionRules: ID RecordType State KeepYears Action CreatedDate ModifiedDate Uid
-LegalHolds: ID SiteID UnitID RecordType RecordUid Reason PlacedBy PlacedDate ReleasedDate ReleasedBy Uid
+LegalHolds: ID SiteID UnitID RecordType RecordUid Reason PlacedBy PlacedDate ReleasedDate ReleasedBy ReleaseReason Uid

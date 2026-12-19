@@ -4,7 +4,7 @@ using Olympus.SyncService.Webhooks;
 
 namespace Olympus.SyncService.Endpoints;
 
-public sealed record ApiTokenRequest(string? Name, string[]? Scopes);
+public sealed record ApiTokenRequest(string? Name, string[]? Scopes, int? ExpiresInDays = null);
 
 public sealed record WebhookRequest(string? Name, string? Url, string[]? Events);
 
@@ -12,7 +12,7 @@ public sealed record WebhookRequest(string? Name, string? Url, string[]? Events)
 /// The read-only practice API and the webhooks (B3.30). An administrator (signed in) issues, lists and revokes API tokens and adds,
 /// lists, resumes and removes webhooks; a practice system reads <c>/api/v1/…</c> with <c>Authorization: Bearer olyapi_…</c>. Every
 /// API endpoint is a GET, needs its scope, counts against the token's per-minute limit and answers the same 401 for an unknown,
-/// revoked or orphaned token. The token is never written to a log: the access log keeps the path, which holds no secret.
+/// revoked, expired or orphaned token. The secret is never written to a log: the access log keeps the path and the token's id.
 /// </summary>
 public static class PracticeApiEndpoints
 {
@@ -26,9 +26,10 @@ public static class PracticeApiEndpoints
         app.MapPost("/admin/api-tokens", (ApiTokenRequest? request, HttpContext context, ApiTokenStore tokens) =>
         {
             var name = request?.Name?.Trim();
-            if (string.IsNullOrEmpty(name) || name.Length > ApiTokenStore.MaxNameLength || ApiScopes.Normalise(request!.Scopes) is not { } scopes)
+            if (string.IsNullOrEmpty(name) || name.Length > ApiTokenStore.MaxNameLength || ApiScopes.Normalise(request!.Scopes) is not { } scopes
+                || request.ExpiresInDays is < 1 or > ApiTokenStore.MaxDays)
                 return SyncEndpoints.Error(400, "invalid_request");
-            return tokens.Issue(name, scopes, context.Auth()!.Account.AccountUid) is { } issued
+            return tokens.Issue(name, scopes, context.Auth()!.Account.AccountUid, request.ExpiresInDays ?? ApiTokenStore.DefaultDays) is { } issued
                 ? Results.Json(new { id = issued.Id, token = issued.Token }, statusCode: 201)
                 : SyncEndpoints.Error(409, "too_many_tokens");
         }).AddEndpointFilter(SyncEndpoints.SignedIn).AddEndpointFilter(SyncEndpoints.Administrator);
@@ -86,6 +87,7 @@ public static class PracticeApiEndpoints
         if (token is null || services.GetRequiredService<AccountStore>().FindByUid(token.CreatedBy) is not { } issuer
                           || !issuer.CanSignIn(now) || issuer.AccessLevel != AccessLevel.Administrator)
             return ValueTask.FromResult<object?>(SyncEndpoints.Error(401, "invalid_token"));
+        http.SetLogDetail(["api:" + scope, "token:" + token.Id], 0);
         if (!token.Scopes.Contains(scope)) return ValueTask.FromResult<object?>(SyncEndpoints.Error(403, "insufficient_scope"));
         if (services.GetRequiredService<ApiRateLimit>().Admit(token.Id) is { } wait)
         {
@@ -94,7 +96,6 @@ public static class PracticeApiEndpoints
         }
 
         services.GetRequiredService<ApiTokenStore>().Touch(token.Id);
-        http.SetLogDetail(["api:" + scope], 0);
         http.Response.Headers.CacheControl = "no-store";
         return next(context);
     };

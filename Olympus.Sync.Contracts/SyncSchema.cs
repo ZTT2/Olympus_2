@@ -686,7 +686,7 @@ public static partial class SyncSchema
             Root("RetentionRules", B, "ID# RecordType State KeepYears Action CreatedDate ModifiedDate",
                 note: "B3.28: the record retention schedule: how many years each kind of record is kept (for every state, or one state), then archived or deleted " +
                       "after an administrator's review. Written by administrators (AdministratorTables); client accounts and trainees do not pull it."),
-            Root("LegalHolds", B, "ID# SiteID>?Sites UnitID>?Units RecordType RecordUid Reason PlacedBy PlacedDate ReleasedDate ReleasedBy",
+            Root("LegalHolds", B, "ID# SiteID>?Sites UnitID>?Units RecordType RecordUid Reason PlacedBy PlacedDate ReleasedDate ReleasedBy ReleaseReason",
                 note: "B3.28: a legal hold on a site, a unit or one record (by its Uid); the retention schedule never proposes or changes a held record. Released holds " +
                       "are kept. Written by administrators (AdministratorTables); client accounts and trainees do not pull it."),
             Root("RegulatoryRequirements", B, "ID# Jurisdiction Modality Topic Requirement LimitText Frequency Citation Url Status BuiltInKey CreatedDate ModifiedDate",

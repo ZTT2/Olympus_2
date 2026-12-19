@@ -8,14 +8,15 @@ namespace Olympus.SyncService.PracticeApi;
 
 /// <summary>A practice API token as the administrator's list shows it: never the secret or its hash.</summary>
 public sealed record ApiTokenInfo(string Id, string Name, IReadOnlyList<string> Scopes, string CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt,
-    DateTimeOffset? RevokedAt);
+    DateTimeOffset? RevokedAt, DateTimeOffset ExpiresAt);
 
 /// <summary>
 /// The practice API tokens (B3.30): an administrator issues one with a name and its scopes (<see cref="ApiScopes"/>), for a
 /// practice system that reads the compliance endpoints (<c>/api/v1/…</c>). The service keeps only the SHA-256 of the secret
 /// (table <c>ApiTokens</c>, service-only, never synced), so the token is shown once, when it is issued. Revoking keeps the row
 /// (the list shows when) and the token stops working at once. A token works only while the administrator who issued it may
-/// still sign in as an administrator. The secret is <see cref="Prefix"/> and 32 random bytes in base64url (256 bits).
+/// still sign in as an administrator, and until its expiry (<see cref="DefaultDays"/> unless chosen at issue, at most
+/// <see cref="MaxDays"/>). The secret is <see cref="Prefix"/> and 32 random bytes in base64url (256 bits).
 /// </summary>
 public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
 {
@@ -30,6 +31,9 @@ public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
     /// <summary>The most tokens that may be in use (not revoked) at once.</summary>
     public const int MaxActive = 50;
 
+    /// <summary>A token's life when the issuer chooses none, and the longest it may be.</summary>
+    public const int DefaultDays = 365, MaxDays = 730;
+
     public const string Schema = """
         CREATE TABLE IF NOT EXISTS ApiTokens (
             Id TEXT PRIMARY KEY,
@@ -39,27 +43,31 @@ public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
             CreatedBy TEXT NOT NULL,
             CreatedAt TEXT NOT NULL,
             LastUsedAt TEXT NULL,
-            RevokedAt TEXT NULL
+            RevokedAt TEXT NULL,
+            ExpiresAt TEXT NOT NULL
         );
         """;
 
     /// <summary>Issues a token; returns its id and the secret, which is never stored. Null when <see cref="MaxActive"/> are in use.</summary>
-    public (string Id, string Token)? Issue(string name, IReadOnlyCollection<string> scopes, string createdBy)
+    public (string Id, string Token)? Issue(string name, IReadOnlyCollection<string> scopes, string createdBy, int days = DefaultDays)
     {
+        if (days < 1 || days > MaxDays) throw new ArgumentOutOfRangeException(nameof(days));
+        var now = time.GetUtcNow();
         var token = Prefix + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var id = Guid.NewGuid().ToString("N");
         using var connection = db.Open();
         using var transaction = connection.BeginTransaction();
-        if (Count(connection, transaction, "SELECT COUNT(*) FROM ApiTokens WHERE RevokedAt IS NULL") >= MaxActive) return null;
+        if (Count(connection, transaction, "SELECT COUNT(*) FROM ApiTokens WHERE RevokedAt IS NULL AND ExpiresAt > $now", SqliteDatabase.ToText(now)) >= MaxActive) return null;
         using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
-        insert.CommandText = "INSERT INTO ApiTokens (Id, Name, TokenHash, Scopes, CreatedBy, CreatedAt) VALUES ($id, $n, $h, $s, $by, $at)";
+        insert.CommandText = "INSERT INTO ApiTokens (Id, Name, TokenHash, Scopes, CreatedBy, CreatedAt, ExpiresAt) VALUES ($id, $n, $h, $s, $by, $at, $until)";
         insert.Parameters.AddWithValue("$id", id);
         insert.Parameters.AddWithValue("$n", name);
         insert.Parameters.AddWithValue("$h", Hash(token));
         insert.Parameters.AddWithValue("$s", string.Join(",", scopes));
         insert.Parameters.AddWithValue("$by", createdBy);
-        insert.Parameters.AddWithValue("$at", SqliteDatabase.ToText(time.GetUtcNow()));
+        insert.Parameters.AddWithValue("$at", SqliteDatabase.ToText(now));
+        insert.Parameters.AddWithValue("$until", SqliteDatabase.ToText(now.AddDays(days)));
         insert.ExecuteNonQuery();
         transaction.Commit();
         return (id, token);
@@ -70,7 +78,7 @@ public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
     {
         using var connection = db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id, Name, Scopes, CreatedBy, CreatedAt, LastUsedAt, RevokedAt FROM ApiTokens ORDER BY CreatedAt DESC";
+        command.CommandText = "SELECT Id, Name, Scopes, CreatedBy, CreatedAt, LastUsedAt, RevokedAt, ExpiresAt FROM ApiTokens ORDER BY CreatedAt DESC";
         using var reader = command.ExecuteReader();
         var list = new List<ApiTokenInfo>();
         while (reader.Read()) list.Add(Read(reader));
@@ -88,14 +96,15 @@ public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
         return command.ExecuteNonQuery() > 0;
     }
 
-    /// <summary>The token in use that the secret opens, or null (unknown, revoked, or not a token's shape).</summary>
+    /// <summary>The token in use that the secret opens, or null (unknown, revoked, expired, or not a token's shape).</summary>
     public ApiTokenInfo? Find(string? token)
     {
         if (!IsTokenShape(token)) return null;
         using var connection = db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id, Name, Scopes, CreatedBy, CreatedAt, LastUsedAt, RevokedAt FROM ApiTokens WHERE TokenHash = $h AND RevokedAt IS NULL";
+        command.CommandText = "SELECT Id, Name, Scopes, CreatedBy, CreatedAt, LastUsedAt, RevokedAt, ExpiresAt FROM ApiTokens WHERE TokenHash = $h AND RevokedAt IS NULL AND ExpiresAt > $now";
         command.Parameters.AddWithValue("$h", Hash(token!));
+        command.Parameters.AddWithValue("$now", SqliteDatabase.ToText(time.GetUtcNow()));
         using var reader = command.ExecuteReader();
         return reader.Read() ? Read(reader) : null;
     }
@@ -120,15 +129,17 @@ public sealed class ApiTokenStore(SqliteDatabase db, TimeProvider time)
 
     private static string Hash(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(token)));
 
-    private static long Count(SqliteConnection connection, SqliteTransaction transaction, string sql)
+    private static long Count(SqliteConnection connection, SqliteTransaction transaction, string sql, string now)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
+        command.Parameters.AddWithValue("$now", now);
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     private static ApiTokenInfo Read(SqliteDataReader r) =>
         new(r.GetString(0), r.GetString(1), ApiScopes.Parse(r.GetString(2)), r.GetString(3), SqliteDatabase.FromText(r.GetString(4)),
-            r.IsDBNull(5) ? null : SqliteDatabase.FromText(r.GetString(5)), r.IsDBNull(6) ? null : SqliteDatabase.FromText(r.GetString(6)));
+            r.IsDBNull(5) ? null : SqliteDatabase.FromText(r.GetString(5)), r.IsDBNull(6) ? null : SqliteDatabase.FromText(r.GetString(6)),
+            SqliteDatabase.FromText(r.GetString(7)));
 }

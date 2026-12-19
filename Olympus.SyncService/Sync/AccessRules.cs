@@ -132,6 +132,8 @@ public static class AccessRules
     public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null,
         IRowWriter? rows = null)
     {
+        // A record under an active legal hold is deleted by nobody, administrators included (B3.28).
+        if (stored is { Deleted: false } && rows is not null && LegalHoldCheck.Holds(rows, stored)) return false;
         if (stored is { Deleted: false } && EngineerFixWriteCheck.Concerns(stored)) return EngineerFixWriteCheck.MayDelete(account);
         // A comment goes with its author, an administrator or its record; a CBT text version only with its text, administrators
         // included; a saved CBT item with its account, an administrator or its item (D321).

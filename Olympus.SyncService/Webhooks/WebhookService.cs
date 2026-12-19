@@ -13,8 +13,8 @@ namespace Olympus.SyncService.Webhooks;
 /// <see cref="MaxPerPass"/> a pass, one at a time, each signed with its hook's secret (<see cref="Sign"/>).
 /// <para>
 /// No retry storm: a delivery is tried at most <see cref="MaxAttempts"/> times (again after 5 minutes, then 30), a hook paused by
-/// <see cref="PauseAfterFailures"/> failures in a row gets nothing until an administrator resumes it, and a hook's queue is capped
-/// (<see cref="WebhookStore.MaxWaitingPerHook"/>). A 4xx answer other than 408 and 429 is not tried again.
+/// <see cref="PauseAfterFailures"/> failures in a row gets nothing until an administrator resumes it (the events of that time are
+/// dropped, logged and counted on the hook, never sent later), and a hook's queue is capped (<see cref="WebhookStore.MaxWaitingPerHook"/>). A 4xx answer other than 408 and 429 is not tried again.
 /// </para>
 /// </summary>
 public sealed class WebhookService(IRowStore rows, WebhookStore hooks, IWebhookTransport transport, TimeProvider time, IOptions<SyncOptions> options,
@@ -61,7 +61,10 @@ public sealed class WebhookService(IRowStore rows, WebhookStore hooks, IWebhookT
                 var targets = hooks.HooksFor(name);
                 if (targets.Count == 0) continue;
                 var at = time.GetUtcNow();
-                queued += hooks.Enqueue(row.Uid, name, id => WebhookEvents.Body(id, name, at, data), targets);
+                var (added, dropped) = hooks.Enqueue(row.Uid, name, id => WebhookEvents.Body(id, name, at, data), targets);
+                queued += added;
+                foreach (var hook in dropped)
+                    log.LogWarning("Webhook {Hook} dropped a {Event} event: it is paused or its queue is full.", hook, name);
             }
 
             cursor = page[^1].Seq;

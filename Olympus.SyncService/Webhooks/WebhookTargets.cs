@@ -53,12 +53,14 @@ public static class WebhookTargets
         }
 
         if (address.AddressFamily != AddressFamily.InterNetworkV6) return true;
-        if (address.Equals(IPAddress.IPv6Any) || address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6Multicast) return true;
+        // IPv6: only global unicast (2000::/3) is allowed, less the ranges in it that tunnel to or embed another address.
         var v6 = address.GetAddressBytes();
-        if ((v6[0] & 0xFE) == 0xFC) return true;                           // unique local fc00::/7
-        if (v6[0] == 0x20 && v6[1] == 0x01 && v6[2] == 0x0D && v6[3] == 0xB8) return true;   // documentation 2001:db8::/32
-        if (v6[0] == 0x00 && v6[1] == 0x64 && v6[2] == 0xFF && v6[3] == 0x9B) return true;   // NAT64 64:ff9b::/96 (reaches IPv4 inside)
-        if (v6[0] == 0x20 && v6[1] == 0x02) return true;                   // 6to4 2002::/16 (embeds an IPv4 address)
-        return v6.Take(10).All(x => x == 0);                               // ::/80: IPv4-compatible and other embedded forms
+        // Loopback, ::/80 embedded IPv4, NAT64 64:ff9b::/32, unique local fc00::/7, link-local and multicast all fall outside it.
+        if ((v6[0] & 0xE0) != 0x20) return true;                                                // not 2000::/3
+        if (v6[0] == 0x20 && v6[1] == 0x01 && v6[2] == 0x00 && v6[3] == 0x00) return true;     // Teredo 2001::/32
+        if (v6[0] == 0x20 && v6[1] == 0x01 && v6[2] == 0x00 && (v6[3] & 0xF0) is 0x10 or 0x20) return true;   // ORCHID 2001:10::/28, ORCHIDv2 2001:20::/28
+        if (v6[0] == 0x20 && v6[1] == 0x01 && v6[2] == 0x0D && v6[3] == 0xB8) return true;     // documentation 2001:db8::/32
+        if (v6[0] == 0x20 && v6[1] == 0x02) return true;                                        // 6to4 2002::/16 (embeds an IPv4 address)
+        return false;
     }
 }

@@ -9,11 +9,14 @@ namespace Olympus_2.Services.Sync;
 
 /// <summary>A practice API token as the service lists it (B3.30): never its secret.</summary>
 public sealed record PracticeApiToken(string Id, string Name, IReadOnlyList<string> Scopes, DateTimeOffset CreatedAt, DateTimeOffset? LastUsedAt,
-    DateTimeOffset? RevokedAt);
+    DateTimeOffset? RevokedAt, DateTimeOffset? ExpiresAt = null);
 
-/// <summary>A webhook as the service lists it (B3.30): never its secret.</summary>
+/// <summary>
+/// A webhook as the service lists it (B3.30): never its secret, and its address as https://host/… only. <see cref="Dropped"/>: events it did
+/// not get (paused or queue full); <see cref="Stopped"/>: the administrator who added it lost access, so it gets nothing.
+/// </summary>
 public sealed record PracticeWebhook(string Id, string Name, string Url, IReadOnlyList<string> Events, DateTimeOffset CreatedAt, int Failures,
-    DateTimeOffset? PausedAt, int Waiting);
+    DateTimeOffset? PausedAt, int Waiting, int Dropped = 0, bool Stopped = false);
 
 /// <summary>The webhooks and whether the service sends them at all.</summary>
 public sealed record PracticeWebhooks(bool Enabled, IReadOnlyList<PracticeWebhook> Hooks);
@@ -28,9 +31,9 @@ public sealed partial class SyncClient
         SendAsync<IReadOnlyList<PracticeApiToken>>(() => new HttpRequestMessage(HttpMethod.Get, "/admin/api-tokens"), cancel);
 
     /// <summary>Issues a token; returns its secret, which is shown once.</summary>
-    public async Task<string> IssueApiTokenAsync(string name, IReadOnlyList<string> scopes, CancellationToken cancel) =>
+    public async Task<string> IssueApiTokenAsync(string name, IReadOnlyList<string> scopes, int expiresInDays, CancellationToken cancel) =>
         (await SendAsync<IssuedSecret>(() => new HttpRequestMessage(HttpMethod.Post, "/admin/api-tokens")
-            { Content = JsonContent.Create(new { name, scopes }, options: Json) }, cancel).ConfigureAwait(false)).Token ?? "";
+            { Content = JsonContent.Create(new { name, scopes, expiresInDays }, options: Json) }, cancel).ConfigureAwait(false)).Token ?? "";
 
     public Task RevokeApiTokenAsync(string id, CancellationToken cancel) =>
         SendAsync(() => new HttpRequestMessage(HttpMethod.Delete, "/admin/api-tokens/" + Uri.EscapeDataString(id)), cancel);

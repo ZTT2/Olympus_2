@@ -209,13 +209,17 @@ public static partial class DoseReports
         string.IsNullOrWhiteSpace(json) ? new(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, double?>(JsonSerializer.Deserialize<Dictionary<string, double?>>(json) ?? new(), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Deletes a report. Its removal is recorded in the audit trail (by id and exam type only).</summary>
-    public static void Delete(int reportId)
+    /// <summary>
+    /// Deletes a report. Its removal is recorded in the audit trail (by id and exam type only). <paramref name="alsoRecord"/> writes more audit
+    /// rows in the same transaction (the retention schedule's, B3.28).
+    /// </summary>
+    public static void Delete(int reportId, Action<SqliteTransaction>? alsoRecord = null)
     {
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var type = Db.Query(connection, "SELECT ExamType FROM DoseReports WHERE ID = $id", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
+        Records.LegalHolds.EnsureDoseReportNotHeld(transaction, reportId);   // B3.28
         // An incident's dose estimate may point at this report (B3.18): a closed incident is the RSO's signed record, so its report stays;
         // an open one loses the link in the same transaction instead of pointing at nothing.
         var closed = Db.Query(transaction, "SELECT Reference FROM RadiationIncidents WHERE DoseReportID = $id AND ClosedDate IS NOT NULL", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
@@ -228,11 +232,21 @@ public static partial class DoseReports
                 "Dose report", reportId.ToString(CultureInfo.InvariantCulture), null);
         }
 
+        // A fetal dose request's letter may name this report (B3.08): the request stays, without the link.
+        if (Db.TableExists(transaction.Connection!, "FetalDoseRequests"))
+            foreach (var request in Db.Query(transaction, "SELECT ID FROM FetalDoseRequests WHERE DoseReportID = $id", r => r.Int(0) ?? 0, ("$id", reportId)))
+            {
+                Db.Execute(transaction, "UPDATE FetalDoseRequests SET DoseReportID = NULL WHERE ID = $r", ("$r", request));
+                AuditTrail.Record(transaction, "FetalDoseRequest", request.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                    "Dose report", reportId.ToString(CultureInfo.InvariantCulture), null);
+            }
+
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", reportId));
         DoseReportNotifications.DeleteForReport(transaction, reportId);
         Db.Execute(transaction, "DELETE FROM DoseReports WHERE ID = $id", ("$id", reportId));
         if (type is not null)
             AuditTrail.Record(transaction, Entity, reportId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "ExamType", type, null);
+        alsoRecord?.Invoke(transaction);
         transaction.Commit();
     }
 

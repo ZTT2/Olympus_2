@@ -2,22 +2,28 @@ using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
+using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 
 namespace Olympus.SyncService.Webhooks;
 
-/// <summary>A webhook as the administrator's list shows it: never its secret.</summary>
+/// <summary>
+/// A webhook as the administrator's list shows it: never its secret, and its address as <c>https://host/…</c> only (a path or query may
+/// hold the receiver's own key). <see cref="Dropped"/>: events it did not get (paused, or its queue full). <see cref="Stopped"/>: the
+/// administrator who added it can no longer sign in as one, so it gets nothing.
+/// </summary>
 public sealed record WebhookInfo(string Id, string Name, string Url, IReadOnlyList<string> Events, string CreatedBy, DateTimeOffset CreatedAt, int Failures,
-    DateTimeOffset? PausedAt, int Waiting);
+    DateTimeOffset? PausedAt, int Waiting, int Dropped, bool Stopped);
 
 /// <summary>A delivery waiting to be sent.</summary>
 public sealed record WebhookDelivery(string Id, string HookId, string Event, string Body, int Attempts);
 
 /// <summary>
-/// The webhooks and their deliveries (B3.30), in service-only tables that never sync: <c>Webhooks</c> (address, events, the
+/// The webhooks and their deliveries (B3.30), in service-only tables that never sync: <c>Webhooks</c> (events, and the address and
 /// signing secret encrypted with the service's data-protection keys, as the mail passwords are), <c>WebhookDeliveries</c> (the
 /// queue), <c>WebhookState</c> (how far the event pass has read the row store) and <c>WebhookSeen</c> (each record's event
-/// goes out once).
+/// goes out once; kept <see cref="KeepSeenDays"/> days). A hook works only while the administrator who added it may still sign in
+/// as one. A paused hook drops the events that come meanwhile (counted in <c>Dropped</c>); nothing is sent on resume.
 /// </summary>
 public sealed class WebhookStore
 {
@@ -27,6 +33,9 @@ public sealed class WebhookStore
 
     /// <summary>A hook with this many waiting deliveries gets no new ones until the queue drains (the drop is logged).</summary>
     public const int MaxWaitingPerHook = 500;
+
+    /// <summary>How long a record's "gone out" mark is kept: an event about a record changed again after it may go out again.</summary>
+    public const int KeepSeenDays = 365;
 
     public const string Schema = """
         CREATE TABLE IF NOT EXISTS Webhooks (
@@ -38,7 +47,8 @@ public sealed class WebhookStore
             CreatedBy TEXT NOT NULL,
             CreatedAt TEXT NOT NULL,
             Failures INTEGER NOT NULL DEFAULT 0,
-            PausedAt TEXT NULL
+            PausedAt TEXT NULL,
+            Dropped INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS WebhookDeliveries (
             Id TEXT PRIMARY KEY,
@@ -60,6 +70,7 @@ public sealed class WebhookStore
         CREATE TABLE IF NOT EXISTS WebhookSeen (
             Uid TEXT NOT NULL,
             Event TEXT NOT NULL,
+            SeenAt TEXT NOT NULL,
             PRIMARY KEY (Uid, Event)
         );
         """;
@@ -67,11 +78,13 @@ public sealed class WebhookStore
     private readonly SqliteDatabase _db;
     private readonly TimeProvider _time;
     private readonly IDataProtector _protector;
+    private readonly AccountStore _accounts;
 
-    public WebhookStore(SqliteDatabase db, TimeProvider time, IDataProtectionProvider protection)
+    public WebhookStore(SqliteDatabase db, TimeProvider time, IDataProtectionProvider protection, AccountStore accounts)
     {
         _db = db;
         _time = time;
+        _accounts = accounts;
         _protector = protection.CreateProtector("Olympus.SyncService.WebhookSecrets.v1");
     }
 
@@ -84,7 +97,7 @@ public sealed class WebhookStore
         using var transaction = connection.BeginTransaction();
         if (Scalar(connection, transaction, "SELECT COUNT(*) FROM Webhooks") >= MaxHooks) return null;
         Execute(connection, transaction, "INSERT INTO Webhooks (Id, Name, Url, Events, Secret, CreatedBy, CreatedAt) VALUES ($id, $n, $u, $e, $s, $by, $at)",
-            ("$id", id), ("$n", name), ("$u", url), ("$e", string.Join(",", events)), ("$s", _protector.Protect(secret)), ("$by", createdBy),
+            ("$id", id), ("$n", name), ("$u", _protector.Protect(url)), ("$e", string.Join(",", events)), ("$s", _protector.Protect(secret)), ("$by", createdBy),
             ("$at", SqliteDatabase.ToText(_time.GetUtcNow())));
         transaction.Commit();
         return (id, secret);
@@ -96,16 +109,37 @@ public sealed class WebhookStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT h.Id, h.Name, h.Url, h.Events, h.CreatedBy, h.CreatedAt, h.Failures, h.PausedAt,
-                   (SELECT COUNT(*) FROM WebhookDeliveries d WHERE d.HookId = h.Id AND d.DeliveredAt IS NULL AND d.GaveUpAt IS NULL)
+                   (SELECT COUNT(*) FROM WebhookDeliveries d WHERE d.HookId = h.Id AND d.DeliveredAt IS NULL AND d.GaveUpAt IS NULL), h.Dropped
             FROM Webhooks h ORDER BY h.CreatedAt
             """;
         using var r = command.ExecuteReader();
         var list = new List<WebhookInfo>();
         while (r.Read())
-            list.Add(new WebhookInfo(r.GetString(0), r.GetString(1), r.GetString(2), WebhookEvents.Parse(r.GetString(3)), r.GetString(4),
-                SqliteDatabase.FromText(r.GetString(5)), r.GetInt32(6), r.IsDBNull(7) ? null : SqliteDatabase.FromText(r.GetString(7)), r.GetInt32(8)));
+            list.Add(new WebhookInfo(r.GetString(0), r.GetString(1), Shown(r.GetString(2)), WebhookEvents.Parse(r.GetString(3)), r.GetString(4),
+                SqliteDatabase.FromText(r.GetString(5)), r.GetInt32(6), r.IsDBNull(7) ? null : SqliteDatabase.FromText(r.GetString(7)), r.GetInt32(8),
+                r.GetInt32(9), !CreatorMaySend(r.GetString(4))));
         return list;
     }
+
+    /// <summary>The address as the list shows it: scheme and host only.</summary>
+    private string Shown(string stored) =>
+        Open(stored) is { } url && Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"{uri.Scheme}://{uri.Host}/…" : "(address unreadable: add the hook again)";
+
+    private string? Open(string stored)
+    {
+        try
+        {
+            return _protector.Unprotect(stored);
+        }
+        catch (CryptographicException)
+        {
+            return null;   // the keys were lost (a restore on a new server): the hook is added again
+        }
+    }
+
+    /// <summary>True while the administrator who added the hook may still sign in as an administrator.</summary>
+    private bool CreatorMaySend(string createdBy) =>
+        _accounts.FindByUid(createdBy) is { } creator && creator.CanSignIn(_time.GetUtcNow()) && creator.AccessLevel == AccessLevel.Administrator;
 
     /// <summary>Removes the hook and its queue. False when there is none.</summary>
     public bool Remove(string id)
@@ -121,28 +155,21 @@ public sealed class WebhookStore
     /// <summary>Starts a paused hook again with no failures counted. False when there is none.</summary>
     public bool Resume(string id) => Run("UPDATE Webhooks SET PausedAt = NULL, Failures = 0 WHERE Id = $id", ("$id", id)) > 0;
 
-    /// <summary>The hook's address and secret for a delivery; null when it was removed or is paused.</summary>
+    /// <summary>The hook's address and secret for a delivery; null when it was removed, is paused or its creator is no longer an administrator.</summary>
     internal (Uri Url, string Secret)? Target(string hookId)
     {
         using var connection = _db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Url, Secret FROM Webhooks WHERE Id = $id AND PausedAt IS NULL";
+        command.CommandText = "SELECT Url, Secret, CreatedBy FROM Webhooks WHERE Id = $id AND PausedAt IS NULL";
         command.Parameters.AddWithValue("$id", hookId);
         using var r = command.ExecuteReader();
-        if (!r.Read()) return null;
-        try
-        {
-            return (new Uri(r.GetString(0)), _protector.Unprotect(r.GetString(1)));
-        }
-        catch (CryptographicException)
-        {
-            return null;   // the keys were lost (a restore on a new server): the hook is added again
-        }
+        if (!r.Read() || !CreatorMaySend(r.GetString(2))) return null;
+        return Open(r.GetString(0)) is { } url && Open(r.GetString(1)) is { } secret && Uri.TryCreate(url, UriKind.Absolute, out var uri) ? (uri, secret) : null;
     }
 
-    /// <summary>The hooks that want the event and are not paused.</summary>
-    internal IReadOnlyList<string> HooksFor(string eventName) =>
-        List().Where(h => h.PausedAt is null && h.Events.Contains(eventName)).Select(h => h.Id).ToList();
+    /// <summary>The hooks that want the event and whose creator is still an administrator, paused or not (a paused one counts the drop).</summary>
+    internal IReadOnlyList<(string Id, bool Paused)> HooksFor(string eventName) =>
+        List().Where(h => !h.Stopped && h.Events.Contains(eventName)).Select(h => (h.Id, h.PausedAt is not null)).ToList();
 
     /// <summary>How far the event pass has read; null before its first pass.</summary>
     internal long? Cursor()
@@ -163,23 +190,33 @@ public sealed class WebhookStore
     internal bool MarkSeen(SqliteConnection connection, SqliteTransaction transaction, string uid, string eventName)
     {
         if (Scalar(connection, transaction, "SELECT COUNT(*) FROM WebhookSeen WHERE Uid = $u AND Event = $e", ("$u", uid), ("$e", eventName)) > 0) return false;
-        Execute(connection, transaction, "INSERT INTO WebhookSeen (Uid, Event) VALUES ($u, $e)", ("$u", uid), ("$e", eventName));
+        Execute(connection, transaction, "INSERT INTO WebhookSeen (Uid, Event, SeenAt) VALUES ($u, $e, $at)", ("$u", uid), ("$e", eventName),
+            ("$at", SqliteDatabase.ToText(_time.GetUtcNow())));
         return true;
     }
 
-    /// <summary>Queues one event for the hooks; a hook whose queue is full gets none. Returns how many were queued.</summary>
-    internal int Enqueue(string uid, string eventName, Func<string, string> body, IReadOnlyList<string> hooks)
+    /// <summary>
+    /// Queues one event for the hooks. A paused hook, or one whose queue is full, gets none: the drop is counted on the hook. Returns
+    /// how many were queued and the hooks that dropped it.
+    /// </summary>
+    internal (int Queued, IReadOnlyList<string> Dropped) Enqueue(string uid, string eventName, Func<string, string> body, IReadOnlyList<(string Id, bool Paused)> hooks)
     {
         var now = SqliteDatabase.ToText(_time.GetUtcNow());
         using var connection = _db.Open();
         using var transaction = connection.BeginTransaction();
-        if (!MarkSeen(connection, transaction, uid, eventName)) return 0;
+        if (!MarkSeen(connection, transaction, uid, eventName)) return (0, []);
         var queued = 0;
-        foreach (var hook in hooks)
+        var dropped = new List<string>();
+        foreach (var (hook, paused) in hooks)
         {
-            if (Scalar(connection, transaction, "SELECT COUNT(*) FROM WebhookDeliveries WHERE HookId = $h AND DeliveredAt IS NULL AND GaveUpAt IS NULL",
+            if (paused || Scalar(connection, transaction, "SELECT COUNT(*) FROM WebhookDeliveries WHERE HookId = $h AND DeliveredAt IS NULL AND GaveUpAt IS NULL",
                     ("$h", hook)) >= MaxWaitingPerHook)
+            {
+                Execute(connection, transaction, "UPDATE Webhooks SET Dropped = Dropped + 1 WHERE Id = $h", ("$h", hook));
+                dropped.Add(hook);
                 continue;
+            }
+
             var id = Guid.NewGuid().ToString("N");
             Execute(connection, transaction,
                 "INSERT INTO WebhookDeliveries (Id, HookId, Event, Body, NextAttemptAt, CreatedAt) VALUES ($id, $h, $e, $b, $at, $at)",
@@ -188,7 +225,7 @@ public sealed class WebhookStore
         }
 
         transaction.Commit();
-        return queued;
+        return (queued, dropped);
     }
 
     /// <summary>The deliveries due now, oldest first, at most <paramref name="limit"/>.</summary>
@@ -234,10 +271,22 @@ public sealed class WebhookStore
             ("$h", delivery.HookId), ("$at", SqliteDatabase.ToText(now)), ("$n", pauseAfter)) > 0;
     }
 
-    /// <summary>Removes sent and given-up deliveries older than <paramref name="days"/>.</summary>
-    internal void Prune(int days) =>
+    /// <summary>Removes sent and given-up deliveries older than <paramref name="days"/>, and "gone out" marks older than <see cref="KeepSeenDays"/>.</summary>
+    internal void Prune(int days)
+    {
         Run("DELETE FROM WebhookDeliveries WHERE (DeliveredAt IS NOT NULL OR GaveUpAt IS NOT NULL) AND CreatedAt < $before",
             ("$before", SqliteDatabase.ToText(_time.GetUtcNow().AddDays(-days))));
+        Run("DELETE FROM WebhookSeen WHERE SeenAt < $before", ("$before", SqliteDatabase.ToText(_time.GetUtcNow().AddDays(-KeepSeenDays))));
+    }
+
+    /// <summary>How many "gone out" marks are kept (tests).</summary>
+    public long SeenCount()
+    {
+        using var connection = _db.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM WebhookSeen";
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
 
     private int Run(string sql, params (string Name, object? Value)[] parameters)
     {

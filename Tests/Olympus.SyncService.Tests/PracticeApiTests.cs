@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
+using Microsoft.Extensions.Options;
 using Olympus.SyncService.PracticeApi;
 using static Olympus.SyncService.Tests.SyncDriver;
 
@@ -187,7 +188,7 @@ public sealed class PracticeApiTests : IDisposable
     public async Task The_access_log_never_holds_the_token()
     {
         await SetUpAsync();
-        var (_, token) = await IssueAsync(_adminSession, ApiScopes.Sites);
+        var (id, token) = await IssueAsync(_adminSession, ApiScopes.Sites);
         await ApiAsync("sites", token);
 
         using var connection = new SqliteConnection($"Data Source={Path.Combine(_s.Folder, "rows.db")};Pooling=False");
@@ -196,6 +197,48 @@ public sealed class PracticeApiTests : IDisposable
         command.CommandText = "SELECT group_concat(COALESCE(AccountUid, '') || Path || COALESCE(Tables, ''), '|') FROM AccessLog";
         var log = (string)command.ExecuteScalar()!;
         Assert.Contains("/api/v1/sites", log);
+        Assert.Contains("token:" + id, log);   // which token read it, never the secret
         Assert.DoesNotContain(token[ApiTokenStore.Prefix.Length..], log);
+    }
+
+    [Fact]
+    public async Task A_token_expires_after_the_days_chosen_at_issue_a_year_unless_chosen()
+    {
+        await SetUpAsync();
+        var response = await _s.SendAsync(HttpMethod.Post, "/admin/api-tokens", _adminSession,
+            JsonContent.Create(new { name = "Short", scopes = new[] { ApiScopes.Sites }, expiresInDays = 30 }));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var token = JsonNode.Parse(await response.Content.ReadAsStringAsync())!["token"]!.GetValue<string>();
+        var (_, yearly) = await IssueAsync(_adminSession, ApiScopes.Sites);
+        Assert.Equal(_s.Time.GetUtcNow().AddDays(ApiTokenStore.DefaultDays), _s.Get<ApiTokenStore>().List().Single(t => t.Name == "Compliance board").ExpiresAt);
+        foreach (var days in new[] { 0, ApiTokenStore.MaxDays + 1 })
+            Assert.Equal(HttpStatusCode.BadRequest, (await _s.SendAsync(HttpMethod.Post, "/admin/api-tokens", _adminSession,
+                JsonContent.Create(new { name = "Bad", scopes = new[] { ApiScopes.Sites }, expiresInDays = days }))).StatusCode);
+
+        _s.Time.Advance(TimeSpan.FromDays(31));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ApiAsync("sites", token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ApiAsync("sites", yearly)).StatusCode);
+    }
+
+    [Fact]
+    public void Every_token_together_has_a_service_wide_limit()
+    {
+        var limit = new ApiRateLimit(_s.Time, Options.Create(new SyncOptions { ApiRequestsPerMinute = 5, ApiRequestsPerMinuteTotal = 3 }));
+        Assert.Null(limit.Admit("a"));
+        Assert.Null(limit.Admit("b"));
+        Assert.Null(limit.Admit("c"));
+        Assert.NotNull(limit.Admit("d"));   // a fourth token is refused this minute: the whole API answers at most three
+        _s.Time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Null(limit.Admit("d"));
+    }
+
+    [Fact]
+    public async Task A_change_shows_in_the_next_answer()
+    {
+        await SetUpAsync();
+        var (_, token) = await IssueAsync(_adminSession, ApiScopes.Sites);
+        Assert.DoesNotContain("Westerly", await (await ApiAsync("sites", token)).Content.ReadAsStringAsync());
+        await _admin.PushAsync(Site(NewUid(), "Westerly"));
+        Assert.Contains("Westerly", await (await ApiAsync("sites", token)).Content.ReadAsStringAsync());
     }
 }

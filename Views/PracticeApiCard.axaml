@@ -19,7 +19,7 @@
             </Border>
             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
                 <TextBlock Classes="Caption" TextWrapping="Wrap"
-                           Text="Read-only tokens let a practice system read the sites, units, due dates and last results from the sync service (GET /api/v1/sites, /units, /due, /results/last). They carry no notes, names of people or patient data. Each token reads only what you tick, at most 60 times a minute, and stops when it is revoked or when the administrator who made it loses access." />
+                           Text="Read-only tokens let a practice system read the sites, units, due dates and last results from the sync service (GET /api/v1/sites, /units, /due, /results/last). They carry no notes, names of people or patient data. Each token reads only what you tick, at most 60 times a minute, and stops when it expires, is revoked, or the administrator who made it loses access." />
                 <TextBlock Classes="GroupLabel" Text="API TOKENS" />
                 <ItemsControl ItemsSource="{Binding ApiTokens}">
                     <ItemsControl.ItemTemplate>
@@ -35,8 +35,12 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBox shadUi:ControlAssist.Label="Token name" AutomationProperties.Name="Token name" MaxLength="80" PlaceholderText="Compliance dashboard"
-                         Text="{Binding ApiTokenName}" />
+                <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox shadUi:ControlAssist.Label="Token name" AutomationProperties.Name="Token name" MaxLength="80" PlaceholderText="Compliance dashboard"
+                             Text="{Binding ApiTokenName}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Expires after" AutomationProperties.Name="Token expires after"
+                              ItemsSource="{Binding ApiTokenLives}" SelectedItem="{Binding ApiTokenLife}" PlaceholderText="1 year" />
+                </Grid>
                 <WrapPanel>
                     <CheckBox Content="Sites" IsChecked="{Binding ApiReadsSites}" Margin="{DynamicResource ListRowMargin}" />
                     <CheckBox Content="Units" IsChecked="{Binding ApiReadsUnits}" Margin="{DynamicResource ListRowMargin}" />
@@ -48,6 +52,8 @@
                 <TextBlock Classes="GroupLabel" Text="WEBHOOKS" />
                 <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !WebhooksEnabled}"
                            Text="Webhooks are off on this sync service. The person who runs the server turns them on (Sync:Webhooks)." />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding WebhooksEnabled}"
+                           Text="A webhook is paused after 10 failed deliveries in a row. Events that happen while it is paused are dropped and counted, not sent when you resume it." />
                 <ItemsControl ItemsSource="{Binding Webhooks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:WebhookRow">

@@ -20,7 +20,8 @@ public sealed record ApiAnswer<T>(DateOnly AsOf, IReadOnlyList<T> Data);
 /// What the practice API reads (B3.30): the sites in use and their units, due states and latest completed tests, from the
 /// whole row store, worked out as the client endpoints do (<see cref="ClientReadService.Load"/>). Archived sites (Q75) and
 /// merged duplicates (Q72) are left out. Only the fields named in the answer records leave the service: no notes, no names of
-/// people, nothing about a patient (none of these tables holds a patient field on the service).
+/// people, nothing about a patient (none of these tables holds a patient field on the service). The worked-out view is kept until
+/// the row store changes (its <see cref="IRowStore.CurrentSeq"/>), so a burst of calls reads the store once.
 /// </summary>
 public sealed class PracticeApiReader(IRowStore store)
 {
@@ -60,7 +61,23 @@ public sealed class PracticeApiReader(IRowStore store)
         }).ToList();
     }
 
-    private ClientReadService.ClientView Load() =>
+    private readonly Lock _gate = new();
+    private (long Seq, ClientReadService.ClientView View)? _cached;
+
+    private ClientReadService.ClientView Load()
+    {
+        var seq = store.CurrentSeq();
+        lock (_gate)
+        {
+            if (_cached is { } hit && hit.Seq == seq) return hit.View;
+        }
+
+        var view = Read();
+        lock (_gate) _cached = (seq, view);
+        return view;
+    }
+
+    private ClientReadService.ClientView Read() =>
         ClientReadService.Load(Tables.SelectMany(t => store.LiveRows(t)).Select(r => (r.Table, r.Uid, Parse(r.Payload))).Where(r => r.Item3 is not null)
             .Select(r => (r.Table, r.Uid, r.Item3!)), null);
 
