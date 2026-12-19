@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Olympus.Browser.Services;
 using Olympus.Look;
 using Olympus.Sync.Contracts;
@@ -15,15 +17,21 @@ public interface IRoomSensors
 {
     Task<bool> ArSupportedAsync();
 
-    /// <summary>Starts the compass; <paramref name="heading"/> gets degrees from north, clockwise. False: no compass.</summary>
-    Task<bool> StartHeadingAsync(Action<double> heading);
+    /// <summary>
+    /// Asks for the compass and starts it; <paramref name="heading"/> then gets degrees from north, clockwise, about 10 times a second. Call it
+    /// first thing in the tap's handler (iOS asks for permission only inside a tap). Answers "on", "denied" or "none".
+    /// </summary>
+    Task<string> RequestHeadingAsync(Action<double> heading);
+
+    void StopHeading();
 }
 
 /// <summary>No AR, no compass (tests, a desktop browser): the plan shows north up.</summary>
 public sealed class NoRoomSensors : IRoomSensors
 {
     public Task<bool> ArSupportedAsync() => Task.FromResult(false);
-    public Task<bool> StartHeadingAsync(Action<double> heading) => Task.FromResult(false);
+    public Task<string> RequestHeadingAsync(Action<double> heading) => Task.FromResult(CompassStates.None);
+    public void StopHeading() { }
 }
 
 /// <summary>The sensors of this browser (set at start by Program.cs; tests keep <see cref="NoRoomSensors"/>).</summary>
@@ -32,10 +40,19 @@ public static class RoomSensors
     public static IRoomSensors Current { get; set; } = new NoRoomSensors();
 }
 
+/// <summary>The compass's answers.</summary>
+public static class CompassStates
+{
+    public const string On = "on", Denied = "denied", None = "none";
+}
+
 /// <summary>One wall in the list and on the compass.</summary>
 public sealed record RoomWallRow(int Number, string Name, string Beyond, string Lead, string Direction, double? Bearing, bool IsPass, bool IsFail)
 {
     public bool HasBeyond => Beyond.Length > 0;
+
+    /// <summary>The word on the plan beside the wall's number, so pass and fail do not rest on colour.</summary>
+    public string ResultWord => IsPass ? ClientText.Get("Room.Pass") : IsFail ? ClientText.Get("Room.Fail") : "";
 }
 
 /// <summary>
@@ -45,7 +62,8 @@ public sealed record RoomWallRow(int Number, string Name, string Beyond, string 
 /// </summary>
 public sealed partial class RoomViewModel(ClientSession session, string unitUid, string unitLabel, IRoomSensors sensors) : PageViewModel
 {
-    private bool _sensorsStarted;
+    private bool _arChecked;
+    private double? _shownHeading;
 
     public override BrowserPage BrowserPage => BrowserPage.Units;
     public override string Title => ClientText.Get("Room.Title");
@@ -66,15 +84,28 @@ public sealed partial class RoomViewModel(ClientSession session, string unitUid,
 
     /// <summary>Degrees from north the phone points; null without a compass (the plan then shows north up).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HeadingText))]
     public partial double? Heading { get; private set; }
+
+    /// <summary>The heading as text, changed only when it moves 5° or more, so a screen reader is not flooded.</summary>
+    [ObservableProperty]
+    public partial string HeadingText { get; private set; } = ClientText.Get("Room.NoCompass");
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUseCompass), nameof(IsCompassDenied))]
+    [NotifyCanExecuteChangedFor(nameof(UseCompassCommand))]
+    public partial string? CompassState { get; private set; }
+
+    /// <summary>Use Compass shows until the compass is on (and again to try after a refusal).</summary>
+    public bool CanUseCompass => CompassState is null or CompassStates.Denied;
+
+    public bool IsCompassDenied => CompassState == CompassStates.Denied;
 
     [ObservableProperty]
     public partial string ArText { get; private set; } = ClientText.Get("Room.ArChecking");
 
-    public string HeadingText => Heading is { } h
-        ? ClientText.Format("Room.Heading", Math.Round(h).ToString(CultureInfo.InvariantCulture))
-        : ClientText.Get("Room.NoCompass");
+    /// <summary>What the plan says to a screen reader: the walls in order, with their direction and result.</summary>
+    public string PlanName => ClientText.Get("Room.PlanName") + " " + string.Join("; ",
+        Walls.Where(w => w.Bearing is not null).Select(w => $"{w.Number} {w.Name}, {w.Direction}{(w.ResultWord.Length > 0 ? ", " + w.ResultWord : "")}"));
 
     public bool HasWallsWithoutDirection => Walls.Any(w => w.Bearing is null);
 
@@ -85,10 +116,11 @@ public sealed partial class RoomViewModel(ClientSession session, string unitUid,
         DesignName = room.DesignName;
         Walls = Rows(room);
         OnPropertyChanged(nameof(HasWallsWithoutDirection));
+        OnPropertyChanged(nameof(PlanName));
         FringeText = room.Fringe is { } f
             ? ClientText.Format("Room.Fringe", f.Label, f.RadialMetres.ToString("0.0#", CultureInfo.InvariantCulture), f.AxialMetres.ToString("0.0#", CultureInfo.InvariantCulture))
             : null;
-        _ = StartSensorsAsync();
+        _ = CheckArAsync();
         return !room.IsEmpty;
     }
 
@@ -101,18 +133,37 @@ public sealed partial class RoomViewModel(ClientSession session, string unitUid,
 
     private static string Compass(double bearing) => ClientText.Get("Room.Dir" + (int)(((bearing % 360) + 360) % 360 / 45 + 0.5) % 8);
 
-    private async Task StartSensorsAsync()
+    private async Task CheckArAsync()
     {
-        if (_sensorsStarted) return;
-        _sensorsStarted = true;
-        try
+        if (_arChecked) return;
+        _arChecked = true;
+        ArText = ClientText.Get(await sensors.ArSupportedAsync() ? "Room.ArAvailable" : "Room.ArNone");
+    }
+
+    /// <summary>Use Compass: asks for the compass first thing in the tap (no await before it), then follows the heading.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseCompass))]
+    private async Task UseCompass()
+    {
+        var state = await sensors.RequestHeadingAsync(OnHeading);
+        CompassState = state;
+        if (state != CompassStates.On)
         {
-            ArText = ClientText.Get(await sensors.ArSupportedAsync() ? "Room.ArAvailable" : "Room.ArNone");
-            if (!await sensors.StartHeadingAsync(h => Heading = h)) Heading = null;
-        }
-        catch (Exception)
-        {
-            ArText = ClientText.Get("Room.ArNone");
+            Heading = null;
+            HeadingText = ClientText.Get(state == CompassStates.Denied ? "Room.CompassDenied" : "Room.NoCompass");
         }
     }
+
+    private void OnHeading(double degrees)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            Heading = degrees;
+            if (_shownHeading is { } shown && Math.Abs(((degrees - shown + 540) % 360) - 180) < 5) return;
+            _shownHeading = degrees;
+            HeadingText = ClientText.Format("Room.Heading", Math.Round(degrees).ToString(CultureInfo.InvariantCulture));
+        });
+    }
+
+    /// <summary>The page closed: the compass stops.</summary>
+    public void Stop() => sensors.StopHeading();
 }

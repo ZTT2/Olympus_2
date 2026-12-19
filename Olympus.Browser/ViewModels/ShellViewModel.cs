@@ -105,6 +105,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void Display(PageViewModel page)
     {
+        if (Content is RoomViewModel room && room != page) room.Stop();   // the Room View's compass stops when it closes
         Content = page;
         OnPropertyChanged(nameof(BackDepth));
         foreach (var item in Navigation) item.IsSelected = item.BrowserPage == page.BrowserPage;
@@ -184,6 +185,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _back.Clear();
         (AccountName, ShowsIdleWarning) = ("", false);
         _messagesItem.Badge = 0;
+        if (Content is RoomViewModel room) room.Stop();
         Content = new SignInViewModel(_api, Start) { Notice = notice };
         OnPropertyChanged(nameof(BackDepth));
         ClientText.Use(null);   // the sign-in page is English: the next account's language comes with its dashboard

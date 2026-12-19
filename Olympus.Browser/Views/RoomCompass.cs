@@ -67,7 +67,9 @@ public sealed class RoomCompass : Control
             var mid = At(centre, half / Math.Max(Math.Abs(Math.Cos(angle * Math.PI / 180)), Math.Abs(Math.Sin(angle * Math.PI / 180))) , angle);
             var along = new Vector(Math.Cos(angle * Math.PI / 180), Math.Sin(angle * Math.PI / 180)) * (half * 0.8);
             context.DrawLine(new Pen(tone, 5, lineCap: PenLineCap.Round), mid - along, mid + along);
-            DrawLabel(context, wall.Number.ToString(CultureInfo.InvariantCulture), At(centre, half + 22, angle), Brush("ForegroundColor"));
+            // The number and, when verified, the result as a word: pass and fail never rest on colour alone.
+            var label = wall.Number.ToString(CultureInfo.InvariantCulture) + (wall.ResultWord.Length > 0 ? " " + wall.ResultWord : "");
+            DrawLabel(context, label, At(centre, half + 26, angle), Brush("ForegroundColor"));
         }
     }
 

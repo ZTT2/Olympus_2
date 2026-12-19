@@ -165,5 +165,11 @@
   "Room.Dir4": "Sur",
   "Room.Dir5": "Suroeste",
   "Room.Dir6": "Oeste",
-  "Room.Dir7": "Noroeste"
+  "Room.Dir7": "Noroeste",
+  "Room.UseCompass": "Usar la brújula",
+  "Room.CompassDenied": "Brújula no permitida: el plano muestra el norte arriba.",
+  "Room.CompassDeniedHint": "Su navegador no permitió la brújula. Permita el movimiento y la orientación para este sitio en los ajustes del navegador y vuelva a intentarlo.",
+  "Room.Pass": "Aprobado",
+  "Room.Fail": "No aprobado",
+  "Room.PlanName": "Plano de las paredes de la sala:"
 }

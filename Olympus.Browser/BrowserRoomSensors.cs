@@ -15,19 +15,68 @@ internal sealed partial class BrowserRoomSensors : IRoomSensors
 
     public async Task<bool> ArSupportedAsync()
     {
-        await Import();
-        return await ArSupported();
+        try
+        {
+            await Import();
+            return await ArSupported();
+        }
+        catch (JSException)
+        {
+            return false;
+        }
     }
 
-    public async Task<bool> StartHeadingAsync(Action<double> heading)
+    public Task<string> RequestHeadingAsync(Action<double> heading)
+    {
+        // Straight into JavaScript while the tap is still being handled (iOS asks for permission only then); the module is loaded when the page opens.
+        Task<string> asked;
+        try
+        {
+            asked = _imported is { IsCompletedSuccessfully: true } ? RequestHeading(heading) : ImportThenRequest(heading);
+        }
+        catch (JSException)
+        {
+            return Task.FromResult(CompassStates.None);
+        }
+
+        return Settle(asked);
+    }
+
+    private static async Task<string> Settle(Task<string> asked)
+    {
+        try
+        {
+            return await asked;
+        }
+        catch (JSException)
+        {
+            return CompassStates.None;
+        }
+    }
+
+    private static async Task<string> ImportThenRequest(Action<double> heading)
     {
         await Import();
-        return await StartHeading(heading);
+        return await RequestHeading(heading);
+    }
+
+    public void StopHeading()
+    {
+        try
+        {
+            if (_imported is { IsCompletedSuccessfully: true }) Stop();
+        }
+        catch (JSException)
+        {
+        }
     }
 
     [JSImport("arSupported", Module)]
     private static partial Task<bool> ArSupported();
 
-    [JSImport("startHeading", Module)]
-    private static partial Task<bool> StartHeading([JSMarshalAs<JSType.Function<JSType.Number>>] Action<double> heading);
+    [JSImport("requestHeading", Module)]
+    private static partial Task<string> RequestHeading([JSMarshalAs<JSType.Function<JSType.Number>>] Action<double> heading);
+
+    [JSImport("stopHeading", Module)]
+    private static partial void Stop();
 }

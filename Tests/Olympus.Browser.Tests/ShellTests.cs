@@ -139,9 +139,76 @@ public sealed class ShellTests
                      "5 G line (0.5 mT): 2.5 m across the bore, 4.0 m along it, from the magnet's centre.", "No compass: the plan shows north at the top." })
             Assert.True(Shows(window, text), text);
         Assert.Equal(2, room.Walls.Count);
+        Assert.Contains("1 North wall, North, Pass", room.PlanName);
+        Assert.True(room.CanUseCompass);
+        await room.UseCompassCommand.ExecuteAsync(null);   // no compass in a test browser
+        Assert.Equal(CompassStates.None, room.CompassState);
+        Assert.False(room.CanUseCompass);
         Assert.True(_shell.GoBack());
         Assert.Same(unit, _shell.Page);
         window.Close();
+    }
+
+    private sealed class FakeSensors(params string[] answers) : IRoomSensors
+    {
+        private int _asked;
+        public Action<double>? Heading;
+        public int Stopped;
+        public Task<bool> ArSupportedAsync() => Task.FromResult(true);
+
+        public Task<string> RequestHeadingAsync(Action<double> heading)
+        {
+            Heading = heading;
+            return Task.FromResult(answers[Math.Min(_asked++, answers.Length - 1)]);
+        }
+
+        public void StopHeading() => Stopped++;
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_compass_can_be_asked_again_and_stops_when_the_page_closes()
+    {
+        _fake.Answers["GET /client/units/u2/room"] = () => FakeService.Ok(new ClientRoomResponse("Carestream DRX-1", null,
+            [new ClientRoomWall("East wall", null, 90, 1.0, null, "Fail")], null));
+        var sensors = new FakeSensors(CompassStates.Denied, CompassStates.On);
+        var before = RoomSensors.Current;
+        RoomSensors.Current = sensors;
+        try
+        {
+            var window = Show();
+            await SignInAsync();
+            Go(BrowserPage.Units);
+            var units = Assert.IsType<UnitsViewModel>(_shell.Page);
+            units.SearchText = "dx x-ray";
+            Settle();
+            Assert.Single(Assert.Single(units.Groups).Units).Open.Execute(null);
+            Settle();
+            Assert.IsType<UnitDetailViewModel>(_shell.Page).OpenRoomCommand.Execute(null);
+            Settle();
+            var room = Assert.IsType<RoomViewModel>(_shell.Page);
+            Assert.True(Shows(window, "This browser offers augmented reality (WebXR), but anchoring walls in the camera view is not built yet: the plan below is shown instead."));
+
+            await room.UseCompassCommand.ExecuteAsync(null);
+            Assert.True(room.IsCompassDenied);
+            Assert.True(room.CanUseCompass);                  // try again
+            await room.UseCompassCommand.ExecuteAsync(null);
+            Assert.Equal(CompassStates.On, room.CompassState);
+            sensors.Heading!(92);
+            Settle();
+            Assert.Equal(92, room.Heading);
+            Assert.Equal("Facing 92° from north", room.HeadingText);
+            sensors.Heading!(94);                             // under 5°: the text stays
+            Settle();
+            Assert.Equal("Facing 92° from north", room.HeadingText);
+
+            Assert.True(_shell.GoBack());
+            Assert.Equal(1, sensors.Stopped);
+            window.Close();
+        }
+        finally
+        {
+            RoomSensors.Current = before;
+        }
     }
 
     [Fact]

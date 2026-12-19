@@ -13,14 +13,18 @@
                     <TextBlock Classes="PanelTitle" Text="{look:Text Room.Experimental}" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{look:Text Room.Explain}" />
                     <TextBlock Name="ArStatus" Classes="Caption" TextWrapping="Wrap" Text="{Binding ArText}" />
-                    <TextBlock Name="HeadingStatus" Classes="Caption" Text="{Binding HeadingText}" />
+                    <TextBlock Name="HeadingStatus" Classes="Caption" Text="{Binding HeadingText}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsCompassDenied}" Text="{look:Text Room.CompassDeniedHint}" />
+                    <Button Name="UseCompass" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanUseCompass}"
+                            Content="{look:Text Room.UseCompass}" Command="{Binding UseCompassCommand}" />
                 </StackPanel>
             </Border>
 
             <Border Classes="Panel">
                 <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelHeaderPadding}">
                     <TextBlock Classes="PanelTitle" Text="{Binding DesignName}" IsVisible="{Binding DesignName, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <views:RoomCompass Name="Compass" Walls="{Binding Walls}" Heading="{Binding Heading}" HorizontalAlignment="Center" />
+                    <views:RoomCompass Name="Compass" Walls="{Binding Walls}" Heading="{Binding Heading}" HorizontalAlignment="Center"
+                                       AutomationProperties.Name="{Binding PlanName}" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasWallsWithoutDirection}" Text="{look:Text Room.Undirected}" />
                     <TextBlock Name="Fringe" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding HasFringe}" Text="{Binding FringeText}" />
                     <ItemsControl Name="WallList" ItemsSource="{Binding Walls}">
@@ -31,6 +35,7 @@
                                         <TextBlock Classes="FieldValue" Text="{Binding Number}" />
                                         <TextBlock Classes="FieldValue" Text="{Binding Name}" TextWrapping="Wrap" />
                                         <TextBlock Classes="Caption" Text="{Binding Direction}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="Caption" Text="{Binding ResultWord}" VerticalAlignment="Center" />
                                     </WrapPanel>
                                     <TextBlock Classes="Caption" Text="{Binding Beyond}" IsVisible="{Binding HasBeyond}" TextWrapping="Wrap" />
                                     <TextBlock Classes="Caption" Text="{Binding Lead}" TextWrapping="Wrap" />

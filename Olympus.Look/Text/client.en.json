@@ -165,5 +165,11 @@
   "Room.Dir4": "South",
   "Room.Dir5": "South-west",
   "Room.Dir6": "West",
-  "Room.Dir7": "North-west"
+  "Room.Dir7": "North-west",
+  "Room.UseCompass": "Use Compass",
+  "Room.CompassDenied": "Compass not allowed: the plan shows north at the top.",
+  "Room.CompassDeniedHint": "Your browser did not allow the compass. Allow motion and orientation for this site in the browser's settings, then try again.",
+  "Room.Pass": "Pass",
+  "Room.Fail": "Fail",
+  "Room.PlanName": "Plan of the room's walls:"
 }
