@@ -961,31 +961,28 @@
                                             <TextBlock Classes="PanelTitle" Text="{Binding ReferenceTitle}" />
                                             <TextBlock Classes="Secondary" Text="{Binding ReferenceHint}" />
                                         </StackPanel>
-                                        <controls:StatusBadge Grid.Column="1" VerticalAlignment="Center" Kind="Neutral" Text="{Binding ReferenceCompleteness}" />
+                                        <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="Neutral" Text="{Binding ReferenceCompleteness}" />
                                     </Grid>
                                 </Border>
                                 <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="PanelIntro" TextWrapping="Wrap"
                                                Text="This unit takes the reference model's values. Fill the empty ones on the Resources page." />
-                                    <!-- Each section is its own boxed card: a banded heading with how many values are set, then
-                                         striped label / value rows in two aligned columns, so the sections never run together -->
+                                    <!-- Each section is a flat hairline block (no nested card borders) with aligned tabular label/value rows -->
                                     <ItemsControl x:Name="ReferenceSectionCards" ItemsSource="{Binding ReferenceSections}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceLg}" />
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceLg}" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:WorkspaceSpecSection">
-                                                <Border Classes="Panel" Width="{DynamicResource SpecColumnWidth}" VerticalAlignment="Top">
-                                                    <StackPanel>
-                                                        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}">
-                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}"
-                                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
-                                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding FilledText}" />
-                                                            </Grid>
-                                                        </Border>
+                                                <Border Classes="FlatSpecSection" Width="{DynamicResource SpecColumnWidth}" VerticalAlignment="Top">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListGroupLabelMargin}">
+                                                            <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}"
+                                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                                            <TextBlock Grid.Column="1" Classes="Hint Numeric" VerticalAlignment="Center" Text="{Binding FilledText}" />
+                                                        </Grid>
                                                         <ItemsControl ItemsSource="{Binding Facts}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:WorkspaceFact">
@@ -996,21 +993,21 @@
                                                                                 <ColumnDefinition Width="*" />
                                                                             </Grid.ColumnDefinitions>
                                                                             <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Label}" TextWrapping="Wrap" />
-                                                                            <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
-                                                                                       Classes.ErrorText="{Binding IsAlert}" VerticalAlignment="Center" FontFeatures="+tnum"
+                                                                            <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Classes.Empty="{Binding IsEmpty}"
+                                                                                       Classes.ErrorText="{Binding IsAlert}" VerticalAlignment="Center"
                                                                                        Text="{Binding Shown}" TextWrapping="Wrap" />
                                                                         </Grid>
                                                                     </Border>
                                                                 </DataTemplate>
                                                             </ItemsControl.ItemTemplate>
                                                         </ItemsControl>
-                                                        <TextBlock Classes="Hint" Margin="{DynamicResource CardPadding}" IsVisible="{Binding HasNote}" Text="{Binding Note}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="Hint" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasNote}" Text="{Binding Note}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Border Classes="GroupHeading" IsVisible="{Binding HasSameModelUnits}">
+                                    <Border Classes="FlatSpecSection" IsVisible="{Binding HasSameModelUnits}">
                                         <TextBlock Classes="GroupLabel" Text="{Binding SameModelTitle}" />
                                     </Border>
                                     <ItemsControl ItemsSource="{Binding SameModelUnits}" IsVisible="{Binding HasSameModelUnits}" />

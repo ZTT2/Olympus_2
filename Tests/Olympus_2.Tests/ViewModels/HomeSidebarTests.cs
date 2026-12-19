@@ -490,4 +490,17 @@ public class HomeSidebarTests
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
     }
+
+    [Fact]
+    public void Open_command_bar_from_sidebar_opens_command_bar()
+    {
+        using var db = TestDatabase.Create();
+        var home = NewHome(AccessLevels.Administrator);
+        Assert.False(home.CommandBar.IsOpen);
+
+        home.OpenCommandBarCommand.Execute(null);
+
+        Assert.True(home.CommandBar.IsOpen);
+        home.CommandBar.Close();
+    }
 }

@@ -2543,4 +2543,68 @@
         <Setter Property="Padding" Value="{DynamicResource CompactEmptyCardPadding}" />
     </Style>
 
+    <!-- Flat hairline spec section (replaces card-in-card Panel > Panel > GroupHeading nesting) -->
+    <Style Selector="Border.FlatSpecSection">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource FlatSpecSectionPadding}" />
+    </Style>
+    <Style Selector="TextBlock.SpecValue">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+
+    <!-- Sidebar command bar jump pill (Ctrl+Space) -->
+    <Style Selector="Button.SidebarJumpPill">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource SidebarJumpPillPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource SidebarJumpPillMargin}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.SidebarJumpPill:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
+    <Style Selector="Border.KeyCap">
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource DataCellCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource KeyCapPadding}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.KeyCap > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+
+    <!-- Shared hairline row surface for responsive desktop and browser card lists -->
+    <Style Selector="Border.ResponsiveCardRow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource LiveResultRowPadding}" />
+    </Style>
+    <Style Selector="Border.ResponsiveCardRow:pointerover">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
+
 </Styles>

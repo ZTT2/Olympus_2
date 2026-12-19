@@ -42,6 +42,21 @@
 
             <StackPanel Spacing="{DynamicResource SpaceXs}">
                 <Separator Margin="{DynamicResource SidebarSeparatorGap}" />
+                <Button x:Name="SidebarCommandBarButton" Classes="SidebarJumpPill"
+                        IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                        Command="{Binding OpenCommandBarCommand}"
+                        AutomationProperties.Name="Jump to page or command"
+                        ToolTip.Tip="Open command bar (Ctrl+Space)">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Grid.Column="0" Kind="Search" Size="{DynamicResource IconSizeSm}"
+                                    Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Text="Jump…" />
+                        <Border Grid.Column="2" Classes="KeyCap">
+                            <TextBlock Text="Ctrl+Space" />
+                        </Border>
+                    </Grid>
+                </Button>
 
                 <!-- Administrators and physicists only; clients see just the client applications -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"

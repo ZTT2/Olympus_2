@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using Avalonia;
@@ -6,6 +7,7 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Lucide.Avalonia;
 
 namespace Olympus.Look;
@@ -59,6 +61,12 @@ public class PageHeader : ContentControl
     public static readonly StyledProperty<string?> PrimaryTipProperty =
         AvaloniaProperty.Register<PageHeader, string?>(nameof(PrimaryTip));
 
+    public static readonly StyledProperty<double> NarrowFoldWidthProperty =
+        AvaloniaProperty.Register<PageHeader, double>(nameof(NarrowFoldWidth), 700.0);
+
+    public static readonly DirectProperty<PageHeader, bool> IsSecondaryFoldedProperty =
+        AvaloniaProperty.RegisterDirect<PageHeader, bool>(nameof(IsSecondaryFolded), h => h.IsSecondaryFolded);
+
     public static readonly DirectProperty<PageHeader, bool> HasOverflowProperty =
         AvaloniaProperty.RegisterDirect<PageHeader, bool>(nameof(HasOverflow), h => h.HasOverflow);
 
@@ -67,10 +75,13 @@ public class PageHeader : ContentControl
 
     private readonly MenuItem _refreshItem;
     private readonly Separator _refreshSeparator = new();
+    private readonly Separator _foldedSeparator = new();
+    private readonly List<MenuItem> _foldedItems = new();
     private bool _hasOverflow;
+    private bool _isSecondaryFolded;
     private string? _primaryToolTip;
     private Border? _bar;
-    private Control? _hueIcon, _title, _actions, _content;
+    private Control? _hueIcon, _title, _actions, _content, _secondaryPresenter;
     private bool _stacked;
 
     public PageHeader()
@@ -179,7 +190,17 @@ public class PageHeader : ContentControl
     /// <summary>What the ⋯ overflow lists: Refresh first (when set), then <see cref="MenuItems"/>.</summary>
     public AvaloniaList<object> OverflowItems { get; } = new();
 
-    /// <summary>The ⋯ button shows: there is a Refresh or at least one page entry.</summary>
+    /// <summary>Width below which secondary header buttons fold into the ⋯ overflow menu.</summary>
+    public double NarrowFoldWidth
+    {
+        get => GetValue(NarrowFoldWidthProperty);
+        set => SetValue(NarrowFoldWidthProperty, value);
+    }
+
+    /// <summary>True when narrow width has folded <see cref="Secondary"/> buttons into the ⋯ overflow menu.</summary>
+    public bool IsSecondaryFolded => _isSecondaryFolded;
+
+    /// <summary>The ⋯ button shows: there is a Refresh, at least one page entry, or folded secondary actions.</summary>
     public bool HasOverflow => _hasOverflow;
 
     /// <summary>The Primary button's tooltip: "Add Instrument (Ctrl+N)".</summary>
@@ -196,18 +217,23 @@ public class PageHeader : ContentControl
         _title = e.NameScope.Find<Control>("PART_Title");
         _actions = e.NameScope.Find<Control>("PART_Actions");
         _content = e.NameScope.Find<Control>("PART_ContentPresenter");
+        _secondaryPresenter = e.NameScope.Find<Control>("PART_Secondary");
         _stacked = false;
+        UpdateSecondaryVisibility();
     }
 
     /// <summary>Whether the actions sit on their own row under the title (the header is too narrow for both on one row).</summary>
     public bool IsStacked => _stacked;
 
     /// <summary>
-    /// A page with many actions on a narrow window: the actions move to a row under the title, so the title is never cut to
-    /// nothing. The test is the title's and the actions' full widths against the header's width.
+    /// On narrow viewports (below <see cref="NarrowFoldWidth"/>), folds visible secondary buttons into the ⋯ overflow menu.
+    /// Otherwise, if title and actions still cannot fit on one row, moves actions to the row under the title.
     /// </summary>
     protected override Size MeasureOverride(Size availableSize)
     {
+        if (!double.IsInfinity(availableSize.Width))
+            UpdateNarrowFold(availableSize.Width);
+
         if (_title is not null && _actions is not null && _content is not null && !double.IsInfinity(availableSize.Width))
         {
             _title.Measure(Size.Infinity);
@@ -220,7 +246,7 @@ public class PageHeader : ContentControl
             }
             var padding = _bar is null ? 0 : _bar.Padding.Left + _bar.Padding.Right + _bar.BorderThickness.Left + _bar.BorderThickness.Right;
             var spacing = _actions.Parent is Grid grid ? grid.ColumnSpacing * 2 : 0;
-            var stacked = icon + _title.DesiredSize.Width + _actions.DesiredSize.Width + spacing + padding > availableSize.Width;
+            var stacked = !_isSecondaryFolded && icon + _title.DesiredSize.Width + _actions.DesiredSize.Width + spacing + padding > availableSize.Width;
             if (stacked != _stacked)
             {
                 _stacked = stacked;
@@ -243,6 +269,12 @@ public class PageHeader : ContentControl
             _refreshItem.Command = RefreshCommand;
             RebuildOverflow();
         }
+        else if (change.Property == SecondaryProperty)
+        {
+            UpdateSecondaryVisibility();
+            if (_isSecondaryFolded) RebuildFoldedItems();
+            RebuildOverflow();
+        }
         else if (change.Property == PrimaryTextProperty || change.Property == PrimaryKeyProperty || change.Property == PrimaryTipProperty)
         {
             var text = string.IsNullOrWhiteSpace(PrimaryTip) ? PrimaryText : PrimaryTip;
@@ -251,13 +283,110 @@ public class PageHeader : ContentControl
         }
     }
 
+    private void UpdateNarrowFold(double availableWidth)
+    {
+        var shouldFold = NarrowFoldWidth > 0 && availableWidth < NarrowFoldWidth && CollectSecondaryButtons().Count > 0;
+        if (shouldFold == _isSecondaryFolded) return;
+        SetAndRaise(IsSecondaryFoldedProperty, ref _isSecondaryFolded, shouldFold);
+        if (shouldFold) RebuildFoldedItems();
+        else _foldedItems.Clear();
+        UpdateSecondaryVisibility();
+        RebuildOverflow();
+    }
+
+    private void UpdateSecondaryVisibility()
+    {
+        if (_secondaryPresenter is not null)
+            _secondaryPresenter.IsVisible = Secondary is not null && !_isSecondaryFolded;
+    }
+
+    private List<Button> CollectSecondaryButtons()
+    {
+        var buttons = new List<Button>();
+        if (Secondary is ILogical root) WalkButtons(root, buttons);
+        return buttons;
+    }
+
+    private static void WalkButtons(ILogical node, List<Button> buttons)
+    {
+        if (node is Button button)
+        {
+            if (button.IsVisible && button.Command is not null)
+                buttons.Add(button);
+            return;
+        }
+        if (node is Control { IsVisible: false }) return;
+        foreach (var child in node.LogicalChildren)
+            WalkButtons(child, buttons);
+    }
+
+    private void RebuildFoldedItems()
+    {
+        _foldedItems.Clear();
+        foreach (var button in CollectSecondaryButtons())
+        {
+            var label = ExtractLabel(button.Content);
+            if (string.IsNullOrWhiteSpace(label)) label = "Action";
+            var item = new MenuItem
+            {
+                Header = label,
+                Command = button.Command,
+                CommandParameter = button.CommandParameter,
+                IsEnabled = button.IsEnabled
+            };
+            if (ExtractIcon(button.Content) is { } kind)
+                item.Icon = new LucideIcon { Kind = kind };
+            _foldedItems.Add(item);
+        }
+    }
+
+    private static string? ExtractLabel(object? content)
+    {
+        if (content is string text) return text;
+        if (content is TextBlock tb) return tb.Text;
+        if (content is ILogical logical)
+        {
+            var parts = new List<string>();
+            CollectText(logical, parts);
+            if (parts.Count > 0) return string.Join(" ", parts);
+        }
+        return null;
+    }
+
+    private static void CollectText(ILogical node, List<string> parts)
+    {
+        if (node is TextBlock tb && !string.IsNullOrWhiteSpace(tb.Text))
+            parts.Add(tb.Text);
+        foreach (var child in node.LogicalChildren)
+            CollectText(child, parts);
+    }
+
+    private static LucideIconKind? ExtractIcon(object? content)
+    {
+        if (content is LucideIcon icon) return icon.Kind;
+        if (content is ILogical logical)
+        {
+            foreach (var child in logical.LogicalChildren)
+            {
+                if (ExtractIcon(child) is { } found) return found;
+            }
+        }
+        return null;
+    }
+
     private void RebuildOverflow()
     {
         OverflowItems.Clear();
         if (RefreshCommand is not null)
         {
             OverflowItems.Add(_refreshItem);
-            if (MenuItems.Count > 0) OverflowItems.Add(_refreshSeparator);
+            if (_foldedItems.Count > 0 || MenuItems.Count > 0) OverflowItems.Add(_refreshSeparator);
+        }
+
+        if (_foldedItems.Count > 0)
+        {
+            foreach (var item in _foldedItems) OverflowItems.Add(item);
+            if (MenuItems.Count > 0) OverflowItems.Add(_foldedSeparator);
         }
 
         OverflowItems.AddRange(MenuItems.ToList());
