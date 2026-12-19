@@ -55,6 +55,8 @@ public sealed partial class FloorMapsViewModel
     private void CloseTrace()
     {
         IsTracing = false;
+        WallProposals.Clear();
+        RaiseProposals();
         if (Tool == FloorMapTool.TraceEdit) Tool = FloorMapTool.Select;
         RaiseScene();
     }
@@ -99,7 +101,9 @@ public sealed partial class FloorMapsViewModel
     private void ClearTrace()
     {
         if (!CanEdit || Floor?.Id is not { } id) return;
-        SaveWalls(id, new List<MapLine>());
+        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, Floor.Trace with { Walls = Array.Empty<MapLine>(), Doors = Array.Empty<MapLine>() }))) return;
+        Reload();
+        RaiseTrace();
     }
 
     /// <summary>Saves the walls and keeps the rest of the drawing data (the MR zones, B3.15).</summary>

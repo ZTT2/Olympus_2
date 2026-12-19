@@ -389,6 +389,35 @@
                             <Button Classes="Ghost" Content="Undo Wall" IsVisible="{Binding HasTrace}" Command="{Binding UndoWallCommand}" />
                             <Button Classes="Ghost" Content="Clear Trace" IsVisible="{Binding HasTrace}" Command="{Binding ClearTraceCommand}" />
                         </WrapPanel>
+                        <!-- Find Walls (B3.33): proposals to accept or reject; nothing is added without review -->
+                        <Button Classes="Outline" HorizontalAlignment="Left" Content="Find Walls" Command="{Binding FindWallsCommand}"
+                                ToolTip.Tip="Propose walls at any angle and door openings from the drawing, to accept or reject one by one" />
+                        <TextBlock Classes="Hint" Text="Looking for walls…" IsVisible="{Binding IsFindingWalls}" />
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasWallProposals}">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WallProposalsText}" />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                <Button Classes="Primary" Content="Accept All" Command="{Binding AcceptAllProposalsCommand}" />
+                                <Button Classes="Ghost" Content="Reject All" Command="{Binding RejectAllProposalsCommand}" />
+                            </WrapPanel>
+                            <ScrollViewer MaxHeight="260">
+                                <ItemsControl ItemsSource="{Binding WallProposals}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:WallProposalRow">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Classes="Body" Text="{Binding Label}" />
+                                                    <TextBlock Classes="Hint" Text="{Binding Text}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="Outline" Content="Accept" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:FloorMapsViewModel)DataContext).AcceptProposalCommand}" CommandParameter="{Binding}" />
+                                                <Button Grid.Column="2" Classes="Ghost" Content="Reject" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:FloorMapsViewModel)DataContext).RejectProposalCommand}" CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
                         <Button Classes="Outline" Content="Done" HorizontalAlignment="Left" Command="{Binding CloseTraceCommand}" />
                     </StackPanel>
 
