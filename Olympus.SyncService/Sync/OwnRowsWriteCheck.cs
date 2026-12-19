@@ -28,8 +28,8 @@ public static class OwnRowsWriteCheck
         if (!MayWrite(account) || account.UserUid is not { } me) return false;
         if (stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload))
             return stored.OwnerUid == me;
-        // A deleted buddy's account is emptied from the check-ins that named it, by whichever staff computer deletes the account (B3.02): the only change anyone else may make.
-        if (string.Equals(table, LoneWorkerCheckIns, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false } && stored.OwnerUid != me && storedPayload is not null
+        // A deleted buddy's account is emptied from the check-ins that named it, by an administrator's computer, the only account that deletes users (B3.02): the only change anyone but the owner may make.
+        if (string.Equals(table, LoneWorkerCheckIns, StringComparison.OrdinalIgnoreCase) && account.AccessLevel == AccessLevel.Administrator && stored is { Deleted: false } && stored.OwnerUid != me && storedPayload is not null
             && SyncPayload.LinkUid(SyncPayload.Row(merged), "BuddyUserID") is null && SyncPayload.LinkUid(SyncPayload.Row(storedPayload), "BuddyUserID") is not null)
         {
             var (a, b) = ((JsonObject)merged.DeepClone(), (JsonObject)storedPayload.DeepClone());

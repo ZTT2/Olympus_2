@@ -65,6 +65,7 @@ public sealed class CheckInWritesTests : IDisposable
         await SetUpAsync();
         var mine = await _a.PushOneAsync(CheckIn(NewUid(), _aUid, _bUid));
         Forbidden(await _admin.PushOneAsync(CheckIn(mine.Uid, _aUid, null, place: "Elsewhere", baseSeq: mine.Seq, at: Clock.At(1))));   // more than the buddy changed
+        Forbidden(await _b.PushOneAsync(CheckIn(mine.Uid, _aUid, null, baseSeq: mine.Seq, at: Clock.At(1))));   // a colleague who is not an administrator cannot drop the buddy
         var emptied = await _admin.PushOneAsync(CheckIn(mine.Uid, _aUid, null, baseSeq: mine.Seq, at: Clock.At(2)));
         Assert.Equal(ChangeStatus.Accepted, emptied.Status);
         var buddy = (await _admin.PullAllAsync()).Last(c => c.Uid == _bUid);
