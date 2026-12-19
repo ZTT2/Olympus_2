@@ -37,6 +37,7 @@ public sealed partial class SiteWorkspaceViewModel
             UnitsOf = _ => units,
             ProtocolsOf = id => ClinicalProtocols.GetForUnit(id),
             TubeOutputOf = Models.Testing.MeasuredUnitValues.LastTubeOutput,
+            DisplayFactorOf = Models.Dosimetry.DisplayFactors.For,
             HostBackText = "Back to " + RecordTitle,
             Presets = presets,
             EarlierReportsOf = (siteId, mrn) => siteReports.Where(x => x.SiteId == siteId && string.Equals(x.PatientMrn.Trim(), mrn, StringComparison.OrdinalIgnoreCase)).ToList(),

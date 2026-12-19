@@ -20,6 +20,9 @@ public enum NextActionKind
     WaitingOnSite,
     Compliance,
 
+    /// <summary>A key, badge or fob of a site that is past its due-back day (B3.01).</summary>
+    KeyOverdue,
+
     /// <summary>A unit that its site marked down or back in use (Q76).</summary>
     UnitDown
 }
@@ -48,6 +51,7 @@ public sealed record NextAction(NextActionKind Kind, string Title, string Reason
         NextActionKind.OverloadedWeek => "Week",
         NextActionKind.Compliance => "Compliance",
         NextActionKind.UnitDown => "Unit",
+        NextActionKind.KeyOverdue => "Key",
         _ => "Waiting"
     };
 
@@ -80,6 +84,11 @@ public static class NextActions
 
     public static NextAction UnitDown(int markId, string title, string site, int daysWaiting, int? siteId, int? unitId) =>
         new(NextActionKind.UnitDown, title, $"{site}, waiting {Days(daysWaiting)}", 100 + Math.Min(daysWaiting, 30), "Answer…", markId, siteId, unitId);
+
+    /// <summary>A key or badge past its due-back day (B3.01): the title names it and who has it, the line opens the site.</summary>
+    public static NextAction KeyOverdue(int keyId, string label, string? holder, string site, int daysOverdue, int siteId) =>
+        new(NextActionKind.KeyOverdue, $"Get back the {label}", $"{site}, with {(string.IsNullOrWhiteSpace(holder) ? "someone" : holder)}, {Days(daysOverdue)} overdue",
+            50 + Math.Min(daysOverdue * 2, 25), "Open Site", keyId, siteId);
 
     public static NextAction Readiness(UpcomingVisit visit, ReadinessLine line, DateTime today)
     {

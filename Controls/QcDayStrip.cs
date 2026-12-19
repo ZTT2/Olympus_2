@@ -128,13 +128,30 @@ public sealed class QcDayStrip : QcCanvas
         LostFocus += (_, _) => InvalidateVisual();
     }
 
+    private static int FindIndex(IReadOnlyList<QcDayCell> cells, Func<QcDayCell, bool> match)
+    {
+        for (var i = 0; i < cells.Count; i++)
+            if (match(cells[i])) return i;
+        return -1;
+    }
+
+    private static int FindLastIndex(IReadOnlyList<QcDayCell> cells, Func<QcDayCell, bool> match)
+    {
+        for (var i = cells.Count - 1; i >= 0; i--)
+            if (match(cells[i])) return i;
+        return -1;
+    }
+
+    /// <summary>The dashed keyboard-focus outline.</summary>
+    private static readonly DashStyle FocusDash = new(new double[] { 2, 2 }, 0);
+
     private void OnFocusIn()
     {
         if (_focus < 0 && Cells is { } cells)
         {
             // Start on the selected record, else on today (the last cell that is not in the future).
-            var start = cells.ToList().FindIndex(c => SelectedDay is { } d && c.Record?.Performed.Date == d.Date);
-            _focus = start >= 0 ? start : cells.ToList().FindLastIndex(c => c.Mark != QcMark.Future);
+            var start = FindIndex(cells, c => SelectedDay is { } d && c.Record?.Performed.Date == d.Date);
+            _focus = start >= 0 ? start : FindLastIndex(cells, c => c.Mark != QcMark.Future);
             if (_focus >= 0) AutomationProperties.SetName(this, cells[_focus].ToolTip);
         }
 
@@ -145,7 +162,7 @@ public sealed class QcDayStrip : QcCanvas
     {
         base.OnKeyDown(e);
         if (e.Handled || e.KeyModifiers != KeyModifiers.None || Cells is not { Count: > 0 } cells) return;
-        var last = cells.ToList().FindLastIndex(c => c.Mark != QcMark.Future);
+        var last = FindLastIndex(cells, c => c.Mark != QcMark.Future);
         var target = e.Key switch
         {
             Key.Left => Math.Max(0, _focus - 1),
@@ -165,7 +182,7 @@ public sealed class QcDayStrip : QcCanvas
         var p = Palette;
         var w = p.CellWidth;
         var h = Bounds.Height;
-        var line = new Pen(p.Line, 1);
+        var line = DrawingCache.GetPen(p.Line, 1);
 
         foreach (var cell in cells)
         {
@@ -176,7 +193,7 @@ public sealed class QcDayStrip : QcCanvas
         }
 
         if (Today is { } today && cells.FirstOrDefault(c => c.Span == 1 && c.Day.Date == today.Date) is { } todayCell)
-            context.DrawRectangle(null, new Pen(p.Accent, 1), new Rect(todayCell.Column * w + 0.5, 0.5, w - 1, Math.Max(0, h - 1)));
+            context.DrawRectangle(null, DrawingCache.GetPen(p.Accent, 1), new Rect(todayCell.Column * w + 0.5, 0.5, w - 1, Math.Max(0, h - 1)));
 
         var s = p.MarkSize;
         for (var i = 0; i < cells.Count; i++)
@@ -190,7 +207,7 @@ public sealed class QcDayStrip : QcCanvas
             if (cell.Record?.IsAwaitingReview == true)
             {
                 var r = Math.Max(2, s * 0.18);
-                context.DrawEllipse(p.Accent, new Pen(p.Card, 1), new Point(box.Right, box.Top), r, r);
+                context.DrawEllipse(p.Accent, DrawingCache.GetPen(p.Card, 1), new Point(box.Right, box.Top), r, r);
             }
             if (cell.Caption is { } caption && cell.Mark != QcMark.Future)
             {
@@ -202,9 +219,9 @@ public sealed class QcDayStrip : QcCanvas
             }
 
             if (cell.HasRecord && SelectedDay is { } day && cell.Record!.Performed.Date == day.Date)
-                context.DrawRectangle(null, new Pen(p.Focus, 2), box.Inflate(3), s * 0.3, s * 0.3);
+                context.DrawRectangle(null, DrawingCache.GetPen(p.Focus, 2), box.Inflate(3), s * 0.3, s * 0.3);
             if (i == _focus && IsFocused)
-                context.DrawRectangle(null, new Pen(p.Accent, 1, new DashStyle(new double[] { 2, 2 }, 0)),
+                context.DrawRectangle(null, DrawingCache.GetPen(p.Accent, 1, FocusDash),
                     new Rect(x + 1.5, 1.5, Math.Max(0, cell.Span * w - 3), Math.Max(0, h - 3)), 4, 4);
         }
     }

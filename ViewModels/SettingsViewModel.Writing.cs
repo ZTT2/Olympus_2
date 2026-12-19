@@ -13,7 +13,7 @@ public partial class SettingsViewModel
 {
     public const string WritingSection = "writing";
 
-    public bool IsWritingShown => CurrentSection?.Key == WritingSection;
+    public bool IsWritingShown => IsWorkDefaultsShown;
 
     private bool _loadingWriting;
 

@@ -45,31 +45,38 @@ public partial class SettingsViewModel : IPageLeaveGuard
     /// <summary>The shown section has something unsaved: the footer bar shows.</summary>
     public bool ShowsFooter => CurrentSection?.Key switch
     {
-        ProfileSection => IsProfileDirty,
+        ProfileSection => IsProfileDirty || IsPasswordDirty,
         PasswordSection => IsPasswordDirty,
-        DisplaySection => HasDisplayChanges,
+        AppearanceSection or DisplaySection => HasDisplayChanges,
         _ => false
     };
 
     /// <summary>The footer bar's sentence: what is unsaved.</summary>
     public string FooterText => CurrentSection?.Key switch
     {
-        ProfileSection => $"Unsaved · {(ProfileChanges.Count == 1 ? "1 change" : $"{ProfileChanges.Count} changes")}: " +
-                          string.Join(", ", ProfileChanges),
+        ProfileSection when IsProfileDirty => $"Unsaved · {(ProfileChanges.Count == 1 ? "1 change" : $"{ProfileChanges.Count} changes")}: " +
+                                              string.Join(", ", ProfileChanges),
+        ProfileSection when IsPasswordDirty => CanChangePassword ? "Ready to change your password." : "Fill all three boxes to change your password.",
         PasswordSection => CanChangePassword ? "Ready to change your password." : "Fill all three boxes to change your password.",
-        DisplaySection => "Not applied · " + DisplayChangeText,
+        AppearanceSection or DisplaySection => "Not applied · " + DisplayChangeText,
         _ => string.Empty
     };
 
     /// <summary>The footer's main button: Save, Change Password or Apply.</summary>
     public string FooterSaveText => CurrentSection?.Key switch
     {
+        ProfileSection when !IsProfileDirty && IsPasswordDirty => "Change Password",
         PasswordSection => "Change Password",
-        DisplaySection => "Apply",
+        AppearanceSection or DisplaySection => "Apply",
         _ => "Save"
     };
 
-    public bool CanFooterSave => CurrentSection?.Key != PasswordSection || CanChangePassword;
+    public bool CanFooterSave => CurrentSection?.Key switch
+    {
+        ProfileSection when !IsProfileDirty && IsPasswordDirty => CanChangePassword,
+        PasswordSection => CanChangePassword,
+        _ => true
+    };
 
     /// <summary>The footer's Save (Ctrl+S): saves the shown section's form.</summary>
     [RelayCommand]
@@ -78,9 +85,10 @@ public partial class SettingsViewModel : IPageLeaveGuard
         if (!ShowsFooter || !CanFooterSave) return;
         switch (CurrentSection?.Key)
         {
-            case ProfileSection: SaveProfile(); break;
+            case ProfileSection when IsProfileDirty: SaveProfile(); break;
+            case ProfileSection when IsPasswordDirty: ChangePassword(); break;
             case PasswordSection: ChangePassword(); break;
-            case DisplaySection: ApplyDisplay(); break;
+            case AppearanceSection or DisplaySection: ApplyDisplay(); break;
         }
     }
 
@@ -90,9 +98,12 @@ public partial class SettingsViewModel : IPageLeaveGuard
     {
         switch (CurrentSection?.Key)
         {
-            case ProfileSection: DiscardProfile(); break;
+            case ProfileSection:
+                if (IsProfileDirty) DiscardProfile();
+                if (IsPasswordDirty) DiscardPassword();
+                break;
             case PasswordSection: DiscardPassword(); break;
-            case DisplaySection: DiscardDisplay(); break;
+            case AppearanceSection or DisplaySection: DiscardDisplay(); break;
         }
     }
 

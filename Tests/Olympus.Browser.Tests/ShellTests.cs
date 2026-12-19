@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -10,6 +12,7 @@ using Avalonia.VisualTree;
 using Olympus.Browser.Services;
 using Olympus.Browser.ViewModels;
 using Olympus.Browser.Views;
+using Olympus.Look;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Tests;
 
@@ -173,6 +176,44 @@ public sealed class ShellTests
         Assert.True(Shows(window, "The sync server had a problem."));
         Assert.True(Shows(window, "Carestream DRX-1"));
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task A_spanish_account_gets_its_pages_in_spanish_and_the_sign_in_page_is_english_again()
+    {
+        var english = _fake.Answers["GET /client/dashboard"];
+        _fake.Answers["GET /client/dashboard"] = () =>
+        {
+            var dashboard = english().Content.ReadFromJsonAsync<ClientDashboardResponse>(new JsonSerializerOptions(JsonSerializerDefaults.Web)).Result!;
+            return FakeService.Ok(dashboard with { Language = ClientLanguages.Spanish });
+        };
+        var window = Show();
+        void Rebuild(object? sender, EventArgs e) => window.Content = new ShellView { DataContext = _shell };   // as App does
+        ClientText.Changed += Rebuild;
+        try
+        {
+            await SignInAsync();
+            await _shell.Page!.ReloadAsync();
+            Settle();
+            Assert.Equal("es", ClientText.Language);
+            Assert.True(Shows(window, "Panel del cliente"));
+            Assert.True(Shows(window, "Cerrar sesión"));
+            Assert.True(Shows(window, "Vencido"));
+            Assert.Equal("Equipos", _shell.Navigation.Single(n => n.BrowserPage == BrowserPage.Units).Label);
+            Go(BrowserPage.Units);
+            Assert.True(Shows(window, "Vencen en 30 días"));
+
+            _shell.SignOutCommand.Execute(null);
+            Settle();
+            Assert.Equal(ClientText.English, ClientText.Language);
+            Assert.Equal("Ha cerrado la sesión.", _shell.SignIn!.Notice);   // said in the language of the account that left
+        }
+        finally
+        {
+            ClientText.Changed -= Rebuild;
+            ClientText.Use(null);
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

@@ -251,7 +251,7 @@ public partial class DashboardViewModel
     private void LoadOverview()
     {
         var user = CurrentUser;
-        _ = Loading.Run(OverviewLoad, () =>
+        _ = Loading.RunHeavy(OverviewLoad, () =>
         {
             var today = DateTime.Today;
             var data = SitesAndUnits.Read();
@@ -266,6 +266,7 @@ public partial class DashboardViewModel
         GroupChoice.Use(inputs.Groups);
         SiteCount = inputs.Data.Sites.Count;
         UnitCount = inputs.Data.Units.Count;
+        OnCallText = Models.OnCallRota.SummaryFor(Models.OnCallRota.ForWeek(DateTime.Today));
         LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
         OnPropertyChanged(nameof(HasUnits));
 

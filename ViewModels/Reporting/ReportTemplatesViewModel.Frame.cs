@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -5,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services;
+using Olympus_2.Views;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -109,6 +112,37 @@ public partial class ReportTemplatesViewModel
         if (group is null) return;
         List.SelectTemplate(group);
         await List.DeleteTemplateAsync();
+    }
+
+    /// <summary>
+    /// Reissue Signed Reports… (a template row's ⋯, B3.11): the template's signed reports made with an older version, reissued with its newest
+    /// published version as amendments. Needs the right to sign and amend tests.
+    /// </summary>
+    [RelayCommand]
+    private async Task ReissueReportsOfAsync(TemplateGroup? group)
+    {
+        if (group is null) return;
+        if (!Models.Permissions.Allows(Models.Permission.SignTests))
+        {
+            UserNotices.Info(Title, Models.Permissions.SignRefusal);
+            return;
+        }
+
+        var template = group.Template;
+        (Models.Reporting.ReportTemplateVersion? Target, List<Models.Reporting.ReissueCandidate> Rows)? read = null;
+        var failure = await AttemptAsync(async () => read = await Task.Run(() =>
+            (Models.Reporting.ReportReissue.Target(template.Id), Models.Reporting.ReportReissue.Candidates(template.Id))), "Couldn't read the template's signed reports.");
+        if (failure is not null || read is not { } found)
+        {
+            UserNotices.Info(Title, failure ?? "Couldn't read the template's signed reports.");
+            return;
+        }
+
+        var dialog = new ReissueReportsViewModel(Dialog, template, found.Target, found.Rows);
+        Dialog.CreateDialog(dialog).WithSuccessCallback(_ =>
+        {
+            if (dialog.ResultText is { } text) UserNotices.Info(Title, text);
+        }).Show();
     }
 
     /// <summary>Delete (a draft row, or Del on it): deletes the draft after confirmation.</summary>

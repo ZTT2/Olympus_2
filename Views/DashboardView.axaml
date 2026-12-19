@@ -151,8 +151,8 @@
     <Grid RowDefinitions="Auto,Auto,*">
         <!-- S1 header: title, lead, scope chip (DSH-02); overflow with Reload (F5), Customise, exports and planning links; one primary -->
         <controls:PageHeader Grid.Row="0" Title="Dashboard" Lead="How your sites stand today"
-                             PrimaryText="Open Site Workspace" PrimaryIcon="Hospital" PrimaryKey="OpenSiteWorkspace"
-                             PrimaryCommand="{Binding OpenWorkspaceCommand}" RefreshCommand="{Binding RefreshCommand}">
+                             PrimaryText="{Binding PrimaryActionText}" PrimaryIcon="{Binding PrimaryActionIcon}" PrimaryKey="OpenSiteWorkspace"
+                             PrimaryCommand="{Binding RunPrimaryActionCommand}" RefreshCommand="{Binding RefreshCommand}">
             <controls:PageHeader.Scope>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <ComboBox AutomationProperties.Name="Scope" MinWidth="{DynamicResource ComboMinWidth}"
@@ -171,8 +171,6 @@
                         <controls:UpdatedNote State="{Binding Loading}"
                                               IsVisible="{Binding SnapshotNote, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
                     </Panel>
-                    <ToggleButton Classes="Secondary" Content="My Day" IsChecked="{Binding IsMyDay}"
-                                  ToolTip.Tip="Today: your route, tasks and visits in time order, and what is overdue and yours, in place of the tiles" />
                     <Button Classes="Secondary" Content="Plan Week on Boards" Command="{Binding PlanWeekCommand}" IsVisible="{Binding CanPlanWeek}"
                             ToolTip.Tip="Opens Boards with Plan Week: site visits for a week from the units due" />
                     <Button Classes="Secondary" Content="Site Map" Command="{Binding ShowSiteMapCommand}" IsVisible="{Binding CanShowSiteMap}"
@@ -198,6 +196,7 @@
 
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="ScreenBody" Spacing="{DynamicResource SpaceLg}">
+            <controls:Banner Tone="Info" Text="{Binding OnCallText}" />
 
             <!-- First run (DSH-30): no sites yet, one card instead of zeros -->
             <controls:EmptyState IsVisible="{Binding IsFirstRun}" Icon="Hospital" Title="Add your first site"
@@ -264,13 +263,17 @@
                 </ItemsControl>
             </Grid>
 
-            <!-- Today / Insights switch: separates daily triage from fleet analytics -->
+            <!-- My Day / Overview / Insights switch: one control instead of three overlapping modes -->
             <Border Name="DashboardSectionSwitch" Classes="Segmented" HorizontalAlignment="Left" IsVisible="{Binding !IsFirstRun}">
                 <StackPanel>
-                    <RadioButton Classes="Segment" GroupName="DashboardSection" Content="Today"
-                                 IsChecked="{Binding IsTodaySection, Mode=OneWay}"
+                    <RadioButton Classes="Segment" GroupName="DashboardSection" Content="My Day"
+                                 IsChecked="{Binding IsMyDay, Mode=OneWay}"
+                                 Command="{Binding ShowMyDaySectionCommand}"
+                                 ToolTip.Tip="Today: your route, tasks and visits in time order, and what is overdue and yours" />
+                    <RadioButton Classes="Segment" GroupName="DashboardSection" Content="Overview"
+                                 IsChecked="{Binding IsOverviewSection, Mode=OneWay}"
                                  Command="{Binding ShowTodaySectionCommand}"
-                                 ToolTip.Tip="Visits, action queue, sites needing attention, calendar, drafts and reviews" />
+                                 ToolTip.Tip="Compliance tiles, sites needing attention, calendar, drafts and reviews" />
                     <RadioButton Classes="Segment" GroupName="DashboardSection" Content="Insights"
                                  IsChecked="{Binding IsInsightsSection, Mode=OneWay}"
                                  Command="{Binding ShowInsightsSectionCommand}"

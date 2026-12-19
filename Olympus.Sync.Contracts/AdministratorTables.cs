@@ -17,7 +17,7 @@ public static class AdministratorTables
     public static FrozenSet<string> Tables { get; } = new[]
     {
         "PublicHolidays", "TeamSkills", "StateFormMaps", "BadgeReaders", "PracticeBrand", "DoseNotificationLevels", "DoseSiteNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
-        "ReportTemplateVersions", "ReportSnippets", "TestLibrary", "TaskBoards", "TaskBoardColumns", "TaskBoardRules", "PracticeNotices", "RegulatoryRequirements"
+        "ReportTemplateVersions", "ReportSnippets", "TestLibrary", "TaskBoards", "TaskBoardColumns", "TaskBoardRules", "PracticeNotices", "RegulatoryRequirements", "OnCallRota"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -29,7 +29,9 @@ public static class AdministratorTables
         {
             "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",   // Q14, Q67
             "BadgeInvestigationLevels", "CeCreditsPerCbtItem",   // Q45, Q41
+            "NmWipeActionLevels",   // B3.16: the practice's suggested wipe-test action levels
             ExpiringLinks.SettingKey,   // Q87, Q91
+            FetalDoseWrites.PatientDetailsSettingKey,   // B3.08, D385
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.Concat(MoneyTables.SettingKeys).ToFrozenSet(StringComparer.Ordinal);

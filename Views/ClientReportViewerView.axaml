@@ -20,6 +20,7 @@
           controls:ListShortcuts.AddCommand="{Binding HeaderVisitCommand}"
           controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
         <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Client Report Viewer"
+                             IsVisible="{Binding !IsHostedInPortal}"
                              Lead="{x:Static vm:ClientReportViewerViewModel.Lead}"
                              PrimaryText="Request a visit" PrimaryIcon="CalendarPlus" PrimaryKey="Create"
                              PrimaryTip="Ask your medical physicist for a visit to this site"
@@ -51,6 +52,12 @@
                 <MenuItem x:Name="UnitChangeItem" Header="{x:Static vm:SiteReportDialogs.UnitChangeText}" IsVisible="{Binding CanReportUnitChange}" Command="{Binding ReportUnitChangeCommand}">
                     <MenuItem.Icon>
                         <LucideIcon Kind="Replace" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem x:Name="FetalDoseItem" Header="{x:Static vm:SiteReportDialogs.FetalDoseText}" IsVisible="{Binding CanReportUnitChange}"
+                          ToolTip.Tip="{x:Static vm:SiteReportDialogs.FetalDoseTip}" Command="{Binding RequestFetalDoseCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Baby" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem x:Name="MarkUnitItem" Header="{Binding MarkUnitText}" IsVisible="{Binding CanMarkUnit}" Command="{Binding MarkUnitCommand}">

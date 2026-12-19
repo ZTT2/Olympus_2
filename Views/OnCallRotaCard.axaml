@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d"
+             x:DataType="vm:OnCallRotaEditorViewModel"
+             x:Class="Olympus_2.Views.OnCallRotaCard">
+    <!-- On-call rota (B3.03): the physicist on call each week. Staff see it on the Dashboard, clients on theirs. -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="On-Call Rota" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="Who is on call each week, with the phone to ring and the hours they answer. Staff see this week's line on the Dashboard; client accounts see it on theirs. A week runs Monday to Sunday." />
+                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OnCallLineRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <StackPanel VerticalAlignment="Center" Spacing="0">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Ghost" ToolTip.Tip="Change this line" AutomationProperties.Name="Change"
+                                        Command="{Binding $parent[UserControl].((vm:OnCallRotaEditorViewModel)DataContext).EditCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Pencil" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="Ghost" ToolTip.Tip="Remove this line" AutomationProperties.Name="Remove"
+                                        Command="{Binding $parent[UserControl].((vm:OnCallRotaEditorViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" Text="Nothing on the rota yet." IsVisible="{Binding !HasRows}" />
+                <controls:DateField Label="Week (any day in it)" SelectedDate="{Binding Week}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Pick from staff" AutomationProperties.Name="Pick from staff"
+                              ItemsSource="{Binding StaffChoices}" SelectedItem="{Binding PickedStaff}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Person on call" AutomationProperties.Name="Person on call" MaxLength="{Binding MaxLength}" Text="{Binding Person}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox shadUi:ControlAssist.Label="Phone" AutomationProperties.Name="Phone" MaxLength="{Binding MaxLength}" Text="{Binding Phone}" PlaceholderText="555-0100" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Hours" AutomationProperties.Name="Hours" MaxLength="{Binding MaxLength}" Text="{Binding Hours}" PlaceholderText="8 am to 6 pm" />
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="Notes (optional)" AutomationProperties.Name="Notes" MaxLength="{Binding MaxLength}" Text="{Binding Notes}" PlaceholderText="Mammography only" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Primary" Content="{Binding SaveText}" Command="{Binding SaveCommand}" />
+                    <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsEditing}" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

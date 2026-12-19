@@ -134,7 +134,7 @@ public partial class App : Application
                     // Not installed (skipped, failed or too slow): Olympus starts as it is.
                     StartOlympus();
                     desktop.MainWindow?.Show();
-                });
+                }) { BeforeApply = Services.AppUpdates.KeepSnapshot, BeforeDownload = Services.AppUpdates.KeepPackage };
                 desktop.MainWindow = window;
                 window.Opened += (_, _) => _ = window.RunAsync();
                 base.OnFrameworkInitializationCompleted();
@@ -198,6 +198,9 @@ public partial class App : Application
             {
                 Services.LogService.Error("Could not make the data folders", e);
             }
+
+            // A roll back of an app update (B3.13) finishes here, before the database opens: its snapshot may replace the file.
+            if (!Services.ReleaseSmoke.IsRunning) Services.AppUpdates.FinishRollBack();
 
             // Prepare fails closed by itself: without a key that opens the database, or with a database that is gone, it is locked.
             if (GlobalConfig.databaseKey is null)
@@ -296,7 +299,7 @@ public partial class App : Application
                 Services.TempReportFile.Purge(Services.TempReportFile.StillRead);   // the start removes the rest
                 // Last: a downloaded app update installs once this process has ended (D340); after Restart Now Olympus starts again.
                 // A switch of practice starts Olympus again the same way, or here when there is no update (Q86).
-                Services.AppStart.StartAgain(updateStartsIt: Services.AppUpdates.Current.ApplyOnExit());
+                Services.AppStart.StartAgain(updateStartsIt: !Services.ReleaseSmoke.IsRunning && Services.AppUpdates.Current.ApplyOnExit());
             };
         }
 
@@ -332,7 +335,8 @@ public partial class App : Application
                 var window = new MainWindow();
                 desktop.MainWindow = window;
                 // Q85: before the view model, which tells it who is signed in. Only here, so no test can reach the taskbar or a key.
-                if (OperatingSystem.IsWindows())
+                // Not in the release smoke test (B3.14): it must not touch the real install's taskbar list or Windows Hello.
+                if (OperatingSystem.IsWindows() && !Services.ReleaseSmoke.IsRunning)
                 {
                     Services.DesktopShortcuts.Current = Services.WindowsDesktopShortcuts.For(window);
                     Services.DesktopShortcuts.Current.Start();
@@ -340,8 +344,17 @@ public partial class App : Application
                 window.DataContext = serviceProvider.GetRequiredService<MainViewModel>();
                 window.TakeRequests(Services.AppInstance.Current);
                 // Q33: only here, so nothing else (a test, macOS) can reach Windows Hello
-                if (OperatingSystem.IsWindowsVersionAtLeast(10))
+                if (OperatingSystem.IsWindowsVersionAtLeast(10) && !Services.ReleaseSmoke.IsRunning)
                     Services.HelloUnlock.Current = Services.HelloUnlock.For(new Services.WindowsHello(() => window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero));
+            }
+
+            // The release smoke test (B3.14) opens every page and exits: no background work, no update checks.
+            if (Services.ReleaseSmoke.IsRunning)
+            {
+                var smokeWindow = desktop.MainWindow!;
+                var main = (MainViewModel)smokeWindow.DataContext!;
+                smokeWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() => _ = Services.ReleaseSmoke.RunAsync(smokeWindow, main, desktop));
+                return;
             }
 
             // A locked database starts them when it is unlocked (above).

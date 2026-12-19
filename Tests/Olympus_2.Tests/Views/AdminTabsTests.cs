@@ -238,7 +238,7 @@ public class AdminTabsTests
             {
                 var labels = Labels(window).ToList();
                 Assert.Single(labels, l => l == "Settings");   // the page header's title (SET-01), once
-                foreach (var label in new[] { "Mode", "Colours", "Text size", "Appearance", "Profile and signature", "Password", "About Olympus" })
+                foreach (var label in new[] { "Mode", "Colours", "Text size", "Display", "Profile and password", "About and history" })
                     Assert.Contains(label, labels);
                 var buttons = window.GetVisualDescendants().OfType<Button>().ToList();
                 foreach (var segment in new[] { "Dark", "Light", "System" })

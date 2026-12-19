@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.DisplayPatternsView"
+             x:DataType="vm:DisplayPatternsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Monitor display patterns (B3.04): show a TG18 or TG270 style pattern full screen, then answer what you saw. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Monitor Display Patterns" Lead="Show a test pattern full screen on the monitor you are checking" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Pattern" AutomationProperties.Name="Pattern"
+                          ItemsSource="{Binding Patterns}" SelectedItem="{Binding Selected}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Show it on" AutomationProperties.Name="Show it on"
+                              ItemsSource="{Binding ScreenChoices}" SelectedItem="{Binding ScreenText}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Monitor being tested" AutomationProperties.Name="Monitor being tested"
+                              ItemsSource="{Binding MonitorChoices}" SelectedItem="{Binding MonitorText}" IsVisible="{Binding PicksMonitor}" />
+                </Grid>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Hint}" />
+                <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding ShowCommand}">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Monitor" /><TextBlock Text="Show Pattern" /></StackPanel>
+                </Button>
+                <Border Classes="Panel">
+                    <StackPanel>
+                        <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="What did you see?" /></Border>
+                        <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Question}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Press Esc, Enter or click to close the pattern. The answers wake up once you have looked." />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsEnabled="{Binding CanAnswer}">
+                                <Button Classes="Primary" Content="Pass" Command="{Binding AnswerCommand}" CommandParameter="Pass" />
+                                <Button Classes="Destructive" Content="Fail" Command="{Binding AnswerCommand}" CommandParameter="Fail" />
+                                <Button Classes="Outline" Content="Not Sure" Command="{Binding AnswerCommand}" CommandParameter="NotSure" />
+                            </StackPanel>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

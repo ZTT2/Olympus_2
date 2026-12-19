@@ -114,7 +114,7 @@ public partial class DashboardViewModel
         var month = CalendarMonth;
         var days = MonthGrid.Days(month);
         var user = CurrentUser;
-        _ = Loading.Run(CalendarLoad, () => CalendarTaskRepository.GetTasksInRange(days[0], days[^1], user), tasks =>
+        _ = Loading.RunHeavy(CalendarLoad, () => CalendarTaskRepository.GetTasksInRange(days[0], days[^1], user), tasks =>
         {
             if (month != CalendarMonth) return;   // the user moved on while this was read
             _allCalendarTasks = tasks;

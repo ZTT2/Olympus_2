@@ -528,6 +528,7 @@ public static partial class TestIssues
         foreach (var (id, name) in Db.Query(transaction, $"SELECT ID, TestName FROM TestIssues WHERE {where}",
                      r => (r.GetInt32(0), r.Str(1)), parameters))
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "TestName", name, null);
+        UnitDowntime.ForgetFollowUps(transaction, where, parameters);   // B3.06: the flag goes with its follow-up
         RecordAttachments.DeleteFor(transaction, "TestIssues", where, parameters);
         // Follow-ups grouped under one of these (FUP.04) are no longer grouped: the root cause goes with them.
         Db.Execute(transaction, $"UPDATE TestIssues SET RootCauseID = NULL WHERE RootCauseID IN (SELECT ID FROM TestIssues WHERE {where})", parameters);

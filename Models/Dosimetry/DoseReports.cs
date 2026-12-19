@@ -216,6 +216,18 @@ public static partial class DoseReports
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var type = Db.Query(connection, "SELECT ExamType FROM DoseReports WHERE ID = $id", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
+        // An incident's dose estimate may point at this report (B3.18): a closed incident is the RSO's signed record, so its report stays;
+        // an open one loses the link in the same transaction instead of pointing at nothing.
+        var closed = Db.Query(transaction, "SELECT Reference FROM RadiationIncidents WHERE DoseReportID = $id AND ClosedDate IS NOT NULL", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
+        if (closed is not null)
+            throw new InvalidOperationException($"The closed incident {closed} relies on this dose report. An administrator reopens the incident before the report can be deleted.");
+        foreach (var incident in Db.Query(transaction, "SELECT ID FROM RadiationIncidents WHERE DoseReportID = $id", r => r.Int(0) ?? 0, ("$id", reportId)))
+        {
+            Db.Execute(transaction, "UPDATE RadiationIncidents SET DoseReportID = NULL WHERE ID = $i", ("$i", incident));
+            AuditTrail.Record(transaction, RadiationSafety.RadiationIncidents.Entity, incident.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                "Dose report", reportId.ToString(CultureInfo.InvariantCulture), null);
+        }
+
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", reportId));
         DoseReportNotifications.DeleteForReport(transaction, reportId);
         Db.Execute(transaction, "DELETE FROM DoseReports WHERE ID = $id", ("$id", reportId));

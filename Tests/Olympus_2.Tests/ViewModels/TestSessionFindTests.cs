@@ -141,4 +141,30 @@ public class TestSessionFindTests
             Assert.Equal(Olympus_2.Services.ReadAloud.Missing, editor.ValidationMessage);
         }
     }
+
+    [AvaloniaFact]
+    public void Metadata_strip_starts_collapsed_updates_summary_and_auto_starts_timer_when_enabled()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = Open(site, unit);
+            Assert.False(editor.IsMetadataExpanded);
+            Assert.Contains(editor.TestDateText!, editor.MetadataSummary);
+            Assert.False(editor.IsTimerOn);
+
+            editor.TestType = "Acceptance";
+            editor.Physicist = "Zack";
+            Assert.Equal($"Acceptance · {editor.TestDateText} · Zack", editor.MetadataSummary);
+
+            editor.ToggleMetadataCommand.Execute(null);
+            Assert.True(editor.IsMetadataExpanded);
+
+            Olympus_2.Models.AccountPreferences.CreateTables();
+            Assert.True(Olympus_2.Models.AccountPreferences.SaveWork(new Olympus_2.Models.WorkDefaults { AutoStartTestTimer = true }));
+            var timed = Open(site, unit);
+            Assert.True(timed.IsTimerOn);
+            timed.IsTimerOn = false;
+        }
+    }
 }

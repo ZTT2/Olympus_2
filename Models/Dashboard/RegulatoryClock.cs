@@ -7,7 +7,7 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Models.Dashboard;
 
 /// <summary>Where a regulatory deadline comes from: a site document's expiry, the mammography annual survey rule, or a site test rule.</summary>
-public enum RegulatorySource { SiteDocument, MammographySurvey, SiteRule, Inspection }
+public enum RegulatorySource { SiteDocument, MammographySurvey, SiteRule, Inspection, Incident }
 
 /// <summary>
 /// One hard deadline of the Regulatory clock (DSH.14): what is due, for which unit or site, by when and the days left (negative when
@@ -105,6 +105,8 @@ public static class RegulatoryClock
         var deadlines = Build(documents, schedule, today).ToList();
         // An inspection citation whose response is due (Q96): archived sites drop out, as they do from every other deadline.
         deadlines.AddRange(Olympus_2.Models.Compliance.RegulatorInspections.Deadlines(today, sites).Where(d => d.DaysLeft <= HorizonDays));
+        // An open radiation incident's report deadlines (B3.18).
+        deadlines.AddRange(Olympus_2.Models.RadiationSafety.RadiationIncidents.ClockDeadlines(today, sites).Where(d => d.DaysLeft <= HorizonDays));
         return deadlines.OrderBy(d => d.DaysLeft).ThenBy(d => d.Subject, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 }

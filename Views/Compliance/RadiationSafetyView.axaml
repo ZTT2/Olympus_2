@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             xmlns:local="clr-namespace:Olympus_2.Views.Compliance"
+             x:Class="Olympus_2.Views.Compliance.RadiationSafetyView"
+             x:DataType="vm:RadiationSafetyTabViewModel">
+    <!-- The Radiation Safety tab of the Compliance page (B3 G4): its six parts, each one list and form -->
+    <TabControl ItemsSource="{Binding Parts}" SelectedIndex="{Binding SelectedPartIndex, Mode=TwoWay}" Margin="{DynamicResource UnitTabInset}">
+        <TabControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ComplianceTabViewModel">
+                <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+        </TabControl.ItemTemplate>
+        <TabControl.ContentTemplate>
+            <DataTemplate x:DataType="vm:ComplianceTabViewModel">
+                <local:ComplianceTabView />
+            </DataTemplate>
+        </TabControl.ContentTemplate>
+    </TabControl>
+</UserControl>

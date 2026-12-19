@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.DoseExplainerView"
+             x:DataType="vm:DoseExplainerViewModel"
+             controls:DialogKeys.SaveCommand="{Binding PublishPageCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- B3.09: a unit's patient dose page, published on the sync service and linked from a QR poster -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Patient Dose Page"
+                                   Lead="A plain page of typical doses for this unit's common exams, compared with natural background radiation. Patients open it from the QR poster; it shows no patient and no test values."
+                                   CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <controls:EmptyState IsVisible="{Binding !HasUnits}" Icon="QrCode" Title="No X-ray, CT, mammography or dental units here"
+                                     Hint="Patient dose pages are for units that use X-rays." />
+                <ComboBox x:Name="UnitBox" shadUi:ControlAssist.Label="Unit" HorizontalAlignment="Stretch" IsVisible="{Binding HasUnits}"
+                          ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DoseExplainerUnit"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding StatusText}" IsVisible="{Binding HasSelectedUnit}" />
+                <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Address}" IsVisible="{Binding HasAddress}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Blocker}" IsVisible="{Binding HasBlocker}" />
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelectedUnit}">
+                    <TextBlock Classes="GroupLabel" Text="EXAMS" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DoseExplainerLine">
+                                <Grid ColumnDefinitions="2*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,8">
+                                    <TextBox Grid.Column="0" Text="{Binding Exam}" PlaceholderText="Exam" AutomationProperties.Name="Exam" />
+                                    <TextBox Grid.Column="1" Text="{Binding Dose}" PlaceholderText="mSv" AutomationProperties.Name="Dose in mSv"
+                                             ToolTip.Tip="{Binding Source}" />
+                                    <TextBlock Grid.Column="2" Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Comparison}" />
+                                    <Button Grid.Column="3" Classes="Ghost" ToolTip.Tip="Remove this exam" AutomationProperties.Name="Remove this exam"
+                                            Command="{Binding $parent[UserControl].((vm:DoseExplainerViewModel)DataContext).RemoveLineCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="X" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Command="{Binding AddLineCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Exam" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" IsVisible="{Binding IsPublished}" Command="{Binding SavePosterPdfCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="QrCode" />
+                                <TextBlock Text="Save Poster…" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Destructive" IsVisible="{Binding IsPublished}" Command="{Binding TakeDownPageCommand}"
+                                ToolTip.Tip="End the page: the poster's code then shows that the page is not available">
+                            <TextBlock Text="Take Down" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Effective doses in mSv, typical for an adult. Natural background: about 3 mSv a year. Hover a dose to see where it comes from." />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CloseCommand}" PrimaryText="Publish" PrimaryIcon="Globe"
+                                   PrimaryCommand="{Binding PublishPageCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

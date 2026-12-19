@@ -32,6 +32,7 @@ public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictio
 
     /// <summary>Publishing a suite needs a second administrator (SUI.13).</summary>
     public bool SuiteApproval { get; init; }
+    public bool FetalPatientDetails { get; init; }
 
     /// <summary>The units, for a Detector and Tube Fields row per make (Q13), and the fields set so far.</summary>
     public IReadOnlyList<Units> Units { get; init; } = Array.Empty<Units>();
@@ -158,6 +159,7 @@ public partial class AdminViewModel
             Units = units,
             PartTags = Olympus_2.Services.Dicom.DevicePartTags.Load(),
             SuiteApproval = Olympus_2.Models.Testing.Suites.SuiteApprovals.IsRequired(),
+            FetalPatientDetails = FetalDoseRequests.PatientDetailsOn,
             SiteLevels = DoseNotificationLevels.GetSiteLevels(),
             LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
         };
@@ -172,6 +174,7 @@ public partial class AdminViewModel
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);
         ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
+        ApplyFetalDose(data.FetalPatientDetails);
         DevicePartFields.Show(data.Units, data.PartTags);
         PracticeBrand.Load();
         PlanningSettings.Load();

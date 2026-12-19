@@ -20,12 +20,27 @@ public partial class DashboardViewModel
     /* ===== Next visit and visit readiness (DSH.01, DSH.02) ===== */
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NextVisit), nameof(HasNextVisit), nameof(LaterVisits), nameof(HasLaterVisits))]
+    [NotifyPropertyChangedFor(nameof(NextVisit), nameof(HasNextVisit), nameof(HasVisitToday), nameof(PrimaryActionText), nameof(PrimaryActionIcon), nameof(LaterVisits), nameof(HasLaterVisits))]
     private VisitPlanning _visitPlanning = VisitPlanning.None;
 
     public NextVisitInfo? NextVisit => VisitPlanning.Next;
 
     public bool HasNextVisit => NextVisit is not null && CurrentUser.CanUsePhysicistApplications;
+
+    /// <summary>True when the next planned visit is scheduled for today.</summary>
+    public bool HasVisitToday => HasNextVisit && NextVisit?.Visit.StartAt.Date == DateTime.Today;
+
+    /// <summary>Context-aware Dashboard header primary action.</summary>
+    public string PrimaryActionText => HasVisitToday ? "Start Next Visit" : "Open Site Workspace";
+
+    public string PrimaryActionIcon => HasVisitToday ? "Play" : "Hospital";
+
+    [RelayCommand]
+    private void RunPrimaryAction()
+    {
+        if (HasVisitToday) StartNextVisit();
+        else OpenWorkspaceCommand.Execute(null);
+    }
 
     /// <summary>"Today 09:00 · Cedar Ridge".</summary>
     public string NextVisitTitle => NextVisit is { } n ? $"{n.Visit.WhenText(DateTime.Today)} · {n.Visit.SiteText}" : string.Empty;
@@ -40,7 +55,7 @@ public partial class DashboardViewModel
         var user = CurrentUser;
         if (!user.CanUsePhysicistApplications) return;
         var group = GroupChoice.Sites;
-        _ = Loading.Run("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now, group), planning =>
+        _ = Loading.RunHeavy("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now, group), planning =>
         {
             VisitPlanning = planning;
             LoadForecasts(planning, inputs.Data.Sites);
@@ -79,6 +94,7 @@ public partial class DashboardViewModel
             SaveLayout();
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowsHeadline));
+            OnPropertyChanged(nameof(IsOverviewSection));
             if (value && _inputs is { } inputs) LoadMyDay(inputs);
         }
     }
@@ -103,7 +119,7 @@ public partial class DashboardViewModel
         var name = user.DisplayName.Trim();
         var overdueUnits = name.Length == 0 ? 0
             : inputs.Schedule.Count(d => d.IsOverdue && (string.Equals(d.Unit.Owner?.Trim(), name, StringComparison.OrdinalIgnoreCase) || inputs.Cover.Covers(d.Unit.Owner)));
-        _ = Loading.Run("your day", () =>
+        _ = Loading.RunHeavy("your day", () =>
         {
             var now = DateTime.Now;
             var today = CalendarTaskRepository.GetTasksInRange(now.Date, now.Date, user).Where(t => t.AssignedUserId == me).ToList();
@@ -166,6 +182,7 @@ public partial class DashboardViewModel
                 list.Add(Models.Dashboard.NextActions.ClientRequest(r.Id, r.Title, inputs.Data.Sites.FirstOrDefault(s => s.SiteID == r.SiteId)?.Name ?? "A site",
                     Math.Max(0, (today - r.CreatedDate.Date).Days), r.SiteId));
         list.AddRange(DownMarkActions(today));
+        list.AddRange(KeyActions(today));
         foreach (var check in VisitPlanning.Upcoming)
         foreach (var line in check.Lines.Where(l => l.IsProblem))
             list.Add(Models.Dashboard.NextActions.Readiness(check.Visit, line, today));
@@ -200,12 +217,18 @@ public partial class DashboardViewModel
         NextActions = Models.Dashboard.NextActions.Rank(list);
     }
 
+    /// <summary>Keys and badges past their due-back day (B3.01), for staff who may change records.</summary>
+    private static IEnumerable<NextAction> KeyActions(DateTime today) =>
+        Olympus_2.Models.ClientAccess.CanEdit(Olympus_2.Data.GlobalConfig.currentUser)
+            ? Olympus_2.Models.SiteKeys.Overdue(today).Select(p => Models.Dashboard.NextActions.KeyOverdue(p.Key.Id, p.Key.Label, p.Key.HolderName, p.Site, p.Key.DaysOverdue(today), p.Key.SiteId))
+            : [];
+
     private int _awaitingApproval;
 
     private void LoadAwaitingApproval()
     {
         if (!IsAdmin) return;
-        _ = Loading.Run("the tasks to approve", CalendarTaskRepository.CountAwaitingApproval, n =>
+        _ = Loading.RunHeavy("the tasks to approve", CalendarTaskRepository.CountAwaitingApproval, n =>
         {
             _awaitingApproval = n;
             ShowNextActions();
@@ -239,6 +262,9 @@ public partial class DashboardViewModel
                 break;
             case NextActionKind.WaitingOnSite when action is { SiteId: { } site, Id: { } issue } && workspace:
                 SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.FollowUp(site, action.UnitId, issue) with { ReturnLabel = ReturnLabel });
+                break;
+            case NextActionKind.KeyOverdue when action.SiteId is { } keySite && workspace:
+                SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(keySite) with { ReturnLabel = ReturnLabel });
                 break;
             case NextActionKind.Compliance:
                 OpenRequested?.Invoke(new DashboardDestination(Olympus_2.Data.ApplicationPageNames.Compliance));

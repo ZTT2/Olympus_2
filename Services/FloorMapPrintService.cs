@@ -14,7 +14,7 @@ namespace Olympus_2.Services;
 
 /// <summary>A floor of the printable floor maps: the drawing as shown, numbered markers and the list under it.</summary>
 public sealed record FloorMapPrintPage(string Title, MapBitmap Drawing, FloorMapTransform Transform,
-    IReadOnlyList<FloorMapPrintMarker> Markers, IReadOnlyList<FloorMapPrintNote> Notes);
+    IReadOnlyList<FloorMapPrintMarker> Markers, IReadOnlyList<FloorMapPrintNote> Notes, IReadOnlyList<FloorMapOverlay>? Overlays = null);
 
 public sealed record FloorMapPrintMarker(int Number, MapPoint Point, PinTone Tone, bool Portable, string Unit, string Room, string State);
 
@@ -45,7 +45,8 @@ public static class FloorMapPrintService
     public static string FileName(string site) => $"{GlobalConfig.SafeFileName(site, "Site")}_{Title}_{DateTime.Today.ToIsoDay()}.pdf";
 
     /// <summary>The pages for every floor of a site; a floor whose drawing is not on this computer is left out.</summary>
-    public static List<FloorMapPrintPage> Pages(SiteFloorMaps data, IReadOnlyList<MapUnit> units)
+    /// <param name="overlays">The layer shapes to print on each floor (B3.15: the MR safety layer when it is on), or null.</param>
+    public static List<FloorMapPrintPage> Pages(SiteFloorMaps data, IReadOnlyList<MapUnit> units, Func<SiteFloorMap, IReadOnlyList<FloorMapOverlay>>? overlays = null)
     {
         var pages = new List<FloorMapPrintPage>();
         foreach (var map in data.Maps)
@@ -63,7 +64,7 @@ public static class FloorMapPrintService
             var noteNumber = 0;
             var notes = data.Notes.Where(n => n.FloorMapId == map.Id)
                 .Select(n => new FloorMapPrintNote(++noteNumber, new MapPoint(n.X, n.Y), n.Text.Length > 0 ? n.Text : "(photo)")).ToList();
-            pages.Add(new FloorMapPrintPage(map.Title, shown, new FloorMapTransform(working.Width, working.Height, map.Adjustments), markers, notes));
+            pages.Add(new FloorMapPrintPage(map.Title, shown, new FloorMapTransform(working.Width, working.Height, map.Adjustments), markers, notes, overlays?.Invoke(map)));
         }
 
         return pages;
@@ -143,6 +144,7 @@ public static class FloorMapPrintService
         using var fill = new SKPaint { IsAntialias = true };
         using var stroke = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(2f, radius / 5), Color = SKColors.White };
         using var text = new SKPaint { IsAntialias = true, Color = SKColors.White };
+        DrawOverlays(canvas, floor, radius);
         foreach (var m in floor.Markers)
         {
             var at = floor.Transform.ToView(m.Point);
@@ -165,6 +167,42 @@ public static class FloorMapPrintService
 
         canvas.Flush();
         return FloorMapFiles.Png(new MapBitmap(BytesOf(bitmap), drawing.Width, drawing.Height));
+    }
+
+    /// <summary>The layer shapes (zones filled faintly, lines as strokes, dashed where asked) with their labels, under the markers.</summary>
+    private static void DrawOverlays(SKCanvas canvas, FloorMapPrintPage floor, float radius)
+    {
+        if (floor.Overlays is not { Count: > 0 } overlays) return;
+        using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill };
+        using var stroke = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(2f, radius / 4) };
+        using var font = new SKFont(SKTypeface.Default, radius * 0.8f);
+        using var ink = new SKPaint { IsAntialias = true, Color = new SKColor(0x11, 0x11, 0x13) };
+        foreach (var overlay in overlays.Where(o => o.Points.Count >= 2))
+        {
+            using var path = new SKPath();
+            var first = floor.Transform.ToView(overlay.Points[0]);
+            path.MoveTo((float)first.X, (float)first.Y);
+            foreach (var p in overlay.Points.Skip(1))
+            {
+                var v = floor.Transform.ToView(p);
+                path.LineTo((float)v.X, (float)v.Y);
+            }
+
+            if (overlay.Closed) path.Close();
+            var colour = ToneColour(overlay.Tone);
+            if (overlay.Filled)
+            {
+                fill.Color = colour.WithAlpha(46);
+                canvas.DrawPath(path, fill);
+            }
+
+            stroke.Color = colour;
+            stroke.PathEffect = overlay.Dashed ? SKPathEffect.CreateDash(new[] { radius, radius / 2 }, 0) : null;
+            canvas.DrawPath(path, stroke);
+            if (overlay.Label is not { Length: > 0 } label) continue;
+            var top = overlay.Points.Select(p => floor.Transform.ToView(p)).OrderBy(v => v.Y).First();
+            canvas.DrawText(label, (float)top.X, (float)top.Y - radius * 0.3f, SKTextAlign.Center, font, ink);
+        }
     }
 
     private static byte[] BytesOf(SKBitmap bitmap)

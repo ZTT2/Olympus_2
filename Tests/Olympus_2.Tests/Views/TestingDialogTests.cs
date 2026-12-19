@@ -227,10 +227,11 @@ public class TestingDialogTests
                 Dispatcher.UIThread.RunJobs();
                 var items = menu.Items.OfType<MenuItem>().ToList();
 
-                // Verb-first, self-explanatory labels (no "From a folder…" fragments), each with an icon.
+                // Verb-first, self-explanatory labels (Copy previous readings sits directly on the toolbar; RDSR import is in Data ▾).
                 Assert.Equal(new[]
                 {
-                    "Copy previous readings", "Import meter file…", "Fill readings from phantom analysis…", "Export input pages…",
+                    "Import dose report (RDSR)…", "Import meter file…", "View kV waveform…", "Live meter link", "Fill readings from phantom analysis…",
+                    "Monitor Display Patterns…", "Export input pages…",
                     "Unit features…", "Show QC beside matching tests", "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
                     "Add image series from the unit library…",
                 }, items.Select(m => m.Header as string));
@@ -288,7 +289,9 @@ public class TestingDialogTests
                 Assert.Null(editor.Result);
                 Assert.False(editor.IsConfirmingClose);
 
-                // Enter in a box that is not a reading (the test date) does not complete either.
+                // Enter in a box that is not a reading (the test date inside the expandable metadata strip) does not complete either.
+                editor.IsMetadataExpanded = true;
+                Dispatcher.UIThread.RunJobs();
                 var testDate = view.GetVisualDescendants().OfType<TextBox>().First(t => t.Text == editor.TestDateText && t.IsEffectivelyVisible);
                 Press(window, testDate, PhysicalKey.Enter);
 
@@ -437,7 +440,7 @@ public class TestingDialogTests
 
                 var footer = Named<Grid>(view, "FooterRow");
                 var keys = VisibleTexts(Named<StackPanel>(footer, "KeyHints"));
-                Assert.Equal(new[] { "Enter", "next reading", "Ctrl+S", "save draft", "Ctrl+Enter", "complete", "Esc", "close" }, keys);
+                Assert.Equal(new[] { "Enter", "next reading", KeyMap.FormatKey("Ctrl+S"), "save draft", KeyMap.FormatKey("Ctrl+Enter"), "complete", "Esc", "close" }, keys);
 
                 // The group band under the tabs holds the Data menu.
                 Assert.Contains(Named<Grid>(view, "GroupBand").GetVisualDescendants().OfType<Button>(), b => b.Name == "DataMenuButton");

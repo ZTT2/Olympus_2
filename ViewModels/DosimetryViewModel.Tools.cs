@@ -121,7 +121,23 @@ public partial class DosimetryViewModel
     {
         if (!SelectedIsFetal) return;
         FillLetter();
+        LetterRequestId = Selected?.Report.Id is { } id ? FetalDoseRequests.RequestOfReport(id) : null;
         IsLetterOpen = true;
+    }
+
+    /// <summary>The open fetal dose request this report was opened from (B3.08): Send to the Site shows.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLetterRequest))]
+    private int? _letterRequestId;
+
+    public bool HasLetterRequest => LetterRequestId is not null;
+
+    /// <summary>Send to the Site (B3.08): the letter as edited here, as a PDF into the request of the person who asked; the request is answered.</summary>
+    [RelayCommand]
+    private void SendLetterToSite()
+    {
+        if (CurrentLetter is not { } letter || Selected is not { } s || LetterRequestId is not { } requestId || GlobalConfig.currentUser is not { } actor
+            || ClientRequests.Get(requestId) is not { } request) return;
+        if (FetalDoseAnswers.Send(new SiteReportHost(Dialog, Try, NotifyUser, () => { }), request, s.Report, letter, actor)) LetterRequestId = null;
     }
 
     [RelayCommand]

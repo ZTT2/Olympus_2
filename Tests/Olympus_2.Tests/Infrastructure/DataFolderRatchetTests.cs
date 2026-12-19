@@ -9,7 +9,7 @@ namespace Olympus_2.Tests.Infrastructure;
 /// </summary>
 public sealed partial class DataFolderRatchetTests
 {
-    private static readonly string[] Allowed = ["Data/GlobalConfig.cs", "Data/PracticeStore.cs"];
+    private static readonly string[] Allowed = ["Data/GlobalConfig.cs", "Data/PracticeStore.cs", "Services/ReleaseSmoke.cs" /* the release smoke test runs the packed app on a scratch data folder */];
 
     private static readonly string[] Skipped = ["bin", "obj", ".claude", ".git", ".idea", "Tests", "Olympus.SyncService", "Olympus.Sync.Contracts", "Firmware", "spikes", "tools"];
 

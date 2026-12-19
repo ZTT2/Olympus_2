@@ -128,7 +128,7 @@ public sealed class CommandBarTests : IDisposable
         var keys = SettingsIdeasTests.Settings().SectionKeys;
         var offered = AppCommands.For(Home(), user, View).Where(c => c.Category == AppCommands.SettingsCategory).Select(c => c.Id).ToList();
         Assert.NotEmpty(offered);
-        Assert.All(offered, id => Assert.Contains(id["settings.".Length..], keys));
+        Assert.All(offered, id => Assert.Contains(SettingsViewModel.CanonicalSection(id["settings.".Length..]), keys));
     }
 
     [AvaloniaFact]

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Browser.Services;
+using Olympus.Look;
 
 namespace Olympus.Browser.ViewModels;
 
@@ -22,9 +23,9 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
     private IReadOnlyList<Entry> _units = [];
 
     public override BrowserPage BrowserPage => BrowserPage.Units;
-    public override string Title => "Units";
-    public override string Lead => "Every unit of your sites, most urgent first";
-    public override string EmptyText => "Your sites have no units yet. Ask your physicist.";
+    public override string Title => ClientText.Get("Units.Title");
+    public override string Lead => ClientText.Get("Units.Lead");
+    public override string EmptyText => ClientText.Get("Units.Empty");
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
@@ -63,7 +64,7 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
         if (!isCurrent()) return false;
         _units = units.Units.Select(u =>
         {
-            var row = new UnitRow(u.Label, PageFormat.Join(u.Modality, u.Room, u.SerialNumber is { } serial ? $"Serial {serial}" : null),
+            var row = new UnitRow(u.Label, PageFormat.Join(u.Modality, u.Room, u.SerialNumber is { } serial ? ClientText.Format("Units.Serial", serial) : null),
                 UnitStatusWord.Of(u.State, u.NextDue, units.Today), new RelayCommand(() => openUnit(u.UnitUid)));
             return new Entry(u.SiteUid, u.SiteName, string.Join(' ', u.SiteName, u.Label, u.Modality, u.Room, u.SerialNumber, row.Status.Word), row);
         }).ToList();
@@ -79,7 +80,7 @@ public sealed partial class UnitsViewModel(ClientSession session, Action<string>
         Groups = _units.Where(u => (!OnlyOverdue && !OnlyDueSoon) || (OnlyOverdue && u.Row.Status.IsBad) || (OnlyDueSoon && u.Row.Status.IsWarn))
             .Where(u => words.All(w => u.Words.Contains(w, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(u => (u.SiteUid, u.SiteName))
-            .Select(g => new UnitGroup(g.Key.SiteName, PageFormat.Count(g.Count(), "unit", "units"), g.Select(u => u.Row).ToList())).ToList();
+            .Select(g => new UnitGroup(g.Key.SiteName, ClientText.Count(g.Count(), "Count.Unit", "Count.Units"), g.Select(u => u.Row).ToList())).ToList();
     }
 
     [RelayCommand]

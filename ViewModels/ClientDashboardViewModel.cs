@@ -137,6 +137,9 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage,
         ? "No sites have been assigned to this account yet. Please contact your medical physicist."
         : null;
 
+    /// <summary>This week's on-call physicist line (B3.03), or null when the rota has none.</summary>
+    public string? OnCallText { get; private set; }
+
     /// <summary>Several sites shown at once: each unit row names its site.</summary>
     public bool ShowsSiteNames => SelectedSite?.Id is null && _all.Sites.Count > 1;
 
@@ -263,6 +266,8 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage,
     private void Show(ClientDashboardData data)
     {
         _all = data;
+        OnCallText = OnCallRota.SummaryFor(OnCallRota.ForWeek(DateTime.Today));
+        OnPropertyChanged(nameof(OnCallText));
         var all = new SiteFilterChoice(null, IsLimited ? "All my sites" : "All sites");
         var choices = data.Sites.Select(s => new SiteFilterChoice(s.SiteID, s.Name ?? string.Empty)).Prepend(all).ToList();
         if (!SiteChoices.Select(c => (c.Id, c.Name)).SequenceEqual(choices.Select(c => (c.Id, c.Name))))

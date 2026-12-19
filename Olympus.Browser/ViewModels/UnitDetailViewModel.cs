@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus.Browser.Services;
+using Olympus.Look;
 using Olympus.Sync.Contracts;
 
 namespace Olympus.Browser.ViewModels;
@@ -26,7 +27,7 @@ public sealed partial class UnitDetailViewModel(ClientSession session, string un
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
-    public partial string Name { get; private set; } = "Unit";
+    public partial string Name { get; private set; } = ClientText.Get("Unit.Title");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Lead))]
@@ -44,7 +45,7 @@ public sealed partial class UnitDetailViewModel(ClientSession session, string un
 
     public bool HasTests => Tests.Count > 0;
     public bool HasNoTests => Tests.Count == 0;
-    public string TestsNote => Tests.Count >= ClientUnitDetail.MaxTests ? $"The latest {ClientUnitDetail.MaxTests} tests, newest first" : "Newest first";
+    public string TestsNote => Tests.Count >= ClientUnitDetail.MaxTests ? ClientText.Format("Unit.LatestTests", ClientUnitDetail.MaxTests) : ClientText.Get("Unit.NewestFirst");
 
     protected override async Task<bool> ReadAsync(Func<bool> isCurrent)
     {
@@ -56,17 +57,18 @@ public sealed partial class UnitDetailViewModel(ClientSession session, string un
         Status = UnitStatusWord.Of(unit.State, unit.NextDue, detail.Today);
         Facts =
         [
-            new("Modality", PageFormat.OrNone(unit.Modality)),
-            new("Room", PageFormat.OrNone(unit.Room)),
-            new("Department", PageFormat.OrNone(detail.Department)),
-            new("Serial no.", PageFormat.OrNone(unit.SerialNumber)),
-            new("Service status", string.IsNullOrWhiteSpace(detail.ServiceStatus) ? "In service" : detail.ServiceStatus),
-            new("Test interval", detail.IntervalMonths is { } months ? PageFormat.Count(months, "month", "months") : "Not scheduled"),
-            new("Last tested", PageFormat.Date(unit.LastTested)),
-            new("Next due", PageFormat.Date(unit.NextDue))
+            new(ClientText.Get("Unit.Modality"), PageFormat.OrNone(unit.Modality)),
+            new(ClientText.Get("Unit.Room"), PageFormat.OrNone(unit.Room)),
+            new(ClientText.Get("Unit.Department"), PageFormat.OrNone(detail.Department)),
+            new(ClientText.Get("Unit.SerialNumber"), PageFormat.OrNone(unit.SerialNumber)),
+            new(ClientText.Get("Unit.ServiceStatus"), string.IsNullOrWhiteSpace(detail.ServiceStatus) ? ClientText.Get("Unit.InService") : detail.ServiceStatus),
+            new(ClientText.Get("Unit.TestInterval"), detail.IntervalMonths is { } months
+                ? ClientText.Count(months, "Count.Month", "Count.Months") : ClientText.Get("Status.NotScheduled")),
+            new(ClientText.Get("Unit.LastTested"), PageFormat.Date(unit.LastTested)),
+            new(ClientText.Get("Unit.NextDue"), PageFormat.Date(unit.NextDue))
         ];
-        Tests = detail.Tests.Select(t => new TestRow(PageFormat.Date(t.TestDate), string.IsNullOrWhiteSpace(t.TestType) ? "Test" : t.TestType,
-            t.ProtocolName ?? "", new UnitStatusWord(string.IsNullOrWhiteSpace(t.OverallResult) ? "No result" : t.OverallResult, "",
+        Tests = detail.Tests.Select(t => new TestRow(PageFormat.Date(t.TestDate), string.IsNullOrWhiteSpace(t.TestType) ? ClientText.Get("Unit.Test") : t.TestType,
+            t.ProtocolName ?? "", new UnitStatusWord(string.IsNullOrWhiteSpace(t.OverallResult) ? ClientText.Get("Unit.NoResult") : t.OverallResult, "",
             IsBad: IsResult(t.OverallResult, "Fail"), IsOk: IsResult(t.OverallResult, "Pass")))).ToList();
         return true;
     }

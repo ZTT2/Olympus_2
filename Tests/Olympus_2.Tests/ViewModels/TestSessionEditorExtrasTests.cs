@@ -201,6 +201,39 @@ public class TestSessionEditorExtrasTests
     }
 
     [AvaloniaFact]
+    public void A_kV_waveform_is_attached_to_the_chosen_test_with_its_measures_in_the_notes()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit);
+            Assert.Null(editor.KvWaveformPreview("Time,Dose\n1,2", "bad.csv", out var problem));
+            Assert.Contains("bad.csv", problem, StringComparison.Ordinal);
+
+            var path = Path.Combine(Path.GetTempPath(), $"waveform-{Guid.NewGuid():N}.csv");
+            File.WriteAllText(path, Olympus_2.Tests.Calculation.KvWaveformTests.Csv());
+            try
+            {
+                var preview = editor.KvWaveformPreview(File.ReadAllText(path), "waveform.csv", out _)!;
+                Assert.Equal(5, preview.Rows.Count);
+                Assert.Equal(2, preview.Series.Length);
+                Assert.False(preview.AttachCommand.CanExecute(null));
+                preview.Target = Test(editor, "a");
+                Assert.True(preview.AttachCommand.CanExecute(null));
+
+                editor.AttachKvWaveform(preview, path);
+
+                Assert.StartsWith("kV waveform: mean 80", Test(editor, "a").Notes, StringComparison.Ordinal);
+                Assert.Single(Test(editor, "a").Photos);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [AvaloniaFact]
     public void A_dictated_row_fills_the_test_readings_in_order()
     {
         var (db, site, unit) = Setup();

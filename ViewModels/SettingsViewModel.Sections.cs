@@ -89,27 +89,30 @@ public partial class SettingsViewModel
     /// <summary>The section shown on the right.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProfileShown), nameof(IsPasswordShown), nameof(IsStartShown), nameof(IsNotificationsShown),
-        nameof(IsSyncShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown),
-        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown), nameof(IsExportsShown), nameof(IsWritingShown),
+        nameof(IsSyncShown), nameof(IsSyncPanelShown), nameof(IsAppearanceShown), nameof(IsDisplayShown), nameof(IsSimulationShown), nameof(IsDicomListenerShown), nameof(IsDicomListenerPanelShown),
+        nameof(IsAboutShown), nameof(IsHistoryShown), nameof(CanResetSection), nameof(IsAccessibilityShown), nameof(IsRegionShown), nameof(IsSidebarShown), nameof(IsShortcutsShown), nameof(IsCalendarShown), nameof(IsWorkDefaultsShown), nameof(IsWorkDefaultsPanelShown), nameof(IsExportsShown), nameof(IsWritingShown),
         nameof(CurrentScope), nameof(CurrentTitle), nameof(CurrentChip))]
     private SettingsSection? _currentSection;
 
     public bool IsProfileShown => CurrentSection?.Key == ProfileSection;
-    public bool IsPasswordShown => CurrentSection?.Key == PasswordSection;
+    public bool IsPasswordShown => IsProfileShown;
     public bool IsStartShown => CurrentSection?.Key == StartSection;
     public bool IsNotificationsShown => CurrentSection?.Key == NotificationsSection;
     public bool IsSyncShown => CurrentSection?.Key == SyncSection;
+    public bool IsSyncPanelShown => IsSyncShown && CanUseMultiUserSync;
     public bool IsAppearanceShown => CurrentSection?.Key == AppearanceSection;
-    public bool IsDisplayShown => CurrentSection?.Key == DisplaySection;
-    public bool IsSimulationShown => CurrentSection?.Key == SimulationSection;
+    public bool IsDisplayShown => IsAppearanceShown;
+    public bool IsSimulationShown => IsDicomListenerShown && CanUseSimulation;
     public bool IsDicomListenerShown => CurrentSection?.Key == DicomListenerSection;
+    public bool IsDicomListenerPanelShown => IsDicomListenerShown && CanUseDicomListener;
     public bool IsAboutShown => CurrentSection?.Key == AboutSection;
-    public bool IsHistoryShown => CurrentSection?.Key == HistorySection;
-    public bool IsAccessibilityShown => CurrentSection?.Key == AccessibilitySection;
+    public bool IsHistoryShown => IsAboutShown && GlobalConfig.currentUser?.UserId is not null;
+    public bool IsAccessibilityShown => IsAppearanceShown;
     public bool IsRegionShown => CurrentSection?.Key == RegionSection;
-    public bool IsSidebarShown => CurrentSection?.Key == SidebarSection;
+    public bool IsSidebarShown => IsStartShown && CanChooseSidebarPages;
     public bool IsShortcutsShown => CurrentSection?.Key == ShortcutsSection;
     public bool IsWorkDefaultsShown => CurrentSection?.Key == WorkDefaultsSection;
+    public bool IsWorkDefaultsPanelShown => IsWorkDefaultsShown && CanUseWorkDefaults;
 
     public string CurrentTitle => CurrentSection?.Title ?? string.Empty;
 
@@ -125,6 +128,19 @@ public partial class SettingsViewModel
     /// <summary>The keys of the sections this account sees, in list order.</summary>
     public IReadOnlyList<string> SectionKeys => _sections.Select(s => s.Key).ToList();
 
+    /// <summary>Maps merged child section keys onto their consolidated parent group key so deep links keep working.</summary>
+    public static string? CanonicalSection(string? key) => key switch
+    {
+        PasswordSection => ProfileSection,
+        SidebarSection => StartSection,
+        CalendarSection => SyncSection,
+        DisplaySection or AccessibilitySection => AppearanceSection,
+        ExportsSection or WritingSection => WorkDefaultsSection,
+        SimulationSection => DicomListenerSection,
+        HistorySection => AboutSection,
+        _ => key
+    };
+
     private void BuildSections()
     {
         void Add(string key, string title, string scope, string keywords, bool shown = true, string? chip = null)
@@ -133,33 +149,29 @@ public partial class SettingsViewModel
         }
 
         const string account = SettingsSection.YourAccount, computer = SettingsSection.ThisComputer;
-        Add(ProfileSection, "Profile and signature", account, "name email phone office title role username signature certificate pfx pdf");
-        Add(PasswordSection, "Password", account, "sign in change password");
-        Add(StartSection, "Start page", account, "start on dashboard boards site workspace sign in groups first pinned", CanChooseStartPage,
-            OnThisComputer);
+        // 10 logical groups (5 Your account, 5 This computer) merging closely related sibling sections.
+        Add(ProfileSection, "Profile and password", account,
+            "name email phone office title role username signature certificate pfx pdf sign in change password");
+        Add(StartSection, "Navigation and start", account,
+            "start on dashboard boards site workspace sign in groups first pinned sidebar pages hide order reorder collapsed folded navigation menu",
+            CanChooseStartPage || CanChooseSidebarPages, OnThisComputer);
         Add(NotificationsSection, "Notifications", account, "bell daily summary notices", CanUseNotifications, OnThisComputer);
-        Add(SidebarSection, "Sidebar pages", account, "sidebar pages hide order reorder collapsed folded navigation menu", CanChooseSidebarPages,
-            OnThisComputer);
         Add(ShortcutsSection, "Keyboard shortcuts", account, "keyboard shortcuts keys rebind hotkey key binding conflicts",
             GlobalConfig.currentUser?.UserId is not null, OnThisComputer);
-        Add(WorkDefaultsSection, "Work defaults", account, "work defaults start time day mileage rate miles kit favourite equipment visit travel", CanUseWorkDefaults);
-        Add(SyncSection, "Multi-user Sync", account, "sync server devices connect", CanUseMultiUserSync, OnThisComputer);
-        Add(CalendarSection, "Calendar", account, "calendar outlook google microsoft 365 feed ics subscribe events visits two-way connect", CanUseCalendar,
-            OnThisComputer);
-        Add(AppearanceSection, "Appearance", computer, "mode dark light colours colors theme style density glass transparency");
-        Add(DisplaySection, "Text size and window", computer, "text size scale zoom full screen window display");
-        Add(AccessibilitySection, "Accessibility", computer,
-            "accessibility reduce motion animation focus ring keyboard icons status pills large click targets touch");
+        Add(SyncSection, "Sync and calendar", account,
+            "sync server devices connect calendar outlook google microsoft 365 feed ics subscribe events visits two-way",
+            CanUseMultiUserSync || CanUseCalendar, OnThisComputer);
+
+        Add(AppearanceSection, "Display", computer,
+            "mode dark light colours colors theme style density glass transparency text size scale zoom full screen window display accessibility reduce motion animation focus ring keyboard icons status pills large click targets touch");
+        Add(WorkDefaultsSection, "Workflow and exports", computer,
+            "work defaults start time day mileage rate miles kit favourite equipment visit travel timer exports files folder pdf csv zip file name pattern save as spell check dictionary words text shortcuts expand snippets terms definitions hover glossary");
         Add(RegionSection, "Region", computer, "region date format time clock 12 24 hour week start monday sunday decimal separator comma");
-        Add(SimulationSection, "Simulation on this computer", computer,
-            "sim rad workspace compute gpu cpu cache quota reference data radionuclide", CanUseSimulation);
-        Add(DicomListenerSection, "DICOM Listener", computer,
-            "dicom listener receive images scanner pacs c-store store scp ae title port inbox import folder", CanUseDicomListener);
-        Add(HistorySection, "Change history", account, "history recent changes undo log", GlobalConfig.currentUser?.UserId is not null,
-            OnThisComputer);
-        Add(ExportsSection, "Exports", computer, "exports files folder pdf csv zip file name pattern save as site unit test date");
-        Add(WritingSection, "Writing aids", computer, "spell check dictionary words text shortcuts expand snippets terms definitions hover glossary");
-        Add(AboutSection, "About Olympus", computer, "version data folder database tour radionuclide");
+        Add(DicomListenerSection, "Instruments and simulation", computer,
+            "dicom listener receive images scanner pacs c-store store scp ae title port inbox import folder sim rad workspace compute gpu cpu cache quota reference data radionuclide",
+            CanUseDicomListener || CanUseSimulation);
+        Add(AboutSection, "About and history", computer,
+            "version data folder database tour radionuclide history recent changes undo log");
         ApplySectionFilter();
     }
 
@@ -171,20 +183,32 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(HasComputerSections));
         OnPropertyChanged(nameof(HasNoSectionMatch));
         // The shown section stays while it still matches; otherwise the first match is shown.
-        // Before the first section is shown (while the list is built) nothing is shown or read here: the constructor picks it.
         if (CurrentSection is not { } shown || shown.Matches(SectionFilter)) return;
         if (AccountSections.Concat(ComputerSections).FirstOrDefault() is { } first) ShowSection(first.Key);
     }
 
-    /// <summary>Shows a section (by key), reading what it shows the first time. An unknown key, or one hidden from this account, does nothing.</summary>
+    /// <summary>Shows a section (by key or merged alias), reading its data and its merged sibling data the first time.</summary>
     [RelayCommand]
     public void ShowSection(string? key)
     {
-        if (_sections.FirstOrDefault(s => s.Key == key) is not { } section) return;
+        var canonical = CanonicalSection(key);
+        if (_sections.FirstOrDefault(s => s.Key == canonical) is not { } section) return;
         foreach (var s in _sections) s.IsSelected = ReferenceEquals(s, section);
         CurrentSection = section;
-        LoadSection(section.Key);
+        foreach (var sub in SubKeysOf(section.Key)) LoadSection(sub);
     }
+
+    private static IReadOnlyList<string> SubKeysOf(string groupKey) => groupKey switch
+    {
+        ProfileSection => [ProfileSection, PasswordSection],
+        StartSection => [StartSection, SidebarSection],
+        SyncSection => [SyncSection, CalendarSection],
+        AppearanceSection => [AppearanceSection, DisplaySection, AccessibilitySection],
+        WorkDefaultsSection => [WorkDefaultsSection, ExportsSection, WritingSection],
+        DicomListenerSection => [DicomListenerSection, SimulationSection],
+        AboutSection => [AboutSection, HistorySection],
+        _ => [groupKey]
+    };
 
     /// <summary>The first look at a section reads its data; later looks keep it (SET-06).</summary>
     private void LoadSection(string key)

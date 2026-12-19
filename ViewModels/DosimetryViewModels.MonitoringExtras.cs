@@ -42,8 +42,8 @@ public partial class DosimetryViewModel
     public string MonitoringSourceText => MonitoringShow switch
     {
         MonitorPaediatric => DoseMonitoringTrends.PaediatricSource + " A band needs the patient's age (and weight for chest) in the dose report.",
-        MonitorProjection => "KAP and Ka,r from the units' dose reports. The last column counts studies whose Ka,r (at the reference point, not the skin) " +
-                             "reaches the practice's lowest fluoroscopy notification level.",
+        MonitorProjection => "KAP and Ka,r from the units' dose reports" + (ApplyDisplayFactors ? ", times each unit's display factor" : ", as the units displayed them") +
+                             ". The last column counts studies whose Ka,r (at the reference point, not the skin) reaches the practice's lowest fluoroscopy notification level.",
         MonitorOperators => "Ka,r and KAP of the X-ray and fluoroscopy studies by procedure and operator, from the operator or performing physician the dose report names " +
                             "(many name nobody). Operators show as Operator A, B… unless Show names is on; an operator is compared with the procedure's median only with the minimum number of cases. " +
                             "Operator names are read when a report is imported and stay on this computer.",
@@ -83,12 +83,13 @@ public partial class DosimetryViewModel
     {
         var more = ApplyMore(unitStudies);   // batch 5: operators, mammography, MR
         var ct = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).ToList();
-        var projection = unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList();
+        var projection = WithDisplayFactors(unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList());   // B3.07, when switched on
+        UpdateDisplayFactorText(projection);
         var fluoroLevels = ScopeLevels(DoseReport.Fluoroscopy);
         var ctLevels = ScopeLevels(DoseReport.Ct);
         PaediatricRows.ReplaceAll(DoseMonitoringTrends.ByBand(ct));
         ProjectionRows.ReplaceAll(DoseMonitoringTrends.ByProjectionProtocol(projection, fluoroLevels));
-        var flagged = unitStudies.Where(s => DoseMonitoringTrends.IsFlagged(s, ctLevels, fluoroLevels) &&
+        var flagged = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).Concat(projection).Where(s => DoseMonitoringTrends.IsFlagged(s, ctLevels, fluoroLevels) &&
                                              (IsProjectionMonitoring ? s.Kind != DoseMonitoringStats.KindCt : s.Kind == DoseMonitoringStats.KindCt))
             .OrderByDescending(s => s.StudyDate).Take(50)
             .Select(s => new DoseFlaggedStudy(s, FlaggedText(s))).ToList();

@@ -32,27 +32,6 @@
             <Grid x:Name="AppContent" IsEnabled="{Binding !IdleLock.IsShown}">
                 <ContentControl Content="{Binding CurrentPage}" />
                 <shadUi:DialogHost Manager="{Binding Dialog}" />
-                <!-- Q56: wait timers (Services/WaitTimers): one small countdown chip each, on every page and over dialogs; it chimes and
-                     toasts when the time is up. The cross removes the chip (cancels the wait while counting). -->
-                <ItemsControl ItemsSource="{Binding WaitTimers.Timers}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                              Margin="{DynamicResource PagePadding}" IsHitTestVisible="True">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="services:WaitTimer">
-                            <Border Classes="Panel" Margin="0,4,0,0" Padding="{DynamicResource CardPadding}" CornerRadius="{DynamicResource MdCornerRadius}"
-                                    ToolTip.Tip="{Binding Name}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <LucideIcon Kind="Timer" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="{DynamicResource ComboMinWidth}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
-                                    <Button Classes="Ghost IconButton" Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveWaitTimerCommand}"
-                                            CommandParameter="{Binding}" ToolTip.Tip="Remove this timer" AutomationProperties.Name="Remove timer">
-                                        <LucideIcon Kind="X" Size="{DynamicResource IconSizeSm}" />
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
                 <shadUi:ToastHost Manager="{Binding ToastManager}" />
             </Grid>
             <views:IdleLockView DataContext="{Binding IdleLock}" IsVisible="{Binding IsShown}" />

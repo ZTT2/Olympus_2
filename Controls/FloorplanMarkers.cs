@@ -35,6 +35,9 @@ public static class FloorplanMarkerRenderer
 {
     public const double Radius = 9;
 
+    /// <summary>The semi-bold face of marker labels, created once.</summary>
+    private static readonly Typeface LabelTypeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
+
     // Fallbacks for when no theme is loaded (unit tests); the app reads the Result*Color tokens (Styles/Theme.axaml).
     private static readonly IBrush PassFallback = new ImmutableSolidColorBrush(Color.FromRgb(0x2E, 0x8A, 0x57));
     private static readonly IBrush FailFallback = new ImmutableSolidColorBrush(Color.FromRgb(0xC0, 0x39, 0x3C));
@@ -75,31 +78,35 @@ public static class FloorplanMarkerRenderer
         object? selectedTag)
     {
         if (markers is null) return;
-        var outline = new Pen(pal.Background, 2);
-        var ring = new Pen(pal.Accent, 2.5);
-        var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
-        var cross = new Pen(FailBrush, 3.5, lineCap: PenLineCap.Round);
-        var crossOutline = new Pen(pal.Background, 6.5, lineCap: PenLineCap.Round);
+        var outline = DrawingCache.GetPen(pal.Background, 2);
+        var ring = DrawingCache.GetPen(pal.Accent, 2.5);
+        var typeface = LabelTypeface;
+        // Theme tokens are looked up once per render (and only for the states that occur), not once per marker.
+        var failBrush = FailBrush;
+        var cross = DrawingCache.GetPen(failBrush, 3.5, cap: PenLineCap.Round);
+        var crossOutline = DrawingCache.GetPen(pal.Background, 6.5, cap: PenLineCap.Round);
+        var fills = new IBrush?[5];
+        var foregrounds = new IBrush?[5];
         foreach (var m in markers)
         {
             var c = view.ToScreen(new Point(m.X, m.Y));
             if (m.State == FloorplanMarkerState.Void)
             {
-                RenderVoid(ctx, m, c, cross, crossOutline, ring, selectedTag, typeface, pal);
+                RenderVoid(ctx, m, c, cross, crossOutline, ring, selectedTag, typeface, pal, failBrush);
                 continue;
             }
 
-            ctx.DrawEllipse(BrushFor(m.State), outline, c, Radius, Radius);
+            ctx.DrawEllipse(fills[(int)m.State] ??= BrushFor(m.State), outline, c, Radius, Radius);
             if (selectedTag is not null && ReferenceEquals(m.Tag, selectedTag))
                 ctx.DrawEllipse(null, ring, c, Radius + 4, Radius + 4);
             if (string.IsNullOrEmpty(m.Label)) continue;
-            var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, ForegroundFor(m.State));
+            var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, foregrounds[(int)m.State] ??= ForegroundFor(m.State));
             ctx.DrawText(text, new Point(c.X - text.Width / 2, c.Y - text.Height / 2));
         }
     }
 
     private static void RenderVoid(DrawingContext ctx, FloorplanMarker m, Point c, Pen cross, Pen crossOutline, Pen ring, object? selectedTag,
-        Typeface typeface, FloorplanPalette pal)
+        Typeface typeface, FloorplanPalette pal, IBrush failBrush)
     {
         const double arm = Radius * 0.75;
         foreach (var pen in new[] { crossOutline, cross })
@@ -111,7 +118,7 @@ public static class FloorplanMarkerRenderer
         if (selectedTag is not null && ReferenceEquals(m.Tag, selectedTag))
             ctx.DrawEllipse(null, ring, c, Radius + 4, Radius + 4);
         if (string.IsNullOrEmpty(m.Label)) return;
-        var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, FailBrush);
+        var text = new FormattedText(m.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 10, failBrush);
         var at = new Point(c.X + Radius + 2, c.Y - text.Height / 2);
         ctx.DrawRectangle(pal.Background, null, new Rect(at.X - 1, at.Y, text.Width + 2, text.Height));
         ctx.DrawText(text, at);

@@ -106,7 +106,7 @@ public class DrRawAnalyzerTests
     public void The_detector_analyses_are_offered_for_dx_cr_and_mg_after_the_flat_field_one()
     {
         var ids = PhantomAnalyzers.ForModality("DX").Select(a => a.Id).ToList();
-        Assert.Equal(["flat-field", "detector-dqe", "bad-pixels", "lag-ghost", "grid"], ids);
+        Assert.Equal(["flat-field", "light-field", "detector-dqe", "bad-pixels", "lag-ghost", "grid"], ids);
         Assert.Equal(GridAnalyzer.AnalyzerId, PhantomAnalyzers.Choose("DX", "Grid out flat")!.Id);
         Assert.Equal(LagGhostAnalyzer.AnalyzerId, PhantomAnalyzers.Choose("CR", "Lag test")!.Id);
         Assert.Equal(BadPixelAnalyzer.AnalyzerId, PhantomAnalyzers.Choose("DX", "Bad pixel flats")!.Id);

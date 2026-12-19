@@ -24,11 +24,12 @@ public partial class TestSessionEditorViewModel
     private void InitHistory()
     {
         if (Unit.id is not { } unitId) return;
-        Dictionary<string, List<double>> history = new();
-        if (Attempt(() => history = ResultHistory.Recent(unitId, _sessionId, TestDate ?? DateTime.Today),
+        Dictionary<string, List<(DateTime At, double Value)>> history = new();
+        if (Attempt(() => history = ResultHistory.RecentDated(unitId, _sessionId, TestDate ?? DateTime.Today),
                 "The unit's recent results could not be read for the test cards.") is null)
             foreach (var entry in Tests)
-                if (history.TryGetValue(entry.Definition.Id, out var values)) entry.SetHistory(values);
+                if (history.TryGetValue(entry.Definition.Id, out var points))
+                    entry.SetHistory(points.Select(p => p.Value).ToList(), points.Select(p => p.At).ToList());
         InitQcTwins(unitId);
     }
 

@@ -43,6 +43,14 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // B3.10: an account's language is empty or one the client pages have, whoever writes it.
+        if (table.Name == "Users" && !ClientLanguages.IsValidValue(SyncPayload.Row(merged)[ClientLanguages.Column])) return false;
+        // D385: a fetal dose request names its patient only while the practice allows it, keeps its request and asker, and keeps an answered
+        // letter unless it is answered again; from any account, administrators included (FetalDoseWriteCheck).
+        if (FetalDoseWriteCheck.Covers(table.Name) && !FetalDoseWriteCheck.Allows(account, merged, stored, storedPayload, rows)) return false;
+        // B3.09: a patient dose page has a code as made, no other live page's, and content the page can show.
+        if (string.Equals(table.Name, DoseExplainerPages.Table, StringComparison.OrdinalIgnoreCase) && !IsSoundDosePage(uid, SyncPayload.Row(merged), rows))
+            return false;
         // A service engineer's answer and its file (Q91): added by the service only, decided once by staff.
         if (EngineerFixWriteCheck.Concerns(table, merged, storedPayload)) return EngineerFixWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Imported past results (Q37): an import, its tests and its file, administrators too.
@@ -185,6 +193,15 @@ public static class AccessRules
 
     private static bool OwnsRow(Account account, TableDef table, string? owner, StoredRow? stored) =>
         table is { ClientCanPush: true, HasOwner: true } && account.UserUid is { } me && owner == me && (stored is null || stored.OwnerUid == me);
+
+    /// <summary>A patient dose page's code is one as made and no other live page's; its content is one the page can show (B3.09).</summary>
+    private static bool IsSoundDosePage(string uid, JsonObject row, IRowWriter? rows)
+    {
+        var code = row["Code"] is JsonValue c && c.TryGetValue<string>(out var s) ? s : null;
+        if (!DoseExplainerPages.IsCode(code) || rows is null) return false;
+        if (DoseExplainerPages.Read(row["Content"] is JsonValue v && v.TryGetValue<string>(out var json) ? json : null) is null) return false;
+        return rows.LiveNaming(DoseExplainerPages.Table, null, "Code", [code!]).All(other => other == uid);
+    }
 
     private static bool IsOwnProfileEdit(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
     {

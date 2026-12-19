@@ -75,7 +75,7 @@ public class DashboardLoadFailureTests
             home.SearchText = "Sea";
 
             Assert.True(home.Loading.HasError);
-            Assert.Empty(home.SearchResults);
+            Assert.DoesNotContain(home.SearchResults, hit => hit.Kind is SearchHit.Site or SearchHit.Unit or SearchHit.Test);
 
             home.Loading.RetryCommand.Execute(null);
             home.SearchText = "Searchable";

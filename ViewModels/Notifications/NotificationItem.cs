@@ -67,6 +67,9 @@ public enum NotificationKind
     /// <summary>The Compliance page has credentials, aprons, notices or badge results to look at: one notification, counts only (QoL D4).</summary>
     Compliance,
 
+    /// <summary>A lone-worker check-in ran out: the account's own (check out), or a buddy's (try to reach them) (B3.02).</summary>
+    LoneWorker,
+
     /// <summary>The signed-in account's sync conflicts (one notification for all of them).</summary>
     SyncConflict
 }
@@ -102,6 +105,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.QcMissedStreak => "QC missed days running",
         NotificationKind.QcWeeklyDigest => "Weekly QC digest",
         NotificationKind.Compliance => "Compliance",
+        NotificationKind.LoneWorker => "Lone-worker check-ins",
         _ => "Sync conflicts"
     };
 

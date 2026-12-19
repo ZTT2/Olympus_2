@@ -82,12 +82,31 @@ public static class NotificationBuilder
         if (sources.Compliance.Total > 0)
             items.Add(new NotificationItem(NotificationKind.Compliance, $"compliance:{sources.Compliance.Text}", $"Compliance: {sources.Compliance.Total} to look at", sources.Compliance.Text, "Needs review", false, now,
                 new DashboardDestination(ApplicationPageNames.Compliance), sources.Compliance.Total));
+        items.AddRange(LoneWorkers(sources, now));
         if (sources.SyncConflicts > 0)
             items.Add(new NotificationItem(NotificationKind.SyncConflict, $"sync:{sources.SyncConflicts}",
                 sources.SyncConflicts.Plural("sync conflict"), "Review them in the sync status at the foot of the sidebar",
                 "Needs review", false, now, null, sources.SyncConflicts));
 
         return items.OrderBy(i => i.Kind).ThenByDescending(i => i.When).ThenBy(i => i.Title, StringComparer.CurrentCulture).ToList();
+    }
+
+    /// <summary>
+    /// Lone-worker check-ins that ran out (B3.02). The person is asked to check out; the buddy is told that the person has not, with the place and the time they gave. Each is
+    /// keyed by its expected end, so adding time and running out again is unread again.
+    /// </summary>
+    private static IEnumerable<NotificationItem> LoneWorkers(NotificationSources sources, DateTime now)
+    {
+        foreach (var check in sources.LoneWorkers)
+        {
+            var key = $"lone:{check.Id}:{check.ExpectedEndUtc:yyyyMMddHHmm}";
+            var destination = new DashboardDestination(ApplicationPageNames.Dashboard);
+            yield return check.UserId == sources.ForUserId
+                ? new NotificationItem(NotificationKind.LoneWorker, key, "Check out: your lone-worker time has run out", $"{check.Place} · you expected to be out by {check.ExpectedText}. Your buddy {check.BuddyName} is told.",
+                    "Overdue", true, check.ExpectedEndLocal, destination)
+                : new NotificationItem(NotificationKind.LoneWorker, key, $"{check.UserName} has not checked out", $"{check.Place} · expected out by {check.ExpectedText}. Try to reach them.",
+                    "Not checked out", true, check.ExpectedEndLocal, destination);
+        }
     }
 
     /// <summary>One notice for every moved visit or task that another computer's change put elsewhere (Q15), with where each one is now.</summary>

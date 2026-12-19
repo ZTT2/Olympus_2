@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -260,12 +261,14 @@ public sealed partial class SqliteRowStore : IRowStore
 
     /// <summary>
     /// History, conflicts and deleted rows never keep the file of an email of Send later (its name, size and checksum stay), the text, version
-    /// line, log lines and picture of a problem report (Q23), or the file that a service engineer sent through a link (Q91; its name stays).
+    /// line, log lines and picture of a problem report (Q23), the file that a service engineer sent through a link (Q91; its name stays), or the
+    /// patient and the letter of a fetal dose request (D385; only the live row holds them).
     /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
         string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
         : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload)
         : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
+        : string.Equals(table, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) ? FetalDoseWriteCheck.WithoutPatient(payload)
         : payload;
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
@@ -493,6 +496,18 @@ public sealed partial class SqliteRowStore : IRowStore
                         UNION SELECT r.Uid FROM Rows r JOIN Below b ON r.ParentUid = b.Uid)
                     UPDATE Rows SET SiteUid = $b WHERE Uid IN (SELECT Uid FROM Below)
                     """, uid, siteUid);
+
+        public IReadOnlyList<string> LiveUidsOf(string table)
+        {
+            using var command = _connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = "SELECT Uid FROM Rows WHERE TableName = $t AND Deleted = 0";
+            command.Parameters.AddWithValue("$t", table);
+            using var reader = command.ExecuteReader();
+            var uids = new List<string>();
+            while (reader.Read()) uids.Add(reader.GetString(0));
+            return uids;
+        }
 
         public IReadOnlyList<string> UidsOfSite(string siteUid)
         {

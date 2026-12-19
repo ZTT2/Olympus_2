@@ -48,11 +48,20 @@ public static class QaAttributes
     /// </summary>
     public const string PixelSpacingKnown = "PixelSpacingKnown";
 
+    /// <summary>The source-to-image (detector) distance, mm (DICOM Distance Source to Detector).</summary>
+    public const string SidMm = "DistanceSourceToDetector";
+
+    /// <summary>The source-to-object distance, mm (DICOM Distance Source to Patient): the plane of a test tool on the table.</summary>
+    public const string SodMm = "DistanceSourceToPatient";
+
+    /// <summary>DICOM Presentation Intent Type: FOR PROCESSING (raw) or FOR PRESENTATION (processed for display).</summary>
+    public const string PresentationIntent = "PresentationIntentType";
+
+    /// <summary>DICOM Shutter Shape (RECTANGULAR, CIRCULAR …): the image has a display shutter over its edges.</summary>
+    public const string ShutterShape = "ShutterShape";
+
     /// <summary>The image area of a planar image as "x0 y0 x1 y1" (pixels, inclusive; ultrasound: the header's 2D region), when the header gives one.</summary>
     public const string ImageRegion = "ImageRegion";
-
-    /// <summary>The DICOM Presentation Intent Type ("FOR PROCESSING" or "FOR PRESENTATION") of a projection image, when the header has one.</summary>
-    public const string PresentationIntent = "PresentationIntentType";
 
     /// <summary>The DICOM Pixel Intensity Relationship ("LIN", "LOG" or "DISP") of a projection image, when the header has one.</summary>
     public const string PixelIntensityRelationship = "PixelIntensityRelationship";
@@ -269,7 +278,7 @@ public static class PhantomAnalyzers
     public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
     [
         new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
-        new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(),
+        new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(), new Xray.LightFieldAnalyzer(),
         new Xray.DetectorDqeAnalyzer(), new Xray.BadPixelAnalyzer(), new Xray.LagGhostAnalyzer(), new Xray.GridAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
         new Nm.GammaFloodAnalyzer(), new Nm.AcrPetAnalyzer(), new Nm.NemaIqPetAnalyzer(), new Nm.RegistrationAnalyzer(),
@@ -296,6 +305,7 @@ public static class PhantomAnalyzers
         if (candidates.FirstOrDefault(a => a.Id == Mr.CoilElementAnalyzer.AnalyzerId) is { } coil && Mr.CoilElementAnalyzer.LooksLikeElementImages(text)) return coil;
         if (Xray.DrDetectorAnalyses.ByText(text) is { } named && candidates.FirstOrDefault(a => a.Id == named) is { } detector) return detector;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
+        if (candidates.FirstOrDefault(a => a.Id == Xray.LightFieldAnalyzer.AnalyzerId) is { } light && Xray.LightFieldAnalyzer.LooksLikeLightField(text)) return light;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);
         if (water is not null && (dailyQc || LooksLikeWater(text))) return water;
         return candidates.FirstOrDefault();
