@@ -39,7 +39,7 @@ public static class FleetCommons
         {
             return new CommonsSettings(AppSettings.Get(EnabledKey) == "1", AppSettings.Get(AddressKey).NullIfBlank(), AppSettings.Get(KeyKey).NullIfBlank());
         }
-        catch (Exception)
+        catch (Microsoft.Data.Sqlite.SqliteException)
         {
             return CommonsSettings.Off;
         }

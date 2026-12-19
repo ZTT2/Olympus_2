@@ -58,7 +58,7 @@ public sealed partial class BenchmarkCommonsSettingsViewModel : ViewModelBase
         {
             Message = e.Message;
         }
-        catch (Exception)
+        catch (Microsoft.Data.Sqlite.SqliteException)
         {
             Message = "Could not save the benchmark commons setting.";
         }
@@ -80,7 +80,7 @@ public sealed partial class BenchmarkCommonsSettingsViewModel : ViewModelBase
             Message = result.Message;
             OnPropertyChanged(nameof(LastSentText));
         }
-        catch (Exception)
+        catch (Microsoft.Data.Sqlite.SqliteException)
         {
             Message = "Could not send to the benchmark commons.";
         }
