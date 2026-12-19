@@ -26,6 +26,9 @@
                     <MenuItem x:Name="ImportSuiteItem" Header="Import suite&#8230;" Command="{Binding List.ImportCommand}">
                         <MenuItem.Icon><LucideIcon Kind="Upload" /></MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem x:Name="LimitReplayPageItem" Header="Limit replay&#8230;" Command="{Binding OpenLimitReplayCommand}">
+                        <MenuItem.Icon><LucideIcon Kind="RotateCcwClock" /></MenuItem.Icon>
+                    </MenuItem>
                 </controls:PageHeader.MenuItems>
             </controls:PageHeader>
             <!-- Breadcrumb bar: a crumb with a target is a button, the last one is plain text -->

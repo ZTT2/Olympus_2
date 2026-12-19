@@ -14,7 +14,8 @@ public enum TimelineKind
     Test,
     Report,
     FollowUp,
-    Service
+    Service,
+    Qc
 }
 
 /// <summary>What happened at a unit timeline event (its icon and colour are chosen from this).</summary>
@@ -34,7 +35,8 @@ public enum TimelineStep
     ServiceClosed,
     Changed,
     Retired,
-    Replaced
+    Replaced,
+    QcStepChange
 }
 
 /// <summary>The record a unit timeline event opens.</summary>
@@ -95,6 +97,7 @@ public static class UnitTimeline
         TimelineStep.ReportSent or TimelineStep.ReportAcknowledged => TimelineKind.Report,
         TimelineStep.FollowUpOpened or TimelineStep.SiteTold or TimelineStep.FollowUpResolved => TimelineKind.FollowUp,
         TimelineStep.ServiceOpened or TimelineStep.ServiceClosed => TimelineKind.Service,
+        TimelineStep.QcStepChange => TimelineKind.Qc,
         _ => TimelineKind.Unit
     };
 
@@ -105,6 +108,7 @@ public static class UnitTimeline
         TimelineKind.Report => "Reports",
         TimelineKind.FollowUp => "Follow-ups",
         TimelineKind.Service => "Service",
+        TimelineKind.Qc => "QC",
         _ => "Unit"
     };
 

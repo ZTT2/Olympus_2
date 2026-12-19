@@ -358,44 +358,55 @@ public static class SuiteTestEvaluator
         if (test.IsInformational)
             return Make(test, raw, TestStatus.Recorded, detailText, null, stored, compared);
 
-        bool passed;
+        var limits = EvaluateLimits(test, scope, compared);
+        if (limits.Error is not null) return Stop(limits.Error);
+        return Make(test, raw, limits.Passed == true ? TestStatus.Pass : TestStatus.Fail, detailText, null, stored, compared, limits.Min, limits.Max);
+    }
+
+    /// <summary>
+    /// Judges <paramref name="compared"/> (the result rounded to the test's decimals, already set as <c>scope.Result</c>) against the test's
+    /// limits in <paramref name="scope"/>: the pass condition, else the minimum and maximum. Passed is null when a limit cannot be worked
+    /// out (<see cref="LimitVerdict.Error"/> says why). Shared by the evaluation and the limit replay (B4.07).
+    /// </summary>
+    internal static LimitVerdict EvaluateLimits(SuiteTest test, FormulaScope scope, double compared)
+    {
         double? limitMin = null;
         double? limitMax = null;
         if (!string.IsNullOrWhiteSpace(test.Limits?.Pass))
         {
             var pass = FormulaEvaluator.Evaluate(test.Limits!.Pass, scope);
-            if (pass.Error is not null) return Stop(pass.Error);
+            if (pass.Error is not null) return new LimitVerdict(null, null, null, pass.Error);
             if (pass.Value is not { IsBoolean: true } flag)
-                return Incomplete(test, new FormulaError("E300", "pass must be a true/false formula", 0, 0));
-            passed = flag.Boolean;
+                return new LimitVerdict(null, null, null, new FormulaError("E300", "pass must be a true/false formula", 0, 0));
+            return new LimitVerdict(flag.Boolean, null, null, null);
         }
-        else
+
+        if (!string.IsNullOrWhiteSpace(test.Limits?.Min))
         {
-            if (!string.IsNullOrWhiteSpace(test.Limits?.Min))
-            {
-                var min = FormulaEvaluator.Evaluate(test.Limits!.Min, scope);
-                if (min.Error is not null) return Stop(min.Error);
-                if (min.Number is not { } minValue)
-                    return Incomplete(test, new FormulaError("E300", "min must be a number", 0, 0));
-                if (!double.IsFinite(minValue))
-                    return Incomplete(test, new FormulaError("E305", "min is not a finite number", 0, 0));
-                limitMin = minValue;
-            }
-
-            if (!string.IsNullOrWhiteSpace(test.Limits?.Max))
-            {
-                var max = FormulaEvaluator.Evaluate(test.Limits!.Max, scope);
-                if (max.Error is not null) return Stop(max.Error);
-                if (max.Number is not { } maxValue)
-                    return Incomplete(test, new FormulaError("E300", "max must be a number", 0, 0));
-                if (!double.IsFinite(maxValue))
-                    return Incomplete(test, new FormulaError("E305", "max is not a finite number", 0, 0));
-                limitMax = maxValue;
-            }
-
-            passed = TestFormat.WithinLimits(compared, limitMin, limitMax, test.Limits?.MinExclusive == true, test.Limits?.MaxExclusive == true);
+            var min = FormulaEvaluator.Evaluate(test.Limits!.Min, scope);
+            if (min.Error is not null) return new LimitVerdict(null, null, null, min.Error);
+            if (min.Number is not { } minValue)
+                return new LimitVerdict(null, null, null, new FormulaError("E300", "min must be a number", 0, 0));
+            if (!double.IsFinite(minValue))
+                return new LimitVerdict(null, null, null, new FormulaError("E305", "min is not a finite number", 0, 0));
+            limitMin = minValue;
         }
 
-        return Make(test, raw, passed ? TestStatus.Pass : TestStatus.Fail, detailText, null, stored, compared, limitMin, limitMax);
+        if (!string.IsNullOrWhiteSpace(test.Limits?.Max))
+        {
+            var max = FormulaEvaluator.Evaluate(test.Limits!.Max, scope);
+            if (max.Error is not null) return new LimitVerdict(null, null, null, max.Error);
+            if (max.Number is not { } maxValue)
+                return new LimitVerdict(null, null, null, new FormulaError("E300", "max must be a number", 0, 0));
+            if (!double.IsFinite(maxValue))
+                return new LimitVerdict(null, null, null, new FormulaError("E305", "max is not a finite number", 0, 0));
+            limitMax = maxValue;
+        }
+
+        var passed = TestFormat.WithinLimits(compared, limitMin, limitMax, test.Limits?.MinExclusive == true, test.Limits?.MaxExclusive == true);
+        return new LimitVerdict(passed, limitMin, limitMax, null);
     }
 }
+
+/// <summary>A result judged against a test's limits: passed (null when the limits could not be worked out), the evaluated limits and the problem.</summary>
+internal readonly record struct LimitVerdict(bool? Passed, double? Min, double? Max, FormulaError? Error);

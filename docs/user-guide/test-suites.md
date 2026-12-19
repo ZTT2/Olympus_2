@@ -319,6 +319,16 @@ the test when a session starts.
 The **Problems** strip lists the errors and warnings of the page. It refreshes about 300 ms after
 you stop typing. Publishing stops on an error. Fix each error, then publish again.
 
+## Limit replay
+
+**Limit replay…** (in the page's ⋯ menu, and in the suite toolbar's **More** menu) shows what proposed limits would do
+before you adopt them. Pick the suite, then the proposed limits: **A suite version** (the draft or any other version;
+each unit gets its make and model layers) or **A requirement set** (the set's numbers for the tests mapped to its
+requirements). **Replay** judges every stored Pass or Fail result of those tests again, keeping the stored value, and
+lists by site and unit the results that would turn round, with the value, the old limit and the new one. Limits that read
+an input page, or a requirement whose ± tolerance does not fit the test's result, are counted as not replayed. **Export
+CSV** and **Export PDF** save the list. Stored results never change.
+
 ## Test Library
 
 The **Test Library** is a practice-wide collection of single tests, kept apart from any suite. It

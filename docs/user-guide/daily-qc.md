@@ -98,6 +98,8 @@ A value inside the limits is recorded as Pass. A value outside is recorded as Fa
 
 The **Trend** chart shows the check's last 30 values over their dates. Dashed lines show the lower and upper limits, and the range between them is shaded. Values that failed are shown as larger points with their value. The day you picked in the grid is marked with a line. Hover over a point to see its date, value and result. A check with no limits is shown for drift only. A check with no values yet shows "No numbers recorded yet."
 
+**Find step changes** (on by default) looks for a lasting shift in the values: at least 5 values on each side, a shift of at least one standard deviation and a clear statistical gap. When one shows among the plotted values, a **Step up** or **Step down** note gives its size and date ("+6.1 HU from 2026-03-03"), the chart marks it with a dashed line and each side's mean, and the note lists what happened on the unit within 14 days around it: service calls (a call that names a calibration shows as Calibration), software and part changes, follow-ups, tests, down marks and limit changes of the check. Every step change also shows on the unit timeline under **QC**.
+
 ## Look at one unit
 
 To see one unit on its own, with more history and a larger trend:

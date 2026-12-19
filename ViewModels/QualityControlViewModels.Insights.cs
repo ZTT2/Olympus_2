@@ -72,6 +72,32 @@ public partial class QualityControlViewModel
 
     public bool HasDrift => Drift is not null;
 
+    /// <summary>B4.08: the newest step change in the plotted values, with the unit's events around it once read; null when there is none.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasStepChange), nameof(StepPoint))]
+    private QcStepChange? _stepChange;
+
+    public bool HasStepChange => StepChange is not null;
+
+    /// <summary>The step change for the trend chart.</summary>
+    public ChangePoint? StepPoint => StepChange?.Point;
+
+    /// <summary>B4.08: look for step changes on the trend (a view option kept for the session; on by default).</summary>
+    [ObservableProperty] private bool _findStepChanges = true;
+
+    partial void OnFindStepChangesChanged(bool value) => LoadHistory();
+
+    private int _stepRequest;
+
+    /// <summary>Reads the unit's events (service calls, part changes, follow-ups, down marks) and puts the ones near the step under it.</summary>
+    private async Task LoadStepEventsAsync(QcStepChange step, int unitId, IReadOnlyList<LimitPeriod> periods)
+    {
+        var request = ++_stepRequest;
+        List<QcStepEvent> events = new();
+        if (await AttemptAsync(async () => events = await Loader.Heavy(() => QcChangePoints.ReadUnitEvents(unitId, periods))) is not null) return;
+        if (request != _stepRequest || !ReferenceEquals(StepChange, step)) return;
+        StepChange = step.WithEvents(events);
+    }
+
     /// <summary>QC.02: limits suggested from the baseline values of a check with no limits, or null.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasBaseline), nameof(BaselineText))]
     private QcBaselineSuggestion? _baseline;
@@ -102,6 +128,7 @@ public partial class QualityControlViewModel
             Drift = null;
             Baseline = null;
             LimitPeriods = null;
+            StepChange = null;
             return;
         }
 
@@ -111,6 +138,11 @@ public partial class QualityControlViewModel
         BaselineLow = Baseline?.Low.ToString(CultureInfo.CurrentCulture);
         BaselineHigh = Baseline?.High.ToString(CultureInfo.CurrentCulture);
         LimitPeriods = QcLimitHistory.Periods(check, audit);
+        // B4.08: only a step inside the plotted values (the last 30) shows; the unit's events are read after.
+        var step = FindStepChanges ? QcChangePoints.Detect(check, all) : null;
+        var plotted = QcTrend.Points(all);
+        StepChange = step is not null && plotted.Count > 0 && step.Point.At >= plotted[0].Performed ? step : null;
+        if (StepChange is { } found) _ = LoadStepEventsAsync(found, check.UnitId, LimitPeriods);
         if (CompareFamily) _ = LoadCompareAsync();
     }
 
