@@ -98,10 +98,10 @@
                         <Button Grid.Column="1" Classes="Ghost" Content="Close" Command="{Binding Standard.CloseCommand}" />
                     </Grid>
                     <TextBlock Classes="Hint" Text="Reading the PDF..." IsVisible="{Binding Standard.IsReading}" />
-                    <ItemsControl ItemsSource="{Binding Standard.Rows}" MaxHeight="320">
+                    <ItemsControl ItemsSource="{Binding Standard.Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:StandardDraftRow">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <CheckBox Grid.Column="0" IsChecked="{Binding Accept}" AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="Accept this test" />
                                     <StackPanel Grid.Column="1" Classes="StackXs">
                                         <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
@@ -115,7 +115,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <ComboBox ItemsSource="{Binding Standard.ModalityChoices}" SelectedItem="{Binding Standard.Modality}" MinWidth="220" AutomationProperties.Name="Modality of the suite" />
+                        <ComboBox ItemsSource="{Binding Standard.ModalityChoices}" SelectedItem="{Binding Standard.Modality}" AutomationProperties.Name="Modality of the suite" />
                         <Button Classes="Primary" Content="{Binding Standard.AcceptText}" Command="{Binding Standard.AddToDraftCommand}" />
                         <Button Classes="Ghost" Content="Accept All" Command="{Binding Standard.AcceptAllCommand}" />
                         <Button Classes="Ghost" Content="Skip All" Command="{Binding Standard.SkipAllCommand}" />

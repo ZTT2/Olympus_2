@@ -131,7 +131,7 @@ public sealed partial class FaultFinderViewModel : ObservableObject
             var path = FaultRuleLibrary.EnsurePracticeFile();
             if (!await LauncherService.ShowInFolderAsync(null, path)) Message = "The rules file is at " + path;
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        catch (SystemException e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
             LogService.Warn("Fault-finder: the practice's rules file could not be made", e);
             Message = "The practice's rules file could not be made.";
