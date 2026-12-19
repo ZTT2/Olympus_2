@@ -166,6 +166,7 @@ public partial class DashboardViewModel
                 list.Add(Models.Dashboard.NextActions.ClientRequest(r.Id, r.Title, inputs.Data.Sites.FirstOrDefault(s => s.SiteID == r.SiteId)?.Name ?? "A site",
                     Math.Max(0, (today - r.CreatedDate.Date).Days), r.SiteId));
         list.AddRange(DownMarkActions(today));
+        list.AddRange(KeyActions(today));
         foreach (var check in VisitPlanning.Upcoming)
         foreach (var line in check.Lines.Where(l => l.IsProblem))
             list.Add(Models.Dashboard.NextActions.Readiness(check.Visit, line, today));
@@ -199,6 +200,12 @@ public partial class DashboardViewModel
         }
         NextActions = Models.Dashboard.NextActions.Rank(list);
     }
+
+    /// <summary>Keys and badges past their due-back day (B3.01), for staff who may change records.</summary>
+    private static IEnumerable<NextAction> KeyActions(DateTime today) =>
+        Olympus_2.Models.ClientAccess.CanEdit(Olympus_2.Data.GlobalConfig.currentUser)
+            ? Olympus_2.Models.SiteKeys.Overdue(today).Select(p => Models.Dashboard.NextActions.KeyOverdue(p.Key.Id, p.Key.Label, p.Key.HolderName, p.Site, p.Key.DaysOverdue(today), p.Key.SiteId))
+            : [];
 
     private int _awaitingApproval;
 
@@ -239,6 +246,9 @@ public partial class DashboardViewModel
                 break;
             case NextActionKind.WaitingOnSite when action is { SiteId: { } site, Id: { } issue } && workspace:
                 SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.FollowUp(site, action.UnitId, issue) with { ReturnLabel = ReturnLabel });
+                break;
+            case NextActionKind.KeyOverdue when action.SiteId is { } keySite && workspace:
+                SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(keySite) with { ReturnLabel = ReturnLabel });
                 break;
             case NextActionKind.Compliance:
                 OpenRequested?.Invoke(new DashboardDestination(Olympus_2.Data.ApplicationPageNames.Compliance));

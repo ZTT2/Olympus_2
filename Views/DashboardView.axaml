@@ -198,6 +198,7 @@
 
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="ScreenBody" Spacing="{DynamicResource SpaceLg}">
+            <controls:Banner Tone="Info" Text="{Binding OnCallText}" />
 
             <!-- First run (DSH-30): no sites yet, one card instead of zeros -->
             <controls:EmptyState IsVisible="{Binding IsFirstRun}" Icon="Hospital" Title="Add your first site"

@@ -33,6 +33,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
 
     /// <summary>Admin › Practice › Practice Notice (Q83).</summary>
     public PracticeNoticeEditorViewModel PracticeNoticeEditor { get; } = new();
+    public OnCallRotaEditorViewModel OnCallRotaEditor { get; } = new();
 
     /// <summary>Admin › Backups › Asset backup.</summary>
     public AssetBackupViewModel AssetBackup { get; }

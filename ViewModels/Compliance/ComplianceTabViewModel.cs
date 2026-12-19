@@ -144,6 +144,9 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     /// <summary>The state form mapper and filler (Q50), or null.</summary>
     public virtual StateFormPanelViewModel? FormPanel => null;
 
+    /// <summary>The physicist qualification letter (B3.05), or null.</summary>
+    public virtual QualificationLetterPanelViewModel? LetterPanel => null;
+
     /// <summary>The photos of the line being changed (Q42), or null when the tab has none.</summary>
     public virtual RecordAttachmentListViewModel? Photos => null;
 

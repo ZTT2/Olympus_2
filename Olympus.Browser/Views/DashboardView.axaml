@@ -7,6 +7,7 @@
     <ScrollViewer>
         <StackPanel Spacing="{DynamicResource SpaceLg}" Classes="PageEnd">
             <TextBlock Name="Summary" Classes="Secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+            <TextBlock Name="OnCall" Classes="Secondary" Text="{Binding OnCallText}" IsVisible="{Binding HasOnCall}" TextWrapping="Wrap" />
             <ItemsControl Name="SiteCards" ItemsSource="{Binding Sites}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Classes="Cards" ColumnSpacing="{DynamicResource PanelGap}" RowSpacing="{DynamicResource PanelGap}" /></ItemsPanelTemplate>

@@ -193,6 +193,7 @@ public static class DatabaseSchema
         VisitRatings.CreateTables();   // a contact rates a visit (Q48)
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
+        UnitDowntime.CreateTables();   // days out of service (B3.06)
         RecordAttachments.CreateTables();
         EngineerAnswers.CreateTables();   // what service engineers answered through an expiring link (Q91)
         Models.Testing.PastResults.PastResultImports.CreateTables();   // past results from before Olympus (Q37, Q38)
@@ -216,6 +217,9 @@ public static class DatabaseSchema
         VisitTravel.CreateTables();
         Models.Money.MoneySchema.CreateTables();   // agreements, quotes, invoices, visit expenses (QoL D3)
         SiteAccess.CreateTables();   // a site's access and rules card (SWS.02)
+        SiteKeys.CreateTables();   // the keys and badges the practice holds for a site (B3.01)
+        OnCallRota.CreateTables();   // the weekly on-call physician (B3.03)
+        Models.LoneWorkerCheckIns.CreateTables();   // lone-worker check-ins (B3.02)
         SiteTestRules.CreateTables();   // a site's own test intervals and required tests (SWS.07)
         Models.Cbt.CbtLibrary.CreateTables();
         TestSchedule.CreateTables();

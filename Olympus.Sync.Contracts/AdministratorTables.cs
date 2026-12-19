@@ -17,7 +17,7 @@ public static class AdministratorTables
     public static FrozenSet<string> Tables { get; } = new[]
     {
         "PublicHolidays", "TeamSkills", "StateFormMaps", "BadgeReaders", "PracticeBrand", "DoseNotificationLevels", "DoseSiteNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
-        "ReportTemplateVersions", "ReportSnippets", "TestLibrary", "TaskBoards", "TaskBoardColumns", "TaskBoardRules", "PracticeNotices", "RegulatoryRequirements"
+        "ReportTemplateVersions", "ReportSnippets", "TestLibrary", "TaskBoards", "TaskBoardColumns", "TaskBoardRules", "PracticeNotices", "RegulatoryRequirements", "OnCallRota"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
