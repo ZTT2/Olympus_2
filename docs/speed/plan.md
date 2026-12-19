@@ -14,7 +14,7 @@ Build Release, then run the explicit harness one class at a time:
 part left on the UI thread), each Dashboard chart's read, the QC Lens read step by step, DICOM window/level and MPR.
 Profile with `dotnet-trace collect --profile dotnet-sampled-thread-time`.
 
-## Built (version 2.107.0)
+## Built (version 2.108.0)
 
 Numbers are from a 4-core Linux cloud box (2-3x slower than the Windows PC), 3,000 units.
 

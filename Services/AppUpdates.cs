@@ -249,9 +249,9 @@ public static class AppUpdates
         // Speed plan: a start within an hour of a check that found nothing skips the wait (the background checks still run).
         var stamp = Path.Combine(GlobalConfig.appFolder, AppUpdateLaunch.StampFileName);
         if (AppUpdateLaunch.CheckedRecently(stamp, DateTime.UtcNow)) return null;
-        var offer = Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout)).GetAwaiter().GetResult();
-        if (offer is null) AppUpdateLaunch.MarkChecked(stamp, DateTime.UtcNow);
-        return offer;
+        // Only a check the feed answered counts: a timeout, a failure or a dev build leaves no stamp.
+        return Task.Run(() => AppUpdateLaunch.CheckAsync(Backend, AppUpdateLaunch.CheckTimeout,
+            () => AppUpdateLaunch.MarkChecked(stamp, DateTime.UtcNow))).GetAwaiter().GetResult();
     }
 
     private static int started;
@@ -335,7 +335,8 @@ public static class AppUpdateLaunch
     public static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>A newer version on the feed, or null. Never throws; never waits longer than <paramref name="timeout"/>.</summary>
-    public static async Task<AppUpdateOffer?> CheckAsync(IAppUpdateBackend backend, TimeSpan timeout)
+    /// <param name="upToDate">Called only when the feed answered that there is no newer version (not on a timeout, a failure or a copy that was not installed).</param>
+    public static async Task<AppUpdateOffer?> CheckAsync(IAppUpdateBackend backend, TimeSpan timeout, Action? upToDate = null)
     {
         try
         {
@@ -352,6 +353,7 @@ public static class AppUpdateLaunch
 
             var offer = await check.ConfigureAwait(false);
             if (offer is not null) LogService.Info($"App updates: Olympus {offer.Version} is on the update feed; installing it before start");
+            else upToDate?.Invoke();
             return offer;
         }
         catch (Exception e)

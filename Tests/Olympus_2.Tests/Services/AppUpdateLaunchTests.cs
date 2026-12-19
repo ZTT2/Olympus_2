@@ -27,7 +27,9 @@ public class AppUpdateLaunchTests
     [Fact]
     public async Task Up_to_date_offers_nothing()
     {
-        Assert.Null(await AppUpdateLaunch.CheckAsync(new FakeBackend(), Timeout));
+        var answered = 0;
+        Assert.Null(await AppUpdateLaunch.CheckAsync(new FakeBackend(), Timeout, () => answered++));
+        Assert.Equal(1, answered);   // the feed answered: the launch check may rest for an hour
     }
 
     [Fact]
@@ -35,16 +37,20 @@ public class AppUpdateLaunchTests
     {
         var backend = new FakeBackend { IsInstalled = false, FeedVersion = "2.90.0" };
 
-        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout));
+        var answered = 0;
+        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout, () => answered++));
         Assert.Equal(0, backend.Checks);
+        Assert.Equal(0, answered);   // a dev build leaves no stamp for the installed copy
     }
 
     [Fact]
     public async Task An_unreachable_feed_lets_Olympus_start()
     {
         var backend = new FakeBackend { FeedVersion = "2.90.0", CheckFails = new System.Net.Http.HttpRequestException("offline") };
+        var answered = 0;
 
-        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout));
+        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout, () => answered++));
+        Assert.Equal(0, answered);
     }
 
     [Fact]
@@ -53,9 +59,11 @@ public class AppUpdateLaunchTests
         var backend = new FakeBackend { FeedVersion = "2.90.0", CheckHangs = new TaskCompletionSource() };
         var watch = Stopwatch.StartNew();
 
-        var offer = await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromMilliseconds(200));
+        var answered = 0;
+        var offer = await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromMilliseconds(200), () => answered++);
 
         Assert.Null(offer);
+        Assert.Equal(0, answered);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"waited {watch.Elapsed}");
         backend.CheckHangs.SetResult();   // the late answer is dropped without an unobserved error
     }
