@@ -290,6 +290,11 @@
                 <views:ExpiringLinkListView x:Name="ExpiringLinksCard" DataContext="{Binding Links}" />
             </Panel>
 
+            <!-- ============ Practice API and webhooks (B3.30): administrators ============ -->
+            <Panel IsVisible="{Binding ShowsMailServer}">
+                <views:PracticeApiCard />
+            </Panel>
+
             <!-- ============ Mail server (MSG.20, SET.03): administrators; passwords go to the service and never come back ============ -->
             <Border x:Name="MailServerCard" Classes="Panel FormCard" IsVisible="{Binding ShowsMailServer}">
                 <Grid RowDefinitions="Auto,Auto">

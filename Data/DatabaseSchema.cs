@@ -230,6 +230,7 @@ public static class DatabaseSchema
         SiteAccess.CreateTables();   // a site's access and rules card (SWS.02)
         SiteKeys.CreateTables();   // the keys and badges the practice holds for a site (B3.01)
         OnCallRota.CreateTables();   // the weekly on-call physician (B3.03)
+        Models.Records.RecordRetention.CreateTables();   // the record retention schedule and legal holds (B3.28)
         Models.LoneWorkerCheckIns.CreateTables();   // lone-worker check-ins (B3.02)
         SiteTestRules.CreateTables();   // a site's own test intervals and required tests (SWS.07)
         Models.Cbt.CbtLibrary.CreateTables();

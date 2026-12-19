@@ -101,4 +101,19 @@ public sealed class SyncOptions
     /// variables <c>Sync__BrowserOrigins__0</c>, <c>__1</c> ...).
     /// </summary>
     public string[] BrowserOrigins { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Requests a practice API token may make in a minute (B3.30); past it the answer is 429 with Retry-After. Key:
+    /// <c>Sync:ApiRequestsPerMinute</c>.
+    /// </summary>
+    public int ApiRequestsPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Webhooks (B3.30): off by default. While off, no hook can be added and nothing is sent; the service's operator turns them
+    /// on. Key: <c>Sync:Webhooks</c>.
+    /// </summary>
+    public bool Webhooks { get; set; }
+
+    /// <summary>Seconds between webhook passes (read the changes, send what is due); 0 turns the timer off (the tests run passes by hand). Key: <c>Sync:WebhookPollSeconds</c>.</summary>
+    public int WebhookPollSeconds { get; set; } = 60;
 }

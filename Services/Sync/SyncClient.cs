@@ -357,7 +357,8 @@ public sealed partial class SyncClient(SyncContext context)
         "invalid_request", "forbidden", "not_found", "upgrade_required",
         "setup_disabled", "invalid_setup_secret", "already_bootstrapped", "too_large", "hash_mismatch", "invalid_hash",
         "mail_not_set", "no_email", "rate_limited", "mail_failed", "email_not_confirmed", "confirm_needed", "invalid_code",
-        "links_off", "not_a_pdf", "missing_file", "record_gone", "record_changed", "report_not_signed", "follow_up_resolved", "file_in_use", "too_many_links"
+        "links_off", "not_a_pdf", "missing_file", "record_gone", "record_changed", "report_not_signed", "follow_up_resolved", "file_in_use", "too_many_links",
+        "too_many_tokens", "webhooks_disabled", "https_required", "blocked_address", "invalid_url", "too_many_webhooks"
     };
 
     /// <summary>The sentence the status indicator shows for a service error code (3b shows it; the log keeps the code).</summary>
@@ -386,6 +387,12 @@ public sealed partial class SyncClient(SyncContext context)
         "follow_up_resolved" => "This follow-up is resolved on the sync server, so it takes no more answers.",
         "not_a_pdf" or "missing_file" or "file_in_use" => "The sync server did not take the report's PDF. Make the link again.",
         "too_many_links" => "There are too many working links. Revoke the ones that are no longer needed.",
+        "too_many_tokens" => "There are too many API tokens in use. Revoke the ones that are no longer needed.",
+        "webhooks_disabled" => "Webhooks are off on the sync service. The person who runs the server turns them on (Sync:Webhooks).",
+        "https_required" => "A webhook address must start with https://.",
+        "blocked_address" => "That address is inside a private network. A webhook can only go to a public https address.",
+        "invalid_url" => "That is not a web address a webhook can use.",
+        "too_many_webhooks" => "There are too many webhooks. Remove one first.",
         _ => $"The sync service refused the request ({code})."   // a known code or http_NNN, never the service's own text
     };
 

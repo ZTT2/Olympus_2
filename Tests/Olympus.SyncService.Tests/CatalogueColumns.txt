@@ -186,3 +186,5 @@ ScatterMaps: ID UnitID Title Source RoomWidth RoomLength CentreX CentreY Distrib
 FetalDoseRequests: ID RequestID PatientMrn PatientName PatientBirthDate Reference ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID CreatedByName CreatedDate DoseReportID LetterFileName Letter AnsweredBy AnsweredDate Uid
 UnitDisplayFactors: ID UnitID Quantity Factor MeasuredDate SessionID Source SetBy SetDate Uid
 DoseExplainers: ID UnitID Code Content PublishedBy PublishedDate RevokedDate Uid
+RetentionRules: ID RecordType State KeepYears Action CreatedDate ModifiedDate Uid
+LegalHolds: ID SiteID UnitID RecordType RecordUid Reason PlacedBy PlacedDate ReleasedDate ReleasedBy Uid

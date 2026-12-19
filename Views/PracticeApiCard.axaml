@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d"
+             x:DataType="vm:MultiUserSyncViewModel"
+             x:Class="Olympus_2.Views.PracticeApiCard">
+    <!-- Practice API and webhooks (B3.30): administrators of a connected installation. Secrets are shown once and never kept here. -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelHeader">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Practice API" />
+                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Reload" AutomationProperties.Name="Reload" Command="{Binding RefreshApiCommand}">
+                        <LucideIcon Kind="RefreshCw" />
+                    </Button>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="Read-only tokens let a practice system read the sites, units, due dates and last results from the sync service (GET /api/v1/sites, /units, /due, /results/last). They carry no notes, names of people or patient data. Each token reads only what you tick, at most 60 times a minute, and stops when it is revoked or when the administrator who made it loses access." />
+                <TextBlock Classes="GroupLabel" Text="API TOKENS" />
+                <ItemsControl ItemsSource="{Binding ApiTokens}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ApiTokenRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <StackPanel VerticalAlignment="Center" Spacing="0">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Secondary" Content="Revoke" IsVisible="{Binding CanRevoke}" AutomationProperties.Name="Revoke token"
+                                        Command="{Binding $parent[UserControl].((vm:MultiUserSyncViewModel)DataContext).RevokeApiTokenCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox shadUi:ControlAssist.Label="Token name" AutomationProperties.Name="Token name" MaxLength="80" PlaceholderText="Compliance dashboard"
+                         Text="{Binding ApiTokenName}" />
+                <WrapPanel>
+                    <CheckBox Content="Sites" IsChecked="{Binding ApiReadsSites}" Margin="{DynamicResource ListRowMargin}" />
+                    <CheckBox Content="Units" IsChecked="{Binding ApiReadsUnits}" Margin="{DynamicResource ListRowMargin}" />
+                    <CheckBox Content="Due dates" IsChecked="{Binding ApiReadsDue}" Margin="{DynamicResource ListRowMargin}" />
+                    <CheckBox Content="Last results" IsChecked="{Binding ApiReadsResults}" Margin="{DynamicResource ListRowMargin}" />
+                </WrapPanel>
+                <Button Classes="Secondary" HorizontalAlignment="Left" Content="Issue Token" Command="{Binding IssueApiTokenCommand}" />
+
+                <TextBlock Classes="GroupLabel" Text="WEBHOOKS" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !WebhooksEnabled}"
+                           Text="Webhooks are off on this sync service. The person who runs the server turns them on (Sync:Webhooks)." />
+                <ItemsControl ItemsSource="{Binding Webhooks}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WebhookRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <StackPanel VerticalAlignment="Center" Spacing="0">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Secondary" Content="Resume" IsVisible="{Binding IsPaused}" AutomationProperties.Name="Resume webhook"
+                                        Command="{Binding $parent[UserControl].((vm:MultiUserSyncViewModel)DataContext).ResumeWebhookCommand}" CommandParameter="{Binding}" />
+                                <Button Grid.Column="2" Classes="Ghost" ToolTip.Tip="Remove this webhook" AutomationProperties.Name="Remove webhook"
+                                        Command="{Binding $parent[UserControl].((vm:MultiUserSyncViewModel)DataContext).RemoveWebhookCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Trash" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding WebhooksEnabled}">
+                    <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <TextBox shadUi:ControlAssist.Label="Webhook name" AutomationProperties.Name="Webhook name" MaxLength="80" Text="{Binding WebhookName}" />
+                        <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Address (https)" AutomationProperties.Name="Webhook address" MaxLength="500"
+                                 PlaceholderText="https://hooks.example.org/olympus" Text="{Binding WebhookUrl}" />
+                    </Grid>
+                    <WrapPanel>
+                        <CheckBox Content="Test signed" IsChecked="{Binding WebhookOnSigned}" Margin="{DynamicResource ListRowMargin}" />
+                        <CheckBox Content="Follow-up opened" IsChecked="{Binding WebhookOnFollowUp}" Margin="{DynamicResource ListRowMargin}" />
+                    </WrapPanel>
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Content="Add Webhook" Command="{Binding AddWebhookCommand}" />
+                </StackPanel>
+
+                <Border Classes="Callout Warning" IsVisible="{Binding HasNewSecret}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NewSecretText}" />
+                        <SelectableTextBlock Classes="FieldValue" Text="{Binding NewSecret}" TextWrapping="Wrap" />
+                        <Button Classes="Ghost" HorizontalAlignment="Left" Content="Done" Command="{Binding HideSecretCommand}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ApiProblem}"
+                           IsVisible="{Binding ApiProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
