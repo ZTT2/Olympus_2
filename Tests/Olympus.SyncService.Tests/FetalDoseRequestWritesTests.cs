@@ -22,7 +22,13 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
 
     private IRowStore Store => _s.Get<IRowStore>();
 
-    private async Task SetUpAsync()
+    private static readonly string SettingUid = SyncUid.Deterministic(AppSettingScope.Table, FetalDoseWrites.PatientDetailsSettingKey);
+
+    private PushChange Setting(string? value) =>
+        Store.Find(SettingUid) is { } stored ? Up(AppSettingScope.Table, SettingUid, Row(("Value", value)), stored.Seq) : Up(AppSettingScope.Table, SettingUid, Row(("Value", value)));
+
+    /// <summary>The practice's setting is on by default (no row); <paramref name="patientDetails"/> false has an administrator turn it off.</summary>
+    private async Task SetUpAsync(bool patientDetails = true)
     {
         _s.AddAccount("admin", AccessLevel.Administrator);
         _admin = new SyncDriver(_s, await _s.SignInAsync("admin"));
@@ -32,6 +38,7 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
         (_pat, _) = await AccountAsync("pat", AccessLevel.Physicist);
         (_client, _me) = await AccountAsync("cli", AccessLevel.Client);
         (_other, _otherUid) = await AccountAsync("cli2", AccessLevel.Client);
+        if (!patientDetails) Accepted(await _admin.PushOneAsync(Setting(FetalDoseWrites.Off)));
     }
 
     private async Task<(SyncDriver, string)> AccountAsync(string name, string level)
@@ -130,6 +137,47 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
             ("CreatedByName", "x"), ("CreatedDate", "2026-11-08 10:00:00")));
         Accepted(await _client.PushOneAsync(visit));
         Forbidden(await _client.PushOneAsync(Patient(visit.Uid!, _me)));                                         // not a fetal dose request
+    }
+
+    [Fact]
+    public async Task With_patient_details_off_only_the_sites_reference_arrives_from_any_account()
+    {
+        await SetUpAsync(patientDetails: false);
+        var request = Request(_me);
+        Accepted(await _client.PushOneAsync(request));
+        // Off: the MRN, the name and the birth date are refused, also one at a time, and a row without the site's reference.
+        Forbidden(await _client.PushOneAsync(Patient(request.Uid!, _me)));
+        Forbidden(await _client.PushOneAsync(Patient(request.Uid!, _me, ("PatientMrn", null), ("PatientBirthDate", null), ("Reference", "A-17"))));
+        Forbidden(await _client.PushOneAsync(Patient(request.Uid!, _me, ("PatientMrn", null), ("PatientName", null), ("PatientBirthDate", null))));
+        Forbidden(await _client.PushOneAsync(Patient(request.Uid!, _me, ("PatientMrn", null), ("PatientName", null), ("PatientBirthDate", null),
+            ("Reference", new string('x', FetalDoseWrites.MaxReferenceLength + 1)))));
+        var patient = Patient(request.Uid!, _me, ("PatientMrn", null), ("PatientName", null), ("PatientBirthDate", null), ("Reference", "A-17"));
+        Accepted(await _client.PushOneAsync(patient));
+
+        // Staff can't add a patient to it either; their answer without one goes in.
+        Forbidden(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("PatientMrn", "MRN-77")), Store.Find(patient.Uid!)!.Seq, Clock.At(1))));
+        Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("AnsweredBy", "Pat")), Store.Find(patient.Uid!)!.Seq, Clock.At(2))));
+        Assert.Equal("A-17", Stored(patient.Uid!)["Reference"]!.GetValue<string>());
+        Assert.Null(Stored(patient.Uid!)["PatientMrn"]);
+
+        // Turned on: the patient arrives again, and a client's new row needs the MRN.
+        Accepted(await _admin.PushOneAsync(Setting("1")));
+        var second = Request(_me);
+        Accepted(await _client.PushOneAsync(second));
+        Forbidden(await _client.PushOneAsync(Patient(second.Uid!, _me, ("PatientMrn", null), ("Reference", "A-18"))));
+        var named = Patient(second.Uid!, _me, ("Reference", "A-18"));
+        Accepted(await _client.PushOneAsync(named));
+
+        // Off again: a row stored with its patient keeps it when staff answer, but nobody changes or adds a patient value.
+        Accepted(await _admin.PushOneAsync(Setting(FetalDoseWrites.Off)));
+        Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, named.Uid!, Row(("AnsweredBy", "Pat")), Store.Find(named.Uid!)!.Seq, Clock.At(3))));
+        Forbidden(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, named.Uid!, Row(("PatientName", "Someone Else")), Store.Find(named.Uid!)!.Seq, Clock.At(4))));
+        // A client may not turn the setting on.
+        Forbidden(await _client.PushOneAsync(Setting("1")));
+        Accepted(await _admin.PushOneAsync(Setting(null)));   // an empty value is on, like no row
+        var third = Request(_me);
+        Accepted(await _client.PushOneAsync(third));
+        Accepted(await _client.PushOneAsync(Patient(third.Uid!, _me)));
     }
 
     [Fact]

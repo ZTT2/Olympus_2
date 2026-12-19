@@ -479,12 +479,14 @@ public static partial class SyncSchema
                       "B3.08: Kind Fetal dose asks for a fetal dose estimate; it names no patient (Note, EventDate and the unit columns stay empty, PreferredTo is the answer-by day) " +
                       "and becomes Answered when staff put the letter in its FetalDoseRequests row. Apps before version 79 do not get these rows (UnitChangeReadCheck)."),
             Root(FetalDoseWrites.Table, B,
-                "ID# RequestID>ClientRequests PatientMrn PatientName PatientBirthDate ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID>?Users CreatedByName " +
+                "ID# RequestID>ClientRequests PatientMrn PatientName PatientBirthDate Reference ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID>?Users CreatedByName " +
                 "CreatedDate DoseReportID>?DoseReports LetterFileName Letter AnsweredBy AnsweredDate",
                 natural: new[] { "RequestID" }, site: "RequestID>ClientRequests.SiteID", owner: "CreatedByUserID", clientHidden: new() { ["DoseReportID"] = null },
                 note: "B3.08: the patient and exams of a fetal dose request (Kind Fetal dose), one per request. The client account that asked inserts it with its request " +
                       "(FetalDoseWrites; its own request only) and is the only client account that pulls it (owner, no client rows); staff read it, link the dose report " +
-                      "they open from it (DoseReportID, hidden from the client) and put the letter in it (Letter, a PDF inside the row; AnsweredBy, AnsweredDate)."),
+                      "they open from it (DoseReportID, hidden from the client) and put the letter in it (Letter, a PDF inside the row; AnsweredBy, AnsweredDate). " +
+                      "PatientMrn, PatientName and PatientBirthDate arrive only while the practice setting FetalDosePatientDetails is on (D-NEW-B3G2a; on by default, off only as 0); off, the service refuses them " +
+                      "from every account and the site sends its own Reference instead."),
             Root("VisitRatings", B, "ID# SiteID>Sites SessionID>?TestSessions VisitDate Stars Comment RatedByUserID>?Users RatedByName RatedDate ModifiedDate",
                 natural: new[] { "SiteID", "VisitDate", "RatedByUserID" }, site: "SiteID", owner: "RatedByUserID",
                 note: "Q48: a contact's rating of a site visit (a site and a day), 1 to 5 with a line of text, after it acknowledged a report of that day (SessionID). One per visit and " +
@@ -948,6 +950,7 @@ public static partial class SyncSchema
                     "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
                     "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri",
                     "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled", "SiteUnitTagPalette", "BadgeInvestigationLevels", "CeCreditsPerCbtItem", ExpiringLinks.SettingKey,
+                    FetalDoseWrites.PatientDetailsSettingKey,
                     .. MoneyTables.SettingKeys
                 ],
                 clientRows: "1 = 1",

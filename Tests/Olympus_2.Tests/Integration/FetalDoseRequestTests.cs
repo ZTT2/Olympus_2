@@ -20,6 +20,7 @@ public class FetalDoseRequestTests
     public void Only_the_asking_account_and_staff_see_the_patient_and_the_letter_goes_back_to_it()
     {
         using var seed = new ClientSiteSeed();
+        Assert.True(FetalDoseRequests.PatientDetailsOn);   // on by default (D-NEW-B3G2a)
         var client = seed.AddAccount("jo", AccessLevels.Client);
         var colleague = seed.AddAccount("kim", AccessLevels.Client);
         Assert.Throws<UnauthorizedAccessException>(() => FetalDoseRequests.Ask(Ask(seed), Now));   // staff don't ask themselves
@@ -89,6 +90,7 @@ public class FetalDoseRequestTests
         seed.As(seed.AddAccount("jo", AccessLevels.Client));
         var site = new ReportSite(seed.Site, "Harbor", [seed.Ct]);
         var vm = new FetalDoseRequestViewModel(new ShadUI.DialogManager(), [site], seed.Site, () => Now);
+        Assert.True(vm.AsksForPatient);
         vm.SendCommand.Execute(null);
         Assert.Equal("Enter the patient's MRN.", vm.ValidationMessage);
         Assert.NotNull(vm.ExamsError);
@@ -103,5 +105,39 @@ public class FetalDoseRequestTests
         vm.SendCommand.Execute(null);
         Assert.Null(vm.ValidationMessage);
         Assert.Single(ClientRequests.ForSites(null), r => r.IsFetalDose);
+    }
+    [Fact]
+    public void With_patient_details_off_the_site_sends_only_its_reference()
+    {
+        using var seed = Olympus_2.Tests.Views.ExpiringLinkAppTests.Seed();   // with the settings table
+        FetalDoseRequests.SetPatientDetails(false);   // an administrator turned it off
+        Assert.False(FetalDoseRequests.PatientDetailsOn);
+        var client = seed.AddAccount("jo", AccessLevels.Client);
+        seed.As(client);
+        Assert.Throws<UnauthorizedAccessException>(() => FetalDoseRequests.SetPatientDetails(true));   // administrators only
+
+        var site = new ReportSite(seed.Site, "Harbor", [seed.Ct]);
+        var vm = new FetalDoseRequestViewModel(new ShadUI.DialogManager(), [site], seed.Site, () => Now);
+        Assert.True(vm.AsksForReference);
+        vm.Exams = "CT abdomen and pelvis";
+        vm.PatientMrn = "MRN-77";   // hidden on the form, never sent
+        vm.SendCommand.Execute(null);
+        Assert.Equal("Enter your reference for this patient.", vm.ValidationMessage);
+        Assert.Contains("patient details", FetalDoseRequests.Problem(Ask(seed) with { Reference = "A-17" }, Today, detailsOn: false));
+        vm.Reference = "A-17";
+        vm.SendCommand.Execute(null);
+        Assert.Null(vm.ValidationMessage);
+
+        var id = Assert.Single(ClientRequests.ForSites(null), r => r.IsFetalDose).Id;
+        var details = FetalDoseRequests.For(id)!;
+        Assert.Equal(("A-17", (string?)null, (string?)null), (details.Reference, details.PatientMrn, details.PatientName));
+        Assert.Contains("Ref. A-17", details.Detail);
+
+        seed.As(seed.Admin);
+        var report = DoseReports.Get(FetalDoseRequests.OpenAsDoseReport(id, seed.Admin, Today))!;
+        Assert.Equal("A-17", report.PatientMrn);   // stands in until staff enter the patient
+        Assert.Contains("Ask the site for the patient's MRN", report.Notes);
+        FetalDoseRequests.SetPatientDetails(true);
+        Assert.True(FetalDoseRequests.PatientDetailsOn);
     }
 }

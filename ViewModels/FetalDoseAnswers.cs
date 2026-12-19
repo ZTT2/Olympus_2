@@ -39,7 +39,7 @@ public static class FetalDoseAnswers
         var site = EquipmentManager.GetSites().Find(s => s.SiteID == request.SiteId)?.Name;
         if (FetalDoseLetters.Draft(report, site, FetalDoseLetters.Physician) is not { } draft) return;
         host.Dialog.CreateDialog("Send the fetal dose letter?",
-                $"The physician letter for MRN {details.PatientMrn} goes to {request.CreatedByName ?? "the person who asked"} as a PDF on your letterhead, " +
+                $"The physician letter for {(details.PatientMrn is { Length: > 0 } mrn ? "MRN " + mrn : "reference " + details.Reference)} goes to {request.CreatedByName ?? "the person who asked"} as a PDF on your letterhead, " +
                 "and the request is marked Answered. Only they and your practice can open it. To change its wording first, use Fetal Dose Letter on the Dosimetry page.")
             .WithPrimaryButton("Send Letter", () =>
             {

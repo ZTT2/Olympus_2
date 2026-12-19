@@ -202,7 +202,7 @@ public class SyncSchemaTests
             "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
             "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri", "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",
-            "SiteUnitTagPalette", "BadgeInvestigationLevels", "CeCreditsPerCbtItem", "ExpiringLinksEnabled",
+            "SiteUnitTagPalette", "BadgeInvestigationLevels", "CeCreditsPerCbtItem", "ExpiringLinksEnabled", "FetalDosePatientDetails",
             "MoneyPhysicistsSeePrices", "MoneyCurrency", "MoneyTaxLabel", "MoneyTaxRate", "MoneyPaymentText", "MoneyPaymentDays", "MoneyFirstInvoiceNumber", "MoneyFirstCreditNumber", "MoneyFirstQuoteNumber"
         }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.DoesNotContain("SuiteSeedLastError", SyncSchema.Find("AppSettings")!.SyncedKeys!);

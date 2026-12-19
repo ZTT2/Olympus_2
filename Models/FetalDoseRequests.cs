@@ -14,20 +14,21 @@ namespace Olympus_2.Models;
 public sealed record FetalDoseAsk(
     int SiteId,
     int? UnitId,
-    string PatientMrn,
+    string? PatientMrn,
     string? PatientName,
     DateTime? PatientBirthDate,
     DateTime ExamDate,
     string Exams,
     double? GestationalWeeks,
     string Urgency,
-    string? Note);
+    string? Note,
+    string? Reference = null);
 
 /// <summary>The patient, the exams and the answer of a fetal dose request (table <c>FetalDoseRequests</c>, B3.08).</summary>
 public sealed record FetalDoseRequest(
     int Id,
     int RequestId,
-    string PatientMrn,
+    string? PatientMrn,
     string? PatientName,
     DateTime? PatientBirthDate,
     DateTime? ExamDate,
@@ -41,14 +42,15 @@ public sealed record FetalDoseRequest(
     string? LetterFileName,
     bool HasLetter,
     string? AnsweredBy,
-    DateTime? AnsweredDate)
+    DateTime? AnsweredDate,
+    string? Reference = null)
 {
     public bool IsUrgent => Urgency == FetalDoseWrites.Urgent;
 
-    /// <summary>"MRN 12345 · Jane Doe · CT abdomen and pelvis on 2026-12-01 · 14 weeks".</summary>
+    /// <summary>"MRN 12345 · Jane Doe · CT abdomen and pelvis on 2026-12-01 · 14 weeks", or "Ref. A-17 · …" without patient details.</summary>
     public string Detail => string.Join(" · ", new[]
     {
-        $"MRN {PatientMrn}", PatientName, ExamDate is { } on ? $"{Exams} on {on.ToIsoDay()}" : Exams,
+        PatientMrn is { Length: > 0 } ? $"MRN {PatientMrn}" : null, Reference is { Length: > 0 } ? $"Ref. {Reference}" : null, PatientName, ExamDate is { } on ? $"{Exams} on {on.ToIsoDay()}" : Exams,
         GestationalWeeks is { } w ? $"{w.ToString("0.#", CultureInfo.CurrentCulture)} weeks" : null
     }.Where(t => !string.IsNullOrWhiteSpace(t)));
 }
@@ -73,7 +75,7 @@ public static class FetalDoseRequests
                                CREATE TABLE IF NOT EXISTS FetalDoseRequests (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                    RequestID  INTEGER NOT NULL,
-                                   PatientMrn  TEXT NOT NULL,
+                                   PatientMrn  TEXT,
                                    PatientName  TEXT,
                                    PatientBirthDate  TEXT,
                                    ExamDate  TEXT NOT NULL,
@@ -91,22 +93,51 @@ public static class FetalDoseRequests
                                    AnsweredDate  TEXT);
                                CREATE UNIQUE INDEX IF NOT EXISTS IX_FetalDoseRequests_Request ON FetalDoseRequests(RequestID);
                                """);
+        Db.EnsureColumns(connection, FetalDoseWrites.Table, (FetalDoseWrites.ReferenceColumn, "TEXT"));
+    }
+
+    /// <summary>
+    /// True when the practice lets a site send the patient's MRN, name and birth date (D-NEW-B3G2a). On by default; an administrator may turn it
+    /// off, and the site then sends only its own reference. The sync service enforces the same setting.
+    /// </summary>
+    public static bool PatientDetailsOn => FetalDoseWrites.IsPatientDetailsOnValue(AppSettings.Get(FetalDoseWrites.PatientDetailsSettingKey));
+
+    /// <summary>Administration › Practice › Fetal Dose Requests: administrators only, audited.</summary>
+    public static void SetPatientDetails(bool on)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can change what a fetal dose request carries.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var before = FetalDoseWrites.IsPatientDetailsOnValue(AppSettings.Get(transaction, FetalDoseWrites.PatientDetailsSettingKey));
+        AppSettings.Set(transaction, FetalDoseWrites.PatientDetailsSettingKey, on ? "1" : FetalDoseWrites.Off);
+        AuditTrail.Record(transaction, "AppSetting", FetalDoseWrites.PatientDetailsSettingKey, AuditTrail.Changed, "Patient details", before ? "On" : "Off", on ? "On" : "Off");
+        transaction.Commit();
     }
 
     private const string Columns =
         "ID, RequestID, PatientMrn, PatientName, PatientBirthDate, ExamDate, Exams, GestationalWeeks, Urgency, Note, CreatedByUserID, CreatedByName, " +
-        "DoseReportID, LetterFileName, Letter IS NOT NULL, AnsweredBy, AnsweredDate";
+        "DoseReportID, LetterFileName, Letter IS NOT NULL, AnsweredBy, AnsweredDate, Reference";
 
     private static FetalDoseRequest Read(SqliteDataReader r) => new(
-        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3), r.Date(4), r.Date(5), r.Str(6) ?? string.Empty, r.Real(7),
-        r.Str(8) ?? FetalDoseWrites.Routine, r.Str(9), r.Int(10), r.Str(11), r.Int(12), r.Str(13), r.Bool(14) == true, r.Str(15), r.Date(16));
+        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2), r.Str(3), r.Date(4), r.Date(5), r.Str(6) ?? string.Empty, r.Real(7),
+        r.Str(8) ?? FetalDoseWrites.Routine, r.Str(9), r.Int(10), r.Str(11), r.Int(12), r.Str(13), r.Bool(14) == true, r.Str(15), r.Date(16), r.Str(17));
 
-    /// <summary>Why the request can't be sent, or null.</summary>
-    public static string? Problem(FetalDoseAsk ask, DateTime today)
+    /// <summary>Why the request can't be sent, or null. <paramref name="detailsOn"/>: the practice's <see cref="PatientDetailsOn"/>.</summary>
+    public static string? Problem(FetalDoseAsk ask, DateTime today, bool detailsOn)
     {
-        if (string.IsNullOrWhiteSpace(ask.PatientMrn)) return "Enter the patient's MRN.";
-        if (ask.PatientMrn.Trim().Length > FetalDoseWrites.MaxMrnLength) return $"The MRN is too long ({FetalDoseWrites.MaxMrnLength} characters at most).";
-        if (ask.PatientName?.Trim().Length > FetalDoseWrites.MaxNameLength) return "The patient's name is too long.";
+        if (detailsOn)
+        {
+            if (string.IsNullOrWhiteSpace(ask.PatientMrn)) return "Enter the patient's MRN.";
+            if (ask.PatientMrn.Trim().Length > FetalDoseWrites.MaxMrnLength) return $"The MRN is too long ({FetalDoseWrites.MaxMrnLength} characters at most).";
+            if (ask.PatientName?.Trim().Length > FetalDoseWrites.MaxNameLength) return "The patient's name is too long.";
+        }
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(ask.PatientMrn) || !string.IsNullOrWhiteSpace(ask.PatientName) || ask.PatientBirthDate is not null)
+                return "Your practice does not take patient details with a request. Give your own reference instead.";
+            if (string.IsNullOrWhiteSpace(ask.Reference)) return "Enter your reference for this patient.";
+        }
+        if (ask.Reference?.Trim().Length > FetalDoseWrites.MaxReferenceLength) return $"Keep your reference to {FetalDoseWrites.MaxReferenceLength} characters.";
         if (string.IsNullOrWhiteSpace(ask.Exams)) return "Say which exams the patient had.";
         if (ask.Exams.Trim().Length > FetalDoseWrites.MaxExamsLength) return $"Keep the exams under {FetalDoseWrites.MaxExamsLength} characters.";
         if (ask.ExamDate.Date > today.Date) return "The exam date is in the future.";
@@ -126,10 +157,12 @@ public static class FetalDoseRequests
     /// </summary>
     public static int Ask(FetalDoseAsk ask, DateTime now)
     {
+        var detailsOn = PatientDetailsOn;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var user = ClientAccess.EnsureClientOfSite(transaction, ask.SiteId);
-        if (Problem(ask, now) is { } problem) throw new ArgumentException(problem, nameof(ask));
+        if (Problem(ask, now, detailsOn) is { } problem)
+            throw new ArgumentException(problem, nameof(ask));
         if (ask.UnitId is not null && ClientAccess.SiteOfUnit(transaction, ask.UnitId) != ask.SiteId)
             throw new UnauthorizedAccessException(ClientAccess.OtherSiteMessage);
         ClientAccess.EnsureInArea(transaction, user, ask.UnitId);
@@ -141,11 +174,11 @@ public static class FetalDoseRequests
             ("$site", ask.SiteId), ("$unit", ask.UnitId), ("$kind", FetalDoseWrites.Kind), ("$due", Day(DueDay(ask.Urgency, now))),
             ("$status", ClientWrites.Open), ("$user", user.UserId), ("$name", user.DisplayName), ("$now", stamp));
         var id = (int)Db.Insert(transaction, """
-                                             INSERT INTO FetalDoseRequests (RequestID, PatientMrn, PatientName, PatientBirthDate, ExamDate, Exams, GestationalWeeks,
-                                                                            Urgency, Note, CreatedByUserID, CreatedByName, CreatedDate)
-                                             VALUES ($request, $mrn, $name, $born, $exam, $exams, $weeks, $urgency, $note, $user, $by, $now)
+                                             INSERT INTO FetalDoseRequests (RequestID, PatientMrn, PatientName, PatientBirthDate, Reference, ExamDate, Exams,
+                                                                            GestationalWeeks, Urgency, Note, CreatedByUserID, CreatedByName, CreatedDate)
+                                             VALUES ($request, $mrn, $name, $born, $ref, $exam, $exams, $weeks, $urgency, $note, $user, $by, $now)
                                              """,
-            ("$request", requestId), ("$mrn", ask.PatientMrn.Trim()), ("$name", ask.PatientName.NullIfBlank()), ("$born", Day(ask.PatientBirthDate)),
+            ("$request", requestId), ("$mrn", ask.PatientMrn.NullIfBlank()), ("$ref", ask.Reference.NullIfBlank()), ("$name", ask.PatientName.NullIfBlank()), ("$born", Day(ask.PatientBirthDate)),
             ("$exam", Day(ask.ExamDate)), ("$exams", ask.Exams.Trim()), ("$weeks", ask.GestationalWeeks), ("$urgency", ask.Urgency),
             ("$note", ask.Note.NullIfBlank()), ("$user", user.UserId), ("$by", user.DisplayName), ("$now", stamp));
         AuditTrail.Record(transaction, RequestEntity, Key(requestId), AuditTrail.Created, "Kind", null, FetalDoseWrites.Kind);
@@ -208,7 +241,8 @@ public static class FetalDoseRequests
         var report = new DoseReport
         {
             SiteId = request.SiteId,
-            PatientMrn = details.PatientMrn,
+            // Without patient details the site's reference stands in until staff enter the patient from the site's answer.
+            PatientMrn = details.PatientMrn is { Length: > 0 } mrn ? mrn : Shorten(details.Reference ?? "-", FetalDoseWrites.MaxMrnLength),
             PatientName = details.PatientName,
             PatientDob = details.PatientBirthDate,
             ExamType = DoseReport.Fetal,
@@ -217,6 +251,7 @@ public static class FetalDoseRequests
             Notes = string.Join(Environment.NewLine, new[]
             {
                 $"Asked by {request.CreatedByName ?? "the site"} on {request.CreatedDate.ToIsoDay()} ({details.Urgency}, answer by {request.PreferredTo?.ToIsoDay() ?? "-"}).",
+                details.PatientMrn is { Length: > 0 } ? null : $"Site reference: {details.Reference}. Ask the site for the patient's MRN and name, then enter them here.",
                 $"Exams: {details.Exams}",
                 details.GestationalWeeks is { } w ? $"Gestational age: {w.ToString("0.#", CultureInfo.InvariantCulture)} weeks" : null,
                 details.Note
@@ -269,6 +304,8 @@ public static class FetalDoseRequests
             .FirstOrDefault();
         return data is null ? null : (row.LetterFileName ?? "Fetal dose letter.pdf", data);
     }
+
+    private static string Shorten(string text, int max) => text.Length <= max ? text : text[..max];
 
     private static string Key(int id) => id.ToString(CultureInfo.InvariantCulture);
 

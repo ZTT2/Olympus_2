@@ -21,9 +21,10 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly Func<DateTime> _now;
 
-    public FetalDoseRequestViewModel(DialogManager dialog, IReadOnlyList<ReportSite> sites, int? siteId, Func<DateTime>? now = null)
+    public FetalDoseRequestViewModel(DialogManager dialog, IReadOnlyList<ReportSite> sites, int? siteId, Func<DateTime>? now = null, bool? patientDetailsOn = null)
     {
         _dialog = dialog;
+        AsksForPatient = patientDetailsOn ?? FetalDoseRequests.PatientDetailsOn;
         _now = now ?? (() => DateTime.Now);
         Sites = sites;
         _site = sites.FirstOrDefault(s => s.Id == siteId) ?? (sites.Count == 1 ? sites[0] : null);
@@ -31,6 +32,16 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
     }
 
     public IReadOnlyList<ReportSite> Sites { get; }
+
+    /// <summary>
+    /// The practice takes the patient's MRN, name and birth date with a request (D-NEW-B3G2a, Administration › Practice). Off: the form asks only
+    /// for the site's own reference.
+    /// </summary>
+    public bool AsksForPatient { get; }
+
+    public bool AsksForReference => !AsksForPatient;
+
+    public int MaxReferenceLength => FetalDoseWrites.MaxReferenceLength;
     public bool HasSeveralSites => Sites.Count > 1;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(SiteUnits), nameof(SiteName))]
@@ -43,6 +54,7 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
 
     [ObservableProperty] private Units? _unit;
     [ObservableProperty] private string? _patientMrn;
+    [ObservableProperty] private string? _reference;
     [ObservableProperty] private string? _patientName;
     [ObservableProperty] private DateTime? _patientBirthDate;
     [ObservableProperty] private DateTime? _examDate;
@@ -67,6 +79,7 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
     [ObservableProperty] private string? _validationMessage;
 
     partial void OnPatientMrnChanged(string? value) => MrnError = null;
+    partial void OnReferenceChanged(string? value) => MrnError = null;
     partial void OnExamsChanged(string? value) => ExamsError = null;
     partial void OnExamDateChanged(DateTime? value) => DateError = null;
     partial void OnGestationalWeeksChanged(string? value) => WeeksError = null;
@@ -76,7 +89,8 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
     {
         SiteError = MrnError = ExamsError = DateError = WeeksError = ValidationMessage = null;
         if (Site is null) SiteError = "Choose the site.";
-        if (string.IsNullOrWhiteSpace(PatientMrn)) MrnError = "Enter the patient's MRN.";
+        if (AsksForPatient && string.IsNullOrWhiteSpace(PatientMrn)) MrnError = "Enter the patient's MRN.";
+        if (AsksForReference && string.IsNullOrWhiteSpace(Reference)) MrnError = "Enter your reference for this patient.";
         if (string.IsNullOrWhiteSpace(Exams)) ExamsError = "Say which exams the patient had.";
         if (ExamDate is null) DateError = "Enter the exam date.";
         double? weeks = null;
@@ -88,8 +102,10 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
         ValidationMessage = SiteError ?? MrnError ?? ExamsError ?? DateError ?? WeeksError;
         if (ValidationMessage is not null) return;
 
-        var ask = new FetalDoseAsk(Site!.Id, Unit?.id, PatientMrn!, PatientName, PatientBirthDate, ExamDate!.Value, Exams!, weeks, Urgency, Note);
-        ValidationMessage = FetalDoseRequests.Problem(ask, _now()) ?? Attempt(() => FetalDoseRequests.Ask(ask, _now()), "Could not send the request.");
+        var ask = AsksForPatient
+            ? new FetalDoseAsk(Site!.Id, Unit?.id, PatientMrn, PatientName, PatientBirthDate, ExamDate!.Value, Exams!, weeks, Urgency, Note)
+            : new FetalDoseAsk(Site!.Id, Unit?.id, null, null, null, ExamDate!.Value, Exams!, weeks, Urgency, Note, Reference);
+        ValidationMessage = FetalDoseRequests.Problem(ask, _now(), AsksForPatient) ?? Attempt(() => FetalDoseRequests.Ask(ask, _now()), "Could not send the request.");
         if (ValidationMessage is null) _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 

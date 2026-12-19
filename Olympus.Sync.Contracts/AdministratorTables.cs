@@ -30,6 +30,7 @@ public static class AdministratorTables
             "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled",   // Q14, Q67
             "BadgeInvestigationLevels", "CeCreditsPerCbtItem",   // Q45, Q41
             ExpiringLinks.SettingKey,   // Q87, Q91
+            FetalDoseWrites.PatientDetailsSettingKey,   // B3.08, D-NEW-B3G2a
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.Concat(MoneyTables.SettingKeys).ToFrozenSet(StringComparer.Ordinal);
