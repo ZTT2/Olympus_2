@@ -64,7 +64,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool IsSignedIn => Content is PageViewModel;
 
     /// <summary>The page header's Back button: for a unit's page, which is not in the navigation.</summary>
-    public bool CanGoBack => Content is UnitDetailViewModel;
+    public bool CanGoBack => Content is UnitDetailViewModel or RoomViewModel;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccountInitial))]
@@ -105,6 +105,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void Display(PageViewModel page)
     {
+        if (Content is RoomViewModel room && room != page) room.Stop();   // the Room View's compass stops when it closes
         Content = page;
         OnPropertyChanged(nameof(BackDepth));
         foreach (var item in Navigation) item.IsSelected = item.BrowserPage == page.BrowserPage;
@@ -113,7 +114,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void OpenUnit(string uid)
     {
-        if (_session is { } session) Show(new UnitDetailViewModel(session, uid));
+        if (_session is { } session) Show(new UnitDetailViewModel(session, uid, OpenRoom));
+    }
+
+    private void OpenRoom(string uid, string label)
+    {
+        if (_session is { } session) Show(new RoomViewModel(session, uid, label, RoomSensors.Current));
     }
 
     private void ShowUnitsOf(string siteName)
@@ -179,6 +185,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _back.Clear();
         (AccountName, ShowsIdleWarning) = ("", false);
         _messagesItem.Badge = 0;
+        if (Content is RoomViewModel room) room.Stop();
         Content = new SignInViewModel(_api, Start) { Notice = notice };
         OnPropertyChanged(nameof(BackDepth));
         ClientText.Use(null);   // the sign-in page is English: the next account's language comes with its dashboard

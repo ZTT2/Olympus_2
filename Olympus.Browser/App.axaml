@@ -20,6 +20,7 @@
         <DataTemplate DataType="vm:DashboardViewModel"><views:DashboardView /></DataTemplate>
         <DataTemplate DataType="vm:UnitsViewModel"><views:UnitsView /></DataTemplate>
         <DataTemplate DataType="vm:UnitDetailViewModel"><views:UnitDetailView /></DataTemplate>
+        <DataTemplate DataType="vm:RoomViewModel"><views:RoomView /></DataTemplate>
         <DataTemplate DataType="vm:MessagesViewModel"><views:MessagesView /></DataTemplate>
     </Application.DataTemplates>
 

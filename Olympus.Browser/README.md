@@ -17,6 +17,7 @@ It reads only the `/client/…` endpoints, so an account sees here what it could
 | `BrowserSignIn.cs`, `wwwroot/signin.js` | The sign-in form, which is HTML over the canvas |
 | `wwwroot/keyboard.js` | The page under a phone's keyboard |
 | `BrowserHistory.cs`, `wwwroot/history.js` | The browser's Back button |
+| `BrowserRoomSensors.cs`, `wwwroot/room.js` | The experimental Room View's compass and WebXR check (B3.35) |
 
 ## Rules
 

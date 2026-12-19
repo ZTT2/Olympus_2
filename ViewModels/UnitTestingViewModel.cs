@@ -589,6 +589,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         DeviationSeries = Array.Empty<ISeries>();
         SelectedComparison = null;
         _fleetResults = new List<ResultPoint>();
+        ClearCommons();
     }
 
     private void EnsureComparison()

@@ -13,6 +13,7 @@ public sealed class DataPaths
         RestoreMarker = Path.Combine(Root, "restore-marker");
         Revocations = Path.Combine(Root, "revocations");
         AccessLog = Path.Combine(Root, "access-log");
+        Commons = Path.Combine(Root, "commons.db");
     }
 
     public string Root { get; }
@@ -31,4 +32,7 @@ public sealed class DataPaths
 
     /// <summary>The access-log exports (D228), copied to the bucket by the backup sidecar, which stamps them in <c>copied/</c>.</summary>
     public string AccessLog { get; }
+
+    /// <summary>The benchmark commons (B3.34): a database of its own, so it never touches the row store or the access log.</summary>
+    public string Commons { get; }
 }

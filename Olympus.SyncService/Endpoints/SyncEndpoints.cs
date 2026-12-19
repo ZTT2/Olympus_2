@@ -189,6 +189,11 @@ public static partial class SyncEndpoints
             : client.Unit(context.Auth()!.Account, uid, day) is { } unit ? Results.Ok(unit)
             : Error(404, "not_found"))
             .AddEndpointFilter(SignedIn);
+        // B3.35: the experimental Room View (walls, lead, 5 G line), read through the account's pull like the unit itself.
+        app.MapGet("/client/units/{uid}/room", (string uid, HttpContext context, ClientRoomService rooms, Olympus.SyncService.Commons.RoomThrottle throttle) =>
+            !throttle.Accounts.Admit(context.Auth()!.Account.AccountUid) ? Error(429, "too_many_requests")
+            : rooms.Room(context.Auth()!.Account, uid) is { } room ? Results.Ok(room) : Error(404, "not_found"))
+            .AddEndpointFilter(SignedIn);
         // Messages for the browser client: reads through the account's pull, writes as one push batch through the same checks.
         // A conversation the account may not see looks the same as a missing one.
         app.MapGet("/client/conversations", (HttpContext context, ClientMessagesService messages) =>
@@ -215,6 +220,7 @@ public static partial class SyncEndpoints
         app.MapMailEndpoints();
         app.MapLinkEndpoints();
         app.MapDoseExplainerEndpoints();   // B3.09: the public patient dose pages
+        app.MapCommonsEndpoints();         // B3.34: the benchmark commons, off unless Sync:CommonsKey is set
         MapCalendar(app);
         app.MapPracticeApiEndpoints();   // B3.30: the read-only practice API and the webhooks
     }

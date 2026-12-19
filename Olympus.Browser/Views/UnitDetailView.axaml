@@ -32,6 +32,15 @@
                 </StackPanel>
             </Border>
 
+            <!-- B3.35: the experimental Room View -->
+            <Border Classes="Panel" IsVisible="{Binding CanOpenRoom}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelHeaderPadding}">
+                    <TextBlock Classes="PanelTitle" Text="{look:Text Room.Title}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{look:Text Room.Lead}" />
+                    <Button Name="OpenRoom" Classes="Outline" HorizontalAlignment="Left" Content="{look:Text Room.Open}" Command="{Binding OpenRoomCommand}" />
+                </StackPanel>
+            </Border>
+
             <Border Classes="Panel">
                 <StackPanel>
                     <Border Classes="PanelBar">

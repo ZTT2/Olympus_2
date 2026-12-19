@@ -122,7 +122,10 @@ public sealed record FloorMapTrace
     /// <summary>The MR zones painted on this floor (B3.15), in the order painted: a later box is drawn over an earlier one.</summary>
     public IReadOnlyList<MrZone> MrZones { get; init; } = Array.Empty<MrZone>();
 
-    [JsonIgnore] public bool IsEmpty => Walls.Count == 0 && MrZones.Count == 0;
+    /// <summary>Door openings accepted from Find Walls (B3.33), drawn dashed with the traced walls.</summary>
+    public IReadOnlyList<MapLine> Doors { get; init; } = Array.Empty<MapLine>();
+
+    [JsonIgnore] public bool IsEmpty => Walls.Count == 0 && MrZones.Count == 0 && Doors.Count == 0;
 
     public string? ToJson() => IsEmpty ? null : JsonSerializer.Serialize(this, FloorMapJson.Options);
     public static FloorMapTrace Parse(string? json) => FloorMapJson.Read<FloorMapTrace>(json) ?? new FloorMapTrace();

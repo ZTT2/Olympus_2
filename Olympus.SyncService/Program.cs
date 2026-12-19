@@ -49,6 +49,9 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed,
     sp.GetRequiredService<RevocationJournal>()));
 builder.Services.AddSingleton<AccountStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Commons.CommonsStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Commons.CommonsThrottle>();
+builder.Services.AddSingleton<Olympus.SyncService.Commons.RoomThrottle>();
 builder.Services.AddSingleton<Olympus.SyncService.Calendar.CalendarFeedStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
@@ -74,6 +77,7 @@ builder.Services.AddSingleton<ClientScopes>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<PullService>();
 builder.Services.AddSingleton<ClientReadService>();
+builder.Services.AddSingleton<ClientRoomService>();
 builder.Services.AddSingleton<ClientMessagesService>();
 // The browser client (a page on another origin) may call the service only from the origins listed in Sync:BrowserOrigins; none by default.
 // Bearer tokens only, never cookies, so credentials are not allowed.

@@ -25,8 +25,10 @@ public sealed partial class FloorMapsViewModel
 
     partial void OnShowsTraceChanged(bool value) => RaiseScene();
 
-    public bool HasTrace => Floor?.Trace.Walls.Count > 0;
-    public string TraceText => Floor?.Trace.Walls.Count is { } n and > 0 ? n.Plural("wall") + " traced" : "Nothing traced yet.";
+    public bool HasTrace => Floor?.Trace.Walls.Count + Floor?.Trace.Doors.Count > 0;
+    public string TraceText => Floor?.Trace is { } t && t.Walls.Count + t.Doors.Count > 0
+        ? t.Walls.Count.Plural("wall") + (t.Doors.Count > 0 ? " and " + t.Doors.Count.Plural("door") : "") + " traced"
+        : "Nothing traced yet.";
 
     private void RaiseTrace()
     {
@@ -47,6 +49,7 @@ public sealed partial class FloorMapsViewModel
         IsSimplifying = false;
         IsSettingScale = false;
         IsTracing = true;
+        ClearProposals();
         RaiseTrace();
         RaiseScene();
     }
@@ -55,20 +58,42 @@ public sealed partial class FloorMapsViewModel
     private void CloseTrace()
     {
         IsTracing = false;
+        ClearProposals();
         if (Tool == FloorMapTool.TraceEdit) Tool = FloorMapTool.Select;
         RaiseScene();
     }
 
-    /// <summary>Trace Walls (beta): replaces the trace with the long straight ink runs of the drawing as shown.</summary>
+    /// <summary>Trace Walls (beta): replaces the trace (its doors too) with the long straight ink runs of the drawing as shown.</summary>
     [RelayCommand]
     private void TraceWalls()
     {
-        if (!CanEdit || Floor?.Id is not { } id || _shown is not { } shown || _transform is not { } t) return;
+        if (!CanEdit || Floor is not { Id: { } id } map || _shown is not { } shown || _transform is not { } t) return;
         var walls = FloorMapImage.TraceWalls(shown)
             .Select(w => (A: t.ToOriginal(w.A), B: t.ToOriginal(w.B)))
             .Select(w => new MapLine(Clamp(w.A.X), Clamp(w.A.Y), Clamp(w.B.X), Clamp(w.B.Y))).ToList();
-        SaveWalls(id, walls);
+        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, map.Trace with { Walls = walls, Doors = Array.Empty<MapLine>() }))) return;
+        ClearProposals();
+        Reload();
+        RaiseTrace();
         if (walls.Count == 0) NotifyUser("No walls found", "Try Clean Up and Blank Out in Simplify first, or draw the walls.", false);
+    }
+
+    /// <summary>Draw Wall's click: takes off the traced wall or door nearest the click (within a small distance).</summary>
+    private void TracedLineClicked(MapPoint point)
+    {
+        if (!CanEdit || Floor is not { Id: { } id } map) return;
+        const double reach = 0.01;
+        var p = new ViewPoint(point.X, point.Y);
+        double Distance(MapLine l) => WallFinder.Distance(p, new ViewPoint(l.X1, l.Y1), new ViewPoint(l.X2, l.Y2));
+        var wall = map.Trace.Walls.Where(l => Distance(l) <= reach).OrderBy(Distance).FirstOrDefault();
+        var door = map.Trace.Doors.Where(l => Distance(l) <= reach).OrderBy(Distance).FirstOrDefault();
+        if (wall is null && door is null) return;
+        var trace = door is not null && (wall is null || Distance(door) <= Distance(wall))
+            ? map.Trace with { Doors = map.Trace.Doors.Where(d => !ReferenceEquals(d, door)).ToList() }
+            : map.Trace with { Walls = map.Trace.Walls.Where(w => !ReferenceEquals(w, wall)).ToList() };
+        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, trace))) return;
+        Reload();
+        RaiseTrace();
     }
 
     private static double Clamp(double v) => Math.Clamp(v, 0, 1);
@@ -99,7 +124,9 @@ public sealed partial class FloorMapsViewModel
     private void ClearTrace()
     {
         if (!CanEdit || Floor?.Id is not { } id) return;
-        SaveWalls(id, new List<MapLine>());
+        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, Floor.Trace with { Walls = Array.Empty<MapLine>(), Doors = Array.Empty<MapLine>() }))) return;
+        Reload();
+        RaiseTrace();
     }
 
     /// <summary>Saves the walls and keeps the rest of the drawing data (the MR zones, B3.15).</summary>

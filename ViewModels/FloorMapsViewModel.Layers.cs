@@ -21,7 +21,7 @@ public sealed partial class FloorMapsViewModel
         FloorMapTool.FindRoom => RoomMessage ?? "Click inside the selected unit's room. Esc stops.",
         FloorMapTool.Note => "Click where the note goes: inside a room outline it is about that room's unit. Esc stops.",
         FloorMapTool.Entrance => "Click the floor's entrance: where the walking route starts. Esc stops.",
-        FloorMapTool.TraceEdit => "Drag along a wall to add it. Esc stops.",
+        FloorMapTool.TraceEdit => "Drag along a wall to add it; click a traced wall or door to take it off. Esc stops.",
         FloorMapTool.Lift => "Click the lift or stairs to the next floor: where the walking route ends. Esc stops.",
         FloorMapTool.MrZone => $"Drag a box for Zone {MrZone.Roman(ZoneLevel)}; click a zone to take it off. Esc stops.",
         _ => null
@@ -35,6 +35,7 @@ public sealed partial class FloorMapsViewModel
         else if (Tool == FloorMapTool.Note) NoteClicked(point);
         else if (Tool is FloorMapTool.Entrance or FloorMapTool.Lift) PathPointClicked(point);
         else if (Tool == FloorMapTool.MrZone) ZoneClicked(point);
+        else if (Tool == FloorMapTool.TraceEdit) TracedLineClicked(point);
     }
     private partial void ToolDragged(ViewPoint from, ViewPoint to)
     {

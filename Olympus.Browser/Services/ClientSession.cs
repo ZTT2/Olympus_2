@@ -37,6 +37,9 @@ public sealed class ClientSession
     public Task<ClientUnitDetail> UnitAsync(string uid) =>
         GetAsync(WithToday($"/client/units/{Uri.EscapeDataString(uid)}"), WireJson.Default.ClientUnitDetail);
 
+    /// <summary>The experimental Room View of a unit (B3.35).</summary>
+    public Task<ClientRoomResponse> RoomAsync(string uid) => GetAsync(ClientRoom.Path(uid), WireJson.Default.ClientRoomResponse);
+
     public Task<ClientConversationsResponse> ConversationsAsync() => GetAsync("/client/conversations", WireJson.Default.ClientConversationsResponse);
 
     public Task<ClientConversationDetail> ConversationAsync(string uid) =>

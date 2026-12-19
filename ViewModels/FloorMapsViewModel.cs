@@ -455,7 +455,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
             .OrderBy(v => v.Selected).ToList();
         return new FloorMapScene(_picture, _transform, markers, NotesOnFloor(map), WallsOnFloor(map), RouteOnFloor(map), ToolPoints.ToList(),
             ShowsEntrance(map) ? map.Paths.Entrance : null, ShowsEntrance(map) ? map.Paths.Lift : null, ToolHint, map.MetresPerPixel, map.PixelWidth,
-            DrawingOpacity(map), MrOverlays(map));
+            DrawingOpacity(map), [.. MrOverlays(map), .. TraceOverlays(map)]);
     }
 
     private FloorMapMarkerVisual Visual(UnitMapMarker marker, MapUnit unit) => new(

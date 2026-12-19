@@ -103,6 +103,24 @@
                 </StackPanel>
                 </ScrollViewer>
 
+                <!-- B3.34: the same model at other practices (benchmark commons, only when it is on) -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsCommons}">
+                    <TextBlock Classes="SectionTitle" Text="Other Practices (experimental)" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="This unit's mean in its latest year against the same model at other practices in the benchmark commons. Asks the commons with the make and model only." />
+                    <Button Classes="Outline" HorizontalAlignment="Left" Content="Compare with Other Practices" Command="{Binding CompareWithCommonsCommand}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding CommonsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding CommonsMessage}" />
+                    <ItemsControl ItemsSource="{Binding CommonsPlaces}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="services:CommonsPlace">
+                                <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap" Text="{Binding TestName}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- Difference from the model, all tests -->
                 <Border Classes="Panel Padded">
                     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
