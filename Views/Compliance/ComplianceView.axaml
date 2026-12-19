@@ -21,7 +21,13 @@
             </TabControl.ItemTemplate>
             <TabControl.ContentTemplate>
                 <DataTemplate x:DataType="vm:ComplianceTabViewModel">
-                    <cviews:ComplianceTabView />
+                    <!-- The Radiation Safety tab holds its own row of parts (B3 G4); every other tab is one list and form -->
+                    <ContentControl Content="{Binding}">
+                        <ContentControl.DataTemplates>
+                            <DataTemplate x:DataType="vm:RadiationSafetyTabViewModel"><cviews:RadiationSafetyView /></DataTemplate>
+                            <DataTemplate x:DataType="vm:ComplianceTabViewModel"><cviews:ComplianceTabView /></DataTemplate>
+                        </ContentControl.DataTemplates>
+                    </ContentControl>
                 </DataTemplate>
             </TabControl.ContentTemplate>
         </TabControl>

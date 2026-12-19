@@ -29,6 +29,12 @@ public sealed record MapRect(double X, double Y, double W, double H)
     }
 }
 
+/// <summary>
+/// A shape drawn on the floor map under the markers (B3.15: MR zones and fringe-field lines; any later layer): its corners in fractions of the
+/// drawing, a Site Map tone, filled or outline only, dashed or solid, and a label at its first point (a closed shape: at its top).
+/// </summary>
+public sealed record FloorMapOverlay(IReadOnlyList<MapPoint> Points, PinTone Tone, bool Filled, bool Dashed, string? Label, bool Closed = true);
+
 /// <summary>A line on a drawing (a traced wall), in fractions of the original drawing.</summary>
 public sealed record MapLine(double X1, double Y1, double X2, double Y2);
 
@@ -94,12 +100,29 @@ public sealed record FloorMapPaths
     public static FloorMapPaths Parse(string? json) => FloorMapJson.Read<FloorMapPaths>(json) ?? new FloorMapPaths();
 }
 
-/// <summary>The traced drawing of a floor map (glossary: Traced drawing): wall lines over the import, in fractions.</summary>
+/// <summary>
+/// An MR safety zone painted on a floor map (B3.15; glossary: MR zone): a box in fractions of the drawing and its ACR zone, I to IV
+/// (ACR Manual on MR Safety: Zone I open to the public, II the screening area, III restricted to screened people, IV the magnet room).
+/// </summary>
+public sealed record MrZone(int Level, MapRect Area)
+{
+    public const int Lowest = 1, Highest = 4;
+
+    /// <summary>"Zone III".</summary>
+    [JsonIgnore] public string Name => "Zone " + Roman(Level);
+
+    public static string Roman(int level) => level switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", _ => level.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+}
+
+/// <summary>The traced drawing of a floor map (glossary: Traced drawing): wall lines over the import, in fractions, and the painted MR zones (B3.15).</summary>
 public sealed record FloorMapTrace
 {
     public IReadOnlyList<MapLine> Walls { get; init; } = Array.Empty<MapLine>();
 
-    [JsonIgnore] public bool IsEmpty => Walls.Count == 0;
+    /// <summary>The MR zones painted on this floor (B3.15), in the order painted: a later box is drawn over an earlier one.</summary>
+    public IReadOnlyList<MrZone> MrZones { get; init; } = Array.Empty<MrZone>();
+
+    [JsonIgnore] public bool IsEmpty => Walls.Count == 0 && MrZones.Count == 0;
 
     public string? ToJson() => IsEmpty ? null : JsonSerializer.Serialize(this, FloorMapJson.Options);
     public static FloorMapTrace Parse(string? json) => FloorMapJson.Read<FloorMapTrace>(json) ?? new FloorMapTrace();
@@ -200,6 +223,12 @@ public sealed class UnitMapMarker
     public DateTime? ModifiedDate { get; set; }
 
     public MapPoint Point => new(X, Y);
+
+    /// <summary>
+    /// An MR unit's bore axis on the drawing (B3.15), in degrees clockwise from the drawing's horizontal (0 to 179); null until set, drawn as 0.
+    /// The fringe-field lines are stretched along it.
+    /// </summary>
+    public double? BoreAngle { get; set; }
 }
 
 /// <summary>A note on a floor map, about a unit's room or a spot (glossary: Room note), with an optional photo.</summary>

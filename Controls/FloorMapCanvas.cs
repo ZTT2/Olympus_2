@@ -39,7 +39,10 @@ public enum FloorMapTool
     Note,
 
     /// <summary>Drag a line: a wall added to the traced drawing; click a traced wall: it is removed.</summary>
-    TraceEdit
+    TraceEdit,
+
+    /// <summary>Drag a box: an MR zone of the chosen level (B3.15); click a zone: it is taken off.</summary>
+    MrZone
 }
 
 /// <summary>One unit marker as drawn (glossary: Unit marker).</summary>
@@ -60,7 +63,8 @@ public sealed record FloorMapScene(
     string? ToolText,
     double? MetresPerPixel,
     int PixelWidth,
-    double DrawingOpacity = 1);
+    double DrawingOpacity = 1,
+    IReadOnlyList<FloorMapOverlay>? Overlays = null);
 
 /// <summary>The view model behind a <see cref="FloorMapCanvas"/>: what to draw and what the gestures do (D52: no reference back).</summary>
 public interface IFloorMapCanvasHost
@@ -230,6 +234,8 @@ public sealed class FloorMapCanvas : Control
         foreach (var wall in scene.Walls)
             context.DrawLine(wallPen, Screen(scene, new MapPoint(wall.X1, wall.Y1)), Screen(scene, new MapPoint(wall.X2, wall.Y2)));
 
+        foreach (var overlay in scene.Overlays ?? []) DrawOverlay(context, scene, overlay);
+
         foreach (var marker in scene.Markers.Where(m => m.ShowOutline && m.Outline is { Count: >= 3 }))
             DrawOutline(context, scene, marker);
 
@@ -291,6 +297,29 @@ public sealed class FloorMapCanvas : Control
         }
     }
 
+    private void DrawOverlay(DrawingContext context, FloorMapScene scene, FloorMapOverlay overlay)
+    {
+        if (overlay.Points.Count < 2) return;
+        var tone = ToneBrush(overlay.Tone);
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
+        {
+            g.BeginFigure(Screen(scene, overlay.Points[0]), overlay.Filled && overlay.Closed);
+            foreach (var p in overlay.Points.Skip(1)) g.LineTo(Screen(scene, p));
+            g.EndFigure(overlay.Closed);
+        }
+
+        var pen = new Pen(tone, overlay.Filled ? 1.5 : 2.5) { DashStyle = overlay.Dashed ? new DashStyle(new double[] { 4, 2.5 }, 0) : null };
+        context.DrawGeometry(overlay.Filled ? Faint(tone, 0.18) : null, pen, geometry);
+        if (overlay.Label is not { Length: > 0 } text) return;
+        var top = overlay.Closed ? overlay.Points.OrderBy(p => Screen(scene, p).Y).First() : overlay.Points[0];
+        var at = Screen(scene, top);
+        var label = Text(text, Brush("ForegroundColor"), 11, FontWeight.SemiBold);
+        var box = new Rect(at.X - label.Width / 2 - 5, at.Y - label.Height - 6, label.Width + 10, label.Height + 4);
+        context.DrawRectangle(Brush("CardBackgroundColor"), new Pen(tone, 1), box, 4, 4);
+        context.DrawText(label, new Point(box.X + 5, box.Y + 2));
+    }
+
     private void DrawMarker(DrawingContext context, FloorMapScene scene, FloorMapMarkerVisual marker)
     {
         var point = _markerDrag is { } dragged && _pressedMarker?.UnitId == marker.UnitId ? dragged : marker.Point;
@@ -339,7 +368,7 @@ public sealed class FloorMapCanvas : Control
         for (var i = 1; i < points.Count; i++) context.DrawLine(pen, points[i - 1], points[i]);
         foreach (var p in points) context.DrawEllipse(accent, new Pen(Brush("CardBackgroundColor"), 1.5), p, 5, 5);
 
-        if (_pressedAt is { } start && _dragEnd is { } end && _pressedMarker is null && Host?.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline)
+        if (_pressedAt is { } start && _dragEnd is { } end && _pressedMarker is null && Host?.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline or FloorMapTool.MrZone)
             context.DrawRectangle(Faint(accent, 0.12), pen, new Rect(start, end));
         if (_pressedAt is { } s2 && _dragEnd is { } e2 && Host?.Tool == FloorMapTool.TraceEdit)
             context.DrawLine(new Pen(accent, 3), s2, e2);
@@ -429,7 +458,7 @@ public sealed class FloorMapCanvas : Control
             {
                 if (Host.CanMoveMarkers && Host.Tool == FloorMapTool.Select && marker.ShowPoint) _markerDrag = Map(scene, point);
             }
-            else if (Host.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline or FloorMapTool.TraceEdit)
+            else if (Host.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline or FloorMapTool.TraceEdit or FloorMapTool.MrZone)
             {
                 _dragEnd = point;
             }
@@ -476,7 +505,7 @@ public sealed class FloorMapCanvas : Control
 
         if (marker is not null && moved is { } to) host.MarkerMoved(marker.UnitId, MapPoint.Clamp(to.X, to.Y));
         else if (marker is not null && !dragged && host.Tool is FloorMapTool.Select or FloorMapTool.Place) host.MarkerClicked(marker.UnitId);
-        else if (dragged && host.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline or FloorMapTool.TraceEdit)
+        else if (dragged && host.Tool is FloorMapTool.Crop or FloorMapTool.BlankOut or FloorMapTool.DrawOutline or FloorMapTool.TraceEdit or FloorMapTool.MrZone)
             host.DrawingDragged(View(scene, start), View(scene, end));
         else if (!dragged && marker is null) host.DrawingClicked(Map(scene, end), View(scene, end));
         else if (!dragged && marker is not null) host.DrawingClicked(Map(scene, end), View(scene, end));

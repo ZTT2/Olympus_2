@@ -239,7 +239,11 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
     public string SelectedUnitFollowUps => SelectedUnit is { OpenFollowUps: > 0 } u ? u.OpenFollowUps.Plural("open follow-up") : "No open follow-ups";
     public bool SelectedUnitIsPortable => SelectedUnit?.IsPortable == true;
 
-    partial void OnSelectedUnitIdChanged(int? value) => RaiseScene();
+    partial void OnSelectedUnitIdChanged(int? value)
+    {
+        RaiseScene();
+        RaiseMr();
+    }
 
     [RelayCommand]
     private void StartPlacing(int unitId)
@@ -384,6 +388,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
         RaiseRoomState();
         RefreshNotes();
         ResetRoute();
+        RaiseMr();
         RaiseScene();
     }
 
@@ -450,7 +455,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
             .OrderBy(v => v.Selected).ToList();
         return new FloorMapScene(_picture, _transform, markers, NotesOnFloor(map), WallsOnFloor(map), RouteOnFloor(map), ToolPoints.ToList(),
             ShowsEntrance(map) ? map.Paths.Entrance : null, ShowsEntrance(map) ? map.Paths.Lift : null, ToolHint, map.MetresPerPixel, map.PixelWidth,
-            DrawingOpacity(map));
+            DrawingOpacity(map), MrOverlays(map));
     }
 
     private FloorMapMarkerVisual Visual(UnitMapMarker marker, MapUnit unit) => new(

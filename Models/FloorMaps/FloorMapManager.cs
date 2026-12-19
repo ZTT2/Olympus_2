@@ -75,6 +75,9 @@ public static class FloorMapManager
                        AddedDate  TEXT);
                    CREATE INDEX IF NOT EXISTS IX_FloorMapNotes_Map ON FloorMapNotes(FloorMapID);
                    """);
+        // B3.15: an MR unit's bore axis on the drawing, for its fringe-field lines.
+        using var connection = Db.Open();
+        if (!Db.HasColumn(connection, "UnitMapMarkers", "BoreAngle")) Db.Execute(connection, "ALTER TABLE UnitMapMarkers ADD COLUMN BoreAngle REAL");
     }
 
     // ------------------------------------------------------------------ reads
@@ -87,7 +90,7 @@ public static class FloorMapManager
         using var connection = Db.Open();
         var maps = Db.Query(connection, $"SELECT {MapColumns} FROM SiteFloorMaps WHERE SiteID = $s", ReadMap, ("$s", siteId));
         var markers = Db.Query(connection, """
-                                           SELECT m.ID, m.UnitID, m.FloorMapID, m.X, m.Y, m.Outline, m.ModifiedDate
+                                           SELECT m.ID, m.UnitID, m.FloorMapID, m.X, m.Y, m.Outline, m.ModifiedDate, m.BoreAngle
                                            FROM UnitMapMarkers m JOIN SiteFloorMaps f ON f.ID = m.FloorMapID JOIN Units u ON u.ID = m.UnitID
                                            WHERE f.SiteID = $s AND CAST(u.SiteID AS INTEGER) = CAST(f.SiteID AS INTEGER) ORDER BY m.ModifiedDate DESC, m.ID DESC
                                            """, ReadMarker, ("$s", siteId))
@@ -121,7 +124,7 @@ public static class FloorMapManager
     private static UnitMapMarker ReadMarker(SqliteDataReader r) => new()
     {
         Id = r.GetInt32(0), UnitId = r.GetInt32(1), FloorMapId = r.GetInt32(2), X = r.Real(3) ?? 0.5, Y = r.Real(4) ?? 0.5,
-        Outline = FloorMapJson.ReadOutline(r.Str(5)), ModifiedDate = r.Date(6)
+        Outline = FloorMapJson.ReadOutline(r.Str(5)), ModifiedDate = r.Date(6), BoreAngle = r.FieldCount > 7 ? r.Real(7) : null
     };
 
     private static FloorMapNote ReadNote(SqliteDataReader r) => new()
@@ -338,6 +341,20 @@ public static class FloorMapManager
         if (outline is not null && !FloorMapGeometry.Contains(outline, point)) point = FloorMapGeometry.Centre(outline);
         Db.Execute(transaction, "UPDATE UnitMapMarkers SET Outline = $o, X = $x, Y = $y, ModifiedDate = $now WHERE ID = $id",
             ("$id", marker.Id), ("$o", FloorMapJson.Outline(outline)), ("$x", point.X), ("$y", point.Y), ("$now", Iso(DateTime.UtcNow)));
+        transaction.Commit();
+    }
+
+    /// <summary>Turns an MR unit's bore axis on the drawing (B3.15): degrees clockwise from the drawing's horizontal, kept 0 to 179.9.</summary>
+    public static void SetBoreAngle(int unitId, double degrees)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (!double.IsFinite(degrees)) throw new ArgumentException("The bore angle must be a number of degrees.");
+        var angle = Math.Round(((degrees % 180) + 180) % 180, 1);
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (Db.Execute(transaction, "UPDATE UnitMapMarkers SET BoreAngle = $a, ModifiedDate = $now WHERE UnitID = $u",
+                ("$u", unitId), ("$a", angle), ("$now", Iso(DateTime.UtcNow))) == 0)
+            throw new InvalidOperationException("Place the unit on the floor map first.");
         transaction.Commit();
     }
 

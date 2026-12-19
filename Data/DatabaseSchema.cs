@@ -211,6 +211,12 @@ public static class DatabaseSchema
         Models.Compliance.RegulatorInspections.CreateTables();
         Models.Compliance.TeamSkills.CreateTables();
         Models.Compliance.Logbook.CreateTables();
+        Models.RadiationSafety.RadiationIncidents.CreateTables();   // B3 G4: radiation and MR safety
+        Models.RadiationSafety.NmSurveys.CreateTables();
+        Models.RadiationSafety.DecayInStorage.CreateTables();
+        Models.RadiationSafety.MrImplantChecks.CreateTables();
+        Models.RadiationSafety.TechniqueCharts.CreateTables();
+        Models.RadiationSafety.ScatterMaps.CreateTables();
         Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();

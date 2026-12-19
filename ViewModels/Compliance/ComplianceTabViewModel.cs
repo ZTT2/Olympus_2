@@ -11,7 +11,8 @@ using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels.Compliance;
 
-public enum FieldKind { Text, Date, Choice }
+/// <summary>LongText is a text of several lines (a list of points, the facts of an incident).</summary>
+public enum FieldKind { Text, Date, Choice, LongText }
 
 /// <summary>One input of a compliance tab's form. A Choice shows <see cref="Choices"/> and keeps the chosen text in <see cref="Text"/>.</summary>
 public sealed partial class ComplianceField : ObservableObject
@@ -62,6 +63,8 @@ public sealed partial class ComplianceField : ObservableObject
 
     public bool IsText => Kind == FieldKind.Text;
 
+    public bool IsLongText => Kind == FieldKind.LongText;
+
     public bool IsDate => Kind == FieldKind.Date;
 
     public bool IsChoice => Kind == FieldKind.Choice;
@@ -80,10 +83,34 @@ public sealed partial class ComplianceField : ObservableObject
     }
 }
 
-/// <summary>One line of a tab's list: a title, a detail, a status pill with its tone (Ok, Warn, Bad, Info, Neutral) and the record it stands for.</summary>
 /// <summary>A button on a line (Confirm, Exclude, Done): its command already refreshes the tab.</summary>
 public sealed record ComplianceAction(string Label, System.Windows.Input.ICommand Command);
 
+/// <summary>One line of a tab's results panel (B3 G4): a title, a detail, a status pill with its tone and an optional button.</summary>
+public sealed record ComplianceResult(string Title, string Detail, string Status = "", string Tone = "Neutral", ComplianceAction? Action = null)
+{
+    public bool HasStatus => Status.Length > 0;
+
+    public bool HasAction => Action is not null;
+
+    public bool HasDetail => Detail.Length > 0;
+}
+
+/// <summary>
+/// What a tab works out for the line being changed (B3 G4: an incident's deadlines and steps, an implant's conditions against each magnet, a technique
+/// chart's doses), shown above the form with an optional picture and buttons.
+/// </summary>
+public sealed record CompliancePanel(string Title, string? Lead, IReadOnlyList<ComplianceResult> Lines, IReadOnlyList<ComplianceAction>? Actions = null,
+    Avalonia.Media.Imaging.Bitmap? Picture = null)
+{
+    public bool HasLead => !string.IsNullOrEmpty(Lead);
+
+    public IReadOnlyList<ComplianceAction> Buttons => Actions ?? [];
+
+    public bool HasPicture => Picture is not null;
+}
+
+/// <summary>One line of a tab's list: a title, a detail, a status pill with its tone (Ok, Warn, Bad, Info, Neutral) and the record it stands for.</summary>
 public sealed record ComplianceRow(int Id, string Title, string Detail, string Status, string Tone, bool IsChild = false, IReadOnlyList<ComplianceAction>? Actions = null, bool NoEdit = false, bool NoDelete = false)
 {
     public bool HasStatus => Status.Length > 0;
@@ -129,6 +156,20 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     public string SaveText => IsEditing ? "Save Changes" : "Add";
 
     public bool HasNoRows => Rows.Count == 0;
+
+    /// <summary>The results of the line being changed (null: none). A tab sets it in <see cref="Fill"/>; it goes when the change ends.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPanel))] private CompliancePanel? _panel;
+
+    public bool HasPanel => Panel is not null;
+
+    /// <summary>
+    /// True when a saved line stays open in the form with its results (a technique chart, an incident): a new line opens too when <see cref="Add"/>
+    /// set <see cref="Added"/>.
+    /// </summary>
+    protected virtual bool StaysOpenAfterSave => false;
+
+    /// <summary>The id of the line <see cref="Add"/> made, for <see cref="StaysOpenAfterSave"/>.</summary>
+    protected int? Added { get; set; }
 
     /// <summary>The site group chosen on the page, null for all sites; set by the page.</summary>
     public IReadOnlySet<int>? Sites { get; set; }
@@ -202,10 +243,18 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     {
         Try(() =>
         {
+            Added = null;
+            var open = Editing?.Id;
             if (Editing is { } row) Change(row);
-            else Add();
+            else
+            {
+                Add();
+                open = Added;
+            }
+
             CancelEdit();
             Reload();
+            if (StaysOpenAfterSave && open is { } id && Rows.FirstOrDefault(r => r.Id == id) is { } saved) Edit(saved);
         });
     }
 
@@ -278,6 +327,7 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     private void CancelEdit()
     {
         Editing = null;
+        Panel = null;
         foreach (var field in Fields) field.Clear();
     }
 
@@ -299,7 +349,31 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     {
         action();
         Reload();
+        RefreshPanel();
     })));
+
+    /// <summary>Fills the open line again after a button changed it, so its results panel follows (a line that went closes the form).</summary>
+    protected void RefreshPanel()
+    {
+        if (Editing is not { } open) return;
+        if (Rows.FirstOrDefault(r => r.Id == open.Id) is { } row)
+        {
+            Fill(row);
+            Editing = row;
+        }
+        else CancelEdit();
+    }
+
+    /// <summary>A button that runs an async job (a PDF to save): a refusal shows as the tab's message.</summary>
+    protected ComplianceAction ActAsync(string label, Func<Task> action) => new(label, new AsyncRelayCommand(async () =>
+    {
+        ErrorMessage = null;
+        try { await action(); }
+        catch (UnauthorizedAccessException ex) { ErrorMessage = ex.Message; }
+        catch (ArgumentException ex) { ErrorMessage = ex.Message; }
+        catch (InvalidOperationException ex) { ErrorMessage = ex.Message; }
+        catch (IOException ex) { ErrorMessage = "Could not save the file: " + ex.Message; }
+    }));
 
     protected ComplianceField Field(string name) => Fields.First(f => f.Label == name);
 

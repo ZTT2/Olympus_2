@@ -177,3 +177,9 @@ SiteKeys: ID SiteID Kind Label Identifier HolderUserID HolderName OutDate DueBac
 LoneWorkerCheckIns: ID UserID BuddyUserID SiteID Place StartedAt ExpectedEnd State EndedAt SendToken Uid
 OnCallRota: ID WeekStart UserID PersonName Phone Hours Notes Uid
 UnitDowntime: ID UnitID Kind ServiceCallID IssueID FromDate ToDate Reason Uid
+RadiationIncidents: ID SiteID UnitID Reference Kind EventDate DiscoveredAt Summary Facts PeopleTold DoseEstimate DoseReportID RuleKey CustomCitation CustomNoticeHours CustomReportDays NotifiedDate ReportSentDate StepsDone RootCause Actions ClosedDate ClosedBy CreatedBy CreatedDate Uid
+NmSurveys: ID SiteID Kind SurveyDate Area Nuclide Instrument Background Efficiency ReadingUnit ActionLevel Points SurveyedBy Notes Uid
+DecayStorageItems: ID SiteID Label Nuclide SealedDate HoldHalfLives SurveyDate Instrument Background SurfaceReading ReadingUnit SurveyedBy DisposedDate LabelsRemoved Notes Uid
+MrImplantChecks: ID SiteID Implant Manufacturer ModelNumber FieldStrengths MaxSfg WholeBodySar HeadSar B1Rms OperatingMode BoreType OtherConditions LabelSource CheckedDate CheckedBy Notes Uid
+TechniqueCharts: ID UnitID Title Receptor Outputs OutputDistanceCm BackscatterFactor Rows Notes ModifiedDate Uid
+ScatterMaps: ID UnitID Title Source RoomWidth RoomLength CentreX CentreY Distribution PatientsPerWeek ReadingUnit Points Staff Notes ModifiedDate Uid

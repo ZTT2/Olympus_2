@@ -23,6 +23,7 @@ public sealed partial class FloorMapsViewModel
         FloorMapTool.Entrance => "Click the floor's entrance: where the walking route starts. Esc stops.",
         FloorMapTool.TraceEdit => "Drag along a wall to add it. Esc stops.",
         FloorMapTool.Lift => "Click the lift or stairs to the next floor: where the walking route ends. Esc stops.",
+        FloorMapTool.MrZone => $"Drag a box for Zone {MrZone.Roman(ZoneLevel)}; click a zone to take it off. Esc stops.",
         _ => null
     };
     private partial bool ShowsPoints => true;
@@ -33,11 +34,13 @@ public sealed partial class FloorMapsViewModel
         else if (Tool == FloorMapTool.FindRoom) RoomFound(view);
         else if (Tool == FloorMapTool.Note) NoteClicked(point);
         else if (Tool is FloorMapTool.Entrance or FloorMapTool.Lift) PathPointClicked(point);
+        else if (Tool == FloorMapTool.MrZone) ZoneClicked(point);
     }
     private partial void ToolDragged(ViewPoint from, ViewPoint to)
     {
         if (Tool is FloorMapTool.Crop or FloorMapTool.BlankOut) SimplifyDragged(from, to);
         else if (Tool == FloorMapTool.DrawOutline) RoomDragged(from, to);
         else if (Tool == FloorMapTool.TraceEdit) WallDragged(from, to);
+        else if (Tool == FloorMapTool.MrZone) ZoneDragged(from, to);
     }
 }
