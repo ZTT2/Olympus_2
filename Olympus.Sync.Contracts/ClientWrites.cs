@@ -90,6 +90,7 @@ public static class ClientWrites
             ["ClientRequests"] = (100, long.MaxValue),
             ["UnitDownMarks"] = (50, long.MaxValue),
             ["VisitRatings"] = (50, long.MaxValue),
+            [FetalDoseWrites.Table] = (20, long.MaxValue),
         };
 
     /// <summary>
@@ -120,6 +121,8 @@ public static class ClientWrites
 
         // #41, Q29, Q76, Q48: requests and unit changes, unit down marks, visit ratings.
         .. SiteReportWrites.Rules,
+        // B3.08: the patient and exams of the account's own fetal dose request.
+        .. FetalDoseWrites.Rules,
         // #41: withdraw your own open or acknowledged request.
         new("ClientRequests", ClientWriteKind.Update, ["Status"],
             Before: "Status IN ('" + Open + "', '" + Acknowledged + "')",
@@ -243,7 +246,7 @@ public static class ClientWrites
     /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
     private static readonly FrozenSet<string> EventDates =
         new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate", "StartedDate", "SentDate", "ReadDate", "AddedDate",
-                "AnsweredDate", "ProvidedDate", "MarkedDate", "ReceivedDate", "RatedDate", "ModifiedDate" }
+                "AnsweredDate", "ProvidedDate", "MarkedDate", "ReceivedDate", "RatedDate", "ModifiedDate", "ExamDate", "PatientBirthDate" }
             .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Text a client writes with a length limit (characters).</summary>
@@ -257,7 +260,7 @@ public static class ClientWrites
         [("SentDate", "AcknowledgedDate"), ("NotifiedDate", "ClientResponseDate"), ("PreferredFrom", "PreferredTo")];
 
     /// <summary>Numbers a client writes (a QC record's value: QC values are numbers; a pass/fail check has none).</summary>
-    private static readonly FrozenSet<string> Numbers = new[] { "ResultValue", "Stars" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenSet<string> Numbers = new[] { "ResultValue", "Stars", "GestationalWeeks" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A date as written: an ISO date (<c>yyyy-MM-dd</c>, optionally with a time) that parses, else null.</summary>
     public static DateTime? ParseDate(string? text) =>
@@ -299,6 +302,7 @@ public static class ClientWrites
             && row["Note"] is JsonValue note && note.TryGetValue<string>(out var noteText) && noteText.Length > MaxNoteLength)
             return $"Note is longer than {MaxNoteLength} characters";
         if (SiteReportWrites.ValueProblem(rule.Table, row) is { } report) return report;
+        if (FetalDoseWrites.ValueProblem(rule.Table, row) is { } fetal) return fetal;
         // A preferred day of a visit answer is not in the past (yesterday allowed for time zones), as the app checks.
         if (string.Equals(rule.Table, "VisitAnswers", StringComparison.OrdinalIgnoreCase))
             foreach (var column in PlanDates)

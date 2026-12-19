@@ -12,8 +12,11 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>One of the sites' visit and retest requests on the Client Dashboard (#41, D305), with Withdraw for its maker.</summary>
-public sealed record ClientRequestRow(ClientRequest Request, string Subject, bool CanWithdraw, bool IsPreview = false)
+public sealed record ClientRequestRow(ClientRequest Request, string Subject, bool CanWithdraw, bool IsPreview = false, bool IsMine = false)
 {
+    /// <summary>An answered fetal dose request of this account: its letter can be saved (B3.08). Other accounts of the site never get it.</summary>
+    public bool CanDownloadLetter => IsMine && Request.IsFetalDose && Request.Status == FetalDoseWrites.Answered;
+
     public string Title => Request.Title;
     public string Detail => $"{Subject} · {Request.PreferredText}";
     public bool IsOpen => Request.IsOpen;
@@ -25,6 +28,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
         ClientWrites.Acknowledged => "Acknowledged: being planned",
         ClientWrites.Declined => "Declined: see note",
         SiteReportWrites.Accepted => "Accepted: your units are updated",
+        FetalDoseWrites.Answered => IsMine ? "Answered: letter ready" : "Answered",
         _ => Request.Status
     };
 
@@ -32,7 +36,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
     public string StatusTone => Request.Status switch
     {
         ClientWrites.Open or ClientWrites.Acknowledged => "Info",
-        ClientWrites.Scheduled or SiteReportWrites.Accepted => "Ok",
+        ClientWrites.Scheduled or SiteReportWrites.Accepted or FetalDoseWrites.Answered => "Ok",
         ClientWrites.Declined => "Warn",
         _ => "Neutral"
     };
@@ -122,12 +126,12 @@ public sealed partial class ClientDashboardViewModel
         var sites = _all.Sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
         Requests = (data.Requests ?? []).Select(r => new ClientRequestRow(r,
                 r.UnitId is { } u && units.TryGetValue(u, out var unit) ? unit : sites.GetValueOrDefault(r.SiteId, string.Empty),
-                CanRespond && r.IsOpen && r.CreatedByUserId == me, IsPreview: !CanRespond))
+                CanRespond && r.IsOpen && r.CreatedByUserId == me, IsPreview: !CanRespond, IsMine: CanRespond && r.CreatedByUserId == me))
             .ToList();
         foreach (var name in new[]
                  {
                      nameof(Requests), nameof(HasRequests), nameof(CanRespond), nameof(RespondTip), nameof(AcknowledgeTip), nameof(WithdrawTip),
-                     nameof(RequestVisitTip), nameof(ConfirmVisitTip), nameof(AskToMoveVisitTip), nameof(UnitChangeTip), nameof(MarkUnitTip), nameof(RateTip)
+                     nameof(RequestVisitTip), nameof(ConfirmVisitTip), nameof(AskToMoveVisitTip), nameof(UnitChangeTip), nameof(MarkUnitTip), nameof(RateTip), nameof(FetalDoseTip)
                  })
             OnPropertyChanged(name);
     }

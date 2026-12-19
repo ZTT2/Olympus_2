@@ -190,6 +190,7 @@ public static class DatabaseSchema
         TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
+        FetalDoseRequests.CreateTables();   // B3.08
         UnitDownMarks.CreateTables();   // a site marks a unit down or back (Q76)
         VisitRatings.CreateTables();   // a contact rates a visit (Q48)
         Models.Messages.Conversations.CreateTables();

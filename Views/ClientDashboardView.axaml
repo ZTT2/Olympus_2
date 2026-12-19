@@ -85,6 +85,12 @@
                         <LucideIcon Kind="PowerOff" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem x:Name="FetalDoseItem" Header="{x:Static viewmodel:SiteReportDialogs.FetalDoseText}" IsEnabled="{Binding CanRespond}" ToolTip.ShowOnDisabled="True"
+                          ToolTip.Tip="{Binding FetalDoseTip}" Command="{Binding RequestFetalDoseCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Baby" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem x:Name="DownloadReportsItem" Header="{x:Static viewmodel:SiteReportDialogs.DownloadText}" Command="{Binding DownloadReportsCommand}">
                     <MenuItem.Icon>
                         <LucideIcon Kind="Download" />
@@ -349,7 +355,7 @@
                             <ListBox Classes="ClientRows" ItemsSource="{Binding Requests}" IsVisible="{Binding HasRequests}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="viewmodel:ClientRequestRow">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                             <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                 <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
@@ -361,6 +367,16 @@
                                                     ToolTip.Tip="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).WithdrawTip}"
                                                     Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).WithdrawRequestCommand}"
                                                     CommandParameter="{Binding}" />
+                                            <!-- B3.08: the letter of an answered fetal dose request, for the account that asked -->
+                                            <Button Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" IsVisible="{Binding CanDownloadLetter}"
+                                                    ToolTip.Tip="Save the fetal dose letter your physicist sent (PDF)"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).DownloadFetalLetterCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="Download" />
+                                                    <TextBlock Text="Save Letter…" />
+                                                </StackPanel>
+                                            </Button>
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>

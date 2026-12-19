@@ -29,12 +29,15 @@ public partial class DashboardViewModel
             data ??= SitesAndUnits.Read();
             var units = data.Units.Where(u => u.id is not null).GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
             var sites = data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);
-            return (Requests: ClientRequests.Open().Select(r =>
+            var open = ClientRequests.Open();
+            var fetal = FetalDoseRequests.ForRequests(open.Where(r => r.IsFetalDose).Select(r => r.Id));
+            return (Requests: open.Select(r =>
             {
                 var site = sites.GetValueOrDefault(r.SiteId, string.Empty);
                 var gone = r.IsUnitChange && r.NewUnit is not null ? "replaces " : "";
                 var subject = r.UnitId is { } u && units.TryGetValue(u, out var unit) ? $"{gone}{Units.MakeModelLabel(unit)} · {site}" : site;
-                return WorkItem.For(r, subject);
+                var details = fetal.GetValueOrDefault(r.Id);
+                return WorkItem.For(r, subject, DateTime.Today, details, FetalDoseAnswers.LetterReady(details));
             }).ToList(), Down: DownMarkRow.Read(units, sites));
         }, read =>
         {
@@ -76,6 +79,12 @@ public partial class DashboardViewModel
         if (request.IsUnitChange)
         {
             SiteReportAnswers.Accept(ReportHost, request);
+            return;
+        }
+        if (request.IsFetalDose)
+        {
+            if (item.FetalLetterReady) FetalDoseAnswers.SendLetter(ReportHost, request);
+            else FetalDoseAnswers.OpenAsDoseReport(ReportHost, request);
             return;
         }
 

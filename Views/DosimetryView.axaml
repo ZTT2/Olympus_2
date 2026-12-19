@@ -539,6 +539,14 @@
                                                 <TextBlock Text="Copy Text" />
                                             </StackPanel>
                                         </Button>
+                                        <!-- B3.08: the report came from a site's fetal dose request: send this letter back to the person who asked -->
+                                        <Button Classes="Secondary" IsVisible="{Binding HasLetterRequest}" Command="{Binding SendLetterToSiteCommand}"
+                                                ToolTip.Tip="Send this letter as a PDF to the person at the site who asked; the request becomes Answered">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Send" />
+                                                <TextBlock Text="Send to the Site" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button Classes="Ghost" Content="Close" Command="{Binding CloseLetterCommand}" />
                                     </StackPanel>
                                 </StackPanel>

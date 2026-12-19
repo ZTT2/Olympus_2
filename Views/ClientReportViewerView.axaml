@@ -53,6 +53,12 @@
                         <LucideIcon Kind="Replace" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem x:Name="FetalDoseItem" Header="{x:Static vm:SiteReportDialogs.FetalDoseText}" IsVisible="{Binding CanReportUnitChange}"
+                          ToolTip.Tip="{x:Static vm:SiteReportDialogs.FetalDoseTip}" Command="{Binding RequestFetalDoseCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Baby" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem x:Name="MarkUnitItem" Header="{Binding MarkUnitText}" IsVisible="{Binding CanMarkUnit}" Command="{Binding MarkUnitCommand}">
                     <MenuItem.Icon>
                         <LucideIcon Kind="PowerOff" />

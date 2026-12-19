@@ -35,6 +35,7 @@ public static class SiteReportWrites
     public static IReadOnlyList<ClientWriteRule> Rules { get; } =
     [
         // #41: ask for a visit or a retest (a retest may name the follow-up it is for, D309). Q29: report a unit added, removed or replaced.
+        // B3.08: ask for a fetal dose estimate (the patient is in the account's own FetalDoseRequests row, never here).
         new("ClientRequests", ClientWriteKind.Insert,
             ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate", "TestIssueID",
              "Modality", "Make", "Model", "SerialNumber", "Room", "EventDate"],
@@ -43,7 +44,8 @@ public static class SiteReportWrites
                    "OR (TestIssueID IS NULL AND PreferredFrom IS NULL AND PreferredTo IS NULL AND EventDate IS NOT NULL AND (" +
                    "(Kind = '" + UnitAdded + "' AND UnitID IS NULL AND " + NewUnit + ") " +
                    "OR (Kind = '" + UnitRemoved + "' AND UnitID IS NOT NULL AND " + NoNewUnit + ") " +
-                   "OR (Kind = '" + UnitReplaced + "' AND UnitID IS NOT NULL AND " + NewUnit + "))))",
+                   "OR (Kind = '" + UnitReplaced + "' AND UnitID IS NOT NULL AND " + NewUnit + "))) " +
+                   "OR " + FetalDoseWrites.RequestRule + ")",
             OwnColumn: "CreatedByUserID", NameColumn: "CreatedByName"),
 
         // Q76: mark a unit down, or back, with a reason. Insert only: the newest mark counts, and staff answer with their own rows.

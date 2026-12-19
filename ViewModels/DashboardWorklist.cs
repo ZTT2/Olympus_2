@@ -66,7 +66,13 @@ public enum WorkAction
     ScheduleRequest,
 
     /// <summary>"Accept" on a unit change that a site reported: the unit register follows it (<see cref="ClientRequests.AcceptUnitChange"/>).</summary>
-    AcceptUnitChange
+    AcceptUnitChange,
+
+    /// <summary>"Open as Dose Report" on a fetal dose request (B3.08): the prefilled Fetal dose report (<see cref="FetalDoseRequests.OpenAsDoseReport"/>).</summary>
+    OpenFetalDose,
+
+    /// <summary>"Send Letter" once its dose report has a fetal dose: the letter goes back to the site (<see cref="FetalDoseRequests.Answer"/>).</summary>
+    SendFetalLetter
 }
 
 /// <summary>
@@ -184,7 +190,7 @@ public sealed partial class AttentionTile : ObservableObject
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
     DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null, FollowUpEscalation? Escalation = null,
-    ClientRequest? Request = null, ReviewRequest? Review = null)
+    ClientRequest? Request = null, ReviewRequest? Review = null, bool FetalLetterReady = false)
 {
     /// <summary>A client request row also has Decline (with a note the site sees).</summary>
     public bool CanDecline => Request is not null;
@@ -197,6 +203,9 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
 
     public bool HasDueText => !string.IsNullOrEmpty(DueText);
 
+    /// <summary>A client request's chip: red once a fetal dose request is overdue (B3.08), else news.</summary>
+    public string RequestTone => IsFail ? "Bad" : "Info";
+
     /// <summary>The status chip in the warning colour (anything not failed).</summary>
     public bool IsWarning => !IsFail;
 
@@ -205,6 +214,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         AttentionKind.Overdue => WorkAction.StartTest,
         AttentionKind.DueSoon => WorkAction.Schedule,
+        AttentionKind.ClientRequest when Request?.IsFetalDose == true => FetalLetterReady ? WorkAction.SendFetalLetter : WorkAction.OpenFetalDose,
         AttentionKind.ClientRequest => Request?.IsUnitChange == true ? WorkAction.AcceptUnitChange : WorkAction.ScheduleRequest,
         _ => WorkAction.Open
     };
@@ -214,6 +224,8 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         WorkAction.StartTest => "Start test",
         WorkAction.Schedule or WorkAction.ScheduleRequest => "Schedule",
         WorkAction.AcceptUnitChange => "Accept",
+        WorkAction.OpenFetalDose => "Open as Dose Report",
+        WorkAction.SendFetalLetter => "Send Letter",
         _ => Kind == AttentionKind.PeerReview ? "Review" : "Open"
     };
 
@@ -224,6 +236,8 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         WorkAction.Schedule => "Schedule this test: choose the date and details",
         WorkAction.ScheduleRequest => "Add the visit to the calendar on the first preferred day and tell the site it is scheduled",
         WorkAction.AcceptUnitChange => "Change the unit register as the site reported: add the new unit, retire the one that is gone",
+        WorkAction.OpenFetalDose => "Open a Fetal dose report filled with the patient and exams the site sent, and tell the site you are on it",
+        WorkAction.SendFetalLetter => "Send the fetal dose letter to the person who asked; the request becomes Answered",
         _ => Kind switch
         {
             AttentionKind.FollowUp => "Open the Follow-ups page",
@@ -287,11 +301,19 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     /// An open client request (#41, D305): what was asked for, the site or unit and the preferred dates; the chip says when it was
     /// asked, the note is its tooltip.
     /// </summary>
-    public static WorkItem For(ClientRequest request, string subject) =>
-        new(AttentionKind.ClientRequest, request.Title,
+    public static WorkItem For(ClientRequest request, string subject) => For(request, subject, DateTime.Today, null, false);
+
+    /// <summary>
+    /// The same, with a fetal dose request's turnaround clock as the chip (red once overdue, B3.08), its urgency in the title and its patient row
+    /// (staff only) in the tooltip; <paramref name="letterReady"/>: its dose report has a fetal dose, so the action is Send Letter.
+    /// </summary>
+    public static WorkItem For(ClientRequest request, string subject, DateTime today, FetalDoseRequest? fetal, bool letterReady) =>
+        new(AttentionKind.ClientRequest, fetal?.IsUrgent == true ? $"{request.Title} · Urgent" : request.Title,
             string.Join(" · ", new[] { subject, request.NewUnit?.Detail, request.PreferredText }.Where(t => !string.IsNullOrWhiteSpace(t))),
-            $"Asked {request.CreatedDate.ToIsoDay()}", false,
-            string.IsNullOrWhiteSpace(request.Note) ? $"By {request.CreatedByName}" : $"By {request.CreatedByName}: {request.Note}", Request: request);
+            request.DueText(today) ?? $"Asked {request.CreatedDate.ToIsoDay()}", request.IsOverdue(today),
+            fetal is not null ? $"By {request.CreatedByName}: {fetal.Detail}"
+            : string.IsNullOrWhiteSpace(request.Note) ? $"By {request.CreatedByName}" : $"By {request.CreatedByName}: {request.Note}", Request: request,
+            FetalLetterReady: letterReady);
 
     /// <summary>A test waiting for the signed-in physicist's peer review (D306): the unit, then the site, date and who asked.</summary>
     public static WorkItem For(ReviewRequest review) =>
