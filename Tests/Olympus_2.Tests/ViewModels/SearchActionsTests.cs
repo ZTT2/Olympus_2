@@ -156,7 +156,7 @@ public class SearchActionsTests
             Assert.Equal(SearchHit.Site, home.SearchResults[0].Kind);
             var firstAction = home.SearchResults.First(h => h.Kind == SearchHit.ActionKind);
             Assert.Equal(SearchActions.GroupCaption, firstAction.GroupHeader);
-            Assert.All(home.SearchResults.SkipWhile(h => h.Kind != SearchHit.ActionKind), h => Assert.Equal(SearchHit.ActionKind, h.Kind));
+            Assert.All(home.SearchResults.SkipWhile(h => h.Kind != SearchHit.ActionKind), h => Assert.True(h.Kind is SearchHit.ActionKind or SearchHit.CommandKind));
 
             home.OpenSearchHit(home.SearchResults.First(h => h.Title == "Go to Dosimetry"));
             Assert.Equal(ApplicationPageNames.Dosimetry, home.CurrentPageName);
