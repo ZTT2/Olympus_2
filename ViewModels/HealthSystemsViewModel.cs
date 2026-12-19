@@ -256,6 +256,15 @@ public sealed partial class HealthSystemsViewModel : PageViewModel, IKeptPage
         Money.CapitalPlanViewModel.Open(Dialog, group.System.Name, () => sites, (title, message) => NotifyUser(title, message));
     }
 
+    /// <summary>Harmonise CT Protocols (B4.10): the CT protocols the scanners below the group run, compared by output.</summary>
+    [RelayCommand]
+    private void HarmoniseProtocols()
+    {
+        if (Selected?.Compliance is not { } group) return;
+        var names = group.Sites.ToDictionary(s => s.SiteId, s => s.Name);
+        Try(Page, () => ProtocolHarmonisationViewModel.Open(Dialog, group.System.Name, names.Keys.ToList(), names, (title, message) => NotifyUser(title, message)));
+    }
+
     /// <summary>The table on the page as a spreadsheet.</summary>
     [RelayCommand]
     private Task ExportCompliance() => Export("Export compliance", "compliance", HealthSystemCompliance.Csv);
