@@ -241,6 +241,7 @@ public sealed class ClientAreaTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/files/" + sha, ct.Session)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/client/units/" + _mr, ct.Session)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync("/client/units/" + _mr + "/room", ct.Session)).StatusCode);
         var units = await (await _s.GetAsync("/client/units", ct.Session)).Content.ReadAsStringAsync();
         Assert.Contains(_ct, units);
         Assert.DoesNotContain(_mr, units);
@@ -252,7 +253,7 @@ public sealed class ClientAreaTests : IDisposable
     [Fact]
     public void Every_client_endpoint_is_checked_against_the_limit() => Assert.Equal(
         ["/client/conversations", "/client/conversations/{uid}", "/client/conversations/{uid}/messages", "/client/conversations/{uid}/read",
-            "/client/dashboard", "/client/units", "/client/units/{uid}"],
+            "/client/dashboard", "/client/units", "/client/units/{uid}", "/client/units/{uid}/room"],
         _s.Get<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().Select(e => e.RoutePattern.RawText!)
             .Where(p => p.StartsWith("/client/", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal));
 
