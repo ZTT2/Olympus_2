@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="300"
              x:DataType="vm:RecordAttachmentListViewModel"
              controls:PasteImage.Command="{Binding PasteImageCommand}"
@@ -19,6 +20,8 @@
                 <TextBlock Text="Attach Files…" />
             </StackPanel>
         </Button>
+        <!-- B3.29: files with patient details wait here for a choice -->
+        <views:HeldAttachmentList DataContext="{Binding Privacy}" />
         <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasNoFiles}" Text="No photos or files." />
         <ItemsControl ItemsSource="{Binding Files}">
             <ItemsControl.ItemTemplate>

@@ -58,6 +58,44 @@
                                    IsVisible="{Binding HasPhoto}"
                                    Text="Click the photo to replace it" />
                     </StackPanel>
+                    <!-- B3.32: Read Nameplate… fills make, model, serial and manufacture date after review -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="NameplateButton" Classes="Outline" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding NameplateTip}"
+                                Command="{Binding ReadNameplateCommand}" CommandParameter="{Binding #NameplateButton}" IsEnabled="{Binding !IsReadingNameplate}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ScanText" />
+                                <TextBlock Text="Read Nameplate…" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNameplateMessage}" Text="{Binding NameplateMessage}" />
+                        <ItemsControl ItemsSource="{Binding NameplateFindings}" IsVisible="{Binding HasNameplateFindings}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewmodel:NameplateFindingRow">
+                                    <StackPanel Classes="StackXxs">
+                                        <CheckBox IsChecked="{Binding IsUsed}" IsEnabled="{Binding CanUse}" ToolTip.Tip="{Binding SourceText}">
+                                            <TextBlock Classes="Body" TextWrapping="Wrap">
+                                                <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
+                                            </TextBlock>
+                                        </CheckBox>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasFillText}" Text="{Binding FillText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasWarning}" Text="{Binding Warning}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNameplateFindings}">
+                            <Button Classes="Secondary Small" Content="Use These" Command="{Binding UseNameplateCommand}"
+                                    ToolTip.Tip="Fill the ticked values into the form; nothing is saved until Save" />
+                        </StackPanel>
+                        <Button Classes="Ghost Small" HorizontalAlignment="Left" Content="Read with Claude" IsVisible="{Binding CanReadNameplateWithClaude}"
+                                Command="{Binding ReadNameplateWithClaudeCommand}"
+                                ToolTip.Tip="Ask the Claude assistant to read the nameplate's text too; patient details are cut out first" />
+                    </StackPanel>
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SiteDisplayName}" />
                     <TextBox PlaceholderText="Anything worth knowing about this unit"
                              shadUi:ControlAssist.Label="Notes"

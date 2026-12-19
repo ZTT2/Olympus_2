@@ -65,6 +65,24 @@ public static class ClaudeClient
         else s.Secrets.Write(ModelName(s.InstallationId), Encoding.UTF8.GetBytes(model.Trim()));
     }
 
+    private static string PicturesName(string installationId) => $"claude-api-pictures-{installationId}";
+
+    /// <summary>
+    /// B3.29: an administrator let Claude look at pictures before they are attached, for patient details (off until turned on, and only
+    /// with a key). Kept per computer beside the key.
+    /// </summary>
+    public static bool ChecksAttachedPictures =>
+        HasKey && Store() is { } s && s.Secrets.Read(PicturesName(s.InstallationId)) is { Length: > 0 };
+
+    /// <summary>Turns <see cref="ChecksAttachedPictures"/> on or off (administrators only).</summary>
+    public static void SetChecksAttachedPictures(bool on)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can change what the Claude assistant reads.");
+        if (Store() is not { } s) throw new InvalidOperationException("This computer has no secret store open, so the setting can't be kept.");
+        if (on) s.Secrets.Write(PicturesName(s.InstallationId), [1]);
+        else s.Secrets.Delete(PicturesName(s.InstallationId));
+    }
+
     /// <summary>Removes the key from this computer (administrators only).</summary>
     public static void RemoveKey()
     {
@@ -82,14 +100,30 @@ public static class ClaudeClient
     /// The request body: the model, the instructions (<paramref name="system"/>) and one user message (already checked by
     /// <see cref="AssistantPrivacy"/>), nothing else. <paramref name="effort"/> is low, medium or high.
     /// </summary>
-    public static string RequestBody(string model, string? system, string userText, int maxTokens, string effort = "medium")
+    public static string RequestBody(string model, string? system, string userText, int maxTokens, string effort = "medium") =>
+        RequestBody(model, system, userText, maxTokens, effort, null);
+
+    /// <summary>
+    /// The request body with one picture before the text (<paramref name="jpeg"/>, already made by <see cref="PictureFor"/>), or the text
+    /// alone when it is null.
+    /// </summary>
+    public static string RequestBody(string model, string? system, string userText, int maxTokens, string effort, byte[]? jpeg)
     {
+        JsonNode content = jpeg is null
+            ? JsonValue.Create(userText)!
+            : new JsonArray(
+                new JsonObject
+                {
+                    ["type"] = "image",
+                    ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = "image/jpeg", ["data"] = Convert.ToBase64String(jpeg) }
+                },
+                new JsonObject { ["type"] = "text", ["text"] = userText });
         var body = new JsonObject
         {
             ["model"] = model,
             ["max_tokens"] = maxTokens,
             ["output_config"] = new JsonObject { ["effort"] = effort },
-            ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = userText })
+            ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = content })
         };
         if (!string.IsNullOrWhiteSpace(system)) body["system"] = system;
         if (UsesFallback(model)) body["fallbacks"] = "default";
@@ -115,8 +149,30 @@ public static class ClaudeClient
     /// leaves. Throws <see cref="InvalidOperationException"/> without a key, <see cref="ClaudeApiException"/> on an API or network
     /// error (never with the key in its message) and <see cref="TaskCanceledException"/> after <paramref name="timeout"/>.
     /// </summary>
-    public static async Task<string> AskAsync(string? system, string userText, int maxTokens, TimeSpan timeout, string effort = "medium",
-        CancellationToken cancel = default)
+    public static Task<string> AskAsync(string? system, string userText, int maxTokens, TimeSpan timeout, string effort = "medium",
+        CancellationToken cancel = default) => SendAsync(system, userText, null, maxTokens, timeout, effort, cancel);
+
+    /// <summary>
+    /// Sends one picture with a question (B3.32 nameplate, B3.29 attachment check), as <see cref="AskAsync"/> does: the text is scrubbed, the
+    /// picture goes as a new JPEG without the camera data of the original (<see cref="PictureFor"/>). Callers send a picture only when the
+    /// person asked for it or an administrator turned the use on.
+    /// </summary>
+    public static Task<string> AskAboutPictureAsync(string? system, string userText, byte[] picture, string fileName, int maxTokens, TimeSpan timeout,
+        string effort = "low", CancellationToken cancel = default) =>
+        SendAsync(system, userText, PictureFor(picture, fileName), maxTokens, timeout, effort, cancel);
+
+    /// <summary>The longest side of a picture sent (the API scales larger ones down anyway).</summary>
+    public const int PictureMaxSide = 1568;
+
+    /// <summary>
+    /// The picture as the API gets it: a new JPEG, upright, at most <see cref="PictureMaxSide"/> pixels on its long side and without the
+    /// metadata of the original (place, time, camera). Throws <see cref="ArgumentException"/> for a file that is not a picture.
+    /// </summary>
+    public static byte[] PictureFor(byte[] picture, string fileName) =>
+        Imaging.CleanPhoto.Make(picture, fileName, PictureMaxSide, 3_500_000, 85, 70, 55, 40).Jpeg;
+
+    private static async Task<string> SendAsync(string? system, string userText, byte[]? jpeg, int maxTokens, TimeSpan timeout, string effort,
+        CancellationToken cancel)
     {
         var key = ReadKey() ?? throw new InvalidOperationException("No Claude API key is set on this computer.");
         var model = Model;
@@ -125,7 +181,7 @@ public static class ClaudeClient
         http.Timeout = timeout;
         using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
         {
-            Content = new StringContent(RequestBody(model, system, text, maxTokens, effort), Encoding.UTF8, "application/json")
+            Content = new StringContent(RequestBody(model, system, text, maxTokens, effort, jpeg), Encoding.UTF8, "application/json")
         };
         request.Headers.Add("x-api-key", key);
         request.Headers.Add("anthropic-version", ApiVersion);

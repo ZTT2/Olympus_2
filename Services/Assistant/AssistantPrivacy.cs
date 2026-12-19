@@ -15,7 +15,7 @@ public static partial class AssistantPrivacy
 
     // "Patient: Jane Doe", "MRN 1234567", "DOB 1950-01-02", "Accession no. A12345": the label and the rest of its line or clause.
     // A bare "patient" counts only with a colon ("patient dose" stays).
-    [GeneratedRegex(@"\b(patient(?:'s)?\s*(?:name|id|no\.?|number)|patient(?=\s*:)|pt\.?\s*name|mrn|medical\s+record\s+(?:no\.?|number)|date\s+of\s+birth|d\.?o\.?b\.?|birth\s*date|accession(?:\s*(?:no\.?|number|#))?|nhs\s*(?:no\.?|number)|ssn|social\s+security\s+(?:no\.?|number))(?![A-Za-z])\s*[:#=]?\s*[^\n,;?]+",
+    [GeneratedRegex(@"\b(patient(?:'s)?[\s_-]*(?:name|id|no\.?|number)|patient(?=\s*:)|pt\.?\s*(?:name|id)|(?:first|last|given|family)[\s_-]*name|surname|mrn|mr\s*#|medical\s+record\s+(?:no\.?|number)|hospital[\s_-]*(?:no\.?|number|#)|date\s+of\s+birth|d\.?o\.?b\.?|birth\s*date|accession(?:\s*(?:no\.?|number|#))?|nhs\s*(?:no\.?|number)|ssn|social\s+security\s+(?:no\.?|number))(?![A-Za-z])\s*[:#=]?\s*(?<value>[^\n,;?]+)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LabelledIdentifier();
 

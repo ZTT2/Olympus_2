@@ -33,9 +33,22 @@ public partial class FollowUpsViewModel : IDragFileSource
 
     private int _attachmentRequest;
 
+    private IssueRow? _heldFor;
+
+    /// <summary>B3.29: the patient-detail scan before files are attached to a follow-up; files with patient details wait here for a choice.</summary>
+    public AttachmentPrivacyCheck AttachmentPrivacy => field ??= new AttachmentPrivacyCheck(AddFilesAsync);
+
+    /// <summary>Forgets the files held for another follow-up (none of them was attached).</summary>
+    private void ClearHeld()
+    {
+        AttachmentPrivacy.Clear();
+        _heldFor = null;
+    }
+
     private async Task LoadAttachmentsAsync(IssueRow? row)
     {
         var request = ++_attachmentRequest;
+        if (_heldFor is not null && row?.Issue.Id != _heldFor.Issue.Id) ClearHeld();
         Attachments.Clear();
         HasAttachments = false;
         if (row is null) return;
@@ -86,10 +99,22 @@ public partial class FollowUpsViewModel : IDragFileSource
         await AttachFilesAsync(row, [image.WriteTemporaryFile()]);
     }
 
-    /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up.</summary>
+    /// <summary>
+    /// Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to a follow-up, after the patient-detail scan (B3.29): a file
+    /// with patient details waits in <see cref="AttachmentPrivacy"/> for the person's choice.
+    /// </summary>
     public async Task AttachFilesAsync(IssueRow row, System.Collections.Generic.IReadOnlyList<string> paths)
     {
-        var id = row.Issue.Id;
+        if (_heldFor is not null && _heldFor.Issue.Id != row.Issue.Id) ClearHeld();
+        _heldFor = row;
+        var now = await AttachmentPrivacy.ScreenAsync(paths, row.Issue.Id);
+        // another follow-up chosen meanwhile: the scan's results are dropped
+        if (now.Count > 0 && _heldFor?.Issue.Id == row.Issue.Id) await AddFilesAsync(now, row.Issue.Id);
+    }
+
+    /// <summary>Adds the files to the follow-up as they are (a choice made on a held file comes here); true when they were added.</summary>
+    private async Task<bool> AddFilesAsync(System.Collections.Generic.IReadOnlyList<string> paths, int id)
+    {
         if (await AttemptAsync(() => Loader.Heavy(() =>
             {
                 foreach (var path in paths) RecordAttachments.Add(AttachmentTable, id, Path.GetFileName(path), File.ReadAllBytes(path), DateTime.Now);
@@ -97,10 +122,11 @@ public partial class FollowUpsViewModel : IDragFileSource
             })) is { } error)
         {
             ValidationMessage = error;
-            return;
+            return false;
         }
 
         if (Selected?.Issue.Id == id) await LoadAttachmentsAsync(Selected);
+        return true;
     }
 
     [RelayCommand]

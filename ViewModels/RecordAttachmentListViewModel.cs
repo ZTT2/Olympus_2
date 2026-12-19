@@ -43,7 +43,11 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     {
         _table = table;
         _canEdit = canEdit;
+        Privacy = new AttachmentPrivacyCheck(AddFilesAsync);
     }
+
+    /// <summary>B3.29: the patient-detail scan before files are attached; files with patient details wait here for a choice.</summary>
+    public AttachmentPrivacyCheck Privacy { get; }
 
     public BulkObservableCollection<RecordAttachment> Files { get; } = new();
 
@@ -64,6 +68,7 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
     public async Task ShowAsync(int? recordId)
     {
         var request = ++_request;
+        if (recordId != _recordId) Privacy.Clear();
         _recordId = recordId;
         Message = null;
         Files.Clear();
@@ -138,17 +143,33 @@ public sealed partial class RecordAttachmentListViewModel : ViewModelBase, IDrag
         await AttachAsync([image.WriteTemporaryFile()]);
     }
 
-    /// <summary>Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown.</summary>
+    /// <summary>
+    /// Adds the files at <paramref name="paths"/> (picker, drag and drop, tests) to the record shown, after the patient-detail scan (B3.29):
+    /// a file with patient details waits in <see cref="Privacy"/> for the person's choice.
+    /// </summary>
     public async Task AttachAsync(IReadOnlyList<string> paths)
     {
         if (_recordId is not { } id || !CanEdit) return;
+        var now = await Privacy.ScreenAsync(paths, id);
+        if (now.Count > 0 && _recordId == id) await AddFilesAsync(now, id);   // another record shown meanwhile: the scan's results are dropped
+    }
+
+    /// <summary>Adds the files to record <paramref name="id"/> as they are (a choice made on a held file comes here); true when they were added.</summary>
+    private async Task<bool> AddFilesAsync(IReadOnlyList<string> paths, int id)
+    {
+        if (!CanEdit) return false;
         if (await AttemptAsync(() => Loader.Heavy(() =>
             {
                 foreach (var path in paths) RecordAttachments.Add(_table, id, Path.GetFileName(path), File.ReadAllBytes(path), DateTime.Now);
                 return true;
             })) is { } error)
+        {
             Message = error;
+            return false;
+        }
+
         if (_recordId == id) await ShowAsync(id);
+        return true;
     }
 
     [RelayCommand]

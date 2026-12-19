@@ -151,6 +151,8 @@ public partial class App : Application
         var serviceProvider = BuildServices();
         // Q18: drag-out copies left by an earlier run (best effort, off the UI thread).
         System.Threading.Tasks.Task.Run(() => Services.DragOutFiles.Purge(TimeSpan.FromDays(1)));
+        // B3.29: pasted images and redacted or renamed attachment copies left by an earlier run.
+        System.Threading.Tasks.Task.Run(() => Services.PastedImage.Purge(TimeSpan.FromDays(1)));
         // Q87: reports and email drafts left by an earlier run, before anything can write a new one.
         Services.TempReportFile.Purge();
 
