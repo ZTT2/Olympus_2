@@ -112,7 +112,8 @@
                                     <DataTemplate>
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Test.Name}" TextTrimming="CharacterEllipsis" />
-                                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="Warn"
+                                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Center"
+                                                                 Tone="{Binding Origin, Converter={x:Static views:ScopePane.OriginTone}}"
                                                                  Text="{Binding Origin, Converter={x:Static views:ScopePane.OriginText}}" />
                                         </Grid>
                                     </DataTemplate>

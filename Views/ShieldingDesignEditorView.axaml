@@ -420,31 +420,31 @@
                                     <TextBlock Classes="PanelTitle" Text="Room &amp; Workload" />
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <Border Classes="FlatSpecSection">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Method" />
                                                 <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding CadMethodDisplay}" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>
                                         <Border Classes="FlatSpecSection">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Design type" />
-                                                <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding DesignType}" />
+                                                <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding DesignType}" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>
                                         <Border Classes="FlatSpecSection">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Workload" />
                                                 <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding CadWorkloadDisplay}" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>
                                         <Border Classes="FlatSpecSection">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Barriers" />
                                                 <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding CadBarrierCountText}" />
                                             </Grid>
                                         </Border>
                                         <Border Classes="FlatSpecSection">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Status" />
                                                 <TextBlock Grid.Column="1" Classes="FieldValue SpecValue" Text="{Binding Status}" />
                                             </Grid>

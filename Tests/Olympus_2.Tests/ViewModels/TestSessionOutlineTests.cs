@@ -25,6 +25,13 @@ public class TestSessionOutlineTests
         editor.ToggleOutlineCommand.Execute(null);
         Assert.True(editor.IsOutlineOpen);
 
+        editor.IsSideBySide = true;
+        Assert.False(editor.IsOutlineOpen);
+        editor.ToggleOutlineCommand.Execute(null);
+        Assert.True(editor.IsOutlineOpen);
+        editor.IsSideBySide = false;
+        Assert.True(editor.IsOutlineOpen);
+
         if (editor.TestGroups.Count > 1)
         {
             var second = editor.TestGroups[1];
