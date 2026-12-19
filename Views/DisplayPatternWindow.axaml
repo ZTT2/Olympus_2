@@ -3,7 +3,7 @@
         xmlns:controls="clr-namespace:Olympus_2.Controls"
         x:Class="Olympus_2.Views.DisplayPatternWindow"
         Title="Monitor test pattern"
-        WindowState="FullScreen" SystemDecorations="None" ShowInTaskbar="False" Topmost="True"
+        WindowState="FullScreen" WindowDecorations="None" ShowInTaskbar="False" Topmost="True"
         Background="Black" Cursor="None">
     <!-- A monitor QC pattern (B3.04) filling the screen. Esc, Enter or a click closes it. -->
     <controls:DisplayPatternCanvas x:Name="Canvas" />

@@ -384,7 +384,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         // VisitAnswers and RequestedDocuments: the Client Dashboard's visit answers (BRD.17) and the documents asked in Messages (MSG.04).
         Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "RequestedDocuments", "ResourceShares", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "SiteTestRules", "Sites",
             "TestIssues", "TestSessions", "UnitDownMarks", "UnitMapMarkers", "UnitReports", "Units", "VisitAnswers" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
-        Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
+        Assert.Equal(new[] { "AppSettings", "OnCallRota", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
