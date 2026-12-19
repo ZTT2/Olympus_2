@@ -23,6 +23,8 @@ public partial class DicomViewerViewModel
     {
         Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId => new(analyzer, "ACR CT", LucideIconKind.ScanLine),
         Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId => new(analyzer, "Water CT", LucideIconKind.Droplet),
+        Olympus.PhantomQa.Ct.AecCurveAnalyzer.AnalyzerId => new(analyzer, "CT AEC curve", LucideIconKind.Activity),
+        Olympus.PhantomQa.Ct.AcrCtDetectabilityAnalyzer.AnalyzerId => new(analyzer, "ACR CT d′", LucideIconKind.Eye),
         Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.AnalyzerId => new(analyzer, "ACR MRI", LucideIconKind.Magnet),
         Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId => new(analyzer, "ACR mammo", LucideIconKind.ScanSearch),
         Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId => new(analyzer, "Flat field", LucideIconKind.Square),

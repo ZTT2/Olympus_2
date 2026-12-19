@@ -312,6 +312,9 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         }
         Stations.Clear();
         foreach (var s in _analyzer?.Stations ?? []) Stations.Add(new StationRow(s, this));
+        RebuildOptions(_pane?.SavedSeries is { } keptWith && PhantomAnalysisStore.Load(keptWith) is { } keptOptions && keptOptions.AnalyzerId == _analyzer?.Id ? keptOptions.Options : null);
+        Curves = [];
+        _peers = null;
         EmptyText = _series is null ? NoSeriesText : _analyzer is null ? NoAnalyzerText : string.Empty;
         if (_series is not null && _analyzer?.Modality == "CT"
             && Families.FirstOrDefault(f => f.Family == PhantomAnalysisLines.GuessFamily(_series.Description + " " + _pane?.SavedSeries?.ScanSetting).Family) is { } guessed)
@@ -360,7 +363,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         var cts = _work = new CancellationTokenSource();
         var token = cts.Token;
         var (series, analyzer) = (_series!, _analyzer!);
-        var settings = new PhantomAnalysisSettings(SelectedPreset?.Id ?? string.Empty, new Dictionary<string, int>(_pins));
+        var settings = new PhantomAnalysisSettings(SelectedPreset?.Id ?? string.Empty, new Dictionary<string, int>(_pins)) { Options = OptionValues() };
         ErrorText = null;
         IsWorking = true;
         try
@@ -398,6 +401,8 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                         }
                         if (!token.IsCancellationRequested)
                             await AttemptAsync(() => LoadHistoryAsync(series, analyzer, token), "the details are in the log.");
+                        if (!token.IsCancellationRequested)
+                            await AttemptAsync(() => LoadPeersAsync(series, analyzer, token), "the details are in the log.");
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested)
                     {
@@ -473,6 +478,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(HasManualRows));
         EmptyText = result.Metrics.Count == 0 ? result.Fit.Notes.LastOrDefault() ?? NoAnalyzerText : string.Empty;
         HasResults = result.Metrics.Count > 0;
+        Curves = result.Curves.Select(Olympus_2.Models.Charts.XyChart.From).ToList();
         Rejudge();
         DrawRois();
     }
@@ -600,7 +606,10 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Keep()
     {
         if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore() || _pane.HasShiftedSlices) return;
-        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed) with { Family = HasCriteria ? SelectedFamily.Family.ToString() : null };
+        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed) with
+        {
+            Family = HasCriteria ? SelectedFamily.Family.ToString() : null, Options = OptionValues().Count > 0 ? new Dictionary<string, double>(OptionValues()) : null,
+        };
         if (stored.Measured.Count == 0) return;
         if (PhantomAnalysisStore.CanKeepWith(saved)) PhantomAnalysisStore.Save(saved, stored);
         else ErrorText = PhantomAnalysisStore.NotASeriesFolderMessage;   // a stored folder from a restored database that isn't the series' own

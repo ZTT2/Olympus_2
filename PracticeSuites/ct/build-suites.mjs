@@ -40,6 +40,11 @@ const K = constants([
   ["limPedHead", 40, "mGy", "ACR pass/fail limit, pediatric head"], ["limPedAbd32", 10, "mGy", "ACR pass/fail limit, pediatric abdomen (32 cm phantom)"],
   ["limPedAbd16", 20, "mGy", "ACR pass/fail limit, pediatric abdomen (16 cm phantom)"],
   ["helicalK", 0.00869, "mGy/mR", "Helical CTDI measurement: exposure to dose factor (as the Excel's Canon sheets)"],
+  // Spectral CT (B4.01): no consensus limits are published; practice limits, editable, set from the vendor's specification or acceptance values.
+  ["vmiTol", 15, "HU", "Spectral: VMI CT number vs the insert's stated value (practice limit; no consensus limit published)"],
+  ["iodineAbsTol", 0.5, "mg/mL", "Spectral: iodine error allowed, absolute (practice limit; multi-vendor phantom studies report errors of this order, e.g. Jacobsen et al., Radiology 2018)"],
+  ["iodineRelTol", 10, "%", "Spectral: iodine error allowed, relative to the stated value (whichever is larger)"],
+  ["zeffTol", 0.5, "", "Spectral: effective Z vs the insert's stated value (practice limit; cf. Goodsitt et al., Med Phys 2011)"],
 ]);
 
 // ---------------------------------------------------------------- pages
@@ -197,7 +202,28 @@ const benchmark = { id: "benchmark", name: "Dose Benchmarking", tables: [
     reading("dirMean", "ACR DIR Mean", "mGy", [48.6, 13, 26, 3]), reading("dir75", "ACR DIR 75th Percentile", "mGy", [55.3, 17, 33, 4])] },
 ] };
 
-const pages = [protocols, acrdata, phantom, dosimetry, monitor, shielding, benchmark, sectionComments];
+// Spectral CT (dual-energy and photon-counting, B4.01): one row per insert of a multi-energy phantom, numbered clockwise from 12
+// o'clock (inner ring first) as the spectral insert analysis numbers them; the physicist enters each insert's material and stated value.
+const insertRows = fixed(Array.from({ length: 12 }, (_, i) => `Insert ${i + 1}`));
+const spectralMaps = ["Virtual monoenergetic images", "Iodine map", "Effective-Z map"];
+const spectral = { id: "spectral", name: "Spectral CT", tables: [
+  { id: "tested", label: "Spectral images tested (dual-energy and photon-counting scanners)", rowLabel: "Image", rows: fixed(spectralMaps), columns: [
+    choice("performed", "Tested", YN, times(spectralMaps.length, "No"))] },
+  { id: "vmi", label: "Virtual monoenergetic CT number accuracy", rowLabel: "Insert", rows: insertRows, columns: [
+    textCol("material", "Insert"), reading("kev", "Energy", "keV"), reading("nominal", "Stated CT Number", "HU"), reading("meas", "Measured CT Number", "HU"),
+    calc("diff", "Difference", "{meas} - {nominal}", "HU", 1), calc("margin", "Within Limit By", "{const.vmiTol} - abs({diff})", "HU", 1), verdict("{margin} >= 0")] },
+  { id: "iodine", label: "Iodine concentration accuracy", rowLabel: "Insert", rows: insertRows, columns: [
+    textCol("material", "Insert"), reading("nominal", "Stated Iodine", "mg/mL"), reading("meas", "Measured Iodine", "mg/mL"),
+    calc("diff", "Difference", "{meas} - {nominal}", "mg/mL", 2),
+    calc("margin", "Within Limit By", 'cases({const.iodineRelTol} / 100 times abs({nominal}) "if" {const.iodineRelTol} / 100 times abs({nominal}) > {const.iodineAbsTol}, {const.iodineAbsTol} "otherwise") - abs({diff})', "mg/mL", 2),
+    verdict("{margin} >= 0")] },
+  { id: "zeff", label: "Effective atomic number accuracy", rowLabel: "Insert", rows: insertRows, columns: [
+    textCol("material", "Insert"), reading("nominal", "Stated Effective Z"), reading("meas", "Measured Effective Z"),
+    calc("diff", "Difference", "{meas} - {nominal}", "", 2), calc("margin", "Within Limit By", "{const.zeffTol} - abs({diff})", "", 2), verdict("{margin} >= 0")] },
+  commentsTable("comments"),
+] };
+
+const pages = [protocols, acrdata, phantom, dosimetry, monitor, shielding, benchmark, spectral, sectionComments];
 
 
 // ---------------------------------------------------------------- tests
@@ -258,6 +284,15 @@ const tests = [
   checklist("compliance", "Regulatory Compliance", "Regulatory Compliance", complianceItems, "Every safety, dose and procedure item satisfied", "State regulations; ACR"),
   checklist("shielding", "Radiation Shielding Evaluation", "Shielding and Scatter", [["shielding", "Radiation shielding evaluation"]], "Barriers effective at the measured locations", "NCRP 147"),
   checklist("scatter", "Scatter Measurements", "Shielding and Scatter", [["scatter", "Scatter measurements"]], "Scatter exposure rates at the measured locations acceptable", "NCRP 147"),
+  test("spectralVmi", "Virtual Monoenergetic CT Number Accuracy", "Spectral CT", `min(${ref("spectral", "vmi", "margin")})`,
+    { unit: "HU within the limit", decimals: 1, min: 0, applies: `${ref("spectral", "tested", "performed", 1)} = "Yes"`,
+      criteria: "Every insert's VMI CT number within the practice limit (constant vmiTol, 15 HU) of its stated value at the energy tested (N/A unless VMIs are marked tested)", reference: "Practice limit; vendor specification" }),
+  test("spectralIodine", "Iodine Concentration Accuracy", "Spectral CT", `min(${ref("spectral", "iodine", "margin")})`,
+    { unit: "mg/mL within the limit", decimals: 2, min: 0, applies: `${ref("spectral", "tested", "performed", 2)} = "Yes"`,
+      criteria: "Every insert's measured iodine within 0.5 mg/mL or 10 % of its stated concentration, whichever is larger (constants iodineAbsTol, iodineRelTol; N/A unless the iodine map is marked tested)", reference: "Practice limit; Jacobsen et al., Radiology 2018" }),
+  test("spectralZeff", "Effective Atomic Number Accuracy", "Spectral CT", `min(${ref("spectral", "zeff", "margin")})`,
+    { unit: "within the limit", decimals: 2, min: 0, applies: `${ref("spectral", "tested", "performed", 3)} = "Yes"`,
+      criteria: "Every insert's effective Z within 0.5 of its stated value, where the scanner gives an effective-Z map (constant zeffTol; N/A unless it is marked tested)", reference: "Practice limit; Goodsitt et al., Med Phys 2011" }),
   checklist("benchmarking", "Radiation Dose Benchmarking", "Dose Benchmarking", [["benchmark", "Dose benchmarking reviewed"]],
     "Measured and displayed CTDIvol reviewed against the ACR reference levels, achievable doses and diagnostic reference levels; a value above a reference level calls for review, not failure", "ACR CT Accreditation Program"),
 ];
@@ -290,6 +325,9 @@ const walk = {
   compliance: ["Complete the regulatory compliance assessment.", ["Answer the safety, dose evaluation and procedures questions; any No fails the assessment."]],
   shielding: ["Judge the shielding barriers from the scatter measurements.", ["Measure the rate in front of and behind each barrier with the scatter probe and list the locations.", "Mark the overall shielding evaluation Pass or Fail."]],
   scatter: ["Judge the scatter exposure rates.", ["Mark the scatter measurements Pass or Fail from the exposure per scan at each location."]],
+  spectralVmi: ["Check the virtual monoenergetic CT numbers of a multi-energy phantom (dual-energy or photon-counting scanners only).", ["Scan the multi-energy phantom with the spectral protocol and reconstruct virtual monoenergetic images at the energy to test (for example 70 keV).", "Open the series in the DICOM viewer and run the multi-energy phantom analysis: it numbers the inserts clockwise from 12 o'clock, inner ring first, and Fill readings brings the measured values here.", "Enter each insert's material, the energy and its stated CT number from the phantom's data sheet; the images are marked tested on the Spectral CT page (Fill readings does it)."]],
+  spectralIodine: ["Check iodine quantification on the iodine map.", ["Reconstruct the iodine (material) map of the same scan and run the multi-energy phantom analysis on it (set the value scale if the scanner stores the map scaled).", "Enter each iodine insert's stated concentration; inserts without iodine can be left empty."]],
+  spectralZeff: ["Check the effective atomic number map, where the scanner offers one.", ["Reconstruct the effective-Z map and run the multi-energy phantom analysis on it.", "Enter each insert's stated effective Z from the phantom's data sheet."]],
   benchmarking: ["Compare the measured and displayed CTDIvol with the benchmarks.", ["The measured CTDIvol of the Dosimetry page is shown as a percent of the ACR reference level of each protocol; enter the displayed values of the common exams for the benchmarking table.", "Mark Pass when the review shows no concern. A value above a reference level calls for review, not failure; the ACR pass/fail limits are tested under Dosimetry."]],
 };
 for (const t of tests) { const [purpose, steps] = walk[t.id] ?? walk.displayVisual; t.walkthrough = { purpose, steps }; }
