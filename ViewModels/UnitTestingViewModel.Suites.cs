@@ -44,7 +44,7 @@ public partial class UnitTestingViewModel
 
     /// <summary>True when the test session opens for viewing only: a client, suites not set up, or an unlinked test session.</summary>
     internal bool OpensReadOnly(TestSession? session) => IsReadOnly || SuitesNotSetUp || IsUnlinked(session) || IsUnitRetired
-                                                         || (IsTraineeUser && session is { IsSigned: true }) || IsAwaitingMyReview(session);
+                                                         || (IsTraineeUser && session is { IsSigned: true }) || IsAwaitingMyReview(session) || _watchWho is not null;
 
     /// <summary>The loaded unit is retired: its tests stay, read-only, and no new test is started (Return to Service first).</summary>
     public bool IsUnitRetired => _unit?.IsRetired == true;

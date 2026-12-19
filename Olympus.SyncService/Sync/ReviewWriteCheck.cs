@@ -45,6 +45,28 @@ public static class ReviewWriteCheck
         return ReviewWrites.Problem(row, me, sessionRows, now, facts) is null;
     }
 
+    /// <summary>The record name of a test comment (<c>TestComments.Entity</c>, the audit trail's name for a test session).</summary>
+    public const string SessionEntity = "TestSession";
+
+    /// <summary>
+    /// B4.20: true when <paramref name="account"/> may write a comment on the test session a comment row names. Only a test in
+    /// progress (Status Draft) is held to this; any other record, or a session the service does not know, passes. On a draft only
+    /// the people who worked on it (the account that started it, the name on it, everyone who held it) and the accounts that may
+    /// review it write: not a trainee, not an account whose permissions take Approve Peer Reviews away, and under the reviewer rule
+    /// Senior reviewers only a senior reviewer. The same people may watch it live in the app (<c>LiveWatch</c>).
+    /// </summary>
+    public static bool MayCommentOnDraft(Account account, JsonObject commentRow, IRowWriter rows, DateTimeOffset now)
+    {
+        if (!string.Equals(Text(commentRow, "Entity"), SessionEntity, StringComparison.Ordinal)) return true;
+        if (Text(commentRow, "EntityUid") is not { Length: > 0 } sessionUid || SessionOf(rows, sessionUid) is not { Status: "Draft" } session) return true;
+        if (account.UserUid is not { } me) return false;
+        var facts = new ReviewFacts { Session = session, NameOf = uid => UserRow(rows, uid) is { } user ? ClientWrites.DisplayName(user) : null };
+        if (facts.WorkedOn(me)) return true;
+        if (account.AccessLevel is not (AccessLevel.Administrator or AccessLevel.Physicist)) return false;
+        if (PermissionCheck.Denies(rows, me, PermissionOverrides.ReviewTests)) return false;
+        return ReviewerRule(rows) != ReviewWrites.SeniorReviewers || IsSeniorReviewer(rows, me, now);
+    }
+
     /// <summary>The synced reviewer rule (Peer review when the practice never set it).</summary>
     private static string ReviewerRule(IRowWriter rows) =>
         rows.Find(RuleUid) is { Deleted: false } setting && Text(PayloadRow(setting), "Value") is { } value ? ReviewWrites.NormalRule(value) : ReviewWrites.PeerReview;

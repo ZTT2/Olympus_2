@@ -15,7 +15,8 @@ public partial class UnitTestingViewModel
     private void ShowEditor(TestSessionEditorViewModel editor)
     {
         OpenedEditor = null;
-        if (editor.PendingRecovery() is { } recovered)
+        if (_watchWho is { } who) editor.StartWatching(who);
+        else if (editor.PendingRecovery() is { } recovered)
         {
             OfferRecovery(editor, recovered);
             return;

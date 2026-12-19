@@ -56,6 +56,9 @@ public static class RecordCommentWriteCheck
         if (account.AccessLevel == AccessLevel.Trainee) return TraineeAllows(me, merged, stored, storedPayload, rows);
         if (!AccessLevel.IsStaff(account.AccessLevel)) return false;
         var row = SyncPayload.Row(merged);
+        // B4.20: a comment on a test in progress is written only by those who worked on it and those who may review it.
+        if (rows is not null && !(stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload))
+            && !ReviewWriteCheck.MayCommentOnDraft(account, row, rows, DateTimeOffset.UtcNow)) return false;
         if (stored is null || storedPayload is null) return SyncPayload.LinkUid(row, UserColumn) == me;
 
         var before = SyncPayload.Row(storedPayload);
