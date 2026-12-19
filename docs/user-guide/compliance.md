@@ -55,3 +55,16 @@ Open a lead item with the pencil to attach photos to its newest check. Camera da
 ## State forms
 
 An administrator opens a state's fillable PDF under **State forms**, chooses what each field takes (the site, the unit, the test, who signed, a result) and saves the map. Anyone on the staff then chooses the form, the site and a test, reads the preview and saves the filled PDF. Olympus sends nothing. When the test is not signed, the preview says so above the fields. A PDF with no fillable fields says so and is not used.
+
+## Radiation safety
+
+The **Radiation Safety** tab holds six parts. Open a line with the pencil to see what Olympus works out for it, with its PDF.
+
+- **Incidents**: log an incident or near miss with when it was discovered (the clock starts then) and the reporting rule. Record each notice and step as it is done; the RSO closes it once every step and deadline is done. Copy Letter or Letter PDF drafts the report. Never type a patient's name. Open deadlines show in the Regulatory clock on the Dashboard.
+- **NM Surveys**: one line per point, "place: reading". A wipe test is worked out as net dpm per 100 cm²; with no action level typed, the suggested level for the nuclide is used.
+- **Waste Decay**: a sealed container is planned for 10 half-lives. Type the release survey at its surface; at background, remove the labels and choose **Labels Removed, Dispose**.
+- **MR Implants**: type the labelled conditions; each MR unit of the site is compared from its reference model. The MR safety officer decides.
+- **Technique Charts**: rows "view | size | thickness | kV | mAs | SID | grid | posted kV | posted mAs". **Fill Sizes** adds Small and Large from Medium.
+- **Scatter Maps**: the room's size, where the patient lies, readings or the NCRP 147 model, and where the staff stand. **Poster PDF** prints it for the room.
+
+On **Floor Maps**, the **MR Safety** chip draws the 5 G line of each placed MR unit from the extents typed on its reference model (Resources), and lets you paint Zones I to IV. Turn the bore with **Turn Bore**. Set the floor's scale first.
