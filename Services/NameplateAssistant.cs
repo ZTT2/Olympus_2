@@ -32,11 +32,11 @@ public static class NameplateAssistant
         ("manufactureDate", NameplateField.ManufactureDate, "the date of manufacture, yyyy-mm-dd or yyyy-mm (the factory symbol's date)"),
     ];
 
-    /// <summary>The question sent: the fields wanted, and the label's text when there is one (a PDF).</summary>
+    /// <summary>The question sent: the fields wanted and, for a PDF, only its lines with a nameplate label and one line around each.</summary>
     public static string Prompt(string? labelText = null) =>
         "Read this equipment nameplate. Answer with a JSON object with these keys, leaving out any the label does not state:\n" +
         string.Join("\n", Keys.Select(k => $"- {k.Key}: {k.What}")) +
-        (string.IsNullOrWhiteSpace(labelText) ? string.Empty : "\n\nLabel text:\n" + (labelText.Length > 20_000 ? labelText[..20_000] : labelText));
+        (NameplateReader.RelevantLines(labelText) is { Length: > 0 } lines ? "\n\nLabel text:\n" + lines : string.Empty);
 
     /// <summary>The findings in an answer's text: known keys only; a date that does not read is left out.</summary>
     public static List<NameplateFinding> ParseText(string text)

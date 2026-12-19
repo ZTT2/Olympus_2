@@ -2,122 +2,180 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using Docnet.Core;
 using Docnet.Core.Models;
+using Docnet.Core.Readers;
 using FellowOakDicom;
-using Olympus_2.Services.Assistant;
+using Olympus.Sync.Contracts;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using SkiaSharp;
 
 namespace Olympus_2.Services.Privacy;
 
+/// <summary>The redacted copy of a file and, when it can't be trusted, why (it is then not offered as clean).</summary>
+public sealed record RedactedCopy(byte[] Data, string? Warning);
+
 /// <summary>
 /// The redacted copy of a file the patient-detail scan flagged (B3.29): always a NEW file, the original is not changed. A PDF becomes
 /// pictures of its pages with black boxes over each labelled value (its text is gone, so nothing under a box can be copied out); a
-/// text file has each value replaced by "[removed]"; a DICOM file gets the practice's anonymisation (<see cref="Dicom.DicomAnonymiser"/>).
+/// text or table file has each value (and each patient column's cells) replaced by "[removed]"; a DICOM file gets the practice's
+/// anonymisation (<see cref="Dicom.DicomAnonymiser"/>). Each copy is checked again: when a detail is still there, no box could be placed,
+/// or the copy is over the 10 MB a file may be, the copy carries a warning.
 /// </summary>
 public static class PatientDetailRedaction
 {
-    /// <summary>PDF pages are drawn at this many pixels per point (144 dpi): sharp enough to read a report.</summary>
+    /// <summary>PDF pages are first drawn at this many pixels per point (144 dpi), then smaller while the copy is over 10 MB.</summary>
     internal const double PdfScale = 2.0;
+
+    private static readonly (double Scale, int Quality)[] PdfSteps = [(PdfScale, 80), (1.5, 70), (1.25, 60), (1.0, 50)];
+
 
     /// <summary>"Service report (redacted).pdf".</summary>
     public static string NameFor(string fileName) =>
         $"{Path.GetFileNameWithoutExtension(fileName)} (redacted){Path.GetExtension(fileName)}";
 
-    /// <summary>The redacted copy of <paramref name="data"/>, or throws <see cref="NotSupportedException"/> for a type it can't redact.</summary>
-    public static byte[] Redact(string fileName, byte[] data) => Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant() switch
+    /// <summary>
+    /// The redacted copy of <paramref name="data"/>. <paramref name="contentFound"/> false (only the name held a detail): the bytes as they
+    /// are, for a renamed copy.
+    /// </summary>
+    /// <param name="maxBytes">The largest copy: a record's file limit unless a test says otherwise.</param>
+    public static RedactedCopy Redact(string fileName, byte[] data, bool contentFound = true, long maxBytes = SyncPayload.MaxBlobColumnBytes)
     {
-        "pdf" => RedactPdf(data),
-        "txt" or "md" or "csv" => Encoding.UTF8.GetBytes(RedactText(Encoding.UTF8.GetString(data))),
-        "dcm" => RedactDicom(data),
-        _ => throw new NotSupportedException($"Olympus can't make a redacted copy of {Path.GetExtension(fileName)} files.")
-    };
+        if (!contentFound) return new RedactedCopy(data, null);
+        RedactedCopy copy;
+        if (PatientDetailScan.IsDicom(fileName, data)) copy = RedactDicom(data);
+        else if (PatientTextFile.Handles(fileName))
+        {
+            var bytes = PatientTextFile.Redact(fileName, data);
+            copy = new RedactedCopy(bytes, PatientTextFile.StillHolds(fileName, bytes) ? "Some patient details could not be removed from the copy." : null);
+        }
+        else if (Path.GetExtension(fileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase)) copy = RedactPdf(data, maxBytes);
+        else throw new NotSupportedException($"Olympus can't make a redacted copy of {Path.GetExtension(fileName)} files.");
 
-    /// <summary>The text with each labelled value replaced by <see cref="AssistantPrivacy.Removed"/> (the labels stay). Pure.</summary>
-    public static string RedactText(string text)
-    {
-        var result = new StringBuilder(text);
-        foreach (var (_, start, length) in AssistantPrivacy.LabelledIdentifiers(text).OrderByDescending(m => m.Start))
-            result.Remove(start, length).Insert(start, AssistantPrivacy.Removed);
-        return result.ToString();
+        return copy.Data.LongLength > maxBytes && copy.Warning is null
+            ? copy with { Warning = $"The redacted copy is over {Math.Max(1, maxBytes / (1024 * 1024))} MB, too big to attach." }
+            : copy;
     }
 
-    /// <summary>The boxes (pixels, at <see cref="PdfScale"/>) of every labelled value on each page, for tests and the copy.</summary>
-    internal static List<(int Page, SKRectI Box)> PdfValueBoxes(byte[] pdf)
+    /// <summary><see cref="Redact"/>, or null (logged) when the copy can't be made: the person can still attach the original or nothing.</summary>
+    public static RedactedCopy? TryRedact(string fileName, byte[] data, bool contentFound)
+    {
+        try
+        {
+            return Redact(fileName, data, contentFound);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn("Attachment check: the redacted copy could not be made.", e);
+            return null;
+        }
+    }
+
+    /// <summary>The text with each labelled value replaced by "[removed]" (the labels stay). Pure.</summary>
+    public static string RedactText(string text) => PatientLabels.Cut(text, PatientLabels.Find(text));
+
+    /// <summary>The boxes (pixels, at <paramref name="scale"/>) of every labelled value on each page, for tests and the copy.</summary>
+    internal static List<(int Page, SKRectI Box)> PdfValueBoxes(byte[] pdf, double scale = PdfScale)
     {
         var boxes = new List<(int, SKRectI)>();
+        Pages(pdf, scale, (index, page) => boxes.AddRange(PageBoxes(page.GetCharacters().ToList()).Select(b => (index, b))));
+        return boxes;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="each"/> on every page. PDFium is not thread-safe, so the gate is held for one page at a time, not the whole
+    /// document: a large copy does not stop the document viewer.
+    /// </summary>
+    private static void Pages(byte[] pdf, double scale, Action<int, IPageReader> each)
+    {
+        IDocReader reader;
+        int count;
         lock (PdfRenderer.Gate)
         {
-            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(PdfScale));
-            for (var index = 0; index < reader.GetPageCount(); index++)
-            {
-                using var page = reader.GetPageReader(index);
-                boxes.AddRange(PageBoxes(page.GetCharacters().ToList()).Select(b => (index, b)));
-            }
+            reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(scale));
+            count = reader.GetPageCount();
         }
 
-        return boxes;
+        try
+        {
+            for (var index = 0; index < count; index++)
+                lock (PdfRenderer.Gate)
+                {
+                    using var page = reader.GetPageReader(index);
+                    each(index, page);
+                }
+        }
+        finally
+        {
+            lock (PdfRenderer.Gate) reader.Dispose();
+        }
     }
 
     private static IEnumerable<SKRectI> PageBoxes(IReadOnlyList<Character> characters)
     {
         var text = new string(characters.Select(c => c.Char).ToArray());
-        foreach (var (_, start, length) in AssistantPrivacy.LabelledIdentifiers(text))
+        foreach (var span in PatientLabels.Find(text))
         {
-            // one box per line of the value: the characters' boxes joined while they stay on one line
-            SKRectI? line = null;
-            for (var i = start; i < start + length && i < characters.Count; i++)
+            // a value stands on one line of text (upright or turned with the page): one box round its characters
+            SKRectI? joined = null;
+            for (var i = span.Start; i < span.Start + span.Length && i < characters.Count; i++)
             {
+                if (char.IsWhiteSpace(characters[i].Char)) continue;
                 var b = characters[i].Box;
-                if (char.IsWhiteSpace(characters[i].Char) || b.Right <= b.Left || b.Bottom <= b.Top) continue;
-                var box = new SKRectI(b.Left, b.Top, b.Right, b.Bottom);
-                if (line is { } l && box.Top < l.Bottom && box.Bottom > l.Top) line = SKRectI.Union(l, box);
-                else
-                {
-                    if (line is { } done) yield return done;
-                    line = box;
-                }
+                // a rotated page can give the corners the other way round
+                var box = new SKRectI(Math.Min(b.Left, b.Right), Math.Min(b.Top, b.Bottom), Math.Max(b.Left, b.Right), Math.Max(b.Top, b.Bottom));
+                if (box.Width == 0 && box.Height == 0) continue;
+                joined = joined is { } j ? SKRectI.Union(j, box) : box;
             }
 
-            if (line is { } last) yield return last;
+            if (joined is { } done) yield return done;
         }
     }
 
-    /// <summary>A new PDF of page pictures with the labelled values blacked out; the page sizes stay.</summary>
-    public static byte[] RedactPdf(byte[] pdf)
+    /// <summary>A new PDF of page pictures with the labelled values blacked out; the page sizes stay. Drawn smaller until it fits 10 MB.</summary>
+    public static RedactedCopy RedactPdf(byte[] pdf, long maxBytes = SyncPayload.MaxBlobColumnBytes)
     {
-        var pages = new List<(byte[] Jpeg, float WidthPt, float HeightPt)>();
-        lock (PdfRenderer.Gate)
+        if (PdfDrawingImporter.PageCount(pdf) > PatientDetailScan.MaxPages)
+            return new RedactedCopy([], $"Olympus makes redacted copies of PDFs up to {PatientDetailScan.MaxPages} pages.");
+        byte[] result = [];
+        var boxes = 0;
+        var hasText = false;
+        foreach (var (scale, quality) in PdfSteps)
         {
-            using var reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(PdfScale));
-            for (var index = 0; index < reader.GetPageCount(); index++)
+            var pages = new List<(byte[] Jpeg, float WidthPt, float HeightPt)>();
+            boxes = 0;
+            Pages(pdf, scale, (_, page) =>
             {
-                using var page = reader.GetPageReader(index);
                 var (width, height) = (page.GetPageWidth(), page.GetPageHeight());
                 var pixels = page.GetImage();
                 PdfRenderer.FlattenOntoWhite(pixels);
-                var boxes = PageBoxes(page.GetCharacters().ToList()).ToList();
-                pages.Add((PageJpeg(pixels, width, height, boxes), (float)(width / PdfScale), (float)(height / PdfScale)));
-            }
+                var characters = page.GetCharacters().ToList();
+                hasText |= PatientLabels.Find(new string(characters.Select(c => c.Char).ToArray())).Count > 0;
+                var found = PageBoxes(characters).ToList();
+                boxes += found.Count;
+                pages.Add((PageJpeg(pixels, width, height, found, quality), (float)(width / scale), (float)(height / scale)));
+            });
+
+            QuestPDF.Settings.License = LicenseType.Community;
+            result = Document.Create(doc =>
+            {
+                foreach (var (jpeg, w, h) in pages)
+                    doc.Page(p =>
+                    {
+                        p.Size(new QuestPDF.Helpers.PageSize(w, h));
+                        p.Margin(0);
+                        p.Content().Image(jpeg).FitArea();
+                    });
+            }).GeneratePdf();
+            if (result.LongLength <= maxBytes) break;
         }
 
-        QuestPDF.Settings.License = LicenseType.Community;
-        return Document.Create(doc =>
-        {
-            foreach (var (jpeg, w, h) in pages)
-                doc.Page(p =>
-                {
-                    p.Size(new QuestPDF.Helpers.PageSize(w, h));
-                    p.Margin(0);
-                    p.Content().Image(jpeg).FitArea();
-                });
-        }).GeneratePdf();
+        var warning = hasText && boxes == 0 ? "Olympus could not find where the details stand on the page, so nothing was blacked out." : null;
+        return new RedactedCopy(result, warning);
     }
 
-    private static byte[] PageJpeg(byte[] bgra, int width, int height, IReadOnlyList<SKRectI> boxes)
+    private static byte[] PageJpeg(byte[] bgra, int width, int height, IReadOnlyList<SKRectI> boxes, int quality)
     {
         using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
         System.Runtime.InteropServices.Marshal.Copy(bgra, 0, bitmap.GetPixels(), Math.Min(bgra.Length, width * height * 4));
@@ -129,18 +187,19 @@ public static class PatientDetailRedaction
         }
 
         using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 80);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, quality);
         return data.ToArray();
     }
 
     /// <summary>The DICOM file with its patient fields replaced and other identifying fields cleared (the practice's anonymisation).</summary>
-    public static byte[] RedactDicom(byte[] data)
+    public static RedactedCopy RedactDicom(byte[] data)
     {
         using var input = new MemoryStream(data);
         var file = DicomFile.Open(input);
         var clean = new Dicom.DicomAnonymiser(Dicom.DicomAnonymiser.ArtifactName).Anonymise(file.Dataset);
         using var output = new MemoryStream();
         new DicomFile(clean).Save(output);
-        return output.ToArray();
+        var bytes = output.ToArray();
+        return new RedactedCopy(bytes, PatientDetailScan.DicomFindings(bytes).Count > 0 ? "Some patient fields are still in the copy's header." : null);
     }
 }

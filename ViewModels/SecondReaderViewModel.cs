@@ -27,13 +27,16 @@ public sealed partial class SecondReaderViewModel : ViewModelBase
     /// <summary>The asking (tests swap it); null uses <see cref="SecondReaderAssistant.AskAsync"/>.</summary>
     internal static Func<int, CancellationToken, Task<List<SecondReaderQuestion>>>? Ask { get; set; }
 
+    /// <summary>Include notes: the physicist's notes go to Claude too (off by default; serial numbers and patient details are cut out).</summary>
+    [ObservableProperty] private bool _includeNotes;
+
     public ObservableCollection<SecondReaderQuestion> Questions { get; } = [];
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanAsk))]
     private bool _isAsking;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMessage))]
-    private string _message = "Optional: Claude reads the results, their limits and the unit's last tests, and asks what a reviewer would. Patient details are cut out first.";
+    private string _message = "Optional: Claude reads the results, their limits and the unit's last tests, and asks what a reviewer would. Your notes are not sent unless you tick Include notes.";
 
     public bool HasMessage => Message.Length > 0;
 
@@ -55,7 +58,7 @@ public sealed partial class SecondReaderViewModel : ViewModelBase
             List<SecondReaderQuestion> questions = [];
             var failure = await AttemptAsync(async () => questions = Ask is { } ask
                     ? await ask(_sessionId, _cancel.Token)
-                    : await SecondReaderAssistant.AskAsync(_sessionId, _cancel.Token),
+                    : await SecondReaderAssistant.AskAsync(_sessionId, IncludeNotes, _cancel.Token),
                 "Claude could not read the test. The check before signing still applies; you can sign as before.");
             if (_cancel.IsCancellationRequested) return;
             if (failure is not null)

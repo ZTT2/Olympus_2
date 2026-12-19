@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Olympus_2.Services.Assistant;
@@ -17,7 +15,7 @@ public static partial class AssistantPrivacy
 
     // "Patient: Jane Doe", "MRN 1234567", "DOB 1950-01-02", "Accession no. A12345": the label and the rest of its line or clause.
     // A bare "patient" counts only with a colon ("patient dose" stays).
-    [GeneratedRegex(@"\b(patient(?:'s)?\s*(?:name|id|no\.?|number)|patient(?=\s*:)|pt\.?\s*name|mrn|medical\s+record\s+(?:no\.?|number)|date\s+of\s+birth|d\.?o\.?b\.?|birth\s*date|accession(?:\s*(?:no\.?|number|#))?|nhs\s*(?:no\.?|number)|ssn|social\s+security\s+(?:no\.?|number))(?![A-Za-z])\s*[:#=]?\s*(?<value>[^\n,;?]+)",
+    [GeneratedRegex(@"\b(patient(?:'s)?[\s_-]*(?:name|id|no\.?|number)|patient(?=\s*:)|pt\.?\s*(?:name|id)|(?:first|last|given|family)[\s_-]*name|surname|mrn|mr\s*#|medical\s+record\s+(?:no\.?|number)|hospital[\s_-]*(?:no\.?|number|#)|date\s+of\s+birth|d\.?o\.?b\.?|birth\s*date|accession(?:\s*(?:no\.?|number|#))?|nhs\s*(?:no\.?|number)|ssn|social\s+security\s+(?:no\.?|number))(?![A-Za-z])\s*[:#=]?\s*(?<value>[^\n,;?]+)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LabelledIdentifier();
 
@@ -44,19 +42,6 @@ public static partial class AssistantPrivacy
         result = Email().Replace(result, Cut);
         result = Phone().Replace(result, m => CountDigits(m.Value) >= 10 ? Cut(m) : m.Value);
         return (result, count);
-    }
-
-    /// <summary>
-    /// The labelled patient identifiers in <paramref name="text"/> (B3.29 patient-detail scan): the label as written ("MRN", "Patient name")
-    /// and where its value stands. The same labels <see cref="Scrub"/> cuts out. Pure.
-    /// </summary>
-    public static IReadOnlyList<(string Label, int Start, int Length)> LabelledIdentifiers(string? text)
-    {
-        if (string.IsNullOrEmpty(text)) return [];
-        return LabelledIdentifier().Matches(text)
-            .Select(m => (Label: m.Groups[1].Value.Trim(), Start: m.Groups["value"].Index, Length: m.Groups["value"].Value.TrimEnd().Length))
-            .Where(x => x.Length > 0)
-            .ToList();
     }
 
     private static int CountDigits(string s)

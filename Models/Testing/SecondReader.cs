@@ -17,12 +17,13 @@ public sealed record SecondReaderQuestion(string? TestName, string Question)
 
 /// <summary>
 /// The Claude second reader before signing (B3.31): what is sent (the unit's modality, make and model, the session's results with their
-/// limits and notes, and the same tests' results of up to <see cref="HistoryCount"/> earlier completed sessions) and how the answer is read
-/// (questions only, at most <see cref="MaxQuestions"/>). It never decides anything: the check before signing (<see cref="SignCheck"/>) stays
-/// the rules, and signing is never blocked by a question. No site, client, serial number or person is sent; notes pass the privacy
-/// scrub in <see cref="ClaudeClient"/>. Pure.
+/// limits and review flags, and the same tests' results of up to <see cref="HistoryCount"/> earlier completed sessions) and how the answer
+/// is read (questions only, at most <see cref="MaxQuestions"/>). It never decides anything: the check before signing (<see cref="SignCheck"/>)
+/// stays the rules, and signing is never blocked by a question. No site, client or person is sent. The physicist's notes are left out unless
+/// they tick Include notes; flags and notes have serial numbers cut out here, and every text passes the privacy scrub in
+/// <see cref="ClaudeClient"/>. Pure.
 /// </summary>
-public static class SecondReader
+public static partial class SecondReader
 {
     public const int HistoryCount = 3;
     public const int MaxQuestions = 8;
@@ -34,7 +35,8 @@ public static class SecondReader
         "and anything a reviewer would ask about. You do not pass or fail anything. Answer with JSON only.";
 
     /// <summary>The user text: the unit, the session and its history.</summary>
-    public static string Prompt(TestSession session, IReadOnlyList<TestSession> history, string? unitText)
+    /// <param name="includeNotes">The physicist ticked Include notes: the session's and the results' notes go too (scrubbed).</param>
+    public static string Prompt(TestSession session, IReadOnlyList<TestSession> history, string? unitText, bool includeNotes = false)
     {
         var c = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
@@ -45,15 +47,15 @@ public static class SecondReader
         text.Append("Test: ").Append(session.TestType).Append(" on ").Append(session.TestDate.ToString("yyyy-MM-dd", c));
         if (!string.IsNullOrWhiteSpace(session.ProtocolName)) text.Append(" (protocol ").Append(session.ProtocolName).Append(')');
         text.Append(". Overall: ").Append(session.OverallResult ?? "not set").Append('\n');
-        if (!string.IsNullOrWhiteSpace(session.Notes)) text.Append("Session note: ").Append(session.Notes.Trim()).Append('\n');
+        if (includeNotes && !string.IsNullOrWhiteSpace(session.Notes)) text.Append("Session note: ").Append(Scrub(session.Notes)).Append('\n');
         text.Append("\nResults:\n");
         foreach (var r in session.CountedResults.OrderBy(r => r.SortOrder))
         {
             text.Append("- ").Append(r.TestName).Append(": ").Append(r.Status);
             if (r.ResultValue is { } v) text.Append(", ").Append(Number(v, r.Decimals)).Append(Unit(r.ResultUnit));
             if (Limits(r) is { } limits) text.Append(", limits ").Append(limits);
-            if (r.ReviewFlag is { } flag) text.Append(", flagged: ").Append(flag);
-            if (!string.IsNullOrWhiteSpace(r.Notes)) text.Append(", note: ").Append(OneLine(r.Notes));
+            if (r.ReviewFlag is { } flag) text.Append(", flagged: ").Append(Scrub(flag));
+            if (includeNotes && !string.IsNullOrWhiteSpace(r.Notes)) text.Append(", note: ").Append(Scrub(r.Notes));
             var earlier = history.Select(h => (h.TestDate, Row: h.CountedResults.FirstOrDefault(x => string.Equals(x.TestId, r.TestId, StringComparison.OrdinalIgnoreCase))))
                 .Where(h => h.Row?.ResultValue is not null).ToList();
             if (earlier.Count > 0)
@@ -69,6 +71,14 @@ public static class SecondReader
     private static string Number(double v, int decimals) => v.ToString("F" + Math.Clamp(decimals, 0, 6).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
     private static string Unit(string? unit) => string.IsNullOrWhiteSpace(unit) ? string.Empty : " " + unit.Trim();
+
+    // "serial no. 12345", "S/N: AB-12", "SN 998": the label stays, the number goes
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(serial(?:\s*(?:no\.?|number|#))?|s\s*/\s*n|sn)(?![A-Za-z])\s*[:#.]?\s*[A-Za-z0-9][A-Za-z0-9\-/.]*",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex SerialLabel();
+
+    /// <summary>A note or flag on one line, with serial numbers cut out.</summary>
+    internal static string Scrub(string text) => SerialLabel().Replace(OneLine(text), m => m.Groups[1].Value + " " + AssistantPrivacy.Removed);
 
     private static string OneLine(string text) => string.Join(" ", text.Split((char[])['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
 

@@ -51,6 +51,8 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <CheckBox IsChecked="{Binding IncludeNotes}" Content="Include notes"
+                                      ToolTip.Tip="Send the test's notes too. Serial numbers and patient details are cut out first." />
                             <Button Classes="Outline Small" HorizontalAlignment="Left" Command="{Binding AskClaudeCommand}" IsEnabled="{Binding CanAsk}"
                                     ToolTip.Tip="Optional second reader: Claude asks questions about this test. It never passes, fails or blocks anything.">
                                 <StackPanel Classes="ButtonContent">

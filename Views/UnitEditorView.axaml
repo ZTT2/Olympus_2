@@ -82,6 +82,7 @@
                                                 <Run Text="{Binding Label}" /><Run Text=": " /><Run Text="{Binding Value}" />
                                             </TextBlock>
                                         </CheckBox>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasFillText}" Text="{Binding FillText}" />
                                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasWarning}" Text="{Binding Warning}" />
                                     </StackPanel>
                                 </DataTemplate>

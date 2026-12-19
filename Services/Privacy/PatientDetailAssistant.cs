@@ -38,6 +38,34 @@ public static class PatientDetailAssistant
     }
 
     /// <summary>
+    /// Claude's check of a picture for the attach path, never throwing: the result, or why there is none ("the picture is over 60 MB.",
+    /// the API's own message). <paramref name="check"/> stands in for the API in tests.
+    /// </summary>
+    public static async Task<(PatientDetailScanResult? Result, string? Problem)> TryCheckPictureAsync(string name, byte[] data,
+        Func<string, byte[], CancellationToken, Task<PatientDetailScanResult>>? check = null)
+    {
+        if (data.LongLength > Imaging.CleanPhoto.MostBytes) return (null, "the picture is over 60 MB.");
+        try
+        {
+            var result = check is not null ? await check(name, data, CancellationToken.None) : await CheckPictureAsync(name, data);
+            return result.Outcome == PatientDetailOutcome.NotRead ? (result, "its answer could not be read.") : (result, null);
+        }
+        catch (ArgumentException e)
+        {
+            return (null, e.Message);
+        }
+        catch (TaskCanceledException)
+        {
+            return (null, "Claude did not answer in time.");
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogService.Warn($"Attachment check: Claude could not check a picture ({e.GetType().Name}).");
+            return (null, e.Message);
+        }
+    }
+
+    /// <summary>
     /// Asks Claude about one picture: Found with the kinds, Clean, or NotRead when the answer could not be used. Throws
     /// <see cref="ClaudeApiException"/> on a network or API error and <see cref="ArgumentException"/> for a file that is not a picture.
     /// </summary>

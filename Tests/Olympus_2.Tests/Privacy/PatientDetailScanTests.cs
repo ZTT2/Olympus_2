@@ -54,7 +54,9 @@ public class PatientDetailScanTests
         Assert.Equal(PatientDetailOutcome.Found, result.Outcome);
         Assert.True(result.CanRedact);
         Assert.Equal("Patient ID", result.Summary);
-        var copy = Encoding.UTF8.GetString(PatientDetailRedaction.Redact("call.txt", Encoding.UTF8.GetBytes(text)));
+        var redacted = PatientDetailRedaction.Redact("call.txt", Encoding.UTF8.GetBytes(text));
+        Assert.Null(redacted.Warning);
+        var copy = Encoding.UTF8.GetString(redacted.Data);
         Assert.DoesNotContain("A998877", copy);
         Assert.Contains("Patient ID: [removed]", copy);
         Assert.Contains("Tube replaced.", copy);
@@ -81,7 +83,9 @@ public class PatientDetailScanTests
         Assert.Equal("Patient name and MRN (page 1)", result.Summary);
         Assert.Equal(2, PatientDetailRedaction.PdfValueBoxes(pdf).Count);
 
-        var copy = PatientDetailRedaction.Redact("report.pdf", pdf);
+        var redacted = PatientDetailRedaction.Redact("report.pdf", pdf);
+        Assert.Null(redacted.Warning);
+        var copy = redacted.Data;
         var texts = PdfText.PageTexts(copy);
         Assert.Single(texts);
         Assert.DoesNotContain("Jane", texts[0]);
@@ -112,8 +116,9 @@ public class PatientDetailScanTests
         Assert.Contains(result.Findings, f => f.Kind == "patient name");
         Assert.Contains(result.Findings, f => f.Kind == "date of birth");
 
-        var copy = PatientDetailRedaction.Redact("slice.dcm", stream.ToArray());
-        var after = PatientDetailScan.Scan("slice.dcm", copy);
+        var redacted = PatientDetailRedaction.Redact("slice.dcm", stream.ToArray());
+        Assert.Null(redacted.Warning);
+        var after = PatientDetailScan.Scan("slice.dcm", redacted.Data);
         Assert.DoesNotContain(after.Findings, f => f.Kind is "patient name" or "date of birth");
     }
 
@@ -128,6 +133,128 @@ public class PatientDetailScanTests
         using var stream = new MemoryStream();
         new DicomFile(ds).Save(stream);
         Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("phantom.dcm", stream.ToArray()).Outcome);
+        Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("IMG0001", stream.ToArray()).Outcome);   // DICOM by its DICM mark
+    }
+
+    [Fact]
+    public void A_dicom_file_without_an_extension_is_read_by_its_mark_and_its_name_is_checked()
+    {
+        var ds = SyntheticDicom.CtSlice(size: 8);
+        ds.AddOrUpdate(DicomTag.PatientName, "DOE^JANE");
+        using var stream = new MemoryStream();
+        new DicomFile(ds).Save(stream);
+        var result = PatientDetailScan.Scan("IMG0001", stream.ToArray());
+        Assert.Contains(result.Findings, f => f.Kind == "patient name" && f.Page == 0);
+        Assert.False(result.NameHasIdentifier);
+        Assert.True(PatientDetailScan.Scan("Doe Jane CT.dcm", stream.ToArray()).NameHasIdentifier);
+        Assert.True(PatientDetailScan.Scan("DOE^JANE.dcm", stream.ToArray()).NameHasIdentifier);
+    }
+
+    [Fact]
+    public void A_name_runs_to_the_end_of_its_line_and_a_header_row_labels_the_next_line()
+    {
+        Assert.Equal("Patient name: [removed]\nkVp 80", PatientDetailRedaction.RedactText("Patient name: Doe, Jane\nkVp 80"));
+        Assert.Equal("MRN: [removed], kVp 80", PatientDetailRedaction.RedactText("MRN: 1234567, kVp 80"));
+        Assert.Equal("Surname   MR#\n[removed]\nkVp 80", PatientDetailRedaction.RedactText("Surname   MR#\nDoe   998877\nkVp 80"));
+        Assert.Equal(["patient name", "MRN", "hospital number", "patient ID"],
+            PatientDetailScan.FindInText("First name: Jane\nMR# 55\nHospital no. 12\npatient_id: 7").Select(f => f.Kind));
+    }
+
+    [Fact]
+    public void A_table_with_a_patient_column_is_cut_in_every_row()
+    {
+        var csv = "Date,Patient Name,kVp\n2026-01-02,\"Doe, Jane\",80\n2026-01-03,Roe Rick,81\n";
+        var result = PatientDetailScan.Scan("log.csv", Encoding.UTF8.GetBytes(csv));
+        Assert.Equal(PatientDetailOutcome.Found, result.Outcome);
+        var copy = Encoding.UTF8.GetString(PatientDetailRedaction.Redact("log.csv", Encoding.UTF8.GetBytes(csv)).Data);
+        Assert.Equal("Date,Patient Name,kVp\n2026-01-02,[removed],80\n2026-01-03,[removed],81\n", copy);
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("empty.tsv", "MRN\tkVp\n"u8.ToArray()).Outcome);   // a header alone counts
+        Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("plain.csv", "Date,kVp\n2026-01-02,80\n"u8.ToArray()).Outcome);
+    }
+
+    [Fact]
+    public void A_utf16_file_is_read_and_written_back_as_utf16()
+    {
+        var data = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("DOB: 1950-01-02\nok")).ToArray();
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("note.txt", data).Outcome);
+        var copy = PatientDetailRedaction.Redact("note.txt", data).Data;
+        Assert.Equal([0xFF, 0xFE], copy[..2]);
+        Assert.Equal("DOB: [removed]\nok", Encoding.Unicode.GetString(copy, 2, copy.Length - 2));
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("bare.txt", Encoding.Unicode.GetBytes("MRN 1234567")).Outcome);
+    }
+
+    [Fact]
+    public void A_file_name_with_a_patient_detail_is_found_even_when_its_content_is_not_read()
+    {
+        var result = PatientDetailScan.Scan("MRN 1234567 chest.xlsx", [1, 2, 3]);
+        Assert.Equal(PatientDetailOutcome.Found, result.Outcome);
+        Assert.True(result.NameHasIdentifier);
+        Assert.Equal("MRN in the file name", result.Summary);
+        Assert.Equal("attachment.xlsx", PatientDetailScan.NeutralName(result.FileName));
+        Assert.Contains(".xlsx", PatientDetailScan.Scan("sheet.xlsx", [1, 2, 3]).Note);
+    }
+
+    [Fact]
+    public void A_word_document_is_read_in_its_headers_text_boxes_and_deleted_text()
+    {
+        static string Part(string body) =>
+            $"""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>""";
+        byte[] Docx(string name, string xml)
+        {
+            using var ms = new MemoryStream();
+            using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+            {
+                using (var w = new StreamWriter(zip.CreateEntry("word/document.xml").Open())) w.Write(Part("<w:p><w:r><w:t>Service visit</w:t></w:r></w:p>"));
+                using (var w = new StreamWriter(zip.CreateEntry(name).Open())) w.Write(xml);
+            }
+
+            return ms.ToArray();
+        }
+
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("a.docx", Docx("word/header1.xml", Part("<w:p><w:r><w:t>MRN 123</w:t></w:r></w:p>"))).Outcome);
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("b.docx", Docx("word/comments.xml", Part("<w:p><w:r><w:delText>DOB 1950-01-02</w:delText></w:r></w:p>"))).Outcome);
+        Assert.Equal(PatientDetailOutcome.Found, PatientDetailScan.Scan("c.docx", Docx("word/footer2.xml",
+            Part("<w:p><w:r><w:pict><w:txbxContent><w:p><w:r><w:t>Patient name: Jane</w:t></w:r></w:p></w:txbxContent></w:pict></w:r></w:p>"))).Outcome);
+        Assert.Equal(PatientDetailOutcome.Clean, PatientDetailScan.Scan("d.docx", Docx("word/styles.xml", Part("<w:p><w:r><w:t>MRN 123</w:t></w:r></w:p>"))).Outcome);
+    }
+
+    [Fact]
+    public void A_clean_pdf_keeps_its_notes_on_pages_not_checked()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var pdf = Document.Create(doc =>
+        {
+            doc.Page(p => p.Content().Text("kVp accuracy"));
+            doc.Page(p => p.Content().Column(_ => { }));
+        }).GeneratePdf();
+        var result = PatientDetailScan.Scan("two.pdf", pdf);
+        Assert.Equal(PatientDetailOutcome.Clean, result.Outcome);
+        Assert.Contains("1 page has no text", result.Note);
+    }
+
+    [Fact]
+    public void A_rotated_page_still_gets_its_boxes()
+    {
+        var pdf = ReportPdf("Service report", "MRN: 1234567");
+        using var input = new MemoryStream(pdf);
+        var doc = PdfSharp.Pdf.IO.PdfReader.Open(input, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Modify);
+        doc.Pages[0].Rotate = 90;
+        using var output = new MemoryStream();
+        doc.Save(output);
+        var rotated = output.ToArray();
+
+        var box = Assert.Single(PatientDetailRedaction.PdfValueBoxes(rotated)).Box;
+        Assert.True(box.Width > 0 && box.Height > 0);
+        Assert.Null(PatientDetailRedaction.Redact("r.pdf", rotated).Warning);
+    }
+
+    [Fact]
+    public void A_copy_over_the_size_limit_is_drawn_smaller_and_warned_when_it_still_does_not_fit()
+    {
+        var pdf = ReportPdf("MRN: 1234567");
+        var full = PatientDetailRedaction.RedactPdf(pdf).Data.Length;
+        Assert.True(PatientDetailRedaction.Redact("a.pdf", pdf, maxBytes: full - 1).Data.Length < full);
+        Assert.Contains("too big", PatientDetailRedaction.Redact("a.pdf", pdf, maxBytes: 100).Warning);
     }
 
     [Fact]

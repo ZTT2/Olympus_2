@@ -43,7 +43,7 @@ public sealed class DicomAnonymiser
     public IReadOnlyList<string> LeftoverHits => _leftoverHits;
 
     /// <summary>Always removed or emptied, whatever the profile does.</summary>
-    private static readonly DicomTag[] Identifying =
+    internal static readonly DicomTag[] Identifying =
     {
         DicomTag.PatientBirthDate, DicomTag.PatientSex, DicomTag.PatientAge, DicomTag.PatientWeight, DicomTag.AccessionNumber,
         DicomTag.ReferringPhysicianName, DicomTag.PerformingPhysicianName, DicomTag.OperatorsName, DicomTag.InstitutionName,

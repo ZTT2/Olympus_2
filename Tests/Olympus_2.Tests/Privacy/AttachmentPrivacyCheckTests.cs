@@ -26,10 +26,12 @@ public class AttachmentPrivacyCheckTests : IDisposable
         return path;
     }
 
+    private bool _attachWorks = true;
+
     private AttachmentPrivacyCheck Check() => new(paths =>
     {
-        _attached.Add(paths);
-        return Task.CompletedTask;
+        if (_attachWorks) _attached.Add(paths);
+        return Task.FromResult(_attachWorks);
     });
 
     [Fact]
@@ -93,7 +95,7 @@ public class AttachmentPrivacyCheckTests : IDisposable
         Assert.Empty(await on.ScreenAsync([picture]));
         Assert.Equal(1, calls);
         var row = Assert.Single(on.Held);
-        Assert.False(row.CanRedact);
+        Assert.False(row.CanAttachCopy);
         Assert.Equal("Patient name", row.Summary);
     }
 
@@ -101,9 +103,58 @@ public class AttachmentPrivacyCheckTests : IDisposable
     public async Task A_failed_Claude_check_attaches_the_picture_as_before()
     {
         AttachmentPrivacyCheck.PictureCheckOn = true;
-        AttachmentPrivacyCheck.PictureCheck = (_, _, _) => throw new Olympus_2.Services.Assistant.ClaudeApiException("offline");
+        AttachmentPrivacyCheck.PictureCheck = (_, _, _) => throw new Olympus_2.Services.Assistant.ClaudeApiException("The Claude API could not be reached.");
         var picture = Write("screen.png", PatientDetailScanTests.Png());
-        Assert.Equal([picture], await Check().ScreenAsync([picture]));
+        var check = Check();
+        Assert.Equal([picture], await check.ScreenAsync([picture]));
+        Assert.Equal("screen.png: Not checked by Claude: The Claude API could not be reached.", check.Note);
+    }
+
+    [Fact]
+    public async Task A_held_file_stays_when_the_attach_fails_and_goes_under_its_new_name()
+    {
+        var check = Check();
+        await check.ScreenAsync([Write("MRN 1234567.txt", "kVp 80"u8.ToArray())]);
+        var row = Assert.Single(check.Held);
+        Assert.Equal("attachment.txt", row.NewName);
+        Assert.True(row.CanAttachCopy);
+
+        _attachWorks = false;
+        await row.AttachOriginalCommand.ExecuteAsync(null);
+        Assert.Single(check.Held);
+
+        _attachWorks = true;
+        row.NewName = "MRN 99";
+        await row.AttachCopyCommand.ExecuteAsync(null);
+        Assert.Contains("still holds a patient detail", check.Note);
+        row.NewName = "service";
+        await row.AttachCopyCommand.ExecuteAsync(null);
+        Assert.Equal("service.txt", Path.GetFileName(Assert.Single(Assert.Single(_attached))));
+        Assert.Empty(check.Held);
+    }
+
+    [Fact]
+    public async Task A_scan_for_a_record_no_longer_shown_gives_nothing_and_a_big_file_goes_straight_on()
+    {
+        var check = Check();
+        var task = check.ScreenAsync([Write("a.txt", "MRN 1"u8.ToArray()), Write("b.txt", "ok"u8.ToArray())]);
+        check.Clear();
+        Assert.Empty(await task);
+        Assert.Empty(check.Held);
+
+        var big = Path.Combine(_folder, "big.txt");
+        await using (var f = File.Create(big)) f.SetLength(Olympus.Sync.Contracts.SyncPayload.MaxBlobColumnBytes + 1);
+        Assert.Equal([big], await Check().ScreenAsync([big]));
+    }
+
+    [Fact]
+    public async Task A_held_pdf_gets_its_checked_copy_at_once()
+    {
+        var check = Check();
+        await check.ScreenAsync([Write("x.pdf", PatientDetailScanTests.ReportPdf("MRN: 1234567"))]);
+        var row = Assert.Single(check.Held);
+        Assert.True(row.CanAttachCopy);
+        Assert.Null(row.CopyWarning);
     }
 
     [Fact]

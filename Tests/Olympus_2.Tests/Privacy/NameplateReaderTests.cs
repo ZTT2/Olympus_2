@@ -44,6 +44,28 @@ public class NameplateReaderTests
     }
 
     [Fact]
+    public void A_day_and_month_follow_the_culture_with_a_note_when_either_way_works()
+    {
+        var us = NameplateReader.DateOf("05/06/2019", new System.Globalization.CultureInfo("en-US"));
+        var uk = NameplateReader.DateOf("05/06/2019", new System.Globalization.CultureInfo("en-GB"));
+        Assert.Equal(new DateTime(2019, 5, 6), us.Day);
+        Assert.Equal(new DateTime(2019, 6, 5), uk.Day);
+        Assert.Contains("day first", uk.Note);
+        var clear = NameplateReader.DateOf("25/06/2019", new System.Globalization.CultureInfo("en-US"));
+        Assert.Equal((new DateTime(2019, 6, 25), (string?)null), clear);
+    }
+
+    [Fact]
+    public void Claude_is_sent_the_label_lines_only()
+    {
+        var text = string.Join("\n", Enumerable.Range(1, 400).Select(i => $"Section {i} of the service manual"));
+        var prompt = NameplateAssistant.Prompt(text + "\nSerial No.: 778899\n" + text);
+        Assert.Contains("778899", prompt);
+        Assert.Contains("Section 400", prompt);   // the line before it
+        Assert.DoesNotContain("Section 200", prompt);
+    }
+
+    [Fact]
     public void Claude_answers_become_findings_and_a_bad_date_is_left_out()
     {
         var found = NameplateAssistant.ParseText("""```json {"make": "Siemens", "serialNumber": "10234", "manufactureDate": "soon", "colour": "blue"} ```""");
@@ -61,14 +83,20 @@ public class NameplateReaderTests
         var editor = new UnitEditorViewModel(new DialogManager(), site, unit);
 
         editor.ShowNameplate([
+            new NameplateFinding(NameplateField.Model, "Optima XR240amx", "Model: Optima XR240amx"),   // before the make: still looked up under it
             new NameplateFinding(NameplateField.Make, "GE", "Mfr: GE"),
-            new NameplateFinding(NameplateField.Model, "Optima XR240amx", "Model: Optima XR240amx"),
             new NameplateFinding(NameplateField.SerialNumber, "999", "SN 999"),
             new NameplateFinding(NameplateField.ManufactureDate, "2019-05-01", "DOM 2019-05"),
         ]);
-        var serial = editor.NameplateFindings.Single(r => r.Finding.Field == NameplateField.SerialNumber);
-        Assert.False(serial.IsUsed);   // not the unit's serial: unticked, with a warning
-        Assert.Contains("SN-PLATE", serial.Warning);
+        NameplateFindingRow Row(NameplateField f) => editor.NameplateFindings.Single(r => r.Finding.Field == f);
+        Assert.False(Row(NameplateField.SerialNumber).IsUsed);   // it would replace the unit's serial: unticked, with a warning
+        Assert.Contains("SN-PLATE", Row(NameplateField.SerialNumber).Warning);
+        Assert.Equal("Fills GE Healthcare", Row(NameplateField.Make).FillText);
+        Assert.Contains("Replaces Siemens", Row(NameplateField.Make).Warning);
+        Assert.True(Row(NameplateField.Model).CanUse);
+        Assert.True(Row(NameplateField.ManufactureDate).IsUsed);
+        Row(NameplateField.Make).IsUsed = true;
+        Row(NameplateField.Model).IsUsed = true;
 
         editor.UseNameplateCommand.Execute(null);
         Assert.Equal(("GE Healthcare", "Optima XR240amx", "SN-PLATE", new DateTime(2019, 5, 1)), (editor.Make, editor.Model, editor.SerialNumber, editor.ManufactureDate));

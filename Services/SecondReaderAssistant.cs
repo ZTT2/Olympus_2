@@ -29,10 +29,10 @@ public static class SecondReaderAssistant
     }
 
     /// <summary>The questions for the session; throws <see cref="ClaudeApiException"/> on a network or API error.</summary>
-    public static async Task<List<SecondReaderQuestion>> AskAsync(int sessionId, CancellationToken cancel = default)
+    public static async Task<List<SecondReaderQuestion>> AskAsync(int sessionId, bool includeNotes = false, CancellationToken cancel = default)
     {
         if (await Task.Run(() => Read(sessionId), cancel).ConfigureAwait(false) is not { } read) return [];
-        var answer = await ClaudeClient.AskAsync(SecondReader.Instructions, SecondReader.Prompt(read.Session, read.History, read.Unit), 2_000,
+        var answer = await ClaudeClient.AskAsync(SecondReader.Instructions, SecondReader.Prompt(read.Session, read.History, read.Unit, includeNotes), 2_000,
             TimeSpan.FromSeconds(120), "medium", cancel).ConfigureAwait(false);
         return SecondReader.ParseText(answer, read.Session);
     }
