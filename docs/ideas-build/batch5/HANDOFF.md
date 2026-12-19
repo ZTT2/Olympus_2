@@ -21,3 +21,4 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 
 ## Log
 - 2026-12-19: picks received (28 of 30: all but #7 Leeds TOR scoring and #24 send reports to PACS). Docs written.
+- 2026-12-19: wave 1 started (G1, G3, G5 workers, Sonnet), worktrees under /home/user/wt.
