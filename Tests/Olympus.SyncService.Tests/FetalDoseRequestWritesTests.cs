@@ -208,8 +208,9 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
         var named = Patient(second.Uid!, _me, ("Reference", "A-18"));
         Accepted(await _client.PushOneAsync(named));
 
-        // Off again: a row stored with its patient keeps it when staff answer, but nobody changes or adds a patient value.
+        // Off again: the stored row loses its patient, staff still answer it, and nobody adds a patient value back.
         Accepted(await _admin.PushOneAsync(Setting(FetalDoseWrites.Off)));
+        Assert.Null(Stored(named.Uid!)["PatientName"]);
         Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, named.Uid!, Row(("AnsweredBy", "Pat")), Store.Find(named.Uid!)!.Seq, Clock.At(3))));
         Forbidden(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, named.Uid!, Row(("PatientName", "Someone Else")), Store.Find(named.Uid!)!.Seq, Clock.At(4))));
         // A client may not turn the setting on.
@@ -218,6 +219,80 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
         var third = Request(_me);
         Accepted(await _client.PushOneAsync(third));
         Accepted(await _client.PushOneAsync(Patient(third.Uid!, _me)));
+    }
+
+    [Fact]
+    public async Task Staff_can_not_move_a_request_to_another_account()
+    {
+        await SetUpAsync();
+        var request = Request(_me);
+        var patient = Patient(request.Uid!, _me);
+        Assert.All((await _client.PushAsync(request, patient)).Results, Accepted);
+        var others = Request(_otherUid);
+        Accepted(await _other.PushOneAsync(others));
+
+        foreach (var staff in new[] { _pat, _admin })
+        {
+            Forbidden(await staff.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("CreatedByUserID", Link(_otherUid))), Store.Find(patient.Uid!)!.Seq, Clock.At(1))));
+            Forbidden(await staff.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("RequestID", Link(others.Uid!))), Store.Find(patient.Uid!)!.Seq, Clock.At(1))));
+        }
+        Assert.DoesNotContain(await _other.PullAllAsync(), c => c.Uid == patient.Uid);
+        Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("AnsweredBy", "Pat")), Store.Find(patient.Uid!)!.Seq, Clock.At(2))));
+    }
+
+    [Fact]
+    public async Task Turning_patient_details_off_clears_stored_rows()
+    {
+        await SetUpAsync();
+        var request = Request(_me);
+        var patient = Patient(request.Uid!, _me, ("Reference", "A-17"));
+        Assert.All((await _client.PushAsync(request, patient)).Results, Accepted);
+        var before = Store.Find(patient.Uid!)!.Seq;
+        await _pat.PullAllAsync();
+
+        Accepted(await _admin.PushOneAsync(Setting(FetalDoseWrites.Off)));
+
+        Assert.True(Store.Find(patient.Uid!)!.Seq > before);   // a new version, so every computer pulls it
+        foreach (var column in FetalDoseWrites.PatientColumns) Assert.Null(Stored(patient.Uid!)[column]);
+        Assert.Equal("A-17", Stored(patient.Uid!)["Reference"]!.GetValue<string>());
+        Assert.Equal("CT abdomen and pelvis", Stored(patient.Uid!)["Exams"]!.GetValue<string>());
+        var pulled = (await _pat.PullAllAsync()).Last(c => c.Uid == patient.Uid);
+        Assert.Null(pulled.Row!["PatientMrn"]);
+        Assert.Null((await _client.PullAllAsync()).Last(c => c.Uid == patient.Uid).Row!["PatientName"]);
+        var seq = Store.Find(patient.Uid!)!.Seq;
+        Accepted(await _admin.PushOneAsync(Setting(" 0 ")));   // still off: nothing changes again
+        Assert.Equal(seq, Store.Find(patient.Uid!)!.Seq);
+    }
+
+    [Fact]
+    public async Task An_answered_letter_is_not_overwritten_silently()
+    {
+        await SetUpAsync();
+        var request = Request(_me);
+        var patient = Patient(request.Uid!, _me);
+        Assert.All((await _client.PushAsync(request, patient)).Results, Accepted);
+        var first = "%PDF-1.7 first letter"u8.ToArray();
+        JsonObject Pdf(byte[] bytes) => new() { ["blob"] = Convert.ToBase64String(bytes) };
+        PushChange Answer(int at, params (string Column, JsonNode? Value)[] values) =>
+            Up(FetalDoseWrites.Table, patient.Uid!, Row(values), Store.Find(patient.Uid!)!.Seq, Clock.At(at));
+        Accepted(await _pat.PushOneAsync(Answer(1, ("Letter", Pdf(first)), ("AnsweredBy", "Pat"), ("AnsweredDate", "2026-11-09"))));
+
+        Forbidden(await _admin.PushOneAsync(Answer(2, ("Letter", Pdf("%PDF-1.7 another"u8.ToArray())))));
+        Forbidden(await _pat.PushOneAsync(Answer(2, ("Letter", null))));
+        Forbidden(await _pat.PushOneAsync(Answer(2, ("Letter", Pdf("%PDF-1.7 another"u8.ToArray())), ("AnsweredBy", "Pat"))));
+        Accepted(await _pat.PushOneAsync(Answer(3, ("Letter", Pdf("%PDF-1.7 second letter"u8.ToArray())), ("AnsweredBy", "Lee"), ("AnsweredDate", "2026-11-12"))));
+
+        using var connection = _s.Get<SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Payload FROM RowHistory WHERE Uid = $u";
+        command.Parameters.AddWithValue("$u", patient.Uid!);
+        var kept = new List<JsonObject>();
+        using (var reader = command.ExecuteReader())
+            while (reader.Read()) kept.Add(JsonNode.Parse(reader.GetString(0))!.AsObject());
+        var answered = Assert.Single(kept, k => k["letterSha256"] is not null);
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(first)), answered["letterSha256"]!.GetValue<string>());
+        Assert.Equal("Pat", SyncPayload.Row(answered)["AnsweredBy"]!.GetValue<string>());
+        Assert.Null(SyncPayload.Row(answered)["Letter"]);
     }
 
     [Theory]

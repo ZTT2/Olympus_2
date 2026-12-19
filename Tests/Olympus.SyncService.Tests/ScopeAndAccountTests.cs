@@ -360,7 +360,8 @@ public sealed class ScopeAndAccountTests : IDisposable
             || EngineerFixes.Covers(tableName)   // a service engineer's answer (Q91): ExpiringLinkAnswerTests
             || SiteGroupImageCheck.Covers(tableName)   // a site group's picture (D378): SiteGroupImageWriteTests
             || MoneyTables.Covers(tableName)   // agreements and money (QoL D3): MoneyWritesTests
-            || ComplianceWriteCheck.Covers(tableName);   // compliance and people (QoL D4): ComplianceWritesTests
+            || ComplianceWriteCheck.Covers(tableName)   // compliance and people (QoL D4): ComplianceWritesTests
+            || tableName == DoseExplainerPages.Table;   // a patient dose page needs its code and content (B3.09): DoseExplainerPageTests
         Assert.Equal(!messages && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests), an administrator's too: an empty one is refused.
         Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));

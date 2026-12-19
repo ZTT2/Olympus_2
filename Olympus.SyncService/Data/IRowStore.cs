@@ -238,6 +238,9 @@ public interface IRowWriter : IDisposable
     /// <summary>The records under a site, live or deleted (a site was merged or a merge was undone, Q72).</summary>
     IReadOnlyList<string> UidsOfSite(string siteUid);
 
+    /// <summary>The Uids of the live records of <paramref name="table"/>; no payload is read.</summary>
+    IReadOnlyList<string> LiveUidsOf(string table);
+
     /// <summary>One expiring link (Q87, Q91), and those with an end date after a time.</summary>
     Links.ExpiringLinkRow? FindLink(string uid);
 
