@@ -17,6 +17,9 @@ before it stops. Decision row: D340 in `architecture.md` (number taken at merge;
 | 5. Tests, final check, merge to master | done at merge | version 2.89.0 |
 | 6. First release on the feed + one-time install on each computer | done | 2.89.0 then 2.89.1 on the Windows feed (2.89.1 delta: 0.56 MB); 2.89.1 on the macOS feed (Zack ran `release.sh` on the Mac after `aws login --profile olympus`). Zack installed on his PC; the Mac installs `Olympus-osx-Setup.pkg` |
 | 7. Code signing | later | ask Zack before buying anything |
+| 8. Pilot channel (B3.12) | built, not used for real yet | `release.ps1 -Channel pilot` / `release.sh --channel pilot` publish to `win-pilot` / `osx-pilot`; `-Promote` / `--promote` repacks the pilot's files for everyone; Settings › About Olympus › Update channel. See "Pilot channel" |
+| 9. Roll back (B3.13) | built, not tried on a real install yet | `Services/AppRollback.cs`; Settings › About Olympus › Roll Back… (administrators). See "Roll back" |
+| 10. Release smoke test (B3.14) | built, opt-in, not run on a packed app yet | `Olympus_2 --smoke-test <folder>`; `release.ps1 -SmokeTest` / `release.sh --smoke-test`. See "Smoke test" |
 
 Last agent note (2026-12-13): app side merged (2.89.0) and 2.89.0 is on the feed. Every later merge to master that
 changes the app: run `.\Packaging\release.ps1` after the push (it refuses a version the feed already has). When the C: checkout is on another agent's branch, release from a temporary worktree: `git worktree add --detach C:\Dev\Olympus_2-release origin/master`, run the script there, then `git worktree remove`. Not tested
@@ -95,6 +98,91 @@ profile `olympus`.
 
 `publish.ps1` and `publish.sh` stay as they are for a plain folder or zip build.
 
+**Options (B3.12, B3.14; none changes a run without them).** Both scripts take the same options (PowerShell / bash):
+
+| Option | What it does |
+|---|---|
+| `-DryRun` / `--dry-run` | build and pack only; nothing is uploaded (as before) |
+| `-SmokeTest` / `--smoke-test` | after the pack, run the packed app's smoke test; a failure stops the run before any upload |
+| `-Channel pilot` / `--channel pilot` | publish to the pilot channel (`win-pilot`, `osx-pilot`) instead of everyone's; its own work folder `artifacts/release-<channel>` |
+| `-Promote` / `--promote` | put the pilot's `<Version>` on everyone's channel: no build, the pilot run's kept files are packed again |
+| `-ShowPlan` / `--show-plan` | print what the run would do (channel, folders, steps) and stop: no build, no network. Safe anywhere |
+
+Checked without AWS: `pwsh -NoProfile -File Packaging/release.ps1 -ShowPlan [options]` and `bash -n Packaging/release.sh`,
+`bash Packaging/release.sh --show-plan [options]`.
+
+### Pilot channel (B3.12)
+
+Like the suite pilot group, but for the app itself. Velopack channels on the same bucket: `vpk pack --channel win-pilot`
+writes `releases.win-pilot.json`, `Olympus-<v>-win-pilot-full.nupkg` and `Olympus-win-pilot-Setup.exe`, so the two
+channels never overwrite each other's files.
+
+1. **Publish to the pilot:** raise `<Version>` as usual, merge, then `.\Packaging\release.ps1 -Channel pilot` (and
+   `./Packaging/release.sh --channel pilot` on the Mac). Only computers on the pilot channel see it. The run keeps its
+   build (`artifacts\release-win-pilot\publish` plus `version.txt`; on the Mac `artifacts/release-osx-pilot/app/Olympus.app`).
+2. **Join the pilot:** Settings › About Olympus › Update channel › Pilot (per computer, saved in `app-updates.json` in the
+   per-computer folder `Olympus/AppUpdates`, beside the practice folders: the install is per computer, not per practice).
+   A pilot computer checks both channels (`win-pilot` and `win`) and takes the higher version, so it never misses a normal
+   release or falls below `MinimumAppVersion`. Everyone sets `win`/`osx` explicitly, so a copy installed from the pilot
+   Setup can come back.
+3. **Promote:** when the pilot version has been quiet for a few days, `.\Packaging\release.ps1 -Promote` on the same PC
+   (and `release.sh --promote` on the Mac). It checks that `releases.win-pilot.json` has `<Version>` and the everyone
+   channel does not, packs the kept pilot build again with `--channel win` (the same files, so what ran on the pilot is
+   what everyone gets), makes the delta against everyone's previous version and uploads as usual. The kept build gone
+   (another pilot run since): release to everyone without `-Promote`.
+4. **Leaving the pilot** never goes back to an older version (no downgrade): the computer stays on its pilot version
+   until everyone's channel has a version at least as new. After a promote the versions are equal, so nothing installs.
+   A pilot version already downloaded and not installed yet is deleted when the new channel does not offer it
+   (`AppUpdater.ChannelChangedAsync`), so no exit or start installs it.
+
+### Roll back (B3.13)
+
+Velopack never downgrades by itself, and its download of a new version ends by deleting every other package
+(`CleanPackagesExcept`), the installed version's included. So Olympus keeps what it needs in two steps:
+
+- **Before the download** (`AppUpdater.BeforeDownload`, and in the launch update window before its download):
+  `AppRollback.KeepPackage` copies the installed version's full package (`*-<version>[-channel]-full.nupkg`) from
+  Velopack's packages folder to `Olympus/AppUpdates/previous` (per computer), writes a feed index for it
+  (`releases.win.json`, `releases.win-pilot.json`, or the `osx` pair, with SHA-1/SHA-256 and size) and `rollback.json`.
+  A second update found before the restart keeps the same package and only changes the target version.
+- **Just before the install** (exit path `BeforeApply`, launch window): `AppRollback.KeepSnapshot` takes a database
+  snapshot in the open practice's data folder (`Updates/database-before-update.db`: a backup on exit, a file copy at
+  launch when the database is closed and its key not read yet) and records the practice on the point.
+- Never throws: a failure is logged and the update goes on.
+- **Roll back:** Settings › About Olympus › Previous version › Roll Back… (administrators, installed copies, when a
+  version is kept and is not the installed one: a point left by an update that never installed is ignored). The
+  confirmation says what happens. "Also restore the database snapshot from <date>. Everything entered since then is
+  removed" is **off** by default and shows only when the snapshot belongs to the open practice. Roll Back and Restart
+  reads the kept folder with `AllowVersionDowngrade` (`IAppUpdateBackend.CheckFolderAsync`), downloads it (a local copy),
+  marks the point **pending** (with the restore choice), saves the newer version as `SkipVersion` in `app-updates.json`,
+  hands the version to the updater (`AppUpdater.RollBackTo`) and restarts through the normal exit path, which installs it.
+  The database is not touched yet.
+- **The older version's first start** (`AppRollback.FinishAtStart`, in `App.StartOlympus` before the database opens):
+  running the kept version, it restores the snapshot when asked (a file swap of the closed database; the current one is
+  copied to Backups as an "Olympus before restore" safety copy; the schema step then upgrades as usual) and deletes the
+  kept folder. Still on the newer version (the restart was cancelled or the install failed): the point is no longer
+  pending, Roll Back… is offered again and the newer version is no longer skipped.
+- The background check and the launch check skip `SkipVersion`; the next higher version installs as usual.
+- **Limits:** only the last update can be rolled back. Not tried on a real install yet: the first real roll back is the
+  test (check the Olympus log, "App updates: …" lines, and `velopack_Olympus.log`).
+
+### Smoke test (B3.14)
+
+`Olympus_2 --smoke-test <folder>` (`Services/ReleaseSmoke.cs`): a new data folder `<folder>/data` (never the user's, its
+own database key), no launch update, no background work, no taskbar list, Windows Hello or exit install. It adds the demonstration data, signs in as the administrator
+(no password), opens each sidebar page (`ReleaseSmoke.Pages`, kept equal to the screenshot tests' list by a test) and
+after 1.5 s checks: no ERROR line in the log (an unhandled UI error is logged and, in this mode, shows no message box),
+the main window's UI scale inside the allowed range (unless forced), equal to `UiScaleService.CurrentScale`, and the
+scaled content no larger than the window. It writes `smoke-report.json`, `smoke-report.txt` and `shots/NN <page>.png`,
+exits 0 when everything passed and 1 otherwise, and gives up after 8 minutes. A real window, not a headless one: the
+scale bugs it is for only show on the real platform.
+
+The scripts run it on the packed app with `-SmokeTest` / `--smoke-test`: Windows extracts `Olympus-<channel>-Portable.zip`
+to `artifacts\release-<channel>\packed` and starts its `Olympus_2.exe`; the Mac starts the packed
+`Olympus.app/Contents/MacOS/Olympus_2`. Both wait at most 10 minutes, print the text report and stop before the upload
+unless `smoke-report.json` says `"Passed": true`. Opt-in for now (Zack's call to make it the default; it takes about a
+minute and shows a window).
+
 ### After every Windows release: the Mac feed (Zack's yes, 2026-12-13)
 
 The Mac feed must not fall behind. GitHub Actions is not used (it costs money), so after every `release.ps1` run a
@@ -152,7 +240,8 @@ Options when Zack wants the warnings gone (ask first; each costs money):
   version, so only the `olympus` profile writes it. Signing (above) adds authenticity later.
 - **The feed is readable by anyone with the URL.** The app holds no secrets (the sync server URL is public).
 - **Rollback:** S3 versioning keeps every old index. To pull a bad version, put the previous `releases.win.json`
-  back and invalidate; computers that already took it need a new, higher version (Velopack never downgrades).
+  back and invalidate; computers that already took it need a new, higher version, or Roll Back… on each computer
+  (B3.13, above).
 - **Exit path:** the apply waits for Olympus to close. A hung exit (a stuck sync flush has a 30 s limit) only
   delays the update.
 - **Two copies:** a computer with both the old unzipped copy and the installed one could run the old one by

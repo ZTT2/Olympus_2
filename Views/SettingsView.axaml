@@ -1097,6 +1097,45 @@
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
+                                <!-- Update channel (B3.12) and Roll Back (B3.13): this computer -->
+                                <StackPanel x:Name="AppUpdateChoicesPanel" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="SectionLabel" Text="UPDATE CHANNEL" />
+                                    <ComboBox x:Name="AppUpdateChannelBox" AutomationProperties.Name="Update channel" HorizontalAlignment="Left"
+                                              ItemsSource="{Binding AppUpdateChannels}" SelectedItem="{Binding SelectedAppUpdateChannel}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                               Text="Pilot gets each new Olympus version first, before everyone else. Back on Everyone, this computer keeps its version until everyone's catches up." />
+                                    <StackPanel x:Name="RollBackPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanRollBack}">
+                                        <TextBlock Classes="SectionLabel" Text="PREVIOUS VERSION" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding RollBackSummary}" />
+                                            <Button x:Name="RollBackButton" Grid.Column="1" Classes="Secondary" Command="{Binding AskRollBackCommand}"
+                                                    ToolTip.Tip="Go back to the version this computer had before the last update">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <LucideIcon Kind="RotateCcw" />
+                                                    <TextBlock Text="Roll Back…" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel x:Name="RollBackConfirmPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsRollBackConfirmShown}">
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RollBackQuestion}"
+                                                       Foreground="{DynamicResource WarningForegroundColor}" />
+                                            <CheckBox x:Name="RollBackRestoresDatabaseBox" IsVisible="{Binding RollBackHasDatabase}" IsChecked="{Binding RollBackRestoresDatabase}">
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding RollBackRestoreText}" />
+                                            </CheckBox>
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <Button Classes="Secondary" Content="Cancel" Command="{Binding CancelRollBackCommand}" />
+                                                <Button x:Name="ConfirmRollBackButton" Classes="Primary" Command="{Binding ConfirmRollBackCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="RotateCw" />
+                                                        <TextBlock Text="Roll Back and Restart" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding RollBackMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Text="{Binding RollBackMessage}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                </StackPanel>
                                 <!-- Computer health (SET.16): read only, each line with a fix hint -->
                                 <StackPanel x:Name="ComputerHealthPanel" Spacing="{DynamicResource SpaceSm}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

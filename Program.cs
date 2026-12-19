@@ -14,6 +14,8 @@ sealed class Program
         // In-app updates (D340): first of all, so the installer's and updater's hooks run and exit before any start-up
         // work. On a normal start it returns at once; on a dev build it does nothing.
         Velopack.VelopackApp.Build().Run();
+        // The release smoke test (B3.14): a data folder of its own, before anything reads one.
+        if (Olympus_2.Services.ReleaseSmoke.FolderFrom(args) is { } smokeFolder) Olympus_2.Services.ReleaseSmoke.Prepare(smokeFolder);
         // Q86: one Olympus at a time, and the chosen practice's data folder, before anything reads a file.
         if (!Olympus_2.Services.AppStart.Begin(args)) return;
         try

@@ -53,7 +53,14 @@ public static class LogService
 
     public static void Info(string message) => Write("INFO", message, null);
     public static void Warn(string message, Exception? error = null) => Write("WARN", message, error);
-    public static void Error(string message, Exception? error = null) => Write("ERROR", message, error);
+    public static void Error(string message, Exception? error = null)
+    {
+        Write("ERROR", message, error);
+        ErrorWritten?.Invoke(error is null ? message : $"{message}: {error.GetType().Name}: {error.Message}");
+    }
+
+    /// <summary>Raised after each ERROR line (the release smoke test counts them, B3.14); on the thread that wrote it.</summary>
+    public static event Action<string>? ErrorWritten;
 
     /// <summary>Times a block: on dispose, logs "<paramref name="name"/>: N ms".</summary>
     public static IDisposable Time(string name) => new Timer(name);

@@ -48,6 +48,7 @@ public partial class SettingsViewModel
         }
 
         RefreshAppUpdates();
+        LoadAppUpdateChoices();
     }
 
     private void StopFollowingAppUpdates()
