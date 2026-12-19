@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -38,9 +39,13 @@ public sealed record SyncFileImport(string FileId, int Applied, int KeptHere, in
 /// file is verified, so it is shown as a claim.
 /// </summary>
 public sealed record SyncFilePreview(string FileId, string? ClaimedMaker, int? ClaimedLevel, string? Device, DateTimeOffset? ExportedAt,
-    IReadOnlyDictionary<string, int> Applies, int KeptHere, int Refused, int Signed, IReadOnlyList<string> Notes)
+    IReadOnlyDictionary<string, int> Applies, int KeptHere, int Refused, int Signed, IReadOnlyList<string> Notes, int UnknownTables = 0)
 {
     public int Total => Applies.Values.Sum();
+
+    /// <summary>A catalogue table name as words ("TestSessions" becomes "test sessions"); only names from the catalogue ever get here.</summary>
+    internal static string DisplayName(string table) =>
+        System.Text.RegularExpressions.Regex.Replace(table, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant();
 
     public string Text
     {
@@ -48,9 +53,9 @@ public sealed record SyncFilePreview(string FileId, string? ClaimedMaker, int? C
         {
             var made = $"The file says it was made by {ClaimedMaker ?? "someone"}" + (Device is { Length: > 0 } ? $" on {Device}" : string.Empty) +
                        (ExportedAt is { } at ? $" at {at.LocalDateTime:yyyy-MM-dd HH:mm}" : string.Empty) + " (not verified).";
-            var per = Applies.Count == 0 ? "nothing" : string.Join(", ", Applies.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key} {p.Value}"));
+            var per = Applies.Count == 0 ? "nothing" : string.Join(", ", Applies.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{DisplayName(p.Key)} {p.Value}"));
             return $"{made} It would change {Total} {(Total == 1 ? "record" : "records")}: {per}. " +
-                   $"Kept as they are here: {KeptHere}. Left out because signed or approved: {Signed}. Refused: {Refused}. " +
+                   $"Kept as they are here: {KeptHere}. Left out because signed or approved: {Signed}. Refused: {Refused}" + (UnknownTables > 0 ? $" (of them {UnknownTables} for an unknown table)" : string.Empty) + ". " +
                    "The changes are made as your own edits under your account and go to the sync service at the next sync, which checks them again.";
         }
     }
@@ -69,7 +74,7 @@ public sealed record SyncFilePreview(string FileId, string? ClaimedMaker, int? C
 /// decides what is allowed (<see cref="Allows"/>): only staff accounts export or import; accounts, own-account rows, prices, the audit
 /// trail and administrator-only settings never travel (the last only between administrators); a signed, approved or locked record is
 /// never changed and a signed or approved incoming record is left out; file-path columns never travel (they are removed on export and
-/// import), and nothing from <c>SyncAttachments</c>. A change not newer than the record's last change here changes nothing. The whole file
+/// import), and nothing from <c>SyncAttachments</c>. A change not newer than the record's last change here, or dated more than five minutes ahead of this clock, changes nothing (these freshness checks only protect against honest files: a forged file can say anything about itself, which is why only plain record tables are allowed and each change is checked again by the service). Only the tables in an explicit allowlist can change; a record that is imported, signed or approved never does; owner columns are never set from a file; a record's child rows are never deleted by a file. The whole file
 /// is applied in one transaction that starts by writing its receipt (<c>SyncFileReceipts</c>), with the sync scheduler held, so a file
 /// interrupted midway is not applied at all and a file is never applied twice. The file names the sync service it belongs to (the
 /// <c>ServiceId</c> both computers joined): a file for another practice is refused.
@@ -88,6 +93,20 @@ public static class OfflineSyncFile
     public static bool IsStaff(int accessLevel) => accessLevel is AccessLevels.Administrator or AccessLevels.Physicist;
 
     /// <summary>
+    /// The only record tables a file may change: plain records whose hand-edit path enforces no rule of its own beyond the access check
+    /// (no approval, review, import, numbering, money, account or publishing step). Everything else, the append-only tables, the
+    /// administrator-only settings and anything added to the catalogue later, is refused until someone checks it and lists it here.
+    /// </summary>
+    private static readonly System.Collections.Frozen.FrozenSet<string> Allowed = new[]
+    {
+        "Sites", "HealthSystems", "SiteContacts", "SiteTestRules", "Units", "UnitComponents", "ServiceCalls", "TestIssues", "TestInstruments",
+        "InstrumentKits", "InstrumentCalibrations", "InstrumentLogEntries", "CheckSourceReadings", "LeadApronItems", "LeadApronChecks", "TestSessions"
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Columns that say whose a record is or what it came from: a file never sets them (a new record gets the importer's, as by hand).</summary>
+    private static readonly string[] OwnerColumns = ["CreatedByUserID", "DraftHolders", "ImportID", "ImportedByUserID", "ImportedDate", "ImportedBy", "OriginalDateText", "ComparedImports"];
+
+    /// <summary>
     /// Whether a change may travel in a file, and why not. <paramref name="localRow"/> is the record as this computer holds it now
     /// (null when it has none): a signed (locked) record is never changed by a file.
     /// </summary>
@@ -100,8 +119,10 @@ public static class OfflineSyncFile
         if (table.Owner is not null || table.PrivateRows is not null || table.LocalOnlyRows is not null) return "an account's own or local rows stay where they are";
         if (table.ClientCanPush && table.HiddenFromClients) return "kept from client accounts";
         if (MoneyTables.WithPrices.Contains(table.Name, StringComparer.OrdinalIgnoreCase)) return "prices stay with the sync service's role rules";
-        if (AdministratorTables.Covers(table, uid) && accessLevel != AccessLevels.Administrator) return "only an administrator changes this";
+        if (!Allowed.Contains(table.Name) || AdministratorTables.Covers(table, uid)) return "this kind of record has rules of its own that a file cannot follow";
         if (localRow is not null && ConflictResolver.IsLocked(table, localRow)) return "the record is signed here";
+        if (table.Name == "TestSessions" && localRow is not null && SyncPayload.Row(localRow)["Status"] is JsonValue st && st.TryGetValue<string>(out var status)
+            && status is "Imported" or "Signed") return "the test is signed or imported here";
         return null;
     }
 
@@ -273,7 +294,7 @@ public static class OfflineSyncFile
         return new Opened(envelope, fileId!, list);
     }
 
-    private sealed record Accepted(TableDef Table, string Uid, JsonObject Row, JsonObject? Children);
+    private sealed record Accepted(TableDef Table, string Uid, JsonObject Row, JsonObject? Children, JsonObject? Before);
 
     private sealed class Plan
     {
@@ -283,6 +304,7 @@ public static class OfflineSyncFile
         public int Refused { get; set; }
         public int KeptHere { get; set; }
         public int Signed { get; set; }
+        public int Unknown { get; set; }
 
         public void Refuse(string note)
         {
@@ -310,6 +332,8 @@ public static class OfflineSyncFile
             }
 
             var table = SyncSchema.Find(tableName);
+            if (table is null) plan.Unknown++;
+            tableName = table?.Name ?? "unknown table";   // only catalogue names are ever shown
             var local = table is { IsRecord: true } && translator.Exists(table.Name) ? translator.Read(table, uid) : null;
             if (Allows(table, uid, context.LocalAccessLevel, local) is { } why)
             {
@@ -326,6 +350,30 @@ public static class OfflineSyncFile
             var row = (JsonObject)incoming.DeepClone();
             var kids = c["children"] is JsonObject k ? (JsonObject)k.DeepClone() : null;
             StripPaths(table!, row, kids);
+            foreach (var column in OwnerColumns) row.Remove(column);
+            if (table!.Name == "TestSessions")
+            {
+                static string? Of(JsonObject? o, string key) => o?[key] is JsonValue v && v.TryGetValue<string>(out var text) ? text : null;
+                if (Of(row, "Status") is "Signed")
+                {
+                    plan.Signed++;
+                    continue;
+                }
+
+                if (Of(row, "Status") is "Imported" || Of(local is null ? null : SyncPayload.Row(local), "Status") is "Imported")
+                {
+                    plan.Refuse("test sessions: a signed or imported test is never changed by a file");
+                    continue;
+                }
+
+                if (local is not null && row["Physicist"] is not null && Of(row, "Physicist") != Of(SyncPayload.Row(local), "Physicist"))
+                {
+                    plan.Refuse("test sessions: a file does not move a test to another physicist");
+                    continue;
+                }
+            }
+
+            KeepLocalChildren(table, kids, local);
             if (IsSigned(table!, row, kids))
             {
                 plan.Signed++;
@@ -368,13 +416,19 @@ public static class OfflineSyncFile
                 continue;
             }
 
+            if (changedAt > DateTimeOffset.UtcNow.AddMinutes(5))
+            {
+                plan.Refuse($"{tableName}: the change is dated in the future");
+                continue;
+            }
+
             if (state.At is not null && DateTimeOffset.TryParse(state.At, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var last) && changedAt <= last)
             {
                 plan.KeptHere++;
                 continue;
             }
 
-            plan.Accepted.Add(new Accepted(table, uid, row, kids));
+            plan.Accepted.Add(new Accepted(table, uid, row, kids, local));
             plan.PerTable[table.Name] = plan.PerTable.GetValueOrDefault(table.Name) + 1;
         }
 
@@ -396,12 +450,40 @@ public static class OfflineSyncFile
             return PreviewOf(opened, plan);
         }, cancel);
 
+    /// <summary>A name taken from a file, for people to read: control characters removed, at most 80 characters.</summary>
+    internal static string? Shown(string? text)
+    {
+        if (text is null) return null;
+        var clean = new string(text.Where(ch => !char.IsControl(ch)).ToArray()).Trim();
+        return clean.Length > 80 ? clean[..80] + "…" : clean;
+    }
+
+    /// <summary>
+    /// A file's child rows are never allowed to delete this computer's: tables with file paths keep their local rows (the file's list
+    /// is ignored), and any other list that is empty, or lacks a row held here, is ignored too. A list holding every local row may add and update.
+    /// </summary>
+    internal static void KeepLocalChildren(TableDef table, JsonObject? children, JsonObject? local)
+    {
+        if (children is null) return;
+        var held = local is null ? null : SyncPayload.Children(local);
+        foreach (var child in SyncSchema.ChildrenOf(table.Name))
+        {
+            if (children[child.Name] is not JsonArray incoming) continue;
+            var localRows = held?[child.Name] as JsonArray;
+            var uids = incoming.OfType<JsonObject>().Select(r => r[SyncSchema.UidColumn] is JsonValue v && v.TryGetValue<string>(out var u) ? u : null).ToHashSet(StringComparer.Ordinal);
+            var keepsAll = localRows is null || localRows.Count == 0
+                           || localRows.OfType<JsonObject>().All(r => r[SyncSchema.UidColumn] is JsonValue v && v.TryGetValue<string>(out var u) && uids.Contains(u));
+            if (child.Columns.Any(c => c.Kind is ColumnKind.Path or ColumnKind.JsonPaths) && !(localRows is null || localRows.Count == 0) || !keepsAll || (incoming.Count == 0 && localRows is { Count: > 0 }))
+                children.Remove(child.Name);
+        }
+    }
+
     private static SyncFilePreview PreviewOf(Opened opened, Plan plan)
     {
-        string? Text(string key) => opened.Envelope[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+        string? Text(string key) => opened.Envelope[key] is JsonValue v && v.TryGetValue<string>(out var s) ? Shown(s) : null;
         int? level = opened.Envelope["accessLevel"] is JsonValue l && l.TryGetValue<int>(out var n) ? n : null;
         DateTimeOffset? at = DateTimeOffset.TryParse(Text("exportedAt"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : null;
-        return new SyncFilePreview(opened.FileId, Text("account"), level, Text("device"), at, new Dictionary<string, int>(plan.PerTable), plan.KeptHere, plan.Refused, plan.Signed, plan.Notes);
+        return new SyncFilePreview(opened.FileId, Text("account"), level, Text("device"), at, new Dictionary<string, int>(plan.PerTable), plan.KeptHere, plan.Refused, plan.Signed, plan.Notes, plan.Unknown);
     }
 
     /// <summary>Tests: called after each record of an import is written, with how many are written so far.</summary>
@@ -426,7 +508,7 @@ public static class OfflineSyncFile
 
     private static SyncFileImport Apply(SyncContext context, Opened opened, CancellationToken cancel)
     {
-        var claimed = opened.Envelope["account"] is JsonValue v && v.TryGetValue<string>(out var maker) ? maker : null;
+        var claimed = opened.Envelope["account"] is JsonValue v && v.TryGetValue<string>(out var maker) ? Shown(maker) : null;
         var importer = context.Account ?? "(unknown)";
         using var connection = Db.Open(context.ConnectionString);
         using var transaction = Db.BeginWrite(connection);
@@ -490,6 +572,8 @@ public static class OfflineSyncFile
         }
     }
 
+    private static string? Display(JsonNode? node) => node is null ? null : node is JsonValue v && v.TryGetValue<string>(out var text) ? text : node.ToJsonString();
+
     /// <summary>Writes one record as the importer's own tracked edit; false when a record it needs is not here (nothing is written).</summary>
     private static bool WriteOne(SqliteTransaction transaction, SyncTranslator translator, Accepted change, string importer, string fileId, string? claimed)
     {
@@ -504,8 +588,19 @@ public static class OfflineSyncFile
         SyncApplier.RecomputeDerived(transaction, table, localId);
         SyncApplier.RecomputeUnits(transaction, unitBefore, SyncApplier.CountedUnit(transaction, table, change.Uid));
         Db.Execute(transaction, "UPDATE SyncOutbox SET Account = $a WHERE TableName = $t AND RowUid = $u", ("$a", importer), ("$t", table.Name), ("$u", change.Uid));
-        AuditTrail.Record(transaction, table.Name, Convert.ToString(localId, CultureInfo.InvariantCulture) ?? change.Uid, AuditTrail.SyncFileApplied,
+        var entityId = Convert.ToString(localId, CultureInfo.InvariantCulture) ?? change.Uid;
+        AuditTrail.Record(transaction, table.Name, entityId, AuditTrail.SyncFileApplied,
             "Sync file", null, $"{fileId}; the file says it was made by {claimed ?? "someone"} (not verified)", user: importer);
+        // As a hand edit is audited: a new record is Created, an old one gets an entry for each field that really changed.
+        if (change.Before is null) AuditTrail.Record(transaction, table.Name, entityId, AuditTrail.Created, user: importer);
+        else if (translator.Read(table, change.Uid) is { } after)
+        {
+            var was = SyncPayload.Row(change.Before);
+            var now = SyncPayload.Row(after);
+            AuditTrail.RecordChanges(transaction, table.Name, entityId,
+                change.Row.Select(p => p.Key).Where(k => now.ContainsKey(k)).Select(k => (k, Display(was[k]), Display(now[k]))), user: importer);
+        }
+
         return true;
     }
 }

@@ -4,6 +4,7 @@ using Olympus.Sync.Contracts;
 using Olympus.Sync.Tests.Harness;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services.Sync;
 using static Olympus.Sync.Tests.Harness.Fixtures;
 
@@ -48,7 +49,7 @@ public sealed class OfflineSyncFileTests
 
     private static JsonObject Change(string table, string uid, JsonObject row, long baseSeq = 0, string? changedAt = null) => new()
     {
-        ["table"] = table, ["uid"] = uid, ["baseSeq"] = baseSeq, ["changedAt"] = changedAt ?? DateTimeOffset.UtcNow.AddMinutes(5).ToString("O"), ["row"] = row
+        ["table"] = table, ["uid"] = uid, ["baseSeq"] = baseSeq, ["changedAt"] = changedAt ?? DateTimeOffset.UtcNow.AddMinutes(1).ToString("O"), ["row"] = row
     };
 
     private static string? Room(Installation at, string serial) => Scalar(at, "SELECT Room FROM Units WHERE SerialNumber = $s", ("$s", serial));
@@ -228,7 +229,7 @@ public sealed class OfflineSyncFileTests
     public void Administrator_settings_travel_only_between_administrators_and_a_signed_record_is_never_changed()
     {
         var suites = SyncSchema.Find("TestSuites");
-        Assert.Null(OfflineSyncFile.Allows(suites, "u", AccessLevels.Administrator));
+        Assert.NotNull(OfflineSyncFile.Allows(suites, "u", AccessLevels.Administrator));   // publishing rules of its own: not on the allowlist
         Assert.NotNull(OfflineSyncFile.Allows(suites, "u", AccessLevels.Physicist));
         Assert.NotNull(OfflineSyncFile.Allows(SyncSchema.Find("Units"), "u", AccessLevels.Client));
         Assert.NotNull(OfflineSyncFile.Allows(SyncSchema.Find("Units"), "u", AccessLevels.Trainee));
@@ -419,5 +420,148 @@ public sealed class OfflineSyncFileTests
         var made = Export(a, everything: true);
         var text = Encoding.UTF8.GetString(SyncFileCrypto.Open(made.Bytes, Password));
         Assert.DoesNotContain("\"FilePath\"", text);
+    }
+
+    private static async Task<(SyncHarness H, Installation A, Installation B, string Session, int Unit)> WithSession(string status = TestSession.Draft)
+    {
+        var (h, a, b) = await TwoInSync();
+        var unit = h.UnitId(a, "SN-1");
+        var id = h.AddSession(a, unit, "first note", status, "1", "2");
+        await h.SyncAsync(a);
+        await h.SyncAsync(b);
+        return (h, a, b, Scalar(a, "SELECT Uid FROM TestSessions WHERE ID = $i", ("$i", id))!, unit);
+    }
+
+    private static long SeqOf(Installation at, string table, string uid) =>
+        long.Parse(Scalar(at, "SELECT Seq FROM SyncRowState WHERE TableName = $t AND RowUid = $u", ("$t", table), ("$u", uid))!);
+
+    [Fact]
+    public async Task A_file_cannot_add_a_review_approval()
+    {
+        var (h, _, b) = await TwoInSync();
+        using var _ = h;
+        var uid = SyncUid.New();
+        var file = ForgedFile(b, new JsonArray { Change("TestReviews", uid, new JsonObject { ["Decision"] = "Approved" }) });
+
+        var done = await Import(b.Context, file, Password);
+
+        Assert.Equal(0, done.Applied);
+        Assert.Equal(1, done.Refused);
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", uid)));
+        foreach (var name in new[] { "TestReviews", "PastResultImports", "Messages", "QcChecklistVersions", "QcRecordReviews", "ProtocolReviews", "TestSuites", "ReportTemplates" })
+            Assert.NotNull(OfflineSyncFile.Allows(SyncSchema.Find(name), "u", AccessLevels.Administrator));
+    }
+
+    [Fact]
+    public async Task A_file_cannot_change_an_imported_test()
+    {
+        var (h, _, b, session, _) = await WithSession();
+        using var _ = h;
+        Scalar(b, "SELECT 1");
+        using (var connection = b.Open()) Db.Execute(connection, "UPDATE TestSessions SET Status = 'Imported' WHERE Uid = $u", ("$u", session));
+        var seq = SeqOf(b, "TestSessions", session);
+        var outbox = Count(b, "SELECT COUNT(*) FROM SyncOutbox");
+
+        var file = ForgedFile(b, new JsonArray { Change("TestSessions", session, new JsonObject { ["Notes"] = "rewritten" }, seq) });
+        var done = await Import(b.Context, file, Password);
+
+        Assert.Equal(0, done.Applied);
+        Assert.Equal("first note", Scalar(b, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(outbox, Count(b, "SELECT COUNT(*) FROM SyncOutbox"));
+        // and a file cannot turn a test into an imported one
+        using (var connection = b.Open()) Db.Execute(connection, "UPDATE TestSessions SET Status = 'Draft' WHERE Uid = $u", ("$u", session));
+        var file2 = ForgedFile(b, new JsonArray { Change("TestSessions", session, new JsonObject { ["Status"] = "Imported", ["ImportID"] = SyncUid.New() }, SeqOf(b, "TestSessions", session)) });
+        Assert.Equal(0, (await Import(b.Context, file2, Password)).Applied);
+    }
+
+    [Fact]
+    public async Task A_file_cannot_edit_an_append_only_row()
+    {
+        var (h, _, b) = await TwoInSync();
+        using var _ = h;
+        var conversation = SyncUid.New();
+        var message = SyncUid.New();
+        var file = ForgedFile(b, new JsonArray
+        {
+            Change("Messages", message, new JsonObject { ["Body"] = "rewritten", ["ConversationID"] = conversation }),
+            Change("QcChecklistVersions", SyncUid.New(), new JsonObject { ["State"] = "Draft" })
+        });
+
+        var done = await Import(b.Context, file, Password);
+
+        Assert.Equal(0, done.Applied);
+        Assert.Equal(2, done.Refused);
+        Assert.Equal(0, Count(b, "SELECT COUNT(*) FROM SyncOutbox WHERE RowUid = $u", ("$u", message)));
+    }
+
+    [Fact]
+    public async Task An_imported_change_audits_each_changed_field()
+    {
+        var (h, a, b) = await TwoInSync();
+        using var _ = h;
+        h.As(a, () =>
+        {
+            var unit = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-1");
+            unit.Room = "Room 9";
+            unit.Department = "Cardiology";
+            Assert.True(EquipmentManager.EditUnit(unit));
+        });
+
+        await Import(b.Context, Export(a).Bytes, Password);
+
+        string? Field(string field, string column) => Scalar(b, $"SELECT {column} FROM AuditLog WHERE Action = 'Changed' AND Entity = 'Units' AND Field = $f AND UserName = $u", ("$f", field), ("$u", b.Context.Account));
+        Assert.Equal("3", Field("Room", "OldValue"));
+        Assert.Equal("Room 9", Field("Room", "NewValue"));
+        Assert.Equal("Radiology", Field("Department", "OldValue"));
+        Assert.Equal("Cardiology", Field("Department", "NewValue"));
+    }
+
+    [Fact]
+    public async Task Applying_a_file_keeps_local_child_files()
+    {
+        var (h, _, b, session, _) = await WithSession();
+        using var _ = h;
+        Assert.Equal(2, Count(b, "SELECT COUNT(*) FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID WHERE s.Uid = $u", ("$u", session)));
+        var seq = SeqOf(b, "TestSessions", session);
+        var change = Change("TestSessions", session, new JsonObject { ["Notes"] = "second note" }, seq);
+        change["children"] = new JsonObject { ["TestResults"] = new JsonArray() };   // an empty list must not wipe the local rows
+
+        var done = await Import(b.Context, ForgedFile(b, new JsonArray { change }), Password);
+
+        Assert.Equal(1, done.Applied);
+        Assert.Equal("second note", Scalar(b, "SELECT Notes FROM TestSessions WHERE Uid = $u", ("$u", session)));
+        Assert.Equal(2, Count(b, "SELECT COUNT(*) FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID WHERE s.Uid = $u", ("$u", session)));
+
+        // The rule itself: a table with file paths keeps its local rows whatever the file lists.
+        var withPaths = SyncSchema.Tables.First(t => t.Parent is not null && t.Columns.Any(c => c.Kind is ColumnKind.Path or ColumnKind.JsonPaths));
+        var parent = SyncSchema.Find(withPaths.Parent!)!;
+        var local = new JsonObject { ["row"] = new JsonObject(), ["children"] = new JsonObject { [withPaths.Name] = new JsonArray(new JsonObject { ["Uid"] = "u1" }) } };
+        var incoming = new JsonObject { [withPaths.Name] = new JsonArray(new JsonObject { ["Uid"] = "u1" }) };
+        OfflineSyncFile.KeepLocalChildren(parent, incoming, local);
+        Assert.False(incoming.ContainsKey(withPaths.Name));
+    }
+
+    [Fact]
+    public async Task A_change_dated_in_the_future_and_odd_names_are_dealt_with()
+    {
+        var (h, _, b) = await TwoInSync();
+        using var _ = h;
+        var unit = Scalar(b, "SELECT Uid FROM Units WHERE SerialNumber = 'SN-1'")!;
+        var seq = SeqOf(b, "Units", unit);
+        var longName = new string('x', 300) + "\u0007";
+        var file = ForgedFile(b, new JsonArray
+        {
+            Change("Units", unit, new JsonObject { ["Room"] = "Future" }, seq, DateTimeOffset.UtcNow.AddHours(2).ToString("O")),
+            Change("<b>Evil</b>", SyncUid.New(), new JsonObject())
+        }, account: longName);
+
+        var preview = await OfflineSyncFile.PreviewAsync(b.Context, file, Password, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, preview.Total);
+        Assert.Equal(1, preview.UnknownTables);
+        Assert.True(preview.ClaimedMaker!.Length <= 81);
+        Assert.DoesNotContain("<b>", preview.Text + string.Join(' ', preview.Notes));
+        Assert.Contains("unknown table", string.Join(' ', preview.Notes));
+        Assert.Equal("3", Room(b, "SN-1"));
     }
 }

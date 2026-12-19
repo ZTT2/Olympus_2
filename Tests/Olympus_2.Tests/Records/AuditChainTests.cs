@@ -235,4 +235,40 @@ public class AuditChainTests
         Rechain(Key(other));
         Assert.False(AuditChain.Verify().IsWhole);
     }
+
+    [Fact]
+    public void Removing_the_mark_does_not_reseal_an_edited_chain()
+    {
+        using var db = TestDatabase.Create();
+        Write(5);
+        Assert.True(AuditChain.Verify().IsWhole);
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+        Sql("UPDATE AuditLog SET NewValue = 'forged' WHERE ID = $id", ("$id", ids[2]));
+        var hashBefore = Db.Query("SELECT Hash FROM AuditLog WHERE ID = $id", r => r.GetString(0), ("$id", ids[2]))[0];
+        Sql("DROP TABLE AuditChainMark");
+
+        Write(2);   // the next writes must not start a chain over the edited entries
+        var result = AuditChain.Verify();
+
+        Assert.False(result.IsWhole);
+        Assert.Contains("mark was removed", result.Problem);
+        Assert.Equal(hashBefore, Db.Query("SELECT Hash FROM AuditLog WHERE ID = $id", r => r.GetString(0), ("$id", ids[2]))[0]);
+        Assert.NotNull(AuditChain.SecretsAt(db.Path).Read(AuditChain.AnchorNameFor(db.Path)));   // the anchor stays
+    }
+
+    [Fact]
+    public void Cutting_the_last_entries_after_restart_is_a_break()
+    {
+        using var db = TestDatabase.Create();
+        Write(5);   // no Verify: the anchor must already be there from the commits
+        Assert.NotNull(AuditChain.SecretsAt(db.Path).Read(AuditChain.AnchorNameFor(db.Path)));
+        var ids = Db.Query("SELECT ID FROM AuditLog ORDER BY ID", r => r.GetInt64(0));
+        Sql("DELETE FROM AuditLog WHERE ID >= $id", ("$id", ids[3]));
+        Rechain(Key(db));   // the chain and its mark made whole again over the shorter trail
+
+        var result = AuditChain.Verify();
+
+        Assert.False(result.IsWhole);
+        Assert.Contains("remembers", result.Problem);
+    }
 }

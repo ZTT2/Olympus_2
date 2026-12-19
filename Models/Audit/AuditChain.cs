@@ -174,11 +174,13 @@ public static class AuditChain
         }
     }
 
-    private static void WriteAnchor(SqliteConnection connection, long id, string head)
+    private static void WriteAnchor(SqliteConnection connection, long id, string head) => WriteAnchorAt(connection.DataSource, id, head);
+
+    private static void WriteAnchorAt(string dataSource, long id, string head)
     {
         try
         {
-            Secrets(connection).Write(AnchorName(DatabaseId(connection)), Encoding.UTF8.GetBytes(id.ToString(CultureInfo.InvariantCulture) + ":" + head));
+            Secrets(dataSource).Write(AnchorName(DatabaseIdOf(dataSource)), Encoding.UTF8.GetBytes(id.ToString(CultureInfo.InvariantCulture) + ":" + head));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException)
         {
@@ -186,42 +188,73 @@ public static class AuditChain
         }
     }
 
-    private static void DeleteAnchor(SqliteConnection connection)
+    private static IDeviceSecrets Secrets(string dataSource) => SecretsAt(dataSource);
+
+    /// <summary>
+    /// The newest seal of one transaction. SQLite's commit hook writes it to the anchor the moment that transaction commits (and the
+    /// rollback hook cancels it), so the anchor is never a seal behind and never ahead of the database.
+    /// </summary>
+    private sealed class AnchorHook(string dataSource, long id, string head)
+    {
+        public string DataSource { get; } = dataSource;
+        public long Id { get; } = id;
+        public string Head { get; } = head;
+        public bool Cancelled { get; set; }
+        public bool Done { get; set; }
+    }
+
+    private static readonly SQLitePCL.delegate_commit CommitHook = state =>
     {
         try
         {
-            Secrets(connection).Delete(AnchorName(DatabaseId(connection)));
+            if (state is AnchorHook { Cancelled: false, Done: false } hook)
+            {
+                hook.Done = true;
+                WriteAnchorAt(hook.DataSource, hook.Id, hook.Head);
+            }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException)
+        catch (Exception e)
         {
-            LogService.Warn("Audit chain: the anchor could not be removed", e);
+            LogService.Warn("Audit chain: the anchor could not be written", e);   // never let an exception reach SQLite
         }
-    }
 
-    /// <summary>The newest seal of each database, written to the anchor once its transaction is known to have committed (a later seal sees it in the database).</summary>
-    private static readonly ConcurrentDictionary<string, (long Id, string Head, DateTime Written)> PendingAnchors = new(StringComparer.Ordinal);
+        return 0;
+    };
 
-    private static readonly TimeSpan AnchorEvery = TimeSpan.FromSeconds(5);
-
-    /// <summary>Writes the anchor held back from an earlier seal, once the database shows that seal committed.</summary>
-    private static void FlushPendingAnchor(SqliteTransaction transaction, Mark mark)
+    private static readonly SQLitePCL.delegate_rollback RollbackHook = state =>
     {
-        var connection = transaction.Connection!;
-        var id = DatabaseId(connection);
-        if (!PendingAnchors.TryGetValue(id, out var pending) || pending.Id > mark.SealedId || DateTime.UtcNow - pending.Written < AnchorEvery) return;
-        var hash = Db.Query(transaction, "SELECT Hash FROM AuditLog WHERE ID = $id", r => r.IsDBNull(0) ? null : r.GetString(0), ("$id", pending.Id)).FirstOrDefault();
-        if (!string.Equals(hash, pending.Head, StringComparison.Ordinal)) return;
-        WriteAnchor(connection, pending.Id, pending.Head);
-        PendingAnchors.TryRemove(id, out _);
+        if (state is AnchorHook hook) hook.Cancelled = true;
+    };
+
+    private static void WriteAnchorWhenCommitted(SqliteConnection connection, long id, string head)
+    {
+        if (connection.Handle is not { IsInvalid: false } handle) return;
+        var hook = new AnchorHook(connection.DataSource, id, head);
+        SQLitePCL.raw.sqlite3_commit_hook(handle, CommitHook, hook);
+        SQLitePCL.raw.sqlite3_rollback_hook(handle, RollbackHook, hook);
     }
 
     // ------------------------------------------------------------------ writing
+
+    /// <summary>
+    /// True when this database has never had a chain: the secret store holds no anchor for it, and no key either unless nothing is sealed
+    /// (a key left by a first write that rolled back). Never true for a database whose mark was removed.
+    /// </summary>
+    private static bool MayStartChain(SqliteConnection connection, SqliteTransaction? transaction = null)
+    {
+        if (ReadAnchor(connection) is not null) return false;
+        if (Key(connection, create: false) is null) return true;
+        var sealedEntries = transaction is null
+            ? Db.ScalarLong(connection, "SELECT COUNT(*) FROM AuditLog WHERE Hash IS NOT NULL")
+            : Db.ScalarLong(transaction, "SELECT COUNT(*) FROM AuditLog WHERE Hash IS NOT NULL");
+        return sealedEntries == 0;
+    }
 
     /// <summary>Writes the genesis entry when the chain has not started and the trail holds older entries; called when the table is created or upgraded.</summary>
     public static void EnsureStarted(SqliteConnection connection)
     {
         Db.Execute(connection, MarkTableSql);
-        if (ReadMark(connection) is not null) return;
+        if (ReadMark(connection) is not null || !MayStartChain(connection)) return;
         var older = Db.ScalarLong(connection, "SELECT COUNT(*) FROM AuditLog");
         if (older == 0) return;   // an empty trail needs no genesis entry: its first entry starts the chain
         using var transaction = Db.BeginWrite(connection);
@@ -245,10 +278,12 @@ public static class AuditChain
         Db.Execute(transaction, MarkTableSql);
         var mark = ReadMark(transaction);
         var fresh = mark is null;
-        if (mark is not null) FlushPendingAnchor(transaction, mark);
         byte[]? key;
         if (fresh)
         {
+            // A chain starts only where this database has never had one: no anchor, and no key together with sealed entries. A mark that
+            // is missing while the key or the anchor exists was removed: nothing is sealed or hashed again (Verify says so).
+            if (!MayStartChain(connection, transaction)) return;
             // The chain starts at its genesis entry (older entries stay outside it), else at the first entry. A chain from before
             // the mark existed (hashes without one) is taken over: its hashes are made again with the key.
             var legacyFirst = Db.Query(transaction, "SELECT MIN(ID) FROM AuditLog WHERE Hash IS NOT NULL", r => r.IsDBNull(0) ? (long?)null : r.GetInt64(0)).FirstOrDefault();
@@ -257,7 +292,6 @@ public static class AuditChain
             var startId = legacyFirst is { } l ? l - 1 : genesis is { } g ? g - 1 : 0;
             key = Key(connection, create: true);
             if (key is null) return;
-            DeleteAnchor(connection);   // a new chain: an anchor left by an earlier database at this path is not about it
             mark = new Mark(startId, startId, string.Empty);
         }
         else
@@ -284,7 +318,7 @@ public static class AuditChain
 
         if (sealedId == mark.SealedId && !fresh) return;
         WriteMark(transaction, mark with { SealedId = sealedId, Head = head });
-        PendingAnchors[DatabaseId(connection)] = (sealedId, head, DateTime.UtcNow - AnchorEvery);
+        WriteAnchorWhenCommitted(connection, sealedId, head);
     }
 
     /// <summary>Seals the entries that arrived by sync since the last write, in a transaction of its own. Call it before <see cref="Verify"/>.</summary>
@@ -311,8 +345,8 @@ public static class AuditChain
         if (mark is null)
         {
             var hashed = Db.Query(connection, "SELECT MIN(ID) FROM AuditLog WHERE Hash IS NOT NULL", r => r.IsDBNull(0) ? (long?)null : r.GetInt64(0)).FirstOrDefault();
-            if (hashed is { } first) return new AuditChainResult(0, 0, first, "the chain's record of where it ends is missing.", null);
-            if (anchor is not null) return new AuditChainResult(0, total, anchor.Id, "the chain was removed; this computer remembers one.", anchor.Head);
+            if (hashed is { } first) return new AuditChainResult(0, 0, first, "the chain's mark was removed.", null);
+            if (anchor is not null) return new AuditChainResult(0, total, anchor.Id, "the chain's mark was removed; this computer remembers the chain.", anchor.Head);
             return new AuditChainResult(0, total, null, null, null);
         }
 
@@ -349,7 +383,6 @@ public static class AuditChain
         if (anchor is null || anchor.Id < mark.SealedId)
         {
             WriteAnchor(connection, mark.SealedId, mark.Head);
-            PendingAnchors.TryRemove(DatabaseId(connection), out _);
         }
 
         return new AuditChainResult(count, legacy, null, null, previous, unsealed);
