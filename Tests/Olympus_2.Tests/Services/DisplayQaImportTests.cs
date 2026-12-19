@@ -29,7 +29,7 @@ public class DisplayQaImportTests
         Assert.Equal(2, records.Count);
         Assert.Equal("ABC123", records[0].Serial);
         Assert.Equal(478.5, records[0].Values["lmax"]);
-        Assert.Equal(-3.2, records[0].Values["gsdfErr"]);
+        Assert.Equal(3.2, records[0].Values["gsdfErr"]);   // stored as the size of the error
         Assert.Equal(0.55, records[1].Values["lmin"]);
         Assert.Contains(warnings, w => w.Contains("Notes"));   // an unknown column is named, not guessed
     }
@@ -101,19 +101,145 @@ public class DisplayQaImportTests
         var parsed = MeterImportFixture.Parse(converted.Csv, table);
         Assert.Equal(2, parsed.Rows.Count);
         Assert.Equal(478.5, parsed.Rows[0].Cells["lmax"].Number);
-        Assert.Equal(-3.2, parsed.Rows[0].Cells["gsdfErr"].Number);
+        Assert.Equal(3.2, parsed.Rows[0].Cells["gsdfErr"].Number);
     }
 
     [Fact]
-    public void A_third_display_has_no_row_and_a_table_without_display_columns_is_left_alone()
+    public void A_third_display_has_no_row_so_the_file_is_refused_and_a_table_without_display_columns_is_left_alone()
     {
         var table = LuminanceTable();
         var cells = new MeterImportFixture.Cells(table);
         var csv = "Serial Number,Lmax,Lmin\nA,1,1\nB,2,1\nC,3,1\n";
         var converted = DisplayQaImport.Convert(csv, table, cells, Names)!;
-        Assert.Contains(converted.Warnings, w => w.Contains("no free row"));
+        Assert.Contains("Nothing was imported", converted.Refusal);
+        Assert.Equal("", converted.Csv);
         Assert.Null(DisplayQaImport.Convert(csv, MeterImportFixture.Table(), new MeterImportFixture.Cells(MeterImportFixture.Table()), Names));
         Assert.Null(DisplayQaImport.Convert("a,b\n1,2", table, cells, Names));
+    }
+
+    [Fact]
+    public void A_new_display_never_goes_into_a_row_with_another_serial_or_with_entries_and_goes_after_the_last_used_row()
+    {
+        var table = LuminanceTable();
+        table.Rows.Labels = ["M1", "M2", "M3", "M4"];
+        var cells = new MeterImportFixture.Cells(table);
+        cells.Entries.TableCell(table.Id, "lmax", 1, "470");        // row 1: entries but no serial
+        cells.Entries.TableCell(table.Id, "serial", 2, "OLD-2");    // row 2: another display
+        var converted = DisplayQaImport.Convert("Serial Number,Lmax,Lmin\nNEW-A,480,0.5\nNEW-B,481,0.5\n", table, cells, Names)!;
+        var rows = converted.Csv.Replace("\r", "").Trim().Split('\n');
+        Assert.StartsWith("M3,NEW-A", rows[1]);
+        Assert.StartsWith("M4,NEW-B", rows[2]);
+        Assert.Equal(3, rows.Length);
+        // a third new display has only the rows 3 and 4 and is refused: the used rows 1 and 2 stay untouched
+        var refused = DisplayQaImport.Convert("Serial Number,Lmax,Lmin\nA,1,1\nB,2,1\nC,3,1\n", table, cells, Names)!;
+        Assert.NotNull(refused.Refusal);
+    }
+
+    [Fact]
+    public void A_serial_twice_in_the_file_keeps_the_newest_measurement_by_its_parsed_date()
+    {
+        var table = LuminanceTable();
+        var cells = new MeterImportFixture.Cells(table);
+        var csv = "Serial Number,Date,Lmax,Lmin\nS1,2026-02-10,470,0.5\nS1,2026-11-02,480,0.5\nS1,2026-03-01,475,0.5\n";
+        var converted = DisplayQaImport.Convert(csv, table, cells, Names)!;
+        Assert.Contains(",480,", converted.Csv);
+        Assert.DoesNotContain(",470,", converted.Csv);
+        Assert.DoesNotContain(",475,", converted.Csv);
+        Assert.Contains(converted.Warnings, w => w.Contains("appears 3 times"));
+        Assert.Equal(1, converted.Csv.Replace("\r", "").Trim().Split('\n').Length - 1);
+    }
+
+    [Fact]
+    public void Lmin_from_a_ratio_is_warned_about_and_a_luminance_ratio_with_ambient_light_uses_the_ambient_formula()
+    {
+        // (Lmax + Lamb) / LR − Lamb = (480 + 1) / 500 − 1 would be negative; use realistic numbers: LR 400 → (480 + 0.6) / 400 − 0.6 = 0.6015
+        var (records, warnings) = DisplayQaImport.Parse("Serial Number,Lmax,Lamb,Luminance Ratio\nA1,480,0.6,400\n", Names);
+        Assert.Equal((480 + 0.6) / 400 - 0.6, records.Single().Values["lmin"], 3);
+        Assert.Contains(warnings, w => w.Contains("Lmin") && w.Contains("calculated from the ratio"));
+        // a plain Lmax / Lmin ratio, or no Lamb, is Lmax / ratio
+        var (plain, plainWarnings) = DisplayQaImport.Parse("Serial Number,Lmax,Lamb,Lmax/Lmin\nA1,480,0.6,400\n", Names);
+        Assert.Equal(1.2, plain.Single().Values["lmin"], 3);
+        Assert.Contains(plainWarnings, w => w.Contains("calculated from the ratio"));
+        // an Lmin in the file is kept and nothing is calculated
+        var (given, none) = DisplayQaImport.Parse("Serial Number,Lmax,Lmin,Luminance Ratio\nA1,480,0.5,900\n", Names);
+        Assert.Equal(0.5, given.Single().Values["lmin"]);
+        Assert.DoesNotContain(none, w => w.Contains("ratio"));
+    }
+
+    [Fact]
+    public void Header_units_are_read_foot_lamberts_are_converted_and_lux_is_not_imported_as_ambient_light()
+    {
+        var csv = "Serial Number;Lmax (fL);Lmin [cd/m²];Lamb (lux);GSDF Error (%)\nF1;140;0,5;45;−2,5\n";
+        var (records, warnings) = DisplayQaImport.Parse(csv, Names);
+        var v = records.Single().Values;
+        Assert.Equal(140 * 3.426, v["lmax"], 6);
+        Assert.Equal(0.5, v["lmin"]);
+        Assert.DoesNotContain("lamb", v.Keys);
+        Assert.Contains(warnings, w => w.Contains("Lamb") && w.Contains("illuminance"));
+        Assert.Equal(2.5, v["gsdfErr"]);
+        // the unit may follow the value instead
+        var (inline, _) = DisplayQaImport.Parse("Lmax: 100 fL\nLmin: 0.4 cd/m2\n", Names);
+        Assert.Equal(342.6, inline.Single().Values["lmax"], 6);
+    }
+
+    [Fact]
+    public void Max_deviation_is_not_a_default_name_for_the_gsdf_error()
+    {
+        Assert.DoesNotContain("Max Deviation", Names["gsdfErr"]);
+        var (records, warnings) = DisplayQaImport.Parse("Serial Number,Lmax,Lmin,Max Deviation\nA,480,0.5,3\n", Names);
+        Assert.DoesNotContain("gsdfErr", records.Single().Values.Keys);
+        Assert.Contains(warnings, w => w.Contains("Max Deviation"));
+    }
+
+    [Theory]
+    [InlineData("1,234.5", 1234.5)]
+    [InlineData("1.234,5", 1234.5)]
+    [InlineData("1 234,5", 1234.5)]
+    [InlineData("4.8E+02", 480.0)]
+    [InlineData("4,8e2 cd/m²", 480.0)]
+    [InlineData("0,52", 0.52)]
+    [InlineData("0,521", 0.521)]
+    [InlineData("478.5", 478.5)]
+    [InlineData("1,234,567", 1234567.0)]
+    [InlineData("-2,5 %", -2.5)]
+    public void Numbers_read_thousands_separators_and_exponents_without_breaking_decimal_commas(string text, double expected) =>
+        Assert.Equal(expected, DisplayQaImport.Number(text)!.Value, 9);
+
+    [Fact]
+    public void Name_value_leaf_elements_are_values_of_their_display_and_the_newest_of_a_history_wins()
+    {
+        const string xml = """
+            <QaReport>
+              <Display>
+                <Property name="Serial Number" value="N-1"/>
+                <Property name="Model" value="Barco MDMC"/>
+                <Measurement name="Lmax" value="470" date="2026-01-05"/>
+                <Measurement name="Lmax" value="480.5" date="2026-09-05"/>
+                <Measurement name="Lmax" value="475" date="2026-03-05"/>
+                <Measurement name="Lmin">0.5</Measurement>
+                <Measurement name="GSDF Error" value="-3.1"/>
+              </Display>
+              <Display>
+                <Property name="Serial Number" value="N-2"/>
+                <Measurement name="Lmax" value="450"/>
+                <Measurement name="Lmax" value="455"/>
+                <Measurement name="Lmin" value="0.6"/>
+              </Display>
+            </QaReport>
+            """;
+        var (records, _) = DisplayQaImport.Parse(xml, Names);
+        Assert.Equal(2, records.Count);
+        Assert.Equal(("N-1", "Barco MDMC"), (records[0].Serial, records[0].Name));   // "Lmax" etc. are not the display's name
+        Assert.Equal((480.5, 0.5, 3.1), (records[0].Values["lmax"], records[0].Values["lmin"], records[0].Values["gsdfErr"]));
+        Assert.Equal(("N-2", 455.0), (records[1].Serial, records[1].Values["lmax"]));   // no dates: the last one
+    }
+
+    [Fact]
+    public void A_line_may_have_the_name_and_the_number_with_only_a_space_between()
+    {
+        var (records, _) = DisplayQaImport.Parse("Serial Number: Q7\nLmax 480 cd/m²\nLmin 0.52 cd/m²\nLamb 0.6 cd/m²\n", Names);
+        var r = Assert.Single(records);
+        Assert.Equal((480.0, 0.52, 0.6), (r.Values["lmax"], r.Values["lmin"], r.Values["lamb"]));
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public sealed record ApronImage(float[] Values, int Width, int Height, string Na
 
 /// <summary>
 /// Reads an apron image for the defect measurement (B5.30): a PNG, JPEG or BMP (as luminance) or a DICOM file (frame 1, the stored pixel
-/// values; MONOCHROME1 is inverted so a hole is brighter as on a radiograph). Draws the annotated copy that is attached to the check.
+/// values; MONOCHROME1 is inverted so the picture looks as a viewer shows it; the polarity of a defect is worked out from the image by the analyzer, not from this). Draws the annotated copy that is attached to the check.
 /// Windows-only parts: none; SkiaSharp and fo-dicom run everywhere.
 /// </summary>
 public static class ApronImageFile

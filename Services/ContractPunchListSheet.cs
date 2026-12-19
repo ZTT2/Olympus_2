@@ -13,7 +13,7 @@ namespace Olympus_2.Services;
 /// <summary>
 /// The vendor punch list as a PDF (B5.27): the contract promises the unit's acceptance test missed, each with the promised value,
 /// what was measured, the conditions and the contract clause, then the promises that were not tested or cannot be compared in the
-/// field (for information). It holds the unit's label and the test's date, never a person's record. Call it on the pool.
+/// field (for information); an acceptance test that is not signed prints the "DRAFT" banner. It holds the unit's label and the test's date, never a person's record. Call it on the pool.
 /// </summary>
 public static class ContractPunchListSheet
 {
@@ -22,11 +22,11 @@ public static class ContractPunchListSheet
     public static string FileName(string unitLabel, DateTime day) =>
         $"Punch-list_{string.Concat(unitLabel.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-')}_{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.pdf";
 
-    public static byte[] GeneratePdf(string unitLabel, string siteName, DateTime? testDate, IReadOnlyList<ContractLine> lines, ReportLetterhead letterhead)
+    public static byte[] GeneratePdf(string unitLabel, string siteName, DateTime? testDate, IReadOnlyList<ContractLine> lines, ReportLetterhead letterhead, bool signed = true)
     {
         TestReportService.Configure();
         var missed = ContractSpecs.PunchList(lines);
-        var others = lines.Where(l => l.Verdict is ContractVerdict.NotTested or ContractVerdict.NotComparable or ContractVerdict.NeedsTolerance).ToList();
+        var others = lines.Where(l => l.Verdict is ContractVerdict.NotTested or ContractVerdict.NotComparable or ContractVerdict.NeedsTolerance or ContractVerdict.UnitsDiffer).ToList();
         using var output = new MemoryStream();
         Document.Create(document => document.Page(page =>
             {
@@ -48,6 +48,7 @@ public static class ContractPunchListSheet
                 page.Content().PaddingVertical(12).Column(col =>
                 {
                     col.Spacing(8);
+                    if (!signed) col.Item().Border(1).BorderColor(Colors.Red.Medium).Padding(4).Text(ContractSpecs.DraftBanner).Bold().FontColor(Colors.Red.Medium);
                     col.Item().Text(missed.Count == 0 ? "No promise in the contract was missed." : $"{missed.Count} promise{(missed.Count == 1 ? "" : "s")} missed:").SemiBold();
                     foreach (var l in missed) Line(col, l);
                     if (others.Count == 0) return;

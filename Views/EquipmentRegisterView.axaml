@@ -426,7 +426,7 @@
                                         <LucideIcon Kind="BellRing" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Contract Specifications…" IsEnabled="{Binding HasSelection}" Command="{Binding ContractSpecsCommand}"
+                                <MenuItem Header="Contract Specifications…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelection}" Command="{Binding ContractSpecsCommand}"
                                           ToolTip.Tip="What the purchase contract promises, compared with the acceptance test, and the vendor punch list">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Scale" Size="{DynamicResource IconSizeSm}" />

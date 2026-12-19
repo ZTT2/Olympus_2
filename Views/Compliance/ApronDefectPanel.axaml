@@ -25,13 +25,19 @@
                         <TextBox Width="110" shadUi:ControlAssist.Label="Sigmas" Text="{Binding SigmasText}" AutomationProperties.Name="Threshold in standard deviations"
                                  ToolTip.Tip="A pixel is a defect when it differs from the apron's median by more than this many robust standard deviations" />
                         <TextBox Width="130" shadUi:ControlAssist.Label="Min. contrast %" Text="{Binding MinContrastText}" AutomationProperties.Name="Minimum contrast in percent" />
-                        <CheckBox VerticalAlignment="Bottom" Content="Defects are brighter" IsChecked="{Binding DefectsBrighter}" />
+                        <ComboBox Width="250" shadUi:ControlAssist.Label="Defect polarity" AutomationProperties.Name="Defect polarity"
+                                  ItemsSource="{Binding PolarityTexts}" SelectedIndex="{Binding PolarityIndex}"
+                                  ToolTip.Tip="A hole passes the direct beam, so it looks like the beam around the apron" />
+                        <CheckBox VerticalAlignment="Bottom" Content="No critical organ area" IsChecked="{Binding NoCriticalArea}"
+                                  ToolTip.Tip="Without a critical organs region, the whole apron is held to the critical organs limit" />
                     </StackPanel>
                     <controls:ApronImagePicker DataContext="{Binding}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CriticalDefaultText}" IsVisible="{Binding CriticalDefaultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <Button Classes="Primary" HorizontalAlignment="Left" Content="Measure" Command="{Binding MeasureCommand}" />
                 </StackPanel>
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasResult}">
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding VerdictText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RegionTotalsText}" />
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ApronDefectRow">
@@ -46,7 +52,7 @@
                             ToolTip.Tip="Adds a fluoroscopic check on this item (Pass or Reject) with the annotated image attached" />
                 </StackPanel>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="PanelTitle" Text="Rejection criteria (largest defect, cm²; total and length are optional)" />
+                <TextBlock Classes="PanelTitle" Text="Rejection criteria (total defect area per region, cm²; largest defect and length are optional)" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="Shipped values follow Lambert and McKeon (Health Phys 2001) as read here and are marked verify: check them against the paper or your own regulator's limits, then untick Verify." />
                 <ItemsControl ItemsSource="{Binding Criteria}">

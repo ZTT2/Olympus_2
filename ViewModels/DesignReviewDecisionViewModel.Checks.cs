@@ -30,6 +30,9 @@ public partial class DesignReviewDecisionViewModel
     /// <summary>True when a Claude API key is set on this computer (Ask Claude shows only then).</summary>
     public bool CanAskClaude => ClaudeClient.HasKey && _design is not null;
 
+    /// <summary>The exact text Ask Claude sends (<see cref="ShieldingDesignReview.InputsText"/>), shown before it is sent: fixed words and numbers only.</summary>
+    public string SendPreviewText { get; private set; } = "";
+
     [ObservableProperty] private IReadOnlyList<string> _questions = [];
 
     [ObservableProperty] private string? _questionsNote;
@@ -55,6 +58,7 @@ public partial class DesignReviewDecisionViewModel
         }
 
         if (_design is null) return;
+        SendPreviewText = ShieldingDesignReview.InputsText(_design);
         var findings = ShieldingDesignReview.Check(_design);
         Findings = findings.Select(f => (f.Severity switch
         {

@@ -373,7 +373,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     [RelayCommand]
     private void ContractSpecs()
     {
-        if (SelectedRow is { } row) _host.ContractSpecs(row);
+        if (CanEdit && SelectedRow is { } row) _host.ContractSpecs(row);
     }
 
     /// <summary>Replace Unit… (EQM.11): Retire Unit with "Add replacement unit now…" ticked; the new unit takes the old one's place.</summary>

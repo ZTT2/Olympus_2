@@ -109,13 +109,34 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
     [ObservableProperty] private string? _markerLengthText = "10";
     [ObservableProperty] private string? _sigmasText = "5";
     [ObservableProperty] private string? _minContrastText = "10";
-    [ObservableProperty] private bool _defectsBrighter = true;
+    [ObservableProperty] private bool _noCriticalArea;
     [ObservableProperty] private string? _message;
     [ObservableProperty] private string _verdictText = "";
 
     [ObservableProperty] private ApronRect? _apron;
     [ObservableProperty] private ApronRect? _thyroid;
     [ObservableProperty] private ApronRect? _critical;
+
+    /// <summary>The polarity choices: worked out from the direct beam in the image (the default), or forced by hand.</summary>
+    public IReadOnlyList<string> PolarityTexts { get; } = ["Automatic (from the direct beam)", "Defects are brighter", "Defects are darker"];
+
+    [ObservableProperty] private int _polarityIndex;
+
+    partial void OnPolarityIndexChanged(int value) => ClearResult();
+
+    partial void OnNoCriticalAreaChanged(bool value)
+    {
+        ClearResult();
+        OnPropertyChanged(nameof(CriticalDefaultText));
+    }
+
+    /// <summary>Said whenever no critical organs region is tagged: the whole apron is then held to the critical limit unless the item has no critical organ area.</summary>
+    public string CriticalDefaultText => Critical is not null ? ""
+        : NoCriticalArea ? "No critical organs area: only the thyroid region and the rest of the apron are limited."
+        : "No critical organs region is tagged, so the whole apron is held to the critical organs limit (the strictest after the thyroid region). Tick “No critical organ area” if this item has none.";
+
+    /// <summary>The summed defect area per region against its limit (the published limits are on the sum).</summary>
+    [ObservableProperty] private string _regionTotalsText = "";
 
     public bool HasImage => Image is not null;
     public bool HasItem => _itemId is not null;
@@ -132,7 +153,7 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
 
     public const string Lead = "Open an image of the apron (PNG, JPEG or DICOM) with a ruler or marker of known length lying on it. Click both ends of the marker, drag the apron area " +
                                "(inside the apron only, not the beam around it) and the thyroid and critical organ regions, then Measure. A fold, a seam or a label can look like a defect: untick it. " +
-                               "Holes are brighter on a radiograph; untick “Defects are brighter” for an image where they are darker.";
+                               "Whether a hole is brighter or darker is worked out from the direct beam around the apron; set it by hand if that fails.";
 
     public void SetItem(int? itemId, string? label)
     {
@@ -163,6 +184,7 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
         _result = null;
         Rows.Clear();
         VerdictText = "";
+        RegionTotalsText = "";
         OnPropertyChanged(nameof(HasResult));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(Overlay));
@@ -173,10 +195,18 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
 
     partial void OnApronChanged(ApronRect? value) => OnPropertyChanged(nameof(Overlay));
     partial void OnThyroidChanged(ApronRect? value) => OnPropertyChanged(nameof(Overlay));
-    partial void OnCriticalChanged(ApronRect? value) => OnPropertyChanged(nameof(Overlay));
+    partial void OnCriticalChanged(ApronRect? value)
+    {
+        OnPropertyChanged(nameof(Overlay));
+        OnPropertyChanged(nameof(CriticalDefaultText));
+    }
 
-    /// <summary>The defects the picker draws: the kept ones.</summary>
-    public IReadOnlyList<ApronDefect> KeptDefects => Rows.Where(r => r.Include).Select(r => r.Defect).ToList();
+    /// <summary>The defects the picker draws and the criteria are applied to: the kept ones in the list, plus every piece too small to be listed (they always count in the totals).</summary>
+    public IReadOnlyList<ApronDefect> KeptDefects =>
+        Rows.Where(r => r.Include).Select(r => r.Defect).Concat(_result is null ? [] : _result.Defects.Except(_result.ListedDefects)).ToList();
+
+    /// <summary>The number of small pieces counted in the totals but not listed.</summary>
+    public int UnlistedCount => _result is null ? 0 : _result.Defects.Count - _result.ListedDefects.Count;
 
     /// <summary>A click (marker mode) or a drag from <paramref name="x0"/>,<paramref name="y0"/> to <paramref name="x1"/>,<paramref name="y1"/> on the image, in image pixels.</summary>
     public void Pick(double x0, double y0, double x1, double y1)
@@ -211,13 +241,20 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
     private static double? Number(string? text) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var v) || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : null;
 
+    /// <summary>
+    /// The tagged regions, strictest first (a defect takes the strictest region any of its pixels touches, so an overlap goes to the
+    /// stricter one). With no critical organs region drawn the whole apron counts as critical, unless the user ticked "No critical organ area".
+    /// </summary>
     private IReadOnlyList<ApronTaggedRegion> Tagged()
     {
         var list = new List<ApronTaggedRegion>();
         if (Thyroid is { } t) list.Add(new ApronTaggedRegion(ApronCriteria.ThyroidRegion, t));
         if (Critical is { } c) list.Add(new ApronTaggedRegion(ApronCriteria.CriticalRegion, c));
+        else if (!NoCriticalArea && Apron is { } a) list.Add(new ApronTaggedRegion(ApronCriteria.CriticalRegion, a));
         return list;
     }
+
+    private bool WholeApronCritical => Critical is null && !NoCriticalArea;
 
     [RelayCommand]
     private async Task OpenImage(Control? anchor)
@@ -272,7 +309,7 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
         try
         {
             _result = ApronDefectAnalyzer.Measure(Image.Values, Image.Width, Image.Height, apron, new ApronScaleMarker(a.X, a.Y, b.X, b.Y, length.Value), Tagged(),
-                new ApronDefectSettings(sigmas, contrast, DefectsBrighter));
+                new ApronDefectSettings(sigmas, contrast, PolarityIndex switch { 1 => true, 2 => false, _ => null }));
         }
         catch (ArgumentException e)
         {
@@ -281,13 +318,17 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
         }
 
         var criteria = CurrentCriteria();
-        foreach (var d in _result.Defects)
+        foreach (var d in _result.ListedDefects)
         {
-            var limit = criteria.FirstOrDefault(c => c.Region == d.Region)?.MaxDefectAreaCm2;
-            Rows.Add(new ApronDefectRow(d, limit is { } l ? $"limit {l.ToString("0.###", CultureInfo.CurrentCulture)} cm²" : "no limit", Reassess));
+            var row = criteria.FirstOrDefault(c => c.Region == d.Region);
+            var limit = row?.MaxDefectAreaCm2;
+            Rows.Add(new ApronDefectRow(d, limit is { } l ? $"single defect limit {l.ToString("0.###", CultureInfo.CurrentCulture)} cm²; counts in the {d.Region} total" : $"counts in the {d.Region} total", Reassess));
         }
 
-        if (_result.Notes.Count > 0) Message = string.Join(" ", _result.Notes);
+        var notes = _result.Notes.ToList();
+        if (UnlistedCount > 0) notes.Add($"{UnlistedCount} piece{(UnlistedCount == 1 ? "" : "s")} under {_result.MinListedAreaCm2.ToString("0.###", CultureInfo.CurrentCulture)} cm² not listed but counted in the totals.");
+        if (WholeApronCritical) notes.Add(CriticalDefaultText);
+        if (notes.Count > 0) Message = string.Join(" ", notes);
         OnPropertyChanged(nameof(HasResult));
         OnPropertyChanged(nameof(CanSave));
         Reassess();
@@ -301,6 +342,7 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(Overlay));
         if (_result is null) return;
         var assessment = ApronCriteria.Assess(KeptDefects, CurrentCriteria());
+        RegionTotalsText = string.Join(Environment.NewLine, ApronCriteria.RegionTotals(KeptDefects, CurrentCriteria()));
         VerdictText = (assessment.Reject ? "Reject: " : "Pass: ") + (assessment.Defects == 0 ? "no defects kept."
             : $"{assessment.Defects} defect{(assessment.Defects == 1 ? "" : "s")}, total {assessment.TotalAreaCm2.ToString("0.###", CultureInfo.CurrentCulture)} cm². ") +
             (assessment.Reject ? string.Join("; ", assessment.Reasons) : "");
@@ -313,7 +355,10 @@ public sealed partial class ApronDefectPanelViewModel : ObservableObject
         if (_result is null || _itemId is not { } itemId || Image is null || Apron is not { } apron) return;
         var criteria = CurrentCriteria();
         var assessment = ApronCriteria.Assess(KeptDefects, criteria);
-        var findings = ApronCriteria.Findings(assessment, KeptDefects, Image.Name, criteria);
+        var extra = new List<string> { _result.PolarityText };
+        if (WholeApronCritical) extra.Add("No critical organs region was tagged, so the whole apron was held to the critical organs limit.");
+        else if (Critical is null) extra.Add("The item has no critical organ area (ticked by the user).");
+        var findings = ApronCriteria.Findings(assessment, KeptDefects, Image.Name, criteria, extra);
         var markerLength = Number(MarkerLengthText) ?? 0;
         var line = MarkerLine!.Value;
         try

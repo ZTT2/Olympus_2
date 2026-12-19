@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Data;
+using Olympus_2.Services;
 
 namespace Olympus_2.Models;
 
@@ -94,8 +95,14 @@ public static class ShieldingDesignReview
         if (!(d.PatientsPerWeek > 0)) add(DesignReviewSeverity.Missing, "Workload", "patients per week is not set (workload W has no source)");
         if (!(d.WorkloadPerPatient > 0)) add(DesignReviewSeverity.Missing, "Workload", "workload per patient (mA·min) is not set");
         if (string.IsNullOrWhiteSpace(d.WorkloadDistribution)) add(DesignReviewSeverity.Missing, "Workload", "the workload distribution (kVp spectrum) is not chosen");
-        if (d.BeamKvp is null && d.TubeOutput is null) add(DesignReviewSeverity.Missing, "Workload", "neither a beam kVp nor a measured tube output is given");
+        // An NCRP 147 workload distribution carries its own kVp spectrum and output: a beam kVp or a measured output is only needed without one.
+        if (d.BeamKvp is null && d.TubeOutput is null && !IsNcrpDistribution(d.WorkloadDistribution))
+            add(DesignReviewSeverity.Missing, "Workload", "neither a beam kVp nor a measured tube output is given");
     }
+
+    /// <summary>True when the workload distribution is one of NCRP 147's named distributions (not "Other" and not free text).</summary>
+    private static bool IsNcrpDistribution(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && ShieldingOptions.WorkloadDistributions.Any(n => n != "Other" && string.Equals(n, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private static void BarrierFindings(ShieldingBarrier b, bool outside, Action<DesignReviewSeverity, string, string> add)
     {
@@ -134,16 +141,25 @@ public static class ShieldingDesignReview
         else if (b.NeedsMoreShielding) add(DesignReviewSeverity.Check, name, "the specified thickness is below the calculated requirement: " + b.AdditionalText);
     }
 
-    /// <summary>The design's inputs as plain text for the reviewer questions: numbers and the area words, no names, notes or people.</summary>
+    /// <summary>
+    /// The design's inputs as the plain text sent to Claude (B5.28): numbers and fixed vocabularies only. Nothing typed by a person goes
+    /// out: an adjacent area becomes an occupancy category (<see cref="AreaCategory"/>, else "other area"), a material, design type or
+    /// workload distribution must be one of the listed names (else "other"), a thickness is a parsed number and unit, and no name, note
+    /// or person is read. The dialog shows this exact text before it is sent.
+    /// </summary>
     public static string InputsText(ShieldingDesign d)
     {
         ArgumentNullException.ThrowIfNull(d);
         var inv = CultureInfo.InvariantCulture;
-        var lines = new List<string> { "Method: " + d.EffectiveCalculationMethod, "Design type: " + (d.DesignType ?? "not set") };
+        var lines = new List<string>
+        {
+            "Method: " + Listed(d.EffectiveCalculationMethod, ShieldingOptions.CalculationMethods),
+            "Design type: " + (string.IsNullOrWhiteSpace(d.DesignType) ? "not set" : Listed(d.DesignType, ShieldingOptions.DesignTypes))
+        };
         void Value(string label, double? v) { if (v is { } x) lines.Add($"{label}: {x.ToString("0.##", inv)}"); }
         Value("Patients per week", d.PatientsPerWeek);
         Value("Workload per patient (mA·min)", d.WorkloadPerPatient);
-        if (!string.IsNullOrWhiteSpace(d.WorkloadDistribution)) lines.Add("Workload distribution: " + d.WorkloadDistribution);
+        if (!string.IsNullOrWhiteSpace(d.WorkloadDistribution)) lines.Add("Workload distribution: " + Listed(d.WorkloadDistribution, ShieldingOptions.WorkloadDistributions));
         Value("Beam kVp", d.BeamKvp);
         Value("Tube output", d.TubeOutput);
         Value("Head CT procedures per week", d.HeadProceduresPerWeek);
@@ -154,11 +170,57 @@ public static class ShieldingDesignReview
         lines.Add("Barriers:");
         foreach (var b in d.Barriers)
         {
-            lines.Add($"- {b.BarrierType ?? "type not set"}; adjacent area: {b.AdjacentArea ?? "not named"}; material: {b.Material ?? "not set"}; " +
+            var type = b.BarrierType is { } bt && ShieldingOptions.BarrierTypes.Contains(bt, StringComparer.OrdinalIgnoreCase) ? bt : "type not set";
+            var material = string.IsNullOrWhiteSpace(b.Material) ? "not set" : ShieldingMaterials.IsListed(b.Material) ? b.Material! : "other";
+            lines.Add($"- {type}; adjacent area: {(string.IsNullOrWhiteSpace(b.AdjacentArea) ? "not named" : AreaCategory(b.AdjacentArea))}; material: {material}; " +
                       $"distance m: {b.Distance?.ToString("0.##", inv) ?? "not set"}; T: {b.OccupancyFactor?.ToString("0.###", inv) ?? "not set"}; " +
                       $"U: {b.UseFactor?.ToString("0.###", inv) ?? "n/a"}; P mGy/wk: {b.DesignGoal?.ToString("0.###", inv) ?? "not set"}; " +
-                      $"specified: {b.SpecifiedText ?? "not set"}; required: {b.RequiredText ?? "not calculated"}");
+                      $"specified: {ThicknessText(b.Thickness)}; required: {RequiredText(b)}");
         }
+
         return string.Join("\n", lines);
+    }
+
+    private static string Listed(string? value, IEnumerable<string> known) =>
+        value is not null && known.FirstOrDefault(k => string.Equals(k, value.Trim(), StringComparison.OrdinalIgnoreCase)) is { } k ? k : "other";
+
+    /// <summary>The fixed occupancy vocabulary of <see cref="AreaCategory"/>, in the order the words are tried.</summary>
+    private static readonly (string Pattern, string Category)[] AreaWords =
+    [
+        (@"\boffice", "office"), (@"\bcorridor|\bhallway|\bhall\b", "corridor"), (@"\btoilet|\brestroom|\bbathroom|\blavator|\bwc\b", "toilet"),
+        (@"\bwaiting", "waiting room"), (@"\bcontrol", "control room"), (@"\bstair", "stairwell"),
+        (@"\boutdoor|\boutside|\bexterior|\bgarden|\byard\b", "outdoors"), (@"\bparking|\bcar park", "parking"),
+        (@"\bstorage|\bstore\b|\bstoreroom|\bcloset|\bsupply", "storage"), (@"\bexam|\btreatment|\bconsult", "exam room"),
+        (@"\bx-?ray|\bradiograph|\bimaging|\bscanner", "x-ray room")
+    ];
+
+    /// <summary>
+    /// The occupancy category of an adjacent-area name (office, corridor, toilet, waiting room, control room, stairwell, outdoors,
+    /// parking, storage, exam room, x-ray room), else "other area". The words are matched, never passed on, so a name in the text
+    /// ("Dr Patel's office") never leaves the computer.
+    /// </summary>
+    public static string AreaCategory(string? area)
+    {
+        if (string.IsNullOrWhiteSpace(area)) return "other area";
+        var text = area.ToLowerInvariant();
+        foreach (var (pattern, category) in AreaWords)
+            if (System.Text.RegularExpressions.Regex.IsMatch(text, pattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant)) return category;
+        return "other area";
+    }
+
+    /// <summary>A thickness as a number and unit only ("1.5 mm", "0.8 mm Pb"); "not set" or "not readable" otherwise.</summary>
+    private static string ThicknessText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "not set";
+        return ThicknessParser.TryParse(text, out var mm, out var lead)
+            ? mm.ToString("0.##", CultureInfo.InvariantCulture) + " mm" + (lead ? " Pb" : "")
+            : "not readable";
+    }
+
+    private static string RequiredText(ShieldingBarrier b)
+    {
+        if (b.RequiredThickness is not { } req) return "not calculated";
+        var inv = CultureInfo.InvariantCulture;
+        return req <= 0 ? "none needed" : req.ToString("0.##", inv) + " mm" + (b.RequiredLeadEquivalent is { } pb && !ShieldingMaterials.IsLead(b.Material) ? $" ({pb.ToString("0.##", inv)} mm Pb)" : "");
     }
 }

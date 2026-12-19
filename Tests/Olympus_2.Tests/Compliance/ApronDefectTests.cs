@@ -34,8 +34,10 @@ public class ApronDefectTests
     }
 
     [Fact]
-    public void The_shipped_criteria_are_the_three_regions_all_marked_verify()
+    public void The_shipped_criteria_are_the_three_regions_all_marked_verify_with_summed_area_limits()
     {
+        Assert.Equal([0.11, 0.15, 6.7], ApronCriteria.Defaults.Select(c => c.MaxTotalAreaCm2!.Value));
+        Assert.All(ApronCriteria.Defaults, c => Assert.Null(c.MaxDefectAreaCm2));
         Assert.Equal(["Thyroid", "Critical organs", "Elsewhere"], ApronCriteria.Defaults.Select(c => c.Region));
         Assert.All(ApronCriteria.Defaults, c => Assert.True(c.Verify));
     }
@@ -50,8 +52,18 @@ public class ApronDefectTests
         var bad = ApronCriteria.Assess([Defect(1, "Elsewhere", 5), Defect(2, "Thyroid", 0.2), Defect(3, "Critical organs", 0.2)], c);
         Assert.True(bad.Reject);
         Assert.Equal(2, bad.Reasons.Count);
-        Assert.Contains("Thyroid: defect 2", bad.Reasons[0]);
+        Assert.Contains("Thyroid: defects total 0.2", bad.Reasons[0]);
         Assert.Equal(5.4, bad.TotalAreaCm2, 9);
+    }
+
+    [Fact]
+    public void Small_pieces_that_are_each_under_the_limit_reject_when_their_sum_is_over_it()
+    {
+        // Three 0.05 cm² holes in the thyroid region: none is large, the sum 0.15 cm² is over the 0.11 cm² limit.
+        var a = ApronCriteria.Assess([Defect(1, "Thyroid", 0.05), Defect(2, "Thyroid", 0.05), Defect(3, "Thyroid", 0.05)], ApronCriteria.Defaults);
+        Assert.True(a.Reject);
+        Assert.Contains("Thyroid: defects total 0.15", Assert.Single(a.Reasons));
+        Assert.Equal("Thyroid: total 0.15 cm², limit 0.11 cm² (verify)", ApronCriteria.RegionTotals([Defect(1, "Thyroid", 0.05), Defect(2, "Thyroid", 0.1)], ApronCriteria.Defaults)[0]);
     }
 
     [Fact]
@@ -70,15 +82,15 @@ public class ApronDefectTests
         using var db = TestDatabase.Create();
         GlobalConfig.currentUser = Admin;
         using (var c = Db.Open()) Db.Execute(c, "CREATE TABLE IF NOT EXISTS AppSettings (Key TEXT NOT NULL PRIMARY KEY, Value TEXT, Uid TEXT)");
-        Assert.Equal(0.11, ApronCriteria.Load()[0].MaxDefectAreaCm2);
+        Assert.Equal(0.11, ApronCriteria.Load()[0].MaxTotalAreaCm2);
         ApronCriteria.Save([new ApronCriterion("Thyroid", 0.05, null, null, false), new ApronCriterion("Elsewhere", 0, 3, null, false)]);
         var loaded = ApronCriteria.Load();
         Assert.Equal((0.05, false), (loaded[0].MaxDefectAreaCm2!.Value, loaded[0].Verify));
-        Assert.Equal(0.15, loaded[1].MaxDefectAreaCm2);          // not saved: the default
+        Assert.Equal(0.15, loaded[1].MaxTotalAreaCm2);           // not saved: the default
         Assert.Null(loaded[2].MaxDefectAreaCm2);                 // a zero limit means not checked
         Assert.Equal(3, loaded[2].MaxTotalAreaCm2);
         ApronCriteria.Reset();
-        Assert.Equal(0.11, ApronCriteria.Load()[0].MaxDefectAreaCm2);
+        Assert.Equal(0.11, ApronCriteria.Load()[0].MaxTotalAreaCm2);
     }
 
     [Fact]
@@ -112,7 +124,14 @@ public class ApronDefectTests
         panel.MeasureCommand.Execute(null);
         var row = Assert.Single(panel.Rows);
         Assert.Equal(1.0, row.Defect.AreaCm2, 6);                 // 100 pixels at 0.1 cm each
+        // No critical organs region is tagged: the whole apron is held to the critical limit (0.15 cm²) unless the user says there is none.
+        Assert.Equal("Critical organs", row.Defect.Region);
+        Assert.StartsWith("Reject", panel.VerdictText);
+        Assert.Contains("whole apron", panel.CriticalDefaultText);
+        panel.NoCriticalArea = true;
+        panel.MeasureCommand.Execute(null);
         Assert.StartsWith("Pass", panel.VerdictText);               // 1 cm² elsewhere is under the 6.7 cm² limit
+        Assert.Contains("Elsewhere: total 1 cm², limit 6.7 cm²", panel.RegionTotalsText);
 
         panel.Mode = ApronPickMode.Thyroid;
         panel.Pick(40, 40, 90, 90);                                 // the hole lies inside: its limit is now 0.11 cm²
@@ -129,6 +148,7 @@ public class ApronDefectTests
         Assert.Equal((LeadApron.Fluoroscopic, LeadApron.Reject), (check.Kind, check.Result));
         Assert.Contains("Thyroid", check.Findings);
         Assert.Contains("verify", check.Findings);
+        Assert.Contains("Polarity from the image", check.Findings);
         Assert.Equal(1, saved);
         var file = Assert.Single(RecordAttachments.For(LeadApron.CheckTable, check.Id));
         Assert.True(RecordAttachments.Data(file.Id)!.Length > 100);

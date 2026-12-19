@@ -20,6 +20,9 @@ namespace Olympus_2.ViewModels;
 /// <summary>One editable promise of the contract in the Contract Specifications dialog.</summary>
 public sealed partial class ContractRowViewModel : ObservableObject
 {
+    /// <summary>The stored row's id (0 for a new row), so a save updates the row in place.</summary>
+    public int Id { get; private set; }
+
     [ObservableProperty] private string? _quantity;
     [ObservableProperty] private string? _testId;
     [ObservableProperty] private string? _promisedText;
@@ -31,7 +34,7 @@ public sealed partial class ContractRowViewModel : ObservableObject
 
     public static ContractRowViewModel From(ContractSpec s) => new()
     {
-        Quantity = s.Quantity, TestId = s.TestId, PromisedText = s.Promised?.ToString("0.###", CultureInfo.CurrentCulture), Tolerance = s.Tolerance,
+        Id = s.Id, Quantity = s.Quantity, TestId = s.TestId, PromisedText = s.Promised?.ToString("0.###", CultureInfo.CurrentCulture), Tolerance = s.Tolerance,
         Unit = s.Unit, Conditions = s.Conditions, FieldComparable = s.FieldComparable, Clause = s.Clause
     };
 
@@ -42,7 +45,7 @@ public sealed partial class ContractRowViewModel : ObservableObject
 
     public bool PromisedUnreadable => !string.IsNullOrWhiteSpace(PromisedText) && Promised is null;
 
-    public ContractSpec ToSpec(int unitId, int order) => new(0, unitId, Quantity?.Trim() ?? "", TestId, Promised, Tolerance, Unit, Conditions, FieldComparable, Clause, order);
+    public ContractSpec ToSpec(int unitId, int order) => new(Id, unitId, Quantity?.Trim() ?? "", TestId, Promised, Tolerance, Unit, Conditions, FieldComparable, Clause, order);
 }
 
 /// <summary>
@@ -56,6 +59,9 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
     private readonly Units _unit;
     private readonly string _siteName;
     private DateTime? _testDate;
+    private bool _signed = true;
+    private string _savedSignature = "";
+    private string? _comparedSignature;
 
     public ContractSpecsViewModel(DialogManager dialog, Units unit, string siteName)
     {
@@ -64,7 +70,21 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
         _siteName = siteName;
         CanEdit = GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
         foreach (var s in ContractSpecs.ForUnit(unit.id ?? 0)) Rows.Add(ContractRowViewModel.From(s));
+        _savedSignature = Signature();
+        // A unit merged into this one brings its promises along: the same quantity twice is probably the same promise from both.
+        var twice = Rows.Where(r => !string.IsNullOrWhiteSpace(r.Quantity)).GroupBy(r => (r.Quantity!.Trim().ToLowerInvariant(), r.TestId?.Trim().ToLowerInvariant() ?? "")).Where(g => g.Count() > 1)
+            .Select(g => g.First().Quantity!.Trim()).ToList();
+        if (twice.Count > 0) ComparisonNote = $"Listed twice: {string.Join(", ", twice)}. If this unit was merged with a duplicate, remove the extra rows and save.";
     }
+
+    /// <summary>The rows' content as one string, to tell whether the table was changed since it was saved or compared.</summary>
+    private string Signature() => string.Join("\n", Rows.Where(r => !string.IsNullOrWhiteSpace(r.Quantity)).Select(r =>
+        string.Join("\t", r.Quantity?.Trim(), r.TestId?.Trim(), r.PromisedText?.Trim(), r.Tolerance?.Trim(), r.Unit?.Trim(), r.Conditions?.Trim(), r.FieldComparable, r.Clause?.Trim())));
+
+    /// <summary>The message when the export would not match the saved promises, or null when it can go ahead.</summary>
+    private string? ExportBlocker() =>
+        Signature() != _savedSignature ? "Save the contract specifications first: the punch list is made from the saved promises."
+        : _comparedSignature != _savedSignature ? "Compare again first: the table changed since the last comparison." : null;
 
     public string Title => "Contract Specifications";
 
@@ -84,7 +104,8 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
     public bool HasMisses => ContractSpecs.PunchList(Lines).Count > 0;
 
     /// <summary>Tolerance help shown under the table.</summary>
-    public const string ToleranceHint = "Tolerance as the contract writes it: ±5%, ±0.5, ≤ 2.0 or ≥ 30 (a bare ≤ or ≥ means the promised value is the limit). " +
+    public const string ToleranceHint = "Tolerance as the contract writes it: ±5%, ±0.5 mm, +5/−10 %, ≤ 2.0, ≥ 30, < 3 or > 1 (strict), max 2 or min 30 (a bare ≤ or ≥ means the promised value is the limit; " +
+                                        "a percent with ≤ is the deviation from the promised value). " +
                                         "Test id is optional: without it the quantity must match the test's name. Untick Field-comparable for a promise that only holds under factory conditions.";
 
     [RelayCommand]
@@ -124,7 +145,13 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
         ValidationMessage = null;
         if (!CanEdit || !TrySpecs(out var specs)) return;
         ValidationMessage = Attempt(() => ContractSpecs.Replace(_unit.id ?? 0, specs), "Could not save the contract specifications.");
-        if (ValidationMessage is null) ComparisonNote = $"Saved {specs.Count} promise{(specs.Count == 1 ? "" : "s")}.";
+        if (ValidationMessage is not null) return;
+        // Reload so every row carries its stored id (a later save updates in place).
+        var stored = ContractSpecs.ForUnit(_unit.id ?? 0);
+        Rows.Clear();
+        foreach (var s in stored) Rows.Add(ContractRowViewModel.From(s));
+        _savedSignature = Signature();
+        ComparisonNote = $"Saved {specs.Count} promise{(specs.Count == 1 ? "" : "s")}.";
     }
 
     [RelayCommand]
@@ -149,14 +176,17 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
         {
             ComparisonNote = "This unit has no test of type Acceptance test yet.";
             _testDate = null;
+            _comparedSignature = null;
         }
         else
         {
             _testDate = session.TestDate;
+            _signed = session.SignedDate is not null;
+            _comparedSignature = Signature();
             foreach (var line in ContractSpecs.Compare(specs, session.Results)) Lines.Add(line);
             var met = Lines.Count(l => l.Verdict == ContractVerdict.Met);
             ComparisonNote = $"Acceptance test of {session.TestDate.ToString("d MMM yyyy", CultureInfo.CurrentCulture)}" +
-                             (session.Status == TestSession.Complete ? "" : " (not signed off yet)") +
+                             (_signed ? "" : " (" + ContractSpecs.DraftBanner + ")") +
                              $": {met} met, {ContractSpecs.PunchList(Lines).Count} missed, {Lines.Count(l => l.Verdict == ContractVerdict.NotTested)} not tested.";
         }
 
@@ -176,7 +206,9 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
     private async Task ExportPunchPdf(Control? anchor)
     {
         if (!HasMisses && Lines.Count == 0) return;
+        if (ExportBlocker() is { } blocked) { ValidationMessage = blocked; return; }
         var lines = Lines.ToList();
+        var signed = _signed;
         var label = FileLabel;
         var site = _siteName;
         var date = _testDate;
@@ -184,7 +216,7 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
         try
         {
             var saved = await ExportService.SaveAsync(anchor, "Save the punch list", ContractPunchListSheet.FileName(label, DateTime.Today), ExportService.PdfFile,
-                () => Task.Run(() => ContractPunchListSheet.GeneratePdf(label, site, date, lines, PracticeBrandManager.LoadLetterhead())));
+                () => Task.Run(() => ContractPunchListSheet.GeneratePdf(label, site, date, lines, PracticeBrandManager.LoadLetterhead(), signed)));
             if (saved is not null) ComparisonNote = $"Saved {saved}";
         }
         catch (IOException e) { SaveFailed(e); }
@@ -193,13 +225,17 @@ public sealed partial class ContractSpecsViewModel : ViewModelBase
     }
 
     /// <summary>The punch list as CSV text (the missed promises; with every promise when <paramref name="all"/>).</summary>
-    internal string CsvText(bool all) =>
-        CsvWriter.Build(ContractSpecs.CsvHeaders, ContractSpecs.CsvRows(all ? Lines : ContractSpecs.PunchList(Lines)));
+    internal string CsvText(bool all)
+    {
+        var csv = CsvWriter.Build(ContractSpecs.CsvHeaders, ContractSpecs.CsvRows(all ? Lines : ContractSpecs.PunchList(Lines), _signed));
+        return _signed ? csv : ContractSpecs.DraftBanner + Environment.NewLine + csv;
+    }
 
     [RelayCommand]
     private async Task ExportPunchCsv(Control? anchor)
     {
         if (Lines.Count == 0) return;
+        if (ExportBlocker() is { } blocked) { ValidationMessage = blocked; return; }
         var csv = CsvText(all: false);
         ValidationMessage = null;
         try

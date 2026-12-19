@@ -56,18 +56,19 @@ public class ApronDefectAnalyzerTests
     }
 
     [Fact]
-    public void Defects_are_numbered_largest_first_tagged_by_region_and_noise_below_the_minimum_area_is_ignored()
+    public void Defects_are_numbered_largest_first_tagged_by_region_and_small_pieces_are_counted_but_not_listed()
     {
         var v = Image();
         Hole(v, 100, 100, 20, 10);   // 2 cm²
         Hole(v, 50, 50, 5, 5);       // 0.25 cm², inside the thyroid rectangle
-        Hole(v, 140, 120, 1, 1);     // 0.01 cm², below the minimum area
+        Hole(v, 140, 120, 1, 1);     // 0.01 cm², below the listing filter
         Hole(v, 30, 140, 1, 1);      // also below it
         var tagged = new[] { new ApronTaggedRegion("Thyroid", new ApronRect(40, 40, 70, 70)) };
         var r = ApronDefectAnalyzer.Measure(v, W, H, Apron, Marker, tagged, new ApronDefectSettings(MinAreaCm2: 0.02));
-        Assert.Equal([1, 2], r.Defects.Select(d => d.Index));
-        Assert.Equal(["Elsewhere", "Thyroid"], r.Defects.Select(d => d.Region));
-        Assert.Equal(2.25, r.TotalAreaCm2, 9);
+        Assert.Equal([1, 2], r.ListedDefects.Select(d => d.Index));
+        Assert.Equal(["Elsewhere", "Thyroid"], r.ListedDefects.Select(d => d.Region));
+        Assert.Equal(4, r.Defects.Count);
+        Assert.Equal(2.27, r.TotalAreaCm2, 9);   // the two one-pixel pieces still count in the total
     }
 
     [Fact]
@@ -83,6 +84,48 @@ public class ApronDefectAnalyzerTests
         var noisy = Image();
         for (var i = 0; i < noisy.Length; i++) noisy[i] += (float)(rng.NextDouble() * 2 - 1);
         Assert.Empty(ApronDefectAnalyzer.Measure(noisy, W, H, Apron, Marker, []).Defects);
+    }
+
+    [Fact]
+    public void Polarity_is_worked_out_from_the_beam_outside_the_apron_and_recorded()
+    {
+        // Beam brighter than the apron: a hole is brighter, a dark spot is not a hole.
+        var bright = Image(apron: 100, beam: 400);
+        Hole(bright, 60, 60, 4, 4, value: 300);
+        var r = ApronDefectAnalyzer.Measure(bright, W, H, Apron, Marker, []);
+        Assert.True(r.DefectsAreBrighter);
+        Assert.Equal(0.16, Assert.Single(r.Defects).AreaCm2, 9);
+        Assert.Contains("brighter", r.PolarityText);
+
+        // The same geometry with the beam darker than the apron (an inverted display or MONOCHROME1 stored values): the hole is darker.
+        var inverted = Image(apron: 300, beam: 50);
+        Hole(inverted, 60, 60, 4, 4, value: 100);
+        var q = ApronDefectAnalyzer.Measure(inverted, W, H, Apron, Marker, []);
+        Assert.False(q.DefectsAreBrighter);
+        Assert.Equal(0.16, Assert.Single(q.Defects).AreaCm2, 9);
+        Assert.Contains("darker", q.PolarityText);
+        Assert.Contains(q.Notes, n => n.StartsWith("Polarity from the image"));
+
+        // A forced polarity wins over the image.
+        var forced = ApronDefectAnalyzer.Measure(inverted, W, H, Apron, Marker, [], new ApronDefectSettings(DefectsAreBrighter: true));
+        Assert.Empty(forced.Defects);
+        Assert.Contains(forced.Notes, n => n.Contains("No defects were found"));
+    }
+
+    [Fact]
+    public void A_defect_takes_the_strictest_region_any_of_its_pixels_touches_and_a_region_outside_the_apron_is_noted()
+    {
+        var v = Image();
+        Hole(v, 60, 60, 20, 4);   // spans x 60..79: only its left end lies in the thyroid rectangle
+        var thyroid = new ApronTaggedRegion("Thyroid", new ApronRect(40, 40, 62, 90));
+        var critical = new ApronTaggedRegion("Critical organs", new ApronRect(50, 50, 120, 120));   // overlaps the thyroid rectangle and the whole hole
+        var r = ApronDefectAnalyzer.Measure(v, W, H, Apron, Marker, [thyroid, critical]);
+        Assert.Equal("Thyroid", Assert.Single(r.Defects).Region);
+        Assert.Equal("Critical organs", ApronDefectAnalyzer.Measure(v, W, H, Apron, Marker, [critical]).Defects[0].Region);
+        var outside = ApronDefectAnalyzer.Measure(v, W, H, Apron, Marker, [new ApronTaggedRegion("Thyroid", new ApronRect(0, 0, 10, 10))]);
+        Assert.Contains(outside.Notes, n => n.Contains("outside the apron rectangle"));
+        var partly = ApronDefectAnalyzer.Measure(v, W, H, Apron, Marker, [new ApronTaggedRegion("Thyroid", new ApronRect(10, 20, 50, 60))]);
+        Assert.Contains(partly.Notes, n => n.Contains("reaches outside"));
     }
 
     [Fact]

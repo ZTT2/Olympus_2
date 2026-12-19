@@ -11,7 +11,7 @@ public partial class ClaudeAssistantTests
     {
         Name = "Secret Name", Designer = "Dr Hidden", Notes = "MRN 12345", CalculationMethod = ShieldingOptions.MethodRadiographic,
         PatientsPerWeek = 100, WorkloadPerPatient = 2,
-        Barriers = { new ShieldingBarrier { BarrierType = "Secondary", AdjacentArea = "Corridor", Material = "Lead", Distance = 3, OccupancyFactor = 0.2, DesignGoal = 0.02 } }
+        Barriers = { new ShieldingBarrier { BarrierType = "Secondary", AdjacentArea = "Dr Patel's corridor", Material = "Lead", Distance = 3, OccupancyFactor = 0.2, DesignGoal = 0.02 } }
     };
 
     [Fact]
@@ -27,7 +27,8 @@ public partial class ClaudeAssistantTests
             Assert.DoesNotContain("Secret Name", body);
             Assert.DoesNotContain("Dr Hidden", body);
             Assert.DoesNotContain("12345", body);
-            Assert.Contains("Corridor", body);
+            Assert.DoesNotContain("Patel", body);
+            Assert.Contains("corridor", body);
         });
     }
 

@@ -93,6 +93,56 @@ public class ShieldingDesignReviewTests
         Assert.DoesNotContain("Secret", text);
         Assert.DoesNotContain("private note", text);
         Assert.DoesNotContain("Rad Room (all", text.Replace(d.WorkloadDistribution!, ""));
-        Assert.Contains("adjacent area: Corridor", text);
+        Assert.Contains("adjacent area: corridor", text);
+    }
+
+    [Fact]
+    public void Free_text_never_reaches_the_inputs_text_only_fixed_categories_and_parsed_numbers()
+    {
+        var d = Complete();
+        d.DesignType = "Dr Patel's pet project";
+        d.Barriers[0].AdjacentArea = "Dr Patel's office";
+        d.Barriers[0].Material = "Patel Special Alloy";
+        d.Barriers[0].Thickness = "1.5 mm Pb (see John's email)";
+        d.Barriers.Add(new ShieldingBarrier { BarrierType = "Secondary", AdjacentArea = "Mrs Jones' flat", Material = "Concrete", Thickness = "15 cm", Distance = 2 });
+        d.Barriers.Add(new ShieldingBarrier { BarrierType = "Secondary", AdjacentArea = "Xray room 2 (Smith)", Material = "Lead", Thickness = "1/16 in" });
+        d.Barriers.Add(new ShieldingBarrier { BarrierType = "Secondary", AdjacentArea = "Hall", Material = "Lead", Thickness = "see John's email" });
+        var text = ShieldingDesignReview.InputsText(d);
+        foreach (var leaked in new[] { "Patel", "John", "Jones", "Smith", "email", "flat", "pet project" })
+            Assert.DoesNotContain(leaked, text);
+        Assert.Contains("Design type: other", text);
+        Assert.Contains("adjacent area: office; material: other", text);
+        Assert.Contains("adjacent area: other area; material: Concrete", text);
+        Assert.Contains("adjacent area: x-ray room", text);
+        Assert.Contains("specified: 1.5 mm Pb;", text);   // the number and unit only: the words after them are dropped
+        Assert.Contains("specified: not readable", text);
+        Assert.Contains("specified: 150 mm;", text);
+        Assert.Contains("specified: 1.59 mm;", text);
+    }
+
+    [Theory]
+    [InlineData("Office", "office")]
+    [InlineData("Staff toilet", "toilet")]
+    [InlineData("Waiting Room", "waiting room")]
+    [InlineData("Control booth", "control room")]
+    [InlineData("Stairwell B", "stairwell")]
+    [InlineData("Outdoor courtyard", "outdoors")]
+    [InlineData("Car park", "parking")]
+    [InlineData("Supply closet", "storage")]
+    [InlineData("Exam room 3", "exam room")]
+    [InlineData("X-ray 2", "x-ray room")]
+    [InlineData("Jane's flat", "other area")]
+    [InlineData(null, "other area")]
+    public void An_adjacent_area_maps_to_a_fixed_occupancy_category(string? area, string expected) =>
+        Assert.Equal(expected, ShieldingDesignReview.AreaCategory(area));
+
+    [Fact]
+    public void A_chosen_ncrp_workload_distribution_needs_no_beam_kvp_or_tube_output()
+    {
+        var d = Complete();
+        d.BeamKvp = null;
+        Assert.DoesNotContain(ShieldingDesignReview.Check(d), f => f.Text.Contains("beam kVp"));
+        d.WorkloadDistribution = "Other";
+        Assert.Contains(ShieldingDesignReview.Check(d), f => f.Text.Contains("beam kVp"));
     }
 }
