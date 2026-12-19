@@ -113,7 +113,9 @@ public sealed class ScatterMapsTabViewModel : ComplianceTabViewModel
     {
         var lines = new List<ComplianceResult>();
         var levels = ScatterMaps.Levels(m);
-        if (levels.Count == 0) lines.Add(new ComplianceResult("Nothing to map", m.IsMeasured ? "Type readings at least 0.3 m from the patient." : "Choose the workload distribution.", "", "Warn"));
+        if (levels.Count == 0) lines.Add(new ComplianceResult("Nothing to map", m.IsMeasured ? $"Type readings at least {SafetyChoices.Show(ScatterMaps.MinDistance, "0.0")} m from the patient." : "Choose the workload distribution.", "", "Warn"));
+        if (!m.IsMeasured && ScatterMaps.ForwardBackscatterRatio(m.Distribution) is { } ratio)
+            lines.Add(new ComplianceResult("Beam-entry side", $"Forward and backscatter make it about {SafetyChoices.Show(ratio, "0.0")} times these side-scatter values (NCRP 147 Table 4.7).", "", "Neutral"));
         foreach (var s in ScatterMaps.StaffValues(m))
             lines.Add(new ComplianceResult(s.Position.Name, $"{SafetyChoices.Show(s.Distance, "0.0")} m from the patient" +
                 (WeeklyMgy(m, s.Value) is { } week ? $", {SafetyChoices.Show(week, "0.##")} mGy per week unshielded" : ""), $"{ScatterMapPicture.Number(s.Value)} {m.ValueUnit}", "Info"));
@@ -139,7 +141,10 @@ public sealed class ScatterMapsTabViewModel : ComplianceTabViewModel
                 ? $"Measured: {m.Points.Count.Plural("reading")} round the table ({m.Notes ?? "technique and phantom as recorded"}), each scaled by the inverse square law from the patient and interpolated by direction."
                 : $"Modelled: NCRP Report No. 147 Table 4.7, leakage plus side-scatter air kerma per patient at 1 m for {m.Distribution}, over the distance squared.",
             "Unshielded air kerma: a lead apron, thyroid shield, ceiling-mounted shield and table drape lower the dose to staff. Step back: the dose falls with the square of the distance.",
-            "The patient is the main source of scatter; it is highest on the side where the beam enters the patient (NCRP Report No. 168)."
+            "The patient is the main source of scatter; it is highest on the side where the beam enters the patient (NCRP Report No. 168).",
+            .. ScatterMaps.ForwardBackscatterRatio(m.Distribution) is { } ratio && !m.IsMeasured
+                ? new[] { $"Toward the beam-entry side, forward and backscatter make the kerma about {SafetyChoices.Show(ratio, "0.0")} times the side-scatter values on this map (NCRP Report No. 147 Table 4.7)." }
+                : []
         ]);
     }
 }

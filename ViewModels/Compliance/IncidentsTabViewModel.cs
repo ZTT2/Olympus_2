@@ -86,7 +86,7 @@ public sealed class IncidentsTabViewModel : ComplianceTabViewModel
                 names.GetValueOrDefault(incident.SiteId), incident.Kind, "discovered " + incident.DiscoveredAt.ToString("d MMM yyyy HH:mm", CultureInfo.CurrentCulture),
                 next is null ? null : $"{next.What} by {next.Due.ToString("d MMM HH:mm", CultureInfo.CurrentCulture)}"
             }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            IReadOnlyList<ComplianceAction> actions = incident.IsClosed
+            IReadOnlyList<ComplianceAction> actions = incident.IsClosed && GlobalConfig.currentUser is { IsAdministrator: true }
                 ? [Act("Reopen", () => RadiationIncidents.Reopen(id))]
                 : [];
             yield return new ComplianceRow(id, $"{incident.Reference}: {incident.Summary}", detail, status, tone, Actions: actions);

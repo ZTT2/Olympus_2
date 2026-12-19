@@ -40,10 +40,9 @@ public sealed record NmSurvey(int Id, int SiteId, string Kind, DateTime SurveyDa
 /// <summary>
 /// Wipe tests and area surveys of nuclear medicine areas at client sites (B3.16; table <c>NmSurveys</c>, synced, staff only; the points are JSON in the row).
 /// <para>
-/// Action levels are the licence's: the person types them. <see cref="SuggestedLevels"/> offers the trigger levels of the NRC's model survey procedure
-/// (NUREG-1556 Vol. 9, model procedure for area surveys): removable contamination in restricted areas 2,000 dpm/100 cm² for the group of P-32, Co-58, Fe-59, Co-60,
-/// Se-75, Sr-85, In-111, I-123, I-125, I-131, Sm-153, Yb-169, Hg-197, Au-198 and Tl-201, and 20,000 dpm/100 cm² for Cr-51, Co-57, Ga-67, Tc-99m and Xe-133;
-/// in unrestricted areas a tenth of those. A licence or an Agreement State rule that says otherwise wins. Surveys are kept 3 years (10 CFR 35.2070).
+/// Action levels are the licence's: the person types them. <see cref="SuggestedLevels"/> offers the practice's suggested level for the nuclide
+/// (<see cref="NmActionLevels"/>, which an administrator keeps; see NUREG-1556 Vol. 9, App. R). A licence or an Agreement State rule wins.
+/// Surveys are kept 3 years (10 CFR 35.2070).
 /// </para>
 /// </summary>
 public static class NmSurveys
@@ -59,23 +58,11 @@ public static class NmSurveys
 
     public const string CpmUnit = "cpm";
 
-    /// <summary>The nuclides of NUREG-1556 Vol. 9 model area-survey procedure's higher-level group (Cr-51, Co-57, Ga-67, Tc-99m, Xe-133).</summary>
-    public static readonly IReadOnlySet<string> HigherLevelGroup = new HashSet<string>(["Cr-51", "Co-57", "Ga-67", "Tc-99m", "Xe-133"], StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
-    /// The suggested removable contamination action level in dpm/100 cm² (NUREG-1556 Vol. 9, model procedure for area surveys): restricted area 2,000 (20,000 for the
-    /// <see cref="HigherLevelGroup"/>), unrestricted area a tenth. Null for a nuclide in neither group: the licence must say.
+    /// The practice's suggested removable contamination action level in dpm/100 cm² for a nuclide (<see cref="NmActionLevels"/>, a setting); null when
+    /// it has none: the licence must say.
     /// </summary>
-    public static double? SuggestedLevels(string? nuclide, bool restricted)
-    {
-        if (string.IsNullOrWhiteSpace(nuclide)) return null;
-        var n = nuclide.Trim();
-        double? level = HigherLevelGroup.Contains(n) ? 20_000 : LowerLevelGroup.Contains(n) ? 2_000 : null;
-        return level is { } l ? restricted ? l : l / 10 : null;
-    }
-
-    private static readonly IReadOnlySet<string> LowerLevelGroup = new HashSet<string>(
-        ["P-32", "Co-58", "Fe-59", "Co-60", "Se-75", "Sr-85", "In-111", "I-123", "I-125", "I-131", "Sm-153", "Yb-169", "Hg-197", "Au-198", "Tl-201"], StringComparer.OrdinalIgnoreCase);
+    public static double? SuggestedLevels(string? nuclide, bool restricted) => NmActionLevels.For(NmActionLevels.Current(), nuclide, restricted);
 
     public static void CreateTables()
     {

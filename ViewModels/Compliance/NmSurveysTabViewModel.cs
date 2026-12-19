@@ -46,10 +46,16 @@ public sealed class NmSurveysTabViewModel : ComplianceTabViewModel
 
     protected override bool StaysOpenAfterSave => true;
 
+    private readonly NmActionLevelsTabViewModel _levels = new();
+
+    /// <summary>The practice's suggested wipe action levels, under the surveys.</summary>
+    public override ComplianceTabViewModel? Below => _levels;
+
     protected override string? DeleteQuestion(ComplianceRow row) => $"Delete the survey {row.Title}? It is a licence record: only an administrator can.";
 
     protected override IEnumerable<ComplianceRow> Read()
     {
+        _levels.Reload();
         _sites = SiteNames(null, Sites);
         Field("Site").Choices = _sites.Keys.ToList();
         _byId.Clear();
@@ -114,9 +120,9 @@ public sealed class NmSurveysTabViewModel : ComplianceTabViewModel
             ? $"Net dpm per wipe = (gross cpm − background {SafetyChoices.Show(s.Background ?? 0)} cpm) ÷ efficiency {SafetyChoices.Show(s.Efficiency)}; a wipe covers 100 cm²."
             : $"Readings in {s.ReadingUnit}, compared as read (background {SafetyChoices.Show(s.Background ?? 0)}).";
         if (s.OverCount > 0) lead += " Points over the level: decontaminate, wipe again and record what was done in the notes; tell the RSO.";
-        if (s.IsWipe && NmSurveys.SuggestedLevels(s.Nuclide, true) is { } restricted)
-            lead += $" Suggested levels for {s.Nuclide} (NUREG-1556 Vol. 9 model procedure): {SafetyChoices.Show(restricted, "#,0")} dpm/100 cm² restricted, " +
-                    $"{SafetyChoices.Show(restricted / 10, "#,0")} unrestricted.";
+        if (s.IsWipe && NmSurveys.SuggestedLevels(s.Nuclide, true) is { } restricted && NmSurveys.SuggestedLevels(s.Nuclide, false) is { } unrestricted)
+            lead += $" The practice's levels for {s.Nuclide}: {SafetyChoices.Show(restricted, "#,0")} dpm/100 cm² restricted, {SafetyChoices.Show(unrestricted, "#,0")} unrestricted. " +
+                    NmActionLevels.Note;
         return new CompliancePanel($"{s.KindText} results", lead, lines, [ActAsync("Survey PDF", () => SafetyChoices.SaveSheet("Save Survey Record",
             SafetySheet.FileName(s.KindText, s.SurveyDate, siteName, s.Area), () => Sheet(s, siteName)))]);
     }
@@ -137,7 +143,7 @@ public sealed class NmSurveysTabViewModel : ComplianceTabViewModel
         var notes = new List<string>
         {
             s.IsWipe ? "Net dpm per wipe = (gross cpm − background) ÷ counter efficiency; each wipe covers 100 cm²." : "Dose rate readings with the survey meter, compared as read.",
-            "Action levels are the licence's. Suggested levels: NUREG-1556 Vol. 9, model procedure for area surveys. Record kept 3 years (10 CFR 35.2070)."
+            "Action levels are the licence's; the practice's suggested levels are only a start (see NUREG-1556 Vol. 9, App. R). Record kept 3 years (10 CFR 35.2070)."
         };
         if (!string.IsNullOrWhiteSpace(s.Notes)) notes.Insert(0, "Notes: " + s.Notes);
         return new Sheet("Nuclear medicine " + s.KindText.ToLowerInvariant(), $"{s.KindText}, {s.SurveyDate.ToString("d MMMM yyyy", CultureInfo.CurrentCulture)}", siteName,

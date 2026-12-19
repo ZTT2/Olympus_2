@@ -116,6 +116,14 @@ public static class ScatterMaps
     public static double? ModelAt1M(string? distribution) =>
         NcrpTable47.Get(distribution)?.Kerma(NcrpTable47.LeakageSideScatter) is { } mGy ? mGy * 1000 : null;
 
+    /// <summary>
+    /// How much higher the model's kerma is toward the beam-entry side than the side-scatter value it maps (pure): NCRP 147 Table 4.7 leakage +
+    /// forward/backscatter over leakage + side-scatter for the distribution (about 1.4 to 1.5 for radiographic rooms); null for an unknown distribution.
+    /// </summary>
+    public static double? ForwardBackscatterRatio(string? distribution) =>
+        NcrpTable47.Get(distribution) is { } row && row.Kerma(NcrpTable47.LeakageSideScatter) is > 0 and var side && row.Kerma(NcrpTable47.LeakageForwardBackscatter) is { } fb
+            ? fb / side : null;
+
     /// <summary>The value at a point of the room (pure), in <see cref="ScatterMap.ValueUnit"/>; null when the map has nothing to work from.</summary>
     public static double? ValueAt(ScatterMap map, double x, double y)
     {
@@ -149,8 +157,9 @@ public static class ScatterMaps
         map.Staff.Select(s => ValueAt(map, s.X, s.Y) is { } v ? new StaffValue(s, v, Distance(map, s.X, s.Y)) : null).OfType<StaffValue>().ToList();
 
     /// <summary>
-    /// The isodose levels for a map (pure): 1, 2 and 5 times a power of ten, from the largest that the room's edge reaches up to the value at 1 m,
-    /// at most <paramref name="count"/>, highest first.
+    /// The isodose levels for a map (pure): 1, 2 and 5 times a power of ten between the lowest value at the room's corners and four times the value
+    /// at 1 m (0.5 m from the patient), at most <paramref name="count"/>, highest first. A room so small that its corners are all near the patient
+    /// still gets the levels just below the highest value, so the map is never blank.
     /// </summary>
     public static IReadOnlyList<double> Levels(ScatterMap map, int count = 5)
     {
@@ -164,6 +173,14 @@ public static class ScatterMaps
                 var v = m * Math.Pow(10, exponent);
                 if (v <= atOneMetre * 4 && v >= lowest) levels.Add(v);
             }
+
+        if (levels.Count == 0)
+        {
+            var top = Math.Max(atOneMetre * 4, lowest);
+            for (var exponent = (int)Math.Floor(Math.Log10(top)); levels.Count < count && exponent > Math.Floor(Math.Log10(top)) - 4; exponent--)
+                foreach (var m in new[] { 5.0, 2.0, 1.0 })
+                    if (m * Math.Pow(10, exponent) <= top) levels.Add(m * Math.Pow(10, exponent));
+        }
 
         return levels.OrderByDescending(v => v).Take(count).ToList();
     }

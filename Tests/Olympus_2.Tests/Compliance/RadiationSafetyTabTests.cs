@@ -4,6 +4,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dashboard;
+using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.FloorMaps;
 using Olympus_2.Models.RadiationSafety;
 using Olympus_2.Tests.FloorMaps;
@@ -64,7 +65,7 @@ public class RadiationSafetyTabTests
         incidents.SaveCommand.Execute(null);
         Assert.Null(incidents.ErrorMessage);
         var row = Assert.Single(incidents.Rows);
-        Assert.StartsWith($"INC-{DateTime.Today.Year}-001: ", row.Title);
+        Assert.Matches($@"^INC-{DateTime.Today.Year}-001-[0-9A-Z]{{4}}: ", row.Title);   // the installation's suffix keeps offline numbers apart
         Assert.Equal(row.Id, incidents.Editing?.Id);                                   // it stays open with its panel
         var panel = incidents.Panel!;
         Assert.Contains(panel.Lines, l => l.Title.StartsWith("Analysis and action plan", StringComparison.Ordinal));
@@ -85,6 +86,13 @@ public class RadiationSafetyTabTests
         Assert.Equal("Closed", incidents.Rows.Single().Status);
         Assert.Empty(RadiationIncidents.ClockDeadlines(DateTime.Today));
         Assert.Throws<InvalidOperationException>(() => RadiationIncidents.SetStep(row.Id, "facts", false));   // a closed incident stays as it is
+        Assert.Throws<InvalidOperationException>(() => RadiationIncidents.MarkNotified(row.Id, DateTime.Today));
+        Assert.Throws<InvalidOperationException>(() => RadiationIncidents.MarkReportSent(row.Id, null));
+        var closed = RadiationIncidents.Get(row.Id)!;
+        Assert.Throws<InvalidOperationException>(() => RadiationIncidents.Save(row.Id, closed.SiteId, null, closed.Kind, closed.EventDate, closed.DiscoveredAt, "Changed",
+            null, null, null, null, closed.RuleKey, null, null, null, null, null));
+        Assert.Throws<InvalidOperationException>(() => RadiationIncidents.Delete(row.Id));   // kept, even by an administrator
+        Assert.Equal(now.AddHours(-1), closed.DiscoveredAt);                           // 08:00 read back as the same local moment
 
         var letter = IncidentsTabViewModel.Letter(RadiationIncidents.Get(row.Id)!, "Test Hospital", "Alaska Radiological Health");
         Assert.Equal("Alaska Radiological Health", letter.To);
@@ -94,6 +102,9 @@ public class RadiationSafetyTabTests
 
         GlobalConfig.currentUser = Account("pat", "Pat", "Physicist");
         Assert.Throws<UnauthorizedAccessException>(() => RadiationIncidents.Delete(row.Id));   // evidence: an administrator only
+        Assert.Throws<UnauthorizedAccessException>(() => RadiationIncidents.Reopen(row.Id));   // so is a reopen
+        incidents.Reload();
+        Assert.Empty(incidents.Rows.Single().Buttons);                                  // no Reopen offered to a physicist
         foreach (var other in new[] { Account("tina", "Tina", "Trainee", AccessLevels.Trainee), Account("cleo", "Cleo", "Client", AccessLevels.Client) })
         {
             GlobalConfig.currentUser = other;
@@ -102,8 +113,33 @@ public class RadiationSafetyTabTests
         }
 
         GlobalConfig.currentUser = Admin;
+        RadiationIncidents.Reopen(row.Id);
+        Assert.False(RadiationIncidents.Get(row.Id)!.IsClosed);
         Assert.Contains("radiation safety record", EquipmentManager.SiteDeleteRefusal(site.SiteID!.Value));
         Assert.Contains("radiation safety record", EquipmentManager.UnitDeleteRefusal(unit.id!.Value));
+    }
+
+    [AvaloniaFact]
+    public void Deleting_a_dose_report_unlinks_an_open_incident_and_is_refused_for_a_closed_one()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        GlobalConfig.currentUser = Admin;
+        var first = DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-1" });
+        var second = DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-2" });
+        int Log(int report) => RadiationIncidents.Save(0, siteId, null, "High skin dose", DateTime.Today, DateTime.Today, "Long case", null, null, "2 Gy", report,
+            RadiationIncidents.NoRuleKey, null, null, null, null, null);
+        var open = Log(first);
+        var done = Log(second);
+        foreach (var step in RadiationIncidents.Steps) RadiationIncidents.SetStep(done, step.Key, true);
+        RadiationIncidents.Close(done, DateTime.Today, "Rita Soto");
+
+        DoseReports.Delete(first);
+        Assert.Null(RadiationIncidents.Get(open)!.DoseReportId);                       // unlinked in the same transaction
+        Assert.Throws<InvalidOperationException>(() => DoseReports.Delete(second));    // the closed incident relies on it
+        Assert.Equal(second, RadiationIncidents.Get(done)!.DoseReportId);
+        Assert.NotNull(DoseReports.Get(second));
     }
 
     [AvaloniaFact]
@@ -158,6 +194,13 @@ public class RadiationSafetyTabTests
         Assert.True(DecayInStorage.Get(id)!.LabelsRemoved);
 
         Assert.Contains("120 days", DecayInStorage.Problem("Source", "Co-57", DateTime.Today, 10));   // 271.8 days: not for decay-in-storage
+        Assert.Throws<InvalidOperationException>(() => DecayInStorage.Save(id, DecayInStorage.Get(id)!.SiteId, "Bag 7b", "I-131", DateTime.Today.AddDays(-100), 10, null));
+        Assert.Throws<InvalidOperationException>(() => DecayInStorage.Delete(id));     // the 35.2092 disposal record is kept
+        var early = DecayInStorage.Save(0, DecayInStorage.Get(id)!.SiteId, "Bag 8", "Tc-99m", DateTime.Today.AddDays(-5), 10, null);
+        Assert.Throws<ArgumentException>(() => DecayInStorage.Survey(early, DateTime.Today.AddDays(-6), "Ludlum", 0.1, 0.1, null, null));   // before it was sealed
+        DecayInStorage.Survey(early, DateTime.Today.AddDays(-1), "Ludlum", 0.1, 0.1, null, null);
+        Assert.Throws<ArgumentException>(() => DecayInStorage.Dispose(early, DateTime.Today.AddDays(-2), true));   // before the survey
+        Assert.Throws<ArgumentException>(() => DecayInStorage.Save(early, DecayInStorage.Get(id)!.SiteId, "Bag 8", "Tc-99m", DateTime.Today, 10, null));   // sealed after the survey
         Assert.DoesNotContain("Co-57", decay.Fields.Single(f => f.Label == "Nuclide").Choices);
     }
 
@@ -287,6 +330,14 @@ public class RadiationSafetyTabTests
         Assert.True(vm.HasZones);
         Assert.Contains(vm.MrNotes, n => n.Contains("outside", StringComparison.OrdinalIgnoreCase));   // the line leaves Zone III/IV
         Assert.Equal(2, vm.MrOverlays(vm.Floor!).Count);
+        FloorMapManager.SaveTrace(floor, vm.Floor!.Trace with { Walls = [new MapLine(0, 0, 1, 0), new MapLine(0, 0, 0, 1)] });
+        vm.Reload();
+        vm.UndoWallCommand.Execute(null);                                             // wall edits keep the zones in the shared drawing data
+        Assert.Equal(new[] { zone }, FloorMapManager.ForSite(siteId).Map(floor)!.Trace.MrZones);
+        vm.ClearTraceCommand.Execute(null);
+        Assert.Empty(FloorMapManager.ForSite(siteId).Map(floor)!.Trace.Walls);
+        Assert.Equal(new[] { zone }, FloorMapManager.ForSite(siteId).Map(floor)!.Trace.MrZones);
+        vm.Reload();
         vm.UndoZoneCommand.Execute(null);
         Assert.False(vm.HasZones);
         Assert.Equal(new[] { zone }, FloorMapTrace.Parse(new FloorMapTrace { MrZones = [zone] }.ToJson()).MrZones);   // the zones survive JSON

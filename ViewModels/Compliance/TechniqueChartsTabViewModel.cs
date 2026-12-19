@@ -29,7 +29,7 @@ public sealed class TechniqueChartsTabViewModel : ComplianceTabViewModel
         Fields.Add(new ComplianceField("Unit", FieldKind.Choice) { StartsEmpty = true, EmptyChoices = "No radiography, dental or portable unit at these sites." });
         Fields.Add(new ComplianceField("Title", hint: "The room and receptor, for example Room 2 table."));
         Fields.Add(new ComplianceField("Receptor", hint: "For example DR wall stand, CR cassette, PSP plate."));
-        Fields.Add(new ComplianceField("Measured output", hint: "\"kV: mGy/mAs\" pairs, for example 70: 0.045; 80: 0.058; 100: 0.090. Empty: the unit's last signed tube output."));
+        Fields.Add(new ComplianceField("Measured output", hint: "\"kV: mGy/mAs\" pairs, for example 70: 0.045; 80: 0.058; 100: 0.090. Empty: no doses yet (Use It below the chart takes the unit's last signed tube output)."));
         Fields.Add(new ComplianceField("Output distance (cm)", hint: $"Focus to chamber when the output was measured. Empty: {TechniqueCharts.DefaultOutputDistanceCm:0} cm."));
         Fields.Add(new ComplianceField("Backscatter factor", hint: $"Entrance surface dose ÷ incident air kerma. Empty: {TechniqueCharts.DefaultBackscatter} (IAEA TRS-457 range 1.3 to 1.4)."));
         Fields.Add(new ComplianceField("Rows", FieldKind.LongText, hint: "One per line: view | size | thickness cm | kV | mAs | SID cm | grid or no grid | posted kV | posted mAs. " +
@@ -76,7 +76,6 @@ public sealed class TechniqueChartsTabViewModel : ComplianceTabViewModel
         if (!_units.TryGetValue(Text("Unit"), out var unit)) throw new ArgumentException("Choose the unit.");
         var outputs = TechniqueCharts.ParseOutputs(Text("Measured output"), out var problem);
         if (problem is not null) throw new ArgumentException(problem);
-        if (outputs.Count == 0 && MeasuredUnitValues.LastTubeOutput(unit.Id) is { Kvp: { } kv } last) outputs = [new OutputPoint(kv, last.Value)];
         var rows = TechniqueCharts.ParseRows(Text("Rows"), out problem);
         if (problem is not null) throw new ArgumentException(problem);
         return TechniqueCharts.Save(id, unit.Id, Text("Title"), Text("Receptor"), outputs,
@@ -111,7 +110,9 @@ public sealed class TechniqueChartsTabViewModel : ComplianceTabViewModel
         if (MeasuredUnitValues.LastTubeOutput(c.UnitId) is { Kvp: { } kv } last)
         {
             var pair = $"{SafetyChoices.Show(kv, "0.#")}: {SafetyChoices.Show(last.Value, "0.####")}";
-            lines.Add(new ComplianceResult("Last signed tube output", $"{last.ValueText} ({last.SourceText})", "", "Neutral",
+            // The test result has no distance: the output is only right at the distance it was measured at, so the person checks it, never a silent 100 cm.
+            lines.Add(new ComplianceResult("Last signed tube output",
+                $"{last.ValueText} ({last.SourceText}). The test doesn't keep its chamber distance: check it and type it in Output distance (cm).", "", "Neutral",
                 TechniqueCharts.OutputsText(c.Outputs).Contains(pair, StringComparison.Ordinal) ? null
                     : new ComplianceAction("Use It", new RelayCommand(() => Field("Measured output").Text = string.Join("; ", new[] { Text("Measured output"), pair }.Where(s => s.Length > 0))))));
         }

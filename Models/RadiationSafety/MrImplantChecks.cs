@@ -74,6 +74,20 @@ public static class MrImplantChecks
     /// <summary>1 T/m = 100 G/cm.</summary>
     public const double GaussPerCmPerTeslaPerMetre = 100;
 
+    /// <summary>The units the labelling may give the spatial field gradient in.</summary>
+    public const string TeslaPerMetre = "T/m", GaussPerCm = "G/cm";
+
+    public static readonly IReadOnlyList<string> SfgUnits = [TeslaPerMetre, GaussPerCm];
+
+    /// <summary>
+    /// The largest spatial field gradient taken as T/m. Clinical magnets reach a few tens of T/m at the bore entrance; labelling limits are
+    /// typically 3 to 40 T/m (300 to 4,000 G/cm), so a number above this was almost surely typed in G/cm.
+    /// </summary>
+    public const double MaxSfgTPerM = 100;
+
+    /// <summary>A gradient typed in <paramref name="unit"/> as T/m (pure): 1 T/m = 100 G/cm.</summary>
+    public static double? ToTeslaPerMetre(double? value, string? unit) => value is { } v && unit == GaussPerCm ? v / GaussPerCmPerTeslaPerMetre : value;
+
     /// <summary>Two field strengths are the same within this (a 1.5 T magnet is labelled 1.494 T by some vendors).</summary>
     public const double FieldTolerance = 0.05;
 
@@ -118,8 +132,10 @@ public static class MrImplantChecks
     public static MrImplantCheck? Get(int id) => Db.QueryFirst($"SELECT {Columns} FROM MrImplantChecks WHERE ID = $id", Read, ("$id", id));
 
     /// <summary>"1.5; 3 T" or "1.5T, 3.0T" to tesla values (pure).</summary>
+    /// <summary>"1.5; 3", "1,5 T or 3 T", "1.5/3 tesla" to tesla (pure). A comma between two digits is a decimal comma; list with ";", "/", "or" or ", ".</summary>
     public static IReadOnlyList<double> ParseFields(string? text) =>
-        System.Text.RegularExpressions.Regex.Replace(text ?? "", @"(?i)\bor\b|\band\b|t\b|tesla", " ", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromMilliseconds(100))
+        System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(text ?? "", @"(\d),(\d)", "$1.$2",
+                System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromMilliseconds(100)), @"(?i)\bor\b|\band\b|t\b|tesla", " ", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromMilliseconds(100))
             .Split([';', ',', '/', ' '], StringSplitOptions.RemoveEmptyEntries)
         .Select(p => double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : (double?)null)
         .Where(v => v is > 0 and < 20).Select(v => v!.Value).Distinct().OrderBy(v => v).ToList();
@@ -129,6 +145,7 @@ public static class MrImplantChecks
         if (string.IsNullOrWhiteSpace(implant)) return "Name the implant (the device, not the patient).";
         if (ParseFields(fields).Count == 0) return "Type the static field strengths the labelling allows, for example 1.5; 3.";
         if (sfg is <= 0) return "The spatial field gradient must be above zero.";
+        if (sfg > MaxSfgTPerM) return $"A spatial field gradient over {MaxSfgTPerM:0} T/m looks like G/cm: choose G/cm as its unit (1 T/m = 100 G/cm).";
         if (wbSar is <= 0 || headSar is <= 0 || b1 is <= 0) return "SAR and B1+rms limits must be above zero, or empty.";
         return null;
     }
@@ -183,7 +200,10 @@ public static class MrImplantChecks
                 match ? "The magnet's field strength is one the labelling allows." : "The labelling does not allow this field strength."));
         }
 
-        if (check.MaxSfgTPerM is { } limit)
+        if (check.MaxSfgTPerM is not { } limit)
+            lines.Add(new ConditionLine("Spatial field gradient", "Not compared", ConditionResult.Check,
+                "No limit typed: read the labelling again. A labelling without one needs the MR safety officer's decision."));
+        else
         {
             var text = $"Spatial field gradient ≤ {Sfg(limit)}";
             if (magnet.MaxSfgTPerM is not { } sfg)
@@ -195,7 +215,10 @@ public static class MrImplantChecks
                     "The magnet's maximum is above the limit: check the vendor's spatial gradient map for where the implant will pass and keep it out of those places."));
         }
 
-        if (check.BoreType == ClosedBore)
+        if (check.BoreType != ClosedBore)
+            lines.Add(new ConditionLine("Magnet type", magnet.Geometry?.Trim() ?? "Not on the model", ConditionResult.Check,
+                "The magnet type is not stated as typed: confirm the labelling covers this magnet (most are tested in closed-bore cylindrical magnets only)."));
+        else
         {
             var geometry = magnet.Geometry?.Trim();
             lines.Add(geometry is null

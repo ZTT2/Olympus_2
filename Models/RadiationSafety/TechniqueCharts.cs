@@ -130,8 +130,9 @@ public static class TechniqueCharts
         var esak = Esak(chart.Outputs, chart.OutputDistanceCm, row.Kv, row.Mas, row.SidCm, row.ThicknessCm);
         var esd = esak * chart.BackscatterFactor;
         var guidance = RadiographyReferenceLevels.For(row.BodyPart)?.EsdMgy;
-        double? posted = row.PostedKv is { } pkv && row.PostedMas is { } pmas
-            ? Esak(chart.Outputs, chart.OutputDistanceCm, pkv, pmas, row.SidCm, row.ThicknessCm) * chart.BackscatterFactor
+        // A posted chart may list only one of kV and mAs: the other is the row's own.
+        double? posted = row.PostedKv is not null || row.PostedMas is not null
+            ? Esak(chart.Outputs, chart.OutputDistanceCm, row.PostedKv ?? row.Kv, row.PostedMas ?? row.Mas, row.SidCm, row.ThicknessCm) * chart.BackscatterFactor
             : null;
         var flags = new List<string>();
         if (esd is null) flags.Add(chart.Outputs.Count == 0 ? "No measured output" : "Check SID and thickness");

@@ -22,8 +22,9 @@ public sealed class MrImplantsTabViewModel : ComplianceTabViewModel
         Fields.Add(new ComplianceField("Implant", hint: "The device, for example a cardiac pacing system or a cochlear implant. Never the patient."));
         Fields.Add(new ComplianceField("Manufacturer"));
         Fields.Add(new ComplianceField("Model number"));
-        Fields.Add(new ComplianceField("Static field strengths", hint: "In tesla, as the labelling says, for example 1.5; 3."));
-        Fields.Add(new ComplianceField("Maximum spatial field gradient", hint: "In T/m (1 T/m = 100 G/cm). Empty when the labelling gives none."));
+        Fields.Add(new ComplianceField("Static field strengths", hint: "In tesla, as the labelling says, for example 1.5; 3 (a decimal comma works too)."));
+        Fields.Add(new ComplianceField("Maximum spatial field gradient", hint: "As the labelling gives it, in the unit chosen below. Empty: none given (the check then says Check)."));
+        Fields.Add(new ComplianceField("Gradient unit", FieldKind.Choice, MrImplantChecks.SfgUnits, hint: "1 T/m = 100 G/cm. Saved as T/m."));
         Fields.Add(new ComplianceField("Whole-body SAR limit", hint: "W/kg; empty when not given."));
         Fields.Add(new ComplianceField("Head SAR limit", hint: "W/kg; empty when not given."));
         Fields.Add(new ComplianceField("B1+rms limit", hint: "µT; empty when not given."));
@@ -73,7 +74,7 @@ public sealed class MrImplantsTabViewModel : ComplianceTabViewModel
     {
         if (!_sites.TryGetValue(Text("Site"), out var site)) throw new ArgumentException("Choose the site.");
         return MrImplantChecks.Save(id, site, Text("Implant"), Text("Manufacturer"), Text("Model number"), Text("Static field strengths"),
-            SafetyChoices.Number(Text("Maximum spatial field gradient"), "The spatial field gradient"), SafetyChoices.Number(Text("Whole-body SAR limit"), "The whole-body SAR"),
+            MrImplantChecks.ToTeslaPerMetre(SafetyChoices.Number(Text("Maximum spatial field gradient"), "The spatial field gradient"), Text("Gradient unit")), SafetyChoices.Number(Text("Whole-body SAR limit"), "The whole-body SAR"),
             SafetyChoices.Number(Text("Head SAR limit"), "The head SAR"), SafetyChoices.Number(Text("B1+rms limit"), "The B1+rms limit"), Text("Operating mode"), Text("Magnet type"),
             Text("Other conditions"), Text("Labelling source"), Date("Checked"), Text("Checked by"), Text("Notes"));
     }
@@ -93,6 +94,7 @@ public sealed class MrImplantsTabViewModel : ComplianceTabViewModel
         Field("Model number").Text = c.ModelNumber;
         Field("Static field strengths").Text = string.Join("; ", c.Teslas.Select(t => SafetyChoices.Show(t)));
         Field("Maximum spatial field gradient").Text = SafetyChoices.Show(c.MaxSfgTPerM);
+        Field("Gradient unit").Text = MrImplantChecks.TeslaPerMetre;
         Field("Whole-body SAR limit").Text = SafetyChoices.Show(c.WholeBodySar);
         Field("Head SAR limit").Text = SafetyChoices.Show(c.HeadSar);
         Field("B1+rms limit").Text = SafetyChoices.Show(c.B1Rms);

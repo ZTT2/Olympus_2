@@ -9,9 +9,11 @@ namespace Olympus_2.Models.RadiationSafety;
 
 /// <summary>
 /// A reporting rule an incident can fall under (B3.18): who to tell and by when, counted from discovery. <see cref="NoticeHours"/> is the first
-/// notice (0: at once; null: none), <see cref="WrittenDays"/> the written report (calendar days, or business days when <see cref="BusinessDays"/>).
+/// notice (0: at once; null: none), <see cref="WrittenDays"/> the written report (calendar days, or business days when <see cref="BusinessDays"/>),
+/// counted from discovery or, when <see cref="WrittenFromNotice"/>, from the first notice (its recorded day, else its due time).
 /// </summary>
-public sealed record ReportingRule(string Key, string Label, string Citation, double? NoticeHours, bool NoticeByNextDay, int? WrittenDays, bool BusinessDays, string Note)
+public sealed record ReportingRule(string Key, string Label, string Citation, double? NoticeHours, bool NoticeByNextDay, int? WrittenDays, bool BusinessDays, string Note,
+    bool WrittenFromNotice = false)
 {
     public bool HasClock => NoticeHours is not null || NoticeByNextDay || WrittenDays is not null;
 }
@@ -42,8 +44,12 @@ public sealed record RadiationIncident(int Id, int SiteId, int? UnitId, string R
 /// Resources › Regulations):
 /// 10 CFR 35.3045 medical event: notify the NRC Operations Center no later than the next calendar day after discovery, written report within 15 days;
 /// 10 CFR 35.3047 dose to an embryo/fetus or nursing child: the same clock;
-/// 10 CFR 20.2201 lost or stolen licensed material: telephone at once (1,000 × Appendix C quantities; within 30 days for 10 ×), written report within 30 days;
-/// 10 CFR 20.2202(b) / 20.2203 overexposure: notify within 24 hours, written report within 30 days;
+/// 10 CFR 20.2201(a)(1)(i) lost or stolen licensed material, 1,000 × the Appendix C quantity: telephone immediately; (a)(1)(ii) over 10 × and still
+/// missing: telephone within 30 days; 20.2201(b) written report within 30 days after the telephone report;
+/// 10 CFR 20.2202(a) immediate notification and 20.2202(b) 24-hour notification (overexposures and releases at the thresholds there); 20.2203(a)(1)
+/// written report within 30 days after learning of the event;
+/// 10 CFR 30.50(a) 4-hour report (an event that prevents protective actions) and 30.50(b) 24-hour report (unplanned contamination, equipment failure and the
+/// like); 30.50(c)(2) written follow-up within 30 days of the initial report;
 /// The Joint Commission sentinel event (for example prolonged fluoroscopy with a cumulative skin dose over 15 Gy): a comprehensive systematic analysis and
 /// action plan within 45 business days. State x-ray rules differ: "State or other rule" takes the citation and clock from the state's regulation.
 /// </para>
@@ -65,10 +71,24 @@ public static class RadiationIncidents
             "Notify the NRC Operations Center no later than the next calendar day after discovery; written report within 15 days. Tell the referring physician and the patient within 24 hours."),
         new("nrc-35.3047", "NRC dose to an embryo/fetus or nursing child", "10 CFR 35.3047", null, true, 15, false,
             "Notify the NRC Operations Center no later than the next calendar day after discovery; written report within 15 days."),
-        new("nrc-20.2201", "NRC lost or stolen licensed material", "10 CFR 20.2201", 0, false, 30, false,
-            "Telephone at once for 1,000 times the Appendix C quantity (within 30 days for 10 times); written report within 30 days."),
-        new("nrc-20.2202", "NRC overexposure (24-hour report)", "10 CFR 20.2202(b), 20.2203", 24, false, 30, false,
-            "Notify within 24 hours of discovery; written report within 30 days."),
+        // 10 CFR 20.2201(a)(1)(i): telephone immediately after the loss becomes known; 20.2201(b)(1): written report within 30 days after the telephone report.
+        new("nrc-20.2201-a1i", "NRC lost or stolen material, 1,000 × Appendix C (immediate)", "10 CFR 20.2201(a)(1)(i), (b)", 0, false, 30, false,
+            "Telephone the NRC Operations Center immediately; written report within 30 days after the telephone report.", WrittenFromNotice: true),
+        // 10 CFR 20.2201(a)(1)(ii): over 10 × Appendix C and still missing: telephone within 30 days after the loss becomes known; 20.2201(b)(1) as above.
+        new("nrc-20.2201-a1ii", "NRC lost or stolen material, 10 × Appendix C (30 days)", "10 CFR 20.2201(a)(1)(ii), (b)", 30 * 24, false, 30, false,
+            "Telephone within 30 days if it is still missing; written report within 30 days after the telephone report.", WrittenFromNotice: true),
+        // 10 CFR 20.2202(a): immediate notification; 20.2203(a)(1): written report within 30 days after learning of the event.
+        new("nrc-20.2202-a", "NRC overexposure or release (immediate)", "10 CFR 20.2202(a), 20.2203(a)", 0, false, 30, false,
+            "Notify the NRC Operations Center immediately; written report within 30 days after learning of it."),
+        // 10 CFR 20.2202(b): notification within 24 hours of discovery; 20.2203(a)(1): written report within 30 days.
+        new("nrc-20.2202-b", "NRC overexposure or release (24-hour report)", "10 CFR 20.2202(b), 20.2203(a)", 24, false, 30, false,
+            "Notify within 24 hours of discovery; written report within 30 days after learning of it."),
+        // 10 CFR 30.50(a): report within 4 hours of discovery; 30.50(c)(2): written follow-up within 30 days of the initial report.
+        new("nrc-30.50-a", "NRC event report, 4 hours (protective actions prevented)", "10 CFR 30.50(a), (c)(2)", 4, false, 30, false,
+            "Notify the NRC Operations Center within 4 hours of discovery; written follow-up within 30 days of that report.", WrittenFromNotice: true),
+        // 10 CFR 30.50(b): report within 24 hours of discovery (for example unplanned contamination needing restricted access over 24 hours); 30.50(c)(2) as above.
+        new("nrc-30.50-b", "NRC event report, 24 hours (contamination, equipment failure)", "10 CFR 30.50(b), (c)(2)", 24, false, 30, false,
+            "Notify the NRC Operations Center within 24 hours of discovery; written follow-up within 30 days of that report.", WrittenFromNotice: true),
         new("tjc-sentinel", "The Joint Commission sentinel event", "TJC Sentinel Event Policy", null, false, 45, true,
             "Comprehensive systematic analysis and action plan within 45 business days of becoming aware (for example fluoroscopy with a cumulative skin dose over 15 Gy)."),
         new(CustomKey, "State or other rule", "", null, false, null, false, "Type the citation and the clock of the state's rule (Resources › Regulations has the state's pages).")
@@ -133,11 +153,15 @@ public static class RadiationIncidents
         r.Date(16), r.Date(17), (r.Str(18) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(),
         r.Str(19), r.Str(20), r.Date(21), r.Str(22), r.Str(23));
 
-    /// <summary>Discovery is kept with its hour ("2026-12-12T09:40"), local time.</summary>
+    /// <summary>
+    /// Discovery is kept with its hour and UTC offset ("2026-12-12T09:40-05:00") so an installation in another time zone reads the same moment; read back
+    /// as this computer's local time. Older rows without an offset are read as local time.
+    /// </summary>
     public static DateTime? ParseMoment(string? text) =>
         DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at) ? at : null;
 
-    public static string Moment(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    public static string Moment(DateTime at) =>
+        new DateTimeOffset(DateTime.SpecifyKind(at, at.Kind == DateTimeKind.Utc ? DateTimeKind.Utc : DateTimeKind.Local)).ToString("yyyy-MM-ddTHH:mmzzz", CultureInfo.InvariantCulture);
 
     public static List<RadiationIncident> ForSites(IReadOnlySet<int>? sites)
     {
@@ -159,8 +183,12 @@ public static class RadiationIncidents
         else if (rule.NoticeHours is { } hours)
             list.Add(new IncidentDeadline(hours == 0 ? "First notice, at once" + who : "First notice" + who, incident.DiscoveredAt.AddHours(hours), incident.NotifiedDate is not null));
         if (rule.WrittenDays is { } days)
+        {
+            // From the first notice where the rule says so (20.2201(b), 30.50(c)(2)): its recorded day, else the day it is due.
+            var from = rule.WrittenFromNotice ? (incident.NotifiedDate ?? list.FirstOrDefault()?.Due ?? incident.DiscoveredAt).Date : incident.DiscoveredAt.Date;
             list.Add(new IncidentDeadline(rule.BusinessDays ? "Analysis and action plan" + who : "Written report" + who,
-                rule.BusinessDays ? AddBusinessDays(incident.DiscoveredAt.Date, days) : incident.DiscoveredAt.Date.AddDays(days), incident.ReportSentDate is not null));
+                rule.BusinessDays ? AddBusinessDays(from, days) : from.AddDays(days), incident.ReportSentDate is not null));
+        }
         return list;
     }
 
@@ -194,13 +222,29 @@ public static class RadiationIncidents
         return left.TotalDays >= 1 ? $"{(int)left.TotalDays} d {left.Hours} h" : $"{Math.Max(0, (int)left.TotalHours)} h {left.Minutes} min";
     }
 
-    /// <summary>The next reference for a year: INC-2026-001, INC-2026-002…</summary>
+    /// <summary>
+    /// The next reference for a year with this installation's short suffix: INC-2026-001-3FA2, INC-2026-002-3FA2… Two installations that add an incident
+    /// offline before they sync count the same numbers; the suffix keeps their references apart.
+    /// </summary>
     public static string NextReference(int year)
     {
         var prefix = $"INC-{year}-";
         var used = Db.Query("SELECT Reference FROM RadiationIncidents WHERE Reference LIKE $p", r => r.Str(0), ("$p", prefix + "%"))
-            .Select(r => int.TryParse(r?[prefix.Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0).DefaultIfEmpty(0).Max();
-        return prefix + (used + 1).ToString("000", CultureInfo.InvariantCulture);
+            .Select(r => r is null ? 0 : int.TryParse(new string(r[prefix.Length..].TakeWhile(char.IsDigit).ToArray()), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0)
+            .DefaultIfEmpty(0).Max();
+        return $"{prefix}{(used + 1).ToString("000", CultureInfo.InvariantCulture)}-{InstallationSuffix}";
+    }
+
+    /// <summary>Four letters or digits of this installation's id (a random four for a run without one, as in tests).</summary>
+    private static string InstallationSuffix
+    {
+        get
+        {
+            var id = Services.DatabaseEncryption.Device?.InstallationId ?? "";
+            var letters = new string(id.Where(char.IsLetterOrDigit).ToArray());
+            if (letters.Length < 4) letters = Guid.NewGuid().ToString("N");
+            return letters[..4].ToUpperInvariant();
+        }
     }
 
     public static string? Problem(string? summary, string? kind, DateTime? eventDate, DateTime? discovered, string ruleKey, double? noticeHours, int? reportDays)
@@ -222,6 +266,7 @@ public static class RadiationIncidents
         string? dose, int? doseReportId, string ruleKey, string? citation, double? noticeHours, int? reportDays, string? rootCause, string? actions)
     {
         if (Problem(summary, kind, eventDate, discovered, ruleKey, noticeHours, reportDays) is { } problem) throw new ArgumentException(problem);
+        if (id != 0) EnsureOpen(id);
         var custom = ruleKey == CustomKey;
         var values = new List<(string, object?)>
         {
@@ -255,17 +300,33 @@ public static class RadiationIncidents
     }
 
     /// <summary>Records the day the first notice went (null clears it).</summary>
-    public static void MarkNotified(int id, DateTime? day) => SafetyStore.Set(Table, Entity, id, "NotifiedDate", day?.ToIsoDay(), "First notice");
+    public static void MarkNotified(int id, DateTime? day)
+    {
+        EnsureOpen(id);
+        SafetyStore.Set(Table, Entity, id, "NotifiedDate", day?.ToIsoDay(), "First notice");
+    }
 
     /// <summary>Records the day the written report went (null clears it).</summary>
-    public static void MarkReportSent(int id, DateTime? day) => SafetyStore.Set(Table, Entity, id, "ReportSentDate", day?.ToIsoDay(), "Written report");
+    public static void MarkReportSent(int id, DateTime? day)
+    {
+        EnsureOpen(id);
+        SafetyStore.Set(Table, Entity, id, "ReportSentDate", day?.ToIsoDay(), "Written report");
+    }
+
+    /// <summary>A closed incident is the RSO's signed record (locked in sync too): nothing changes until an administrator reopens it.</summary>
+    private static RadiationIncident EnsureOpen(int id)
+    {
+        var incident = Get(id) ?? throw new InvalidOperationException("That incident no longer exists.");
+        if (incident.IsClosed) throw new InvalidOperationException("This incident is closed. An administrator reopens it first.");
+        return incident;
+    }
 
     /// <summary>
     /// The RSO closes the incident: every step done and every deadline met first. <paramref name="rso"/> is the RSO's name as signed on paper.
     /// </summary>
     public static void Close(int id, DateTime day, string? rso)
     {
-        var incident = Get(id) ?? throw new InvalidOperationException("That incident no longer exists.");
+        var incident = EnsureOpen(id);
         if (Steps.FirstOrDefault(s => s.Key != "rso" && !incident.StepsDone.Contains(s.Key)) is { } open) throw new InvalidOperationException($"Finish the step \"{open.Text}\" first.");
         if (Deadlines(incident).FirstOrDefault(d => !d.Done) is { } due) throw new InvalidOperationException($"Record the {due.What.ToLowerInvariant()} first.");
         if (string.IsNullOrWhiteSpace(rso)) throw new ArgumentException("Name the RSO who reviewed and closes it.");
@@ -273,9 +334,21 @@ public static class RadiationIncidents
         SafetyStore.Save(Table, Entity, id, [("ClosedDate", day.ToIsoDay()), ("ClosedBy", rso.Trim()), ("StepsDone", string.Join(",", Steps.Select(s => s.Key)))], $"Closed by {rso.Trim()}");
     }
 
-    public static void Reopen(int id) => SafetyStore.Save(Table, Entity, id, [("ClosedDate", null), ("ClosedBy", null)], "Reopened");
+    /// <summary>An administrator reopens a closed incident (the one change sync lets through on a closed row: ClosedDate and ClosedBy cleared).</summary>
+    public static void Reopen(int id)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator reopens a closed incident.");
+        if (Get(id) is not { IsClosed: true }) throw new InvalidOperationException("That incident isn't closed.");
+        SafetyStore.Save(Table, Entity, id, [("ClosedDate", null), ("ClosedBy", null)], "Reopened");
+    }
 
-    public static void Delete(int id) => SafetyStore.Delete(Table, Entity, id, "Only an administrator deletes an incident record. It is evidence.");
+    /// <summary>An administrator deletes an open incident record; a closed one is kept (sync refuses its delete too).</summary>
+    public static void Delete(int id)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator deletes an incident record. It is evidence.");
+        if (Get(id) is { IsClosed: true }) throw new InvalidOperationException("A closed incident is kept as evidence. An administrator reopens it before it can be deleted.");
+        SafetyStore.Delete(Table, Entity, id, "Only an administrator deletes an incident record. It is evidence.");
+    }
 
     /// <summary>The open incidents' deadlines for the Regulatory clock (staff only; archived sites drop out).</summary>
     public static List<Dashboard.RegulatoryDeadline> ClockDeadlines(DateTime today, IReadOnlySet<int>? sites = null)

@@ -106,7 +106,10 @@ public static class DecayInStorage
     {
         if (string.IsNullOrWhiteSpace(label)) return "Give the container a label (the number on its tag).";
         if (string.IsNullOrWhiteSpace(nuclide)) return "Choose the nuclide.";
-        if (HalfLifeHours(nuclide) is { } h && h / 24 > MaxHalfLifeDays)
+        // 10 CFR 35.92(a): only byproduct material with a physical half-life of 120 days or less; a nuclide whose half-life isn't known can't be shown to qualify.
+        if (HalfLifeHours(nuclide) is not { } h)
+            return $"{nuclide.Trim()} isn't in the radionuclide table, so its half-life can't be checked against the 120-day limit of 10 CFR 35.92. Choose a nuclide from the list.";
+        if (h / 24 > MaxHalfLifeDays)
             return $"{nuclide.Trim()} has a half-life over {MaxHalfLifeDays:0} days: 10 CFR 35.92 decay-in-storage is for 120 days or less. Dispose of it another way.";
         if (sealedDate is null) return "Enter the day the container was sealed.";
         if (sealedDate.Value.Date > DateTime.Today) return "The sealed day can't be in the future.";
@@ -117,6 +120,12 @@ public static class DecayInStorage
     public static int Save(int id, int siteId, string label, string nuclide, DateTime? sealedDate, int halfLives, string? notes)
     {
         if (Problem(label, nuclide, sealedDate, halfLives) is { } problem) throw new ArgumentException(problem);
+        if (id != 0 && Get(id) is { } item)
+        {
+            if (item.DisposedDate is not null) throw new InvalidOperationException("That container was disposed of: its record is kept as it is (10 CFR 35.2092).");
+            if (item.SurveyDate is { } surveyed && sealedDate!.Value.Date > surveyed.Date) throw new ArgumentException("The sealed day can't be after the release survey.");
+        }
+
         return SafetyStore.Save(Table, Entity, id,
         [
             ("SiteID", siteId), ("Label", label.Trim()), ("Nuclide", nuclide.Trim()), ("SealedDate", sealedDate!.Value.ToIsoDay()), ("HoldHalfLives", halfLives), ("Notes", notes.NullIfBlank())
@@ -139,6 +148,7 @@ public static class DecayInStorage
         ClientAccess.EnsureCanEdit();
         var item = Get(id) ?? throw new InvalidOperationException("That container no longer exists.");
         if (item.DisposedDate is not null) throw new InvalidOperationException("That container was disposed of: its survey stays as it is.");
+        if (date!.Value.Date < item.SealedDate.Date) throw new ArgumentException("The release survey can't be before the day the container was sealed.");
         SafetyStore.Save(Table, Entity, id,
         [
             ("SurveyDate", date!.Value.ToIsoDay()), ("Instrument", instrument!.Trim()), ("Background", background), ("SurfaceReading", surface),
@@ -151,12 +161,20 @@ public static class DecayInStorage
     {
         ClientAccess.EnsureCanEdit();
         var item = Get(id) ?? throw new InvalidOperationException("That container no longer exists.");
+        if (item.DisposedDate is not null) throw new InvalidOperationException("That container was already disposed of.");
         if (item.Background is not { } bg || item.Surface is not { } surface || item.SurveyDate is null)
             throw new InvalidOperationException("Survey the container's surface first (10 CFR 35.92(a)(1)).");
         if (!AtBackground(bg, surface)) throw new InvalidOperationException("The surface reading is above background: hold the container longer and survey again.");
         if (!labelsRemoved) throw new InvalidOperationException("Remove or obliterate the radiation labels first (10 CFR 35.92(a)(2)).");
+        if (day.Date < item.SurveyDate.Value.Date) throw new ArgumentException("Disposal can't be before the release survey.");
+        if (day.Date > DateTime.Today) throw new ArgumentException("Disposal can't be dated in the future.");
         SafetyStore.Save(Table, Entity, id, [("DisposedDate", day.ToIsoDay()), ("LabelsRemoved", 1)], $"Disposed {day:yyyy-MM-dd}");
     }
 
-    public static void Delete(int id) => SafetyStore.Delete(Table, Entity, id, "Only an administrator deletes a decay-in-storage record. It is kept for 3 years (10 CFR 35.2092).");
+    /// <summary>An administrator deletes a container not yet disposed of; a disposal record is kept (sync refuses its delete too).</summary>
+    public static void Delete(int id)
+    {
+        if (Get(id) is { DisposedDate: not null }) throw new InvalidOperationException("A disposal record is kept for 3 years (10 CFR 35.2092): it can't be deleted.");
+        SafetyStore.Delete(Table, Entity, id, "Only an administrator deletes a decay-in-storage record. It is kept for 3 years (10 CFR 35.2092).");
+    }
 }

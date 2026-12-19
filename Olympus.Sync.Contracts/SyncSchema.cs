@@ -558,13 +558,15 @@ public static partial class SyncSchema
                 note: "Q96: a regulator's inspection of a site. Staff only."),
             Root("InspectionCitations", B, "ID# InspectionID>RegulatorInspections Reference Description ResponseDue ResponseSentDate ProofNote Status ClosedDate", site: "InspectionID>RegulatorInspections.SiteID",
                 note: "Q96: a citation of an inspection with the day the response is due and the proof sent (Status Open, Responded, Closed). Status, ResponseSentDate and ClosedDate are kept by the service on an old version. Staff only."),
-            Root("RadiationIncidents", B, "ID# SiteID>Sites UnitID>?Units Reference Kind EventDate DiscoveredAt Summary Facts PeopleTold DoseEstimate DoseReportID>?DoseReports RuleKey CustomCitation " +
+            Root("RadiationIncidents", C, "ID# SiteID>Sites UnitID>?Units Reference Kind EventDate DiscoveredAt Summary Facts PeopleTold DoseEstimate DoseReportID>?DoseReports RuleKey CustomCitation " +
                 "CustomNoticeHours CustomReportDays NotifiedDate ReportSentDate StepsDone RootCause Actions ClosedDate ClosedBy CreatedBy CreatedDate", site: "SiteID",
-                note: "B3.18: a radiation incident or medical event of a site with the reporting rule that sets its deadlines and the steps done. No patient details. Staff only."),
+                lockPredicate: "ClosedDate IS NOT NULL", lifecycle: ["ClosedDate", "ClosedBy"], refuseLockedDelete: true,
+                note: "B3.18: a radiation incident or medical event of a site with the reporting rule that sets its deadlines and the steps done. No patient details. Closed incidents are locked: only a reopen (administrator, ClosedDate and ClosedBy cleared) passes, and no delete. Staff only."),
             Root("NmSurveys", B, "ID# SiteID>Sites Kind SurveyDate Area Nuclide Instrument Background Efficiency ReadingUnit ActionLevel Points SurveyedBy Notes", site: "SiteID",
                 note: "B3.16: a nuclear medicine wipe test or area survey (Kind Wipe or Area) with its points as JSON. Staff only."),
-            Root("DecayStorageItems", B, "ID# SiteID>Sites Label Nuclide SealedDate HoldHalfLives SurveyDate Instrument Background SurfaceReading ReadingUnit SurveyedBy DisposedDate LabelsRemoved Notes", site: "SiteID",
-                note: "B3.16: a sealed container of radioactive waste held for decay-in-storage (10 CFR 35.92) with its release survey and disposal. Staff only."),
+            Root("DecayStorageItems", C, "ID# SiteID>Sites Label Nuclide SealedDate HoldHalfLives SurveyDate Instrument Background SurfaceReading ReadingUnit SurveyedBy DisposedDate LabelsRemoved Notes", site: "SiteID",
+                lockPredicate: "DisposedDate IS NOT NULL", refuseLockedDelete: true,
+                note: "B3.16: a sealed container of radioactive waste held for decay-in-storage (10 CFR 35.92) with its release survey and disposal. A disposed container is the 35.2092 disposal record: locked, never deleted. Staff only."),
             Root("MrImplantChecks", B, "ID# SiteID>Sites Implant Manufacturer ModelNumber FieldStrengths MaxSfg WholeBodySar HeadSar B1Rms OperatingMode BoreType OtherConditions LabelSource CheckedDate CheckedBy Notes", site: "SiteID",
                 note: "B3.17: an implant's MR Conditional label conditions as typed from its labeling, compared with the site's magnets. No patient details. Staff only."),
             Root("TechniqueCharts", B, "ID# UnitID>Units Title Receptor Outputs OutputDistanceCm BackscatterFactor Rows Notes ModifiedDate", site: "UnitID>Units.SiteID",
@@ -945,7 +947,7 @@ public static partial class SyncSchema
                     "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
                     "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
                     "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri",
-                    "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled", "SiteUnitTagPalette", "BadgeInvestigationLevels", "CeCreditsPerCbtItem", ExpiringLinks.SettingKey,
+                    "PublicHolidaysEnabled", "PublicHolidayRegion", "VisitForecastEnabled", "SiteUnitTagPalette", "BadgeInvestigationLevels", "CeCreditsPerCbtItem", "NmWipeActionLevels", ExpiringLinks.SettingKey,
                     .. MoneyTables.SettingKeys
                 ],
                 clientRows: "1 = 1",

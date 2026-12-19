@@ -66,11 +66,17 @@ public class RadiationSafetyPhysicsTests
         Assert.Equal(400, results[2].Value, 9);         // (250 − 50) ÷ 0.5, over its own level of 100
         Assert.True(results[2].Over);
         Assert.Equal(1, survey.OverCount);
-        Assert.Equal(20_000, NmSurveys.SuggestedLevels("Tc-99m", true));
-        Assert.Equal(2_000, NmSurveys.SuggestedLevels("tc-99m", false));
-        Assert.Equal(2_000, NmSurveys.SuggestedLevels("I-131", true));
-        Assert.Equal(200, NmSurveys.SuggestedLevels("I-131", false));
-        Assert.Null(NmSurveys.SuggestedLevels("F-18", true));                     // in neither group: the licence must say
+        var shipped = NmActionLevels.Defaults;                                      // suggested starts, editable per practice
+        Assert.Equal(20_000, NmActionLevels.For(shipped, "Tc-99m", true));
+        Assert.Equal(2_000, NmActionLevels.For(shipped, "tc-99m", false));
+        Assert.Equal(2_000, NmActionLevels.For(shipped, "I-131", true));
+        Assert.Equal(200, NmActionLevels.For(shipped, "I-131", false));
+        Assert.Null(NmActionLevels.For(shipped, "F-18", true));                    // none shipped: the licence must say
+        Assert.Null(NmActionLevels.For(shipped, "Xe-133", true));                  // no unverified group membership is claimed
+        Assert.Contains("check your licence conditions", NmActionLevels.Note);
+        var own = NmActionLevels.Parse("""[{"Nuclide":"Lu-177","Restricted":2000,"Unrestricted":200}]""");
+        Assert.Equal(200, NmActionLevels.For(own, "Lu-177", false));
+        Assert.Equal(shipped, NmActionLevels.Parse("""[{"Nuclide":"","Restricted":-1,"Unrestricted":0}]"""));   // not sound: the defaults
 
         var points = NmSurveys.ParsePoints("Sink: 1650\n\n Bench : 30 : 500 ", out var problem);
         Assert.Null(problem);
@@ -97,6 +103,8 @@ public class RadiationSafetyPhysicsTests
         Assert.Equal(DecayState.Releasable, DecayInStorage.State(item with { SurveyDate = DateTime.Today, Background = 0.1, Surface = 0.1 }, null, DateTime.Today));
         Assert.Equal(DecayState.Disposed, DecayInStorage.State(item with { DisposedDate = DateTime.Today }, i131, DateTime.Today));
         Assert.Equal(120, DecayInStorage.MaxHalfLifeDays);                                                  // 10 CFR 35.92(a)
+        Assert.Contains("120-day", DecayInStorage.Problem("Bag 8", "Xx-999", new DateTime(2026, 1, 1), 10));   // an unknown half-life can't pass the rule
+        Assert.Null(DecayInStorage.Problem("Bag 8", "I-131", new DateTime(2026, 1, 1), 10));
     }
 
     private static RadiationIncident Incident(string rule, DateTime discovered, DateTime? notified = null, DateTime? sent = null) =>
@@ -110,8 +118,20 @@ public class RadiationSafetyPhysicsTests
         var medical = RadiationIncidents.Deadlines(Incident("nrc-35.3045", found));
         Assert.Equal(new DateTime(2026, 12, 18, 23, 59, 0), medical[0].Due);   // the next calendar day (10 CFR 35.3045)
         Assert.Equal(new DateTime(2026, 12, 17).AddDays(15), medical[1].Due);  // written report within 15 days
-        var over = RadiationIncidents.Deadlines(Incident("nrc-20.2202", found));
-        Assert.Equal(found.AddHours(24), over[0].Due);
+        var over = RadiationIncidents.Deadlines(Incident("nrc-20.2202-b", found));
+        Assert.Equal(found.AddHours(24), over[0].Due);                         // 20.2202(b): 24 hours
+        Assert.Equal(found.Date.AddDays(30), over[1].Due);                     // 20.2203(a): 30 days after learning of it
+        Assert.Equal(found, RadiationIncidents.Deadlines(Incident("nrc-20.2202-a", found))[0].Due);   // 20.2202(a): immediately
+        var lost = RadiationIncidents.Deadlines(Incident("nrc-20.2201-a1i", found, notified: new DateTime(2026, 12, 18)));
+        Assert.Equal(found, lost[0].Due);                                      // 20.2201(a)(1)(i): immediately
+        Assert.Equal(new DateTime(2027, 1, 17), lost[1].Due);                  // 20.2201(b): 30 days after the telephone report of 18 December
+        var missing = RadiationIncidents.Deadlines(Incident("nrc-20.2201-a1ii", found));
+        Assert.Equal(found.AddDays(30), missing[0].Due);                       // 20.2201(a)(1)(ii): within 30 days
+        Assert.Equal(found.Date.AddDays(60), missing[1].Due);                  // not yet told: 30 days after the notice is due
+        var event4 = RadiationIncidents.Deadlines(Incident("nrc-30.50-a", found));
+        Assert.Equal(found.AddHours(4), event4[0].Due);                        // 30.50(a): 4 hours
+        Assert.Equal(found.Date.AddDays(30), event4[1].Due);                   // 30.50(c)(2): 30 days from the initial report (due the same day)
+        Assert.Equal(found.AddHours(24), RadiationIncidents.Deadlines(Incident("nrc-30.50-b", found))[0].Due);   // 30.50(b): 24 hours
         var sentinel = Assert.Single(RadiationIncidents.Deadlines(Incident("tjc-sentinel", found)));
         Assert.Equal(new DateTime(2027, 2, 18), sentinel.Due);                // 45 working days, weekends skipped
         Assert.Empty(RadiationIncidents.Deadlines(Incident(RadiationIncidents.NoRuleKey, found)));
@@ -144,6 +164,8 @@ public class RadiationSafetyPhysicsTests
         Assert.Equal(0.070 * 2 * Math.Pow(100.0 / 157, 2) * 1.35, result.EsdMgy!.Value, 9);
         Assert.Equal(0.4, result.GuidanceMgy);                                      // IAEA SS 115 chest PA
         Assert.Contains(result.Flags, f => f.StartsWith("Posted chart gives +100 %", StringComparison.Ordinal));   // posted 4 mAs is twice the chart
+        var masOnly = TechniqueCharts.Evaluate(chart with { Rows = [chart.Rows[0] with { PostedKv = null }] }).Single();
+        Assert.Contains(masOnly.Flags, f => f.StartsWith("Posted chart gives +100 %", StringComparison.Ordinal));  // only mAs posted: the row's kV with it
 
         var filled = TechniqueCharts.FillSizes(chart.Rows);
         Assert.Equal(["Small", "Medium", "Large"], filled.Select(r => r.Size));
@@ -192,6 +214,11 @@ public class RadiationSafetyPhysicsTests
         Assert.True(levels.SequenceEqual(levels.OrderByDescending(l => l)));
         Assert.Equal(0, ScatterMaps.Band(levels, levels[0] * 2));
         Assert.Equal(levels.Count, ScatterMaps.Band(levels, levels[^1] / 2));
+        var closet = model with { RoomWidth = 0.6, RoomLength = 0.6, CentreX = 0.3, CentreY = 0.3 };   // every corner nearer than 0.5 m
+        Assert.NotEmpty(ScatterMaps.Levels(closet));
+        // NCRP 147 Table 4.7: leakage + forward/backscatter over leakage + side-scatter is above 1 (about 1.4 for radiographic rooms).
+        Assert.InRange(ScatterMaps.ForwardBackscatterRatio("Rad Room (all barriers)") ?? ScatterMaps.ForwardBackscatterRatio("Cardiac Angiography")!.Value, 1.1, 2.0);
+        Assert.Null(ScatterMaps.ForwardBackscatterRatio("Nothing"));
         var staff = Assert.Single(ScatterMaps.StaffValues(model));
         Assert.Equal(1, staff.Distance, 9);
         Assert.NotNull(Olympus_2.Services.ScatterMapPicture.Png(model));
@@ -219,6 +246,14 @@ public class RadiationSafetyPhysicsTests
         Assert.Equal(ConditionResult.No, wrong.Overall);
         var unknown = MrImplantChecks.Compare(check, new MagnetFacts(4, "MR 4", null, null, null, null));
         Assert.Equal(ConditionResult.Check, unknown.Overall);                     // missing data is never Ok
+        var noGradient = MrImplantChecks.Compare(check with { MaxSfgTPerM = null }, new MagnetFacts(1, "MR 1", "Aera", 1.5, 8, "Cylindrical"));
+        Assert.Equal(ConditionResult.Check, noGradient.Overall);                  // the label's gradient not typed: not compared, so never Ok
+        var anyBore = MrImplantChecks.Compare(check with { BoreType = MrImplantChecks.AnyBore }, new MagnetFacts(3, "MR 3", "Open", 1.5, 8, "Open"));
+        Assert.Equal(ConditionResult.Check, anyBore.Overall);                     // magnet type not stated on the label vs an open magnet: check
+        Assert.Equal(7.2, MrImplantChecks.ToTeslaPerMetre(720, MrImplantChecks.GaussPerCm)!.Value, 9);   // 1 T/m = 100 G/cm
+        Assert.Equal(20, MrImplantChecks.ToTeslaPerMetre(20, MrImplantChecks.TeslaPerMetre));
+        Assert.Contains("G/cm", MrImplantChecks.Problem("Pacing system", "1.5", 720, null, null, null));   // 720 "T/m" is a G/cm value
+        Assert.Equal([1.5, 3], MrImplantChecks.ParseFields("1,5 T; 3 T"));      // a decimal comma
         Assert.Equal("10 T/m (1000 G/cm)", MrImplantChecks.Sfg(10));
         var settings = MrImplantChecks.ScanSettings(check);
         Assert.Contains(settings, s => s.Contains("Normal Operating Mode", StringComparison.Ordinal));
