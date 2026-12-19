@@ -26,6 +26,14 @@
                     <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap" />
                 </StackPanel>
 
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Time in" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding TimeUnits}" SelectedItem="{Binding TimeUnit}"
+                              ToolTip.Tip="The unit of the file's time column" AutomationProperties.Name="Time unit of the file" />
+                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding TimeUnitNote}" IsVisible="{Binding HasTimeUnitNote}"
+                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>

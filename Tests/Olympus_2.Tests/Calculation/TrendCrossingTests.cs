@@ -46,14 +46,14 @@ public class TrendCrossingTests
     [Fact]
     public void A_noisy_climb_gets_the_fieller_band()
     {
-        // Worked by hand (numpy): slope 0.14571/day, crossing day 61.90, band 55.72 to 70.11 with t(0.975, 3) = 3.1824.
+        // Worked by hand (numpy): slope 0.14571/day, crossing day 61.90, prediction band 55.03 to 70.80 with t(0.975, 3) = 3.1824.
         var crossing = TrendCrossings.Project(Days(0, 7, 14, 21, 28), [1.0, 1.9, 3.2, 3.9, 5.1], 10, up: true);
         Assert.NotNull(crossing);
         Assert.Equal(0.145714, crossing.SlopePerDay, 5);
         Assert.Equal(new DateTime(2026, 3, 3), crossing.Estimate);
         Assert.Equal(new DateTime(2026, 2, 25), crossing.Early);
         Assert.Equal(new DateTime(2026, 3, 12), crossing.Late);
-        Assert.Equal("At this rate it reaches the limit 10 HU about 2026-03-03 (95 % band 2026-02-25 to 2026-03-12).",
+        Assert.Equal("At this rate it reaches the limit 10 HU about 2026-03-03 (approximate 95 % band 2026-02-25 to 2026-03-12).",
             TrendCrossings.Text(crossing, "10 HU"));
     }
 
@@ -96,5 +96,16 @@ public class TrendCrossingTests
         var dates = Enumerable.Range(0, 5).Select(i => Start.AddYears(i)).ToList();
         Assert.Equal("Trending up", ResultHistory.Words(values, null, 10));
         Assert.StartsWith("Trending up, limit about 20", ResultHistory.Words(values, null, 10, dates));
+    }
+
+    [Fact]
+    public void The_last_twelve_values_are_fitted_not_only_the_drifts_run()
+    {
+        var days = Enumerable.Range(0, 15).Select(i => (double)(7 * i)).ToArray();
+        var values = days.Select(d => 1 + 0.02 * d + (d % 14 == 0 ? 0.1 : -0.1)).ToArray();
+        var crossing = TrendCrossings.Project(Days(days), values, 4, up: true);
+
+        Assert.NotNull(crossing);
+        Assert.Equal(TrendCrossings.FitWindow, crossing.Points);
     }
 }

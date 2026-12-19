@@ -48,7 +48,7 @@ public static class RejectAnalysisPdf
                     Section(col, "By technologist", summary.ByTechnologist);
                     Section(col, "By room or station", summary.ByRoom);
                     col.Item().Text(
-                            $"Targets from AAPM Task Group 151 (Jones et al., Med Phys 42(11), 2015): overall reject rate target {RejectAnalysis.TargetPercent:0} % for DR, " +
+                            $"Targets from AAPM Task Group 151 (Jones et al., Med Phys 42(11), 2015), for adult radiography: overall reject rate target {RejectAnalysis.TargetPercent:0} % for DR, " +
                             $"investigate above {RejectAnalysis.UpperPercent:0} % or below {RejectAnalysis.LowerPercent:0} %. Lines marked * are above " +
                             $"{RejectAnalysis.UpperPercent:0} % on at least {RejectAnalysis.MinGroupImages} images." +
                             (summary.TakenTyped ? " The log lists rejects only, so the breakdowns give counts without rates." : string.Empty))

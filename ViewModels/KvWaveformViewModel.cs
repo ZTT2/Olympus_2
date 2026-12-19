@@ -31,28 +31,51 @@ public sealed partial class KvWaveformViewModel : ViewModelBase
     {
         _dialog = dialog;
         FileName = fileName;
-        Wave = wave;
-        Measures = KvWaveforms.Measure(wave);
         Targets = targets;
         _target = targets.FirstOrDefault(t => LooksLikeKvTest(t.Name)) ?? (targets.Count == 1 ? targets[0] : null);
-        var duration = wave.Count > 1 ? wave.TimeMs[^1] - wave.TimeMs[0] : 0;
-        Lead = $"{fileName} · {wave.Count.ToString("N0", CultureInfo.CurrentCulture)} samples over {duration.ToString("0.#", CultureInfo.CurrentCulture)} ms";
-        Rows =
-        [
-            new("Mean kV", Measures.MeanText, "Over the plateau, spikes left out"),
-            new("Peak kV", Measures.PeakText, "Highest sample"),
-            new("Ripple", Measures.RippleText, "(max − min) ÷ max over the plateau"),
-            new("Rise time", Measures.RiseText, "10 % to 90 % of the mean kV"),
-            new("Exposure time", Measures.ExposureText, "At " + Measures.ExposureBasis)
-        ];
-        BuildChart();
+        _timeUnit = wave.TimeUnit;
+        Show(wave);
     }
 
     public string FileName { get; }
-    public KvWaveform Wave { get; }
-    public WaveformMeasures Measures { get; }
-    public string Lead { get; }
-    public IReadOnlyList<WaveformMeasureRow> Rows { get; }
+    public KvWaveform Wave { get; private set; } = null!;
+    public WaveformMeasures Measures { get; private set; } = null!;
+    public string Lead { get; private set; } = string.Empty;
+    public IReadOnlyList<WaveformMeasureRow> Rows { get; private set; } = [];
+
+    /// <summary>The unit the file's time column is read in; changing it reads the times again.</summary>
+    [ObservableProperty] private string _timeUnit;
+
+    public IReadOnlyList<string> TimeUnits => KvWaveforms.TimeUnits;
+
+    /// <summary>"The file does not say the time unit: read as ms." when it was guessed, else empty.</summary>
+    public string TimeUnitNote => Wave.TimeUnitAssumed ? $"The file does not say the time unit: read as {Wave.TimeUnit}. Change it if the times look wrong." : string.Empty;
+    public bool HasTimeUnitNote => Wave.TimeUnitAssumed;
+
+    partial void OnTimeUnitChanged(string value)
+    {
+        if (Wave is not null && value != Wave.TimeUnit && KvWaveforms.TimeUnits.Contains(value)) Show(Wave.WithTimeUnit(value));
+    }
+
+    private void Show(KvWaveform wave)
+    {
+        Wave = wave;
+        Measures = KvWaveforms.Measure(wave);
+        var duration = wave.Count > 1 ? wave.TimeMs[^1] - wave.TimeMs[0] : 0;
+        Lead = $"{FileName} · {wave.Count.ToString("N0", CultureInfo.CurrentCulture)} samples over {duration.ToString("0.#", CultureInfo.CurrentCulture)} ms";
+        Rows =
+        [
+            new("Mean kV", Measures.MeanText, "Over the plateau, spikes left out"),
+            new("Peak kV", Measures.PeakText, "Highest plateau sample, spikes left out"),
+            new("Ripple", Measures.RippleText, "(max − min) ÷ max over the plateau"),
+            new("Rise time", Measures.RiseText, "10 % to 90 % of the mean kV; — when the record starts after the rise"),
+            new("Exposure time", Measures.ExposureText, "At " + Measures.ExposureBasis)
+        ];
+        BuildChart();
+        foreach (var name in new[] { nameof(Wave), nameof(Measures), nameof(Lead), nameof(Rows), nameof(Series), nameof(XAxes), nameof(YAxes),
+                     nameof(EventsText), nameof(HasEvents), nameof(Summary), nameof(TimeUnitNote), nameof(HasTimeUnitNote), nameof(ChartNote), nameof(HasDoseRate) })
+            OnPropertyChanged(name);
+    }
     public string EventsText => Measures.EventsText;
     public bool HasEvents => Measures.Events.Count > 0;
     public string WarningsText => string.Join(Environment.NewLine, Wave.Warnings);
@@ -80,10 +103,10 @@ public sealed partial class KvWaveformViewModel : ViewModelBase
         var step = Math.Max(1, (int)Math.Ceiling(Wave.Count / (double)MaxChartPoints));
         var indices = Enumerable.Range(0, Wave.Count).Where(i => i % step == 0).ToList();
         var series = new List<ISeries> { ChartStyle.Line("kV", indices.Select(i => (double?)Wave.Kv[i]), showPoints: false) };
-        if (Wave.DoseRate is { } rate && rate.Max() is var top && top > 0)
+        if (Wave.DoseRate is { } rate && KvWaveforms.RobustTop(rate) is var top && top > 0 && KvWaveforms.RobustTop(Wave.Kv) is var kvTop)
         {
             // drawn on the kV scale so that both share one axis: the shape (and the 50 % crossings) is what matters
-            var scale = Measures.PeakKv / top;
+            var scale = kvTop / top;
             series.Add(ChartStyle.Line("Dose rate", indices.Select(i => (double?)(rate[i] * scale)), ChartStyle.PaletteColor(1), showPoints: false));
         }
         Series = series.ToArray();

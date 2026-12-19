@@ -112,4 +112,18 @@ public class RejectAnalysisTests
         var pdf = RejectAnalysisPdf.GeneratePdf("North Clinic", "rejects.csv", Analyse(Log()));
         Assert.True(pdf.Length > 1000);
     }
+
+    [Fact]
+    public void A_rejects_only_log_asks_for_the_images_taken_instead_of_showing_100_percent()
+    {
+        var vm = new RejectAnalysisViewModel(null, "North Clinic");
+        vm.Load("Date,Reason\n2026-11-01,Positioning\n2026-11-02,Motion\n", "rejects.csv");
+
+        Assert.False(vm.HasSummary);
+        Assert.Contains("number of images taken", vm.Problem, StringComparison.Ordinal);
+
+        vm.TakenText = "40";
+        Assert.True(vm.HasSummary);
+        Assert.Equal(5, vm.Summary!.RatePercent, precision: 9);
+    }
 }

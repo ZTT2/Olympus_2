@@ -11,10 +11,16 @@ public sealed record MeterPick(MeterReading? Reading, double? Value, string? Pro
 }
 
 /// <summary>
-/// Which of an exposure's values the live meter link (B3.27) enters in the focused reading. With a unit on the reading: the value in
-/// that unit, else one of the same quantity converted (µGy into mGy moves the decimal point, <see cref="MeasurementUnits.Compare"/>);
-/// a value of another quantity is never entered. Without a unit: the value whose name the reading's label contains (kV into "Measured
-/// kV"), or the only value. Anything else is refused with a reason, so a dose never lands in a kV box.
+/// Which of an exposure's values the live meter link (B3.27) enters in the focused reading. The rules keep a value out of a reading it
+/// may not belong in:
+/// <list type="bullet">
+/// <item>Reading with a unit: only values with a unit of the same quantity (µGy into mGy moves the decimal point,
+/// <see cref="MeasurementUnits.Compare"/>). One such value is entered; with several, the one whose name the reading's label contains,
+/// else none. A value without a unit is never entered there.</item>
+/// <item>Reading without a unit: only the value whose name the label contains (kV into "Measured kVp"); a unit-less value also when it
+/// is the only value sent. A value with a unit goes in only by its name.</item>
+/// </list>
+/// Anything else is refused with a reason for the panel, so a dose never lands in a kV box.
 /// </summary>
 public static class LiveMeterRouting
 {
@@ -22,45 +28,52 @@ public static class LiveMeterRouting
     {
         var values = readings.Where(r => r.Value is not null).ToList();
         if (values.Count == 0) return MeterPick.Refused("The meter sent no value.");
-        if (!string.IsNullOrWhiteSpace(unit))
-        {
-            var withUnit = values.Where(r => !string.IsNullOrWhiteSpace(r.Unit)).Select(r => (Reading: r, Check: MeasurementUnits.Compare(r.Unit, unit))).ToList();
-            var exact = withUnit.FirstOrDefault(c => c.Check.Fit == UnitFit.Fill && c.Check.Shift == 0);
-            if (exact.Reading is not null) return new MeterPick(exact.Reading, exact.Reading.Value, null);
-            var convert = withUnit.FirstOrDefault(c => c.Check.Fit == UnitFit.Convert);
-            if (convert.Reading is not null)
-                return MeasurementUnits.TryShift(convert.Reading.Value!.Value, convert.Check.Shift, out var shifted)
-                    ? new MeterPick(convert.Reading, (double)shifted, null)
-                    : MeterPick.Refused($"{convert.Reading.Name} could not be converted to {unit}.");
-            // a value without a unit fits only by its name, or as the only value
-            if (ByName(values.Where(r => string.IsNullOrWhiteSpace(r.Unit)), label, unit) is { } named) return new MeterPick(named, named.Value, null);
-            return MeterPick.Refused($"The meter sent nothing in {unit.Trim()} ({MeterLine.Describe(values)}).");
-        }
-        if (ByName(values, label, null) is { } byName) return new MeterPick(byName, byName.Value, null);
-        if (values.Count == 1) return new MeterPick(values[0], values[0].Value, null);
-        return MeterPick.Refused("The meter sent several values and the reading has no unit to choose by: give the input a unit, or a label that names one of them.");
+        return string.IsNullOrWhiteSpace(unit) ? PickWithoutUnit(values, label) : PickWithUnit(values, unit.Trim(), label);
     }
 
-    /// <summary>The value whose name is in the label (or the unit), when exactly one is.</summary>
-    private static MeterReading? ByName(IEnumerable<MeterReading> values, string? label, string? unit)
+    private static MeterPick PickWithUnit(List<MeterReading> values, string unit, string? label)
     {
-        var text = $"{label} {unit}";
-        if (string.IsNullOrWhiteSpace(text)) return null;
-        var matches = values.Where(r => r.Name.Length > 0 && Contains(text, r.Name)).ToList();
-        return matches.Count == 1 ? matches[0] : null;
+        var fits = values.Where(r => !string.IsNullOrWhiteSpace(r.Unit))
+            .Select(r => (Reading: r, Check: MeasurementUnits.Compare(r.Unit, unit)))
+            .Where(c => c.Check.Fit is UnitFit.Fill or UnitFit.Convert)
+            .ToList();
+        if (fits.Count == 0)
+            return MeterPick.Refused(values.All(r => string.IsNullOrWhiteSpace(r.Unit))
+                ? $"The meter sent values without a unit, and this reading is in {unit}: not entered ({MeterLine.Describe(values)})."
+                : $"The meter sent nothing in {unit} ({MeterLine.Describe(values)}).");
+        var chosen = fits.Count == 1 ? fits[0] : fits.Where(c => Names(label, c.Reading.Name)).ToList() is [var only] ? only : default;
+        if (chosen.Reading is null)
+            return MeterPick.Refused($"The meter sent several values in {unit} ({string.Join(", ", fits.Select(f => f.Reading.Name))}) " +
+                                     "and the reading's label names none of them.");
+        if (chosen.Check.Fit == UnitFit.Fill) return new MeterPick(chosen.Reading, chosen.Reading.Value, null);
+        return MeasurementUnits.TryShift(chosen.Reading.Value!.Value, chosen.Check.Shift, out var shifted)
+            ? new MeterPick(chosen.Reading, (double)shifted, null)
+            : MeterPick.Refused($"{chosen.Reading.Name} could not be converted to {unit}.");
     }
 
-    private static bool Contains(string text, string word)
+    private static MeterPick PickWithoutUnit(List<MeterReading> values, string? label)
     {
-        // whole words only, so "Time" is not found in "Timer" and "kV" is found in "kVp"
-        var at = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
+        var named = values.Where(r => Names(label, r.Name)).ToList();
+        if (named.Count == 1) return new MeterPick(named[0], named[0].Value, null);
+        if (named.Count > 1) return MeterPick.Refused("The reading's label names more than one of the meter's values.");
+        if (values.Count == 1 && string.IsNullOrWhiteSpace(values[0].Unit)) return new MeterPick(values[0], values[0].Value, null);
+        return MeterPick.Refused(values.Count == 1
+            ? $"The meter sent {MeterLine.Describe(values)} and this reading has no unit: give the input a unit, or a label that names the value."
+            : "The meter sent several values and the reading has no unit to choose by: give the input a unit, or a label that names one of them.");
+    }
+
+    /// <summary>True when <paramref name="label"/> contains <paramref name="name"/> as a whole word ("kV" also in "kVp").</summary>
+    private static bool Names(string? label, string name)
+    {
+        if (string.IsNullOrWhiteSpace(label) || name.Length == 0) return false;
+        var at = label.IndexOf(name, StringComparison.OrdinalIgnoreCase);
         while (at >= 0)
         {
-            var before = at == 0 || !char.IsLetter(text[at - 1]);
-            var end = at + word.Length;
-            var after = end >= text.Length || !char.IsLetter(text[end]) || (word.Equals("kV", StringComparison.OrdinalIgnoreCase) && text[end] is 'p' or 'P');
+            var before = at == 0 || !char.IsLetter(label[at - 1]);
+            var end = at + name.Length;
+            var after = end >= label.Length || !char.IsLetter(label[end]) || (name.Equals("kV", StringComparison.OrdinalIgnoreCase) && label[end] is 'p' or 'P');
             if (before && after) return true;
-            at = text.IndexOf(word, at + 1, StringComparison.OrdinalIgnoreCase);
+            at = label.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase);
         }
         return false;
     }

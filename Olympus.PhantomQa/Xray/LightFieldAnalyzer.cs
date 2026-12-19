@@ -7,16 +7,16 @@ namespace Olympus.PhantomQa.Xray;
 /// Light field check from a DR image (B3.25, b2 #19): an exposure of a field-alignment test with a radio-opaque marker (a coin or a
 /// tool's corner marker) centred on each corner of the light field. The analysis finds the X-ray field's four edges and the four
 /// markers, and reports the misalignment of each edge of the X-ray field from the light field's, and the sum per axis, against the
-/// limit of 21 CFR 1020.31(d)(2)(ii): along either the length or the width of the field, the misalignment of the edges may not exceed
-/// 2 % of the distance from the source to the light field (AAPM Report 74, 2002, §4 and TG-151 apply the same check).
+/// limit of 21 CFR 1020.31(d)(2): along either the length or the width of the field, the misalignment of the edges may not exceed
+/// 2 % of the distance from the source to the light field.
 /// <para>
 /// X-ray field edges: half-way (50 %) between the signal inside the field and the unexposed border, found on each row (column) of the
 /// middle half of the edge, scanning in from the image border, to the sub-pixel; the median over the rows is the edge. Polarity does not
-/// matter. Markers: inside the X-ray field, compact areas on the unexposed side of half-way (a marker blocks the beam), at least
+/// matter. Markers: on a 3 × 3 median-filtered copy of the field (so noise and dead pixels do not make or break a marker), compact areas on the unexposed side of half-way (a marker blocks the beam), at least
 /// <see cref="MinMarkerAreaMm2"/>; long thin ones (the lines of a tool) are left out. A marker cut by the field edge (the X-ray field
 /// smaller than the light field there) is a part disc, so each marker's centre is a least-squares circle fit to its boundary inside the
-/// field (Kåsa, IEEE Trans. Instrum. Meas. 25, 1976, 8–14), not its centroid. The marker nearest each corner of the X-ray field is that
-/// corner's; the light field's left edge is the mean x of the two left markers, and so on.
+/// field (Kåsa, IEEE Trans. Instrum. Meas. 25, 1976, 8–14), not its centroid. Each marker goes to one corner at most: the closest
+/// marker–corner pairs are taken first; the light field's left edge is the mean x of the two left markers, and so on.
 /// </para>
 /// <para>
 /// Distances are in the plane of the markers: an image distance is scaled by SOD ÷ SID when the header gives both (the detector sits
@@ -36,7 +36,7 @@ public sealed class LightFieldAnalyzer : IPhantomAnalyzer
     public const string LeftReading = "lightfield:left", RightReading = "lightfield:right", TopReading = "lightfield:top",
         BottomReading = "lightfield:bottom", SumXReading = "lightfield:sum-lr", SumYReading = "lightfield:sum-tb", LimitReading = "lightfield:limit";
 
-    /// <summary>The limit as a fraction of the source distance (21 CFR 1020.31(d)(2)(ii)).</summary>
+    /// <summary>The limit as a fraction of the source distance (21 CFR 1020.31(d)(2)).</summary>
     public const double LimitFraction = 0.02;
 
     /// <summary>The source distance assumed when the header gives none, mm.</summary>
@@ -78,6 +78,11 @@ public sealed class LightFieldAnalyzer : IPhantomAnalyzer
         if (!inputs.Series.TryGetValue(ImageRole, out var series)) throw new PhantomAnalysisException("Choose the light field image.");
         if (CanAnalyse(series) is { } reason) throw new PhantomAnalysisException(reason);
         var notes = new List<string>();
+        // processing (edge enhancement, equalisation) moves the 50 % edge, and a display shutter hides it
+        if (series.Attributes.TryGetValue(QaAttributes.PresentationIntent, out var intent) && !intent.Contains("PROCESSING", StringComparison.OrdinalIgnoreCase))
+            notes.Add("This image is processed for display (not FOR PROCESSING): edge enhancement can move the field edges. Use the raw image when the system can send it.");
+        if (series.Attributes.TryGetValue(QaAttributes.ShutterShape, out var shutter) && shutter.Length > 0)
+            notes.Add($"The image has a display shutter ({shutter.ToLowerInvariant()}): check that it does not cover the X-ray field's edges.");
         var slice = ProjectionImage.Pick(series, settings, ImageStation, notes, out bool pinned);
         var image = new ProjectionImage(slice);
         cancellationToken.ThrowIfCancellationRequested();
@@ -239,11 +244,23 @@ public sealed class LightFieldAnalyzer : IPhantomAnalyzer
         double half = (field.Inside + field.Outside) / 2;
         var values = image.Slice.Values;
         var mask = new bool[w * h];
+        var window = new double[9];
         for (int r = 0; r < h; r++)
             for (int c = 0; c < w; c++)
             {
-                double v = values[(r0 + r) * image.Columns + c0 + c];
-                mask[r * w + c] = double.IsFinite(v) && (v - half) * (field.Inside - half) <= 0;
+                // the 3 × 3 median around the pixel (inside the field box), so a noisy or dead pixel is not a marker's edge
+                int count = 0;
+                for (int dr = -1; dr <= 1; dr++)
+                    for (int dc = -1; dc <= 1; dc++)
+                    {
+                        int rr = Math.Clamp(r + dr, 0, h - 1), cc = Math.Clamp(c + dc, 0, w - 1);
+                        double nv = values[(r0 + rr) * image.Columns + c0 + cc];
+                        if (double.IsFinite(nv)) window[count++] = nv;
+                    }
+                if (count == 0) continue;
+                Array.Sort(window, 0, count);
+                double v = window[count / 2];
+                mask[r * w + c] = (v - half) * (field.Inside - half) <= 0;
             }
 
         double pixelMm2 = image.RowSpacingMm * image.ColumnSpacingMm;
@@ -332,7 +349,10 @@ public sealed class LightFieldAnalyzer : IPhantomAnalyzer
         return (mx - d / 2, my - e / 2);
     }
 
-    /// <summary>The marker nearest each corner of the X-ray field (upper left, upper right, lower left, lower right), within a quarter of the field's diagonal.</summary>
+    /// <summary>
+    /// The marker of each corner of the X-ray field (upper left, upper right, lower left, lower right), within a quarter of the field's
+    /// diagonal; each marker belongs to one corner at most.
+    /// </summary>
     internal static (string Name, Marker? Marker)[] CornerMarkers(Field field, IReadOnlyList<Marker> markers)
     {
         double reach = 0.25 * Math.Sqrt(Math.Pow(field.Right - field.Left, 2) + Math.Pow(field.Bottom - field.Top, 2));
@@ -341,12 +361,17 @@ public sealed class LightFieldAnalyzer : IPhantomAnalyzer
             ("Upper left", field.Left, field.Top), ("Upper right", field.Right, field.Top),
             ("Lower left", field.Left, field.Bottom), ("Lower right", field.Right, field.Bottom),
         ];
-        return corners.Select(c =>
+        // closest pairs first, each marker and each corner used once (one marker between two close corners is not both corners')
+        var pairs = corners.SelectMany((c, ci) => markers.Select((m, mi) => (ci, mi, d: Math.Sqrt(Math.Pow(m.Col - c.Item2, 2) + Math.Pow(m.Row - c.Item3, 2)))))
+            .Where(x => x.d <= reach).OrderBy(x => x.d).ToList();
+        var chosen = new Marker?[corners.Length];
+        var used = new HashSet<int>();
+        foreach (var (ci, mi, _) in pairs)
         {
-            var best = markers.Select(m => (m, d: Math.Sqrt(Math.Pow(m.Col - c.Item2, 2) + Math.Pow(m.Row - c.Item3, 2))))
-                .Where(x => x.d <= reach).OrderBy(x => x.d).Select(x => (Marker?)x.m).FirstOrDefault();
-            return (c.Item1, best);
-        }).ToArray();
+            if (chosen[ci] is not null || !used.Add(mi)) continue;
+            chosen[ci] = markers[mi];
+        }
+        return corners.Select((c, i) => (c.Item1, chosen[i])).ToArray();
     }
 
     private static string F(FormattableString s) => s.ToString(CultureInfo.CurrentCulture);

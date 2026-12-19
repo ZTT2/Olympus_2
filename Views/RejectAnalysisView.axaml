@@ -61,7 +61,7 @@
                     </StackPanel>
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary.Verdict, FallbackValue=''}" />
                     <TextBlock Classes="Hint" TextWrapping="Wrap"
-                               Text="AAPM TG-151: target 8 % for DR; investigate above 10 % or below 5 %. A line is flagged above 10 % on at least 20 images." />
+                               Text="AAPM TG-151 (adult radiography): target 8 % for DR; investigate above 10 % or below 5 %. A line is flagged above 10 % on at least 20 images. Paediatric rates are not covered by these targets." />
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Warnings}" IsVisible="{Binding Warnings, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
                     <TextBlock Classes="GroupLabel" Text="BY REASON" />

@@ -54,6 +54,12 @@ public static class QaAttributes
     /// <summary>The source-to-object distance, mm (DICOM Distance Source to Patient): the plane of a test tool on the table.</summary>
     public const string SodMm = "DistanceSourceToPatient";
 
+    /// <summary>DICOM Presentation Intent Type: FOR PROCESSING (raw) or FOR PRESENTATION (processed for display).</summary>
+    public const string PresentationIntent = "PresentationIntentType";
+
+    /// <summary>DICOM Shutter Shape (RECTANGULAR, CIRCULAR …): the image has a display shutter over its edges.</summary>
+    public const string ShutterShape = "ShutterShape";
+
     /// <summary>The image area of a planar image as "x0 y0 x1 y1" (pixels, inclusive; ultrasound: the header's 2D region), when the header gives one.</summary>
     public const string ImageRegion = "ImageRegion";
 }

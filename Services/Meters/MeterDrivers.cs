@@ -21,6 +21,10 @@ public sealed record MeterExposure(DateTime At, IReadOnlyList<MeterReading> Read
 public interface IMeterDriver : IAsyncDisposable
 {
     string Name { get; }
+
+    /// <summary>Connects (opens the port), once, before <see cref="ReadAsync"/>; throws with a message for the user when it can't.</summary>
+    Task OpenAsync(CancellationToken cancel);
+
     IAsyncEnumerable<MeterExposure> ReadAsync(CancellationToken cancel);
 }
 
@@ -32,7 +36,7 @@ public sealed record MeterDriverKind(string Id, string Name, bool IsAvailable, s
 
 /// <summary>
 /// The meter line format (glossary: live meter link): one exposure per line of text, values separated by <c>;</c>, <c>,</c> or tabs, each
-/// <c>Name=Value Unit</c> or <c>Name: Value Unit</c> (for example <c>kV=81.2; Dose=1.234 mGy; Time=100.1 ms</c>). A line with one bare
+/// <c>Name=Value Unit</c> or <c>Name: Value Unit</c> (for example <c>kV=81.2 kV; Dose=1.234 mGy; Time=100.1 ms</c>). A line with one bare
 /// value (<c>1.234 mGy</c>) is a single reading named Reading. Lines starting with <c>#</c> and lines without a number are skipped.
 /// This is the plain-text output that meters with a terminal or "print" mode send over a serial or USB serial port, and what the
 /// simulator sends.
@@ -81,17 +85,33 @@ public abstract class LineMeterDriver : IMeterDriver
 {
     public abstract string Name { get; }
 
+    /// <summary>
+    /// Exposures closer together than this are one burst: only the first is passed on, so a meter that repeats its result (or streams)
+    /// cannot fill reading after reading. Zero passes every line.
+    /// </summary>
+    public TimeSpan MinimumGap { get; init; }
+
+    /// <summary>The clock the gap is measured on; tests give their own.</summary>
+    public Func<DateTime> Now { get; init; } = () => DateTime.Now;
+
+    public virtual Task OpenAsync(CancellationToken cancel) => Task.CompletedTask;
+
     /// <summary>The next line, or null when the meter has gone away.</summary>
     protected abstract Task<string?> ReadLineAsync(CancellationToken cancel);
 
     public async IAsyncEnumerable<MeterExposure> ReadAsync([EnumeratorCancellation] CancellationToken cancel)
     {
+        DateTime? last = null;
         while (!cancel.IsCancellationRequested)
         {
             var line = await ReadLineAsync(cancel).ConfigureAwait(false);
             if (line is null) yield break;
             var readings = MeterLine.Parse(line);
-            if (readings.Count > 0) yield return new MeterExposure(DateTime.Now, readings, line.Trim());
+            if (readings.Count == 0) continue;
+            var now = Now();
+            if (last is { } previous && now - previous < MinimumGap) continue;
+            last = now;
+            yield return new MeterExposure(now, readings, line.Trim());
         }
     }
 
@@ -119,7 +139,7 @@ public sealed class SimulatedMeterDriver(TimeSpan interval, IEnumerable<string>?
         if (_lines is not null) return _lines.MoveNext() ? _lines.Current : null;
         double Scatter(double value, double percent) => value * (1 + percent / 100 * (_random.NextDouble() * 2 - 1));
         return string.Create(CultureInfo.InvariantCulture,
-            $"kV={Scatter(80, 0.6):0.0}; Dose={Scatter(1.20, 1.5):0.000} mGy; Time={Scatter(100, 0.5):0.0} ms");
+            $"kV={Scatter(80, 0.6):0.0} kV; Dose={Scatter(1.20, 1.5):0.000} mGy; Time={Scatter(100, 0.5):0.0} ms");
     }
 }
 
@@ -131,10 +151,14 @@ public sealed class SerialMeterDriver : LineMeterDriver
 {
     private readonly SerialPort _port;
 
+    /// <summary>Lines closer together than this are one burst (see <see cref="LineMeterDriver.MinimumGap"/>).</summary>
+    public static readonly TimeSpan BurstGap = TimeSpan.FromSeconds(1);
+
     public SerialMeterDriver(string portName, int baudRate)
     {
         _port = new SerialPort(portName, baudRate, Parity.None, 8, StopBits.One) { NewLine = "\n", ReadTimeout = 500 };
         PortName = portName;
+        MinimumGap = BurstGap;
     }
 
     public string PortName { get; }
@@ -156,18 +180,36 @@ public sealed class SerialMeterDriver : LineMeterDriver
         }
     }
 
+    /// <summary>
+    /// Opens the port, throws away what the meter sent before (<see cref="SerialPort.DiscardInBuffer"/>) and the rest of a line that was
+    /// arriving, so the first exposure read is a whole one made after Connect.
+    /// </summary>
+    public override Task OpenAsync(CancellationToken cancel) => Task.Run(() =>
+    {
+        _port.Open();
+        _port.DiscardInBuffer();
+        _skipPartialLine = true;   // until the port has been quiet once, the first line may be a tail
+    }, cancel);
+
+    private bool _skipPartialLine;
+
     protected override Task<string?> ReadLineAsync(CancellationToken cancel) => Task.Run<string?>(() =>
     {
-        if (!_port.IsOpen) _port.Open();
         while (!cancel.IsCancellationRequested)
         {
             try
             {
-                return _port.ReadLine().TrimEnd('\r');
+                var line = _port.ReadLine().TrimEnd('\r');
+                if (_skipPartialLine)
+                {
+                    _skipPartialLine = false;   // the tail of a line that was arriving when the port opened
+                    continue;
+                }
+                return line;
             }
             catch (TimeoutException)
             {
-                // no exposure yet: look at the cancellation again
+                _skipPartialLine = false;   // a quiet port: the next line starts clean
             }
         }
         return null;
@@ -184,6 +226,9 @@ public sealed class SerialMeterDriver : LineMeterDriver
 public sealed class UnsupportedMeterDriver(string name, string reason) : IMeterDriver
 {
     public string Name => name;
+
+    /// <summary>Throws <see cref="NotSupportedException"/> with the reason (the live meter link shows it).</summary>
+    public Task OpenAsync(CancellationToken cancel) => throw new NotSupportedException(reason);
 
 /// <summary>Throws <see cref="NotSupportedException"/> with the reason (the live meter link shows it).</summary>
     public IAsyncEnumerable<MeterExposure> ReadAsync(CancellationToken cancel) => throw new NotSupportedException(reason);
@@ -202,7 +247,7 @@ public static class MeterDrivers
     public static IReadOnlyList<MeterDriverKind> Kinds { get; } =
     [
         new(SerialLine, "Meter that sends text lines (serial or USB)", SerialMeterDriver.IsSupported,
-            SerialMeterDriver.IsSupported ? "For meters with a terminal or print mode: one exposure per line, such as kV=81.2; Dose=1.234 mGy."
+            SerialMeterDriver.IsSupported ? "For meters with a terminal or print mode: one exposure per line, such as kV=81.2 kV; Dose=1.234 mGy."
                 : "Serial ports are not available on this computer.", UsesPort: true),
         new("raysafe", "RaySafe X2 or Xi", false, "RaySafe has not published the meter's USB protocol, so Olympus cannot read it live. " + UseExport, false),
         new("radcal", "Radcal Accu-Gold", false, "Radcal has not published the Accu-Gold's protocol, so Olympus cannot read it live. " + UseExport, false),

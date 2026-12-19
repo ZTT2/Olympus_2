@@ -7,11 +7,20 @@ using Olympus_2.Services;
 namespace Olympus_2.Models.Testing;
 
 /// <summary>A meter's waveform export read into samples: time (ms), tube voltage (kV) and, when the export has it, the dose rate (its own unit).</summary>
+/// <see cref="TimeUnit"/> is the unit the file's time column was read in ("ms", "s" or "µs"); <see cref="TimeUnitAssumed"/>: the header did
+/// not say, so it was guessed (the viewer lets the user change it, <see cref="WithTimeUnit"/>).
 public sealed record KvWaveform(IReadOnlyList<double> TimeMs, IReadOnlyList<double> Kv, IReadOnlyList<double>? DoseRate, string? DoseRateUnit,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings, string TimeUnit = "ms", bool TimeUnitAssumed = false)
 {
     public int Count => TimeMs.Count;
     public bool HasDoseRate => DoseRate is not null;
+
+    /// <summary>The same samples with the time column read in <paramref name="unit"/> ("ms", "s" or "µs") instead.</summary>
+    public KvWaveform WithTimeUnit(string unit)
+    {
+        var scale = KvWaveforms.MsPer(unit) / KvWaveforms.MsPer(TimeUnit);
+        return this with { TimeMs = TimeMs.Select(t => t * scale).ToList(), TimeUnit = unit, TimeUnitAssumed = false };
+    }
 }
 
 /// <summary>A narrow excursion on the kV curve (an arcing spike or a dropout) at a time.</summary>
@@ -39,8 +48,12 @@ public sealed record WaveformMeasures(double PeakKv, double? MeanKv, double? Rip
 
 /// <summary>
 /// The kV waveform viewer's reader and measures (B3.26, b2 #13). Reads a meter's waveform export (CSV: a time column, a kV column and
-/// optionally a dose-rate column, found by header; the time in ms or s) and measures the curve:
+/// optionally a dose-rate column, found by a header that says rate or a per-time unit; the time in ms, s or µs, assumed ms when the
+/// header does not say) and measures the curve:
 /// <list type="bullet">
+/// <item>Peaks: the levels below are fractions of a robust peak, the median of the top tenth of the exposure's samples
+/// (<see cref="RobustTop"/>), so one arc or a noisy sample does not move them; Peak kV is the highest plateau sample once spikes are
+/// left out.</item>
 /// <item>Exposure time: between the first and last crossing of 50 % of the peak dose rate (the convention of non-invasive meters and of
 /// IEC 60601-2-54's irradiation time); without a dose rate, of 75 % of the peak kV (kV waveforms rise and fall faster than the
 /// output does), and the basis is said.</item>
@@ -48,7 +61,7 @@ public sealed record WaveformMeasures(double PeakKv, double? MeanKv, double? Rip
 /// <item>Ripple: (kV<sub>max</sub> − kV<sub>min</sub>) ÷ kV<sub>max</sub> × 100 over the plateau, the percentage ripple of IEC 60788
 /// (rm-36-17); spikes are left out first so that one arc does not read as ripple.</item>
 /// <item>Rise time: from 10 % to 90 % of the plateau's mean kV on the leading edge, interpolated between samples (IEEE Std 181-2011's
-/// transition duration).</item>
+/// transition duration); none when the record starts above 10 % (the rise was not recorded).</item>
 /// <item>Spikes and dropouts: on the plateau, a sample more than <see cref="SpikePercent"/> % above the median of its 7 neighbours, or
 /// below half the plateau's mean (a dropout).</item>
 /// </list>
@@ -57,9 +70,37 @@ public static class KvWaveforms
 {
     public const double SpikePercent = 10;
 
-    private static readonly string[] TimeHeaders = ["time", "t", "times", "timems", "times(s)", "ms", "s"];
+    /// <summary>The time units the viewer offers.</summary>
+    public static IReadOnlyList<string> TimeUnits { get; } = ["ms", "s", "µs"];
+
+    private static readonly string[] TimeHeaders = ["time", "t", "times", "timems", "ms", "s", "seconds", "milliseconds"];
     private static readonly string[] KvHeaders = ["kv", "kvp", "voltage", "tubevoltage", "u"];
-    private static readonly string[] RateHeaders = ["doserate", "rate", "airkermarate", "kermarate", "dose", "output", "exposurerate"];
+
+    /// <summary>Milliseconds in one <paramref name="unit"/> of time.</summary>
+    public static double MsPer(string unit) => unit switch
+    {
+        "s" => 1000,
+        "µs" => 0.001,
+        _ => 1
+    };
+
+    /// <summary>"ms", "s" or "µs" for a unit written in a header ("seconds", "msec", "us"), or null.</summary>
+    internal static string? TimeUnitOf(string? unit) => unit?.Trim().ToLowerInvariant() switch
+    {
+        "s" or "sec" or "secs" or "second" or "seconds" => "s",
+        "ms" or "msec" or "millisecond" or "milliseconds" => "ms",
+        "us" or "µs" or "μs" or "microsecond" or "microseconds" => "µs",
+        _ => null
+    };
+
+    /// <summary>A dose-rate column: its header says rate, or its unit is per time ("Dose (µGy/s)"); a plain "Dose" is not a rate.</summary>
+    private static bool IsRateHeader(string header)
+    {
+        var key = Key(header);
+        if (key.Length == 0 || KvHeaders.Contains(key) || TimeHeaders.Contains(key)) return false;
+        if (key.Contains("rate", StringComparison.Ordinal)) return true;
+        return UnitIn(header) is { } unit && System.Text.RegularExpressions.Regex.IsMatch(unit, @"/\s*(s|sec|min|h|hr|ms)\b");
+    }
 
     /// <summary>Reads the export; throws <see cref="FormatException"/> with a sentence for the user when it has no time or kV column.</summary>
     public static KvWaveform Parse(string text)
@@ -73,7 +114,10 @@ public static class KvWaveforms
         var headers = MeterImport.Split(lines[headerIndex], delimiter);
         var (time, kv, rate) = Columns(lines[headerIndex]);
         var timeHeader = headers[time];
-        double timeScale = UnitIn(timeHeader) is "s" or "sec" ? 1000 : UnitIn(timeHeader) is "us" or "µs" ? 0.001 : 1;
+        // the unit in brackets, or the header itself ("ms", "Seconds"); none said: milliseconds, unless the samples say seconds (below)
+        var said = TimeUnitOf(UnitIn(timeHeader)) ?? TimeUnitOf(Key(timeHeader) is "time" or "t" or "times" ? null : Key(timeHeader));
+        var timeUnit = said ?? "ms";
+        var timeScale = MsPer(timeUnit);
         string? rateUnit = rate >= 0 ? UnitIn(headers[rate]) : null;
         var warnings = new List<string>();
         var t = new List<double>();
@@ -93,16 +137,21 @@ public static class KvWaveforms
         }
 
         if (t.Count < 10) throw new FormatException("The file has fewer than 10 samples: export the waveform, not the summary.");
-        // a file in seconds without a unit in its header: a whole exposure under 10 "ms" means seconds
-        if (timeScale == 1 && UnitIn(timeHeader) is null && t[^1] - t[0] < 10) { for (var i = 0; i < t.Count; i++) t[i] *= 1000; }
-        return new KvWaveform(t, k, r, rateUnit, warnings);
+        // a file in seconds without a unit in its header: a whole record under 10 "ms" means seconds
+        if (said is null && t[^1] - t[0] < 10)
+        {
+            for (var i = 0; i < t.Count; i++) t[i] *= 1000;
+            timeUnit = "s";
+        }
+        return new KvWaveform(t, k, r, rateUnit, warnings, timeUnit, said is null);
     }
 
     private static (int Time, int Kv, int Rate) Columns(string line)
     {
         var cells = MeterImport.Split(line, MeterImport.DetectDelimiter(line)).Select(c => Key(c)).ToList();
         int Find(string[] names) => cells.FindIndex(c => names.Contains(c) || names.Any(n => n.Length > 2 && c.StartsWith(n, StringComparison.Ordinal)));
-        return (Find(TimeHeaders), Find(KvHeaders), Find(RateHeaders));
+        var raw = MeterImport.Split(line, MeterImport.DetectDelimiter(line));
+        return (Find(TimeHeaders), Find(KvHeaders), raw.ToList().FindIndex(IsRateHeader));
     }
 
     /// <summary>The header without its bracketed unit, letters and digits only.</summary>
@@ -129,14 +178,15 @@ public static class KvWaveforms
         ArgumentNullException.ThrowIfNull(wave);
         var t = wave.TimeMs;
         var kv = wave.Kv;
-        var peak = kv.Max();
-        if (!(peak > 0)) return new WaveformMeasures(0, null, null, null, null, "no exposure", null, null, []);
-        var (on, off) = Crossings(t, kv, 0.75 * peak);
+        // the levels the exposure is timed at come from a robust top (one arc or one noisy sample must not move them)
+        var top = RobustTop(kv);
+        if (!(top > 0)) return new WaveformMeasures(0, null, null, null, null, "no exposure", null, null, []);
+        var (on, off) = Crossings(t, kv, 0.75 * top);
         string basis;
         double? exposure;
-        if (wave.DoseRate is { } rate && rate.Max() > 0)
+        if (wave.DoseRate is { } rate && RobustTop(rate) is var rateTop && rateTop > 0)
         {
-            var (ron, roff) = Crossings(t, rate, 0.5 * rate.Max());
+            var (ron, roff) = Crossings(t, rate, 0.5 * rateTop);
             exposure = ron is { } a && roff is { } b ? b - a : null;
             basis = "50 % of the peak dose rate";
         }
@@ -147,10 +197,10 @@ public static class KvWaveforms
         }
 
         if (on is not { } start || off is not { } end || end <= start)
-            return new WaveformMeasures(peak, null, null, null, exposure, basis, null, null, []);
+            return new WaveformMeasures(top, null, null, null, exposure, basis, null, null, []);
         double trim = 0.1 * (end - start), p0 = start + trim, p1 = end - trim;
         var plateau = Enumerable.Range(0, t.Count).Where(i => t[i] >= p0 && t[i] <= p1).ToList();
-        if (plateau.Count < 3) return new WaveformMeasures(peak, null, null, null, exposure, basis, p0, p1, []);
+        if (plateau.Count < 3) return new WaveformMeasures(top, null, null, null, exposure, basis, p0, p1, []);
 
         var events = new List<WaveformEvent>();
         var spikes = new HashSet<int>();
@@ -174,8 +224,33 @@ public static class KvWaveforms
         if (clean.Count < 3) clean = plateau.Select(i => kv[i]).ToList();
         double mean = clean.Average(), max = clean.Max(), min = clean.Min();
         var ripple = (max - min) / max * 100;
-        double? rise = Crossings(t, kv, 0.9 * mean).On is { } t90 && Crossings(t, kv, 0.1 * mean).On is { } t10 && t90 >= t10 ? t90 - t10 : null;
-        return new WaveformMeasures(peak, mean, ripple, rise, exposure, basis, p0, p1, events);
+        // the rise only when the record shows it starting: a file that begins above 10 % has no rise to measure
+        double? rise = RisingCrossing(t, kv, 0.1 * mean) is { } t10 && RisingCrossing(t, kv, 0.9 * mean) is { } t90 && t90 >= t10 ? t90 - t10 : null;
+        return new WaveformMeasures(max, mean, ripple, rise, exposure, basis, p0, p1, events);
+    }
+
+    /// <summary>
+    /// A peak no single sample can move: the median of the highest tenth of the samples above 10 % of the 99th percentile (the exposure's
+    /// samples, however long the record is around them).
+    /// </summary>
+    public static double RobustTop(IReadOnlyList<double> y)
+    {
+        if (y.Count == 0) return 0;
+        var sorted = y.Where(double.IsFinite).OrderBy(v => v).ToList();
+        if (sorted.Count == 0) return 0;
+        var p99 = sorted[(int)Math.Floor(0.99 * (sorted.Count - 1))];
+        if (!(p99 > 0)) return 0;
+        var on = sorted.Where(v => v >= 0.1 * p99).ToList();
+        var decile = on.Skip((int)Math.Floor(0.9 * on.Count)).ToList();
+        return decile[decile.Count / 2];
+    }
+
+    /// <summary>The first time <paramref name="y"/> rises through <paramref name="level"/> from below it, interpolated; null when it never does.</summary>
+    internal static double? RisingCrossing(IReadOnlyList<double> t, IReadOnlyList<double> y, double level)
+    {
+        for (var i = 1; i < y.Count; i++)
+            if (y[i - 1] < level && y[i] >= level) return Lerp(t[i - 1], t[i], y[i - 1], y[i], level);
+        return null;
     }
 
     /// <summary>The first rising and the last falling crossing of <paramref name="level"/>, interpolated between samples.</summary>

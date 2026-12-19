@@ -19,14 +19,17 @@ public sealed partial class CertificateFindingRow(CertificateFinding finding, st
 {
     public CertificateFinding Finding { get; } = finding;
 
-    /// <summary>Ticked: Use These fills its field. A row with a warning starts unticked.</summary>
-    [ObservableProperty] private bool _isUsed = warning is null && finding.Field != CertificateField.SerialNumber;
+    /// <summary>
+    /// Ticked: Use These fills its field. A row with a warning starts unticked, and so do the calibration coefficient and the beam-quality
+    /// factors: they change every later dose, so the physicist ticks them after checking them against the certificate.
+    /// </summary>
+    [ObservableProperty] private bool _isUsed = warning is null && finding.Field is not (CertificateField.SerialNumber or CertificateField.CalibrationFactor or CertificateField.QualityFactors);
 
     public string Label => Finding.Label;
     public string Value => Finding.Field == CertificateField.QualityFactors ? FactorsText(Finding.Value) : Finding.Value;
     public string PageText => Finding.PageText;
     public string Snippet => Finding.Snippet;
-    public string? Warning { get; } = warning;
+    public string? Warning { get; } = warning ?? finding.Note;
     public bool HasWarning => Warning is not null;
 
     /// <summary>A serial number only checks the certificate is this instrument's: nothing to fill.</summary>
@@ -130,7 +133,7 @@ public partial class RecordCalibrationViewModel
     {
         foreach (var finding in findings)
         {
-            if (Findings.Any(r => r.Finding.Field == finding.Field && r.Finding.Value == finding.Value)) continue;
+            if (Findings.Any(r => r.Finding.Field == finding.Field && r.Finding.Value == finding.Value && r.Finding.Qualifier == finding.Qualifier)) continue;
             string? warning = null;
             if (finding.Field == CertificateField.SerialNumber && !string.IsNullOrWhiteSpace(Instrument.SerialNumber) &&
                 !SameSerial(finding.Value, Instrument.SerialNumber))
@@ -183,6 +186,11 @@ public partial class RecordCalibrationViewModel
     [RelayCommand]
     private void UseFindings()
     {
+        if (Findings.Where(r => r.IsUsed && r.CanUse).GroupBy(r => r.Finding.Field).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        {
+            CertificateMessage = $"Tick one {twice.First().Finding.Label.Split(" · ")[0].ToLowerInvariant()} only: {twice.Count()} are ticked.";
+            return;
+        }
         var used = 0;
         foreach (var row in Findings.Where(r => r.IsUsed && r.CanUse))
         {

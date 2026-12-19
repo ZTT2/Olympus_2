@@ -362,6 +362,8 @@ public static class DicomFileReader
         ("Field strength", DicomTag.MagneticFieldStrength),
         ("SID", DicomTag.DistanceSourceToDetector),
         ("SOD", DicomTag.DistanceSourceToPatient),
+        ("Presentation intent", DicomTag.PresentationIntentType),
+        ("Shutter", DicomTag.ShutterShape),
         (Models.Imaging.ExposureIndexReading.EiName, DicomTag.ExposureIndex),
         (Models.Imaging.ExposureIndexReading.TargetName, DicomTag.TargetExposureIndex),
         (Models.Imaging.ExposureIndexReading.DiName, DicomTag.DeviationIndex),

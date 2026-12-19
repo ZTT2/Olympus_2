@@ -98,4 +98,15 @@ public class LightFieldAnalyzerTests
         Assert.Equal(LightFieldAnalyzer.AnalyzerId, PhantomAnalyzers.Choose("DX", "Light field congruence")?.Id);
         Assert.NotEqual(LightFieldAnalyzer.AnalyzerId, PhantomAnalyzers.Choose("DX", "Chest PA")?.Id);
     }
+
+    [Fact]
+    public void A_marker_belongs_to_one_corner_at_most()
+    {
+        // a small field: one marker sits within reach of both upper corners, the nearer one takes it
+        var field = new LightFieldAnalyzer.Field(0, 40, 0, 100, 1, 0, null);
+        var corners = LightFieldAnalyzer.CornerMarkers(field, [new LightFieldAnalyzer.Marker(15, 2, 20)]);
+
+        Assert.Single(corners, c => c.Marker is not null);
+        Assert.Equal("Upper left", corners.Single(c => c.Marker is not null).Name);
+    }
 }

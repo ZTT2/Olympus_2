@@ -32,7 +32,7 @@ public class LiveMeterTests
     [InlineData("", 0)]
     public void Commas_bare_values_and_noise_lines(string line, int count) => Assert.Equal(count, MeterLine.Parse(line).Count);
 
-    private static readonly IReadOnlyList<MeterReading> Exposure = MeterLine.Parse("kV=81.2; Dose=1234 µGy; Time=100.1 ms");
+    private static readonly IReadOnlyList<MeterReading> Exposure = MeterLine.Parse("kV=81.2 kV; Dose=1234 µGy; Time=100.1 ms");
 
     [Fact]
     public void The_value_in_the_readings_unit_is_picked_and_converted()
@@ -46,7 +46,7 @@ public class LiveMeterTests
     }
 
     [Fact]
-    public void A_kV_value_without_a_unit_goes_into_a_kVp_reading_by_its_name()
+    public void A_kV_value_goes_into_a_kVp_reading()
     {
         var pick = LiveMeterRouting.Pick(Exposure, "kVp", "Measured kVp");
 
@@ -64,11 +64,45 @@ public class LiveMeterTests
     }
 
     [Fact]
-    public void Several_values_and_no_unit_or_name_is_refused()
+    public void A_value_without_a_unit_never_goes_into_a_reading_with_one()
+    {
+        var pick = LiveMeterRouting.Pick(MeterLine.Parse("kV=81.2"), "kV", "Measured kV");
+
+        Assert.Null(pick.Value);
+        Assert.Contains("without a unit", pick.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Several_values_in_the_readings_unit_need_the_label_to_name_one()
+    {
+        var both = MeterLine.Parse("Dose1=1.1 mGy; Dose2=2.2 mGy");
+
+        Assert.Null(LiveMeterRouting.Pick(both, "mGy", "Output").Value);
+        Assert.Equal(2.2, LiveMeterRouting.Pick(both, "mGy", "Dose2 reading").Value);
+    }
+
+    [Fact]
+    public void A_reading_without_a_unit_takes_a_value_only_by_its_name()
     {
         Assert.Null(LiveMeterRouting.Pick(Exposure, null, "Reading").Value);
         Assert.Equal(100.1, LiveMeterRouting.Pick(Exposure, null, "Time").Value);
-        Assert.Equal(1.2, LiveMeterRouting.Pick(MeterLine.Parse("1.2 mGy"), null, "Anything").Value);
+        Assert.Null(LiveMeterRouting.Pick(MeterLine.Parse("1.2 mGy"), null, "Anything").Value);
+        Assert.Equal(1.2, LiveMeterRouting.Pick(MeterLine.Parse("1.2"), null, "Anything").Value);
+    }
+
+    [Fact]
+    public async Task Lines_closer_than_the_minimum_gap_are_one_burst()
+    {
+        var times = new Queue<DateTime>([new(2026, 1, 1, 10, 0, 0), new(2026, 1, 1, 10, 0, 0, 200), new(2026, 1, 1, 10, 0, 2)]);
+        await using var driver = new SimulatedMeterDriver(TimeSpan.Zero, ["kV=80.1 kV", "kV=80.1 kV", "kV=80.3 kV"])
+        {
+            MinimumGap = TimeSpan.FromSeconds(1),
+            Now = () => times.Dequeue()
+        };
+        var values = new List<double>();
+        await foreach (var exposure in driver.ReadAsync(TestContext.Current.CancellationToken)) values.Add(exposure.Readings[0].Value!.Value);
+
+        Assert.Equal([80.1, 80.3], values);
     }
 
     [Fact]
@@ -87,7 +121,7 @@ public class LiveMeterTests
         var kind = MeterDrivers.Kinds.Single(k => k.Id == "raysafe");
         await using var driver = MeterDrivers.Create(kind, null, 9600);
 
-        var e = Assert.Throws<NotSupportedException>(() => driver.ReadAsync(CancellationToken.None));
+        var e = await Assert.ThrowsAsync<NotSupportedException>(() => driver.OpenAsync(CancellationToken.None));
         Assert.Contains("Import meter file", e.Message, StringComparison.Ordinal);
     }
 

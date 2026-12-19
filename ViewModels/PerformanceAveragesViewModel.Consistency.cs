@@ -44,8 +44,9 @@ public sealed partial class PerformanceAveragesViewModel
             : $"{ConsistencyFindings.Count.Plural("finding")} across {ConsistencyTests.Count.Plural("test")} measured by more than one physicist.";
 
     public string ConsistencyMethod =>
-        $"Each physicist against everyone else on this make and model (Welch's t-test, Holm-adjusted for the many comparisons). Flagged: p < {PhysicistConsistency.Alpha:0.00} " +
-        $"and at least {PhysicistConsistency.MinDiffPercent:0} % apart, with {PhysicistConsistency.MinResults} results on {PhysicistConsistency.MinUnits} units or more. " +
+        "Each physicist against everyone else on the units both measured (paired t-test, Holm-adjusted for the many comparisons). " +
+        $"Flagged: p < {PhysicistConsistency.Alpha:0.00} and at least {PhysicistConsistency.MinDiffPercent:0} % apart (near zero: " +
+        $"{PhysicistConsistency.MinEffectSd:0} SD), with {PhysicistConsistency.MinResults} results and {PhysicistConsistency.MinUnits} shared units or more. " +
         "Units differ too: talk about methods, not mistakes.";
 
     /// <summary>The results split by physicist; null when the account may not see them (nothing is read then).</summary>

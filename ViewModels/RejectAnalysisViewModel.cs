@@ -116,6 +116,12 @@ public sealed partial class RejectAnalysisViewModel : ViewModelBase
                 Problem = "Images taken is less than the number of rejects in the log.";
                 return;
             }
+            if (taken is null && images.Count > 0 && images.All(i => i.Rejected))
+            {
+                // a rejects-only log: a rate needs the number of images taken, which the log cannot give
+                Problem = $"Every row of the log is a reject ({images.Count}). Type the number of images taken in the period to get the reject rate.";
+                return;
+            }
             Problem = images.Count == 0 ? "No row could be read." : null;
             if (images.Count > 0) Summary = RejectAnalysis.Analyse(images, taken);
             Warnings = warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings);

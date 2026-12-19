@@ -16,7 +16,7 @@ namespace Olympus_2.ViewModels;
 /// reading (the one the DICOM Viewer's Send to reading uses), then moves on to the next reading as Enter does. Which value goes in is
 /// <see cref="LiveMeterRouting.Pick"/>'s choice; a value that does not fit is not entered and the panel says why.
 /// </summary>
-public sealed partial class LiveMeterViewModel : ObservableObject
+public sealed partial class LiveMeterViewModel : ViewModelBase
 {
     public const int DefaultBaudRate = 9600;
     public static IReadOnlyList<int> BaudRates { get; } = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
@@ -70,53 +70,76 @@ public sealed partial class LiveMeterViewModel : ObservableObject
         if (Port is null || !Ports.Contains(Port)) Port = Ports.Count > 0 ? Ports[0] : null;
     }
 
+    /// <summary>The read loop of the open connection, awaited by <see cref="CloseAsync"/> before the driver is disposed.</summary>
+    private Task? _loop;
+
     [RelayCommand(CanExecute = nameof(CanConnect))]
-    private async Task Connect()
+    private Task Connect()
     {
         _cancel = new CancellationTokenSource();
-        var cancel = _cancel.Token;
         _driver = _create(Kind, Port, BaudRate);
         IsConnected = true;
-        Status = $"Connected to {_driver.Name}. Click a reading, then make an exposure.";
-        try
-        {
-            await foreach (var exposure in _driver.ReadAsync(cancel).ConfigureAwait(false))
-                await Dispatcher.UIThread.InvokeAsync(() => Deliver(exposure));
-            await Dispatcher.UIThread.InvokeAsync(() => Stopped("The meter stopped sending."));
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() => Stopped("Disconnected."));
-        }
-        catch (UnauthorizedAccessException)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() => Stopped("The port is in use by another program."));
-        }
-        catch (NotSupportedException e) { await Failed(e); }
-        catch (System.IO.IOException e) { await Failed(e); }
-        catch (InvalidOperationException e) { await Failed(e); }
-        catch (ArgumentException e) { await Failed(e); }
+        Status = $"Connecting to {_driver.Name}…";
+        _loop = Run(_driver, _cancel.Token);
+        return _loop;
     }
 
-    /// <summary>The link stopped on an error: the panel shows its message.</summary>
-    private async Task Failed(Exception e) => await Dispatcher.UIThread.InvokeAsync(() => Stopped(e.Message));
+    /// <summary>Opens the driver once, then enters each exposure until the meter stops, the user disconnects or an error ends it.</summary>
+    private async Task Run(IMeterDriver driver, CancellationToken cancel)
+    {
+        var why = "The meter stopped sending (unplugged or switched off?).";
+        var problem = await AttemptAsync(async () =>
+        {
+            try
+            {
+                await driver.OpenAsync(cancel).ConfigureAwait(false);
+                await Dispatcher.UIThread.InvokeAsync(() => Status = $"Connected to {driver.Name}. Click a reading, then make an exposure.");
+                await foreach (var exposure in driver.ReadAsync(cancel).ConfigureAwait(false))
+                    await Dispatcher.UIThread.InvokeAsync(() => Deliver(exposure));
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                why = "Disconnected.";
+            }
+            catch (UnauthorizedAccessException)
+            {
+                why = "The port is in use by another program. Close it and connect again.";
+            }
+            catch (System.IO.IOException)
+            {
+                why = "The meter was unplugged or stopped answering. Plug it in and connect again.";
+            }
+            catch (NotSupportedException e)
+            {
+                why = e.Message;
+            }
+        }, "The meter link stopped on an error.").ConfigureAwait(false);
+        await Dispatcher.UIThread.InvokeAsync(() => Stopped(problem ?? why));
+    }
 
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private void Disconnect() => _cancel?.Cancel();
 
-    /// <summary>Stops the link (the testing dialog closed).</summary>
-    public void Close()
+    /// <summary>Stops the link and waits for its read loop before letting go of the port (the panel or the testing dialog closed).</summary>
+    public async Task CloseAsync()
     {
         _cancel?.Cancel();
-        if (_driver is { } driver) _ = driver.DisposeAsync().AsTask();
-        _driver = null;
+        if (_loop is { } loop) await loop.ConfigureAwait(false);
     }
+
+    /// <summary><see cref="CloseAsync"/> without waiting (from a close event).</summary>
+    public void Close() => _ = CloseAsync();
 
     private void Stopped(string why)
     {
         IsConnected = false;
         Status = why;
-        Close();
+        _loop = null;
+        var driver = _driver;
+        _driver = null;
+        _cancel?.Dispose();
+        _cancel = null;
+        if (driver is not null) _ = driver.DisposeAsync().AsTask();
     }
 
     /// <summary>Enters <paramref name="exposure"/>'s value in the focused reading (UI thread; tests call it directly).</summary>

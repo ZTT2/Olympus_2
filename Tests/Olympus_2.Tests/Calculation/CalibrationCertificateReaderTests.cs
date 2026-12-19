@@ -49,7 +49,7 @@ public class CalibrationCertificateReaderTests
         Assert.Equal(70, CalibrationCertificateReader.KvOf("RQR", 5));
         Assert.Equal(28, CalibrationCertificateReader.KvOf("RQR-M", 2));
         Assert.Null(CalibrationCertificateReader.KvOf("RQT", 3));
-        Assert.Equal((80d, 1.005), CalibrationCertificateReader.QualityFactor("80 kVp   2.85 mm Al   1.005"));
+        Assert.Equal(("", 80d, 1.005), CalibrationCertificateReader.QualityFactor("80 kVp   2.85 mm Al   1.005"));
         Assert.Null(CalibrationCertificateReader.QualityFactor("Chamber volume 6.0 cc"));
     }
 
@@ -88,4 +88,56 @@ public class CalibrationCertificateReaderTests
         Assert.Equal("70=1.012;100=1.006", findings.Single(f => f.Field == CertificateField.QualityFactors).Value);
         Assert.Contains("Read this calibration certificate", CertificateAssistant.Prompt(["page text"]));
     }
+
+    [Fact]
+    public void The_factor_is_read_from_the_column_under_the_kQ_header()
+    {
+        var findings = CalibrationCertificateReader.Read(["Beam quality   kV   Ratio   kQ\nRQR 5   70   0.985   1.012\nRQR 8   100   0.990   1.006"]);
+
+        Assert.Equal("70=1.012;100=1.006", findings.Single(f => f.Field == CertificateField.QualityFactors).Value);
+    }
+
+    [Fact]
+    public void Factors_of_two_beam_series_are_listed_apart_with_a_note()
+    {
+        var findings = CalibrationCertificateReader.Read(["RQR 5   2.58   1.012\nRQA 5   6.80   1.025"])
+            .Where(f => f.Field == CertificateField.QualityFactors).ToList();
+
+        Assert.Equal(2, findings.Count);
+        Assert.Equal(["RQR", "RQA"], findings.Select(f => f.Qualifier));
+        Assert.Equal("70=1.012", findings[0].Value);
+        Assert.All(findings, f => Assert.Contains("RQR and RQA", f.Note, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Several_coefficients_are_each_listed_with_their_quality()
+    {
+        var findings = CalibrationCertificateReader.Read(["RQR 5 calibration coefficient 4.83E+07 Gy/C\nRQA 5 calibration coefficient 4.91E+07 Gy/C"])
+            .Where(f => f.Field == CertificateField.CalibrationFactor).ToList();
+
+        Assert.Equal(["Calibration factor · RQR 5", "Calibration factor · RQA 5"], findings.Select(f => f.Label));
+    }
+
+    [Theory]
+    [InlineData("Expanded uncertainty: 2.1 % (k = 2) at a confidence level of 95 %", "2.1")]
+    [InlineData("The uncertainty is stated at the 95 % confidence level", null)]
+    [InlineData("Uncertainty of the reading: 25 %", null)]
+    public void An_uncertainty_is_not_a_confidence_level_or_above_20_percent(string line, string? expected) =>
+        Assert.Equal(expected, CalibrationCertificateReader.Uncertainty(line));
+
+    [Fact]
+    public void A_calibration_and_a_due_date_on_one_line_are_both_read()
+    {
+        var findings = CalibrationCertificateReader.Read(["Calibration date: 2026-11-21     Due date: 2027-11-21"]);
+
+        Assert.Equal("2026-11-21", findings.Single(f => f.Field == CertificateField.CalibrationDate).Value);
+        Assert.Equal("2027-11-21", findings.Single(f => f.Field == CertificateField.DueDate).Value);
+    }
+
+    [Theory]
+    [InlineData("8.1 x 10^6", 8.1e6)]
+    [InlineData("8.1 × 10^-3", 8.1e-3)]
+    [InlineData("1,012", 1.012)]
+    public void Numbers_in_the_forms_certificates_print(string text, double expected) =>
+        Assert.Equal(expected, CalibrationCertificateReader.Number(text)!.Value, precision: 12);
 }

@@ -106,4 +106,51 @@ public class KvWaveformTests
         Assert.False(dropout.IsSpike);
         Assert.Equal(90, dropout.TimeMs, tolerance: 0.01);
     }
+
+    [Fact]
+    public void A_plain_dose_column_is_not_a_dose_rate_and_an_unsaid_time_unit_is_assumed()
+    {
+        var wave = KvWaveforms.Parse(Csv(timeHeader: "Time").Replace("Dose rate (uGy/s)", "Dose (mGy)", StringComparison.Ordinal));
+
+        Assert.False(wave.HasDoseRate);
+        Assert.True(wave.TimeUnitAssumed);
+        Assert.Equal("ms", wave.TimeUnit);
+        var seconds = wave.WithTimeUnit("s");
+        Assert.Equal(150_000, seconds.TimeMs[^1], precision: 6);
+        Assert.False(seconds.TimeUnitAssumed);
+    }
+
+    [Theory]
+    [InlineData("Time (seconds)", 0.001)]
+    [InlineData("Seconds", 0.001)]
+    [InlineData("Time (ms)", 1)]
+    public void The_time_unit_in_the_header_is_read(string header, double scale)
+    {
+        var wave = KvWaveforms.Parse(Csv(timeHeader: header, timeScale: scale));
+
+        Assert.Equal(150, wave.TimeMs[^1], precision: 3);
+        Assert.False(wave.TimeUnitAssumed);
+    }
+
+    [Fact]
+    public void No_rise_time_when_the_record_starts_after_the_rise()
+    {
+        var lines = Csv().Split('\n').ToList();
+        var header = lines.FindIndex(l => l.StartsWith("Time", StringComparison.Ordinal));
+        var kept = lines.Take(header + 1).Concat(lines.Skip(header + 1).Where(l => l.Length > 0 && double.Parse(l.Split(',')[0], CultureInfo.InvariantCulture) >= 30));
+        var m = KvWaveforms.Measure(KvWaveforms.Parse(string.Join('\n', kept)));
+
+        Assert.Null(m.RiseTimeMs);
+        Assert.NotNull(m.MeanKv);
+    }
+
+    [Fact]
+    public void One_arc_does_not_move_the_levels_the_exposure_is_timed_at()
+    {
+        var clean = KvWaveforms.Measure(KvWaveforms.Parse(Csv(doseRate: false)));
+        var arced = KvWaveforms.Measure(KvWaveforms.Parse(Csv(doseRate: false, spike: true)));
+
+        Assert.Equal(clean.ExposureTimeMs!.Value, arced.ExposureTimeMs!.Value, precision: 6);
+        Assert.Equal(82, arced.PeakKv, tolerance: 0.01);   // the spike to 100 kV is not the peak
+    }
 }

@@ -21,6 +21,7 @@ public static class PhantomQaSeries
         ("TE", QaAttributes.EchoTimeMs), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
         ("Exposure (mAs)", QaAttributes.ExposureMas), ("mA", QaAttributes.TubeCurrentMa),
         ("SID", QaAttributes.SidMm), ("SOD", QaAttributes.SodMm),
+        ("Presentation intent", QaAttributes.PresentationIntent), ("Shutter", QaAttributes.ShutterShape),
     };
 
     /// <summary>

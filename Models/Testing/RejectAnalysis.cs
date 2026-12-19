@@ -44,7 +44,7 @@ public sealed record RejectSummary(int Rejected, int Taken, DateTime? From, Date
 
     /// <summary>Above, within or below the TG-151 range, in a sentence.</summary>
     public string Verdict => RatePercent > RejectAnalysis.UpperPercent
-        ? $"{RateText} is above the {RejectAnalysis.UpperPercent:0} % investigation level: look at the leading reasons and body parts."
+        ? $"{RateText} is above the {RejectAnalysis.UpperPercent:0} % investigation level for adult radiography: look at the leading reasons and body parts."
         : RatePercent < RejectAnalysis.LowerPercent
             ? $"{RateText} is below {RejectAnalysis.LowerPercent:0} %: check that rejected images are being recorded (and not deleted at the console)."
             : $"{RateText} is within the {RejectAnalysis.LowerPercent:0}–{RejectAnalysis.UpperPercent:0} % range (target {RejectAnalysis.TargetPercent:0} %).";
@@ -60,7 +60,8 @@ public sealed record RejectSummary(int Rejected, int Taken, DateTime? From, Date
 /// The repeat and reject analysis of a DR reject log (B3.23, b2 #14). Targets from AAPM Task Group 151 (Jones AK et al., "Ongoing quality
 /// control in digital radiography: Report of AAPM Imaging Physics Committee Task Group 151", Med Phys 42(11):6658–6670, 2015): a target
 /// overall reject rate of 8 % for DR; investigate above 10 %, and below 5 % (too few rejects usually means rejects are not recorded).
-/// A breakdown line is flagged when it is above 10 % on at least <see cref="MinGroupImages"/> images (fewer is too noisy to act on).
+/// The targets are for adult radiography; paediatric imaging is not covered by them. A breakdown line is flagged when it is above 10 % on at
+/// least <see cref="MinGroupImages"/> images (fewer is too noisy to act on).
 /// </summary>
 public static class RejectAnalysis
 {
