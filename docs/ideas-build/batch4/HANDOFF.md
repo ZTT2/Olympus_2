@@ -36,3 +36,10 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
   version 2.110.0, SyncSchema 82 (G2 image hashes) and 83 (G3 patient size, local only), D388 (G2), D389 (G3).
   Test failures that also fail on master (checked on origin/master a3d0f2a): InputPageEntryViewTests x2,
   NativePixelReaderTests import, DesignerViewsTests graph view, UiStyleServiceTests.No_style_moves_a_control parts 3/5/6(/9).
+
+### 2026-12-19: wave 1 on master
+- Merged to master as 21386c6d (2.110.0, SyncSchema 83, D388/D389). Built: B4.01-B4.04, B4.07, B4.08, B4.12, B4.13, B4.14, B4.20.
+- Full Olympus_2.Tests did not finish in the cloud (90-min limit). The other test projects are all green. Filtered runs show no new failures against master.
+- Mac release: coordinating with the batch 3 thread, which is releasing 2.109.0. The aim is one release.sh run for 2.110.0.
+- Wave 2 (G4: B4.05, B4.06; G5: B4.09, B4.10, B4.15, B4.16, B4.18) is building from 3ca6da96. At merge, rebase onto master, take SyncSchema 84+, D390+ and version 2.111.0.
+- Open LOW sync findings: #5 (display-name check), #7 (Entity vs EntityUid), #8 (more LiveWatch tests).
