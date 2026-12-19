@@ -68,8 +68,8 @@ public static class PixelDrivenBackprojection
                     double u = u0[j] + row * duRow[j], du = duCol[j];
                     for (int col = 0; col < m; col++, u += du)
                     {
-                        double fl = Math.Floor(u);
-                        int i = (int)fl;
+                        int i = Numerics.FastFloor.ToInt(u);
+                        double fl = i;
                         if ((uint)i >= (uint)(bins - 1)) continue;
                         double f = u - fl;
                         float a = filtered.Values[q0 + i], b = filtered.Values[q0 + i + 1];

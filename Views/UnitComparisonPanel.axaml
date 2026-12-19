@@ -119,7 +119,7 @@
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
                         <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="By year" />
-                            <ComboBox Grid.Column="1" HorizontalAlignment="Right" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ComparisonRows}"
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Right" AutomationProperties.Name="Test" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ComparisonRows}"
                                       SelectedItem="{Binding SelectedComparison}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ComparisonRow">

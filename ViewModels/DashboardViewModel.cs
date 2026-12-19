@@ -76,7 +76,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     public int CalibrationDueCount => DueCalibrations.Count(c => !c.IsExpired);
 
     private void LoadDueCalibrations() =>
-        _ = Loading.Run(CalibrationsLoad, () => InstrumentManager.GetCalibrationsDue(DateTime.Today), items =>
+        _ = Loading.RunHeavy(CalibrationsLoad, () => InstrumentManager.GetCalibrationsDue(DateTime.Today), items =>
         {
             DueCalibrations.ReplaceAll(items);
             _calibrationsKnown = true;

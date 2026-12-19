@@ -262,7 +262,7 @@ public sealed partial class SqliteRowStore : IRowStore
     /// <summary>
     /// History, conflicts and deleted rows never keep the file of an email of Send later (its name, size and checksum stay), the text, version
     /// line, log lines and picture of a problem report (Q23), the file that a service engineer sent through a link (Q91; its name stays), or the
-    /// patient and the letter of a fetal dose request (D384; only the live row holds them).
+    /// patient and the letter of a fetal dose request (D385; only the live row holds them).
     /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
         string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)

@@ -106,6 +106,12 @@ public sealed class DoseChart : QcCanvas
         e.Handled = true;
     }
 
+    /// <summary>Dotted style of the typical-value lines (1 on, 3 off).</summary>
+    private static readonly DashStyle DottedDash = new(new double[] { 1, 3 }, 0);
+
+    /// <summary>Dashed style of the today line (2 on, 2 off).</summary>
+    private static readonly DashStyle TodayDash = new(new double[] { 2, 2 }, 0);
+
     public override void Render(DrawingContext context)
     {
         _hits.Clear();
@@ -119,7 +125,7 @@ public sealed class DoseChart : QcCanvas
         var p = Palette;
         var pad = p.MarkSize / 2;
         var panelWidth = Bounds.Width / series.Count;
-        var grid = new Pen(p.Line, 1);
+        var grid = DrawingCache.GetPen(p.Line, 1);
         var caption = Text("0", p.Caption, p.Muted).Height;
         for (var i = 0; i < series.Count; i++)
         {
@@ -156,7 +162,7 @@ public sealed class DoseChart : QcCanvas
             DrawMonths(context, window, left, right, bottom + pad / 4, onTop: false);
             DrawToday(context, window, X, top, bottom);
 
-            var dashed = new Pen(p.Due, 1.5, new DashStyle(new double[] { 4, 3 }, 0));
+            var dashed = DrawingCache.GetPen(p.Due, 1.5, DrawingCache.Dash43);
             foreach (var level in s.Levels)
             {
                 var y = Y(level);
@@ -167,7 +173,7 @@ public sealed class DoseChart : QcCanvas
             }
 
             // DOS.14: typical values (radiography projections) dotted in the muted colour, named at the left; not notification levels.
-            var dotted = new Pen(p.Muted, 1, new DashStyle(new double[] { 1, 3 }, 0));
+            var dotted = DrawingCache.GetPen(p.Muted, 1, DottedDash);
             foreach (var reference in s.References)
             {
                 var y = Y(reference.EsdMgy);
@@ -185,7 +191,7 @@ public sealed class DoseChart : QcCanvas
     {
         var p = Palette;
         var pad = p.MarkSize / 2;
-        var grid = new Pen(p.Line, 1);
+        var grid = DrawingCache.GetPen(p.Line, 1);
         var titles = series.Select(s => Text(s.ExamType, p.Small, p.Text, semibold: true)).ToList();
         var subs = series.Select(s => Text(s.Quantity.Name, p.Caption, p.Muted)).ToList();
         var left = titles.Concat(subs).Max(t => t.Width) + 2 * pad;
@@ -238,8 +244,8 @@ public sealed class DoseChart : QcCanvas
         {
             if (point.IsAbove && !point.IsDimmed)
                 using (context.PushOpacity(0.35))
-                    context.DrawEllipse(null, new Pen(p.Due, 2), at, r * 1.7, r * 1.7);
-            context.DrawEllipse(fill, new Pen(selected ? p.Text : point.Value is null ? p.Muted : p.Card, selected ? 2.5 : 1.5), at, r, r);
+                    context.DrawEllipse(null, DrawingCache.GetPen(p.Due, 2), at, r * 1.7, r * 1.7);
+            context.DrawEllipse(fill, DrawingCache.GetPen(selected ? p.Text : point.Value is null ? p.Muted : p.Card, selected ? 2.5 : 1.5), at, r, r);
             if (withLabel && (showValue || selected))
             {
                 var label = Text(point.ValueText, p.Caption, point.IsAbove ? p.Due : p.Lead, semibold: true);
@@ -274,7 +280,7 @@ public sealed class DoseChart : QcCanvas
     {
         if (!window.Contains(window.Today)) return;
         var at = x(window.Today);
-        context.DrawLine(new Pen(Palette.Accent, 1.5, new DashStyle(new double[] { 2, 2 }, 0)), new Point(at, top), new Point(at, bottom));
+        context.DrawLine(DrawingCache.GetPen(Palette.Accent, 1.5, TodayDash), new Point(at, top), new Point(at, bottom));
     }
 
     /// <summary><paramref name="text"/> cut with an ellipsis to fit <paramref name="width"/>.</summary>
@@ -339,7 +345,7 @@ public sealed class DoseLevelGauge : QcCanvas
         var bar = p.MarkSize / 3;
         var top = p.MarkSize / 8;
         var track = new Rect(0, top, Bounds.Width, bar);
-        context.DrawRectangle(p.Weekend, new Pen(p.Line, 1), track, bar / 2, bar / 2);
+        context.DrawRectangle(p.Weekend, DrawingCache.GetPen(p.Line, 1), track, bar / 2, bar / 2);
         if (level.Value is { } v)
             context.DrawRectangle(level.IsAbove ? p.Due : p.Accent, null,
                 new Rect(0, top, Math.Max(bar, scale.Fraction(v) * Bounds.Width), bar), bar / 2, bar / 2);
@@ -347,7 +353,7 @@ public sealed class DoseLevelGauge : QcCanvas
         foreach (var l in Levels ?? Array.Empty<double>())
         {
             var x = scale.Fraction(l) * Bounds.Width;
-            context.DrawLine(new Pen(p.Due, 2), new Point(x, top - bar / 2), new Point(x, top + bar * 1.5));
+            context.DrawLine(DrawingCache.GetPen(p.Due, 2), new Point(x, top - bar / 2), new Point(x, top + bar * 1.5));
             var label = Text(level.Quantity.FormatLevel(l), p.Caption, p.Due);
             var lx = Math.Clamp(x - label.Width / 2, 0, Math.Max(0, Bounds.Width - label.Width));
             if (lx <= lastRight) continue;

@@ -27,7 +27,7 @@ public static class FetalDoseWrites
     public const int MaxMrnLength = 32, MaxNameLength = 200, MaxExamsLength = 500;
 
     /// <summary>
-    /// The practice setting (administrators only) that lets a site send the patient's MRN, name and birth date with a request (D384). On by
+    /// The practice setting (administrators only) that lets a site send the patient's MRN, name and birth date with a request (D385). On by
     /// default (no row, or any value but <c>0</c>); turned off, the site sends only its own <see cref="ReferenceColumn"/>, and the sync service refuses
     /// every patient value in <see cref="Table"/>.
     /// </summary>

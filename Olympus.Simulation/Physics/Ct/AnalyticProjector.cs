@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Olympus.Simulation.Geometry;
 using Olympus.Simulation.Materials;
 using Olympus.Simulation.Raster;
@@ -199,7 +200,13 @@ public sealed partial class AnalyticProjector
         return -Math.Log(intensity);
     }
 
-    /// <summary>Σ_E w_E exp(−LI(E)) for the lengths in <paramref name="s"/>.</summary>
+    /// <summary>
+    /// Σ_E w_E exp(−LI(E)) for the lengths in <paramref name="s"/>. Never inlined: inlined into <see cref="ProjectRay(int, int, double, ProjectedRegion[], Scratch)"/>
+    /// its exponentials ran after that method's 256-bit stack zeroing had left the upper vector registers dirty, and the C library's
+    /// SSE exp paid the AVX-to-SSE transition on every call (about 8 times slower on x64 Linux); its own frame starts with vzeroupper.
+    /// Same arithmetic in the same order, so the same values.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private double Transmission(ReadOnlySpan<double> w, int group, double coveredMm, Scratch s)
     {
         double[][] mu = _muPerMm[group];

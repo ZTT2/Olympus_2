@@ -500,7 +500,7 @@ public static partial class SyncSchema
                 note: "B3.08: the patient and exams of a fetal dose request (Kind Fetal dose), one per request. The client account that asked inserts it with its request " +
                       "(FetalDoseWrites; its own request only) and is the only client account that pulls it (owner, no client rows); staff read it, link the dose report " +
                       "they open from it (DoseReportID, hidden from the client) and put the letter in it (Letter, a PDF inside the row; AnsweredBy, AnsweredDate). " +
-                      "PatientMrn, PatientName and PatientBirthDate arrive only while the practice setting FetalDosePatientDetails is on (D384; on by default, off only as 0); off, the service refuses them " +
+                      "PatientMrn, PatientName and PatientBirthDate arrive only while the practice setting FetalDosePatientDetails is on (D385; on by default, off only as 0); off, the service refuses them " +
                       "from every account and the site sends its own Reference instead. The service can't read the Letter PDF: the app sends a letter that names only the Reference while the setting is off (FetalDoseLetters.ForReference)."),
             Root("VisitRatings", B, "ID# SiteID>Sites SessionID>?TestSessions VisitDate Stars Comment RatedByUserID>?Users RatedByName RatedDate ModifiedDate",
                 natural: new[] { "SiteID", "VisitDate", "RatedByUserID" }, site: "SiteID", owner: "RatedByUserID",

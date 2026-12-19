@@ -426,6 +426,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
         });
     }
 
+    private Dictionary<int, int>? _unitCounts;
+
+    /// <summary>The site's number of units in <see cref="UnitList"/>, counted once per change of the list (the site grid's Units column).</summary>
+    private int UnitCount(int? siteId)
+    {
+        _unitCounts ??= UnitList.Where(u => u.SiteID is not null).GroupBy(u => u.SiteID!.Value).ToDictionary(g => g.Key, g => g.Count());
+        return siteId is { } id ? _unitCounts.GetValueOrDefault(id) : 0;
+    }
+
     /// <summary>Shows freshly read sites and units: new grids over new lists, nothing selected, filters re-applied.</summary>
     private void ShowLoaded(IReadOnlySet<int>? visible, IReadOnlyList<Sites> sites, IReadOnlyList<Units> units)
     {
@@ -435,6 +444,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         OnPropertyChanged(nameof(SiteList));   // the site switcher lists them
         UnitList = new BulkObservableCollection<Units>();
         UnitList.ReplaceAll(units);
+        _unitCounts = null;
+        UnitList.CollectionChanged += (_, _) => _unitCounts = null;
         SiteGroups = new BulkObservableCollection<GroupRow<Sites>>();
         UnitGroups = new BulkObservableCollection<GroupRow<Units>>();
 
@@ -450,7 +461,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Source = StretchedGrouped(SiteGroups, "State / facility / site", TrimmedGridColumns.Share(2))
             .WithItemText<Sites, string>("Shortcode", s => s.Shortcode)
             .WithItemTrimmedText<Sites>("Address", SiteAddressLine, TrimmedGridColumns.Share(2))
-            .WithItemText<Sites, string>("Units", s => UnitList.Count(u => u.SiteID == s.SiteID).ToString(CultureInfo.CurrentCulture));
+            .WithItemText<Sites, string>("Units", s => UnitCount(s.SiteID).ToString(CultureInfo.CurrentCulture));
 
         // The units list as in the approved sample: Unit, Serial, Room, Status, grouped by modality.
         SourceUnit = StretchedGrouped(UnitGroups, "Unit", TrimmedGridColumns.Share())

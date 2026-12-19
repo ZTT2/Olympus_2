@@ -59,7 +59,7 @@ public static class FetalDoseAnswers
     /// <summary>Builds the PDF of <paramref name="letter"/> and puts it in the request's row (also the Dosimetry page's letter sheet).</summary>
     public static bool Send(SiteReportHost host, ClientRequest request, DoseReport report, LetterDraft letter, User actor)
     {
-        // D384: with patient details off, whatever was edited, only the reference letter leaves the practice (the service can't read a PDF).
+        // D385: with patient details off, whatever was edited, only the reference letter leaves the practice (the service can't read a PDF).
         if (!FetalDoseRequests.PatientDetailsOn)
         {
             var site = EquipmentManager.GetSites().Find(s => s.SiteID == request.SiteId)?.Name;
