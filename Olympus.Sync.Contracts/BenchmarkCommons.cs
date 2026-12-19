@@ -15,11 +15,17 @@ public sealed record CommonsGroup(string Modality, string Manufacturer, string M
 public sealed record CommonsContribution(IReadOnlyList<CommonsGroup> Groups);
 
 /// <summary>
-/// One test of a model in the commons. <see cref="Enough"/> false: only "not enough data", with no counts. True: the deciles (10th to 90th
-/// percentile) of the latest year that meets every rule, how many units and practices that is, and the year.
+/// One test of a model in the commons, as one practice reads it: always from the other practices' values only. <see cref="Enough"/> false:
+/// only "not enough data", with no counts. True: the latest year that meets every rule, how many units and other practices that is, and
+/// either the deciles (10th to 90th percentile, <see cref="BenchmarkCommons.DecileUnits"/> units or more) or, for a smaller cell, only the
+/// quartiles (25th, 50th, 75th).
 /// </summary>
 public sealed record CommonsBenchmark(string TestId, string ResultUnit, bool Enough, int? Year = null, int? Units = null, int? Practices = null,
-    double[]? Deciles = null);
+    double[]? Deciles = null, double[]? Quartiles = null)
+{
+    /// <summary>The cuts to place a value against: the deciles, else the quartiles, else none.</summary>
+    public double[]? Cuts => Deciles ?? Quartiles;
+}
 
 public sealed record CommonsBenchmarks(IReadOnlyList<CommonsBenchmark>? Tests);
 
@@ -50,8 +56,17 @@ public static class BenchmarkCommons
     /// <summary>…and this many units…</summary>
     public const int MinimumUnits = 10;
 
-    /// <summary>…and no practice holding more than this share of its values (dominance).</summary>
+    /// <summary>…and no practice holding more than this share of its values (dominance), and this many units again from everyone but the largest.</summary>
     public const double MaxPracticeShare = 0.5;
+
+    /// <summary>Below this many units a shown cell gives only its quartiles, not its deciles.</summary>
+    public const int DecileUnits = 20;
+
+    /// <summary>No value may be larger than this in magnitude.</summary>
+    public const double MaxMagnitude = 1e6;
+
+    /// <summary>Once other practices have a cell, a value more than this many times their median (in magnitude) is dropped.</summary>
+    public const double MaxTimesMedian = 100;
 
     public const int MaxGroups = 2000, MaxValuesPerGroup = 300, MaxTextLength = 80, MaxResultUnitLength = 20;
 
@@ -78,7 +93,7 @@ public static class BenchmarkCommons
                 || g.ResultUnit is null || g.ResultUnit.Length > MaxResultUnitLength)
                 return "invalid_group";
             if (g.Year < 1990 || g.Year >= thisYear) return "invalid_year";
-            if (g.Values is null || g.Values.Length == 0 || g.Values.Length > MaxValuesPerGroup || g.Values.Any(v => !double.IsFinite(v)))
+            if (g.Values is null || g.Values.Length == 0 || g.Values.Length > MaxValuesPerGroup || g.Values.Any(v => !double.IsFinite(v) || Math.Abs(v) > MaxMagnitude))
                 return "invalid_values";
         }
 
@@ -86,63 +101,102 @@ public static class BenchmarkCommons
     }
 
     /// <summary>The deciles (10th … 90th percentile, linear between the sorted values); fewer than 2 values give none.</summary>
-    public static double[] Deciles(IEnumerable<double> values)
+    public static double[] Deciles(IEnumerable<double> values) => Cuts([values.ToArray()], 9, equalPractices: false);
+
+    /// <summary>
+    /// <paramref name="count"/> evenly spaced cuts (9: deciles, 3: quartiles, 1: the median) of the practices' values, at 3 significant
+    /// figures. With <paramref name="equalPractices"/> every practice weighs the same however many values it sent, so one practice cannot
+    /// move the cuts by sending more; otherwise every value weighs the same. Linear between the values; fewer than 2 values give none.
+    /// </summary>
+    public static double[] Cuts(IEnumerable<double[]> perPractice, int count, bool equalPractices = true)
     {
-        var sorted = values.Where(double.IsFinite).OrderBy(v => v).ToArray();
-        if (sorted.Length < 2) return Array.Empty<double>();
-        var cuts = new double[9];
-        for (var i = 0; i < 9; i++)
+        var points = perPractice.Select(p => p.Where(double.IsFinite).ToArray()).Where(p => p.Length > 0)
+            .SelectMany(p => p.Select(v => (Value: v, Weight: equalPractices ? 1.0 / p.Length : 1.0)))
+            .OrderBy(p => p.Value).ToArray();
+        if (points.Length < 2) return Array.Empty<double>();
+        // Each value sits at the middle of its weight, scaled so the first is at 0 and the last at 1 (equal weights: rank / (n - 1)).
+        var at = new double[points.Length];
+        var sum = 0.0;
+        for (var i = 0; i < points.Length; i++)
         {
-            var at = (i + 1) / 10.0 * (sorted.Length - 1);
-            var low = (int)Math.Floor(at);
-            var high = Math.Min(low + 1, sorted.Length - 1);
-            cuts[i] = Round3(sorted[low] + (sorted[high] - sorted[low]) * (at - low));
+            at[i] = sum + points[i].Weight / 2;
+            sum += points[i].Weight;
+        }
+
+        double first = at[0], span = at[^1] - at[0];
+        var cuts = new double[count];
+        for (var c = 0; c < count; c++)
+        {
+            var target = first + (c + 1.0) / (count + 1) * span;
+            var high = 1;
+            while (high < at.Length - 1 && at[high] < target) high++;
+            var low = high - 1;
+            var share = at[high] == at[low] ? 0 : Math.Clamp((target - at[low]) / (at[high] - at[low]), 0, 1);
+            cuts[c] = Round3(points[low].Value + (points[high].Value - points[low].Value) * share);
         }
 
         return cuts;
     }
 
+    /// <summary>The practices' equal-weight median, or null with no values (one value: itself).</summary>
+    public static double? Median(IEnumerable<double[]> perPractice)
+    {
+        var lists = perPractice.Where(p => p.Length > 0).ToList();
+        if (lists.Count == 0) return null;
+        return lists.Sum(p => p.Length) == 1 ? lists[0][0] : Cuts(lists, 1)[0];
+    }
+
+    /// <summary>Whether a value is plausible beside the other practices' <paramref name="median"/> (null: nothing to compare with yet).</summary>
+    public static bool Plausible(double value, double? median) =>
+        median is not { } m || m == 0 || Math.Abs(value) <= MaxTimesMedian * Math.Abs(m);
+
     /// <summary>
-    /// Whether a cell may be shown: enough practices and units, and no practice holding more than half the values.
-    /// <paramref name="valuesPerPractice"/>: how many values each practice sent to the cell.
+    /// Whether a cell may be shown: enough practices and units, no practice holding more than half the values, and enough units again from
+    /// everyone but the largest. <paramref name="valuesPerPractice"/>: how many values each practice (the reader never among them) sent to the cell.
     /// </summary>
     public static bool MayShow(IReadOnlyCollection<int> valuesPerPractice)
     {
+        if (valuesPerPractice.Count < MinimumPractices) return false;
         var units = valuesPerPractice.Sum();
-        return valuesPerPractice.Count >= MinimumPractices && units >= MinimumUnits && valuesPerPractice.Max() <= units * MaxPracticeShare;
+        var largest = valuesPerPractice.Max();
+        return units >= MinimumUnits && largest <= units * MaxPracticeShare && units - largest >= MinimumUnits;
     }
 
     /// <summary>
-    /// Roughly what share of the cell's units have a lower value, 0 to 100, from the deciles: linear between deciles, the middle of the
-    /// tied deciles when the value equals some, 50 when every decile is equal, 5 below the 10th and 95 above the 90th. Null without deciles.
+    /// Roughly what share of the cell's units have a lower value, 0 to 100, from evenly spaced cuts (9 deciles or 3 quartiles): linear
+    /// between cuts, the middle of the tied cuts when the value equals some, 50 when every cut is equal, and half the first cut's share below
+    /// it (5 for deciles) or above the last (95). Null without cuts.
     /// </summary>
-    public static int? Percentile(IReadOnlyList<double>? deciles, double value)
+    public static int? Percentile(IReadOnlyList<double>? cuts, double value)
     {
-        if (deciles is not { Count: 9 } || !double.IsFinite(value)) return null;
-        if (deciles[0] == deciles[8]) return 50;
-        var tied = Enumerable.Range(0, 9).Where(i => deciles[i] == value).ToList();
-        if (tied.Count > 0) return (int)Math.Round((tied[0] + 1 + tied[^1] + 1) * 5.0);
-        if (value < deciles[0]) return 5;
-        if (value > deciles[8]) return 95;
-        for (var i = 1; i < 9; i++)
+        if (cuts is not { Count: 9 or 3 } || !double.IsFinite(value)) return null;
+        var n = cuts.Count;
+        var step = 100.0 / (n + 1);
+        if (cuts[0] == cuts[n - 1]) return 50;
+        var tied = Enumerable.Range(0, n).Where(i => cuts[i] == value).ToList();
+        if (tied.Count > 0) return (int)Math.Round((tied[0] + 1 + tied[^1] + 1) * step / 2);
+        if (value < cuts[0]) return (int)Math.Floor(step / 2);
+        if (value > cuts[n - 1]) return (int)Math.Ceiling(100 - step / 2);
+        for (var i = 1; i < n; i++)
         {
-            if (value > deciles[i]) continue;
-            var share = (value - deciles[i - 1]) / (deciles[i] - deciles[i - 1]);
-            return (int)Math.Round((i + share) * 10);
+            if (value > cuts[i]) continue;
+            var share = (value - cuts[i - 1]) / (cuts[i] - cuts[i - 1]);
+            return (int)Math.Round((i + share) * step);
         }
 
-        return 95;
+        return (int)Math.Ceiling(100 - step / 2);
     }
 
-    /// <summary>"higher than about 40 % of 23 units at 6 practices (yours included), 2025"; the ends say "fewer than 10 %" / "more than 90 %".</summary>
-    public static string PlaceText(int percentile, int units, int practices, int year)
+    /// <summary>
+    /// "Higher than about 40 % of 23 units at 6 other practices, 2025"; below the first cut "fewer than 10 %" (quartiles: 25 %), above the
+    /// last "more than 90 %" (75 %). <paramref name="cuts"/>: how many cuts the percentile came from.
+    /// </summary>
+    public static string PlaceText(int percentile, int units, int practices, int year, int cuts = 9)
     {
-        var share = percentile switch
-        {
-            <= 5 => "fewer than 10 %",
-            >= 95 => "more than 90 %",
-            _ => $"about {percentile.ToString(CultureInfo.InvariantCulture)} %"
-        };
-        return $"Higher than {share} of {units} units at {practices} practices (yours included), {year.ToString(CultureInfo.InvariantCulture)}";
+        var first = (int)Math.Round(100.0 / (cuts + 1));
+        var share = percentile < first ? $"fewer than {first.ToString(CultureInfo.InvariantCulture)} %"
+            : percentile > 100 - first ? $"more than {(100 - first).ToString(CultureInfo.InvariantCulture)} %"
+            : $"about {percentile.ToString(CultureInfo.InvariantCulture)} %";
+        return $"Higher than {share} of {units} units at {practices} other practices, {year.ToString(CultureInfo.InvariantCulture)}";
     }
 }

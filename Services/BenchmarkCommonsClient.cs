@@ -129,10 +129,10 @@ public static class CommonsPlaces
                 return new CommonsPlace(u.TestId, u.TestName, "No data in the commons for this test yet.");
             if (!b.Enough || b.Year is not { } year || b.Units is not { } units || b.Practices is not { } practices)
                 return new CommonsPlace(u.TestId, u.TestName, "Not enough data in the commons yet.");
-            if (!u.MeanByYear.TryGetValue(year, out var value) || BenchmarkCommons.Percentile(b.Deciles, value) is not { } p)
+            if (!u.MeanByYear.TryGetValue(year, out var value) || b.Cuts is not { } cuts || BenchmarkCommons.Percentile(cuts, value) is not { } p)
                 return new CommonsPlace(u.TestId, u.TestName, $"This unit has no result in {year} to compare.");
             var direction = u.HigherIsBetter switch { true => " · higher is better", false => " · lower is better", _ => "" };
-            return new CommonsPlace(u.TestId, u.TestName, BenchmarkCommons.PlaceText(p, units, practices, year) + direction);
+            return new CommonsPlace(u.TestId, u.TestName, BenchmarkCommons.PlaceText(p, units, practices, year, cuts.Length) + direction);
         }).ToList();
     }
 }

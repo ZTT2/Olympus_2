@@ -12,12 +12,18 @@ namespace Olympus.SyncService.Commons;
 /// The benchmark commons (B3.34, glossary: Benchmark commons), in its own file <c>commons.db</c> beside the row store (never synced, never in
 /// the access log). <c>CommonsPractices</c>: the practices the operator enrolled, each with the SHA-256 of its key. <c>CommonsValues</c>: per
 /// practice, model, test, result unit and full year, one value per unit (3 significant figures), sorted. A practice is whoever holds its key:
-/// its new contribution replaces its old one, at most once a day. Reads give deciles only for a cell that passes <see cref="BenchmarkCommons.MayShow"/>.
+/// its new contribution replaces its old one, at most once a day; a value over <see cref="BenchmarkCommons.MaxTimesMedian"/> times the other
+/// practices' median is dropped. A practice reads only the other practices' values (so padding a cell with its own tells it nothing), each
+/// practice weighing the same, and only for a cell that passes <see cref="BenchmarkCommons.MayShow"/>: deciles from
+/// <see cref="BenchmarkCommons.DecileUnits"/> units, quartiles below that.
 /// The file is opened on first use, so a broken commons file fails only the commons endpoints.
 /// </summary>
 public sealed class CommonsStore
 {
     public const int MaxPractices = 1000, MaxRows = 200_000;
+
+    /// <summary>How many practices may be enrolled (<see cref="MaxPractices"/>; tests lower it).</summary>
+    public int PracticeLimit { get; set; } = MaxPractices;
 
     private readonly string _connectionString;
     private readonly TimeProvider _time;
@@ -78,7 +84,7 @@ public sealed class CommonsStore
     public CommonsEnrolment? Enrol(string? name)
     {
         using var connection = Open();
-        if (Convert.ToInt32(Scalar(connection, null, "SELECT COUNT(*) FROM CommonsPractices"), CultureInfo.InvariantCulture) >= MaxPractices) return null;
+        if (Convert.ToInt32(Scalar(connection, null, "SELECT COUNT(*) FROM CommonsPractices"), CultureInfo.InvariantCulture) >= PracticeLimit) return null;
         var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         Execute(connection, null, "INSERT INTO CommonsPractices (PracticeId, Name, KeyHash, CreatedAt) VALUES ($id, $n, $h, $t)",
@@ -113,8 +119,14 @@ public sealed class CommonsStore
         Full
     }
 
-    /// <summary>Replaces what the practice sent before (checked by the caller); once a day, and never past <see cref="MaxRows"/>.</summary>
-    public ReplaceOutcome Replace(string practiceId, CommonsContribution contribution)
+    /// <summary>What <see cref="Replace"/> did, and how many values it dropped as implausible.</summary>
+    public readonly record struct ReplaceResult(ReplaceOutcome Outcome, int Dropped = 0);
+
+    /// <summary>
+    /// Replaces what the practice sent before (checked by the caller); once a day, and never past <see cref="MaxRows"/>. Values implausible
+    /// beside the other practices' median (<see cref="BenchmarkCommons.Plausible"/>) are dropped.
+    /// </summary>
+    public ReplaceResult Replace(string practiceId, CommonsContribution contribution)
     {
         var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var cells = contribution.Groups.GroupBy(g => (BenchmarkCommons.Norm(g.Modality), BenchmarkCommons.Norm(g.Manufacturer),
@@ -122,16 +134,21 @@ public sealed class CommonsStore
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
         if (Scalar(connection, transaction, "SELECT LastContribution FROM CommonsPractices WHERE PracticeId = $p", ("$p", practiceId)) as string == today)
-            return ReplaceOutcome.AlreadyToday;
+            return new ReplaceResult(ReplaceOutcome.AlreadyToday);
         var others = Convert.ToInt32(Scalar(connection, transaction, "SELECT COUNT(*) FROM CommonsValues WHERE PracticeId <> $p", ("$p", practiceId)),
             CultureInfo.InvariantCulture);
-        if (others + cells.Count > MaxRows) return ReplaceOutcome.Full;
+        if (others + cells.Count > MaxRows) return new ReplaceResult(ReplaceOutcome.Full);
 
         Execute(connection, transaction, "DELETE FROM CommonsValues WHERE PracticeId = $p", ("$p", practiceId));
         var now = SqliteDatabase.ToText(_time.GetUtcNow());
+        var dropped = 0;
         foreach (var cell in cells)
         {
-            var values = cell.SelectMany(g => g.Values).Select(BenchmarkCommons.Round3).OrderBy(v => v).Take(BenchmarkCommons.MaxValuesPerGroup).ToArray();
+            var median = BenchmarkCommons.Median(OtherValues(connection, transaction, practiceId, cell.Key));
+            var sent = cell.SelectMany(g => g.Values).Select(BenchmarkCommons.Round3).ToList();
+            var values = sent.Where(v => BenchmarkCommons.Plausible(v, median)).OrderBy(v => v).Take(BenchmarkCommons.MaxValuesPerGroup).ToArray();
+            dropped += sent.Count(v => !BenchmarkCommons.Plausible(v, median));
+            if (values.Length == 0) continue;
             Execute(connection, transaction, """
                                              INSERT INTO CommonsValues (PracticeId, Modality, Manufacturer, Model, TestId, ResultUnit, Year, Vals, ReceivedAt)
                                              VALUES ($p, $mo, $ma, $m, $t, $u, $y, $v, $r)
@@ -142,15 +159,41 @@ public sealed class CommonsStore
 
         Execute(connection, transaction, "UPDATE CommonsPractices SET LastContribution = $d WHERE PracticeId = $p", ("$d", today), ("$p", practiceId));
         transaction.Commit();
-        return ReplaceOutcome.Replaced;
+        return new ReplaceResult(ReplaceOutcome.Replaced, dropped);
     }
 
-    /// <summary>Each test and result unit of the model: the latest year that may be shown, or only "not enough data".</summary>
-    public CommonsBenchmarks Benchmarks(string modality, string manufacturer, string model)
+    /// <summary>The other practices' values in one cell, per practice.</summary>
+    private static List<double[]> OtherValues(SqliteConnection connection, SqliteTransaction transaction, string practiceId,
+        (string Modality, string Manufacturer, string Model, string Test, string Unit, int Year) cell)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+                              SELECT Vals FROM CommonsValues WHERE PracticeId <> $p AND Modality = $mo AND Manufacturer = $ma AND Model = $m
+                                  AND TestId = $t AND ResultUnit = $u AND Year = $y
+                              """;
+        foreach (var (name, value) in new (string, object)[]
+                 {
+                     ("$p", practiceId), ("$mo", cell.Modality), ("$ma", cell.Manufacturer), ("$m", cell.Model), ("$t", cell.Test), ("$u", cell.Unit),
+                     ("$y", cell.Year)
+                 })
+            command.Parameters.AddWithValue(name, value);
+        var lists = new List<double[]>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) lists.Add(JsonSerializer.Deserialize<double[]>(reader.GetString(0)) ?? []);
+        return lists;
+    }
+
+    /// <summary>
+    /// Each test and result unit of the model as <paramref name="readerPracticeId"/> sees it, from the other practices' values only: the
+    /// latest year that may be shown, or only "not enough data".
+    /// </summary>
+    public CommonsBenchmarks Benchmarks(string readerPracticeId, string modality, string manufacturer, string model)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT TestId, ResultUnit, Year, PracticeId, Vals FROM CommonsValues WHERE Modality = $mo AND Manufacturer = $ma AND Model = $m";
+        command.CommandText = "SELECT TestId, ResultUnit, Year, PracticeId, Vals FROM CommonsValues WHERE Modality = $mo AND Manufacturer = $ma AND Model = $m AND PracticeId <> $reader";
+        command.Parameters.AddWithValue("$reader", readerPracticeId);
         command.Parameters.AddWithValue("$mo", BenchmarkCommons.Norm(modality));
         command.Parameters.AddWithValue("$ma", BenchmarkCommons.Norm(manufacturer));
         command.Parameters.AddWithValue("$m", BenchmarkCommons.Norm(model));
@@ -167,8 +210,11 @@ public sealed class CommonsStore
                 {
                     var perPractice = year.Select(r => r.Values.Length).ToList();
                     if (!BenchmarkCommons.MayShow(perPractice)) continue;
-                    return new CommonsBenchmark(test.Key.Test, test.Key.Unit, true, year.Key, perPractice.Sum(), perPractice.Count,
-                        BenchmarkCommons.Deciles(year.SelectMany(r => r.Values)));
+                    var values = year.Select(r => r.Values).ToList();
+                    var units = perPractice.Sum();
+                    return units >= BenchmarkCommons.DecileUnits
+                        ? new CommonsBenchmark(test.Key.Test, test.Key.Unit, true, year.Key, units, perPractice.Count, BenchmarkCommons.Cuts(values, 9))
+                        : new CommonsBenchmark(test.Key.Test, test.Key.Unit, true, year.Key, units, perPractice.Count, Quartiles: BenchmarkCommons.Cuts(values, 3));
                 }
 
                 return new CommonsBenchmark(test.Key.Test, test.Key.Unit, false);

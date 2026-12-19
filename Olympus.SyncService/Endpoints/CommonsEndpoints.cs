@@ -10,10 +10,10 @@ using Olympus.SyncService.Commons;
 namespace Olympus.SyncService.Endpoints;
 
 /// <summary>
-/// The benchmark commons (B3.34). The operator's key (<see cref="SyncOptions.CommonsKey"/>) only enrols (<c>POST /commons/practices</c>) and
+/// The benchmark commons (B3.34). The operator's key (<see cref="SyncOptions.CommonsOperatorKey"/>) only enrols (<c>POST /commons/practices</c>) and
 /// revokes (<c>DELETE /commons/practices/{id}</c>) practices; each practice signs its own requests with the key it was given:
 /// <c>POST /commons/contribute</c> replaces that practice's values, <c>GET /commons/benchmarks</c> reads one model. With no operator key the
-/// commons does not exist (404). Throttled per address; a body over <see cref="MaxBodyBytes"/> is refused; a commons database failure answers
+/// commons does not exist (404). Throttled per address; a body over <see cref="MaxBodyBytes"/> (enrol: 4 KB) answers 413; a commons database failure answers
 /// 503 and touches nothing else.
 /// </summary>
 public static class CommonsEndpoints
@@ -42,22 +42,14 @@ public static class CommonsEndpoints
             {
                 if (store.PracticeOf(context.Request.Headers[BenchmarkCommons.KeyHeader].ToString()) is not { } practice)
                     return SyncEndpoints.Error(401, "invalid_key");
-                CommonsContribution? contribution;
-                try
-                {
-                    contribution = await ReadBody<CommonsContribution>(context, MaxBodyBytes);
-                }
-                catch (InvalidDataException)
-                {
-                    return SyncEndpoints.Error(413, "too_large");
-                }
-
+                var contribution = await ReadBody<CommonsContribution>(context, MaxBodyBytes);
                 if (BenchmarkCommons.Problem(contribution, time.GetUtcNow().Year) is { } problem) return SyncEndpoints.Error(400, problem);
-                return store.Replace(practice, contribution!) switch
+                var result = store.Replace(practice, contribution!);
+                return result.Outcome switch
                 {
                     CommonsStore.ReplaceOutcome.AlreadyToday => SyncEndpoints.Error(429, "once_a_day"),
                     CommonsStore.ReplaceOutcome.Full => SyncEndpoints.Error(507, "commons_full"),
-                    _ => Results.Ok(new { groups = contribution!.Groups.Count })
+                    _ => Results.Ok(new { groups = contribution!.Groups.Count, dropped = result.Dropped })
                 };
             }));
 
@@ -65,18 +57,18 @@ public static class CommonsEndpoints
                 CommonsThrottle throttle, IOptions<SyncOptions> options) =>
             await Guarded(context, throttle, options.Value, admin: false, () =>
             {
-                if (store.PracticeOf(context.Request.Headers[BenchmarkCommons.KeyHeader].ToString()) is null)
+                if (store.PracticeOf(context.Request.Headers[BenchmarkCommons.KeyHeader].ToString()) is not { } reader)
                     return Task.FromResult(SyncEndpoints.Error(401, "invalid_key"));
                 if (new[] { modality, manufacturer, model }.Any(t => string.IsNullOrWhiteSpace(t) || t.Length > BenchmarkCommons.MaxTextLength))
                     return Task.FromResult(SyncEndpoints.Error(400, "invalid_request"));
-                return Task.FromResult(Results.Ok(store.Benchmarks(modality!, manufacturer!, model!)));
+                return Task.FromResult(Results.Ok(store.Benchmarks(reader, modality!, manufacturer!, model!)));
             }));
     }
 
-    /// <summary>Off (404), throttled (429), the operator's key when <paramref name="admin"/>, and a commons database failure as 503.</summary>
+    /// <summary>Off (404), throttled (429), the operator's key when <paramref name="admin"/>, a body too large (413), and a commons database failure as 503.</summary>
     private static async Task<IResult> Guarded(HttpContext context, CommonsThrottle throttle, SyncOptions options, bool admin, Func<Task<IResult>> run)
     {
-        if (options.CommonsKey is not { } operatorKey || operatorKey.Trim().Length < SyncOptions.MinSetupSecretLength) return SyncEndpoints.Error(404, "not_found");
+        if (options.CommonsOperatorKey is not { } operatorKey || operatorKey.Trim().Length < SyncOptions.MinSetupSecretLength) return SyncEndpoints.Error(404, "not_found");
         if (!throttle.Addresses.Admit(LoginThrottle.AddressKey(context.Connection.RemoteIpAddress))) return SyncEndpoints.Error(429, "too_many_requests");
         if (admin && !Same(context.Request.Headers[BenchmarkCommons.AdminKeyHeader].ToString(), operatorKey.Trim()))
             return SyncEndpoints.Error(401, "invalid_key");
@@ -91,6 +83,10 @@ public static class CommonsEndpoints
         catch (IOException)
         {
             return SyncEndpoints.Error(503, "commons_unavailable");
+        }
+        catch (InvalidDataException)
+        {
+            return SyncEndpoints.Error(413, "too_large");
         }
         catch (JsonException)
         {

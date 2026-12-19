@@ -12,12 +12,30 @@ Set them in `appsettings.json`, or as environment variables with `__` for the co
 | `Sync:SetupSecret` | unset | Secret for the one-time first administrator, at least 32 characters. While unset or shorter, `POST /admin/bootstrap` is refused (403 `setup_disabled`) and a warning is logged. |
 | `Sync:TrustedProxies` | empty | Addresses of the reverse proxies whose `X-Forwarded-For` header is believed (`Sync:TrustedProxies:0`, `:1` ...). Empty: the header is ignored. An entry that is not an IP address is warned about; entries given but none valid stop the service starting. The start-up log says which client-address source is in effect. |
 | `Sync:BackupIntervalHours`, `Sync:BackupsToKeep` | 24, 7 | Nightly row-store backup; 0 hours turns it off. |
+| `Sync:CommonsOperatorKey` | unset | The benchmark commons operator's key (experimental, B3.34), at least 32 characters. While unset or shorter, every `/commons` path answers 404. |
 
 ## First administrator
 
 1. Set `Sync:SetupSecret` to a long random value and start the service on an empty data folder.
 2. `POST /admin/bootstrap` with the header `X-Setup-Secret: <the secret>` and a JSON body `{"username": "...", "password": "..."}` (password at least 8 characters).
 3. Once any account exists the endpoint answers 409 and nothing else happens. Remove the secret from the configuration afterwards if you like; it is not needed again.
+
+## Benchmark commons (experimental)
+
+Off unless `Sync:CommonsOperatorKey` is set. It keeps its own `commons.db` beside the row store (never synced, not in the access log); a
+failure there answers 503 on the commons paths only. Every `/commons` path allows 30 requests per address in 10 minutes.
+
+1. **Enrol a practice:** `POST /commons/practices` with the header `X-Commons-Admin-Key: <operator key>` and a JSON body
+   `{"name": "Practice name"}` (at most 4 KB; larger answers 413). The answer `{"practiceId": "...", "key": "..."}` shows the
+   practice's key once; only its SHA-256 is kept, so pass the key to the practice's administrator straight away (they enter it in
+   Administration › Practice › Benchmark Commons). Past 1,000 practices the answer is 409 `commons_full`.
+2. **Revoke a practice:** `DELETE /commons/practices/{practiceId}` with the same header. Its key stops working and every value it sent is
+   deleted (204; 404 when there is no such practice).
+3. A lost key cannot be shown again: revoke the practice and enrol it anew.
+
+The operator key does nothing else: it cannot contribute or read. A practice reads only the other practices' values, each practice weighing
+the same, and a cell shows only with 5 other practices, 10 units, no practice over half and 10 units from everyone but the largest
+(quartiles only below 20 units). Values over 1,000,000 are refused, and values over 100 times the other practices' median are dropped.
 
 ## Passwords stay on the server
 

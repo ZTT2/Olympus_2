@@ -125,7 +125,7 @@ public class BenchmarkCommonsTests
             ],
             new CommonsBenchmarks([new CommonsBenchmark("ctdi", "mgy", true, 2025, 40, 6, deciles), new CommonsBenchmark("CTDI", "mGy", true, 2025, 40, 6, deciles),
                 new CommonsBenchmark("noise", "hu", false), new CommonsBenchmark("mtf", "", true, 2025, 12, 5, deciles)]));
-        Assert.Equal("Higher than about 25 % of 40 units at 6 practices (yours included), 2025 · lower is better", places[0].Text);
+        Assert.Equal("Higher than about 25 % of 40 units at 6 other practices, 2025 · lower is better", places[0].Text);
         Assert.Equal("Not enough data in the commons yet.", places[1].Text);
         Assert.Equal("This unit has no result in 2025 to compare.", places[2].Text);
         Assert.Equal("No data in the commons for this test yet.", places[3].Text);
