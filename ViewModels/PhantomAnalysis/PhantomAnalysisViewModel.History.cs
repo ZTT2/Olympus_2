@@ -43,7 +43,13 @@ public sealed partial class PhantomAnalysisViewModel
     /// <summary>The line with its history, when there is one and Show history is on.</summary>
     private PhantomAnalysisLine WithHistory(PhantomAnalysisLine line)
     {
-        if (!ShowHistory || _history is not { Count: > 0 } history || _result is null) return line;
+        line = WithPeers(line);
+        if (!ShowHistory || _history is not { Count: > 0 } all || _result is null) return line;
+        // an analyzer that trends only at the same scan values (d′ at the same CTDIvol, B4.04) keeps only the comparable analyses
+        var history = _analyzer is { SameForTrend.Count: > 0 } a
+            ? PhantomAnalysisHistory.Comparable(all, MeasuredNow(), a.SameForTrend, a.SameForTrendPercent)
+            : all;
+        if (history.Count == 0) return line;
         double? current = _confirmed.TryGetValue(line.Test, out var confirmed) ? confirmed
             : _result.Metrics.FirstOrDefault(m => m.Test == line.Test) is { Missing: null, Manual: false } m ? m.Measured : null;
         if (PhantomResultHistory.For(history, line.Test, current) is not { } h) return line;

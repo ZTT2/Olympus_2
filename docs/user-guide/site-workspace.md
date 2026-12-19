@@ -216,8 +216,17 @@ reference model and software version changes, retirement and replacement, and (f
 and documents added. The newest 10 are shown.
 
 On a unit, **View Timeline** opens every event of the unit, newest first and grouped by year. The chips at the top
-(All, Unit, Tests, Reports, Follow-ups, Service) keep one kind of event. Click an event to open it: a test or a
-follow-up opens on its tab, a service call opens the unit's Service Log in the Equipment Manager.
+(All, Unit, Tests, Reports, Follow-ups, Service, QC) keep one kind of event. Click an event to open it: a test or a
+follow-up opens on its tab, a service call opens the unit's Service Log in the Equipment Manager. **QC** events are the
+step changes found on the unit's QC checks (see the QC page's **Find step changes**).
+
+### As Of… (the time machine)
+
+**As Of…** in the ⋯ menu of a unit or a site shows the record as it stood at the end of a day you pick: its details then,
+the practice default release and suite version in force with their limits, the QC check limits, the tests signed by then
+and the follow-ups open then (a site also lists its units then). Values are rewound through the audit trail. Anything the
+record cannot rebuild, such as a field before the audit trail began, shows as **Unknown**: Olympus never guesses. Nothing
+can be changed there; **Back to Today** closes it. Staff only.
 
 ## Site documents
 

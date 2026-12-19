@@ -164,6 +164,18 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- B4.08: a step change in the trend, its size and date, and what happened on the unit around it -->
+                        <Border x:Name="StepChangeCallout" Classes="Callout" Margin="{DynamicResource StackGap}" IsVisible="{Binding HasStepChange}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="ChartLine" />
+                                    <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="{Binding StepChange.Title, FallbackValue=''}" />
+                                </StackPanel>
+                                <TextBlock x:Name="StepChangeText" Classes="Body" TextWrapping="Wrap" Text="{Binding StepChange.Text, FallbackValue=''}" />
+                                <TextBlock x:Name="StepChangeNearby" Classes="Hint" TextWrapping="Wrap" Text="{Binding StepChange.NearbyText, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- QC.02: a check with no limits and enough values gets limits suggested from its baseline -->
                         <Border x:Name="BaselineCallout" Classes="Callout" Margin="{DynamicResource StackGap}" IsVisible="{Binding HasBaseline}">
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
@@ -201,13 +213,17 @@
                                                    HighLimit="{Binding SelectedCheck.Check.HighLimit}"
                                                    SelectedDay="{Binding SelectedDay}"
                                                    LimitPeriods="{Binding LimitPeriods}"
-                                                   CompareSeries="{Binding CompareSeries}" />
+                                                   CompareSeries="{Binding CompareSeries}"
+                                                   StepChange="{Binding StepPoint}" />
                             <TextBlock Classes="Hint" IsVisible="{Binding HasNoTrend}" Text="No numbers recorded yet." />
                             <!-- QC.04: the same check on units of the same make and model; QC.09: the limit changes -->
                             <CheckBox x:Name="CompareFamilyBox" IsVisible="{Binding !HasNoTrend}" IsChecked="{Binding CompareFamily}"
                                       Content="Compare with the model family"
                                       ToolTip.Tip="Draw the same check on other units of this make and model (every site) behind this unit's values" />
                             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCompareText}" Text="{Binding CompareText}" />
+                            <CheckBox x:Name="FindStepChangesBox" IsVisible="{Binding !HasNoTrend}" IsChecked="{Binding FindStepChanges}"
+                                      Content="Find step changes"
+                                      ToolTip.Tip="Look for a lasting shift in the values (at least 5 on each side) and list the unit's service calls, part changes and other events around it" />
                             <TextBlock x:Name="LimitChanges" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasLimitChanges}" Text="{Binding LimitChangesText}" />
                         </StackPanel>
                     </Border>

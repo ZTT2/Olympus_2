@@ -48,6 +48,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
+        Dialog.Register<TimeMachineView, TimeMachineViewModel>();
         Toast = new ToastManager();
         _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
         Sheet.PropertyChanged += OnSheetChanged;
@@ -623,6 +624,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             actions.AddRange(UnitTools(record, unit));
             actions.AddRange(PastResultActions(unit));
             actions.AddRange(UnitIdeaActions(record, unit));
+            if (TimeMachineAction(record) is { } asOf) actions.Add(asOf);
             MoreActions = actions;
             return;
         }
@@ -640,6 +642,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
+        if (TimeMachineAction(record) is { } siteAsOf) siteActions.Add(siteAsOf);   // with the summaries, not after Delete
         siteActions.AddRange(SiteIdeaActions(record));
         siteActions.AddRange(SiteMoneyActions(record));
         siteActions.AddRange(SiteTools(record));

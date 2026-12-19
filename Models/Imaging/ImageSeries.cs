@@ -98,7 +98,7 @@ public sealed record ImageSeries
 /// is how many frames (slices) the file holds; null for series saved before it was recorded.
 /// </summary>
 public sealed record ImageSeriesFile(int Id, string Uid, int SeriesId, int Index, string RelativePath, string Sha256, long SizeBytes,
-    int? FrameCount = null);
+    int? FrameCount = null, string? PixelSha256 = null, string? SopUidHash = null);
 
 /// <summary>
 /// A saved annotation on one slice of an image series (glossary: annotation; key image when

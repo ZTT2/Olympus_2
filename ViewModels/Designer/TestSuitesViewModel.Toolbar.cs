@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -56,6 +57,18 @@ public partial class TestSuitesViewModel
     /// <summary>More › Suite header: the suite header editor (no test selected), on Tests and Outline.</summary>
     [RelayCommand]
     private Task ShowSuiteHeaderAsync() => OnOutlineAsync(d => d.ShowSuiteHeaderCommand.Execute(null));
+
+    /// <summary>
+    /// Limit Replay… (B4.07): the read-only replay of stored results through proposed limits, on the selected suite (its draft first; the open
+    /// draft is saved first so the replay sees its limits), or on the first suite when none is selected.
+    /// </summary>
+    [RelayCommand]
+    private void OpenLimitReplay()
+    {
+        FlushOpenDraft();
+        var suiteId = List.SelectedSuite?.Id;
+        Dialog.CreateDialog(new LimitReplayViewModel(Dialog, suiteId)).Dismissible().Show();
+    }
 
     private bool HasSelectedDraftTest() => Draft?.SelectedTest is not null;
 

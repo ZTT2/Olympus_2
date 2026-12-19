@@ -25,6 +25,7 @@ namespace Olympus.SyncService.Sync;
 /// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
 /// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review. An account's preferences are its own
 /// (<see cref="AccountPreferencesWriteCheck"/>), and a suite publish needs a second administrator's approval when the practice asks (<see cref="SuiteApprovalCheck"/>, SUI.13).
+/// The recycled image guard's fingerprints and note (B4.13) are kept as <see cref="RecycledImageWriteCheck"/> says.
 /// Imported past results (Q37) are added in the account's own name and never changed (<see cref="PastResultWriteCheck"/>; a delete is judged in <c>PushService</c>).
 /// </summary>
 public static class AccessRules
@@ -69,7 +70,7 @@ public static class AccessRules
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits; a
         // trainee its own questions and private notes on CBT items (D338).
-        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload, rows);
+        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload, rows, now);
         // The CBT library's saved items and text versions (D321): own saved items only, a trainee's too (D338); a text version is added only.
         if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
         // An account's own reminders, watches and queued sends (QoL B1): only its own rows, administrators included.
@@ -86,6 +87,8 @@ public static class AccessRules
         if (SiteGroupImageCheck.Covers(table.Name)) return SiteGroupImageCheck.Allows(account, merged, stored, storedPayload);
         // Agreements and money (QoL D3): administrators only, but a visit's own expenses, work outside an agreement and replacement plans.
         if (MoneyWriteCheck.Covers(table.Name)) return MoneyWriteCheck.Allows(account, table.Name, merged, stored, storedPayload, rows);
+        // The recycled image guard (B4.13): fingerprints never change, and a signed series' note is never cleared; administrators too.
+        if (RecycledImageWriteCheck.Covers(table.Name) && !RecycledImageWriteCheck.Allows(merged, storedPayload, rows)) return false;
         // A suite published while the practice asks for a second administrator (SUI.13): a current approval by another administrator.
         if (SuiteApprovalCheck.Covers(table.Name) && !SuiteApprovalCheck.Allows(account, merged, storedPayload, rows)) return false;
         // Q69: whoever takes a colleague's test session over, or gives it back, is named among its holders; administrators too.

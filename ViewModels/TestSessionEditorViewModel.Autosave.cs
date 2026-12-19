@@ -88,6 +88,7 @@ public partial class TestSessionEditorViewModel
     internal bool Autosave()
     {
         if (!CanAutosave || IsClosed) return false;
+        ShareDraftNow();   // B4.20: with Share live the draft is saved to the database as well, so it syncs
         var state = CurrentState();
         if (state == _autosavedState) return false;
         _autosavedState = state;

@@ -9,7 +9,7 @@ public static class SyntheticRdsr
 {
     /// <summary>One CT acquisition of a synthetic report; a null value is left out of the report.</summary>
     public sealed record Acquisition(string? Protocol, string? Region, double? Ctdivol, double? Dlp, int? PhantomCm = 32, double? Kvp = 120,
-        double? Ssde = null, bool Localizer = false, string CtdivolUnit = "mGy");
+        double? Ssde = null, bool Localizer = false, string CtdivolUnit = "mGy", double? WedMm = null, double? EffectiveMm = null);
 
     public static DicomDataset Code(string value, string scheme, string meaning) => new()
     {
@@ -81,6 +81,9 @@ public static class SyntheticRdsr
                 : Code("113691", "DCM", "IEC Body Dosimetry Phantom")));
         if (a.Dlp is { } d) dose.Add(Num("113838", "DLP", d, "mGy.cm"));
         if (a.Ssde is { } s) dose.Add(Num("113930", "Size Specific Dose Estimation", s, "mGy"));
+        // the size behind the SSDE (B4.03); the reader goes by the concept's meaning, so the test codes are placeholders
+        if (a.WedMm is { } w) dose.Add(Num("TEST-WED", "Water Equivalent Diameter", w, "mm"));
+        if (a.EffectiveMm is { } e) dose.Add(Num("TEST-EFF", "Derived Effective Diameter", e / 10, "cm"));
         if (dose.Count > 0) children.Add(Container("113829", "CT Dose", dose));
         return Container("113819", "CT Acquisition", children);
     }

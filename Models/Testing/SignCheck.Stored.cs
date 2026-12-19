@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Data;
+using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services.Sync;
@@ -32,7 +33,7 @@ public static partial class SignCheck
             readsOf = id => items.GetValueOrDefault(id);
         }
 
-        return Find(stored, previous, idsOf, dependsOn, changeFlagOf, readsOf).Concat(UnsentPhotos(sessionId)).ToList();
+        return Find(stored, previous, idsOf, dependsOn, changeFlagOf, readsOf).Concat(RecycledImages(sessionId)).Concat(UnsentPhotos(sessionId)).ToList();
     }
 
     /// <summary>
@@ -56,5 +57,24 @@ public static partial class SignCheck
             .Select(p => new SignCheckItem(string.Empty, "Photos",
                 [$"{p.Count.Plural("photo")} that {p.Account} filed on this computer {(p.Count == 1 ? "is" : "are")} not sent yet. After you sign, the sync service does not take {(p.Count == 1 ? "it" : "them")}: ask {p.Account} to sign in here and sync first"]) { IsPhotos = true })
             .ToList();
+    }
+
+    /// <summary>
+    /// The recycled image guard before signing (B4.13): the series of the test session that match images saved before it, or that
+    /// were acquired before the test date, and that have no acknowledgement note. One line a series; the note is written in the
+    /// series' details (Edit details). Nothing when the series table has no fingerprints yet.
+    /// </summary>
+    internal static IReadOnlyList<SignCheckItem> RecycledImages(int sessionId)
+    {
+        var items = new List<SignCheckItem>();
+        foreach (var (id, scan) in Db.Query("SELECT ID, ScanSetting FROM ImageSeries WHERE TestSessionID = $s AND Kind = 'Test' ORDER BY ID",
+                     r => (r.GetInt32(0), r.GetString(1)), ("$s", sessionId)))
+        {
+            var findings = RecycledImageGuard.CheckStored(id);
+            if (findings.Count == 0) continue;
+            items.Add(new SignCheckItem(string.Empty, "Images",
+                [$"{scan}: {string.Join(" ", findings.Select(f => f.Text))} Write a note in the series' details (Edit details) to acknowledge it"]) { IsImages = true });
+        }
+        return items;
     }
 }

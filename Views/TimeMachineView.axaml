@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:audit="clr-namespace:Olympus_2.Models.Audit"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.TimeMachineView"
+             x:DataType="vm:TimeMachineViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- B4.12 time machine: the record as it stood at the end of the As of day, read-only under a banner. Unknown is never guessed. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:DialogHeader Title="{Binding Title}" CloseCommand="{Binding CloseCommand}"
+                                       Lead="Pick a day to see the record as it stood at its end. Nothing here can be changed." />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="FormLabel" VerticalAlignment="Center" Text="As of" />
+                    <CalendarDatePicker x:Name="AsOfPicker" SelectedDate="{Binding AsOf}" DisplayDateEnd="{Binding Today}"
+                                        AutomationProperties.Name="As of" />
+                </StackPanel>
+                <Border x:Name="AsOfBanner" Classes="Callout Warning" IsVisible="{Binding HasRecord}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="RotateCcwClock" VerticalAlignment="Top" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Banner}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="SectionList" ItemsSource="{Binding Sections}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="audit:AsOfSection">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                <Rectangle Classes="HDivider" />
+                                <TextBlock Classes="Hint" IsVisible="{Binding IsEmpty}" Text="{Binding EmptyText}" />
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="audit:AsOfLine">
+                                            <Grid ColumnSpacing="{DynamicResource SpaceMd}"
+                                                  Margin="{DynamicResource InsetRowPadding}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2*" />
+                                                    <ColumnDefinition Width="2*" />
+                                                    <ColumnDefinition Width="3*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap" Text="{Binding Label}" />
+                                                <Panel Grid.Column="1">
+                                                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding Known}" Text="{Binding ValueText}" />
+                                                    <controls:StatusPill HorizontalAlignment="Left" Tone="Warn" Text="Unknown" IsVisible="{Binding IsUnknown}"
+                                                                         ToolTip.Tip="The audit trail does not reach back far enough to say" />
+                                                </Panel>
+                                                <TextBlock Grid.Column="2" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasHint}" Text="{Binding Hint}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Back to Today" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

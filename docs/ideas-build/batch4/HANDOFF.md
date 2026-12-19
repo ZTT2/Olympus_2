@@ -10,6 +10,7 @@ fetch before renumbering, and do not run a Mac release while theirs is running.
 ## Setup (cloud container)
 - `apt-get install dotnet-sdk-10.0` (Ubuntu 24.04 repos). PowerShell: tarball from GitHub releases
   (powershell-7.5.4-linux-x64.tar.gz) to /opt/pwsh, symlink /usr/local/bin/pwsh. NuGet reachable.
+- `dotnet workload install wasm-tools` or the Olympus.Browser project fails the Release build.
 - Workers: one git worktree per group under /home/user/wt/<group>, branch claude/b4-<group>.
 
 ## Plan
@@ -19,3 +20,19 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 
 ## Log
 - 2026-12-18: picks received (17 of 20), docs written; baseline check on master 2.104.1.
+- 2026-12-19: baseline on Linux: Release build 0 warnings; tests 2489 passed, 1 failed, 3 skipped (45 min on 4 CPUs).
+  Known Linux-only failure, not ours: SaveFailureRecoveryTests.A_staged_photo_that_could_not_be_moved_survives_closing_the_editor
+  (FileShare.None does not block a move on Linux). Also symlink `powershell` to pwsh for the backlog check.
+- Wave 1 started: G1, G3 workers on Opus, G2 on Sonnet; worktrees /home/user/wt/g1..g3.
+- 2026-12-19: wave 1 workers done (usage limits stopped them twice; resumed with SendMessage). Integration branch
+  claude/b4-wave1 = origin/master a3d0f2a + g1 + g2 + g3, version 2.108.0, SyncSchema 79 (G2 image hashes) and 80 (G3 size),
+  D383 (G2) and D384 (G3). Release build clean. Sync review: no HIGH; 2 MEDIUM + LOWs being fixed on claude/b4-w1fix.
+  Wave 2 started from claude/b4-wave1: worktrees /home/user/wt/g4 (Opus), /home/user/wt/g5 (Sonnet).
+- Container: build with -m:2 and run tests with `Run-Tests.ps1 -Shards 2` or processes get OOM-killed (15 GB).
+  More Linux-only failures seen by workers: SimMedRemoteTests x2 (no sockets), TestingDialogExtras photo name,
+  TextHelperStoredBytes (timezone), ExportSchedule CSV line endings, ShieldingMaterialName hash, MissingDatabase.
+- Disk: each worktree with a build is 5-11 GB; allowance ~69 GB. Remove merged worktrees promptly.
+- 2026-12-19: batch 3 wave 1 landed on master first (2.109.0, SyncSchema 79-81, D383-D387). Wave 1 renumbered at merge:
+  version 2.110.0, SyncSchema 82 (G2 image hashes) and 83 (G3 patient size, local only), D388 (G2), D389 (G3).
+  Test failures that also fail on master (checked on origin/master a3d0f2a): InputPageEntryViewTests x2,
+  NativePixelReaderTests import, DesignerViewsTests graph view, UiStyleServiceTests.No_style_moves_a_control parts 3/5/6(/9).

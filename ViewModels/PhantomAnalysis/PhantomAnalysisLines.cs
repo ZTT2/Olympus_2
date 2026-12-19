@@ -46,6 +46,11 @@ public sealed record PhantomAnalysisLine(string Test, string Label, string Measu
 
     public bool HasHistory => History is { Count: >= 2 };
 
+    /// <summary>"Same model, 3 other units: median 8.1 (6.9–9.4)" (B4.02); empty when no unit of the same model has this analysis.</summary>
+    public string PeerText { get; init; } = string.Empty;
+
+    public bool HasPeers => PeerText.Length > 0;
+
     /// <summary>The sparkline's colour tone (<see cref="Olympus_2.Controls.MiniBar.BrushKey"/>).</summary>
     public string HistoryTone => HistoryDrifts ? "Warn" : "ChartSeries1";
     public string AccessibleName => $"{Label}: {MeasuredText}" + (Verdict is { } v ? $", {v.Label}" : string.Empty);

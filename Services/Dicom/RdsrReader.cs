@@ -141,11 +141,13 @@ public static class RdsrReader
         public int? Phantom;
         public double? Kvp;
         public double? Ssde;
+        public double? WedCm;
+        public double? EffectiveCm;
 
         public RdsrAcquisition Build() => new()
         {
             Protocol = Protocol, TargetRegion = Region, IsLocalizer = Localizer, CtdivolMgy = Ctdivol, DlpMgyCm = Dlp,
-            PhantomCm = Phantom, Kvp = Kvp, SsdeMgy = Ssde
+            PhantomCm = Phantom, Kvp = Kvp, SsdeMgy = Ssde, WaterEquivalentDiameterMm = WedCm * 10, EffectiveDiameterMm = EffectiveCm * 10
         };
     }
 
@@ -171,6 +173,16 @@ public static class RdsrReader
                 state.Events.Add(e);
                 Walk(item, state, null, e);
                 continue;
+            }
+
+            // B4.03: the patient size the scanner wrote with its SSDE (TID 10013's Size Specific Dose Estimation content), read by the
+            // concept's meaning so it does not hang on one code version: a Water Equivalent Diameter, else a Derived Effective Diameter
+            if (acquisition is not null && ConceptMeaning(item) is { } meaning)
+            {
+                if (meaning.Contains("water equivalent diameter", StringComparison.OrdinalIgnoreCase) && !meaning.Contains("method", StringComparison.OrdinalIgnoreCase))
+                    acquisition.WedCm ??= Number(item, UnitScale.Length);
+                else if (meaning.Contains("effective diameter", StringComparison.OrdinalIgnoreCase))
+                    acquisition.EffectiveCm ??= Number(item, UnitScale.Length);
             }
 
             switch (code)
@@ -271,6 +283,11 @@ public static class RdsrReader
     private static string? ConceptCode(DicomDataset item) =>
         item.TryGetSequence(DicomTag.ConceptNameCodeSequence, out var seq) && seq.Items.Count > 0
             ? DicomFileReader.Text(seq.Items[0], DicomTag.CodeValue)
+            : null;
+
+    private static string? ConceptMeaning(DicomDataset item) =>
+        item.TryGetSequence(DicomTag.ConceptNameCodeSequence, out var seq) && seq.Items.Count > 0
+            ? DicomFileReader.Text(seq.Items[0], DicomTag.CodeMeaning).NullIfBlank()
             : null;
 
     private static string? ValueCode(DicomDataset item) =>

@@ -8,6 +8,7 @@
              xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:charts="clr-namespace:Olympus_2.Models.Charts"
              mc:Ignorable="d" d:DesignWidth="480"
              x:DataType="pa:PhantomAnalysisViewModel"
              x:Class="Olympus_2.Views.PhantomAnalysisPanel">
@@ -112,6 +113,28 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
+                <!-- Analysis options (B4.02 reference WED, B4.04 task): set the numbers, then Apply runs the analysis again -->
+                <StackPanel x:Name="PhantomOptions" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasOptions}">
+                    <ItemsControl ItemsSource="{Binding OptionRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pa:PhantomOptionRow">
+                                <Grid ColumnDefinitions="*,120" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" />
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                                   Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="{Binding Label}"
+                                                   ToolTip.Tip="{Binding Tip}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="ApplyOptionsButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding ApplyOptionsCommand}"
+                            ToolTip.Tip="Run the analysis again with these values">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RefreshCw" />
+                            <TextBlock Text="Apply" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
                 <TextBlock Classes="FormLabel" Text="Window" />
                 <ItemsControl x:Name="PhantomWindowList" ItemsSource="{Binding Windows}">
                     <ItemsControl.ItemsPanel>
@@ -190,12 +213,26 @@
                                                         Points="{Binding History}" Tone="{Binding HistoryTone}" MinSpan="0" />
                                     <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding HistoryText}" />
                                 </Grid>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PeerText}" IsVisible="{Binding HasPeers}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <!-- Curves the analysis draws (B4.02: the longitudinal AEC curve with its fit) -->
+                <ItemsControl x:Name="PhantomCurves" ItemsSource="{Binding Curves}" IsVisible="{Binding HasCurves}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="charts:XyChart">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="FormLabel" Text="{Binding Title}" />
+                                <controls:XyCurveChart Chart="{Binding}" Height="180" AutomationProperties.Name="{Binding Title}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Read by eye: the app's suggestion, confirmed (or corrected) by the user before it is judged -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasManualRows}">

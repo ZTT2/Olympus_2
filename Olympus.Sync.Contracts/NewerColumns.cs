@@ -25,6 +25,7 @@ public static class NewerColumns
         ["Units.MergedIntoID"] = 69, ["Units.MergedDate"] = 69, ["Units.MergedBy"] = 69, ["Units.MergedValues"] = 69,
         ["Sites.MergedIntoID"] = 69, ["Sites.MergedDate"] = 69, ["Sites.MergedBy"] = 69, ["Sites.MergedValues"] = 69,
         ["Sites.ArchivedDate"] = 69, ["Sites.ArchivedBy"] = 69, ["Sites.ArchivedReason"] = 69, ["Sites.HealthSystemID"] = 69,
+        ["ImageSeries.RecycleNote"] = 82, ["ImageSeriesFiles.PixelSha256"] = 82, ["ImageSeriesFiles.SopUidHash"] = 82,
         ["HealthSystems.ParentID"] = 70, ["HealthSystems.Kind"] = 70,
         ["UnitMapMarkers.BoreAngle"] = 80, ["Users.Language"] = 81
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);

@@ -96,8 +96,8 @@ public class AcrCt464AnalyzerTests
         Assert.NotNull(Analyzer.CanAnalyse(AcrPainter.Series(volume) with { Modality = "MR" }));
         Assert.Throws<PhantomAnalysisException>(() => Analyse(AcrPainter.Series(volume, tilted: true)));
         Assert.Empty(PhantomAnalyzers.For(AcrPainter.Series(volume) with { Modality = "MR" }));
-        // a CT series can be the ACR phantom or the water phantom (the user's or PhantomAnalyzers.Choose's pick)
-        Assert.Equal(new[] { AcrCt464Analyzer.AnalyzerId, WaterCtAnalyzer.AnalyzerId }, PhantomAnalyzers.For(AcrPainter.Series(volume)).Select(a => a.Id));
+        // a CT series can be the ACR phantom, the water phantom, the ACR phantom's d′ or a multi-energy phantom (the user's or PhantomAnalyzers.Choose's pick)
+        Assert.Equal(new[] { AcrCt464Analyzer.AnalyzerId, WaterCtAnalyzer.AnalyzerId, AcrCtDetectabilityAnalyzer.AnalyzerId, SpectralInsertAnalyzer.AnalyzerId }, PhantomAnalyzers.For(AcrPainter.Series(volume)).Select(a => a.Id));
     }
 
     [Fact]

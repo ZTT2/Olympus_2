@@ -31,6 +31,9 @@ public sealed record SaveSeriesRequest(
     BlackoutPlan? Blackout,
     string? AmendmentReason)
 {
+    /// <summary>The physicist's note acknowledging the recycled image warning (B4.13); null when there was none.</summary>
+    public string? RecycleNote { get; init; }
+
     /// <summary>
     /// Olympus made the image itself from a camera picture (a phone photo, <see cref="PhonePhoto"/>): it has no burned-in
     /// annotation from a modality, so the black-out check that DICOM secondary captures get does not apply.
@@ -131,7 +134,7 @@ public static class SeriesSaver
     private static bool AlreadyInPlace(string final, IEnumerable<WrittenFile> files) =>
         Directory.Exists(final) && files.All(f => new FileInfo(Path.Combine(final, f.Name)) is { Exists: true } info && info.Length == f.Size);
 
-    private sealed record WrittenFile(int Index, string Name, string Sha256, long Size, int FrameCount);
+    private sealed record WrittenFile(int Index, string Name, string Sha256, long Size, int FrameCount, ImageFingerprint Print);
 
     private sealed record Staged(List<WrittenFile> Files, string? SeriesDescription, IReadOnlyList<string> LeftoverHits, DeviceParts? Parts);
 
@@ -173,9 +176,9 @@ public static class SeriesSaver
                 SoftwareVersion = staged.Parts?.SoftwareVersion, DetectorSerial = staged.Parts?.DetectorSerial, TubeSerial = staged.Parts?.TubeSerial,
             };
             var files = staged.Files
-                .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size, f.FrameCount))
+                .Select(f => new ImageSeriesFile(0, Guid.NewGuid().ToString("N"), 0, f.Index, $"{folder}/{f.Name}", f.Sha256, f.Size, f.FrameCount, f.Print.PixelSha256, f.Print.SopUidHash))
                 .ToList();
-            var id = ImageSeriesManager.Register(series, files, r.TestSessionId is null ? Array.Empty<string>() : r.TestIds, r.AmendmentReason);
+            var id = ImageSeriesManager.Register(series, files, r.TestSessionId is null ? Array.Empty<string>() : r.TestIds, r.AmendmentReason, r.RecycleNote);
             registered = true;
             try
             {
@@ -254,6 +257,7 @@ public static class SeriesSaver
             var header = r.Series.Slices[i];
             var source = DicomFile.Open(header.FilePath, FileReadOption.ReadAll).Dataset;
             if (i == 0 && !r.MadeByOlympus && r.Kind != SeriesKinds.Artifact) parts = DevicePartTags.Read(source, DevicePartTags.For(header.Manufacturer, DevicePartTags.Load()));   // Q13: before the private fields go
+            var print = ImageFingerprint.Of(source);   // B4.13: of the original, before any black-out
             var ds = r.Blackout is { } plan ? DicomBlackout.Apply(source, frame, plan) : source;
             var anonymised = anonymiser.Anonymise(ds);
             if (i == 0) description = anonymised.TryGetString(DicomTag.SeriesDescription, out var d) ? d : null;
@@ -262,7 +266,7 @@ public static class SeriesSaver
             new DicomFile(anonymised).Save(path);
             using (var stream = File.OpenRead(path))
                 written.Add(new WrittenFile(i + 1, name, Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant(), stream.Length,
-                    Math.Max(1, header.FrameCount)));
+                    Math.Max(1, header.FrameCount), print));
             frame += Math.Max(1, header.FrameCount);
             filesDone?.Report(i + 1);
         }

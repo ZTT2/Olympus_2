@@ -32,6 +32,24 @@
                     <TextBlock Classes="ErrorText" Text="{Binding AmendmentReasonError}"
                                IsVisible="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
+                <!-- The recycled image guard (B4.13): written here to acknowledge the warning of the check before signing -->
+                <Border Classes="Callout" IsVisible="{Binding HasRecycledFindings}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="These images look reused" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding RecycledFindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBox shadUi:ControlAssist.Label="Note" PlaceholderText="Say why these images belong to this test"
+                                 Text="{Binding RecycleNote}" />
+                    </StackPanel>
+                </Border>
                 <TextBox shadUi:ControlAssist.Label="Description" Text="{Binding Description}" />
                 <TextBox shadUi:ControlAssist.Label="Notes" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap"
                          MinHeight="{DynamicResource NotesMinHeight}" />

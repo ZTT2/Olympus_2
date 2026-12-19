@@ -17,6 +17,8 @@ namespace Olympus_2.Services.Sync;
 public sealed class SyncScheduler
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+    /// <summary>The wait between runs while a test is watched or shared live (B4.20, <see cref="BeginLive"/>).</summary>
+    public static readonly TimeSpan LiveInterval = TimeSpan.FromSeconds(20);
     public static readonly TimeSpan MaxBackOff = TimeSpan.FromHours(1);
     public static readonly TimeSpan CancelWait = TimeSpan.FromSeconds(10);
     public static readonly TimeSpan ExitBudget = TimeSpan.FromSeconds(30);
@@ -31,6 +33,31 @@ public sealed class SyncScheduler
     private TaskCompletionSource _wake = NewWake();
     private Task? _loopTask;
     private int _failures;
+    private int _live;
+
+    /// <summary>
+    /// B4.20: while the returned token lives, the schedule runs every <see cref="LiveInterval"/> instead of <see cref="Interval"/> (a
+    /// test being watched or shared live), and a run starts now. A failing run still backs off. Dispose it when the test closes.
+    /// </summary>
+    public IDisposable BeginLive()
+    {
+        Interlocked.Increment(ref _live);
+        RequestRun();
+        return new LiveToken(this);
+    }
+
+    /// <summary>How many live tests are open.</summary>
+    public int LiveCount => Volatile.Read(ref _live);
+
+    private sealed class LiveToken(SyncScheduler owner) : IDisposable
+    {
+        private int _done;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _done, 1) == 0) Interlocked.Decrement(ref owner._live);
+        }
+    }
 
     public SyncScheduler(Func<SyncContext?> contextFactory, TimeProvider time,
         Func<SyncContext, CancellationToken, Task<SyncRunResult>>? run = null)
@@ -57,7 +84,7 @@ public sealed class SyncScheduler
     {
         get
         {
-            var delay = Interval;
+            var delay = Volatile.Read(ref _live) > 0 && _failures == 0 ? LiveInterval : Interval;
             for (var i = 0; i < _failures && delay < MaxBackOff; i++) delay += delay;
             return delay < MaxBackOff ? delay : MaxBackOff;
         }

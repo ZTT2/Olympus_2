@@ -61,23 +61,8 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
         ArgumentNullException.ThrowIfNull(settings);
         if (!inputs.Series.TryGetValue(AxialRole, out var series)) throw new PhantomAnalysisException("Choose the axial CT series to analyse.");
         if (CanAnalyse(series) is { } reason) throw new PhantomAnalysisException(reason);
-        var source = CtSeriesVolume.From(series);
-        var pins = new Dictionary<int, int>();
-        for (int m = 1; m <= 4; m++)
-            if (settings.Pins.TryGetValue(StationId(m), out int viewer) && source.SliceOf(viewer) is { } slice) pins[m] = slice;
-
-        var location = AcrCt464Locator.Locate(source.Volume, pins, cancellationToken);
+        var (location, fit, X, Z) = Locate(series, settings, cancellationToken);
         var volume = location.Volume;
-        int last = volume.SliceCentresZMm.Count - 1;
-        // Back to the series: a reversed location's slice i is the series' slice last − i, and its x and z are negated.
-        int ViewerIndex(int slice) => source.ViewerIndices[location.Reversed ? last - slice : slice];
-        double X(double x) => location.Reversed ? -x : x;
-        double Z(double z) => location.Reversed ? -z : z;
-
-        var stations = location.Modules.Select(m => new StationFit(StationId(m.Module), $"Module {m.Module}",
-            m.Slice is { } s ? ViewerIndex(s) : null, m.Slice is { } s2 ? Z(volume.SliceCentresZMm[s2]) : null,
-            m.Centre is { } c ? X(c.XMm) : null, m.Centre?.YMm, m.State, m.Note)).ToList();
-        var fit = new PhantomFit(stations, location.RotationDeg, location.Reversed, location.Notes);
         if (location.Module1ZMm is not { } z1) return new PhantomAnalysisResult(fit, [], []);
 
         // A simulated series made without quantum noise says so in its fingerprint: its CNR is then "noise is off", not a huge number.
@@ -115,6 +100,33 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
         RealScanRows(metrics, location, volume, phantom, placements);
         if (metrics.FirstOrDefault(m => m.Test == DistanceTest)?.Measured is { } distance) readings[PhantomReadings.BeadDistanceMm] = distance;
         return new PhantomAnalysisResult(fit, rois, Order(metrics)) { Readings = readings };
+    }
+
+    /// <summary>
+    /// Finds the phantom in <paramref name="series"/> (pins: the stations pinned to a viewer slice) and its fit for the viewer, with the
+    /// maps from the location's x and z back to the series' (a reversed location sees the series end over end). Shared with the
+    /// task-based detectability analyzer (B4.04).
+    /// </summary>
+    internal static (AcrCtLocation Location, PhantomFit Fit, Func<double, double> X, Func<double, double> Z) Locate(QaSeries series,
+        PhantomAnalysisSettings settings, CancellationToken cancellationToken)
+    {
+        var source = CtSeriesVolume.From(series);
+        var pins = new Dictionary<int, int>();
+        for (int m = 1; m <= 4; m++)
+            if (settings.Pins.TryGetValue(StationId(m), out int viewer) && source.SliceOf(viewer) is { } slice) pins[m] = slice;
+
+        var location = AcrCt464Locator.Locate(source.Volume, pins, cancellationToken);
+        var volume = location.Volume;
+        int last = volume.SliceCentresZMm.Count - 1;
+        // Back to the series: a reversed location's slice i is the series' slice last − i, and its x and z are negated.
+        int ViewerIndex(int slice) => source.ViewerIndices[location.Reversed ? last - slice : slice];
+        double X(double x) => location.Reversed ? -x : x;
+        double Z(double z) => location.Reversed ? -z : z;
+
+        var stations = location.Modules.Select(m => new StationFit(StationId(m.Module), $"Module {m.Module}",
+            m.Slice is { } s ? ViewerIndex(s) : null, m.Slice is { } s2 ? Z(volume.SliceCentresZMm[s2]) : null,
+            m.Centre is { } c ? X(c.XMm) : null, m.Centre?.YMm, m.State, m.Note)).ToList();
+        return (location, new PhantomFit(stations, location.RotationDeg, location.Reversed, location.Notes), X, Z);
     }
 
     /// <summary>The criteria test key of the module-3 bead distance.</summary>

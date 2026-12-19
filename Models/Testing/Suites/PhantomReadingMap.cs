@@ -37,7 +37,8 @@ public sealed record PhantomFillPlan(IReadOnlyList<PhantomCellFill> Cells, IRead
 /// echo time under <see cref="T2EchoTimeMs"/> fills the ACR T1 rows, otherwise the ACR T2 rows; geometry comes from the T1 series.
 /// The hole arrays and spoke counts are read per direction and per slice on the pages, so they stay for the physicist to enter.
 /// The X-ray analyses (the ACR digital mammography phantom and the detector flat field) fill their tables in PhantomReadingMap.XRay.cs.
-/// Fluoroscopy and ultrasound images fill their suites' rows too (<c>PhantomReadingMap.Planar.cs</c>).
+/// Fluoroscopy and ultrasound images fill their suites' rows too (<c>PhantomReadingMap.Planar.cs</c>), and a multi-energy phantom the CT
+/// suite's Spectral CT tables (<c>PhantomReadingMap.Spectral.cs</c>).
 /// Pass/fail stays with the suite's own formulas.
 /// </summary>
 public static partial class PhantomReadingMap
@@ -84,8 +85,10 @@ public static partial class PhantomReadingMap
         planner.XRay(sources);
         foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId)) planner.Fluoro(source);
         foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId)) planner.Ultrasound(source);
+        foreach (var source in sources.Where(s => s.AnalyzerId == SpectralInsertAnalyzer.AnalyzerId)) planner.Spectral(source);
         foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId
-                     or Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId or Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId) && !XRayAnalyzers.Contains(s.AnalyzerId)))
+                     or Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId or Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId
+                     or SpectralInsertAnalyzer.AnalyzerId) && !XRayAnalyzers.Contains(s.AnalyzerId)))
             planner.Notes.Add($"{other.Name}: this suite has no readings that analysis fills yet.");
         if (sources.Count > 0 && planner.Cells.Count == 0 && planner.Notes.Count == 0)
             planner.Notes.Add("Nothing to fill: this test's pages already hold these values, or have no place for them.");

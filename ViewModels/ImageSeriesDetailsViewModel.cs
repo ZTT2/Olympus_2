@@ -27,10 +27,30 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
         _isSignedTest = ImageSeriesManager.IsLinkedToSignedSession(series.Id);
         ScanSettingOptions = ImageSeriesManager.ForUnit(series.UnitId).Select(s => s.ScanSetting)
             .Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
+        try
+        {
+            RecycledFindings = RecycledImageGuard.CheckStored(series.Id, includeAcknowledged: true).Select(f => f.Text).ToList();
+            _storedRecycleNote = ImageSeriesManager.RecycleNoteOf(series.Id);
+            _recycleNote = _storedRecycleNote;
+        }
+        catch (SqliteException)
+        {
+            RecycledFindings = Array.Empty<string>();   // the guard is a hint: the details still open
+        }
         Subtitle = $"{series.KindText} · {(series.AcquisitionDate ?? series.CreatedAt).ToIsoDay()} · {series.ImageCount} images";
     }
 
     public string Subtitle { get; }
+
+    /// <summary>What the recycled image guard finds about this series (B4.13); empty when nothing.</summary>
+    public IReadOnlyList<string> RecycledFindings { get; } = Array.Empty<string>();
+
+    public bool HasRecycledFindings => RecycledFindings.Count > 0;
+
+    private readonly string? _storedRecycleNote;
+
+    /// <summary>The note that acknowledges the recycled image warning; saved with the other details.</summary>
+    [ObservableProperty] private string? _recycleNote;
     public IReadOnlyList<string> ScanSettingOptions { get; }
 
     private readonly bool _isSignedTest;
@@ -73,6 +93,8 @@ public sealed partial class ImageSeriesDetailsViewModel : ViewModelBase
         {
             ImageSeriesManager.UpdateDetails(_series.Id, ScanSetting.Trim(), Description.NullIfBlank(), Notes.NullIfBlank(),
                 ShowAmendmentReason ? AmendmentReason!.Trim() : null);
+            if (HasRecycledFindings && !string.IsNullOrWhiteSpace(RecycleNote) && RecycleNote.Trim() != _storedRecycleNote?.Trim())
+                ImageSeriesManager.AcknowledgeRecycled(_series.Id, RecycleNote);
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or ArgumentException or SqliteException)
         {

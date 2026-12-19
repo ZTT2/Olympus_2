@@ -8,7 +8,17 @@ namespace Olympus.PhantomQa;
 /// (Patient) of the first pixel centre, Image Orientation (Patient) (row then column direction cosines) and its index in the viewer.
 /// </summary>
 public sealed record QaSlice(float[] Values, int Rows, int Columns, double RowSpacingMm, double ColumnSpacingMm, double[] PositionMm,
-    double[] Orientation, int ViewerIndex);
+    double[] Orientation, int ViewerIndex)
+{
+    /// <summary>This image's X-Ray Tube Current (0018,1151), mA, when its header has one: on CT the mean over the image's exposure.</summary>
+    public double? TubeCurrentMa { get; init; }
+
+    /// <summary>This image's Exposure (0018,1152), mAs, when its header has one.</summary>
+    public double? ExposureMas { get; init; }
+
+    /// <summary>This image's CTDIvol (0018,9345), mGy, when its header has one.</summary>
+    public double? CtdivolMgy { get; init; }
+}
 
 /// <summary>
 /// A series handed to an analyzer: its modality, value unit, slices (in viewer order) and the header values an analyzer may need
@@ -125,13 +135,36 @@ public sealed record QaRoiPreset(string Id, string Label, string Tip);
 /// <summary>The user's choices for one analysis: the ROI sizes and the stations pinned to a slice (station id → viewer index).</summary>
 public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictionary<string, int> Pins)
 {
+    /// <summary>The values of the analyzer's options (<see cref="IPhantomAnalyzer.Options"/>) by id; a missing one takes its default.</summary>
+    public IReadOnlyDictionary<string, double> Options { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>The value of <paramref name="option"/>: the one set, clamped to its range, else its default.</summary>
+    public double Option(QaOption option)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        return Options.TryGetValue(option.Id, out var v) && double.IsFinite(v) ? Math.Clamp(v, option.Minimum, option.Maximum) : option.Default;
+    }
+
     public static PhantomAnalysisSettings For(string roiPresetId) => new(roiPresetId, new Dictionary<string, int>());
 }
+
+/// <summary>A number the user sets for an analysis (a d′ task's contrast and size): its id, label, unit, default, range, step and tip.</summary>
+public sealed record QaOption(string Id, string Label, string Unit, double Default, double Minimum, double Maximum, double Step, string Tip);
+
+/// <summary>
+/// A curve an analysis draws (the CT AEC curve: tube current against water-equivalent diameter): its title, axis labels, the measured
+/// points and, when it has one, the fitted line through them (same x values as <see cref="X"/>); a note for the user under it.
+/// </summary>
+public sealed record QaCurve(string Title, string XLabel, string YLabel, IReadOnlyList<double> X, IReadOnlyList<double> Y,
+    IReadOnlyList<double>? Fit = null, string Note = "");
 
 /// <summary>An analysis: the fit, the ROIs and the results; <see cref="Windows"/> replaces the analyzer's windows when the image sets them (MRI signal has no fixed scale).</summary>
 public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> Rois, IReadOnlyList<QaMetric> Metrics)
 {
     public IReadOnlyList<QaWindow> Windows { get; init; } = [];
+
+    /// <summary>The curves the analysis draws under its results (none for most phantoms).</summary>
+    public IReadOnlyList<QaCurve> Curves { get; init; } = [];
 
     /// <summary>
     /// The raw readings behind the metrics that a test's input pages ask for (glossary: Phantom reading fill), keyed by
@@ -198,6 +231,18 @@ public interface IPhantomAnalyzer
     IReadOnlyList<QaRoiPreset> RoiPresets { get; }
     IReadOnlyList<QaWindow> Windows { get; }
 
+    /// <summary>The numbers the user sets for the analysis (shown as boxes on the QA tab); none by default.</summary>
+    IReadOnlyList<QaOption> Options => [];
+
+    /// <summary>
+    /// The measured values (test keys) that must agree within <see cref="SameForTrendPercent"/> for an earlier analysis to count in the
+    /// result history: d′ trends only at the same CTDIvol (B4.04). None by default.
+    /// </summary>
+    IReadOnlyList<string> SameForTrend => [];
+
+    /// <summary>How close the <see cref="SameForTrend"/> values must be, %.</summary>
+    double SameForTrendPercent => 5;
+
     /// <summary>
     /// The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength). Empty when no criteria table judges
     /// it (fluoroscopy, ultrasound: the test pages' formulas do); <see cref="GuessFamily"/> is then not used.
@@ -223,7 +268,7 @@ public static class PhantomAnalyzers
 {
     public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
     [
-        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
+        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Ct.SpectralInsertAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(), new Xray.LightFieldAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
     ];
@@ -234,13 +279,16 @@ public static class PhantomAnalyzers
     /// <summary>
     /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
     /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
-    /// the ACR phantom, else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
+    /// the ACR phantom, else the CT AEC curve for a series whose text names a tapered or AEC phantom (<see cref="Ct.AecCurveAnalyzer.LooksLikeAecPhantom"/>), else the spectral insert analysis for a series whose text names a spectral image and not the ACR phantom (<see cref="Ct.SpectralInsertAnalyzer.LooksSpectral"/>), else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
     /// else the modality's usual one. Null when no analyzer reads the modality.
     /// </summary>
     public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
     {
         var candidates = ForModality(modality);
         if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
+        if (candidates.FirstOrDefault(a => a.Id == Ct.AecCurveAnalyzer.AnalyzerId) is { } aec && Ct.AecCurveAnalyzer.LooksLikeAecPhantom(text)) return aec;
+        if (candidates.FirstOrDefault(a => a.Id == Ct.SpectralInsertAnalyzer.AnalyzerId) is { } spectral && Ct.SpectralInsertAnalyzer.LooksSpectral(text)
+            && !(text ?? string.Empty).Contains("ACR", StringComparison.OrdinalIgnoreCase)) return spectral;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         if (candidates.FirstOrDefault(a => a.Id == Xray.LightFieldAnalyzer.AnalyzerId) is { } light && Xray.LightFieldAnalyzer.LooksLikeLightField(text)) return light;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);

@@ -59,6 +59,12 @@ public static class ReportSigning
     /// <summary>Tests: the store in place of this computer's.</summary>
     internal static Func<string?, SigningCertificates?> Store { get; set; } = SigningCertificates.For;
 
+    /// <summary>Tests: the time-stamp authority in place of the one Administration names (B4.14); null means no timestamp.</summary>
+    internal static Func<ITimestampAuthority?> Authority { get; set; } = TimestampSettings.Current;
+
+    /// <summary>The timestamp outcome of the last report signed on this computer (B4.14); shown in Administration › Security.</summary>
+    public static TimestampOutcome LastTimestamp { get; private set; } = TimestampOutcome.Off;
+
     /// <summary>
     /// Renders the report and signs it last. <paramref name="render"/> gets true for a plain PDF (no PDF/A claim) and the line for the signature
     /// block. <paramref name="reports"/> are the stored tests it is rendered from; one that is null (a draft) means no certificate.
@@ -74,7 +80,13 @@ public static class ReportSigning
             if (certificate is null) note = "the certificate could not be read on this computer";
             else if (now < certificate.Certificate.NotBefore) note = $"the certificate starts on {certificate.Certificate.NotBefore.ToIsoDay()}";
             else if (now > certificate.Certificate.NotAfter) note = $"the certificate ended on {certificate.Certificate.NotAfter.ToIsoDay()}";
-            else return await PdfCertificateSignature.SignAsync(render(true, null), certificate, "Signed test report");
+            else
+            {
+                var (signed, stamp) = await PdfCertificateSignature.SignAsync(render(true, null), certificate, "Signed test report", Authority());
+                LastTimestamp = stamp;
+                if (stamp.State == TimestampState.Stamped) _ = TimestampQueue.StampPendingAsync();   // the authority answered: the files waiting for it may be stamped now
+                return signed;
+            }
         }
         catch (Exception e) when (e is not OutOfMemoryException and not OperationCanceledException)   // PDFsharp throws a plain Exception
         {

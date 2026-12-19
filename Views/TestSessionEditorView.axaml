@@ -59,6 +59,15 @@
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
             <!-- This test changed on another computer while open (3b W6) -->
             <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+            <!-- Watch live (B4.20): a senior reads a colleague's test in progress; Share live: the junior's draft syncs as it changes -->
+            <Border Classes="Callout" IsVisible="{Binding IsWatching}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding WatchText}" />
+                </StackPanel>
+            </Border>
+            <CheckBox IsVisible="{Binding CanShareLive}" IsChecked="{Binding ShareLive}" Content="Share live with senior colleagues"
+                      ToolTip.Tip="Saves this test as a draft while you work, so a senior colleague can watch it from another computer and pin comments on your readings. Off: the draft stays on this computer until you save." />
             <!-- The protocol line; on an amended signed test, Compare with Signed Version at its right -->
             <!-- At its right: voice entry (hold the microphone, or Ctrl+Space, for the box last clicked) and Phone (the phone companion) -->
             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">

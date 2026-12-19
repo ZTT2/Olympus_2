@@ -81,6 +81,9 @@ public sealed record WorkspaceRecordData(
     /// <summary>The site group the site is in, with the groups above it (Q31); null for an account that is not staff.</summary>
     public string? HealthSystemName { get; init; }
 
+    /// <summary>The step changes found on a unit's QC checks (B4.08), as unit timeline events; none on a site's record.</summary>
+    public IReadOnlyList<TimelineEvent> QcSteps { get; init; } = [];
+
     /// <summary>The service agreements that count for the site (Q30); none on a unit's record.</summary>
     public IReadOnlyList<Models.Money.ServiceAgreement> Agreements { get; init; } = Array.Empty<Models.Money.ServiceAgreement>();
 
@@ -249,6 +252,7 @@ public static class SiteWorkspaceData
             Trends = trends,
             SiteReports = SiteReportData.Read(siteId, unitsById.Keys, unit?.id),
             ImportedTests = imported.Select(Counted).ToList(),
+            QcSteps = unit?.id is { } stepUnit ? Models.Qc.QcChangePoints.TimelineSteps(stepUnit) : [],
             HealthSystemName = site.HealthSystemID is not null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? HealthSystemTree.Read().GroupOf(siteId)?.Path : null,
             Agreements = unit is null ? Models.Money.ServiceAgreements.ForSite(siteId) : Array.Empty<Models.Money.ServiceAgreement>(),
             Tags = ReadTags(siteId, unitId)

@@ -34,6 +34,10 @@ public partial class CertificateSignatureTests
         return certificate.Export(X509ContentType.Pfx, Password);
     }
 
+    internal static string PasswordForTests => Password;
+    internal static SigningCertificates NewStore() => Store();
+    internal static byte[] PdfForTests() => Pdf();
+
     private static SigningCertificates Store(string user = "Admin", InMemorySecrets? secrets = null) => new("test", secrets ?? new InMemorySecrets(), user);
 
     private static byte[] Pdf()
@@ -59,6 +63,44 @@ public partial class CertificateSignatureTests
         var cms = new SignedCms(new ContentInfo(content), detached: true);
         cms.Decode(reader.PeekEncodedValue().ToArray());
         return (content, cms);
+    }
+
+    [Fact]
+    public async Task A_signed_report_is_stamped_by_the_authority_that_is_set_and_stays_signed_when_it_is_offline()
+    {
+        using var seed = new ClientSiteSeed();
+        var id = seed.Session(seed.Ct, DateTime.Today.AddDays(-5), physicist: seed.Admin.DisplayName!);
+        Entry(id, AuditTrail.Signed, "Admin");
+        var session = TestManager.GetSession(id)!;
+        var site = EquipmentManager.GetSite(seed.Site)!;
+        var secrets = new InMemorySecrets();
+        var (store0, authority0) = (ReportSigning.Store, ReportSigning.Authority);
+        var tsa = new FakeTimestampAuthority();
+        Task<byte[]> Make() => TestReportService.GeneratePdfAsync(site, seed.Ct, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
+        try
+        {
+            ReportSigning.Store = user => new SigningCertificates("test", secrets, user!);
+            ReportSigning.Store(seed.Admin.Username)!.Save(Pfx(), Password, DateTime.Now);
+            ReportSigning.Authority = () => null;   // no address set: off
+            Assert.Equal(TimestampState.Pending, PdfTimestamp.StateOf(await Make()).State);   // signed, no token
+            Assert.Equal(TimestampState.Off, ReportSigning.LastTimestamp.State);
+
+            ReportSigning.Authority = () => tsa;
+            var stamped = await Make();
+            Assert.Equal(TimestampState.Stamped, PdfTimestamp.StateOf(stamped).State);
+            Assert.Equal(TimestampState.Stamped, ReportSigning.LastTimestamp.State);
+            Read(stamped).Cms.CheckSignature(verifySignatureOnly: true);
+
+            tsa.Offline = true;
+            var offline = await Make();
+            Assert.True(PdfCertificateSignature.IsIn(offline));
+            Assert.Equal(TimestampState.Pending, ReportSigning.LastTimestamp.State);
+            Read(offline).Cms.CheckSignature(verifySignatureOnly: true);
+        }
+        finally
+        {
+            (ReportSigning.Store, ReportSigning.Authority) = (store0, authority0);
+        }
     }
 
     [Theory]

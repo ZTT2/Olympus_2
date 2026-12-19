@@ -1,3 +1,4 @@
+using Olympus.Simulation.Physics.Ct;
 using Olympus.Simulation.Geometry;
 
 namespace Olympus.Simulation.Phantoms.Voxel;
@@ -95,13 +96,8 @@ public static class VoxelBodySize
     public static double SliceWedMm(CtVoxelVolume body, int k)
     {
         ArgumentNullException.ThrowIfNull(body);
-        var slice = new short[body.Nx * body.Ny];
-        Array.Copy(body.Hu, (long)k * slice.Length, slice, 0, slice.Length);
-        bool[] outside = Outside(slice, body.Nx, body.Ny);
-        double sum = 0;
-        for (int p = 0; p < slice.Length; p++)
-            if (!outside[p]) sum += Math.Max(0, slice[p] / 1000.0 + 1);
-        return Wed(sum * body.DxMm * body.DyMm);
+        int n = body.Nx * body.Ny;
+        return WaterEquivalentDiameter.OfImage(body.Hu.AsSpan((int)((long)k * n), n), body.Nx, body.Ny, body.DxMm, body.DyMm);
     }
 
     /// <summary>The slices (inclusive, body grid) of <paramref name="region"/>, from the labels; null when the labels lack its classes.</summary>
@@ -234,26 +230,10 @@ public static class VoxelBodySize
     }
 
 
-    private static double Wed(double waterAreaMm2) => 2 * Math.Sqrt(Math.Max(0, waterAreaMm2) / Math.PI);
+    private static double Wed(double waterAreaMm2) => WaterEquivalentDiameter.FromWaterAreaMm2(waterAreaMm2);
 
     // The air round the body: voxels below the threshold reached from the slice's edge (lungs and bowel gas stay inside).
-    internal static bool[] Outside(short[] hu, int nx, int ny)
-    {
-        var outside = new bool[nx * ny];
-        var stack = new Stack<int>();
-        void Seed(int p) { if (!outside[p] && hu[p] < BodyThresholdHu) { outside[p] = true; stack.Push(p); } }
-        for (int i = 0; i < nx; i++) { Seed(i); Seed((ny - 1) * nx + i); }
-        for (int j = 0; j < ny; j++) { Seed(j * nx); Seed(j * nx + nx - 1); }
-        while (stack.Count > 0)
-        {
-            int p = stack.Pop(), i = p % nx, j = p / nx;
-            if (i > 0) Seed(p - 1);
-            if (i < nx - 1) Seed(p + 1);
-            if (j > 0) Seed(p - nx);
-            if (j < ny - 1) Seed(p + nx);
-        }
-        return outside;
-    }
+    internal static bool[] Outside(short[] hu, int nx, int ny) => WaterEquivalentDiameter.Outside<short>(hu, nx, ny);
 
     // The first and last body slice holding any of the classes, or (−1, −1); a body slice's labels are those BodyLabels.AtBodyVoxel picks.
     private static (int Lo, int Hi) LabelSlices(CtVoxelVolume body, BodyLabels labels, IReadOnlyList<int> ids)

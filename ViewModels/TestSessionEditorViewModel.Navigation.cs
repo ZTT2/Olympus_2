@@ -87,6 +87,7 @@ public partial class TestSessionEditorViewModel
     {
         Closing?.Invoke();
         ChangedBanner.Dispose();
+        ReleaseLive();   // B4.20
         StopPageTimer();
         StopAutosave();
         CrashHandler.UnregisterDraftSaver(this);

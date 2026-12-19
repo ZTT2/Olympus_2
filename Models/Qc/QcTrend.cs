@@ -38,6 +38,9 @@ public sealed record QcTrendStep(double X1, double X2, double? LowY, double? Hig
 /// <summary>Another unit's records of the same check, drawn behind the unit's own values (QC.04).</summary>
 public sealed record QcTrendSeries(string Label, IReadOnlyList<QcRecord> Records, bool IsOutlier = false);
 
+/// <summary>A step change on the trend (B4.08): its line at <see cref="X"/>, the old level from <see cref="Left"/> and the new one to <see cref="Right"/>.</summary>
+public sealed record QcTrendStepChange(double X, double Left, double Right, double BeforeY, double AfterY);
+
 /// <summary>A labelled value on the left axis and its grid line.</summary>
 public sealed record QcTrendTick(string Text, double Y);
 
@@ -172,5 +175,21 @@ public static class QcTrend
             if (p.Low is { } l) yield return l;
             if (p.High is { } h) yield return h;
         }
+    }
+
+    /// <summary>
+    /// A step change drawn on the trend (B4.08): the vertical line halfway between the last old value and the first new one, and each side's
+    /// mean as a level line across the plotted dates on its side. Null when the step falls outside the plotted dates.
+    /// </summary>
+    public static QcTrendStepChange? StepChange(ChangePoint? point, IReadOnlyList<QcRecord> points, QcTrendScale scale, QcTrendArea area)
+    {
+        if (point is null || points.Count < 2) return null;
+        var first = points[0].Performed.Date;
+        var last = points[^1].Performed.Date;
+        if (point.At.Date <= first || point.At.Date > last) return null;
+        var span = Math.Max(1, (last - first).TotalDays);
+        double X(DateTime day) => area.Left + area.Width * (day.Date - first).TotalDays / span;
+        var x = (X(point.LastBefore) + X(point.At)) / 2;
+        return new QcTrendStepChange(x, area.Left, area.Right, Y(scale, area, point.MeanBefore), Y(scale, area, point.MeanAfter));
     }
 }

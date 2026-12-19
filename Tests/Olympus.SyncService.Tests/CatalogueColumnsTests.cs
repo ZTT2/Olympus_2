@@ -22,7 +22,8 @@ public sealed class CatalogueColumnsTests
         var stored = Stored();
         var newer = NewerColumns.All.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var missing = SyncSchema.Tables.Where(t => stored.ContainsKey(t.Name))
-            .SelectMany(t => t.Columns.Where(c => !stored[t.Name].Contains(c.Name) && !newer.Contains($"{t.Name}.{c.Name}")).Select(c => (Table: t, Column: c))).ToList();
+                // a local-only column never travels, so it needs no line
+            .SelectMany(t => t.Columns.Where(c => c.Kind != ColumnKind.LocalOnly && !stored[t.Name].Contains(c.Name) && !newer.Contains($"{t.Name}.{c.Name}")).Select(c => (Table: t, Column: c))).ToList();
         Assert.True(missing.Count == 0,
             "New columns that NewerColumns does not know: " + string.Join(", ", missing.Select(m => $"{m.Table.Name}.{m.Column.Name}")) + ".\n" +
             $"Add a line for each to Olympus.Sync.Contracts/NewerColumns.cs, with the version that brings it (SyncSchema.Version, now {SyncSchema.Version}): " +

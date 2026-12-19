@@ -84,6 +84,7 @@ public static partial class ImageSeriesManager
         // Additive: how many frames each file holds (NULL = saved before it was recorded), so a saved slice index
         // still finds its file when another file of the series is missing (D115).
         Db.EnsureColumns(c, "ImageSeriesFiles", ("FrameCount", "INTEGER"));
+        EnsureRecycleColumns(c);   // B4.13: after FrameCount, so the column order of an older database is the same as a new one's
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_ImageSeriesFiles_Series ON ImageSeriesFiles(ImageSeriesID)");
         Db.Execute(c, """
                       CREATE TABLE IF NOT EXISTS ImageSeriesTests (
@@ -279,8 +280,8 @@ public static partial class ImageSeriesManager
     public static List<ImageSeriesFile> Files(int seriesId)
     {
         if (Get(seriesId) is null) return new List<ImageSeriesFile>();
-        return Db.Query("SELECT ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount FROM ImageSeriesFiles WHERE ImageSeriesID = $id ORDER BY FileIndex",
-            r => new ImageSeriesFile(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "", r.GetInt64(6), r.Int(7)),
+        return Db.Query("SELECT ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount, PixelSha256, SopUidHash FROM ImageSeriesFiles WHERE ImageSeriesID = $id ORDER BY FileIndex",
+            r => new ImageSeriesFile(r.Int(0) ?? 0, r.Str(1) ?? "", r.Int(2) ?? 0, r.Int(3) ?? 0, r.Str(4) ?? "", r.Str(5) ?? "", r.GetInt64(6), r.Int(7), r.Str(8), r.Str(9)),
             ("$id", seriesId));
     }
 
@@ -347,7 +348,8 @@ public static partial class ImageSeriesManager
     /// Registers a saved series, its files and the tests it is linked to in one transaction, and returns its id.
     /// A series saved straight into a signed test needs <paramref name="amendmentReason"/>.
     /// </summary>
-    public static int Register(ImageSeries s, IReadOnlyList<ImageSeriesFile> files, IReadOnlyList<string> testIds, string? amendmentReason = null)
+    public static int Register(ImageSeries s, IReadOnlyList<ImageSeriesFile> files, IReadOnlyList<string> testIds, string? amendmentReason = null,
+        string? recycleNote = null)
     {
         ClientAccess.EnsureCanEdit();
         if (!SeriesKinds.IsKnown(s.Kind)) throw new ArgumentException($"Unknown series kind: {s.Kind}", nameof(s));
@@ -376,10 +378,16 @@ public static partial class ImageSeriesManager
             ("$by", string.IsNullOrWhiteSpace(s.CreatedBy) ? AuditTrail.CurrentUserName : s.CreatedBy), ("$now", now),
             ("$software", s.SoftwareVersion.NullIfBlank()), ("$detector", s.DetectorSerial.NullIfBlank()), ("$tube", s.TubeSerial.NullIfBlank()));
         foreach (var f in files)
-            Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount) VALUES ($uid, $s, $i, $p, $h, $n, $f)",
+            Db.Execute(tx, "INSERT INTO ImageSeriesFiles (Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount, PixelSha256, SopUidHash) VALUES ($uid, $s, $i, $p, $h, $n, $f, $px, $sop)",
                 ("$uid", string.IsNullOrEmpty(f.Uid) ? Guid.NewGuid().ToString("N") : f.Uid), ("$s", id), ("$i", f.Index),
-                ("$p", f.RelativePath), ("$h", f.Sha256), ("$n", f.SizeBytes), ("$f", f.FrameCount));
+                ("$p", f.RelativePath), ("$h", f.Sha256), ("$n", f.SizeBytes), ("$f", f.FrameCount), ("$px", f.PixelSha256), ("$sop", f.SopUidHash));
         if (s.TestSessionId is { } session) InsertTests(tx, id, session, testIds);
+        if (!string.IsNullOrWhiteSpace(recycleNote))
+        {
+            var note = recycleNote.Trim();
+            Db.Execute(tx, "UPDATE ImageSeries SET RecycleNote = $n WHERE ID = $id", ("$n", note.Length > RecycleNoteMaxLength ? note[..RecycleNoteMaxLength] : note), ("$id", id));
+            AuditTrail.Record(tx, Entity, IdText(id), AuditTrail.Created, "RecycledImageNote", null, note, now);
+        }
 
         var key = IdText(id);
         AuditTrail.Record(tx, Entity, key, AuditTrail.Created, "Kind", null, s.Kind, now);
