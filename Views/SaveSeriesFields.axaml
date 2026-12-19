@@ -160,6 +160,28 @@
                     </ComboBox>
                 </StackPanel>
 
+                <!-- The recycled image guard (B4.13): images saved before, or older than the test; saved once a note acknowledges them -->
+                <Border Classes="Callout" IsVisible="{Binding HasRecycledFindings}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="These images look reused" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding RecycledFindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBox shadUi:ControlAssist.Label="Note to save anyway *"
+                                 PlaceholderText="Say why these images belong to this test" Text="{Binding RecycleNote}"
+                                 Classes.Error="{Binding RecycleNoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding RecycleNoteError}"
+                                   IsVisible="{Binding RecycleNoteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Border>
+
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="GroupLabel" Text="ANONYMISATION PREVIEW" />
                     <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding PreviewText}" />

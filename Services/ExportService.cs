@@ -89,7 +89,11 @@ public static class ExportService
         if (ExportFiling.Plan(suggestedName, context) is not null)
         {
             var content = await produce();
-            if (await ExportFiling.TryFileAsync(suggestedName, context, content) is { } filed) return filed;
+            if (await ExportFiling.TryFileAsync(suggestedName, context, content) is { } filed)
+            {
+                Reporting.TimestampQueue.NoteSaved(filed, content);   // B4.14
+                return filed;
+            }
             return await SaveWithDialogAsync(anchor, title, suggestedName, type, content);
         }
         return await SaveWithDialogAsync(anchor, title, suggestedName, type, produce);
@@ -130,7 +134,9 @@ public static class ExportService
             await stream.WriteAsync(bytes);
         }
 
-        return file.TryGetLocalPath() ?? file.Name;
+        var saved = file.TryGetLocalPath();
+        if (saved is not null) Reporting.TimestampQueue.NoteSaved(saved, bytes);   // B4.14: a signed report that is not stamped yet
+        return saved ?? file.Name;
     }
 
     /// <summary>

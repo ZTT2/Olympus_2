@@ -200,7 +200,13 @@
                                         <LucideIcon Kind="RotateCcwClock" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <Separator IsVisible="{Binding CanManage}" />
+                                <MenuItem Header="Watch Live…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanWatchLive}" Command="{Binding WatchLiveCommand}"
+                              ToolTip.Tip="{Binding WatchLiveTip}" ToolTip.ShowOnDisabled="True">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator IsVisible="{Binding CanManage}" />
                                 <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanDeleteSession}"
                                           ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding DeleteSessionCommand}">

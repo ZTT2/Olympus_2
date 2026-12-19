@@ -17,7 +17,7 @@ public partial class TestSessionEditorViewModel
     /// A comment can be pinned to a test now: the session is saved, a review was asked for (the reviewer deciding it, or the author
     /// reading it), and the account may comment.
     /// </summary>
-    public bool CanPinTestComments => _sessionId is not null && (IsReviewing || Review is not null) &&
+    public bool CanPinTestComments => _sessionId is not null && (IsReviewing || Review is not null || IsWatching) &&
                                       RecordComments.CanComment(GlobalConfig.currentUser, TestComments.Entity, CommentKind.Comment);
 
     /// <summary>Reads the comments pinned to the session's tests onto their cards (when the review is shown).</summary>

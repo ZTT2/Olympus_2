@@ -454,6 +454,11 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
         var unitId = SelectedUnit!.id!.Value;
         var sessionId = IsTestSeries ? SelectedSession?.Id : null;
+        if (await RecycleStop(included, unitId, sessionId) is { } recycled)
+        {
+            ValidationMessage = recycled;
+            return;
+        }
         var tests = sessionId is null ? Array.Empty<string>() : Tests.Where(t => t.IsSelected).Select(t => t.Id).ToArray();
         var issueId = IsArtifactRecord ? SelectedIssue?.Id : null;
         var reason = ShowAmendmentReason ? AmendmentReason?.Trim() : null;
@@ -474,7 +479,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
                 try
                 {
                     var result = await SeriesSaver.SaveAsync(new SaveSeriesRequest(row.Series, unitId, Kind, row.ScanSetting.Trim(), row.MarkBaseline,
-                        sessionId, tests, issueId, _context?.QcRecordId, Description, Notes, row.Blackout, reason), progress, cts.Token);
+                        sessionId, tests, issueId, _context?.QcRecordId, Description, Notes, row.Blackout, reason) { RecycleNote = RecycleNoteFor(row) }, progress, cts.Token);
                     saved.Add(result.SeriesId);
                     row.Status = "Saved";
                     row.Include = false;   // a retry after a later failure must not save it twice

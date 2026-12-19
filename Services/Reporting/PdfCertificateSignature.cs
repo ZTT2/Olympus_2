@@ -21,13 +21,21 @@ public static class PdfCertificateSignature
     /// <summary>The object identifier of the "signing certificate, version 2" attribute (RFC 5035).</summary>
     internal const string SigningCertificateV2 = "1.2.840.113549.1.9.16.2.47";
 
-    public static async Task<byte[]> SignAsync(byte[] pdf, OpenCertificate certificate, string reason)
+    public static async Task<byte[]> SignAsync(byte[] pdf, OpenCertificate certificate, string reason) =>
+        (await SignAsync(pdf, certificate, reason, null)).Pdf;
+
+    /// <summary>
+    /// Signs and, when <paramref name="authority"/> is given, asks it for a trusted timestamp of the signature (B4.14, <see cref="PdfTimestamp"/>).
+    /// An authority that fails never stops the signature: the file is signed without the token and the outcome says Pending.
+    /// </summary>
+    public static async Task<(byte[] Pdf, TimestampOutcome Timestamp)> SignAsync(byte[] pdf, OpenCertificate certificate, string reason, ITimestampAuthority? authority)
     {
         using var document = PdfReader.Open(new MemoryStream(pdf), PdfDocumentOpenMode.Modify);
-        DigitalSignatureHandler.ForDocument(document, new Signer(certificate), new DigitalSignatureOptions { Reason = reason, AppName = "Olympus" });
+        var signer = new Signer(certificate, authority);
+        DigitalSignatureHandler.ForDocument(document, signer, new DigitalSignatureOptions { Reason = reason, AppName = "Olympus" });
         using var output = new MemoryStream();
         await document.SaveAsync(output);
-        return output.ToArray();
+        return (output.ToArray(), signer.Timestamp);
     }
 
     /// <summary>True when the PDF carries a certificate signature.</summary>
@@ -67,21 +75,47 @@ public static class PdfCertificateSignature
             if (items!.Elements.GetDictionary(i)?.Elements.GetName("/FT") == "/Sig") items.Elements.RemoveAt(i);
     }
 
-    private sealed class Signer(OpenCertificate certificate) : IDigitalSigner
+    private sealed class Signer(OpenCertificate certificate, ITimestampAuthority? authority = null) : IDigitalSigner
     {
+        /// <summary>What became of the timestamp; read after the file is saved.</summary>
+        public TimestampOutcome Timestamp { get; private set; } = TimestampOutcome.Off;
+
+        private int _reserved;
+
         public string CertificateName => certificate.Certificate.GetNameInfo(X509NameType.SimpleName, false);
 
         // An ECDSA signature differs by a few bytes from one time to the next; the rest of the space is filled with zeros.
-        public Task<int> GetSignatureSizeAsync() => Task.FromResult(Sign([0]).Length + 32);
+        public Task<int> GetSignatureSizeAsync() => Task.FromResult(_reserved = Sign([0]).Length + 32 + (authority is null ? 0 : PdfTimestamp.Reserve));
 
-        public Task<byte[]> GetSignatureAsync(Stream stream)
+        public async Task<byte[]> GetSignatureAsync(Stream stream)
         {
             // PDFsharp gives a stream over the two signed ranges that stands just behind /ByteRange, so it must go back to the start first.
             // It can't seek (CopyTo asks for that), and only one read of the whole length is fast: this is how PDFsharp's own signer reads it.
             var content = new byte[stream.Length];
             stream.Position = 0;
             if (stream.Read(content, 0, content.Length) != content.Length) throw new InvalidOperationException("The PDF could not be read to its end.");
-            return Task.FromResult(Sign(content));
+            var cms = Sign(content);
+            if (authority is null) return cms;
+            try
+            {
+                using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15));
+                var stamped = await PdfTimestamp.AddTokenAsync(cms, authority, timeout.Token).ConfigureAwait(false);
+                if (stamped.Length > _reserved)
+                {
+                    Timestamp = new TimestampOutcome(TimestampState.Pending, "The timestamp did not fit in the signature.");
+                    return cms;
+                }
+                Timestamp = PdfTimestamp.TimeOf(stamped) is { } at
+                    ? new TimestampOutcome(TimestampState.Stamped, $"Trusted timestamp {at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)} by {authority.Name}.", at)
+                    : new TimestampOutcome(TimestampState.Pending, "The authority's answer had no time.");
+                return stamped;
+            }
+            catch (Exception e) when (e is System.Net.Http.HttpRequestException or OperationCanceledException or CryptographicException or InvalidOperationException or IOException)
+            {
+                LogService.Warn("A report was signed without a trusted timestamp: " + e.GetType().Name);
+                Timestamp = new TimestampOutcome(TimestampState.Pending, $"{authority.Name} could not be reached; the report is stamped when it is next saved online.");
+                return cms;
+            }
         }
 
         private byte[] Sign(byte[] content)
