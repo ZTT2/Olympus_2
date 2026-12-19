@@ -251,11 +251,19 @@ public partial class TestEntryViewModel
     private IReadOnlyList<double> _history = Array.Empty<double>();
 
     /// <summary>The unit's earlier results of this test, oldest first (the last five completed tests).</summary>
-    internal void SetHistory(IReadOnlyList<double> values)
+    internal void SetHistory(IReadOnlyList<double> values, IReadOnlyList<DateTime>? dates = null)
     {
         _history = values;
+        _historyDates = dates is { } d && d.Count == values.Count ? d : null;
         NotifyHistory();
     }
+
+    /// <summary>B3.21: the test date of each earlier result (for the crossing date); null when not known.</summary>
+    private IReadOnlyList<DateTime>? _historyDates;
+
+    /// <summary>The dates of <see cref="SparkPoints"/>: the earlier results' and this test's; null when not known.</summary>
+    private IReadOnlyList<DateTime>? SparkDates => _historyDates is not { } d ? null
+        : Evaluation.Value is not null ? [.. d, _owner.TestDate ?? DateTime.Today] : d;
 
     private void NotifyHistory()
     {
@@ -276,7 +284,7 @@ public partial class TestEntryViewModel
         {
             if (!HasHistory) return string.Empty;
             var (min, max) = CurrentLimits;
-            var words = ResultHistory.Words(SparkPoints, min, max);
+            var words = ResultHistory.Words(SparkPoints, min, max, SparkDates);
             var parts = new List<string> { $"Last {_history.Count}" };
             if (words.Length > 0) parts.Add(words);
             if (LimitText.Length > 0) parts.Add($"limit {LimitText}");
