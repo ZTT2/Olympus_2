@@ -135,6 +135,11 @@
                                     <controls:DoseTrendChart Grid.Column="1" Points="{Binding TrendPoints}" Reference="{Binding TrendDlpReference}" />
                                 </Grid>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding TrendChange}" />
+                                <!-- B4.03: CTDIvol against the patient size of each dose report, with the DRL and the unit's phantom AEC curve -->
+                                <controls:XyCurveChart Height="200" Chart="{Binding SizeChart}" IsVisible="{Binding HasSizeChart}"
+                                                       AutomationProperties.Name="CTDIvol against patient size" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SizeChart.Note, FallbackValue=''}" IsVisible="{Binding HasSizeChart}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SizeCoverageText}" />
                             </StackPanel>
                         </Border>
                         <!-- DOS.06: studies at a notification level, each one a dose report away -->

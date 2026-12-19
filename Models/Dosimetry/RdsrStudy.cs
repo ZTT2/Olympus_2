@@ -33,6 +33,12 @@ public sealed record RdsrAcquisition
 
     /// <summary>Size Specific Dose Estimation (DCM 113930) in mGy, when the scanner wrote it.</summary>
     public double? SsdeMgy { get; init; }
+
+    /// <summary>The patient's water-equivalent diameter (AAPM Report 220) the scanner wrote with its SSDE, mm (B4.03).</summary>
+    public double? WaterEquivalentDiameterMm { get; init; }
+
+    /// <summary>The patient's effective diameter (AAPM Report 204, from the AP and lateral size) the scanner wrote with its SSDE, mm (B4.03).</summary>
+    public double? EffectiveDiameterMm { get; init; }
 }
 
 /// <summary>
@@ -107,6 +113,23 @@ public sealed record RdsrStudy
 
     /// <summary>The highest SSDE of the scans; null when the scanner wrote none.</summary>
     public double? PeakSsdeMgy => Scans.Select(a => a.SsdeMgy).OfType<double>().Cast<double?>().DefaultIfEmpty(null).Max();
+
+    /// <summary>
+    /// The patient's size for the dose-against-size curve (B4.03), from what the report gives: the main scan's water-equivalent
+    /// diameter, else its effective diameter, else the size its SSDE and CTDIvol imply (<see cref="PatientSize.FromSsde"/>); null when
+    /// the report has none of them (an older RDSR).
+    /// </summary>
+    public PatientSize? Size
+    {
+        get
+        {
+            var scan = Peak ?? Main;
+            if (scan is null) return null;
+            if (scan.WaterEquivalentDiameterMm is > 0 and var wed) return new PatientSize(wed, PatientSize.Wed);
+            if (scan.EffectiveDiameterMm is > 0 and var eff) return new PatientSize(eff, PatientSize.Effective);
+            return PatientSize.FromSsde(scan.SsdeMgy, scan.CtdivolMgy, scan.PhantomCm);
+        }
+    }
 
     /// <summary>The protocol the study is counted under: the main acquisition's protocol, else the study description.</summary>
     public string? Protocol => (Main?.Protocol).NullIfBlank() ?? StudyDescription.NullIfBlank();

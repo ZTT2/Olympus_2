@@ -130,6 +130,7 @@ public partial class DosimetryViewModel
 
     private void UpdateTrend()
     {
+        UpdateSizeCurve();   // B4.03, beside the trend
         if (TrendProtocol is not { } row || !IsCtMonitoring)
         {
             TrendPoints = Array.Empty<DoseMonthPoint>();

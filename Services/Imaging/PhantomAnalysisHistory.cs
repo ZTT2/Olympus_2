@@ -91,5 +91,16 @@ public static class PhantomAnalysisHistory
                                                 && Math.Abs(v - c) <= percent / 100.0 * Math.Max(Math.Abs(c), 1e-9))).ToList();
     }
 
+    /// <summary>
+    /// The newest analysis by <paramref name="analyzerId"/> kept with any of the unit's test series, with the series' date; null when
+    /// there is none (B4.03 lays the unit's AEC curve over its patients). Reads files: call it off the UI thread.
+    /// </summary>
+    public static (StoredPhantomAnalysis Analysis, DateTime Date)? Newest(int unitId, string analyzerId)
+    {
+        foreach (var series in ImageSeriesManager.ForUnit(unitId).Where(s => s.Kind == SeriesKinds.Test).OrderByDescending(DateOf))
+            if (PhantomAnalysisStore.Load(series) is { } stored && stored.AnalyzerId == analyzerId) return (stored, DateOf(series));
+        return null;
+    }
+
     private static DateTime DateOf(ImageSeries s) => s.AcquisitionDate ?? s.CreatedAt;
 }

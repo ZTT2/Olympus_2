@@ -41,6 +41,12 @@ public sealed record DoseMonitoringStudy
 
     /// <summary>The patient's weight in kg (from the report's header), for the paediatric size bands (DOS.15).</summary>
     public double? PatientWeightKg { get; init; }
+
+    /// <summary>The patient's size from the dose report, mm (B4.03, <see cref="PatientSize"/>); null when the report gave none.</summary>
+    public double? PatientSizeMm { get; init; }
+
+    /// <summary>Where <see cref="PatientSizeMm"/> came from (<see cref="PatientSize.Source"/>).</summary>
+    public string? PatientSizeSource { get; init; }
 }
 
 /// <summary>A diagnostic reference level of one adult CT exam: the 75th percentile CTDIvol and DLP of a national survey.</summary>
