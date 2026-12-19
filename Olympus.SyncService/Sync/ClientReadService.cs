@@ -100,6 +100,7 @@ public sealed class ClientReadService(PullService pull)
                 case "OnCallRota":
                     if (Date(row, "WeekStart") is { } weekStart && Text(row, "PersonName") is { Length: > 0 } person)
                         view.OnCall.Add((weekStart, new ClientOnCall(person, Text(row, "Phone"), Text(row, "Hours"), weekStart)));
+                    break;
                 case "Users":
                     // The account's own record: the language of its client pages (B3.10). Other people's records are not read.
                     if (account.UserUid is { } own && change.Uid == own && Text(row, ClientLanguages.Column) is { } language && ClientLanguages.IsKnown(language))

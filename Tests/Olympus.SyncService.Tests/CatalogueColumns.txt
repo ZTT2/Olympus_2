@@ -183,3 +183,6 @@ DecayStorageItems: ID SiteID Label Nuclide SealedDate HoldHalfLives SurveyDate I
 MrImplantChecks: ID SiteID Implant Manufacturer ModelNumber FieldStrengths MaxSfg WholeBodySar HeadSar B1Rms OperatingMode BoreType OtherConditions LabelSource CheckedDate CheckedBy Notes Uid
 TechniqueCharts: ID UnitID Title Receptor Outputs OutputDistanceCm BackscatterFactor Rows Notes ModifiedDate Uid
 ScatterMaps: ID UnitID Title Source RoomWidth RoomLength CentreX CentreY Distribution PatientsPerWeek ReadingUnit Points Staff Notes ModifiedDate Uid
+FetalDoseRequests: ID RequestID PatientMrn PatientName PatientBirthDate Reference ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID CreatedByName CreatedDate DoseReportID LetterFileName Letter AnsweredBy AnsweredDate Uid
+UnitDisplayFactors: ID UnitID Quantity Factor MeasuredDate SessionID Source SetBy SetDate Uid
+DoseExplainers: ID UnitID Code Content PublishedBy PublishedDate RevokedDate Uid
