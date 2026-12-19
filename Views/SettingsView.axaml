@@ -506,6 +506,11 @@
                                                   HorizontalAlignment="Stretch" ItemsSource="{Binding KitChoices}" SelectedItem="{Binding FavouriteKit}" />
                                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Use Kit in the testing dialog picks it first when it fits the unit." />
                                     </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                        <CheckBox x:Name="AutoStartTestTimerBox" Content="Auto-start the test timer when opening a test"
+                                                  IsChecked="{Binding AutoStartTestTimer}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Automatically tracks section time whenever you open an editable test session." />
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding WorkDefaultsProblem}"
                                            IsVisible="{Binding WorkDefaultsProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />

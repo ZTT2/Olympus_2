@@ -141,6 +141,16 @@ public sealed partial class SiteWorkspaceViewModel
         RunPendingStart();
     }
 
+    /// <summary>Continue Draft on a unit of the Units list: opens the unit's record and resumes its draft in one click.</summary>
+    internal void ContinueDraftOn(Units unit, WorkspaceDraft draft)
+    {
+        if (IsHostingEditor || unit.IsRetired || unit.SiteID is not { } siteId || unit.id is not { } unitId) return;
+        _pendingStart = ((siteId, unitId), draft.SessionId);
+        _pendingSign = false;
+        Show(siteId, unitId);
+        RunPendingStart();
+    }
+
     /// <summary>Open Test (a Tests row, its details pane): the test in the hub's testing screen.</summary>
     private void OpenTest(WorkspaceSession s)
     {

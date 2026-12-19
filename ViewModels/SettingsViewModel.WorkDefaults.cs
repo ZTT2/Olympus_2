@@ -34,6 +34,9 @@ public partial class SettingsViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasWorkDefaultsChanges))]
     private string _favouriteKit = NoKit;
 
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasWorkDefaultsChanges))]
+    private bool _autoStartTestTimer;
+
     /// <summary>The kit names to choose from, "No favourite" first.</summary>
     public BulkObservableCollection<string> KitChoices { get; } = new();
 
@@ -54,7 +57,13 @@ public partial class SettingsViewModel
             if (r is < 0 or > 100) return "The mileage rate is an amount per mile from 0 to 100.";
             rate = r;
         }
-        typed = new WorkDefaults { StartTime = start, MileageRate = rate, FavouriteKit = FavouriteKit == NoKit ? null : FavouriteKit };
+        typed = new WorkDefaults
+        {
+            StartTime = start,
+            MileageRate = rate,
+            FavouriteKit = FavouriteKit == NoKit ? null : FavouriteKit,
+            AutoStartTestTimer = AutoStartTestTimer
+        };
         return null;
     }
 
@@ -77,6 +86,7 @@ public partial class SettingsViewModel
         UsualStartTime = WorkDefaults.TimeText(work.StartTime);
         MileageRate = work.MileageRate?.ToString("0.###", CultureInfo.CurrentCulture);
         FavouriteKit = work.FavouriteKit ?? NoKit;
+        AutoStartTestTimer = work.AutoStartTestTimer;
     }
 
     [RelayCommand]
@@ -100,6 +110,7 @@ public partial class SettingsViewModel
         {
             w.StartTime is null ? null : "start " + WorkDefaults.TimeText(w.StartTime),
             w.MileageRate is { } r ? $"{r.ToString("0.###", CultureInfo.CurrentCulture)} per mile" : null,
-            w.FavouriteKit
+            w.FavouriteKit,
+            w.AutoStartTestTimer ? "auto-start test timer" : null
         }.Where(s => s is not null));
 }
