@@ -425,6 +425,22 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                 && s.FrameAt(0).Header.StudyUid == study).OrderByDescending(s => s.FrameCount).FirstOrDefault(), token);
             if (ct is not null) all[Olympus.PhantomQa.Nm.RegistrationAnalyzer.CtRole] = await Task.Run(() => ReadSeries(ct, token), token);
         }
+        if (analyzer.Wants(QaRoles.Second))
+        {
+            // a second acquisition of the same images (a repeat of the coil check, the door-open noise scan): another series of the study with the same matrix and
+            // image count, the nearest by series number after this one, else before it
+            string study = series.FrameCount > 0 ? series.FrameAt(0).Header.StudyUid : string.Empty;
+            var second = await Task.Run(() =>
+            {
+                var own = series.FrameCount > 0 ? series.FrameAt(0).Header : null;
+                int ownNumber = own?.SeriesNumber ?? 0;
+                return OtherSeries().Where(s => !ReferenceEquals(s, series) && s.FrameCount == series.FrameCount && s.FrameCount > 0
+                        && string.Equals(s.Modality, series.Modality, StringComparison.OrdinalIgnoreCase)
+                        && s.FrameAt(0).Header is { } h && h.StudyUid == study && h.Image is { } i && own?.Image is { } o && i.Rows == o.Rows && i.Columns == o.Columns)
+                    .OrderBy(s => Math.Abs((s.FrameAt(0).Header.SeriesNumber ?? 0) - ownNumber) + ((s.FrameAt(0).Header.SeriesNumber ?? 0) < ownNumber ? 0.5 : 0)).FirstOrDefault();
+            }, token);
+            if (second is not null) all[QaRoles.Second] = await Task.Run(() => ReadSeries(second, token), token);
+        }
         return new PhantomAnalysisInputs(all);
     }
 

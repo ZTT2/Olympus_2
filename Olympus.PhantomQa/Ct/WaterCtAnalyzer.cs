@@ -19,6 +19,21 @@ public sealed class WaterCtAnalyzer : IPhantomAnalyzer
     /// <summary>The test keys: the ACR criteria judge "water" (±7 HU) and "uniformity"; noise follows its baseline; artifacts are seen.</summary>
     public const string WaterTest = "water", NoiseTest = "noise", UniformityTest = "uniformity", ArtifactsTest = "artifacts";
 
+    /// <summary>The ring finder's tests: the number of rings, the strongest ring's amplitude (HU), and per ring its radius (<see cref="RingTest"/>).</summary>
+    public const string RingCountTest = "rings", RingMaxTest = "ring-max-hu";
+
+    /// <summary>The test key of ring <paramref name="number"/> (1 = the innermost): its radius, mm.</summary>
+    public static string RingTest(int number) => $"ring:{number}";
+
+    /// <summary>The ring finder's typed numbers: the smallest ring amplitude to flag (HU) and the scanner geometry for the channel number (all mm).</summary>
+    public const string RingThresholdParameter = "ring-threshold-hu", DetectorPitchParameter = "detector-pitch-mm", SidParameter = "sid-mm", SddParameter = "sdd-mm";
+
+    /// <summary>At most this many rings are listed one by one (the count and the strongest cover the rest).</summary>
+    public const int MaxListedRings = 8;
+
+    /// <summary>The ring threshold used when none is typed, HU: a ring of a couple of HU is visible at a narrow window; the finder also needs 5 robust SDs of the profile.</summary>
+    public const double DefaultRingThresholdHu = 1.5;
+
     /// <summary>The ROI ids: the centre and the four edges.</summary>
     public const string CentreRoi = "water-centre";
 
@@ -43,6 +58,16 @@ public sealed class WaterCtAnalyzer : IPhantomAnalyzer
         [new(DailyPreset, "ACR 2017 (400 mm²)", "Five 400 mm² ROIs: the centre, and four one ROI diameter inside the edge")];
     public IReadOnlyList<QaWindow> Windows { get; } = [Narrow, Wide];
     public IReadOnlyList<ProtocolFamily> Families { get; } = [ProtocolFamily.AdultHead, ProtocolFamily.AdultAbdomen];
+
+    private static readonly IReadOnlyList<AnalysisParameter> Declared =
+    [
+        new(RingThresholdParameter, "Ring threshold", "HU", DefaultRingThresholdHu, "The smallest ring amplitude to flag. The finder also needs 5 robust SDs of the radial profile, so a noisy image does not flag itself.", 0.1, 100, 0.1),
+        new(DetectorPitchParameter, "Detector element pitch", "mm", null, "From the scanner's specification: with the two distances below it gives the detector channel of each ring (approximate).", 0.01, 10, 0.01),
+        new(SidParameter, "Source to isocentre (SID)", "mm", null, "Distance from the X-ray focal spot to the rotation centre.", 100, 2000, 1),
+        new(SddParameter, "Source to detector (SDD)", "mm", null, "Distance from the X-ray focal spot to the detector.", 100, 3000, 1),
+    ];
+
+    public IReadOnlyList<AnalysisParameter> Parameters => Declared;
 
     public ProtocolFamily GuessFamily(QaSeries series) => AcrCt464Analyzer.GuessFamily(series.Attributes.GetValueOrDefault(QaAttributes.SeriesDescription)) switch
     {
@@ -115,10 +140,47 @@ public sealed class WaterCtAnalyzer : IPhantomAnalyzer
         else metrics.Add(new QaMetric(UniformityTest, "Uniformity", "Uniformity (largest edge − centre)", "HU", null, null, null, string.Empty,
             "The phantom is too small for edge ROIs one ROI diameter inside its edge.", null, Narrow));
         metrics.Add(new QaMetric(NoiseTest, "Noise", "Noise SD (centre)", "HU", centre.SdHu, null, centre.SdHu, "Centre ROI pixel SD", null, CentreRoi, Narrow));
+        AddRings(v, slice, circle, z, settings, rois, metrics, readings, notes, cancellationToken);
         metrics.Add(new QaMetric(ArtifactsTest, "Artifacts", "Artifacts seen (0 = none, 1 = yes)", "", null, null, null,
             "Page through the series at a narrow window (100 / 0) and a wide one (400 / 0): rings, streaks, bands or a dark or bright centre.",
             null, null, Wide, Manual: true));
         return new PhantomAnalysisResult(fit, rois, metrics) { Readings = readings };
+    }
+
+    /// <summary>
+    /// The ring finder on the measured slice (<see cref="RingFinder"/>): the number of rings and the strongest amplitude, then each ring (radius,
+    /// width, amplitude, channel) with a circle ROI so the viewer draws it. Thin axial slices on a sharp kernel show rings best.
+    /// </summary>
+    private static void AddRings(CtImageVolume v, int slice, Circle circle, double z, PhantomAnalysisSettings settings, List<QaRoi> rois, List<QaMetric> metrics,
+        Dictionary<string, double> readings, List<string> notes, CancellationToken token)
+    {
+        var declared = Declared;
+        double threshold = settings.Parameter(RingThresholdParameter, declared) ?? DefaultRingThresholdHu;
+        var scan = RingFinder.Find(v, slice, circle, threshold, token);
+        double? pitch = settings.Parameter(DetectorPitchParameter, declared), sid = settings.Parameter(SidParameter, declared), sdd = settings.Parameter(SddParameter, declared);
+        bool channels = pitch > 0 && sid > 0 && sdd > 0;
+        string basis = F($"Radial profile about ({scan.CentreXMm:0.0}, {scan.CentreYMm:0.0}) mm; flagged above {scan.ThresholdHu:0.0} HU (profile noise {scan.NoiseHu:0.00} HU)");
+        var window = new QaWindow("Rings", 40, 0);
+        var ordered = scan.Rings.OrderBy(r => r.RadiusMm).ToList();
+        metrics.Add(new QaMetric(RingCountTest, "Rings", "Rings found", "", ordered.Count, 0, ordered.Count,
+            ordered.Count == 0 ? basis + ": none." : basis + ".", null, null, window));
+        metrics.Add(new QaMetric(RingMaxTest, "Rings", "Strongest ring amplitude", "HU", scan.MaxAmplitudeHu, 0, scan.MaxAmplitudeHu, basis + ".", null, null, window));
+        readings["rings:count"] = ordered.Count;
+        for (int i = 0; i < ordered.Count && i < MaxListedRings; i++)
+        {
+            var ring = ordered[i];
+            string where = channels
+                ? F($"; about channel {RingFinder.ChannelOffset(ring.RadiusMm, pitch!.Value, sid!.Value, sdd!.Value):0} from the central channel, either side (approximate)")
+                : "; type the detector pitch, SID and SDD for the channel";
+            string id = $"ring-{i + 1}";
+            metrics.Add(new QaMetric(RingTest(i + 1), "Rings", $"Ring {i + 1} radius", "mm", ring.RadiusMm, null, ring.RadiusMm,
+                F($"Width {ring.WidthMm:0.0} mm, {ring.AmplitudeHu:+0.0;−0.0} HU") + where, null, id, window));
+            rois.Add(new QaRoi(id, $"Ring {i + 1}", CentreStation, z, scan.CentreXMm, scan.CentreYMm, ring.RadiusMm));
+            readings[$"rings:{i + 1}:radius"] = ring.RadiusMm;
+            readings[$"rings:{i + 1}:amplitude"] = ring.AmplitudeHu;
+        }
+        if (ordered.Count > MaxListedRings) notes.Add(F($"{ordered.Count} rings found; the {MaxListedRings} innermost are listed."));
+        if (ordered.Count > 0) notes.Add("Rings are drawn as circles about the ring centre. A ring means one detector channel is off gain: check the air calibration.");
     }
 
     /// <summary>The phantom's edge circle on slice <paramref name="s"/>, or null when the slice shows no round object 100 mm or more across.</summary>
