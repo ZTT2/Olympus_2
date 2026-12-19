@@ -478,6 +478,13 @@
                                             <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Name="ShowKvWaveformItem" Header="View kV waveform…"
+                                              ToolTip.Tip="Open a waveform exported by your meter's software (CSV with time and kV columns) to see its ripple, rise time, exposure time and spikes, and attach it to a test"
+                                              Command="{Binding ShowKvWaveformCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Activity" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Name="FillFromPhantomAnalysisItem" Header="Fill readings from phantom analysis…" IsVisible="{Binding CanFillFromPhantomAnalysis}"
                                               ToolTip.Tip="Analyse the phantom series linked to this test (ACR CT and MRI phantoms) and fill the readings they measure; you review every value first"
                                               Command="{Binding FillFromPhantomAnalysisCommand}">
