@@ -9,7 +9,7 @@
              x:Name="Root">
     <!-- The Regulations tab of the Resources page: the table of requirements (D382), or a page for Federal and for each state with its agencies and
          its regulations by modality (D381) -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
     <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="View">
         <StackPanel Orientation="Horizontal">
             <RadioButton Classes="Segment" GroupName="RegulationsView" Content="Requirements" IsChecked="{Binding ShowsRequirements, Mode=TwoWay}"
@@ -19,10 +19,12 @@
         </StackPanel>
     </Border>
 
-    <views:RegulatoryRequirementsView Grid.Row="1" DataContext="{Binding Requirements}"
+    <views:RegulationAskView Grid.Row="1" DataContext="{Binding Ask}" />
+
+    <views:RegulatoryRequirementsView Grid.Row="2" DataContext="{Binding Requirements}"
                                       IsVisible="{Binding #Root.((vm:RegulationsViewModel)DataContext).ShowsRequirements}" />
 
-    <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowsLinks}"
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowsLinks}"
           controls:ListShortcuts.AddCommand="{Binding AddCommand}">
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
             <ComboBox x:Name="JurisdictionBox" AutomationProperties.Name="Jurisdiction" MinWidth="{DynamicResource ComboMinWidth}"
