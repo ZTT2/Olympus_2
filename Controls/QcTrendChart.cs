@@ -38,10 +38,20 @@ public sealed class QcTrendChart : QcCanvas
     public static readonly StyledProperty<IReadOnlyList<QcTrendSeries>?> CompareSeriesProperty =
         AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<QcTrendSeries>?>(nameof(CompareSeries));
 
+    /// <summary>The step change found on the check (B4.08), drawn as a line with each side's mean; null draws none.</summary>
+    public static readonly StyledProperty<ChangePoint?> StepChangeProperty =
+        AvaloniaProperty.Register<QcTrendChart, ChangePoint?>(nameof(StepChange));
+
+    public ChangePoint? StepChange
+    {
+        get => GetValue(StepChangeProperty);
+        set => SetValue(StepChangeProperty, value);
+    }
+
     private QcTrendLayout? _layout;
 
     static QcTrendChart() => AffectsRender<QcTrendChart>(RecordsProperty, LowLimitProperty, HighLimitProperty, SelectedDayProperty,
-        LimitPeriodsProperty, CompareSeriesProperty);
+        LimitPeriodsProperty, CompareSeriesProperty, StepChangeProperty);
 
     public IReadOnlyList<LimitPeriod>? LimitPeriods
     {
@@ -159,6 +169,15 @@ public sealed class QcTrendChart : QcCanvas
             for (var i = 1; i < line.Count; i++)
                 context.DrawLine(pen, new Point(line[i - 1].X, line[i - 1].Y), new Point(line[i].X, line[i].Y));
             foreach (var (x, y) in line) context.DrawEllipse(series.IsOutlier ? p.Limit : p.Muted, null, new Point(x, y), gap * 0.25, gap * 0.25);
+        }
+
+        // B4.08: the step change, a dashed line where the level moved and each side's mean.
+        if (QcTrend.StepChange(StepChange, points, scale, area) is { } change)
+        {
+            var levelPen = new Pen(p.Limit, 1, new DashStyle(new double[] { 2, 2 }, 0));
+            context.DrawLine(new Pen(p.Limit, 1.5, new DashStyle(new double[] { 4, 3 }, 0)), new Point(change.X, area.Top), new Point(change.X, area.Bottom));
+            context.DrawLine(levelPen, new Point(change.Left, change.BeforeY), new Point(change.X, change.BeforeY));
+            context.DrawLine(levelPen, new Point(change.X, change.AfterY), new Point(change.Right, change.AfterY));
         }
 
         if (layout.SelectedX is { } selectedX)

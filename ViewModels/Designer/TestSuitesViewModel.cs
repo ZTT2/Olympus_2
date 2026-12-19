@@ -274,6 +274,7 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         _dialog.Register<LeaveScreenView, LeaveScreenViewModel>();
         _dialog.Register<ReferenceModelEditorView, ReferenceModelEditorViewModel>();
         _dialog.Register<FindReplaceView, FindReplaceViewModel>();
+        _dialog.Register<LimitReplayView, LimitReplayViewModel>();
         _list =new SuiteListViewModel() { Confirm = ConfirmAsync };
         _releases = new ReleasesViewModel();
         _list.PropertyChanged += OnListChanged;

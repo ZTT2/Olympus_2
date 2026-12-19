@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.LimitReplayView"
+             x:DataType="vm:LimitReplayViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- B4.07 Limit replay: pick proposed limits, replay every stored Pass or Fail result through them, list what would turn round
+         per site and unit. Read-only: nothing stored changes. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:DialogHeader Title="Limit Replay" CloseCommand="{Binding CloseCommand}"
+                                       Lead="See what proposed limits would do to every stored result before you adopt them. Stored results never change." />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasSuites}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FormLabel" Text="Suite" />
+                        <ComboBox x:Name="SuiteBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}"
+                                  AutomationProperties.Name="Suite" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="0,4,0,0">
+                            <RadioButton x:Name="VersionChoice" GroupName="ReplaySource" Content="A suite version" IsChecked="{Binding UsesVersion, Mode=OneWay}"
+                                         ToolTip.Tip="The limits of the suite's draft or of another version, after each unit's make and model layers" />
+                            <RadioButton x:Name="SetChoice" GroupName="ReplaySource" Content="A requirement set" IsChecked="{Binding UsesRequirementSet}"
+                                         ToolTip.Tip="The numbers of a requirement set, for the tests mapped to its requirements" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FormLabel" Text="Proposed limits" />
+                        <ComboBox x:Name="VersionBox" HorizontalAlignment="Stretch" IsVisible="{Binding UsesVersion}" ItemsSource="{Binding Versions}"
+                                  SelectedItem="{Binding SelectedVersion}" AutomationProperties.Name="Suite version" />
+                        <ComboBox x:Name="SetBox" HorizontalAlignment="Stretch" IsVisible="{Binding UsesRequirementSet}" ItemsSource="{Binding Sets}"
+                                  SelectedItem="{Binding SelectedSet}" AutomationProperties.Name="Requirement set" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoSets}" Text="No requirement set for this modality." />
+                        <Button x:Name="ReplayButton" Classes="Primary" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding ReplayCommand}"
+                                ToolTip.Tip="Judge every stored Pass or Fail result of these tests again with the proposed limits">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="RotateCcwClock" />
+                                <TextBlock Text="Replay" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <Panel MinHeight="200">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <TextBlock x:Name="SummaryText" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasResult}" Text="{Binding Summary}" />
+                <TextBlock x:Name="SkippedLine" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSkipped}" Text="{Binding SkippedText}" />
+                <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding HasChanges}">
+                    <ItemsControl x:Name="GroupList" ItemsSource="{Binding Groups}" Margin="{DynamicResource ScrollGutterMargin}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LimitReplayGroup">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ItemsControl ItemsSource="{Binding Changes}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="suites:LimitReplayChange">
+                                                <Grid ColumnDefinitions="90,2*,*,1.4*,1.4*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                      Margin="{DynamicResource InsetRowPadding}">
+                                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" />
+                                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding TestName}" />
+                                                    <TextBlock Grid.Column="2" Classes="FieldValue" TextAlignment="Right" Text="{Binding ValueText}"
+                                                               ToolTip.Tip="The stored value" />
+                                                    <TextBlock Grid.Column="3" Classes="Secondary" TextWrapping="Wrap" Text="{Binding OldLimit, StringFormat='Was {0}'}"
+                                                               ToolTip.Tip="The limits the result was judged by when it was stored" />
+                                                    <TextBlock Grid.Column="4" Classes="Secondary" TextWrapping="Wrap" Text="{Binding NewLimit, StringFormat='New {0}'}"
+                                                               ToolTip.Tip="The proposed limits" />
+                                                    <Panel Grid.Column="5">
+                                                        <controls:StatusPill Tone="Bad" Text="{Binding ChangeText}" IsVisible="{Binding IsNewFail}" />
+                                                        <controls:StatusPill Tone="Ok" Text="{Binding ChangeText}" IsVisible="{Binding !IsNewFail}" />
+                                                    </Panel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoChanges}">
+                    <LucideIcon Kind="CircleCheck" />
+                    <TextBlock Text="No stored Pass or Fail would change" />
+                </StackPanel>
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoSuites}">
+                    <LucideIcon Kind="ListChecks" />
+                    <TextBlock Text="No test suite yet" />
+                </StackPanel>
+            </StackPanel>
+        </Panel>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Button x:Name="ExportCsvButton" Grid.Column="0" Classes="Secondary" Content="Export CSV" Command="{Binding ExportCsvCommand}"
+                        CommandParameter="{Binding $self}" />
+                <Button x:Name="ExportPdfButton" Grid.Column="1" Classes="Secondary" Content="Export PDF" Command="{Binding ExportPdfCommand}"
+                        CommandParameter="{Binding $self}" />
+                <controls:DialogFooter Grid.Column="2" Message="{Binding Message}" CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

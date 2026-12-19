@@ -48,6 +48,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
+        Dialog.Register<TimeMachineView, TimeMachineViewModel>();
         Toast = new ToastManager();
         _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
         Sheet.PropertyChanged += OnSheetChanged;
@@ -605,6 +606,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             actions.AddRange(UnitTools(record, unit));
             actions.AddRange(PastResultActions(unit));
             actions.AddRange(UnitIdeaActions(record, unit));
+            if (TimeMachineAction(record) is { } asOf) actions.Add(asOf);
             MoreActions = actions;
             return;
         }
@@ -625,6 +627,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         siteActions.AddRange(SiteIdeaActions(record));
         siteActions.AddRange(SiteMoneyActions(record));
         siteActions.AddRange(SiteTools(record));
+        if (TimeMachineAction(record) is { } siteAsOf) siteActions.Add(siteAsOf);
         MoreActions = siteActions;
     }
 

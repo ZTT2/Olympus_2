@@ -72,6 +72,7 @@ public sealed partial class SiteWorkspaceViewModel
         var actions = new List<WorkspaceAction> { WorkspaceAction.Of("Export Test Results…", () => _ = ExportResults(ids, record.Site.Name ?? "Site")) };
         if (record.Unit is null)
             actions.Add(WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, record.Site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m))));
+        if (TimeMachineAction(record) is { } asOf) actions.Add(asOf);
         MoreActions = actions;
     }
 }
