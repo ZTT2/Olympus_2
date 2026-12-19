@@ -22,7 +22,7 @@
                         <TextBlock Classes="FormLabel" Text="Suite" />
                         <ComboBox x:Name="SuiteBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}"
                                   AutomationProperties.Name="Suite" />
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                             <RadioButton x:Name="VersionChoice" GroupName="ReplaySource" Content="A suite version" IsChecked="{Binding UsesVersion, Mode=OneWay}"
                                          ToolTip.Tip="The limits of the suite's draft or of another version, after each unit's make and model layers" />
                             <RadioButton x:Name="SetChoice" GroupName="ReplaySource" Content="A requirement set" IsChecked="{Binding UsesRequirementSet}"
@@ -36,7 +36,7 @@
                         <ComboBox x:Name="SetBox" HorizontalAlignment="Stretch" IsVisible="{Binding UsesRequirementSet}" ItemsSource="{Binding Sets}"
                                   SelectedItem="{Binding SelectedSet}" AutomationProperties.Name="Requirement set" />
                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoSets}" Text="No requirement set for this modality." />
-                        <Button x:Name="ReplayButton" Classes="Primary" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding ReplayCommand}"
+                        <Button x:Name="ReplayButton" Classes="Primary" HorizontalAlignment="Left" Command="{Binding ReplayCommand}"
                                 ToolTip.Tip="Judge every stored Pass or Fail result of these tests again with the proposed limits">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="RotateCcwClock" />
@@ -48,7 +48,7 @@
             </StackPanel>
         </shadUi:Card.Header>
 
-        <Panel MinHeight="200">
+        <Panel MinHeight="{DynamicResource ListHeightSm}">
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <controls:LoadErrorBanner DataContext="{Binding Loading}" />
                 <TextBlock x:Name="SummaryText" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasResult}" Text="{Binding Summary}" />
@@ -67,7 +67,7 @@
                                     <ItemsControl ItemsSource="{Binding Changes}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suites:LimitReplayChange">
-                                                <Grid ColumnDefinitions="90,2*,*,1.4*,1.4*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                <Grid ColumnDefinitions="Auto,2*,*,1.4*,1.4*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
                                                       Margin="{DynamicResource InsetRowPadding}">
                                                     <TextBlock Grid.Column="0" Classes="Body" Text="{Binding DateText}" />
                                                     <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding TestName}" />

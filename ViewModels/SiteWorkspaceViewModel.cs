@@ -624,10 +624,10 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
+        if (TimeMachineAction(record) is { } siteAsOf) siteActions.Add(siteAsOf);   // with the summaries, not after Delete
         siteActions.AddRange(SiteIdeaActions(record));
         siteActions.AddRange(SiteMoneyActions(record));
         siteActions.AddRange(SiteTools(record));
-        if (TimeMachineAction(record) is { } siteAsOf) siteActions.Add(siteAsOf);
         MoreActions = siteActions;
     }
 
