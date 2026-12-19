@@ -256,7 +256,7 @@ public static class PhantomAnalyzers
 {
     public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
     [
-        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
+        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Ct.SpectralInsertAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
     ];
@@ -267,7 +267,7 @@ public static class PhantomAnalyzers
     /// <summary>
     /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
     /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
-    /// the ACR phantom, else the CT AEC curve for a series whose text names a tapered or AEC phantom (<see cref="Ct.AecCurveAnalyzer.LooksLikeAecPhantom"/>), else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
+    /// the ACR phantom, else the CT AEC curve for a series whose text names a tapered or AEC phantom (<see cref="Ct.AecCurveAnalyzer.LooksLikeAecPhantom"/>), else the spectral insert analysis for a series whose text names a spectral image and not the ACR phantom (<see cref="Ct.SpectralInsertAnalyzer.LooksSpectral"/>), else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
     /// else the modality's usual one. Null when no analyzer reads the modality.
     /// </summary>
     public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
@@ -275,6 +275,8 @@ public static class PhantomAnalyzers
         var candidates = ForModality(modality);
         if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
         if (candidates.FirstOrDefault(a => a.Id == Ct.AecCurveAnalyzer.AnalyzerId) is { } aec && Ct.AecCurveAnalyzer.LooksLikeAecPhantom(text)) return aec;
+        if (candidates.FirstOrDefault(a => a.Id == Ct.SpectralInsertAnalyzer.AnalyzerId) is { } spectral && Ct.SpectralInsertAnalyzer.LooksSpectral(text)
+            && !(text ?? string.Empty).Contains("ACR", StringComparison.OrdinalIgnoreCase)) return spectral;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);
         if (water is not null && (dailyQc || LooksLikeWater(text))) return water;

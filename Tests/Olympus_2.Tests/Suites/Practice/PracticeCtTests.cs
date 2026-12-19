@@ -25,7 +25,7 @@ public class PracticeCtTests
     {
         var errors = PracticeHarness.ValidationErrors(Folder, Suite, Modality);
         Assert.True(errors.Length == 0, errors);
-        Assert.Equal(26, PracticeHarness.ReadSuite(Folder, Suite).Tests.Count);
+        Assert.Equal(29, PracticeHarness.ReadSuite(Folder, Suite).Tests.Count);   // 26 + the three spectral CT tests (B4.01)
     }
 
     // The makes as the built-in CT reference models spell them (ReferenceModels/built-in-models.json) and the short brand names.

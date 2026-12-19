@@ -326,6 +326,30 @@
         "value": 0.00869,
         "unit": "mGy/mR",
         "label": "Helical CTDI measurement: exposure to dose factor (as the Excel's Canon sheets)"
+      },
+      {
+        "id": "vmiTol",
+        "value": 15,
+        "unit": "HU",
+        "label": "Spectral: VMI CT number vs the insert's stated value (practice limit; no consensus limit published)"
+      },
+      {
+        "id": "iodineAbsTol",
+        "value": 0.5,
+        "unit": "mg/mL",
+        "label": "Spectral: iodine error allowed, absolute (practice limit; multi-vendor phantom studies report errors of this order, e.g. Jacobsen et al., Radiology 2018)"
+      },
+      {
+        "id": "iodineRelTol",
+        "value": 10,
+        "unit": "%",
+        "label": "Spectral: iodine error allowed, relative to the stated value (whichever is larger)"
+      },
+      {
+        "id": "zeffTol",
+        "value": 0.5,
+        "unit": "",
+        "label": "Spectral: effective Z vs the insert's stated value (practice limit; cf. Goodsitt et al., Med Phys 2011)"
       }
     ],
     "pages": [
@@ -1915,6 +1939,253 @@
         ]
       },
       {
+        "id": "spectral",
+        "name": "Spectral CT",
+        "tables": [
+          {
+            "id": "tested",
+            "label": "Spectral images tested (dual-energy and photon-counting scanners)",
+            "rowLabel": "Image",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Virtual monoenergetic images",
+                "Iodine map",
+                "Effective-Z map"
+              ]
+            },
+            "columns": [
+              {
+                "id": "performed",
+                "label": "Tested",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "No",
+                  "No",
+                  "No"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "vmi",
+            "label": "Virtual monoenergetic CT number accuracy",
+            "rowLabel": "Insert",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Insert 1",
+                "Insert 2",
+                "Insert 3",
+                "Insert 4",
+                "Insert 5",
+                "Insert 6",
+                "Insert 7",
+                "Insert 8",
+                "Insert 9",
+                "Insert 10",
+                "Insert 11",
+                "Insert 12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "material",
+                "label": "Insert",
+                "kind": "text"
+              },
+              {
+                "id": "kev",
+                "label": "Energy",
+                "kind": "reading",
+                "unit": "keV"
+              },
+              {
+                "id": "nominal",
+                "label": "Stated CT Number",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "meas",
+                "label": "Measured CT Number",
+                "kind": "reading",
+                "unit": "HU"
+              },
+              {
+                "id": "diff",
+                "label": "Difference",
+                "kind": "calculated",
+                "formula": "{meas} - {nominal}",
+                "decimals": 1,
+                "unit": "HU"
+              },
+              {
+                "id": "margin",
+                "label": "Within Limit By",
+                "kind": "calculated",
+                "formula": "{const.vmiTol} - abs({diff})",
+                "decimals": 1,
+                "unit": "HU"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "iodine",
+            "label": "Iodine concentration accuracy",
+            "rowLabel": "Insert",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Insert 1",
+                "Insert 2",
+                "Insert 3",
+                "Insert 4",
+                "Insert 5",
+                "Insert 6",
+                "Insert 7",
+                "Insert 8",
+                "Insert 9",
+                "Insert 10",
+                "Insert 11",
+                "Insert 12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "material",
+                "label": "Insert",
+                "kind": "text"
+              },
+              {
+                "id": "nominal",
+                "label": "Stated Iodine",
+                "kind": "reading",
+                "unit": "mg/mL"
+              },
+              {
+                "id": "meas",
+                "label": "Measured Iodine",
+                "kind": "reading",
+                "unit": "mg/mL"
+              },
+              {
+                "id": "diff",
+                "label": "Difference",
+                "kind": "calculated",
+                "formula": "{meas} - {nominal}",
+                "decimals": 2,
+                "unit": "mg/mL"
+              },
+              {
+                "id": "margin",
+                "label": "Within Limit By",
+                "kind": "calculated",
+                "formula": "cases({const.iodineRelTol} / 100 times abs({nominal}) \"if\" {const.iodineRelTol} / 100 times abs({nominal}) > {const.iodineAbsTol}, {const.iodineAbsTol} \"otherwise\") - abs({diff})",
+                "decimals": 2,
+                "unit": "mg/mL"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "zeff",
+            "label": "Effective atomic number accuracy",
+            "rowLabel": "Insert",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Insert 1",
+                "Insert 2",
+                "Insert 3",
+                "Insert 4",
+                "Insert 5",
+                "Insert 6",
+                "Insert 7",
+                "Insert 8",
+                "Insert 9",
+                "Insert 10",
+                "Insert 11",
+                "Insert 12"
+              ]
+            },
+            "columns": [
+              {
+                "id": "material",
+                "label": "Insert",
+                "kind": "text"
+              },
+              {
+                "id": "nominal",
+                "label": "Stated Effective Z",
+                "kind": "reading"
+              },
+              {
+                "id": "meas",
+                "label": "Measured Effective Z",
+                "kind": "reading"
+              },
+              {
+                "id": "diff",
+                "label": "Difference",
+                "kind": "calculated",
+                "formula": "{meas} - {nominal}",
+                "decimals": 2
+              },
+              {
+                "id": "margin",
+                "label": "Within Limit By",
+                "kind": "calculated",
+                "formula": "{const.zeffTol} - abs({diff})",
+                "decimals": 2
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "comments",
         "name": "Section Comments",
         "tables": [
@@ -2688,6 +2959,73 @@
           "purpose": "Judge the scatter exposure rates.",
           "steps": [
             "Mark the scatter measurements Pass or Fail from the exposure per scan at each location."
+          ]
+        }
+      },
+      {
+        "id": "spectralVmi",
+        "name": "Virtual Monoenergetic CT Number Accuracy",
+        "section": "Spectral CT",
+        "inputs": [],
+        "formula": "min({data.spectral.vmi.margin})",
+        "resultUnit": "HU within the limit",
+        "decimals": 1,
+        "limits": {
+          "min": "0"
+        },
+        "applies": "{data.spectral.tested.performed.1} = \"Yes\"",
+        "criteria": "Every insert's VMI CT number within the practice limit (constant vmiTol, 15 HU) of its stated value at the energy tested (N/A unless VMIs are marked tested)",
+        "reference": "Practice limit; vendor specification",
+        "walkthrough": {
+          "purpose": "Check the virtual monoenergetic CT numbers of a multi-energy phantom (dual-energy or photon-counting scanners only).",
+          "steps": [
+            "Scan the multi-energy phantom with the spectral protocol and reconstruct virtual monoenergetic images at the energy to test (for example 70 keV).",
+            "Open the series in the DICOM viewer and run the multi-energy phantom analysis: it numbers the inserts clockwise from 12 o'clock, inner ring first, and Fill readings brings the measured values here.",
+            "Enter each insert's material, the energy and its stated CT number from the phantom's data sheet; the images are marked tested on the Spectral CT page (Fill readings does it)."
+          ]
+        }
+      },
+      {
+        "id": "spectralIodine",
+        "name": "Iodine Concentration Accuracy",
+        "section": "Spectral CT",
+        "inputs": [],
+        "formula": "min({data.spectral.iodine.margin})",
+        "resultUnit": "mg/mL within the limit",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "applies": "{data.spectral.tested.performed.2} = \"Yes\"",
+        "criteria": "Every insert's measured iodine within 0.5 mg/mL or 10 % of its stated concentration, whichever is larger (constants iodineAbsTol, iodineRelTol; N/A unless the iodine map is marked tested)",
+        "reference": "Practice limit; Jacobsen et al., Radiology 2018",
+        "walkthrough": {
+          "purpose": "Check iodine quantification on the iodine map.",
+          "steps": [
+            "Reconstruct the iodine (material) map of the same scan and run the multi-energy phantom analysis on it (set the value scale if the scanner stores the map scaled).",
+            "Enter each iodine insert's stated concentration; inserts without iodine can be left empty."
+          ]
+        }
+      },
+      {
+        "id": "spectralZeff",
+        "name": "Effective Atomic Number Accuracy",
+        "section": "Spectral CT",
+        "inputs": [],
+        "formula": "min({data.spectral.zeff.margin})",
+        "resultUnit": "within the limit",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "applies": "{data.spectral.tested.performed.3} = \"Yes\"",
+        "criteria": "Every insert's effective Z within 0.5 of its stated value, where the scanner gives an effective-Z map (constant zeffTol; N/A unless it is marked tested)",
+        "reference": "Practice limit; Goodsitt et al., Med Phys 2011",
+        "walkthrough": {
+          "purpose": "Check the effective atomic number map, where the scanner offers one.",
+          "steps": [
+            "Reconstruct the effective-Z map and run the multi-energy phantom analysis on it.",
+            "Enter each insert's stated effective Z from the phantom's data sheet."
           ]
         }
       },

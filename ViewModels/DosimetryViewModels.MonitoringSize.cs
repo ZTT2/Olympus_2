@@ -67,9 +67,10 @@ public partial class DosimetryViewModel
             _aec = overlay;
             if (overlay is not null) UpdateSizeCurve();
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            LogService.Warn("Dose Monitoring: the unit's AEC curve could not be read.", e);
-        }
+        catch (System.IO.IOException e) { NoAecOverlay(e); }
+        catch (UnauthorizedAccessException e) { NoAecOverlay(e); }
+        catch (InvalidOperationException e) { NoAecOverlay(e); }
     }
+
+    private static void NoAecOverlay(Exception e) => LogService.Warn("Dose Monitoring: the unit's AEC curve could not be read.", e);
 }
