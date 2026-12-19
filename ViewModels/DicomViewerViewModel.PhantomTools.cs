@@ -36,6 +36,10 @@ public partial class DicomViewerViewModel
         Olympus.PhantomQa.Nm.AcrPetAnalyzer.AnalyzerId => new(analyzer, "ACR PET", LucideIconKind.Target),
         Olympus.PhantomQa.Nm.NemaIqPetAnalyzer.AnalyzerId => new(analyzer, "NEMA PET IQ", LucideIconKind.Circle),
         Olympus.PhantomQa.Nm.RegistrationAnalyzer.AnalyzerId => new(analyzer, "PET/CT reg.", LucideIconKind.Layers),
+        Olympus.PhantomQa.Ct.CatphanAnalyzer.AnalyzerId => new(analyzer, "Catphan", LucideIconKind.Disc3),
+        Olympus.PhantomQa.Mr.CoilElementAnalyzer.AnalyzerId => new(analyzer, "Coil elements", LucideIconKind.Antenna),
+        Olympus.PhantomQa.Mr.RfInterferenceAnalyzer.AnalyzerId => new(analyzer, "RF screen", LucideIconKind.Radio),
+        Olympus.PhantomQa.Mr.FbirnAnalyzer.AnalyzerId => new(analyzer, "fMRI stability", LucideIconKind.Brain),
         _ => new(analyzer, analyzer.Name, LucideIconKind.Crosshair),
     };
 

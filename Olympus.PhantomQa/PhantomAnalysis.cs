@@ -56,6 +56,21 @@ public static class QaAttributes
 
     /// <summary>The DICOM Pixel Intensity Relationship ("LIN", "LOG" or "DISP") of a projection image, when the header has one.</summary>
     public const string PixelIntensityRelationship = "PixelIntensityRelationship";
+
+    /// <summary>The repetition time, ms (MR).</summary>
+    public const string RepetitionTimeMs = "RepetitionTime";
+
+    /// <summary>The receive coil name (MR), as the header gives it.</summary>
+    public const string ReceiveCoil = "ReceiveCoilName";
+
+    /// <summary>The readout bandwidth per pixel, Hz (MR Pixel Bandwidth).</summary>
+    public const string PixelBandwidthHz = "PixelBandwidth";
+
+    /// <summary>The imaging (Larmor) frequency, MHz (MR).</summary>
+    public const string ImagingFrequencyMhz = "ImagingFrequency";
+
+    /// <summary>The In-plane Phase Encoding Direction of an MR image, "ROW" or "COL".</summary>
+    public const string PhaseEncodingDirection = "InPlanePhaseEncodingDirection";
 }
 
 /// <summary>
@@ -66,6 +81,13 @@ public sealed record PhantomAnalysisInputs(IReadOnlyDictionary<string, QaSeries>
 {
     /// <summary>One series in its role.</summary>
     public static PhantomAnalysisInputs Of(string role, QaSeries series) => new(new Dictionary<string, QaSeries> { [role] = series });
+}
+
+/// <summary>Roles shared by analyses that compare two acquisitions of the same sequence.</summary>
+public static class QaRoles
+{
+    /// <summary>The optional second acquisition of an analysis (the repeat of a coil check, the door-open run of an RF screen): the viewer offers another series of the same study with the same matrix.</summary>
+    public const string Second = "second";
 }
 
 /// <summary>An input role of an analyzer: its id ("axial") and what the user is told it needs.</summary>
@@ -251,6 +273,7 @@ public static class PhantomAnalyzers
         new Xray.DetectorDqeAnalyzer(), new Xray.BadPixelAnalyzer(), new Xray.LagGhostAnalyzer(), new Xray.GridAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
         new Nm.GammaFloodAnalyzer(), new Nm.AcrPetAnalyzer(), new Nm.NemaIqPetAnalyzer(), new Nm.RegistrationAnalyzer(),
+        new Ct.CatphanAnalyzer(), new Mr.CoilElementAnalyzer(), new Mr.RfInterferenceAnalyzer(), new Mr.FbirnAnalyzer(),
     ];
 
     /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom; MG: the ACR phantom, then the flat field).</summary>
@@ -260,12 +283,17 @@ public static class PhantomAnalyzers
     /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
     /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
     /// the ACR phantom, else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
-    /// else the modality's usual one. Null when no analyzer reads the modality.
+    /// else the modality's usual one. A text that names a Catphan, an fMRI stability series, a noise scan or uncombined coil elements chooses that analysis.
+    /// Null when no analyzer reads the modality.
     /// </summary>
     public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
     {
         var candidates = ForModality(modality);
         if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
+        if (candidates.FirstOrDefault(a => a.Id == Ct.CatphanAnalyzer.AnalyzerId) is { } catphan && Ct.CatphanAnalyzer.LooksLikeCatphan(text)) return catphan;
+        if (candidates.FirstOrDefault(a => a.Id == Mr.FbirnAnalyzer.AnalyzerId) is { } fmri && Mr.FbirnAnalyzer.LooksLikeFmri(text)) return fmri;
+        if (candidates.FirstOrDefault(a => a.Id == Mr.RfInterferenceAnalyzer.AnalyzerId) is { } rf && Mr.RfInterferenceAnalyzer.LooksLikeNoiseScan(text)) return rf;
+        if (candidates.FirstOrDefault(a => a.Id == Mr.CoilElementAnalyzer.AnalyzerId) is { } coil && Mr.CoilElementAnalyzer.LooksLikeElementImages(text)) return coil;
         if (Xray.DrDetectorAnalyses.ByText(text) is { } named && candidates.FirstOrDefault(a => a.Id == named) is { } detector) return detector;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);

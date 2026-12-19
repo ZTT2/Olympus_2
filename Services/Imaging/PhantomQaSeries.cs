@@ -19,7 +19,7 @@ public static class PhantomQaSeries
     private static readonly (string Technique, string Key)[] Carried =
     {
         ("Slice thickness", QaAttributes.SliceThicknessMm), ("Kernel", QaAttributes.Kernel), ("Gantry tilt", QaAttributes.GantryTiltDeg),
-        ("TE", QaAttributes.EchoTimeMs), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
+        ("TE", QaAttributes.EchoTimeMs), ("TR", QaAttributes.RepetitionTimeMs), ("Coil", QaAttributes.ReceiveCoil), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
         ("Exposure (mAs)", QaAttributes.ExposureMas), ("mA", QaAttributes.TubeCurrentMa),
         (DicomFileReader.PresentationIntentName, QaAttributes.PresentationIntent),
         (DicomFileReader.PixelIntensityRelationshipName, QaAttributes.PixelIntensityRelationship),
@@ -89,6 +89,7 @@ public static class PhantomQaSeries
         if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
             attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (first is not null && series.Modality is "PT" or "NM") AddNuclearAttributes(first, attributes);
+        if (first is not null && series.Modality == "MR") AddMrAttributes(first, attributes);
         if (first is not null && IsPlanar(series))
         {
             var region = series.Modality == "US" ? UltrasoundRegions.Of(first) : null;
@@ -180,6 +181,28 @@ public static class PhantomQaSeries
     /// <summary>The date of a DICOM date (YYYYMMDD) or date-time (YYYYMMDDHHMMSS...); null when it is not one.</summary>
     public static DateOnly? DateOnlyOf(string? text) =>
         text is { Length: >= 8 } t && DateOnly.TryParseExact(t[..8], "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+    /// <summary>
+    /// The MR header values the readout analyses need (<see cref="QaAttributes.PixelBandwidthHz"/>, <see cref="QaAttributes.ImagingFrequencyMhz"/>,
+    /// <see cref="QaAttributes.PhaseEncodingDirection"/>), read from the first file. A file that cannot be read adds none: the analysis then says
+    /// which value to type.
+    /// </summary>
+    private static void AddMrAttributes(DicomHeader first, Dictionary<string, string> attributes)
+    {
+        if (first.FilePath is not { Length: > 0 } path || !System.IO.File.Exists(path)) return;
+        try
+        {
+            DicomSetup.EnsureInitialised();
+            var ds = FellowOakDicom.DicomFile.Open(path, FellowOakDicom.FileReadOption.SkipLargeTags).Dataset;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (DicomTagMap.Number(ds, FellowOakDicom.DicomTag.PixelBandwidth) is { } bw && double.IsFinite(bw)) attributes[QaAttributes.PixelBandwidthHz] = bw.ToString(inv);
+            if (DicomTagMap.Number(ds, FellowOakDicom.DicomTag.ImagingFrequency) is { } mhz && double.IsFinite(mhz)) attributes[QaAttributes.ImagingFrequencyMhz] = mhz.ToString(inv);
+            if (DicomFileReader.Text(ds, FellowOakDicom.DicomTag.InPlanePhaseEncodingDirection) is { Length: > 0 } pe) attributes[QaAttributes.PhaseEncodingDirection] = pe.Trim().ToUpperInvariant();
+        }
+        catch (Exception e) when (e is System.IO.IOException or FellowOakDicom.DicomException or UnauthorizedAccessException)
+        {
+            // the analysis then says which header value is missing
+        }
+    }
 
     /// <summary>A DICOM time (HHMMSS[.ffffff]) as seconds after midnight; null when it is not one.</summary>
     public static double? SecondsOfDay(string? time)

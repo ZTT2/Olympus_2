@@ -77,7 +77,7 @@ public static class PhantomAnalysisRunner
         ArgumentNullException.ThrowIfNull(stored);
         var family = Enum.TryParse<Olympus.Simulation.Criteria.ProtocolFamily>(stored.Family, out var f) ? f
             : stored.AnalyzerId == Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId ? Olympus.PhantomQa.Ct.AcrCt464Analyzer.GuessFamily($"{s.ScanSetting} {s.SeriesDescription}")
-            : stored.AnalyzerId == Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.AdultHead
+            : stored.AnalyzerId is Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId or Olympus.PhantomQa.Ct.CatphanAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.AdultHead
             : stored.AnalyzerId == Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId || Olympus.PhantomQa.Xray.DrDetectorAnalyses.Ids.Contains(stored.AnalyzerId) ? Olympus.PhantomQa.Xray.FlatFieldAnalyzer.FamilyOf(s.Modality, $"{s.ScanSetting} {s.SeriesDescription}")
             : stored.AnalyzerId == Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.Mammography
             : Olympus.Simulation.Criteria.ProtocolFamily.MrBelowThreeTesla;

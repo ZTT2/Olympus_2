@@ -95,9 +95,11 @@ public class AcrCt464AnalyzerTests
         Assert.Equal(CtSeriesVolume.TiltedText, Analyzer.CanAnalyse(AcrPainter.Series(volume, tilted: true)));
         Assert.NotNull(Analyzer.CanAnalyse(AcrPainter.Series(volume) with { Modality = "MR" }));
         Assert.Throws<PhantomAnalysisException>(() => Analyse(AcrPainter.Series(volume, tilted: true)));
-        Assert.Empty(PhantomAnalyzers.For(AcrPainter.Series(volume) with { Modality = "MR" }));
+        // an MR image can only be a coil element or noise-scan image, never the ACR MRI phantom
+        Assert.Equal(new[] { Olympus.PhantomQa.Mr.CoilElementAnalyzer.AnalyzerId, Olympus.PhantomQa.Mr.RfInterferenceAnalyzer.AnalyzerId },
+            PhantomAnalyzers.For(AcrPainter.Series(volume) with { Modality = "MR" }).Select(a => a.Id));
         // a CT series can be the ACR phantom or the water phantom (the user's or PhantomAnalyzers.Choose's pick)
-        Assert.Equal(new[] { AcrCt464Analyzer.AnalyzerId, WaterCtAnalyzer.AnalyzerId }, PhantomAnalyzers.For(AcrPainter.Series(volume)).Select(a => a.Id));
+        Assert.Equal(new[] { AcrCt464Analyzer.AnalyzerId, WaterCtAnalyzer.AnalyzerId, CatphanAnalyzer.AnalyzerId }, PhantomAnalyzers.For(AcrPainter.Series(volume)).Select(a => a.Id));
     }
 
     [Fact]
