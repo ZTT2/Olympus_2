@@ -14,7 +14,7 @@ namespace Olympus_2.Services.Privacy;
 public sealed record AttachmentScreening(bool PassStraight, PatientDetailScanResult? Result = null, RedactedCopy? Copy = null, string? Note = null);
 
 /// <summary>
-/// Screens one file for the attach path (B3.29, shared block 97), never throwing: a file over the size limit or one that can't be read goes
+/// Screens one file for the attach path (B3.29, shared block 99), never throwing: a file over the size limit or one that can't be read goes
 /// straight on (the attach path says why it refuses it); a file too big to read in memory is held as not checked, for the person to decide.
 /// A picture whose content was not read goes to Claude only when <paramref name="pictures"/> is on.
 /// </summary>

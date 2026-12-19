@@ -95,7 +95,7 @@ public enum AttachmentChoice
 }
 
 /// <summary>
-/// The patient-detail scan in front of an "attach these files" path (B3.29, shared block 97). <see cref="ScreenAsync"/> scans each file
+/// The patient-detail scan in front of an "attach these files" path (B3.29, shared block 99). <see cref="ScreenAsync"/> scans each file
 /// on this computer; clean files and files it can't read go on to be attached as before, files with patient details (in the file or its
 /// name) are held in <see cref="Held"/> until the person chooses. Pictures are checked by Claude only when an administrator turned that
 /// on (<see cref="ClaudeClient.ChecksAttachedPictures"/>). Never changes or drops a file by itself. The owner calls <see cref="Clear"/>
