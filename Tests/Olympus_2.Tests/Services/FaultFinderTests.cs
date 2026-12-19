@@ -56,14 +56,18 @@ public class FaultFinderTests
     }
 
     [Fact]
-    public void kVp_high_with_HVL_high_points_to_generator_kV_calibration()
+    public void A_minimum_only_HVL_pass_is_not_an_unchanged_beam_so_the_kV_meter_is_not_blamed()
     {
         var found = Find("X-Ray",
             Fail("kvpAccuracy", "kVp Accuracy", 7.4, -5, 5),
-            Fail("hvl", "Half-Value Layer (HVL)", 4.6, 2.5, 4.0));
-        Assert.Equal("kvp-high-hvl-high", found.Candidates[0].Rule.Id);
-        Assert.Contains("Generator kV", found.Candidates[0].Rule.Fault);
+            Pass("hvl", "Half-Value Layer (HVL)", 3.2, 2.5));
         Assert.DoesNotContain(found.Candidates, c => c.Rule.Id == "kvp-off-hvl-ok");
+        var hvl = FaultFinder.ReadKinds([Pass("hvl", "HVL", 3.2, 2.5)], FaultRuleLibrary.BuiltIn)["hvl"];
+        Assert.Equal(FaultReading.PassOneSided, hvl.Reading);
+        // A one-sided pass on a kind that does not need both sides stays ok.
+        Assert.Equal(FaultReading.Ok, FaultFinder.ReadKinds([Pass("kvpAccuracy", "kVp Accuracy", 1, -5)], FaultRuleLibrary.BuiltIn)["kvp"].Reading);
+        // The HVL rules that need an HVL above a limit are gone: an HVL has only a minimum.
+        Assert.DoesNotContain(FaultRuleLibrary.BuiltIn.Rules, r => r.Id is "kvp-high-hvl-high" or "hvl-high-kvp-ok");
     }
 
     [Fact]
@@ -73,7 +77,6 @@ public class FaultFinderTests
             Fail("kvpAccuracy", "kVp Accuracy", 7.4, -5, 5),
             Pass("hvl", "Half-Value Layer (HVL)", 3.2, 2.5, 4.0));
         Assert.Equal("kvp-off-hvl-ok", found.Candidates[0].Rule.Id);
-        Assert.DoesNotContain(found.Candidates, c => c.Rule.Id == "kvp-high-hvl-high");
     }
 
     [Fact]
@@ -164,7 +167,7 @@ public class FaultFinderTests
     [Fact]
     public void The_note_text_names_the_fault_the_evidence_and_the_next_measurement_without_claiming_AI()
     {
-        var found = Find("X-Ray", Fail("kvpAccuracy", "kVp Accuracy", 7.4, -5, 5), Fail("hvl", "HVL", 4.6, 2.5, 4.0));
+        var found = Find("X-Ray", Fail("kvpAccuracy", "kVp Accuracy", -7.4, -5, 5), Fail("hvl", "HVL", 1.9, 2.5, 4.0));
         var text = FaultFinder.NoteText(found.Candidates[0], found.Next);
         Assert.StartsWith("Fault-finder (", text);
         Assert.Contains("kVp Accuracy", text);
@@ -199,6 +202,33 @@ public class FaultFinderTests
             File.WriteAllText(path, "{ not json");
             Assert.Equal(FaultRuleLibrary.BuiltIn.Rules.Count, FaultRuleLibrary.Current().Rules.Count);
             Assert.NotNull(FaultRuleLibrary.PracticeProblem);
+        }
+        finally
+        {
+            FaultRuleLibrary.PracticePath = before;
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("""{ "rules": [ { "id": "a", "fault": "F", "requires": [ { "test": "kvp" } ] } ] }""")]                    // no state
+    [InlineData("""{ "rules": [ { "id": "a", "fault": "F", "requires": [ { "state": "fail" } ] } ] }""")]                  // no test
+    [InlineData("""{ "rules": [ { "id": "a", "fault": "F", "requires": [ null ] } ] }""")]                                // null condition
+    [InlineData("""{ "kinds": { "kvp": null }, "rules": [] }""")]                                                        // null kind
+    public void A_practice_file_with_an_incomplete_rule_or_kind_is_refused_and_the_finder_still_runs(string json)
+    {
+        Assert.Throws<InvalidDataException>(() => FaultRuleLibrary.Parse(json, practice: true));
+        var dir = Directory.CreateTempSubdirectory("faultrules").FullName;
+        var path = Path.Combine(dir, "fault-rules.json");
+        var before = FaultRuleLibrary.PracticePath;
+        FaultRuleLibrary.PracticePath = () => path;
+        try
+        {
+            File.WriteAllText(path, json);
+            var vm = new Olympus_2.ViewModels.FaultFinderViewModel(() => [Fail("timerAccuracy", "Timer Accuracy", 12, -5, 5)], Olympus_2.Data.Modalities.XRayRoom, _ => { }, (_, _) => { });
+            vm.Refresh();
+            Assert.NotNull(vm.Problem);
+            Assert.NotEmpty(vm.Candidates);
         }
         finally
         {

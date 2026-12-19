@@ -105,7 +105,8 @@ public static class RegulationAsk
     }
 
     private static readonly Regex Ruling = new(
-        @"\b(?:is|are|was|were|remains?)\s+(?:legally\s+|fully\s+)?(?:in\s+compliance|compliant|non-?compliant|in\s+violation|violating|legal|illegal|lawful|unlawful)|\bcompl(?:y|ies)\s+with\b|\bdoes\s+not\s+comply\b|\bdo\s+not\s+comply\b|\bnot\s+compliant\b|\byou\s+(?:are|have)\s+(?:compliant|complied)",
+        @"\b(?:is|are|was|were|remains?)\s+(?:legally\s+|fully\s+)?(?:in\s+compliance|compliant|non-?compliant|in\s+violation|violating|legal|illegal|lawful|unlawful)|\bcompl(?:y|ies)\s+with\b|\bdoes\s+not\s+comply\b|\bdo\s+not\s+comply\b|\bnot\s+compliant\b|\byou\s+(?:are|have)\s+(?:compliant|complied)" +
+        @"|\bmeets?\s+(?:the|this|these|all|its|their)?\s*requirements?\b|\bsatisf(?:y|ies|ied)\b|\b(?:is|are)\s+acceptable\b|\bpass(?:es|ed)\b|\b(?:is|are)\s+permitted\b|\bcomplies\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>True when an answer text states that something complies or violates. Such an answer is never shown (the rules' rows are).</summary>

@@ -90,7 +90,10 @@ public sealed partial class StandardDraftViewModel : ViewModelBase
         IsReading = true;
         try
         {
-            var (tests, note) = await StandardDraftReader.ReadAsync(text.Pages);
+            List<StandardDraftTest> tests = [];
+            string? note = null;
+            var failed = await AttemptAsync(async () => { (tests, note) = await StandardDraftReader.ReadAsync(text.Pages); }, "The standard could not be read.");
+            if (failed is not null) { Message = failed; return; }
             Rows.Clear();
             foreach (var t in tests)
             {
@@ -136,10 +139,11 @@ public sealed partial class StandardDraftViewModel : ViewModelBase
     {
         ClientAccess.EnsureAdministrator("Only an administrator can draft a suite from a standard.");
         var accepted = Rows.Where(r => r.Accept).Select(r => r.Test).ToList();
+        suiteName = Modality;
+        if (accepted.Count == 0) return 0;   // nothing accepted: no empty suite is made
         var suite = SuiteManager.GetSuiteByModality(Modality) ??
                     SuiteManager.CreateSuite(Modality, Modality, "Started from a standard.");
         suiteName = suite.Name;
-        if (accepted.Count == 0) return 0;
         var draft = SuiteManager.GetDraft(suite.Id) ?? SuiteManager.CreateDraft(suite.Id, SuiteManager.GetLatestPublished(suite.Id)?.Id);
         if (_openDraft() is { } open && open.VersionId == draft.Id)
         {

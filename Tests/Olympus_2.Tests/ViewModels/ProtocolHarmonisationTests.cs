@@ -149,4 +149,30 @@ public class ProtocolHarmonisationTests
         Assert.Contains("North Health", savedName);
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf!, 0, 4));
     }
+
+    [Fact]
+    public void Protocols_read_on_different_CTDI_phantoms_are_never_compared()
+    {
+        var on32 = Curve(1, "CT Abdomen", 1.0).Select(x => x with { PhantomCm = 32 });
+        var on16 = Curve(2, "CT Abdomen", 2.0).Select(x => x with { PhantomCm = 16 });
+        var clusters = ProtocolHarmonisation.Cluster(on32.Concat(on16), Unit);
+        Assert.Equal(2, clusters.Count);
+        Assert.All(clusters, c => Assert.False(c.IsComparable));
+        Assert.Contains(clusters, c => c.PhantomCm == 32 && c.Title.EndsWith("32 cm phantom", StringComparison.Ordinal));
+        Assert.Contains(clusters, c => c.PhantomCm == 16 && c.Members.Single().PhantomCm == 16);
+        var same = ProtocolHarmonisation.Cluster(Curve(1, "CT Abdomen", 1.0).Concat(Curve(2, "CT Abdomen", 2.0)), Unit);
+        Assert.True(Assert.Single(same).IsComparable);
+        Assert.EndsWith("phantom not given", same[0].Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CAP_is_chest_abdomen_pelvis_and_C_spine_is_a_spine_with_no_contrast_word()
+    {
+        Assert.Equal(ProtocolHarmonisation.ChestAbdomenPelvis, ProtocolHarmonisation.RegionOf(null, "CT CAP w contrast"));
+        Assert.Equal(ProtocolHarmonisation.WholeBody, ProtocolHarmonisation.RegionOf(null, "Trauma pan-scan"));
+        Assert.Equal(ProtocolHarmonisation.Spine, ProtocolHarmonisation.RegionOf(null, "C-Spine"));
+        Assert.Equal(ProtocolHarmonisation.ContrastUnknown, ProtocolHarmonisation.ContrastOf("C-Spine"));
+        Assert.Equal(ProtocolHarmonisation.ContrastNo, ProtocolHarmonisation.ContrastOf("Head C-"));
+        Assert.Equal(ProtocolHarmonisation.ContrastYes, ProtocolHarmonisation.ContrastOf("Abdomen C+"));
+    }
 }

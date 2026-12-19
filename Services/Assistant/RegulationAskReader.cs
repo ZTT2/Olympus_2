@@ -16,7 +16,7 @@ public sealed record RegulationAnswer(string Text, IReadOnlyList<RegulationMatch
 /// <summary>
 /// Ask the regulations, the Claude path (B4.16): with a key set (<see cref="ClaudeClient"/>) the question and the best matching stored rows
 /// (their ids, text, citation; no site, unit or patient data) go to the Claude API, which answers only from those rows and cites them as [R1].
-/// The answer is used only when it cites at least one row that was sent, cites no other, and states no ruling
+/// The answer is used only when every sentence cites a row that was sent, it cites no other, and it states no ruling
 /// (<see cref="RegulationAsk.MakesRuling"/>); otherwise, and without a key or when the call fails, the keyword search's rows answer. The answer
 /// is marked AI-made and always followed by <see cref="RegulationAsk.Disclaimer"/> in the view. Nothing is saved.
 /// </summary>
@@ -45,10 +45,15 @@ public static class RegulationAskReader
         return text.ToString();
     }
 
-    /// <summary>The rows an answer cites ([R1]), or null when it cites none, cites one that was not sent, or states a ruling.</summary>
+    /// <summary>
+    /// The rows an answer cites ([R1]), or null when it cites none, cites one that was not sent, has a sentence without a citation of a sent
+    /// row, or states a ruling.
+    /// </summary>
     public static IReadOnlyList<RegulationMatch>? CitedRows(string answer, IReadOnlyList<RegulationMatch> sent)
     {
         if (RegulationAsk.MakesRuling(answer)) return null;
+        foreach (var sentence in Sentences(answer))
+            if (!Regex.Matches(sentence, @"\[(R\d+)\]").Any(m => sent.Any(s => s.Passage.Ref == m.Groups[1].Value))) return null;
         var ids = Regex.Matches(answer, @"\[(R\d+)\]").Select(m => m.Groups[1].Value).Distinct().ToList();
         if (ids.Count == 0) return null;
         var cited = new List<RegulationMatch>();
@@ -58,6 +63,19 @@ public static class RegulationAskReader
             cited.Add(match);
         }
         return cited;
+    }
+
+    /// <summary>The sentences of an answer: split after . ! or ? followed by a space, and at line breaks; a lone citation joins the sentence before it.</summary>
+    internal static IReadOnlyList<string> Sentences(string answer)
+    {
+        var parts = Regex.Split(answer.Trim(), @"(?<=[.!?])\s+|\s*\n\s*").Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        var sentences = new List<string>();
+        foreach (var part in parts)
+        {
+            if (sentences.Count > 0 && Regex.IsMatch(part, @"^(?:\[R\d+\][\s,;.]*)+$")) sentences[^1] += " " + part;
+            else sentences.Add(part);
+        }
+        return sentences;
     }
 
     /// <summary>Answers a question from the rows: Claude when a key is set, else (or when its answer fails the checks) the keyword search.</summary>

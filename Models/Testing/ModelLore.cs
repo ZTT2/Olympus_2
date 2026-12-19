@@ -11,9 +11,16 @@ public sealed record LoreUnit(int UnitId, DateTime? Since);
 
 /// <summary>
 /// One line of model lore (glossary "Model lore"): what the practice's own findings say about a make and model, with the counts it
-/// comes from. <see cref="AfterYear"/> is set for a failure that only appears from that year of the unit's age on.
+/// comes from. <see cref="AfterYear"/> is set for a failure that only appears from that year of the unit's age on, with
+/// <see cref="TestedEarlier"/> the units tested before that year that never failed it.
 /// </summary>
-public sealed record LoreLine(string TestName, int Failed, int Tested, int? AfterYear, string Text);
+public sealed record LoreLine(string TestName, int Failed, int Tested, int? AfterYear, string Text, int? TestedEarlier = null)
+{
+    /// <summary>The line's numbers in the order its text gives them: failed, tested, then the year and the earlier units for the age form.</summary>
+    public IReadOnlyList<string> Numbers =>
+        new int?[] { Failed, Tested, AfterYear, AfterYear is null ? null : TestedEarlier }.OfType<int>()
+            .Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+}
 
 /// <summary>
 /// Model lore (B4.18): per make and model, a few lines from the practice's own completed tests, for example "4 of 11 units failed
@@ -59,7 +66,7 @@ public static class ModelLore
                 if (from.Count >= MinTested && failedFrom >= MinFailed && before.Count > 0)
                 {
                     lines.Add(new LoreLine(name, failedFrom, from.Count, first,
-                        $"{failedFrom} of {from.Count} units failed {name} after year {first} (none of the {before.Count} tested earlier)."));
+                        $"{failedFrom} of {from.Count} units failed {name} after year {first} (none of the {before.Count} tested earlier).", before.Count));
                     continue;
                 }
             }
@@ -83,7 +90,22 @@ public static class ModelLore
     public static IReadOnlyList<string> NumbersIn(string text) =>
         Regex.Matches(text, @"\d+(?:[.,]\d+)?").Select(m => m.Value.Replace(',', '.')).ToList();
 
-    /// <summary>True when <paramref name="reworded"/> has exactly the numbers of <paramref name="original"/>, in any order.</summary>
-    public static bool KeepsNumbers(string original, string reworded) =>
-        NumbersIn(original).OrderBy(n => n, StringComparer.Ordinal).SequenceEqual(NumbersIn(reworded).OrderBy(n => n, StringComparer.Ordinal));
+    /// <summary>
+    /// True when <paramref name="reworded"/> says what <paramref name="line"/> says: the test name verbatim, the line's numbers rebuilt from
+    /// its fields (<see cref="LoreLine.Numbers"/>) in the same order and no others (digits in the test name do not count), "fail" and no
+    /// "pass", and one sentence only. A reworded line that moves a number to another place (so "4 of 11 failed" cannot become "11 of 4")
+    /// or adds a sentence keeps the rules' line.
+    /// </summary>
+    public static bool KeepsFacts(LoreLine line, string reworded)
+    {
+        if (string.IsNullOrWhiteSpace(reworded) || string.IsNullOrWhiteSpace(line.TestName)) return false;
+        var at = reworded.IndexOf(line.TestName, StringComparison.Ordinal);
+        if (at < 0) return false;
+        var rest = reworded.Remove(at, line.TestName.Length);
+        if (!NumbersIn(rest).SequenceEqual(line.Numbers, StringComparer.Ordinal)) return false;
+        if (!Regex.IsMatch(rest, @"\bfail", RegexOptions.IgnoreCase) || Regex.IsMatch(rest, @"\bpass", RegexOptions.IgnoreCase)) return false;
+        // One sentence: no ., ! or ? before the end and no line break.
+        var body = rest.TrimEnd().TrimEnd('.', '!', '?', ')').TrimEnd();
+        return !Regex.IsMatch(body, @"[.!?](?:\s|$)|[\r\n]");
+    }
 }

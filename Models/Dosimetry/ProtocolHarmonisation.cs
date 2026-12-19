@@ -33,20 +33,28 @@ public sealed record HarmonisationSettings
     public double ReferenceCm(string region, bool paediatric) => region == ProtocolHarmonisation.Head ? HeadCm : paediatric ? PaediatricBodyCm : AdultBodyCm;
 }
 
-/// <summary>One protocol on one scanner, with the output worked out from its dose reports.</summary>
+/// <summary>One protocol on one scanner and CTDI phantom, with the output worked out from its dose reports.</summary>
 public sealed record ProtocolOutput(
-    int UnitId, string Scanner, string Site, string Protocol, int Studies, int SizedStudies, double? CtdivolAtReference, string Basis, double? NoiseSd = null)
+    int UnitId, string Scanner, string Site, string Protocol, int Studies, int SizedStudies, double? CtdivolAtReference, string Basis, double? NoiseSd = null,
+    int? PhantomCm = null)
 {
     /// <summary>Percent from the cluster's target; null without an output or a target.</summary>
     public double? DeviationPercent { get; init; }
     public bool IsOutlier { get; init; }
 }
 
-/// <summary>Protocols that are the same examination on different scanners: same body part, age group and contrast, similar names.</summary>
+/// <summary>
+/// Protocols that are the same examination on different scanners: same body part, age group, contrast and CTDI phantom (16 or 32 cm; a
+/// CTDIvol from one phantom is never compared with one from the other), similar names.
+/// </summary>
 public sealed record ProtocolCluster(
-    string Key, string Region, string AgeGroup, string Contrast, double ReferenceCm, IReadOnlyList<ProtocolOutput> Members, double? DefaultTarget)
+    string Key, string Region, string AgeGroup, string Contrast, double ReferenceCm, IReadOnlyList<ProtocolOutput> Members, double? DefaultTarget,
+    int? PhantomCm = null)
 {
-    public string Title => $"{Region}, {AgeGroup.ToLowerInvariant()}, {(Contrast == ProtocolHarmonisation.ContrastUnknown ? "contrast not named" : Contrast.ToLowerInvariant())}";
+    public string Title => $"{Region}, {AgeGroup.ToLowerInvariant()}, {(Contrast == ProtocolHarmonisation.ContrastUnknown ? "contrast not named" : Contrast.ToLowerInvariant())}, {PhantomText}";
+
+    /// <summary>"32 cm phantom", or "phantom not given" when the dose reports do not name it.</summary>
+    public string PhantomText => PhantomCm is { } p ? $"{p.ToString(CultureInfo.CurrentCulture)} cm phantom" : "phantom not given";
 
     /// <summary>At least two scanners: only these can be compared.</summary>
     public bool IsComparable => Members.Select(m => m.UnitId).Distinct().Count() >= 2;
@@ -70,7 +78,8 @@ public sealed record ProtocolCluster(
 /// and noise where it is known), not the vendors' parameters, flags the outliers and proposes a target per cluster (the median output).
 /// <para>
 /// <b>Clusters</b>: protocols are put in one bucket by body part (the report's target region, else words of the name), age group (words
-/// of the name, else the median patient age of the studies) and contrast (words of the name; "not named" is its own bucket). Inside a bucket,
+/// of the name, else the median patient age of the studies), contrast (words of the name; "not named" is its own bucket) and the CTDI
+/// phantom of the dose reports (16 or 32 cm; "not given" is its own bucket), so CTDIvol values from different phantoms are never mixed. Inside a bucket,
 /// protocols whose remaining words are alike (<see cref="HarmonisationSettings.NameSimilarity"/>, single link) form one cluster.
 /// <b>Output at the reference size</b>: ln(CTDIvol) is fitted to the patient size by least squares when a protocol has enough sized studies
 /// across a wide enough range (patient size as in <see cref="PatientSize"/>; the log-linear form is the usual shape of an automatic exposure
@@ -86,8 +95,8 @@ public static class ProtocolHarmonisation
     public const string ContrastNo = "Without contrast", ContrastYes = "With contrast", ContrastUnknown = "Not named";
 
     private static readonly RegexOptions Opt = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-    private static readonly Regex NoContrast = new(@"\b(?:w/o|wo|without|non-?\s?contrast|non-?con|noncon|plain|unenhanced|pre-?contrast|c-)\b|\bnc\b|\bw\s*/?\s*o\s+(?:iv\s+)?contrast", Opt);
-    private static readonly Regex WithContrast = new(@"\b(?:with\s+contrast|w/\s?contrast|w\s+contrast|w/c|post-?contrast|enhanced|angio\w*|cta|ctv|arterial|portal|venous|biphasic|triphasic|multiphase|c\+)\b|\bcontrast\b|\bw/", Opt);
+    private static readonly Regex NoContrast = new(@"\b(?:w/o|wo|without|non-?\s?contrast|non-?con|noncon|plain|unenhanced|pre-?contrast)\b|\bc-(?![\p{L}\p{N}])|\bnc\b|\bw\s*/?\s*o\s+(?:iv\s+)?contrast", Opt);
+    private static readonly Regex WithContrast = new(@"\b(?:with\s+contrast|w/\s?contrast|w\s+contrast|w/c|post-?contrast|enhanced|angio\w*|cta|ctv|arterial|portal|venous|biphasic|triphasic|multiphase)\b|\bc\+(?![\p{L}\p{N}])|\bcontrast\b|\bw/", Opt);
     private static readonly Regex Paed = new(@"\b(?:ped|peds|paed|paeds|pediatric|paediatric|child|children|infant|neonate|newborn|kid|kids)\b", Opt);
     private static readonly Regex AdultWord = new(@"\badult\b", Opt);
     private static readonly string[] Noise =
@@ -103,9 +112,10 @@ public static class ProtocolHarmonisation
         (Chest, ["chest", "thorax", "thoracic", "lung", "lungs", "pe", "hrct", "aorta"]),
         (Cardiac, ["cardiac", "heart", "coronary", "calcium", "cac"]),
         (AbdomenPelvis, ["abdomen", "abd", "abdominal", "pelvis", "pelvic", "liver", "renal", "kidney", "kidneys", "enterography", "colon", "appendix", "kub", "urogram", "stone"]),
-        (Spine, ["spine", "cervical", "thoracic-spine", "lumbar", "tspine", "lspine", "cspine"]),
+        (Spine, ["spine", "cervical", "thoracic-spine", "lumbar", "tspine", "lspine", "cspine", "c-spine", "t-spine", "l-spine"]),
         (Extremity, ["extremity", "knee", "ankle", "foot", "hand", "wrist", "elbow", "shoulder", "femur", "tibia", "leg", "arm", "hip"]),
-        (WholeBody, ["trauma", "pan-scan", "panscan", "whole-body", "polytrauma", "cap"])
+        (ChestAbdomenPelvis, ["cap", "chest-abdomen-pelvis"]),
+        (WholeBody, ["trauma", "pan-scan", "panscan", "whole-body", "polytrauma"])
     ];
 
     /// <summary>The words of a protocol name: lower case letters and digits, slashes and plus signs kept apart.</summary>
@@ -123,7 +133,7 @@ public static class ProtocolHarmonisation
     {
         var found = RegionWords.Where(r => r.Words.Any(w => words.Contains(w))).Select(r => r.Region).ToHashSet();
         if (found.Contains(WholeBody)) return WholeBody;
-        if (found.Contains(Chest) && found.Contains(AbdomenPelvis)) return ChestAbdomenPelvis;
+        if (found.Contains(ChestAbdomenPelvis) || (found.Contains(Chest) && found.Contains(AbdomenPelvis))) return ChestAbdomenPelvis;
         foreach (var (region, _) in RegionWords)
             if (found.Contains(region)) return region;
         return OtherRegion;
@@ -203,7 +213,7 @@ public static class ProtocolHarmonisation
     {
         var s = settings ?? new HarmonisationSettings();
         var perProtocol = studies.Where(x => x.Kind == DoseMonitoringStats.KindCt && !string.IsNullOrWhiteSpace(x.Protocol) && unit(x.UnitId) is not null)
-            .GroupBy(x => (x.UnitId, Name: x.Protocol!.Trim().ToLowerInvariant())).ToList();
+            .GroupBy(x => (x.UnitId, Name: x.Protocol!.Trim().ToLowerInvariant(), x.PhantomCm)).ToList();
         var items = new List<(ProtocolOutput Output, string Region, string Age, string Contrast, IReadOnlySet<string> Residue)>();
         foreach (var g in perProtocol)
         {
@@ -213,12 +223,12 @@ public static class ProtocolHarmonisation
             var age = AgeGroupOf(name, list.Where(x => x.PatientAgeYears is > 0).Select(x => x.PatientAgeYears!.Value).ToList());
             var (value, basis, sized) = OutputAt(list, s.ReferenceCm(region, age == Paediatric), s);
             var (scanner, site) = unit(g.Key.UnitId)!.Value;
-            items.Add((new ProtocolOutput(g.Key.UnitId, scanner, site, name, list.Count, sized, value, basis, noise?.Invoke(g.Key.UnitId, name)),
+            items.Add((new ProtocolOutput(g.Key.UnitId, scanner, site, name, list.Count, sized, value, basis, noise?.Invoke(g.Key.UnitId, name), g.Key.PhantomCm),
                 region, age, ContrastOf(name), Residue(name)));
         }
 
         var clusters = new List<ProtocolCluster>();
-        foreach (var bucket in items.GroupBy(i => (i.Region, i.Age, i.Contrast)))
+        foreach (var bucket in items.GroupBy(i => (i.Region, i.Age, i.Contrast, i.Output.PhantomCm)))
         {
             var groups = new List<List<(ProtocolOutput Output, string Region, string Age, string Contrast, IReadOnlySet<string> Residue)>>();
             foreach (var item in bucket.OrderBy(i => i.Output.Protocol, StringComparer.CurrentCultureIgnoreCase).ThenBy(i => i.Output.UnitId))
@@ -235,11 +245,11 @@ public static class ProtocolHarmonisation
 
             foreach (var group in groups)
             {
-                var (region, age, contrast) = bucket.Key;
+                var (region, age, contrast, phantom) = bucket.Key;
                 var members = group.Select(m => m.Output).OrderBy(m => m.Site, StringComparer.CurrentCultureIgnoreCase).ThenBy(m => m.Scanner, StringComparer.CurrentCultureIgnoreCase).ToList();
                 var target = Target(members);
-                var key = $"{region}|{age}|{contrast}|{string.Join(' ', group.SelectMany(m => m.Residue).Distinct().OrderBy(w => w, StringComparer.Ordinal))}";
-                clusters.Add(new ProtocolCluster(key, region, age, contrast, s.ReferenceCm(region, age == Paediatric), members, target).WithTarget(target, s.OutlierPercent));
+                var key = $"{region}|{age}|{contrast}|{phantom?.ToString(CultureInfo.InvariantCulture) ?? "-"}|{string.Join(' ', group.SelectMany(m => m.Residue).Distinct().OrderBy(w => w, StringComparer.Ordinal))}";
+                clusters.Add(new ProtocolCluster(key, region, age, contrast, s.ReferenceCm(region, age == Paediatric), members, target, phantom).WithTarget(target, s.OutlierPercent));
             }
         }
 

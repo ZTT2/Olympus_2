@@ -101,4 +101,66 @@ public class StandardDraftTests
             Assert.Contains("could not be reached", note);
         });
     }
+
+    [Fact]
+    public void A_limit_whose_numbers_are_not_in_its_words_is_dropped_and_marked_unverified()
+    {
+        var made = new StandardDraftTest { Name = "Noise", Kind = SuiteTest.Numeric, Max = "12", Page = 2, Evidence = "Image noise shall not exceed 10 HU", Reader = StandardDraftTest.ClaudeReader };
+        var range = new StandardDraftTest { Name = "Water", Kind = SuiteTest.Numeric, Min = "-4", Max = "4", Page = 2, Evidence = "Water CT number shall be within ± 4 HU of zero", Reader = StandardDraftTest.ClaudeReader };
+        var result = StandardDraft.Verify([made, range], Pages);
+        Assert.Equal("Noise", result[0].Name);
+        Assert.False(result[0].HasLimit);
+        Assert.Equal(SuiteTest.Informational, result[0].Kind);
+        Assert.Contains("Unverified", result[0].Note);
+        Assert.Equal(("-4", "4"), (result[1].Min, result[1].Max));   // ±4 holds both signs
+    }
+
+    [Fact]
+    public void A_thousands_comma_a_decimal_comma_and_whole_units_are_read()
+    {
+        string[] pages =
+        [
+            "Tube current shall not exceed 1,000 mA\nFocal spot size at most 1,5 mm\nExposure time at most 5 seconds\nDose length product at most 25 mGy·cm\nKerma length product at most 30 mGy.cm"
+        ];
+        var tests = StandardDraft.Verify(StandardDraft.RulesPass(pages), pages);
+        Assert.Equal(5, tests.Count);
+        Assert.Equal(("1000", "mA"), (tests[0].Max, tests[0].Unit));
+        Assert.Equal(("1.5", "mm"), (tests[1].Max, tests[1].Unit));
+        Assert.Equal("5", tests[2].Max);
+        Assert.Null(tests[2].Unit);   // "s" is not read from "seconds"
+        Assert.Equal("mGy·cm", tests[3].Unit);
+        Assert.Equal("mGy.cm", tests[4].Unit);
+        var answer = StandardDraft.ParseAnswer("""[{"name":"Tube current","max":"1,000","page":1,"evidence":"Tube current shall not exceed 1,000 mA"}]""");
+        Assert.Equal("1000", StandardDraft.Verify(answer, pages).Single().Max);
+    }
+
+    /// <summary>Never answers, so the client's timeout ends the call.</summary>
+    private sealed class Silent : System.Net.Http.HttpMessageHandler
+    {
+        protected override async Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("not reached");
+        }
+    }
+
+    [Fact]
+    public async Task A_timeout_falls_back_to_the_rules()
+    {
+        var previous = StandardDraftReader.Timeout;
+        StandardDraftReader.Timeout = TimeSpan.FromMilliseconds(50);
+        try
+        {
+            await FakeClaude.With(true, new Silent(), async () =>
+            {
+                var (tests, note) = await StandardDraftReader.ReadAsync(Pages, TestContext.Current.CancellationToken);
+                Assert.Equal(5, tests.Count);
+                Assert.Contains("did not answer in time", note);
+            });
+        }
+        finally
+        {
+            StandardDraftReader.Timeout = previous;
+        }
+    }
 }

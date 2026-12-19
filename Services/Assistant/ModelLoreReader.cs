@@ -13,8 +13,8 @@ namespace Olympus_2.Services.Assistant;
 /// <summary>
 /// The Claude rewording of model lore (B4.18): with a key set (<see cref="ClaudeClient"/>), the rules' lore lines (counts counted from
 /// the practice's own results, <see cref="ModelLore"/>) go to the API only to be put into plainer words for the visit briefing. Only
-/// the lines are sent (test names and counts, no site, unit or patient data). A reworded line is used only when it keeps exactly the
-/// numbers of its original (<see cref="ModelLore.KeepsNumbers"/>); otherwise the rules' line stays. Without a key, or when the call
+/// the lines are sent (test names and counts, no site, unit or patient data). A reworded line is used only when it keeps the test name,
+/// the line's numbers in their order and a single sentence (<see cref="ModelLore.KeepsFacts"/>); otherwise the rules' line stays. Without a key, or when the call
 /// fails, the rules' lines are used. The result is marked AI-made by the caller. Answers are kept for the session so a tab opened
 /// again does not call twice.
 /// </summary>
@@ -35,31 +35,32 @@ public static class ModelLoreReader
         string.Join("\n", lines.Select((l, i) => $"{i + 1}. {l}"));
 
     /// <summary>
-    /// The reworded lines from the API's answer text, each only when it keeps the numbers of its original; null when the answer is not an
-    /// array of as many strings as there are lines.
+    /// The reworded lines from the API's answer text, each only when it keeps the facts of its original (<see cref="ModelLore.KeepsFacts"/>);
+    /// null when the answer is not an array of as many strings as there are lines.
     /// </summary>
-    public static IReadOnlyList<string>? Parse(string text, IReadOnlyList<string> originals)
+    public static IReadOnlyList<string>? Parse(string text, IReadOnlyList<LoreLine> originals)
     {
         if (ClaudeClient.FirstJson(text, '[') is not JsonArray items || items.Count != originals.Count) return null;
         var result = new List<string>();
         for (var i = 0; i < originals.Count; i++)
         {
             var word = items[i]?.GetValueKind() == System.Text.Json.JsonValueKind.String ? items[i]!.GetValue<string>().Trim() : null;
-            result.Add(!string.IsNullOrWhiteSpace(word) && ModelLore.KeepsNumbers(originals[i], word) ? word : originals[i]);
+            result.Add(!string.IsNullOrWhiteSpace(word) && ModelLore.KeepsFacts(originals[i], word) ? word : originals[i].Text);
         }
         return result;
     }
 
     /// <summary>The lines to show and whether the Claude API reworded any of them.</summary>
-    public static async Task<(IReadOnlyList<string> Lines, bool Reworded)> RewordAsync(IReadOnlyList<string> lines, CancellationToken cancel = default)
+    public static async Task<(IReadOnlyList<string> Lines, bool Reworded)> RewordAsync(IReadOnlyList<LoreLine> lore, CancellationToken cancel = default)
     {
+        IReadOnlyList<string> lines = lore.Select(l => l.Text).ToList();
         if (lines.Count == 0 || !ClaudeClient.HasKey) return (lines, false);
         var key = string.Join("\n", lines);
         if (Kept.TryGetValue(key, out var kept)) return (kept, !kept.SequenceEqual(lines));
         try
         {
             var text = await ClaudeClient.AskAsync(Instructions, Prompt(lines), 2048, Timeout, "low", cancel).ConfigureAwait(false);
-            if (Parse(text, lines) is not { } words) return (lines, false);
+            if (Parse(text, lore) is not { } words) return (lines, false);
             if (Kept.Count > 200) Kept.Clear();
             Kept[key] = words;
             return (words, !words.SequenceEqual(lines));

@@ -48,6 +48,12 @@ public class RegulationAskTests
     [InlineData("It is legal to operate it [R2].", true)]
     [InlineData("Radiographic units are tested by a medical physicist every 12 months [R2].", false)]
     [InlineData("The rows require annual surveys [R3]; compliance is for the physicist to judge.", false)]
+    [InlineData("A survey every year meets the requirement [R3].", true)]
+    [InlineData("An annual survey satisfies the rule [R3].", true)]
+    [InlineData("A 12-month interval is acceptable [R3].", true)]
+    [InlineData("The unit passes if it was surveyed this year [R3].", true)]
+    [InlineData("Operating without a survey is permitted for 30 days [R3].", true)]
+    [InlineData("The practice complies [R3].", true)]
     public void An_answer_that_states_a_ruling_is_caught(string answer, bool ruling) => Assert.Equal(ruling, RegulationAsk.MakesRuling(answer));
 
     [Fact]
@@ -93,6 +99,7 @@ public class RegulationAskTests
     [InlineData("It is surveyed annually.")]                                         // cites nothing
     [InlineData("It is surveyed annually [R9].")]                                    // cites a row that was not sent
     [InlineData("Your unit complies with the annual survey rule [R3].")]             // a ruling
+    [InlineData("It is surveyed annually [R3]. Most inspectors also want a written report.")]   // a sentence without a citation
     public async Task A_Claude_answer_that_fails_the_checks_is_replaced_by_the_rows(string bad)
     {
         await FakeClaude.With(true, new FakeClaude.Handler(HttpStatusCode.OK, FakeClaude.Answer(bad)), async () =>
@@ -140,5 +147,14 @@ public class RegulationAskTests
         vm.ClearCommand.Execute(null);
         Assert.False(vm.HasAnswer);
         Assert.Empty(vm.Question);
+    }
+
+    [Fact]
+    public void Every_sentence_must_cite_a_row_that_was_sent()
+    {
+        var sent = RegulationAsk.Match("how often are fluoroscopy units surveyed", Rows);
+        Assert.NotNull(RegulationAskReader.CitedRows("Fluoroscopy units are surveyed annually [R3]. The survey is done by a physicist. [R3]", sent));
+        Assert.Null(RegulationAskReader.CitedRows("Fluoroscopy units are surveyed annually [R3]. The survey is done by a physicist.", sent));
+        Assert.Null(RegulationAskReader.CitedRows("Fluoroscopy units are surveyed annually [R3].\nAsk your inspector.", sent));
     }
 }

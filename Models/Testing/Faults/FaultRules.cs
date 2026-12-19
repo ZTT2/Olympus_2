@@ -11,8 +11,11 @@ namespace Olympus_2.Models.Testing.Faults;
 /// <summary>One condition of a fault rule: the named test kind is in the given state (ok, pass, marginal, fail, low, high or off).</summary>
 public sealed record FaultCondition(string Test, string State);
 
-/// <summary>How a test kind is recognised in a session: by suite test id, or by text in the test's name (case-insensitive).</summary>
-public sealed record FaultKind(IReadOnlyList<string>? Ids, IReadOnlyList<string>? Names);
+/// <summary>
+/// How a test kind is recognised in a session: by suite test id, or by text in the test's name (case-insensitive). <see cref="TwoSided"/>
+/// marks a kind whose rules read "ok" as unchanged, so a pass counts as ok only when the test has both a lower and an upper limit.
+/// </summary>
+public sealed record FaultKind(IReadOnlyList<string>? Ids, IReadOnlyList<string>? Names, bool TwoSided = false);
 
 /// <summary>
 /// One fault rule (glossary "Fault rule"): <see cref="Requires"/> must all hold; <see cref="Supports"/> raise the rank when they hold;
@@ -103,10 +106,14 @@ public static class FaultRuleLibrary
         }
     }
 
-    /// <summary>Reads one rule file; throws <see cref="JsonException"/> or <see cref="InvalidDataException"/> when it is not a rule file.</summary>
+    /// <summary>
+    /// Reads one rule file; throws <see cref="JsonException"/> or <see cref="InvalidDataException"/> when it is not a rule file: empty, a
+    /// kind or check that is null, or a condition without a test or a state (so a broken practice file falls back to the shipped rules).
+    /// </summary>
     public static FaultRuleSet Parse(string json, bool practice = false)
     {
         var file = JsonSerializer.Deserialize<FileShape>(json, Json) ?? throw new InvalidDataException("The fault rules file is empty.");
+        Validate(file);
         var rules = (file.Rules ?? [])
             .Where(r => !string.IsNullOrWhiteSpace(r.Id))
             .Select(r => practice ? r with { FromPractice = true } : r)
@@ -115,6 +122,24 @@ public static class FaultRuleLibrary
             new Dictionary<string, FaultKind>(file.Kinds ?? [], StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(file.Checks ?? [], StringComparer.OrdinalIgnoreCase),
             rules);
+    }
+
+    private static void Validate(FileShape file)
+    {
+        foreach (var (key, kind) in file.Kinds ?? [])
+            if (kind is null) throw new InvalidDataException($"The kind \"{key}\" is empty.");
+        foreach (var (key, text) in file.Checks ?? [])
+            if (text is null) throw new InvalidDataException($"The check \"{key}\" is empty.");
+        foreach (var rule in file.Rules ?? [])
+        {
+            if (rule is null) throw new InvalidDataException("A rule is empty.");
+            var conditions = (rule.Requires ?? []).Concat(rule.Supports ?? []).Concat(rule.Against ?? []);
+            foreach (var c in conditions)
+                if (c is null || string.IsNullOrWhiteSpace(c.Test) || string.IsNullOrWhiteSpace(c.State))
+                    throw new InvalidDataException($"A condition of the rule \"{rule.Id}\" has no test or no state.");
+            if (rule.Predicts is { } predicts && predicts.Values.Any(v => v is null))
+                throw new InvalidDataException($"A prediction of the rule \"{rule.Id}\" is empty.");
+        }
     }
 
     /// <summary>The practice's set on top of the shipped one (see the class summary).</summary>

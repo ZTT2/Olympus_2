@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "In a rule, requires must all hold; supports raise the rank when they hold; against lowers it when they hold. States: ok, pass, marginal, fail, low, high, off (marginal or failing). Starter fault rules curated for Olympus: patterns of failed or borderline readings across one unit's tests that point to a likely fault, and the next measurement that best tells the candidates apart. Rules only, no AI guesses. Candidates are leads for a physicist, not a diagnosis. A practice changes or adds rules in its own fault-rules.json (same shape; a rule with the same id replaces this one, \"disabled\": true switches one off).",
+  "note": "In a rule, requires must all hold; supports raise the rank when they hold; against lowers it when they hold. States: ok, pass, marginal, fail, low, high, off (marginal or failing). A kind marked \"twoSided\": true counts a pass as ok (unchanged) only when its test has both a lower and an upper limit: an HVL with only a minimum that passes shows only that it is not low. Starter fault rules curated for Olympus: patterns of failed or borderline readings across one unit's tests that point to a likely fault, and the next measurement that best tells the candidates apart. Rules only, no AI guesses. Candidates are leads for a physicist, not a diagnosis. A practice changes or adds rules in its own fault-rules.json (same shape; a rule with the same id replaces this one, \"disabled\": true switches one off).",
   "kinds": {
     "kvp":          { "ids": ["kvpAccuracy"], "names": ["kvp accuracy"] },
     "kvpRepro":     { "ids": ["kvpRepro"], "names": ["kvp reproducibility"] },
@@ -9,7 +9,7 @@
     "output":       { "ids": ["kvpVsOutput", "outputRate"], "names": ["mr/mas", "mgy/mas", "output rate", "kvp vs"] },
     "linearity":    { "ids": ["linearity"], "names": ["linearity"] },
     "exposureRepro": { "ids": ["exposureRepro", "exposureVariability", "sieBeeRepro", "beeReproConv"], "names": ["exposure reproducibility", "exposure variability", "mas reproducibility"] },
-    "hvl":          { "ids": ["hvl"], "names": ["half-value", "half value"] },
+    "hvl":          { "ids": ["hvl"], "names": ["half-value", "half value"], "twoSided": true },
     "aecBalance":   { "ids": ["wallAecBalance", "tableAecBalance", "aecPerformance", "aecExpComp", "sieAecDev"], "names": ["aec balance", "aec function", "aec exposure compensation", "aec stability: maximum"] },
     "aecRepro":     { "ids": ["wallAecRepro", "tableAecRepro", "sieAecCv"], "names": ["aec reproducibility", "aec stability: coefficient"] },
     "fieldAlign":   { "ids": ["fieldAlignment", "lightFieldLR", "lightFieldAC", "irAlign", "sieRadField"], "names": ["light field vs. x-ray", "x-ray field to light field", "field to image receptor"] },
@@ -86,17 +86,6 @@
       "predicts": { "mAsLinearity": "linear", "secondMeter": "output normal", "repeatWithWait": "stable" }
     },
     {
-      "id": "kvp-high-hvl-high",
-      "groups": ["X-Ray", "Fluoroscopy", "Mammography"],
-      "title": "kV reads high and the beam is harder",
-      "fault": "Generator kV calibration (true kV high)",
-      "because": "When the measured kVp is high and the HVL is also high the beam really is harder, so the kV is truly high rather than the meter reading wrongly.",
-      "requires": [ { "test": "kvp", "state": "high" }, { "test": "hvl", "state": "high" } ],
-      "supports": [ { "test": "output", "state": "high" } ],
-      "weight": 1.2,
-      "predicts": { "kvpMeterCheck": "second meter agrees", "kvpAtStations": "same error at all stations", "hvlSetup": "HVL still high" }
-    },
-    {
       "id": "kvp-low-hvl-low",
       "groups": ["X-Ray", "Fluoroscopy", "Mammography"],
       "title": "kV reads low and the beam is softer",
@@ -138,17 +127,6 @@
       "supports": [ { "test": "output", "state": "high" } ],
       "weight": 1.0,
       "predicts": { "hvlSetup": "HVL normal", "inherentFilter": "filter missing", "secondMeter": "output normal" }
-    },
-    {
-      "id": "hvl-high-kvp-ok",
-      "groups": ["X-Ray", "Fluoroscopy"],
-      "title": "HVL high and output low with kVp in limits",
-      "fault": "Ageing tube: anode roughening or tungsten deposit on the window",
-      "because": "Anode surface damage and window deposits both harden the beam and cut output without changing the set kV. The pattern worsens with tube age and workload.",
-      "requires": [ { "test": "hvl", "state": "high" }, { "test": "kvp", "state": "ok" } ],
-      "supports": [ { "test": "output", "state": "low" }, { "test": "exposureRepro", "state": "off" } ],
-      "weight": 1.1,
-      "predicts": { "hvlSetup": "HVL still high", "inherentFilter": "filter correct", "mAsLinearity": "linear", "repeatWithWait": "output falls with repeats" }
     },
     {
       "id": "timer-fail-linearity-fail",
@@ -424,7 +402,7 @@
       "groups": ["CT"],
       "title": "Noise high and CTDIvol low",
       "fault": "Tube output low (tube current or tube ageing)",
-      "because": "Noise rises as the square root of the dose falls, so low dose and high noise together point at the tube.",
+      "because": "Noise rises as 1/√dose: halving the dose raises noise about 41 %, so low dose and high noise together point at the tube.",
       "requires": [ { "test": "ctNoise", "state": "fail" }, { "test": "ctDose", "state": "low" } ],
       "weight": 1.2,
       "predicts": { "tubeCurrentCheck": "current lower than set", "scanAtLowKernel": "no change", "collimationCheck": "normal" }

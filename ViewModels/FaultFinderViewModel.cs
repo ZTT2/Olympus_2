@@ -84,13 +84,35 @@ public sealed partial class FaultFinderViewModel : ObservableObject
     partial void OnProblemChanged(string? value) => OnPropertyChanged(nameof(HasProblem));
     partial void OnMessageChanged(string? value) => OnPropertyChanged(nameof(HasMessage));
 
-    /// <summary>Reads the rules and the session's tests again.</summary>
+    /// <summary>
+    /// Reads the rules and the session's tests again. Runs from the dropdown's Opening event, so it never throws: when the practice's
+    /// rules trip the finder anyway, the shipped rules are tried, and if they fail too the dropdown says so.
+    /// </summary>
     public void Refresh()
     {
         Message = null;
-        _rules = FaultRuleLibrary.Current();
-        Problem = FaultRuleLibrary.PracticeProblem;
-        _finding = FaultFinder.Find(_results(), _modalityGroup, _rules);
+        try
+        {
+            _rules = FaultRuleLibrary.Current();
+            Problem = FaultRuleLibrary.PracticeProblem;
+            _finding = Find(_rules);
+        }
+        catch (SystemException e) when (IsRuleFault(e))
+        {
+            LogService.Warn("Fault-finder: the rules could not be applied", e);
+            Problem = "The practice's fault rules could not be applied, so the shipped rules are used.";
+            try
+            {
+                _rules = FaultRuleLibrary.BuiltIn;
+                _finding = Find(_rules);
+            }
+            catch (SystemException inner) when (IsRuleFault(inner))
+            {
+                LogService.Error("Fault-finder: the shipped rules could not be applied", inner);
+                Problem = "The fault-finder could not run on this session.";
+                _finding = FaultFinding.None;
+            }
+        }
         Candidates.ReplaceAll(_finding.Candidates.Select(c => new FaultCandidateRow(c, this)));
         NextText = _finding.Next?.Text;
         OutcomesText = _finding.Next is { Outcomes.Count: > 1 } next
@@ -103,6 +125,13 @@ public sealed partial class FaultFinderViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(HasCandidates));
     }
+
+    private FaultFinding Find(FaultRuleSet rules) => FaultFinder.Find(_results(), _modalityGroup, rules);
+
+    /// <summary>What a rule file the checks let through could still trip in the finder.</summary>
+    private static bool IsRuleFault(SystemException e) =>
+        e is NullReferenceException or ArgumentException or InvalidOperationException or KeyNotFoundException or System.IO.IOException
+            or UnauthorizedAccessException or System.IO.InvalidDataException;
 
     internal void AddToSessionNotes(FaultCandidate candidate)
     {

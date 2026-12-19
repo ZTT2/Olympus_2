@@ -17,7 +17,12 @@ public enum FaultReading
     /// <summary>Failed and the value is above the upper limit.</summary>
     High,
     /// <summary>Failed with no side to name (a checklist, or both sides).</summary>
-    Fail
+    Fail,
+    /// <summary>
+    /// Passed a one-sided limit on a kind marked <see cref="FaultKind.TwoSided"/> (an HVL with only a minimum): not on the limited side,
+    /// but not shown unchanged either, so it holds for "pass" and never for "ok" or "off".
+    /// </summary>
+    PassOneSided
 }
 
 /// <summary>One test kind as it read, with the words that show it.</summary>
@@ -83,7 +88,7 @@ public static class FaultFinder
             var againstHolding = against.Where(c => Holds(c, readings)).ToList();
             var againstShare = against.Count == 0 ? 0 : againstHolding.Count / (double)against.Count;
             var score = rule.Weight * (1 + 0.5 * supportShare) * (1 - 0.5 * againstShare);
-            var notMeasured = rule.Requires.Concat(supports).Concat(against).Select(c => c.Test)
+            var notMeasured = rule.Requires.Concat(supports).Concat(against).Where(c => !string.IsNullOrWhiteSpace(c?.Test)).Select(c => c.Test)
                 .Where(k => !readings.ContainsKey(k)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             candidates.Add(new FaultCandidate(rule, score, Strength(score), matched, againstHolding.Select(c => readings[c.Test]).ToList(), notMeasured));
         }
@@ -105,6 +110,7 @@ public static class FaultFinder
             foreach (var r in results)
             {
                 if (!Matches(def, r) || ReadOne(r) is not { } reading) continue;
+                if (def.TwoSided && reading == FaultReading.Ok && (r.LimitMin is null || r.LimitMax is null)) reading = FaultReading.PassOneSided;
                 found.Add((r, reading));
             }
             if (found.Count == 0) continue;
@@ -115,9 +121,10 @@ public static class FaultFinder
         return map;
     }
 
-    private static bool Matches(FaultKind kind, TestResult result) =>
-        (kind.Ids?.Any(id => string.Equals(id, result.TestId, StringComparison.OrdinalIgnoreCase)) ?? false) ||
-        (kind.Names?.Any(n => !string.IsNullOrWhiteSpace(n) && result.TestName.Contains(n, StringComparison.OrdinalIgnoreCase)) ?? false);
+    private static bool Matches(FaultKind? kind, TestResult result) =>
+        kind is not null &&
+        ((kind.Ids?.Any(id => !string.IsNullOrWhiteSpace(id) && string.Equals(id, result.TestId, StringComparison.OrdinalIgnoreCase)) ?? false) ||
+         (kind.Names?.Any(n => !string.IsNullOrWhiteSpace(n) && (result.TestName ?? "").Contains(n, StringComparison.OrdinalIgnoreCase)) ?? false));
 
     private static FaultReading? ReadOne(TestResult r)
     {
@@ -138,21 +145,21 @@ public static class FaultFinder
         var sides = all.Where(r => r is FaultReading.Low or FaultReading.High or FaultReading.Fail).Distinct().ToList();
         if (sides.Count == 1) return sides[0];
         if (sides.Count > 1) return FaultReading.Fail;
-        return all.Contains(FaultReading.Marginal) ? FaultReading.Marginal : FaultReading.Ok;
+        return all.Contains(FaultReading.Marginal) ? FaultReading.Marginal : all.Contains(FaultReading.Ok) ? FaultReading.Ok : FaultReading.PassOneSided;
     }
 
     private static bool Holds(FaultCondition c, IReadOnlyDictionary<string, FaultEvidence> readings)
     {
-        if (!readings.TryGetValue(c.Test, out var e)) return false;
+        if (c is null || string.IsNullOrWhiteSpace(c.Test) || c.State is null || !readings.TryGetValue(c.Test, out var e)) return false;
         return c.State.Trim().ToLowerInvariant() switch
         {
             "ok" => e.Reading == FaultReading.Ok,
-            "pass" => e.Reading is FaultReading.Ok or FaultReading.Marginal,
+            "pass" => e.Reading is FaultReading.Ok or FaultReading.Marginal or FaultReading.PassOneSided,
             "marginal" => e.Reading == FaultReading.Marginal,
             "fail" => e.Reading is FaultReading.Low or FaultReading.High or FaultReading.Fail,
             "low" => e.Reading == FaultReading.Low,
             "high" => e.Reading == FaultReading.High,
-            "off" => e.Reading != FaultReading.Ok,
+            "off" => e.Reading is not (FaultReading.Ok or FaultReading.PassOneSided),
             _ => false
         };
     }

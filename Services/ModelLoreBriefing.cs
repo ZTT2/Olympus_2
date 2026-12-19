@@ -29,7 +29,7 @@ public static class ModelLoreBriefing
         }
 
         if (found.Count == 0) return [];
-        var all = found.SelectMany(f => f.Lines.Select(l => l.Text)).ToList();
+        var all = found.SelectMany(f => f.Lines).ToList();
         var (words, reworded) = await ModelLoreReader.RewordAsync(all, cancel).ConfigureAwait(false);
         var at = 0;
         var sections = new List<ModelLoreSection>();

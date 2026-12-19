@@ -50,9 +50,15 @@ public static class StandardDraftReader
                 var tests = ParseText(answer, pages);
                 if (tests.Count > 0) return (tests, "Read by the Claude API: every test is marked AI-made, so check each one against the standard.");
             }
-            catch (ClaudeApiException)
+            catch (ClaudeApiException e)
             {
+                LogService.Warn("Draft from standard: the Claude API gave no answer", e);
                 return (StandardDraft.Verify(StandardDraft.RulesPass(pages), pages), "The Claude API could not be reached, so only tables and tolerance lines were read by the rules.");
+            }
+            catch (TaskCanceledException e) when (!cancel.IsCancellationRequested)
+            {
+                LogService.Warn("Draft from standard: the Claude API did not answer in time", e);
+                return (StandardDraft.Verify(StandardDraft.RulesPass(pages), pages), "The Claude API did not answer in time, so only tables and tolerance lines were read by the rules.");
             }
         }
         return (StandardDraft.Verify(StandardDraft.RulesPass(pages), pages),

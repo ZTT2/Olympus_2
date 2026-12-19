@@ -62,13 +62,18 @@ public sealed class StandardDraftTest
 /// <summary>
 /// Draft a suite from a standards PDF (B4.15). Reads the PDF's page texts into proposed tests with a page and the words they came from. The rules
 /// pass reads headings as sections and lines with a tolerance (±x, at most x, at least x, between x and y); the Claude pass (when a key is set)
-/// reads further and paraphrases. Whatever reads, <see cref="Verify"/> keeps a limit only when the words it came from are on the cited page, and
-/// never saves a limit without a page. Proposals go to Accept or Skip; an accepted one is added to the modality suite's draft, never published.
+/// reads further and paraphrases. Whatever reads, <see cref="Verify"/> keeps a limit only when the words it came from are on the cited page and
+/// hold its numbers, and never saves a limit without a page. Proposals go to Accept or Skip; an accepted one is added to the modality suite's draft, never published.
 /// </summary>
 public static partial class StandardDraft
 {
-    private const string Number = @"(\d+(?:[.,]\d+)?)";
-    private const string UnitPattern = @"\s*(%|HU|mm|cm|mGy(?:/min|/mAs)?|mGy\.cm|µGy|uGy|mSv|kVp?|ms|s|lp/mm|lp/cm|°|degrees?|mAs|mA|cd/m2|cd/m²)?";
+    // "1,000" (a comma and exactly three digits) is a thousands separator; "1,5" is a decimal comma.
+    private const string NumberBody = @"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:[.,]\d+)?";
+    private const string Number = "(" + NumberBody + ")";
+
+    // Longer units first, and none followed by a letter (so "s" is not read from "seconds" nor "mm" from "mmHg").
+    private const string UnitPattern =
+        @"\s*((?:mGy·cm|mGy\.cm|mGy/min|mGy/mAs|mGy|µGy|uGy|mSv|kVp|kV|lp/mm|lp/cm|cd/m²|cd/m2|mAs|mA|mm|cm|ms|HU|degrees|degree|%|°|s)(?!\p{L}))?";
 
     [GeneratedRegex(@"[±]\s*" + Number + UnitPattern)]
     private static partial Regex PlusMinusRx();
@@ -84,6 +89,12 @@ public static partial class StandardDraft
 
     [GeneratedRegex(@"^\s*(?:\d+(?:\.\d+){0,3}|[A-Z]\.|Appendix\s+[A-Z])\s+([A-Z][^.!?]{3,80})$")]
     private static partial Regex HeadingRx();
+
+    [GeneratedRegex(NumberBody)]
+    private static partial Regex NumberRx();
+
+    [GeneratedRegex(@"^\d{1,3}(?:,\d{3})+(?:\.\d+)?$")]
+    private static partial Regex ThousandsRx();
 
     [GeneratedRegex(@"\{([A-Za-z][A-Za-z0-9]*)")]
     private static partial Regex FormulaInputRx();
@@ -206,11 +217,27 @@ public static partial class StandardDraft
     private static string? Nul(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
     private static string Normalise(string number) =>
-        double.Parse(number.Replace(',', '.'), CultureInfo.InvariantCulture).ToString("0.########", CultureInfo.InvariantCulture);
+        double.Parse(Plain(number), CultureInfo.InvariantCulture).ToString("0.########", CultureInfo.InvariantCulture);
+
+    /// <summary>A number as written, in invariant form: "1,000" loses its thousands separator, "1,5" becomes "1.5".</summary>
+    private static string Plain(string number)
+    {
+        var s = number.Trim();
+        return ThousandsRx().IsMatch(s) ? s.Replace(",", "", StringComparison.Ordinal) : s.Replace(',', '.');
+    }
+
+    /// <summary>The numbers written in <paramref name="text"/>, normalised and without sign ("±4 HU" gives 4).</summary>
+    private static HashSet<string> NumbersIn(string text) =>
+        NumberRx().Matches(text).Select(m => Normalise(m.Value)).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>True when the limit's number (without its sign) is written in the evidence.</summary>
+    private static bool InEvidence(string? limit, HashSet<string> numbers) =>
+        limit is null || (double.TryParse(limit, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) &&
+                          numbers.Contains(Math.Abs(v).ToString("0.########", CultureInfo.InvariantCulture)));
 
     /// <summary>
-    /// Checks every proposal against the PDF: a limit stays only with a page that exists and (for a Claude proposal) the evidence words found on
-    /// that page; the formula must parse and read only the proposal's inputs, else the plain value is used. A dropped limit leaves the test
+    /// Checks every proposal against the PDF: a limit stays only with a page that exists, (for a Claude proposal) the evidence words found on
+    /// that page, and its min and max numbers (normalised, without sign) written in those words; the formula must parse and read only the proposal's inputs, else the plain value is used. A dropped limit leaves the test
     /// informational, with a note. Tests with no name are removed.
     /// </summary>
     public static List<StandardDraftTest> Verify(IEnumerable<StandardDraftTest> proposals, IReadOnlyList<string> pages)
@@ -241,6 +268,12 @@ public static partial class StandardDraft
             {
                 min = max = null;
                 note = Join(note, "A limit was not a number, so it was left out.");
+            }
+            if ((min is not null || max is not null) && NumbersIn(p.Evidence ?? "") is var written &&
+                (!InEvidence(min, written) || !InEvidence(max, written)))
+            {
+                min = max = null;
+                note = Join(note, "Unverified: the limit's numbers are not in the words it came from, so the limit was left out.");
             }
             if (kind == SuiteTest.Numeric)
             {
@@ -357,6 +390,6 @@ public static partial class StandardDraft
     private static string? NumText(JsonNode? node)
     {
         var s = node?.ToString()?.Trim();
-        return string.IsNullOrEmpty(s) || s == "null" ? null : s.Replace(',', '.');
+        return string.IsNullOrEmpty(s) || s == "null" ? null : Plain(s);
     }
 }

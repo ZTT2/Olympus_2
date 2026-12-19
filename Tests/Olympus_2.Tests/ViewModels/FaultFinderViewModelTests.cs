@@ -32,7 +32,7 @@ public class FaultFinderViewModelTests
         IReadOnlyList<string>? ids = null;
         string? testText = null;
         var vm = new FaultFinderViewModel(
-            () => [Fail("kvpAccuracy", "kVp Accuracy", 7.4, -5, 5), Fail("hvl", "Half-Value Layer (HVL)", 4.6, 2.5, 4.0)],
+            () => [Fail("kvpAccuracy", "kVp Accuracy", -7.4, -5, 5), Fail("hvl", "Half-Value Layer (HVL)", 1.9, 2.5, 4.0)],
             Modalities.XRayRoom, t => session = t, (i, t) => (ids, testText) = (i, t));
         vm.Refresh();
         Assert.True(vm.HasCandidates);
