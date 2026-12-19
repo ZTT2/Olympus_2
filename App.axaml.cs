@@ -367,5 +367,7 @@ public partial class App : Application
         Dispatcher.UIThread.Post(Services.Sync.AppSync.Start, DispatcherPriority.Background);
         // The DICOM listener (DCM.19) binds its port only when Settings › DICOM Listener turns it on; off by default.
         Dispatcher.UIThread.Post(() => Task.Run(Services.Dicom.DicomListener.StartAtStartup), DispatcherPriority.Background);
+        // B5.21: patient centering of received CT series, only for units switched on in Dose Monitoring (none by default).
+        Services.Dicom.CenteringAuditService.Install();
     }
 }

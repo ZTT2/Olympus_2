@@ -85,8 +85,13 @@
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="5" Classes="Primary" Command="{Binding ImportDoseReportsCommand}" CommandParameter="{Binding $self}"
-                                    IsVisible="{Binding CanEdit}"
                                     ToolTip.Tip="{Binding ImportButtonTip}">
+                                <Button.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="CanEdit" />
+                                        <Binding Path="!IsCenteringMonitoring" />
+                                    </MultiBinding>
+                                </Button.IsVisible>
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="FolderOpen" />
                                     <TextBlock Text="{Binding ImportButtonText}" />
@@ -128,7 +133,9 @@
                                 </TreeDataGrid.IsVisible>
                             </TreeDataGrid>
                             <!-- Batch 5: fluoroscopy by operator, mammography dose, MR protocols -->
-                            <views:DoseMonitoringMoreView IsVisible="{Binding IsMoreMonitoring}" />
+                            <views:DoseMonitoringMoreView IsVisible="{Binding IsDataMoreMonitoring}" />
+                            <!-- Batch 5 G4: typical values and DRLs, lung screening, scan length, patient centering, organ doses -->
+                            <views:DoseMonitoringCtView IsVisible="{Binding IsCtMoreMonitoring}" />
                         </Panel>
                         <!-- DOS.04: the picked protocol's monthly medians with its DRL -->
                         <Border Grid.Row="1" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasTrend}">
@@ -171,7 +178,7 @@
                         <LucideIcon Kind="Activity" />
                         <TextBlock Text="{Binding MonitoringSummary, TargetNullValue='No CT studies imported yet'}" />
                         <TextBlock Classes="Caption" TextWrapping="Wrap" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
-                                   Text="Import a folder of the units' dose reports (RDSR) to compare each protocol with the DRLs" />
+                                   Text="{Binding MonitoringEmptyHint}" />
                     </StackPanel>
                     <StackPanel Grid.Row="3" Classes="StackXs" Margin="{DynamicResource PanelPadding}">
                         <!-- DOS.17: the CT consoles' CTDIvol display error from their last signed test -->

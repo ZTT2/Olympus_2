@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dosimetry="clr-namespace:Olympus_2.Models.Dosimetry"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:DosimetryViewModel"
+             x:Class="Olympus_2.Views.DoseMonitoringCtView">
+    <!-- Dose Monitoring, CT patient dose views (batch 5 G4): typical values and local DRLs (B5.15), lung screening dose (B5.16), scan length outliers (B5.20),
+         patient centering (B5.21) and organ doses (B5.18). Which one shows follows the Show choice. -->
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Grid.Row="0" Classes="StackSm" Margin="{DynamicResource PanelPadding}">
+            <!-- B5.15 -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsTypicalMonitoring}">
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Exams needed" />
+                        <NumericUpDown Value="{Binding TypicalMinimumExams}" Minimum="1" Maximum="1000" Increment="1" FormatString="0"
+                                       AutomationProperties.Name="Exams a scanner needs of a protocol before its typical value counts"
+                                       ToolTip.Tip="Exams a scanner (or site) needs of a protocol and size band before its typical value counts" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Scanners needed for a DRL" />
+                        <NumericUpDown Value="{Binding TypicalMinimumEntities}" Minimum="1" Maximum="100" Increment="1" FormatString="0"
+                                       AutomationProperties.Name="Scanners needed for a local DRL"
+                                       ToolTip.Tip="With fewer scanners with enough exams the numbers are typical values, not a local DRL" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Weight bands (kg)" />
+                        <TextBox Text="{Binding TypicalEdgesText}" MinWidth="110" AutomationProperties.Name="Edges of the weight bands in kg"
+                                 ToolTip.Tip="The edges of the patient size bands by weight, e.g. 30, 50, 90" />
+                    </StackPanel>
+                    <Button Classes="Secondary" Command="{Binding SaveTypicalSettingsCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Keep these three settings for the practice"><TextBlock Text="Save Settings" /></Button>
+                    <ToggleSwitch IsChecked="{Binding TypicalBySite}" OnContent="By site" OffContent="By site" ToolTip.Tip="Take the typical values of each site, not of each scanner, to a local DRL" />
+                    <ToggleSwitch IsChecked="{Binding TypicalShowEntities}" OnContent="Show scanners" OffContent="Show scanners" ToolTip.Tip="Add a row for each scanner (or site) under each protocol" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                    <TextBox Text="{Binding DrlSetName}" PlaceholderText="Name of the set (today's date if blank)" MinWidth="240" AutomationProperties.Name="Name of the practice DRL set" />
+                    <Button Classes="Primary" Command="{Binding SaveDrlSetCommand}" ToolTip.Tip="Keep today's rows as a dated practice DRL set"><TextBlock Text="Save Practice DRL Set" /></Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasDrlSets}">
+                    <ComboBox ItemsSource="{Binding DrlSets}" SelectedItem="{Binding SelectedDrlSet}" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Saved practice DRL sets" />
+                    <Button Classes="Secondary" Command="{Binding ExportDrlSetCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Save the chosen set as a CSV file"><TextBlock Text="Export Set…" /></Button>
+                    <Button Classes="Ghost" Command="{Binding DeleteDrlSetCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Delete the chosen set"><TextBlock Text="Delete Set" /></Button>
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding TypicalMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding TypicalMessage}" />
+            </StackPanel>
+            <!-- B5.16 -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsLungMonitoring}">
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Screening protocols contain" />
+                        <TextBox Text="{Binding LungKeywords}" MinWidth="300" AutomationProperties.Name="Words that mark a protocol as lung cancer screening"
+                                 ToolTip.Tip="A protocol or region with one of these words (separated by commas) is a lung cancer screening protocol" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="CTDIvol limit, standard size (mGy)" />
+                        <NumericUpDown Value="{Binding LungLimit}" Minimum="0.1" Maximum="50" Increment="0.1" FormatString="0.0#" AutomationProperties.Name="CTDIvol limit for a standard-size patient in mGy"
+                                       ToolTip.Tip="The ACR requirement for a standard-size patient: verify it against the current ACR requirements" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Standard-size diameter (cm)" />
+                        <NumericUpDown Value="{Binding LungStandardDiameter}" Minimum="8" Maximum="45" Increment="1" FormatString="0.#" AutomationProperties.Name="Effective diameter of the standard-size patient in cm"
+                                       ToolTip.Tip="The effective diameter taken as the standard-size patient; the limit is scaled to each patient's size from it" />
+                    </StackPanel>
+                    <Button Classes="Secondary" Command="{Binding SaveLungSettingsCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Keep these three settings for the practice"><TextBlock Text="Save Settings" /></Button>
+                </WrapPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding LungMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding LungMessage}" />
+            </StackPanel>
+            <!-- B5.20 -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsScanLengthMonitoring}">
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Flag above the percentile" />
+                        <NumericUpDown Value="{Binding ScanLengthPercentile}" Minimum="50" Maximum="99.9" Increment="1" FormatString="0.#" AutomationProperties.Name="Percentile of the protocol's lengths above which an exam is flagged"
+                                       ToolTip.Tip="Blank turns this test off" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="or above × the median" />
+                        <NumericUpDown Value="{Binding ScanLengthMultiple}" Minimum="1.05" Maximum="5" Increment="0.05" FormatString="0.##" AutomationProperties.Name="Multiple of the protocol median above which an exam is flagged"
+                                       ToolTip.Tip="Blank turns this test off" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Studies needed" />
+                        <NumericUpDown Value="{Binding ScanLengthMinimum}" Minimum="2" Maximum="1000" Increment="1" FormatString="0" AutomationProperties.Name="Studies a protocol needs before its exams are judged" />
+                    </StackPanel>
+                    <Button Classes="Secondary" Command="{Binding SaveScanLengthSettingsCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Keep these settings for the practice"><TextBlock Text="Save Settings" /></Button>
+                </WrapPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ScanLengthMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding ScanLengthMessage}" />
+            </StackPanel>
+            <!-- B5.21: opt-in per unit, off by default -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsCenteringMonitoring}">
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <ToggleSwitch IsChecked="{Binding AuditPickedUnit}" IsEnabled="{Binding CanSetAudit}" OnContent="Audit this unit" OffContent="Audit this unit"
+                                  ToolTip.Tip="Measure the patient centering of this unit's CT series as they arrive at the DICOM listener; off by default, only numbers are kept (no images, names or IDs). Pick one unit to switch it." />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Off-centre limit (mm)" />
+                        <NumericUpDown Value="{Binding CenteringLimit}" Minimum="1" Maximum="100" Increment="1" FormatString="0" AutomationProperties.Name="Vertical off-centre limit in mm" />
+                    </StackPanel>
+                    <Button Classes="Secondary" Command="{Binding SaveCenteringLimitCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Keep this limit for the practice"><TextBlock Text="Save Limit" /></Button>
+                </WrapPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CenteringStateText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding CenteringMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding CenteringMessage}" />
+            </StackPanel>
+            <!-- B5.18: the coefficient table -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsOrganMonitoring}">
+                <Expander Header="Organ dose coefficient table">
+                    <StackPanel Classes="StackSm">
+                        <TextBox Text="{Binding OrganTableText}" AcceptsReturn="True" MinHeight="140" MaxHeight="260" AutomationProperties.Name="Organ dose coefficient table" IsEnabled="{Binding CanEdit}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                            <Button Classes="Secondary" Command="{Binding SaveOrganTableCommand}" ToolTip.Tip="Keep this table for the practice"><TextBlock Text="Save Table" /></Button>
+                            <Button Classes="Ghost" Command="{Binding ResetOrganTableCommand}" ToolTip.Tip="Go back to the built-in placeholder table"><TextBlock Text="Built-in Table" /></Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding OrganMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding OrganMessage}" />
+            </StackPanel>
+        </StackPanel>
+        <Panel Grid.Row="1">
+            <TreeDataGrid Source="{Binding TypicalSource}" controls:ListTools.Title="Typical values and local DRLs" AutomationProperties.Name="Typical values and local DRLs">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasTypicalRows" />
+                        <Binding Path="IsTypicalMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+            <Grid RowDefinitions="*,*">
+                <Grid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasLungRows" />
+                        <Binding Path="IsLungMonitoring" />
+                    </MultiBinding>
+                </Grid.IsVisible>
+                <TreeDataGrid Grid.Row="0" Source="{Binding LungSource}" controls:ListTools.Title="Lung screening dose by scanner" AutomationProperties.Name="Lung screening dose by scanner" />
+                <TreeDataGrid Grid.Row="1" Source="{Binding LungAboveSource}" controls:ListTools.Title="Lung screening exams above the limit" AutomationProperties.Name="Lung screening exams above the limit"
+                              IsVisible="{Binding HasLungAbove}" />
+            </Grid>
+            <Grid RowDefinitions="*,*">
+                <Grid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasScanLengthRows" />
+                        <Binding Path="IsScanLengthMonitoring" />
+                    </MultiBinding>
+                </Grid.IsVisible>
+                <TreeDataGrid Grid.Row="0" Source="{Binding ScanLengthSource}" controls:ListTools.Title="Scan length by protocol" AutomationProperties.Name="Scan length by protocol" />
+                <TreeDataGrid Grid.Row="1" Source="{Binding ScanLengthFlagSource}" controls:ListTools.Title="Flagged scan lengths" AutomationProperties.Name="Flagged scan lengths"
+                              IsVisible="{Binding HasScanLengthFlags}" />
+            </Grid>
+            <TreeDataGrid Source="{Binding CenteringSource}" controls:ListTools.Title="Patient centering" AutomationProperties.Name="Patient centering">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasCenteringRows" />
+                        <Binding Path="IsCenteringMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+            <TreeDataGrid Source="{Binding OrganSource}" controls:ListTools.Title="Organ doses (estimate)" AutomationProperties.Name="Organ doses (estimate)">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasOrganRows" />
+                        <Binding Path="IsOrganMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+        </Panel>
+    </Grid>
+</UserControl>

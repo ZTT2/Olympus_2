@@ -38,7 +38,7 @@ public partial class DosimetryViewModel
     public bool IsMrMonitoring => MonitoringShow == MonitorMr;
 
     /// <summary>A view of the more-views panel is showing (it replaces the CT, paediatric and projection tables).</summary>
-    public bool IsMoreMonitoring => IsOperatorMonitoring || IsMammoMonitoring || IsMrMonitoring;
+    public bool IsMoreMonitoring => IsOperatorMonitoring || IsMammoMonitoring || IsMrMonitoring || IsCtMoreMonitoring;
 
     /// <summary>The import button's words for the view showing.</summary>
     public string ImportButtonText => IsMammoMonitoring ? "Import Mammography Exposures…" : IsMrMonitoring ? "Import MR Series Headers…" : "Import Dose Reports (RDSR)…";
@@ -267,7 +267,9 @@ public partial class DosimetryViewModel
 
         foreach (var name in new[] { nameof(HasOperatorRows), nameof(HasMammoRows), nameof(HasMrRows), nameof(HasShownMonitoringRows) })
             OnPropertyChanged(name);
+        var ctMore = ApplyCtMore(unitStudies);   // G4: typical values, lung screening, scan length, centering, organ doses
         if (!_monitoringLoaded) return string.Empty;
+        if (IsCtMoreMonitoring) return ctMore;
         if (IsOperatorMonitoring)
         {
             var named = unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt && DoseOperators.Key(s.OperatorName).Length > 0).ToList();
@@ -351,10 +353,10 @@ public partial class DosimetryViewModel
 
     // ------------------------------------------------------------------ CSV of the view showing
 
-    private bool CanExportMore => IsOperatorMonitoring ? HasOperatorRows : IsMammoMonitoring ? HasMammoRows : IsMrMonitoring && HasMrRows;
+    private bool CanExportMore => IsCtMoreMonitoring ? CanExportCtMore : IsOperatorMonitoring ? HasOperatorRows : IsMammoMonitoring ? HasMammoRows : IsMrMonitoring && HasMrRows;
 
     /// <summary>The CSV of the more-views table showing.</summary>
-    public string MoreCsv() => IsOperatorMonitoring ? CsvWriter.Build(DoseOperators.CsvHeaders, DoseOperators.CsvRows(OperatorRows))
+    public string MoreCsv() => IsCtMoreMonitoring ? CtMoreCsv() : IsOperatorMonitoring ? CsvWriter.Build(DoseOperators.CsvHeaders, DoseOperators.CsvRows(OperatorRows))
         : IsMammoMonitoring ? CsvWriter.Build(BreastDoseReview.CsvHeaders, BreastDoseReview.CsvRows(MammoRows))
         : CsvWriter.Build(MrProtocolLibrary.CsvHeaders, MrProtocolLibrary.CsvRows(MrRows.Select(r => r.Stats)));
 
@@ -362,7 +364,7 @@ public partial class DosimetryViewModel
     private async Task ExportMoreCsv(Control? anchor)
     {
         if (!CanExportMore) return;
-        var kind = IsOperatorMonitoring ? "fluoro_operators" : IsMammoMonitoring ? "mammography_dose" : "mr_protocols";
+        var kind = IsCtMoreMonitoring ? CtMoreCsvKind : IsOperatorMonitoring ? "fluoro_operators" : IsMammoMonitoring ? "mammography_dose" : "mr_protocols";
         var name = GlobalConfig.SafeFileName(MonitoringUnit?.Unit is { } u ? UnitLabel(u) : ScopeLabel, "Site");
         await TryAsync("Dose Monitoring", async () =>
         {

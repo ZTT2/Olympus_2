@@ -44,6 +44,12 @@ public sealed record DoseMonitoringStudy
 
     /// <summary>The operator or performing physician from the report (B5.22), when it had one. A clinician's name: stays on this installation (not synced) and is shown pseudonymised unless the user turns names on.</summary>
     public string? OperatorName { get; init; }
+
+    /// <summary>The exam's longest CT scan in cm (B5.20): the RDSR's Scanning Length, else its DLP ÷ CTDIvol (<see cref="ScanLengthDerived"/>). Null for projection studies and old studies.</summary>
+    public double? ScanLengthCm { get; init; }
+
+    /// <summary>The scan length was worked out as DLP ÷ CTDIvol because the report gave none (B5.20).</summary>
+    public bool ScanLengthDerived { get; init; }
 }
 
 /// <summary>A diagnostic reference level of one adult CT exam: the 75th percentile CTDIvol and DLP of a national survey.</summary>

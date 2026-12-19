@@ -24,11 +24,14 @@ public partial class DosimetryViewModel
 {
     public const string MonitorCt = "CT protocols", MonitorPaediatric = "Paediatric CT bands", MonitorProjection = "X-ray and fluoroscopy";
 
-    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection, MonitorOperators, MonitorMammo, MonitorMr };
+    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection, MonitorOperators, MonitorMammo, MonitorMr,
+        MonitorTypical, MonitorLung, MonitorScanLength, MonitorCentering, MonitorOrgan };
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCtMonitoring), nameof(IsPaediatricMonitoring), nameof(IsProjectionMonitoring), nameof(MonitoringSourceText),
-        nameof(IsOperatorMonitoring), nameof(IsMammoMonitoring), nameof(IsMrMonitoring), nameof(IsMoreMonitoring), nameof(ImportButtonText), nameof(ImportButtonTip))]
+        nameof(IsOperatorMonitoring), nameof(IsMammoMonitoring), nameof(IsMrMonitoring), nameof(IsMoreMonitoring), nameof(ImportButtonText), nameof(ImportButtonTip),
+        nameof(IsTypicalMonitoring), nameof(IsLungMonitoring), nameof(IsScanLengthMonitoring), nameof(IsCenteringMonitoring), nameof(IsOrganMonitoring), nameof(IsCtMoreMonitoring),
+        nameof(IsDataMoreMonitoring), nameof(MonitoringEmptyHint))]
     private string _monitoringShow = MonitorCt;
 
     public bool IsCtMonitoring => MonitoringShow == MonitorCt;
@@ -46,6 +49,11 @@ public partial class DosimetryViewModel
                             "Operator names are read when a report is imported and stay on this computer.",
         MonitorMammo => BreastNote,
         MonitorMr => MrNote,
+        MonitorTypical => TypicalNote,
+        MonitorLung => LungNote,
+        MonitorScanLength => ScanLengthNote,
+        MonitorCentering => CenteringNote,
+        MonitorOrgan => OrganNote,
         _ => DoseReferenceLevels.Source
     };
 
@@ -61,7 +69,8 @@ public partial class DosimetryViewModel
 
     /// <summary>The table of the Show choice has rows.</summary>
     public bool HasShownMonitoringRows => IsCtMonitoring ? HasMonitoringRows : IsPaediatricMonitoring ? HasPaediatricRows : IsProjectionMonitoring ? HasProjectionRows
-        : IsOperatorMonitoring ? HasOperatorRows : IsMammoMonitoring ? HasMammoRows : HasMrRows;
+        : IsOperatorMonitoring ? HasOperatorRows : IsMammoMonitoring ? HasMammoRows : IsMrMonitoring ? HasMrRows
+        : IsTypicalMonitoring ? HasTypicalRows : IsLungMonitoring ? HasLungRows : IsScanLengthMonitoring ? HasScanLengthRows : IsCenteringMonitoring ? HasCenteringRows : HasOrganRows;
 
     private FlatTreeDataGridSource<DosePaediatricStats>? _paediatricSource;
     private FlatTreeDataGridSource<DoseProjectionStats>? _projectionSource;

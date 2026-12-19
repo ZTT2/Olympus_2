@@ -40,6 +40,7 @@ public static class RdsrReader
     private const string PhantomType = "113835";
     private const string Kvp = "113733";
     private const string Ssde = "113930";
+    private const string ScanningLength = "113825";   // B5.20
     private const string DapTotal = "113722";
     private const string DoseRpTotal = "113725";
     private const string DeviceObserverSerial = "121012";
@@ -153,11 +154,12 @@ public static class RdsrReader
         public int? Phantom;
         public double? Kvp;
         public double? Ssde;
+        public double? ScanLength;
 
         public RdsrAcquisition Build() => new()
         {
             Protocol = Protocol, TargetRegion = Region, IsLocalizer = Localizer, CtdivolMgy = Ctdivol, DlpMgyCm = Dlp,
-            PhantomCm = Phantom, Kvp = Kvp, SsdeMgy = Ssde
+            PhantomCm = Phantom, Kvp = Kvp, SsdeMgy = Ssde, ScanLengthCm = ScanLength
         };
     }
 
@@ -222,6 +224,9 @@ public static class RdsrReader
                     break;
                 case Ssde when acquisition is not null:
                     acquisition.Ssde ??= Number(item, UnitScale.Dose);
+                    break;
+                case ScanningLength when acquisition is not null:
+                    acquisition.ScanLength ??= Number(item, UnitScale.Length);
                     break;
                 case PrimaryAngle when irradiation is not null:
                     irradiation.Primary ??= Number(item, UnitScale.None);

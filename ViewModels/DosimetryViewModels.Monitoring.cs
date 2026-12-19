@@ -101,6 +101,7 @@ public partial class DosimetryViewModel
             _monitoringLoaded = true;
             ApplyMonitoring();
             LoadDisplayErrors(studies);   // DOS.17
+            LoadCtMore(unitIds);   // G4
         });
     }
 
@@ -111,6 +112,7 @@ public partial class DosimetryViewModel
         _monitoringLoaded = false;
         _mammoExams = new List<MammoExam>();
         _mrRecords = new List<MrSeriesRecord>();
+        ResetCtMore();
         OperatorRows.Clear();
         MammoRows.Clear();
         MrRows.Clear();
