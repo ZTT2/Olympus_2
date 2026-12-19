@@ -242,6 +242,7 @@ public class WorkStateAndChartsTests
         window.Show();
         try
         {
+            dashboard.ShowInsightsSectionCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             // Every card is in the carousel, in the card order, and each one draws when it is shown.
             Assert.Equal(dashboard.ChartCards.Select(c => c.Title), dashboard.Carousel.Cards.Select(c => c.Title));

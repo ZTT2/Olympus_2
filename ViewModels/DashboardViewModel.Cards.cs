@@ -98,7 +98,11 @@ public partial class DashboardViewModel
     partial void OnIsCustomisingChanged(bool value)
     {
         OnPropertyChanged(nameof(CustomiseText));
-        if (value) DetailCard = null;   // Customise works on the grid
+        if (value)
+        {
+            DetailCard = null;   // Customise works on the grid
+            IsInsightsSection = true;
+        }
         OnPropertyChanged(nameof(ShowsCarousel));
         OnPropertyChanged(nameof(ShowsCardGrid));
     }
