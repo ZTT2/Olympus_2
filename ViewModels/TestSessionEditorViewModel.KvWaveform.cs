@@ -26,14 +26,10 @@ public partial class TestSessionEditorViewModel
             FileTypeFilter = new[] { ExportService.CsvFile, FilePickerFileTypes.All }
         });
         if (files.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
-        string text;
-        try
+        string text = string.Empty;
+        if (await AttemptAsync(async () => text = await File.ReadAllTextAsync(path), "Could not read the file.") is { } readProblem)
         {
-            text = await File.ReadAllTextAsync(path);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            ValidationMessage = $"Could not read the file: {e.Message}";
+            ValidationMessage = readProblem;
             return;
         }
         if (KvWaveformPreview(text, Path.GetFileName(path), out var problem) is not { } preview)

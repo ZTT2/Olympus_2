@@ -88,11 +88,18 @@ public sealed partial class LiveMeterViewModel : ObservableObject
         {
             await Dispatcher.UIThread.InvokeAsync(() => Stopped("Disconnected."));
         }
-        catch (Exception e) when (e is NotSupportedException or System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        catch (UnauthorizedAccessException)
         {
-            await Dispatcher.UIThread.InvokeAsync(() => Stopped(e is UnauthorizedAccessException ? "The port is in use by another program." : e.Message));
+            await Dispatcher.UIThread.InvokeAsync(() => Stopped("The port is in use by another program."));
         }
+        catch (NotSupportedException e) { await Failed(e); }
+        catch (System.IO.IOException e) { await Failed(e); }
+        catch (InvalidOperationException e) { await Failed(e); }
+        catch (ArgumentException e) { await Failed(e); }
     }
+
+    /// <summary>The link stopped on an error: the panel shows its message.</summary>
+    private async Task Failed(Exception e) => await Dispatcher.UIThread.InvokeAsync(() => Stopped(e.Message));
 
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private void Disconnect() => _cancel?.Cancel();

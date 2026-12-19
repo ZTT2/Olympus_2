@@ -101,6 +101,10 @@ Rules for every worker:
 | 86 | Taskbar list and a key for every program, behind interfaces with fakes; requests that wait for sign-in and unlock | QoL Q85 | QoL E1 | `AppRequest` | Services/DesktopShortcuts.cs, Services/WindowsTaskbar.cs, ViewModels/MainViewModel.Requests.cs |
 | 87 | Cut personal data and secrets out of log text | QoL Q23 (any later export of log lines) | QoL E1 | `AssistantPrivacy` | Services/ProblemScrub.cs |
 | 88 | Expiring link: a secret address for one record and one purpose, without an account | QoL Q87, Q91 (later: any page for a person without an account) | QoL E2 | none | Olympus.Sync.Contracts/ExpiringLinks.cs, Olympus.SyncService/Links/ (LinkService, LinkPages, LinkThrottle), Services/ExpiringLinkCalls.cs, ViewModels/ExpiringLinkViewModel.cs |
+| 89 | Student t distribution and the date a fitted trend reaches a limit (95 % band) | B3.21; any later projection or t-test | B3 G5 | `TrendStatistics` (block 6), `QcDrift` | Models/StudentT.cs (Cdf, TwoSidedP, Quantile, Critical), Models/TrendCrossing.cs (TrendCrossings.Project, ForDrift, Text) |
+| 90 | Welch t-test with Holm correction for comparing one group with the rest | B3.22; benchmark or site comparisons | B3 G5 | `StudentT` (89) | Models/Testing/PhysicistConsistency.cs (Welch, Holm) |
+| 91 | Meter connection: driver interface, meter line format, simulator, serial port, value routing into the focused reading | B3.27; any instrument that streams values | B3 G5 | `MeterImport`, `MeasurementUnits`, `FocusedReadingService` | Services/Meters/MeterDrivers.cs (IMeterDriver, MeterLine, SimulatedMeterDriver, SerialMeterDriver, MeterDrivers.Kinds), Services/Meters/LiveMeterRouting.cs, ViewModels/LiveMeterViewModel.cs |
+| 92 | Rules-first reading of a PDF document into reviewable findings, Claude optional | B3.24; nameplate, certificate or letter reading | B3 G5 | `PdfText`, `ClaudeClient` (34), `AssistantPrivacy` | Models/Testing/CalibrationCertificateReader.cs (CertificateFinding), Services/CertificateAssistant.cs, ViewModels/RecordCalibrationViewModel.Certificate.cs |
 
 ## Order changes made for reuse
 

@@ -65,14 +65,9 @@ public sealed partial class RejectAnalysisViewModel : ViewModelBase
             FileTypeFilter = new[] { ExportService.CsvFile }
         });
         if (files.FirstOrDefault()?.TryGetLocalPath() is not { } path) return;
-        try
-        {
-            Load(await File.ReadAllTextAsync(path), Path.GetFileName(path));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Problem = $"Could not read the file: {e.Message}";
-        }
+        string? text = null;
+        if (await AttemptAsync(async () => text = await File.ReadAllTextAsync(path), "Could not read the file.") is { } problem) Problem = problem;
+        else Load(text!, Path.GetFileName(path));
     }
 
     /// <summary>Reads the log's text, guesses its columns and analyses it (tests call it directly).</summary>
@@ -131,16 +126,8 @@ public sealed partial class RejectAnalysisViewModel : ViewModelBase
     private async Task SaveReport()
     {
         if (Summary is not { } summary) return;
-        try
-        {
-            var saved = await ExportService.SaveAsync(null, "Save the reject analysis", RejectAnalysisPdf.FileName(SiteName, DateTime.Today),
-                ExportService.PdfFile, () => Task.Run(() => RejectAnalysisPdf.GeneratePdf(SiteName, FileName ?? "reject log", summary)));
-            if (saved is not null) Problem = null;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            Problem = $"Could not save the report: {e.Message}";
-        }
+        Problem = await AttemptAsync(() => ExportService.SaveAsync(null, "Save the reject analysis", RejectAnalysisPdf.FileName(SiteName, DateTime.Today),
+            ExportService.PdfFile, () => Task.Run(() => RejectAnalysisPdf.GeneratePdf(SiteName, FileName ?? "reject log", summary))), "Could not save the report.");
     }
 
     [RelayCommand]
