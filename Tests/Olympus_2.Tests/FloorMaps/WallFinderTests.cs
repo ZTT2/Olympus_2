@@ -89,4 +89,56 @@ public class WallFinderTests
         Assert.False(vm.HasWallProposals);
         Assert.Single(FloorMapManager.Get(ground)!.Trace.Walls);
     }
+
+    [AvaloniaFact]
+    public async Task Proposals_belong_to_their_floor_and_Accept_All_asks_past_twenty()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var ground = FloorMapManagerTests.AddFloor(siteId, "Ground floor", "Main Building", 0);
+        var level1 = FloorMapManagerTests.AddFloor(siteId, "Level 1", "Main Building", 1);
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", Array.Empty<MapUnit>(), canEdit: true, _ => { }, (_, _, _) => { });
+        vm.StartTraceCommand.Execute(null);
+        await vm.FindWallsCommand.ExecuteAsync(null);
+        Assert.True(vm.HasWallProposals);
+        Assert.Equal("Accept Wall 1", vm.WallProposals[0].AcceptName);
+        Assert.Equal("W1", vm.WallProposals[0].Tag);
+
+        vm.SelectFloorCommand.Execute(level1);                       // another floor: the proposals go
+        Assert.False(vm.HasWallProposals);
+        vm.SelectFloorCommand.Execute(ground);
+        vm.StartTraceCommand.Execute(null);
+
+        // More than 20 proposals: Accept All asks first.
+        var many = Enumerable.Range(0, 25).Select(i => (Line: new MapLine(0.1, 0.02 + i * 0.03, 0.9, 0.02 + i * 0.03), IsDoor: false)).ToList();
+        vm.ShowProposals(vm.Floor!, many);
+        vm.AcceptAllProposalsCommand.Execute(null);
+        Assert.True(vm.IsConfirmingAcceptAll);
+        Assert.Empty(FloorMapManager.Get(ground)!.Trace.Walls);
+        vm.CancelAcceptAllCommand.Execute(null);
+        Assert.False(vm.IsConfirmingAcceptAll);
+        vm.AcceptAllProposalsCommand.Execute(null);
+        vm.AcceptAllProposalsCommand.Execute(null);
+        Assert.Equal(25, FloorMapManager.Get(ground)!.Trace.Walls.Count);
+        Assert.False(vm.HasWallProposals);
+    }
+
+    [Fact]
+    public void A_dashed_line_is_not_a_wall()
+    {
+        var image = MapBitmap.Blank(300, 200);
+        for (var x = 20; x < 280; x++)
+            if (x % 4 < 2)   // short dashes with gaps the walk bridges: half the line inked
+                for (var t = 0; t < 3; t++)
+                {
+                    var i = ((100 + t) * 300 + x) * 4;
+                    image.Bgra[i] = image.Bgra[i + 1] = image.Bgra[i + 2] = 0;
+                }
+
+        Assert.Empty(WallFinder.Find(image));
+    }
+
+    [Fact]
+    public void A_broken_bitmap_gives_no_proposals_instead_of_an_exception() => Assert.Null(WallFinder.TryFind(new MapBitmap(new byte[4], 10, 10)));
 }

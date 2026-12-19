@@ -102,6 +102,7 @@ public sealed partial class FloorMapsViewModel
             IsSettingScale = false;
             IsWritingNote = false;
             IsTracing = false;
+            ClearProposals();
             IsStackView = false;
             _scalePoints = null;
             MeasureText = null;

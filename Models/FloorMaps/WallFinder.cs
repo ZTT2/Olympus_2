@@ -30,6 +30,23 @@ public static class WallFinder
 
     private const int Angles = 180;
 
+    /// <summary>Like <see cref="Find"/>, but null instead of an exception for a drawing it cannot read (a zero-size or broken bitmap).</summary>
+    public static List<WallCandidate>? TryFind(MapBitmap shown)
+    {
+        if (shown.Width <= 0 || shown.Height <= 0 || shown.Bgra.Length < shown.Width * shown.Height * 4) return null;
+        try
+        {
+            return Find(shown);
+        }
+        catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or OverflowException or OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A run counts as a wall only when this share of its steps is inked (a dashed or hatched line is not a wall).</summary>
+    public const double MinInkFill = 0.7;
+
     public static List<WallCandidate> Find(MapBitmap shown, int maxProposals = MaxProposals)
     {
         var small = FloorMapImage.Shrink(shown, WorkingSide);
@@ -82,33 +99,52 @@ public static class WallFinder
 
             int angle = cell / rhos, rho = cell % rhos - diagonal;
             double nx = cos[angle], ny = sin[angle], dx = -ny, dy = nx;
-            // Walk the line: an inked step is ink on the line or one pixel either side of it.
-            var runs = new List<(int From, int To)>();
-            int start = int.MinValue, last = int.MinValue;
+            // Walk the line: an inked step is ink on the line or one pixel either side of it. Small gaps are bridged; the run keeps
+            // how many of its steps were inked.
+            var runs = new List<(int From, int To, int Inked)>();
+            int start = int.MinValue, last = int.MinValue, inked = 0;
             for (var t = -diagonal; t <= diagonal + bridge + 1; t++)
             {
                 var px = rho * nx + t * dx;
                 var py = rho * ny + t * dy;
-                var on = t <= diagonal && Enumerable.Range(-1, 3).Any(o => InkAt((int)Math.Round(px + o * nx), (int)Math.Round(py + o * ny)));
+                var on = t <= diagonal && (InkAt((int)Math.Round(px), (int)Math.Round(py)) || InkAt((int)Math.Round(px + nx), (int)Math.Round(py + ny))
+                                           || InkAt((int)Math.Round(px - nx), (int)Math.Round(py - ny)));
                 if (on)
                 {
-                    if (start == int.MinValue) start = t;
+                    if (start == int.MinValue)
+                    {
+                        start = t;
+                        inked = 0;
+                    }
+
                     last = t;
+                    inked++;
                 }
                 else if (start != int.MinValue && t - last > bridge)
                 {
-                    runs.Add((start, last));
+                    runs.Add((start, last, inked));
                     start = int.MinValue;
                 }
             }
 
-            var walls = runs.Where(r => r.To - r.From >= minLength).ToList();
+            var walls = runs.Where(r => r.To - r.From >= minLength && r.Inked >= (r.To - r.From + 1) * MinInkFill).Select(r => (r.From, r.To)).ToList();
             if (walls.Count == 0)
             {
-                // Nothing long on this line: silence it and its neighbours so the next peak is another line.
-                for (var a = Math.Max(0, angle - 1); a <= Math.Min(Angles - 1, angle + 1); a++)
-                for (var r = Math.Max(0, rho + diagonal - 2); r <= Math.Min(rhos - 1, rho + diagonal + 2); r++)
-                    votes[a * rhos + r] = 0;
+                // Nothing long on this line: silence it and a wide neighbourhood, so the next peak is another line. Angles wrap: the
+                // line at 179° is the line at 0° with rho turned round.
+                for (var da = -3; da <= 3; da++)
+                {
+                    var a = angle + da;
+                    var r0 = rho;
+                    if (a < 0) { a += Angles; r0 = -rho; }
+                    else if (a >= Angles) { a -= Angles; r0 = -rho; }
+                    for (var dr = -4; dr <= 4; dr++)
+                    {
+                        var r = r0 + diagonal + dr;
+                        if (r >= 0 && r < rhos) votes[a * rhos + r] = 0;
+                    }
+                }
+
                 continue;
             }
 
@@ -146,7 +182,8 @@ public static class WallFinder
                 var gap = walls[i].From - walls[i - 1].To;
                 if (gap < doorMin || gap > doorMax) continue;
                 double t0 = walls[i - 1].To, t1 = walls[i].From;
-                found.Add(Snap(new WallCandidate(new ViewPoint(rho * nx + t0 * dx, rho * ny + t0 * dy), new ViewPoint(rho * nx + t1 * dx, rho * ny + t1 * dy), true)));
+                var door = Snap(new WallCandidate(new ViewPoint(rho * nx + t0 * dx, rho * ny + t0 * dy), new ViewPoint(rho * nx + t1 * dx, rho * ny + t1 * dy), true));
+                if (!found.Any(f => f.IsDoor && Covers(f, door, maxHalf + 1))) found.Add(door);
             }
         }
 
