@@ -56,15 +56,15 @@ Status column: open · building (branch) · merged (version, hash) · partial (w
 ## G6 Records, integration and AI
 | ID | Size | Item | What to build | Exists already | Status |
 |---|---|---|---|---|---|
-| B3.28 | M | Record retention schedule with legal hold | Rules per record type (and state): keep N years, then archive or delete with admin review; legal hold per site/unit/record blocks it. (b2 #22) | archive site (Q75), audit | open |
-| B3.29 | L | Patient-detail scan on attachments | Before an attachment syncs: OCR images/PDF text for names, MRNs, dates of birth; warn and offer blur/redact (original kept local only until confirmed). (b2 #23) | attachments, OCR if any | open |
-| B3.30 | M-L | Read-only practice API and webhooks | Sync service: admin-issued API tokens (scoped, revocable) for read-only compliance endpoints (sites, units, due, last result); webhooks on test signed / follow-up opened with HMAC signatures. | sync service, client endpoints | open |
-| B3.31 | M | Claude second reader before signing | At Sign: optional Claude review of the session vs unit history and limits; returns questions; SignCheck rules remain the no-AI fallback; privacy scrub. | SignCheck, ClaudeClient (SHARED 34) | open |
-| B3.32 | M-L | Read the nameplate photo | Photo of a nameplate → OCR → make, model, serial, manufacture date into unit fields (review first). (b2 #18) | Fill from Document | open |
+| B3.28 | M | Record retention schedule with legal hold | Rules per record type (and state): keep N years, then archive or delete with admin review; legal hold per site/unit/record blocks it. (b2 #22) | archive site (Q75), audit | merged (2.111.0) |
+| B3.29 | L | Patient-detail scan on attachments | Before an attachment syncs: OCR images/PDF text for names, MRNs, dates of birth; warn and offer blur/redact (original kept local only until confirmed). (b2 #23) | attachments, OCR if any | partial (2.111.0: no OCR, pictures only via Claude when enabled; test, task and visit photo paths not scanned yet) |
+| B3.30 | M-L | Read-only practice API and webhooks | Sync service: admin-issued API tokens (scoped, revocable) for read-only compliance endpoints (sites, units, due, last result); webhooks on test signed / follow-up opened with HMAC signatures. | sync service, client endpoints | merged (2.111.0) |
+| B3.31 | M | Claude second reader before signing | At Sign: optional Claude review of the session vs unit history and limits; returns questions; SignCheck rules remain the no-AI fallback; privacy scrub. | SignCheck, ClaudeClient (SHARED 34) | merged (2.111.0) |
+| B3.32 | M-L | Read the nameplate photo | Photo of a nameplate → OCR → make, model, serial, manufacture date into unit fields (review first). (b2 #18) | Fill from Document | partial (2.111.0: photos read only with a Claude key; PDFs by rules) |
 
 ## G7 Experimental
 | ID | Size | Item | What to build | Exists already | Status |
 |---|---|---|---|---|---|
-| B3.33 | L | Auto-trace walls from an evacuation plan | From a floor-map underlay image: detect walls/doors (line detection) and propose barriers/walls to accept. | FloorMapFiles, PdfDrawingImporter underlays | open |
-| B3.34 | L | Benchmark commons across practices | Opt-in: anonymised by-model results (Fleet export shape) sent to a commons endpoint on the sync service; percentile of a unit vs same model elsewhere. Off by default; nothing identifying leaves. | Fleet export | open |
-| B3.35 | XL | Phone AR room view | Phone companion/web client view: camera + floor-map anchors show required/verified lead per wall and the 5 G line. Prototype in the browser client (WebXR where available), clearly labelled experimental. | phone companion, web client | open |
+| B3.33 | L | Auto-trace walls from an evacuation plan | From a floor-map underlay image: detect walls/doors (line detection) and propose barriers/walls to accept. | FloorMapFiles, PdfDrawingImporter underlays | merged (2.111.0) |
+| B3.34 | L | Benchmark commons across practices | Opt-in: anonymised by-model results (Fleet export shape) sent to a commons endpoint on the sync service; percentile of a unit vs same model elsewhere. Off by default; nothing identifying leaves. | Fleet export | merged (2.111.0, needs an operator to enrol practices) |
+| B3.35 | XL | Phone AR room view | Phone companion/web client view: camera + floor-map anchors show required/verified lead per wall and the 5 G line. Prototype in the browser client (WebXR where available), clearly labelled experimental. | phone companion, web client | partial (2.111.0: 2D compass room view; no AR anchoring) |
