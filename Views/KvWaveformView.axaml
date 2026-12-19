@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:vt="clr-namespace:Olympus_2.ViewModels"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="620"
+             x:Class="Olympus_2.Views.KvWaveformView"
+             x:DataType="vm:KvWaveformViewModel"
+             controls:DialogKeys.SaveCommand="{Binding AttachCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- B3.26: a meter's kV waveform with the ripple, rise time, exposure time and spikes measured on it -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="kV waveform" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <StackPanel Classes="StackXs">
+                    <lvc:CartesianChart Height="{DynamicResource ChartHeight}" Series="{Binding Series}" XAxes="{Binding XAxes}" YAxes="{Binding YAxes}"
+                                        AutomationProperties.Name="kV waveform chart" />
+                    <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Time in" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding TimeUnits}" SelectedItem="{Binding TimeUnit}"
+                              ToolTip.Tip="The unit of the file's time column" AutomationProperties.Name="Time unit of the file" />
+                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding TimeUnitNote}" IsVisible="{Binding HasTimeUnitNote}"
+                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vt:WaveformMeasureRow">
+                            <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Hint}">
+                                <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                <TextBlock Classes="FieldValue" Text="{Binding Value}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding HasEvents}" VerticalAlignment="Center" />
+                    <TextBlock Classes="Body" Text="{Binding EventsText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="Hint" Text="{Binding WarningsText}" IsVisible="{Binding HasWarnings}" TextWrapping="Wrap" />
+
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Attach to test" />
+                    <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Choose the test…" ItemsSource="{Binding Targets}"
+                              SelectedItem="{Binding Target}" AutomationProperties.Name="Test to attach the waveform to">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vt:TestEntryViewModel">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The file is saved with the test's photos and files, and the measures are added to its notes." />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}" CancelText="Close"
+                                   PrimaryText="Attach to Test" PrimaryIcon="Paperclip" PrimaryCommand="{Binding AttachCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

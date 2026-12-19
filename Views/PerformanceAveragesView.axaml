@@ -124,6 +124,74 @@
                     </Grid>
                 </Border>
             </Grid>
+
+            <!-- B3.22: physicist consistency check (administrators and senior reviewers; off until ticked) -->
+            <StackPanel x:Name="PhysicistConsistency" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanCompareByPhysicist}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" VerticalAlignment="Center" Text="PHYSICIST CONSISTENCY" />
+                    <CheckBox Content="Compare physicists" IsChecked="{Binding CompareByPhysicist}"
+                              ToolTip.Tip="Split this model's results by who measured them. Only administrators and senior reviewers see this." />
+                </StackPanel>
+                <Rectangle Classes="HDivider" />
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowConsistency}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ConsistencyMethod}" />
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConsistencySummary}" />
+                    <ItemsControl ItemsSource="{Binding ConsistencyFindings}" IsVisible="{Binding HasConsistencyFindings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="Callout Warning" Margin="{DynamicResource RowGapSm}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" MaxWidth="760" Text="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasConsistencyTests}">
+                        <ComboBox x:Name="ConsistencyTest" MinWidth="320" HorizontalAlignment="Left" AutomationProperties.Name="Test to compare"
+                                  ItemsSource="{Binding ConsistencyTests}" SelectedItem="{Binding SelectedConsistencyTest}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="testing:ConsistencyTest">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding HasFlag}" />
+                                        <TextBlock Text="{Binding Title}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Grid Classes="MetricRow" ColumnDefinitions="1.6*,1.6*,1*,1*,1*,1*,1.2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Physicist" />
+                            <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Results" />
+                            <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Average" />
+                            <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Std dev" />
+                            <TextBlock Grid.Column="4" Classes="FieldLabel" Text="vs others" />
+                            <TextBlock Grid.Column="5" Classes="FieldLabel" Text="p (Holm)" />
+                            <TextBlock Grid.Column="6" Classes="FieldLabel" Text="" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ConsistencyRows}" AutomationProperties.Name="Results by physicist">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="testing:PhysicistSpread">
+                                    <StackPanel>
+                                        <Rectangle Classes="HDivider Subtle" />
+                                        <Grid Classes="MetricRow" ColumnDefinitions="1.6*,1.6*,1*,1*,1*,1*,1.2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding Physicist}" />
+                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding CountText}" />
+                                            <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding MeanText}" />
+                                            <TextBlock Grid.Column="3" Classes="Body" Text="{Binding SdText}" />
+                                            <TextBlock Grid.Column="4" Classes="Body" Text="{Binding DiffText}" />
+                                            <TextBlock Grid.Column="5" Classes="Body" Text="{Binding PText}" />
+                                            <Panel Grid.Column="6" HorizontalAlignment="Left">
+                                                <controls:StatusPill Tone="Warn" Text="Sits apart" IsVisible="{Binding Flagged}" />
+                                            </Panel>
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
     </Panel>
 </UserControl>

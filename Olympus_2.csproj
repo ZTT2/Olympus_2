@@ -76,6 +76,7 @@
         <PackageReference Include="Microsoft.Data.Sqlite.Core" />
         <PackageReference Include="SQLite3MC.PCLRaw.bundle" />
         <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+        <PackageReference Include="System.IO.Ports" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
         <PackageReference Include="SkiaSharp" />

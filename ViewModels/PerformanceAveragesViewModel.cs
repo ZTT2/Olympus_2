@@ -18,7 +18,7 @@ public sealed record StatTile(string Label, string Value, string Caption);
 /// The Performance Averages tab of a reference model: read-only, tabulated from the completed tests of
 /// every unit of the same make and model at every site (<see cref="PerformanceAverages"/>).
 /// </summary>
-public sealed class PerformanceAveragesViewModel : ViewModelBase
+public sealed partial class PerformanceAveragesViewModel : ViewModelBase
 {
     private const string What = "the averages";
     private readonly string _modality;
@@ -52,7 +52,15 @@ public sealed class PerformanceAveragesViewModel : ViewModelBase
             return;
         }
 
-        _ = Loading.Run(What, () => PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model, PublishedIdsOf(m => string.Equals(ModalityGroup.ForModality(m)?.Name, _modality, StringComparison.OrdinalIgnoreCase))), Apply);
+        _ = Loading.Run(What, () =>
+        {
+            var idsOf = PublishedIdsOf(m => string.Equals(ModalityGroup.ForModality(m)?.Name, _modality, StringComparison.OrdinalIgnoreCase));
+            return (Summary: PerformanceAverages.Tabulate(_modality, _referenceModelId, _make, _model, idsOf), Consistency: ReadConsistency(idsOf));
+        }, r =>
+        {
+            Apply(r.Summary);
+            ApplyConsistency(r.Consistency);
+        });
 
         // A tab opened inside a dialog has no banner: say why it is empty there too (a retry replaces this).
         if (Loading.Error is { } error && Summary is null && EmptyMessage.Length == 0) Show(null, error);

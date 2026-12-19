@@ -445,6 +445,15 @@
                                             <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Name="ShowKvWaveformItem" Header="View kV waveform…"
+                                              ToolTip.Tip="Open a waveform exported by your meter's software (CSV with time and kV columns) to see its ripple, rise time, exposure time and spikes, and attach it to a test"
+                                              Command="{Binding ShowKvWaveformCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Activity" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Name="LiveMeterItem" Header="Live meter link" ToggleType="CheckBox" IsChecked="{Binding IsLiveMeterOpen}" IsVisible="{Binding CanEdit}"
+                                              ToolTip.Tip="Connect a meter that sends its readings as you measure (serial or USB); each exposure goes into the reading you clicked, then the next one" />
                                     <MenuItem Name="FillFromPhantomAnalysisItem" Header="Fill readings from phantom analysis…" IsVisible="{Binding CanFillFromPhantomAnalysis}"
                                               ToolTip.Tip="Analyse the phantom series linked to this test (ACR CT and MRI phantoms) and fill the readings they measure; you review every value first"
                                               Command="{Binding FillFromPhantomAnalysisCommand}">
@@ -606,7 +615,22 @@
                     </ScrollViewer>
                     </Grid>
                     <views:SessionReportPreviewPane Grid.Column="1" Name="ReportPreviewPane" DataContext="{Binding ReportPreview}" />
-                    <Border Grid.Column="2" Name="CalculatorsPane" Classes="Panel" IsVisible="{Binding IsCalculatorsOpen}" Width="{DynamicResource DialogWidthSm}"
+                    <Grid Grid.Column="2" RowDefinitions="Auto,*">
+                    <!-- B3.27: the live meter link, above the calculators when both are open -->
+                    <Border Grid.Row="0" Name="LiveMeterPane" Classes="Panel" IsVisible="{Binding IsLiveMeterOpen}" Width="{DynamicResource DialogWidthSm}"
+                            Margin="{DynamicResource SearchIconMargin}" Padding="{DynamicResource CardPadding}">
+                        <StackPanel Classes="StackSm">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Live meter link" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding CloseLiveMeterCommand}" ToolTip.Tip="Close the live meter link (disconnects)"
+                                        AutomationProperties.Name="Close the live meter link">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </Grid>
+                            <views:LiveMeterPanel Name="LiveMeterPanel" DataContext="{Binding LiveMeter}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Name="CalculatorsPane" Classes="Panel" IsVisible="{Binding IsCalculatorsOpen}" Width="{DynamicResource DialogWidthSm}"
                             Margin="{DynamicResource SearchIconMargin}" Padding="{DynamicResource CardPadding}">
                         <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                             <Grid Grid.Row="0" ColumnDefinitions="*,Auto">

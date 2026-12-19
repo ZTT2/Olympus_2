@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:meters="clr-namespace:Olympus_2.Services.Meters"
+             x:Class="Olympus_2.Views.LiveMeterPanel"
+             x:DataType="vm:LiveMeterViewModel">
+    <!-- B3.27: a meter's exposures go into the reading that was clicked last, then the next one -->
+    <StackPanel Classes="StackSm">
+        <StackPanel Classes="StackXs">
+            <TextBlock Classes="FieldLabel" Text="Meter" />
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" IsEnabled="{Binding IsDisconnected}"
+                      AutomationProperties.Name="Meter">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="meters:MeterDriverKind"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding KindNote}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding UsesPort}">
+            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding Ports}" SelectedItem="{Binding Port}" IsEnabled="{Binding IsDisconnected}"
+                      PlaceholderText="No serial port found" AutomationProperties.Name="Port" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}" IsEnabled="{Binding IsDisconnected}"
+                      ToolTip.Tip="Speed (baud); the meter's manual gives it" AutomationProperties.Name="Speed (baud)" />
+            <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding RefreshPortsCommand}" IsEnabled="{Binding IsDisconnected}"
+                    ToolTip.Tip="Look for ports again (after plugging the meter in)" AutomationProperties.Name="Look for ports again">
+                <LucideIcon Kind="RefreshCw" />
+            </Button>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <Button Classes="Primary" Command="{Binding ConnectCommand}" IsVisible="{Binding IsDisconnected}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Plug" />
+                    <TextBlock Text="Connect" />
+                </StackPanel>
+            </Button>
+            <Button Classes="Outline" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsConnected}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Unplug" />
+                    <TextBlock Text="Disconnect" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Status}" />
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LastExposure}" IsVisible="{Binding LastExposure, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TargetText}" />
+    </StackPanel>
+</UserControl>

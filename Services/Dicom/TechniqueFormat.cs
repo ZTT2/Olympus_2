@@ -26,7 +26,7 @@ public static class TechniqueFormat
         "mA" => "mA",
         "Exposure (mAs)" => "mAs",
         "CTDIvol" => "mGy",
-        "Slice thickness" or "FOV" => "mm",
+        "Slice thickness" or "FOV" or "SID" or "SOD" => "mm",
         "TR" or "TE" or "TI" => "ms",
         "Flip angle" => "°",
         "Field strength" => "T",

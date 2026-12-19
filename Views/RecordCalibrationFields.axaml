@@ -28,7 +28,7 @@
                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Text="{Binding CertificateFileName}" ToolTip.Tip="{Binding CertificateFile}" />
                 <Button Grid.Column="1" Classes="Secondary" Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}"
-                        ToolTip.Tip="Attach the certificate (PDF or a picture); it is kept with this calibration">
+                        ToolTip.Tip="Attach the certificate (PDF or a picture); it is kept with this calibration. A PDF is read for its values, which you review before they fill the form. You can also drop the file on this sheet.">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Paperclip" />
                         <TextBlock Text="Choose File…" />
@@ -40,6 +40,48 @@
                 </Button>
             </Grid>
         </StackPanel>
+        <!-- B3.24: what the certificate says, with its page, for review before the form is filled -->
+        <Border x:Name="CertificateReading" Classes="Callout" IsVisible="{Binding HasCertificateMessage}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <LucideIcon Kind="ScanText" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                    <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="Found on the certificate" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CertificateMessage}" />
+                <ItemsControl ItemsSource="{Binding Findings}" IsVisible="{Binding HasFindings}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodel:CertificateFindingRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapSm}">
+                                <CheckBox Grid.Column="0" VerticalAlignment="Top" IsChecked="{Binding IsUsed}" IsEnabled="{Binding CanUse}"
+                                          AutomationProperties.Name="{Binding Label}" />
+                                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" ToolTip.Tip="{Binding Snippet}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasWarning}" Text="{Binding Warning}" />
+                                </StackPanel>
+                                <controls:StatusPill Grid.Column="2" VerticalAlignment="Top" Tone="Info" Text="{Binding PageText}" ToolTip.Tip="{Binding Snippet}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" IsVisible="{Binding HasFindings}" Command="{Binding UseFindingsCommand}"
+                            ToolTip.Tip="Fill the ticked values into the form. Nothing is saved until Save.">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ClipboardCheck" />
+                            <TextBlock Text="Use These" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Ghost" IsVisible="{Binding CanReadWithClaude}" Command="{Binding ReadWithClaudeCommand}"
+                            ToolTip.Tip="Send the certificate's text (personal details removed) to Claude for a second reading">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Sparkles" />
+                            <TextBlock Text="Read with Claude" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
         <!-- TEQ.04: the factor is charted over the calibrations; TEQ.11: cost and turnaround for the yearly cost list -->
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Calibration Factor" PlaceholderText="From the certificate"
@@ -55,6 +97,9 @@
             <TextBox Grid.Column="1" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Coverage Factor (k)" PlaceholderText="2 if left empty"
                      Text="{Binding CoverageText}" />
         </Grid>
+        <TextBox shadUi:ControlAssist.Label="Beam-Quality Factors" PlaceholderText="One per line: 70 kVp 1.012 (empty keeps the instrument's)"
+                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding QualityFactorsText}"
+                 ToolTip.Tip="From the certificate: replaces the instrument's correction factors by tube voltage when saved" />
         <CheckBox IsVisible="{Binding IsAtLab}" IsChecked="{Binding MarkReturned}" Content="Back from the lab (mark it returned)" />
         <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Findings, anything worth knowing"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />

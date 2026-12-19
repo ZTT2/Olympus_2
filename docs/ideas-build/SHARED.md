@@ -104,6 +104,10 @@ Rules for every worker:
 | 89 | Floor map overlay shapes (zones, contours) drawn on the canvas and the print | B3.15 (any later floor map layer) | B3 G4 | `FloorMapCanvas`, `FloorMapPrintService` | Models/FloorMaps/FloorMap.cs (FloorMapOverlay), FloorMapScene.Overlays |
 | 90 | A compliance tab's results panel (lines, picture, buttons) and multi-line fields | B3.16-B3.20 | B3 G4 | `ComplianceTabViewModel` | ComplianceTabViewModel (CompliancePanel, ComplianceResult, FieldKind.LongText, StaysOpenAfterSave) |
 | 91 | One-record PDF sheet: letterhead, sections of lines or tables, picture, cited notes | B3.16, B3.17, B3.19, B3.20 | B3 G4 | `ReportLetterhead`, `PdfStyle` | Services/SafetySheet.cs |
+| 92 | Student t distribution and the date a fitted trend reaches a limit (95 % band) | B3.21; any later projection or t-test | B3 G5 | `TrendStatistics` (block 6), `QcDrift` | Models/StudentT.cs (Cdf, TwoSidedP, Quantile, Critical), Models/TrendCrossing.cs (TrendCrossings.Project, ForDrift, Text) |
+| 93 | Welch t-test with Holm correction for comparing one group with the rest | B3.22; benchmark or site comparisons | B3 G5 | `StudentT` (92) | Models/Testing/PhysicistConsistency.cs (Welch, Holm) |
+| 94 | Meter connection: driver interface, meter line format, simulator, serial port, value routing into the focused reading | B3.27; any instrument that streams values | B3 G5 | `MeterImport`, `MeasurementUnits`, `FocusedReadingService` | Services/Meters/MeterDrivers.cs (IMeterDriver, MeterLine, SimulatedMeterDriver, SerialMeterDriver, MeterDrivers.Kinds), Services/Meters/LiveMeterRouting.cs, ViewModels/LiveMeterViewModel.cs |
+| 95 | Rules-first reading of a PDF document into reviewable findings, Claude optional | B3.24; nameplate, certificate or letter reading | B3 G5 | `PdfText`, `ClaudeClient` (34), `AssistantPrivacy` | Models/Testing/CalibrationCertificateReader.cs (CertificateFinding), Services/CertificateAssistant.cs, ViewModels/RecordCalibrationViewModel.Certificate.cs |
 
 ## Order changes made for reuse
 

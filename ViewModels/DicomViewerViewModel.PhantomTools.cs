@@ -26,6 +26,7 @@ public partial class DicomViewerViewModel
         Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.AnalyzerId => new(analyzer, "ACR MRI", LucideIconKind.Magnet),
         Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId => new(analyzer, "ACR mammo", LucideIconKind.ScanSearch),
         Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId => new(analyzer, "Flat field", LucideIconKind.Square),
+        Olympus.PhantomQa.Xray.LightFieldAnalyzer.AnalyzerId => new(analyzer, "Light field", LucideIconKind.Crop),
         Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId => new(analyzer, $"Fluoro {analyzer.Modality}", LucideIconKind.Radiation),
         Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId => new(analyzer, "Ultrasound", LucideIconKind.AudioWaveform),
         _ => new(analyzer, analyzer.Name, LucideIconKind.Crosshair),

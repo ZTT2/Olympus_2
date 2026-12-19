@@ -34,6 +34,8 @@
         <!-- SQLite3 Multiple Ciphers (SQLite with encryption), opened in the SQLCipher 4 format (rev. 2 Stage 1d, D148). -->
         <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.7.1" />
         <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
+        <!-- Live meter link (B3.27): serial ports over USB; part of the .NET runtime libraries, MIT. -->
+        <PackageVersion Include="System.IO.Ports" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
         <PackageVersion Include="NAudio.WinMM" Version="3.3.0" />
