@@ -360,6 +360,8 @@ public static class DicomFileReader
         ("Sequence", DicomTag.SequenceName),
         ("Coil", DicomTag.ReceiveCoilName),
         ("Field strength", DicomTag.MagneticFieldStrength),
+        ("SID", DicomTag.DistanceSourceToDetector),
+        ("SOD", DicomTag.DistanceSourceToPatient),
         (Models.Imaging.ExposureIndexReading.EiName, DicomTag.ExposureIndex),
         (Models.Imaging.ExposureIndexReading.TargetName, DicomTag.TargetExposureIndex),
         (Models.Imaging.ExposureIndexReading.DiName, DicomTag.DeviationIndex),
