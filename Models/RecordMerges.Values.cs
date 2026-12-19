@@ -182,7 +182,7 @@ public static partial class MergeLabels
         ("TestIssues", "Follow-ups"), ("UnitDownMarks", "Marks of a unit down or back"), ("VisitRatings", "Visit ratings"),
         ("ServiceAgreements", "Service agreements"), ("ServiceAgreementLines", "Service agreements"), ("Quotes", "Quotes"), ("QuoteLines", "Quotes"),
         ("Invoices", "Invoices"), ("InvoiceLines", "Invoices"), ("OutsideWork", "Work outside an agreement"), ("VisitExpenses", "Visit expenses"), ("UnitReplacementPlans", "Replacement plans"),
-        ("SiteKeys", "Keys and badges"), ("LoneWorkerCheckIns", "Lone-worker check-ins"), ("UnitDowntime", "Unit downtime"), ("UnitDisplayFactors", "Display factors"), ("DoseExplainers", "Patient dose pages"), ("RadiationIncidents", "Radiation incidents"), ("NmSurveys", "NM surveys"), ("DecayStorageItems", "Decay-in-storage waste"), ("MrImplantChecks", "MR implant checks"),
+        ("SiteKeys", "Keys and badges"), ("LoneWorkerCheckIns", "Lone-worker check-ins"), ("UnitDowntime", "Unit downtime"), ("UnitDisplayFactors", "Display factors"), ("DoseExplainers", "Patient dose pages"), ("LegalHolds", "Legal holds"), ("RadiationIncidents", "Radiation incidents"), ("NmSurveys", "NM surveys"), ("DecayStorageItems", "Decay-in-storage waste"), ("MrImplantChecks", "MR implant checks"),
         ("TechniqueCharts", "Technique charts"), ("ScatterMaps", "Scatter maps")
     ];
 

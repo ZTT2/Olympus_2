@@ -21,6 +21,7 @@ public sealed class MergedLinksCoverageTests
         ["BadgeReaders.SiteID"] = "A right to read badge doses stays on the site it was given for: a merge gives nobody a new right (Q45).",
         ["EngineerFixes.UnitUid"] = "What the sync service noted when the answer came in; nothing reads it. The answer shows on the unit of its follow-up, which a merge moves " +
                                     "(ExpiringLinkAppTests.After_a_merge_of_two_units_the_answer_stands_on_the_kept_unit).",
+        ["LegalHolds.RecordUid"] = "A hold on one record names a test, dose report or image series, which a merge does not change; holds on a site or unit use SiteID and UnitID, which it moves (B3.28).",
         ["SimulatedStudies.SimulatedUnitID"] = "A link to SimulatedUnits, not to Units."
     };
 
