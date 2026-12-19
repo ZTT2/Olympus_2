@@ -732,6 +732,7 @@ public partial class HomeViewModel : PageViewModel
                 if (!CanOpenPhysicistApplications) return;
                 Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards => WhenShown(() => boards.AddTaskCommand.Execute(null)));
                 break;
+            case SearchActionKind.MonitorPatterns: OpenMonitorPatterns(); break;   // B3.04
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
                 break;

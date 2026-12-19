@@ -14,12 +14,12 @@ namespace Olympus.SyncService.Sync;
 /// </summary>
 public static class OwnRowsWriteCheck
 {
-    public const string Reminders = "Reminders", Watches = "Watches", ScheduledSends = "ScheduledSends";
+    public const string Reminders = "Reminders", Watches = "Watches", ScheduledSends = "ScheduledSends", LoneWorkerCheckIns = "LoneWorkerCheckIns";
     public const string UserColumn = "UserID";
 
     public static bool Covers(string table) =>
         string.Equals(table, Reminders, StringComparison.OrdinalIgnoreCase) || string.Equals(table, Watches, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(table, ScheduledSends, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(table, ScheduledSends, StringComparison.OrdinalIgnoreCase) || string.Equals(table, LoneWorkerCheckIns, StringComparison.OrdinalIgnoreCase);
 
     private static bool MayWrite(Account account) => AccessLevel.IsStaff(account.AccessLevel);
 
@@ -28,9 +28,29 @@ public static class OwnRowsWriteCheck
         if (!MayWrite(account) || account.UserUid is not { } me) return false;
         if (stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload))
             return stored.OwnerUid == me;
+        // A deleted buddy's account is emptied from the check-ins that named it, by an administrator's computer, the only account that deletes users (B3.02): the only change anyone but the owner may make.
+        if (string.Equals(table, LoneWorkerCheckIns, StringComparison.OrdinalIgnoreCase) && account.AccessLevel == AccessLevel.Administrator && stored is { Deleted: false } && stored.OwnerUid != me && storedPayload is not null
+            && SyncPayload.LinkUid(SyncPayload.Row(merged), "BuddyUserID") is null && SyncPayload.LinkUid(SyncPayload.Row(storedPayload), "BuddyUserID") is not null)
+        {
+            var (a, b) = ((JsonObject)merged.DeepClone(), (JsonObject)storedPayload.DeepClone());
+            SyncPayload.Row(a)["BuddyUserID"] = null;
+            SyncPayload.Row(b)["BuddyUserID"] = null;
+            return SyncPayload.Canonical(a) == SyncPayload.Canonical(b);
+        }
+
         if (SyncPayload.LinkUid(SyncPayload.Row(merged), UserColumn) != me) return false;
         if (stored is not null && stored.OwnerUid != me) return false;
+        if (string.Equals(table, LoneWorkerCheckIns, StringComparison.OrdinalIgnoreCase)) return CheckInAllowed(me, merged, storedPayload);
         return !string.Equals(table, ScheduledSends, StringComparison.OrdinalIgnoreCase) || SendAllowed(me, uid, merged, stored, storedPayload, rows);
+    }
+
+    /// <summary>A lone-worker check-in (B3.02): State is Active or Out, the buddy is someone else, and a row that is Out never changes again.</summary>
+    private static bool CheckInAllowed(string me, JsonObject merged, JsonObject? storedPayload)
+    {
+        var row = SyncPayload.Row(merged);
+        if (Text(row, "State") is not ("Active" or "Out")) return false;
+        if (SyncPayload.LinkUid(row, "BuddyUserID") == me) return false;
+        return storedPayload is null || Text(SyncPayload.Row(storedPayload), "State") != "Out";
     }
 
     /// <summary>

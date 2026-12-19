@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.LoneWorkerView"
+             x:DataType="vm:LoneWorkerViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Lone-Worker Check-In (B3.02): start with the minutes you expect and a buddy; I'm Out ends it. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Lone-Worker Check-In" Lead="{Binding Headline}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsStarting}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Working alone at a site? Say how long you expect to be and who should be told if you have not checked out by then. Press I'm Out when you leave." />
+                    <TextBox shadUi:ControlAssist.Label="Where" AutomationProperties.Name="Where" MaxLength="200" Text="{Binding Place}" PlaceholderText="Mercy North, CT room" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="I expect to be out in" AutomationProperties.Name="Time" ItemsSource="{Binding MinuteTexts}" SelectedItem="{Binding Minutes}" />
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Buddy" AutomationProperties.Name="Buddy" IsEnabled="{Binding HasBuddies}"
+                                  PlaceholderText="Choose a buddy" ItemsSource="{Binding Buddies}" SelectedItem="{Binding Buddy}" />
+                    </Grid>
+                    <CheckBox Content="Email my buddy too" IsChecked="{Binding EmailBuddy}" IsEnabled="{Binding CanEmail}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmailNote}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding !IsStarting}">
+                    <Border Classes="Callout">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding LeftText}" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Primary" Content="I'm Out" Command="{Binding CheckOutCommand}" />
+                        <Button Classes="Secondary" Content="Add 30 Minutes" Command="{Binding AddTimeCommand}" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ValidationMessage}" IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" PrimaryText="Start Check-In" PrimaryIcon="Check"
+                                   PrimaryCommand="{Binding StartCommand}" IsPrimaryEnabled="{Binding IsStarting}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

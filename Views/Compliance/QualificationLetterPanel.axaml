@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             x:Class="Olympus_2.Views.Compliance.QualificationLetterPanel"
+             x:DataType="vm:QualificationLetterPanelViewModel">
+    <!-- Qualification letter (B3.05): a PDF of the physicists' certifications, registrations, licences and education credits of one site and year. -->
+    <Border Classes="Panel">
+        <StackPanel>
+            <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Qualification letter" /></Border>
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="A letter for an accreditation or MQSA file: each physicist's certifications, state registrations and licences, and their education credits of the year. Nothing is sent. Only an administrator can include a colleague." />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <ComboBox Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Site" AutomationProperties.Name="Site"
+                              PlaceholderText="Choose a site" ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}" />
+                    <ComboBox shadUi:ControlAssist.Label="Year" AutomationProperties.Name="Year" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding People}" IsVisible="{Binding HasPeople}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LetterPersonChoice">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapSm}">
+                                <CheckBox IsChecked="{Binding IsChosen}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Hint}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" Text="Choose a site to list the physicists." IsVisible="{Binding !HasPeople}" />
+                <Button x:Name="LetterButton" Classes="Primary" HorizontalAlignment="Left" Content="Save Letter as PDF…" Command="{Binding SaveLetterCommand}" CommandParameter="{Binding #LetterButton}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

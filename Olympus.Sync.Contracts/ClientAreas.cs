@@ -117,6 +117,7 @@ public static class ClientAreas
         ["SiteContacts"] = "the site's own people; no unit",
         ["SiteFloorMaps"] = "the drawing of the site's floor; the units on it are UnitMapMarkers, which are limited",
         ["PracticeBrand"] = "the practice's name and logo",
+        ["OnCallRota"] = "the practice's own on-call physicist of the week, no site data",
         ["AppSettings"] = "practice rules, no site data",
         ["TestIntervals"] = "the practice's standard intervals, no site data",
         ["ReferenceUnitModels"] = "reference data, no site data",

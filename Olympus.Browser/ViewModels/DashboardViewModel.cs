@@ -36,6 +36,14 @@ public sealed partial class DashboardViewModel(ClientSession session, Action<str
     [ObservableProperty]
     public partial string Summary { get; private set; } = "";
 
+    /// <summary>This week's on-call physicist (B3.03), empty when the practice has none entered.</summary>
+    [ObservableProperty]
+    public partial string OnCallText { get; private set; } = "";
+
+    public bool HasOnCall => OnCallText.Length > 0;
+
+    partial void OnOnCallTextChanged(string value) => OnPropertyChanged(nameof(HasOnCall));
+
     protected override async Task<bool> ReadAsync(Func<bool> isCurrent)
     {
         var dashboard = await session.DashboardAsync();
@@ -45,6 +53,7 @@ public sealed partial class DashboardViewModel(ClientSession session, Action<str
                 .Select(u => new UnitRow(u.Label, PageFormat.Join(u.Modality, u.Room), UnitStatusWord.Of(u.State, u.NextDue, dashboard.Today),
                     new RelayCommand(() => openUnit(u.UnitUid)))).ToList(),
             new RelayCommand(() => showSiteUnits(s.SiteName)))).ToList();
+        OnCallText = ClientOnCall.ForDay(dashboard.OnCall, DateOnly.FromDateTime(DateTime.Today)) is { Count: > 0 } onCall ? "On call this week: " + string.Join("; ", onCall.Select(o => o.Text)) : "";
         var (overdue, dueSoon) = (dashboard.Sites.Sum(s => s.Overdue), dashboard.Sites.Sum(s => s.DueSoon));
         Summary = overdue + dueSoon == 0
             ? "No unit is overdue or due in the next 30 days."

@@ -40,8 +40,13 @@ public sealed class CredentialsTabViewModel : ComplianceTabViewModel
 
     public override bool CanAdd => Credentials.Holds(GlobalConfig.currentUser);
 
+    private QualificationLetterPanelViewModel? _letter;
+
+    public override QualificationLetterPanelViewModel? LetterPanel => _letter ??= new QualificationLetterPanelViewModel(_today);
+
     protected override IEnumerable<ComplianceRow> Read()
     {
+        LetterPanel!.SetSites(SiteNames(null, Sites));
         var today = _today();
         _byId.Clear();
         foreach (var row in Credentials.For(GlobalConfig.currentUser))

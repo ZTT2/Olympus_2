@@ -344,6 +344,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         var row = new JsonObject();
         if (table.Owner is { } owner && owner != SyncSchema.UidColumn) row[owner] = Link(me);
         if (tableName == "ScheduledSends") row["State"] = "Queued";   // a push may only queue a send (QoL B1)
+        if (tableName == "LoneWorkerCheckIns") row["State"] = "Active";   // a check-in is Active or Out (B3.02)
         var payload = SyncPayload.Compose(table, row, null);
 
         // A new record: administrators always; physicists anything but an account and the administrator-only settings (D297);
@@ -384,7 +385,7 @@ public sealed class ScopeAndAccountTests : IDisposable
         // VisitAnswers and RequestedDocuments: the Client Dashboard's visit answers (BRD.17) and the documents asked in Messages (MSG.04).
         Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "RequestedDocuments", "ResourceShares", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "SiteTestRules", "Sites",
             "TestIssues", "TestSessions", "UnitDownMarks", "UnitMapMarkers", "UnitReports", "Units", "VisitAnswers" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
-        Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
+        Assert.Equal(new[] { "AppSettings", "OnCallRota", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportSnippets", "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.

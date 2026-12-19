@@ -54,6 +54,9 @@ public sealed partial class SiteWorkspaceViewModel
         _ideaDialogsRegistered = true;
         UnitTabDialogs.Ensure<SiteAccessEditorView, SiteAccessEditorViewModel>(Dialog);
         UnitTabDialogs.Ensure<SiteTestRulesEditorView, SiteTestRulesEditorViewModel>(Dialog);
+        UnitTabDialogs.Ensure<SiteKeysView, SiteKeysViewModel>(Dialog);
+        UnitTabDialogs.Ensure<LoneWorkerView, LoneWorkerViewModel>(Dialog);
+        UnitTabDialogs.Ensure<UnitDowntimeView, UnitDowntimeViewModel>(Dialog);
         UnitTabDialogs.Ensure<DecisionNoteView, DecisionNoteViewModel>(Dialog);
         UnitTabDialogs.Ensure<ReportEmailView, ReportEmailViewModel>(Dialog);
         UnitTabDialogs.Ensure<VisitCompareView, VisitCompareViewModel>(Dialog);
@@ -89,6 +92,7 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>The unit's pinned notes as a details-pane section (nothing when it has none).</summary>
     private static IEnumerable<WorkspaceSection> NoteSections(WorkspaceRecordData r, Units unit)
     {
+        foreach (var section in DowntimeSections(r, unit)) yield return section;
         var notes = UnitNotes.Of(r.PinnedNotes, unit.id);
         if (notes.Count == 0) yield break;
         yield return new WorkspaceSection("Pinned notes", notes.Select(n => $"{n.Body} ({n.Byline})").ToList());
@@ -342,6 +346,8 @@ public sealed partial class SiteWorkspaceViewModel
         if (documentsAt >= 0) l[documentsAt] = DocumentsCard(r, l[documentsAt]);
         if (PinnedNotesCard(r) is { } pinned) l.Insert(0, pinned);
         if (AccessCard(r) is { } access) rr.Insert(Math.Min(1, rr.Count), access);
+        if (KeysCard(r) is { } keys) rr.Insert(Math.Min(2, rr.Count), keys);
+        if (DowntimeCard(r) is { } downtime) rr.Insert(Math.Min(3, rr.Count), downtime);
         if (AgreementCard(r) is { } agreement) rr.Insert(0, agreement);
         if (RatingsCard(r) is { } ratings) rr.Insert(Math.Max(0, rr.Count - 1), ratings);   // above Activity
         return (l, rr);
@@ -352,6 +358,7 @@ public sealed partial class SiteWorkspaceViewModel
     {
         yield return WorkspaceAction.Of("Copy Summary", () => CopySummary(r, unit));
         if (ClientAccess.CanEdit(GlobalConfig.currentUser)) yield return WorkspaceAction.Of("Pin Note…", () => PinNote(unit));
+        if (ClientAccess.CanEdit(GlobalConfig.currentUser)) yield return WorkspaceAction.Of("Unit Downtime…", () => OpenDowntime(r));
         if (RemindMeAction(ReminderKind.Unit, "Units", unit.id, Units.MakeModelLabel(unit)) is { } remind) yield return remind;
         if (WatchAction(unit.id, null, "Unit") is { } watch) yield return watch;
     }
@@ -372,6 +379,8 @@ public sealed partial class SiteWorkspaceViewModel
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
         {
             yield return WorkspaceAction.Of("Access and Rules…", () => EditAccess(r));
+            yield return WorkspaceAction.Of("Keys and Badges…", () => OpenKeys(r));
+            yield return WorkspaceAction.Of("Unit Downtime…", () => OpenDowntime(r));
             if (r.Site.SiteID is { } prepSite)
                 yield return WorkspaceAction.Of("Visit Prep List…", () =>
                 {
@@ -380,6 +389,13 @@ public sealed partial class SiteWorkspaceViewModel
             yield return WorkspaceAction.Of("Test Intervals and Rules…", () => EditTestRules(r));
             if (SiteDocumentReminders.Due(r.Documents, r.Today).Count > 0)
                 yield return WorkspaceAction.Of("Add Expiry Reminders", () => AddExpiryReminders(r));
+        }
+
+        if (CanStartTest)
+        {
+            var loneOn = LoneWorkerCheckIns.IsOn();
+            if (loneOn) yield return WorkspaceAction.Of("Lone-Worker Check-In…", () => OpenLoneWorker(r));
+            yield return WorkspaceAction.Of(loneOn ? "Turn Off Lone-Worker Check-In" : "Turn On Lone-Worker Check-In", () => { SiteWorkspaceViewStore.SaveLoneWorker(!loneOn); ReloadRecord(); });
         }
 
         yield return WorkspaceAction.Of(ShowUnitTrends ? "Hide Trend Column" : "Show Trend Column", ToggleUnitTrends);

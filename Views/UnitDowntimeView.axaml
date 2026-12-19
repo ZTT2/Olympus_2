@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.UnitDowntimeView"
+             x:DataType="vm:UnitDowntimeViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Unit downtime (B3.06): days out of service per unit and year. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Unit Downtime" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Classes="EmptyState" IsVisible="{Binding !HasUnits}">
+                    <TextBlock Classes="Body" Text="This site has no units." />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasUnits}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Unit" AutomationProperties.Name="Unit" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding Unit}" />
+                        <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" shadUi:ControlAssist.Label="Year" AutomationProperties.Name="Year" ItemsSource="{Binding YearChoices}" SelectedItem="{Binding Year}" />
+                    </Grid>
+                    <TextBlock Classes="ItemTitle" Text="{Binding Summary}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Counts whole calendar days. Down marks the practice confirmed count on their own; a service call or follow-up counts only when you tick that it took the unit down." />
+                    <TextBlock Classes="Hint" Text="Nothing recorded for this year." IsVisible="{Binding HasNoPeriods}" />
+                    <ItemsControl ItemsSource="{Binding Periods}" IsVisible="{Binding !HasNoPeriods}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DowntimePeriodRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource ListRowMargin}">
+                                    <StackPanel Spacing="0" VerticalAlignment="Center">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding CanRemove}" ToolTip.Tip="Remove this period" AutomationProperties.Name="Remove"
+                                            Command="{Binding $parent[UserControl].((vm:UnitDowntimeViewModel)DataContext).RemovePeriodCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Classes="Panel" IsVisible="{Binding HasCandidates}">
+                        <StackPanel>
+                            <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Service calls and follow-ups" /></Border>
+                            <ItemsControl Margin="{DynamicResource SectionPadding}" ItemsSource="{Binding Candidates}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DowntimeCandidateRow">
+                                        <CheckBox IsChecked="{Binding TookDown}" AutomationProperties.Name="{Binding Title}">
+                                            <StackPanel Spacing="0">
+                                                <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Caption" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Hint" Margin="{DynamicResource SectionPadding}" Text="Tick the ones that took the unit out of service." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Add a period" /></Border>
+                            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <controls:DateField Label="Went down" SelectedDate="{Binding From}" />
+                                    <controls:DateField Grid.Column="1" Label="Back in service (empty: still down)" SelectedDate="{Binding To}" />
+                                </Grid>
+                                <TextBox shadUi:ControlAssist.Label="Reason (optional)" AutomationProperties.Name="Reason" MaxLength="300" Text="{Binding Reason}" />
+                                <Button Classes="Secondary" HorizontalAlignment="Left" Content="Add Period" Command="{Binding AddPeriodCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -15,7 +15,7 @@ namespace Olympus.SyncService.Sync;
 public sealed class ClientReadService(PullService pull)
 {
     private static readonly IReadOnlySet<string> Tables =
-        new HashSet<string>(StringComparer.Ordinal) { "Sites", "Units", "TestSessions", "SiteTestRules", "TestIntervals" };
+        new HashSet<string>(StringComparer.Ordinal) { "Sites", "Units", "TestSessions", "SiteTestRules", "TestIntervals", "OnCallRota" };
 
     public ClientDashboardResponse Dashboard(Account account, DateOnly today)
     {
@@ -36,7 +36,10 @@ public sealed class ClientReadService(PullService pull)
                 .Select(s => new ClientDashboardSite(s, view.Sites[s], 0, 0, 0, [])))
             .OrderBy(s => s.SiteName, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new ClientDashboardResponse(today, result);
+        // The weeks either side of the service's UTC week too: the client picks its own local week.
+        var week = ClientOnCall.Monday(today);
+        var onCall = view.OnCall.Where(o => o.Week >= week.AddDays(-7) && o.Week <= week.AddDays(7)).Select(o => o.Line).ToList();
+        return new ClientDashboardResponse(today, result, onCall);
     }
 
     public ClientUnitsResponse Units(Account account, DateOnly today)
@@ -94,6 +97,10 @@ public sealed class ClientReadService(PullService pull)
                     if (SyncPayload.LinkUid(row, "SiteID") is { } site)
                         view.Rules[(site, Modality(Text(row, "Modality")))] = Number(row, "IntervalMonths");
                     break;
+                case "OnCallRota":
+                    if (Date(row, "WeekStart") is { } weekStart && Text(row, "PersonName") is { Length: > 0 } person)
+                        view.OnCall.Add((weekStart, new ClientOnCall(person, Text(row, "Phone"), Text(row, "Hours"), weekStart)));
+                    break;
                 case "TestIntervals":
                     // The modality is the row's local key and is not on the wire; the Uid is made from it (StandardUid).
                     view.Standard[change.Uid] = Number(row, "IntervalMonths");
@@ -121,6 +128,7 @@ public sealed class ClientReadService(PullService pull)
         public Dictionary<string, string> Sites { get; } = new(StringComparer.Ordinal);
         public List<UnitRow> Units { get; } = [];
         public List<SessionRow> Sessions { get; } = [];
+        public List<(DateOnly Week, ClientOnCall Line)> OnCall { get; } = [];
         public Dictionary<string, DateOnly> LastTested { get; } = new(StringComparer.Ordinal);
         public Dictionary<(string Site, string Modality), int?> Rules { get; } = new();
         public Dictionary<string, int?> Standard { get; } = new(StringComparer.Ordinal);   // by TestIntervals Uid

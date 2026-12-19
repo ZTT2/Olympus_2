@@ -96,6 +96,7 @@
         <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}">
             <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             <controls:Banner Tone="Info" Text="{Binding Notice}" />
+            <controls:Banner Tone="Info" Text="{Binding OnCallText}" />
         </StackPanel>
 
         <!-- ============ CDB-02: Waiting on you, one action per row; one line when nothing waits ============ -->

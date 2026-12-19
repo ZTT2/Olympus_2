@@ -173,3 +173,7 @@ UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear Re
 EngineerFixes: ID TestIssueUid UnitUid LinkUid FollowUp UnitLabel ProblemText AskedBy EngineerName Company WorkDone Parts FixDate FileName ReceivedDate State DecidedBy DecidedDate DecisionNote ServiceCallUid Uid
 Regulations: ID Jurisdiction Modality Citation Title Requirement Url EffectiveDate ReviewDate ReviewedDate ReviewedBy Notes BuiltInKey CreatedDate ModifiedDate Uid
 RegulatoryRequirements: ID Jurisdiction Modality Topic Requirement LimitText Frequency Citation Url Status BuiltInKey CreatedDate ModifiedDate Uid
+SiteKeys: ID SiteID Kind Label Identifier HolderUserID HolderName OutDate DueBackDate ReturnedDate LostDate Notes Uid
+LoneWorkerCheckIns: ID UserID BuddyUserID SiteID Place StartedAt ExpectedEnd State EndedAt SendToken Uid
+OnCallRota: ID WeekStart UserID PersonName Phone Hours Notes Uid
+UnitDowntime: ID UnitID Kind ServiceCallID IssueID FromDate ToDate Reason Uid

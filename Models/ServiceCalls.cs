@@ -218,6 +218,7 @@ public static class ServiceCalls
         foreach (var issueId in Db.Query(transaction, "SELECT ID FROM TestIssues WHERE ServiceCallID = $id", r => r.GetInt32(0), ("$id", id)))
             AuditTrail.Record(transaction, IssueEntity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "ServiceCall", label, null);
         Db.Execute(transaction, "UPDATE TestIssues SET ServiceCallID = NULL WHERE ServiceCallID = $id", ("$id", id));
+        UnitDowntime.ForgetServiceCall(transaction, id);
         Db.Execute(transaction, "DELETE FROM ServiceCalls WHERE ID = $id", ("$id", id));
     }
 

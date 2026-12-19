@@ -16,6 +16,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
             <views:PracticeNoticeCard DataContext="{Binding PracticeNoticeEditor}" />
+            <views:OnCallRotaCard DataContext="{Binding OnCallRotaEditor}" />
             <Border Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
