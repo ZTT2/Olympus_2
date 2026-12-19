@@ -17,3 +17,4 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 ## Log
 - 2026-12-18: picks received (35), docs written, baseline check on master 2.104.1 running.
 - 2026-12-18: baseline full Run-Tests on master in the cloud: 58 min, one Olympus_2.Tests shard OOM-killed (exit 137) while 3 workers built, JoiningTests sync test timed out under load. Rule from now: workers run the Release build + filtered tests only; the lead runs the full suite at merge with workers idle (try `-Shards 2`). Run-Tests' backlog check calls `powershell`, absent on Linux (harmless).
+- 2026-12-19 00:55Z: usage limit hit; all workers stopped and were resumed ~03:55Z. State then: G3 done + review fixes (02a3b58, awaiting full suite + merge); G1 968e10c; G2 d96bec3 (+uncommitted); G4 uncommitted only; G5 2a7554e (B3.21 done). If a session dies, resume from each branch's last commit and the dirty worktree under /home/user/wt.
