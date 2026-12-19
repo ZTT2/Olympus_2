@@ -32,11 +32,11 @@ public partial class SettingsViewModel
     internal Func<AppUpdateChannel, bool> SaveAppUpdateChannel { get; set; } = AppUpdates.SetChannel;
 
     /// <summary>The kept version (null: none); tests set their own reader.</summary>
-    internal Func<RollbackPoint?> RollbackPointSource { get; set; } = () => AppRollback.Load();
+    internal Func<RollbackPoint?> RollbackPointSource { get; set; } = () => AppRollback.Load(AppUpdates.Backend.InstalledVersion);
 
     /// <summary>Runs the roll back (restore database?) and returns the message on failure; tests replace it.</summary>
     internal Func<bool, Task<string?>> RunRollBack { get; set; } = restore => AppRollback.RollBackAsync(AppUpdates.Backend, AppUpdates.Current,
-        restore, DateTime.Now, version =>
+        restore, version =>
         {
             AppUpdates.Settings.SkipVersion = version;
             AppUpdates.Settings.Save();
@@ -57,11 +57,14 @@ public partial class SettingsViewModel
     /// <summary>The confirmation's text: what happens.</summary>
     [ObservableProperty] private string _rollBackQuestion = string.Empty;
 
-    /// <summary>A database snapshot was kept: the "also restore" box shows.</summary>
+    /// <summary>A database snapshot of this practice was kept: the "also restore" box shows.</summary>
     [ObservableProperty] private bool _rollBackHasDatabase;
 
-    /// <summary>Also restore the database snapshot from before the update (on by default when there is one).</summary>
-    [ObservableProperty] private bool _rollBackRestoresDatabase = true;
+    /// <summary>Also restore the database snapshot from before the update. Off by default: it removes what was entered since.</summary>
+    [ObservableProperty] private bool _rollBackRestoresDatabase;
+
+    /// <summary>The "also restore" box's text, with the snapshot's date.</summary>
+    [ObservableProperty] private string _rollBackRestoreText = string.Empty;
 
     /// <summary>What the last roll back said when it failed; empty otherwise.</summary>
     [ObservableProperty] private string _rollBackMessage = string.Empty;
@@ -82,17 +85,20 @@ public partial class SettingsViewModel
     {
         var point = GlobalConfig.currentUser?.IsAdministrator == true && AppUpdater.State != AppUpdateState.NotInstalled
             ? RollbackPointSource() : null;
-        CanRollBack = point is not null && !AppUpdater.IsRollingBack;
-        if (point is null)
+        CanRollBack = point is { Pending: false } && !AppUpdater.IsRollingBack;
+        if (point is null || !CanRollBack)
         {
             IsRollBackConfirmShown = false;
             return;
         }
 
-        RollBackHasDatabase = point.HasDatabase;
-        RollBackRestoresDatabase = point.HasDatabase;
+        var snapshotAt = (point.SnapshotAt ?? point.KeptAt).ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+        RollBackHasDatabase = point.CanRestoreIn(GlobalConfig.appFolder);
+        RollBackRestoresDatabase = false;
+        RollBackRestoreText = $"Also restore the database snapshot from {snapshotAt}. Everything entered since then is removed " +
+                              "(today's database is kept as a safety backup).";
         RollBackSummary = $"{point.PreviousVersion} · kept on this computer · {BackupService.FormatSize(point.PackageBytes)}" +
-                          (point.HasDatabase ? $" · with a database snapshot from {point.KeptAt:g}" : string.Empty);
+                          (RollBackHasDatabase ? $" · with a database snapshot from {snapshotAt}" : string.Empty);
         RollBackQuestion = $"Roll back to Olympus {point.PreviousVersion}? Olympus closes, installs {point.PreviousVersion} and starts again. " +
                            $"Olympus {point.UpdatedTo} is not installed again; a newer version installs as usual.";
     }
@@ -102,8 +108,8 @@ public partial class SettingsViewModel
         if (_loadingAppUpdateChannel) return;
         var channel = value == PilotChannelLabel ? AppUpdateChannel.Pilot : AppUpdateChannel.Everyone;
         if (!SaveAppUpdateChannel(channel)) RollBackMessage = "Could not save the update channel.";
-        // The new channel is asked at once on an installed copy.
-        if (CanCheckForUpdates) CheckForUpdates();
+        // The new channel is asked at once on an installed copy; an update downloaded from the old one that it lacks is dropped.
+        AppUpdateCheckTask = AppUpdater.ChannelChangedAsync();
     }
 
     [RelayCommand]

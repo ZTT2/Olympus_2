@@ -69,7 +69,11 @@ public sealed class AppUpdateChoicesTests
         SignIn("Admin");
         var restarts = 0;
         var restoreAsked = new List<bool>();
-        var point = Point with { DatabaseFile = typeof(AppUpdateChoicesTests).Assembly.Location };
+        var point = Point with
+        {
+            DatabaseFile = typeof(AppUpdateChoicesTests).Assembly.Location, DataFolder = GlobalConfig.appFolder,
+            SnapshotAt = new DateTime(2026, 12, 13, 17, 57, 0),
+        };
         var settings = New(new AppUpdateSettings(), [], point);
         settings.RunRollBack = restore =>
         {
@@ -87,18 +91,44 @@ public sealed class AppUpdateChoicesTests
         settings.AskRollBackCommand.Execute(null);
         Assert.True(settings.IsRollBackConfirmShown);
         Assert.StartsWith("Roll back to Olympus 2.89.8?", settings.RollBackQuestion);
-        Assert.True(settings.RollBackRestoresDatabase);
+        Assert.True(settings.RollBackHasDatabase);
+        Assert.False(settings.RollBackRestoresDatabase);   // off unless asked: it removes what was entered since
+        var snapshotAt = new DateTime(2026, 12, 13, 17, 57, 0).ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+        Assert.Equal($"Also restore the database snapshot from {snapshotAt}. Everything entered since then is removed " +
+                     "(today's database is kept as a safety backup).", settings.RollBackRestoreText);
 
         await settings.ConfirmRollBackCommand.ExecuteAsync(null);   // fails: says so, no restart
         Assert.Equal("The roll back did not work: disk full", settings.RollBackMessage);
         Assert.Equal(0, restarts);
 
-        settings.RollBackRestoresDatabase = false;
+        settings.RollBackRestoresDatabase = true;
         await settings.ConfirmRollBackCommand.ExecuteAsync(null);
-        Assert.Equal([true, false], restoreAsked);
+        Assert.Equal([false, true], restoreAsked);
         Assert.Equal(1, restarts);
         Assert.False(settings.CanRollBack);
         settings.Dispose();
+        GlobalConfig.currentUser = null;
+    }
+
+    [AvaloniaFact]
+    public void A_snapshot_of_another_practice_and_a_pending_roll_back_are_not_offered()
+    {
+        using var db = TestDatabase.Create();
+        SignIn("Admin");
+        var other = New(new AppUpdateSettings(), [], Point with
+        {
+            DatabaseFile = typeof(AppUpdateChoicesTests).Assembly.Location, DataFolder = Path.Combine(Path.GetTempPath(), "another practice"),
+        });
+        other.ShowSection(SettingsViewModel.AboutSection);
+        Assert.True(other.CanRollBack);
+        Assert.False(other.RollBackHasDatabase);
+        Assert.DoesNotContain("snapshot", other.RollBackSummary);
+        other.Dispose();
+
+        var pending = New(new AppUpdateSettings(), [], Point with { Pending = true });
+        pending.ShowSection(SettingsViewModel.AboutSection);
+        Assert.False(pending.CanRollBack);
+        pending.Dispose();
         GlobalConfig.currentUser = null;
     }
 

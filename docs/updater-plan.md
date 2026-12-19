@@ -121,8 +121,10 @@ channels never overwrite each other's files.
    `./Packaging/release.sh --channel pilot` on the Mac). Only computers on the pilot channel see it. The run keeps its
    build (`artifacts\release-win-pilot\publish` plus `version.txt`; on the Mac `artifacts/release-osx-pilot/app/Olympus.app`).
 2. **Join the pilot:** Settings › About Olympus › Update channel › Pilot (per computer, saved in `app-updates.json` in the
-   data folder). The next check asks the pilot channel (`UpdateOptions.ExplicitChannel`); Everyone sets `win`/`osx`
-   explicitly too, so a copy installed from the pilot Setup can come back.
+   per-computer folder `Olympus/AppUpdates`, beside the practice folders: the install is per computer, not per practice).
+   A pilot computer checks both channels (`win-pilot` and `win`) and takes the higher version, so it never misses a normal
+   release or falls below `MinimumAppVersion`. Everyone sets `win`/`osx` explicitly, so a copy installed from the pilot
+   Setup can come back.
 3. **Promote:** when the pilot version has been quiet for a few days, `.\Packaging\release.ps1 -Promote` on the same PC
    (and `release.sh --promote` on the Mac). It checks that `releases.win-pilot.json` has `<Version>` and the everyone
    channel does not, packs the kept pilot build again with `--channel win` (the same files, so what ran on the pilot is
@@ -130,34 +132,44 @@ channels never overwrite each other's files.
    (another pilot run since): release to everyone without `-Promote`.
 4. **Leaving the pilot** never goes back to an older version (no downgrade): the computer stays on its pilot version
    until everyone's channel has a version at least as new. After a promote the versions are equal, so nothing installs.
+   A pilot version already downloaded and not installed yet is deleted when the new channel does not offer it
+   (`AppUpdater.ChannelChangedAsync`), so no exit or start installs it.
 
 ### Roll back (B3.13)
 
-Velopack never downgrades by itself, so Olympus keeps what it needs just before a newer version installs:
+Velopack never downgrades by itself, and its download of a new version ends by deleting every other package
+(`CleanPackagesExcept`), the installed version's included. So Olympus keeps what it needs in two steps:
 
-- **When:** in the exit path (`AppUpdater.ApplyOnExit` → `BeforeApply`) and in the launch update window, right before
-  the install. Not before a roll back.
-- **What** (`AppRollback.KeepPrevious`, in `Updates/previous` in the data folder, replacing what the last update kept):
-  the installed version's full package from Velopack's packages folder (`*-<version>[-channel]-full.nupkg`), a feed
-  index (`releases.win.json`, `releases.win-pilot.json`, or the `osx` pair) naming it with its SHA-1/SHA-256 and size,
-  a database snapshot (`database-before-update.db`: a backup on exit; a file copy at launch, when the database is
-  closed and its key not read yet) and `rollback.json`. Never throws: a failure is logged and the update goes on.
+- **Before the download** (`AppUpdater.BeforeDownload`, and in the launch update window before its download):
+  `AppRollback.KeepPackage` copies the installed version's full package (`*-<version>[-channel]-full.nupkg`) from
+  Velopack's packages folder to `Olympus/AppUpdates/previous` (per computer), writes a feed index for it
+  (`releases.win.json`, `releases.win-pilot.json`, or the `osx` pair, with SHA-1/SHA-256 and size) and `rollback.json`.
+  A second update found before the restart keeps the same package and only changes the target version.
+- **Just before the install** (exit path `BeforeApply`, launch window): `AppRollback.KeepSnapshot` takes a database
+  snapshot in the open practice's data folder (`Updates/database-before-update.db`: a backup on exit, a file copy at
+  launch when the database is closed and its key not read yet) and records the practice on the point.
+- Never throws: a failure is logged and the update goes on.
 - **Roll back:** Settings › About Olympus › Previous version › Roll Back… (administrators, installed copies, when a
-  version is kept). The confirmation says what happens and offers "Also restore the database from before the update"
-  (on when a snapshot exists; the current database is kept as the usual before-restore safety backup). Roll Back and
-  Restart: reads the kept folder with `AllowVersionDowngrade` (`IAppUpdateBackend.CheckFolderAsync`), downloads it
-  (a local copy), restores the snapshot (`BackupService.Restore`), saves the newer version as `SkipVersion` in
-  `app-updates.json`, hands the version to the updater (`AppUpdater.RollBackTo`) and restarts Olympus through the
-  normal exit path, which installs it. The background check and the launch check skip `SkipVersion`; the next
-  higher version installs as usual. A failure before the restore changes nothing and says why.
-- **Limits:** only the last update can be rolled back; the restored snapshot is upgraded to the running version's schema
-  by the restore (older versions ignore extra columns). Not tried on a real install yet: the first real roll back is the
+  version is kept and is not the installed one: a point left by an update that never installed is ignored). The
+  confirmation says what happens. "Also restore the database snapshot from <date>. Everything entered since then is
+  removed" is **off** by default and shows only when the snapshot belongs to the open practice. Roll Back and Restart
+  reads the kept folder with `AllowVersionDowngrade` (`IAppUpdateBackend.CheckFolderAsync`), downloads it (a local copy),
+  marks the point **pending** (with the restore choice), saves the newer version as `SkipVersion` in `app-updates.json`,
+  hands the version to the updater (`AppUpdater.RollBackTo`) and restarts through the normal exit path, which installs it.
+  The database is not touched yet.
+- **The older version's first start** (`AppRollback.FinishAtStart`, in `App.StartOlympus` before the database opens):
+  running the kept version, it restores the snapshot when asked (a file swap of the closed database; the current one is
+  copied to Backups as an "Olympus before restore" safety copy; the schema step then upgrades as usual) and deletes the
+  kept folder. Still on the newer version (the restart was cancelled or the install failed): the point is no longer
+  pending, Roll Back… is offered again and the newer version is no longer skipped.
+- The background check and the launch check skip `SkipVersion`; the next higher version installs as usual.
+- **Limits:** only the last update can be rolled back. Not tried on a real install yet: the first real roll back is the
   test (check the Olympus log, "App updates: …" lines, and `velopack_Olympus.log`).
 
 ### Smoke test (B3.14)
 
 `Olympus_2 --smoke-test <folder>` (`Services/ReleaseSmoke.cs`): a new data folder `<folder>/data` (never the user's, its
-own database key), no launch update, no background work. It adds the demonstration data, signs in as the administrator
+own database key), no launch update, no background work, no taskbar list, Windows Hello or exit install. It adds the demonstration data, signs in as the administrator
 (no password), opens each sidebar page (`ReleaseSmoke.Pages`, kept equal to the screenshot tests' list by a test) and
 after 1.5 s checks: no ERROR line in the log (an unhandled UI error is logged and, in this mode, shows no message box),
 the main window's UI scale inside the allowed range (unless forced), equal to `UiScaleService.CurrentScale`, and the

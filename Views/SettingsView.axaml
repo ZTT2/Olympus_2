@@ -1119,8 +1119,9 @@
                                         <StackPanel x:Name="RollBackConfirmPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsRollBackConfirmShown}">
                                             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RollBackQuestion}"
                                                        Foreground="{DynamicResource WarningForegroundColor}" />
-                                            <CheckBox x:Name="RollBackRestoresDatabaseBox" IsVisible="{Binding RollBackHasDatabase}" IsChecked="{Binding RollBackRestoresDatabase}"
-                                                      Content="Also restore the database from before the update (today's database is kept as a safety backup)" />
+                                            <CheckBox x:Name="RollBackRestoresDatabaseBox" IsVisible="{Binding RollBackHasDatabase}" IsChecked="{Binding RollBackRestoresDatabase}">
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding RollBackRestoreText}" />
+                                            </CheckBox>
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                 <Button Classes="Secondary" Content="Cancel" Command="{Binding CancelRollBackCommand}" />
                                                 <Button x:Name="ConfirmRollBackButton" Classes="Primary" Command="{Binding ConfirmRollBackCommand}">
