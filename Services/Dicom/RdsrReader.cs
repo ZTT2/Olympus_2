@@ -76,11 +76,23 @@ public static class RdsrReader
             KapTotalGyCm2 = state.DapTotal,
             AirKermaTotalMgy = state.RpTotal,
             Acquisitions = state.Acquisitions.Select(a => a.Build()).ToList(),
+            OperatorName = OperatorOf(ds),
+            MammoEvents = MammoRdsr.Events(ds),
             PatientAgeYears = RdsrStudy.AgeYears(DicomFileReader.Text(ds, DicomTag.PatientAge)),
             PatientWeightKg = double.TryParse(DicomFileReader.Text(ds, DicomTag.PatientWeight), NumberStyles.Float, CultureInfo.InvariantCulture, out var kg)
                               && double.IsFinite(kg) && kg > 0 ? kg : null,
             IrradiationEvents = state.Events.Select(e => e.Build()).OfType<SkinDoseEvent>().ToList(),
         };
+    }
+
+    /// <summary>Operators' Name, else Performing Physician's Name, as "Last, First" (DICOM "Last^First^Middle"); null when blank.</summary>
+    internal static string? OperatorOf(DicomDataset ds) =>
+        PersonName(DicomFileReader.Text(ds, DicomTag.OperatorsName)) ?? PersonName(DicomFileReader.Text(ds, DicomTag.PerformingPhysicianName));
+
+    internal static string? PersonName(string? dicomName)
+    {
+        var parts = (dicomName ?? string.Empty).Split('^', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 0 ? null : parts.Length == 1 ? parts[0] : $"{parts[0]}, {string.Join(' ', parts.Skip(1))}";
     }
 
     /// <summary>The report in a file; null when the file is not DICOM or not a dose report.</summary>

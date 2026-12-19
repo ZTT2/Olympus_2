@@ -178,6 +178,8 @@ public static class DatabaseSchema
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
+        MammoExams.CreateTables();   // B5.17
+        Olympus_2.Models.MrProtocolLibrary.CreateTables();   // B5.19
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
         ShieldingManager.CreateTables();

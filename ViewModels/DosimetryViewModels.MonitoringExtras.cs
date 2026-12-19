@@ -24,10 +24,11 @@ public partial class DosimetryViewModel
 {
     public const string MonitorCt = "CT protocols", MonitorPaediatric = "Paediatric CT bands", MonitorProjection = "X-ray and fluoroscopy";
 
-    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection };
+    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection, MonitorOperators, MonitorMammo, MonitorMr };
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCtMonitoring), nameof(IsPaediatricMonitoring), nameof(IsProjectionMonitoring), nameof(MonitoringSourceText))]
+    [NotifyPropertyChangedFor(nameof(IsCtMonitoring), nameof(IsPaediatricMonitoring), nameof(IsProjectionMonitoring), nameof(MonitoringSourceText),
+        nameof(IsOperatorMonitoring), nameof(IsMammoMonitoring), nameof(IsMrMonitoring), nameof(IsMoreMonitoring), nameof(ImportButtonText), nameof(ImportButtonTip))]
     private string _monitoringShow = MonitorCt;
 
     public bool IsCtMonitoring => MonitoringShow == MonitorCt;
@@ -40,10 +41,15 @@ public partial class DosimetryViewModel
         MonitorPaediatric => DoseMonitoringTrends.PaediatricSource + " A band needs the patient's age (and weight for chest) in the dose report.",
         MonitorProjection => "KAP and Ka,r from the units' dose reports. The last column counts studies whose Ka,r (at the reference point, not the skin) " +
                              "reaches the practice's lowest fluoroscopy notification level.",
+        MonitorOperators => "Ka,r and KAP of the X-ray and fluoroscopy studies by procedure and operator, from the operator or performing physician the dose report names " +
+                            "(many name nobody). Operators show as Operator A, B… unless Show names is on; an operator is compared with the procedure's median only with the minimum number of cases. " +
+                            "Operator names are read when a report is imported and stay on this computer.",
+        MonitorMammo => BreastNote,
+        MonitorMr => MrNote,
         _ => DoseReferenceLevels.Source
     };
 
-    partial void OnMonitoringShowChanged(string value) => ApplyMonitoring();
+    partial void OnMonitoringShowChanged(string value) => ApplyMonitoring();   // the batch 5 views are told by the NotifyPropertyChangedFor list above
 
     public BulkObservableCollection<DosePaediatricStats> PaediatricRows { get; } = new();
     public BulkObservableCollection<DoseProjectionStats> ProjectionRows { get; } = new();
@@ -51,10 +57,11 @@ public partial class DosimetryViewModel
 
     public bool HasPaediatricRows => PaediatricRows.Count > 0;
     public bool HasProjectionRows => ProjectionRows.Count > 0;
-    public bool HasFlaggedStudies => FlaggedStudies.Count > 0;
+    public bool HasFlaggedStudies => FlaggedStudies.Count > 0 && !IsMoreMonitoring;
 
     /// <summary>The table of the Show choice has rows.</summary>
-    public bool HasShownMonitoringRows => IsCtMonitoring ? HasMonitoringRows : IsPaediatricMonitoring ? HasPaediatricRows : HasProjectionRows;
+    public bool HasShownMonitoringRows => IsCtMonitoring ? HasMonitoringRows : IsPaediatricMonitoring ? HasPaediatricRows : IsProjectionMonitoring ? HasProjectionRows
+        : IsOperatorMonitoring ? HasOperatorRows : IsMammoMonitoring ? HasMammoRows : HasMrRows;
 
     private FlatTreeDataGridSource<DosePaediatricStats>? _paediatricSource;
     private FlatTreeDataGridSource<DoseProjectionStats>? _projectionSource;
@@ -65,6 +72,7 @@ public partial class DosimetryViewModel
     /// <summary>The paediatric and projection tables, the flagged studies and the trend of the unit's studies of every kind.</summary>
     private string ApplyMonitoringExtras(IReadOnlyList<DoseMonitoringStudy> unitStudies)
     {
+        var more = ApplyMore(unitStudies);   // batch 5: operators, mammography, MR
         var ct = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).ToList();
         var projection = unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList();
         var fluoroLevels = ScopeLevels(DoseReport.Fluoroscopy);
@@ -81,6 +89,7 @@ public partial class DosimetryViewModel
         UpdateTrend();
 
         if (!_monitoringLoaded) return string.Empty;
+        if (IsMoreMonitoring) return more;
         if (IsPaediatricMonitoring)
         {
             var banded = PaediatricRows.Sum(r => r.Count);

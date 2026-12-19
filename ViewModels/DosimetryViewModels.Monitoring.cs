@@ -88,8 +88,15 @@ public partial class DosimetryViewModel
             return;
         }
         var unitIds = _units.Keys.ToList();
-        _ = Loading.Run(MonitoringLoad, () => DoseMonitoringStudies.ForUnits(unitIds), studies =>
+        _ = Loading.Run(MonitoringLoad, () => (DoseMonitoringStudies.ForUnits(unitIds), MammoExams.ForUnits(unitIds), MrProtocolLibrary.ForUnits(unitIds),
+            BreastDoseFactors.Read(), ReadBreastInputs(unitIds)), loaded =>
         {
+            var (studies, mammo, mr, factors, inputs) = loaded;
+            _mammoExams = mammo;
+            _mrRecords = mr;
+            _breastFactors = factors;
+            _breastInputs = inputs;
+            _breastShownFor = -1;
             _monitoringStudies = studies;
             _monitoringLoaded = true;
             ApplyMonitoring();
@@ -102,6 +109,11 @@ public partial class DosimetryViewModel
     {
         _monitoringStudies = new List<DoseMonitoringStudy>();
         _monitoringLoaded = false;
+        _mammoExams = new List<MammoExam>();
+        _mrRecords = new List<MrSeriesRecord>();
+        OperatorRows.Clear();
+        MammoRows.Clear();
+        MrRows.Clear();
         MonitoringRows.Clear();
         MonitoringSummary = string.Empty;
         MonitoringCorrection = string.Empty;
@@ -137,13 +149,24 @@ public partial class DosimetryViewModel
 
     private bool CanImportDoseReports => CanEdit && _reportsLoaded && !IsImporting;
 
+    /// <summary>The inputs of the estimate for the units that have mammography exposures (the last signed test's output where none is saved).</summary>
+    private static Dictionary<int, BreastUnitInputs> ReadBreastInputs(IReadOnlyList<int> unitIds)
+    {
+        var withExams = MammoExams.ForUnits(unitIds).Select(e => e.UnitId).Distinct().ToHashSet();
+        return unitIds.Distinct().ToDictionary(id => id, id => withExams.Contains(id) ? BreastUnitInputs.ReadWithTestOutput(id) : BreastUnitInputs.Read(id));
+    }
+
     /// <summary>Import Dose Reports (RDSR)…: asks for a folder of dose reports and imports them.</summary>
     [RelayCommand(CanExecute = nameof(CanImportDoseReports))]
     private async Task ImportDoseReports(Control? anchor)
     {
         if (anchor is null || !CanImportDoseReports) return;
-        if (await Views.PageViewHelpers.OpenFolderAsync(anchor, "Import dose reports (RDSR) from a folder") is { } path)
-            await ImportDoseReportsAsync(path);
+        var title = IsMammoMonitoring ? "Import mammography dose reports and images from a folder"
+            : IsMrMonitoring ? "Import MR series from a folder" : "Import dose reports (RDSR) from a folder";
+        if (await Views.PageViewHelpers.OpenFolderAsync(anchor, title) is not { } path) return;
+        if (IsMammoMonitoring) await ImportMammoAsync(path);
+        else if (IsMrMonitoring) await ImportMrAsync(path);
+        else await ImportDoseReportsAsync(path);
     }
 
     /// <summary>
