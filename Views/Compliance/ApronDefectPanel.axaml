@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
+             x:Class="Olympus_2.Views.Compliance.ApronDefectPanel"
+             x:DataType="vm:ApronDefectPanelViewModel">
+    <!-- Defect measurement of a lead apron (B5.30): an image, a scale marker, the apron area and tagged regions, the defects and the rejection criteria. -->
+    <Border Classes="Panel">
+        <StackPanel>
+            <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="{Binding ItemLabel, StringFormat='Measure defects: {0}'}" /></Border>
+            <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:ApronDefectPanelViewModel.Lead}" />
+                <Button x:Name="OpenImageButton" Classes="Secondary" HorizontalAlignment="Left" Command="{Binding OpenImageCommand}" CommandParameter="{Binding #OpenImageButton}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileUp" />
+                        <TextBlock Text="Open Image…" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasImage}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <ComboBox Width="260" shadUi:ControlAssist.Label="Click or drag to set" AutomationProperties.Name="What a click sets"
+                                  ItemsSource="{Binding ModeTexts}" SelectedIndex="{Binding ModeIndex}" />
+                        <TextBox Width="140" shadUi:ControlAssist.Label="Marker length (cm)" Text="{Binding MarkerLengthText}" AutomationProperties.Name="Marker length in centimetres" />
+                        <TextBox Width="110" shadUi:ControlAssist.Label="Sigmas" Text="{Binding SigmasText}" AutomationProperties.Name="Threshold in standard deviations"
+                                 ToolTip.Tip="A pixel is a defect when it differs from the apron's median by more than this many robust standard deviations" />
+                        <TextBox Width="130" shadUi:ControlAssist.Label="Min. contrast %" Text="{Binding MinContrastText}" AutomationProperties.Name="Minimum contrast in percent" />
+                        <CheckBox VerticalAlignment="Bottom" Content="Defects are brighter" IsChecked="{Binding DefectsBrighter}" />
+                    </StackPanel>
+                    <controls:ApronImagePicker DataContext="{Binding}" />
+                    <Button Classes="Primary" HorizontalAlignment="Left" Content="Measure" Command="{Binding MeasureCommand}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasResult}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding VerdictText}" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ApronDefectRow">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                    <CheckBox IsChecked="{Binding Include}" Content="{Binding Text}" ToolTip.Tip="Untick a fold, seam, stitch or label that is not a defect" />
+                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding LimitText}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Primary" HorizontalAlignment="Left" Content="Save as Check" Command="{Binding SaveAsCheckCommand}" IsEnabled="{Binding CanSave}"
+                            ToolTip.Tip="Adds a fluoroscopic check on this item (Pass or Reject) with the annotated image attached" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="PanelTitle" Text="Rejection criteria (largest defect, cm²; total and length are optional)" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="Shipped values follow Lambert and McKeon (Health Phys 2001) as read here and are marked verify: check them against the paper or your own regulator's limits, then untick Verify." />
+                <ItemsControl ItemsSource="{Binding Criteria}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ApronCriterionRow">
+                            <Grid ColumnDefinitions="140,120,120,120,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Region}" />
+                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Per defect" Text="{Binding MaxDefectArea}" AutomationProperties.Name="Largest single defect in square centimetres" />
+                                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Total area" Text="{Binding MaxTotalArea}" AutomationProperties.Name="Largest total area in square centimetres" />
+                                <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Length (cm)" Text="{Binding MaxLength}" AutomationProperties.Name="Longest defect in centimetres" />
+                                <CheckBox Grid.Column="4" VerticalAlignment="Bottom" Content="Verify" IsChecked="{Binding Verify}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Content="Save Criteria" Command="{Binding SaveCriteriaCommand}" />
+                    <Button Classes="Ghost" Content="Reset to Shipped Values" Command="{Binding ResetCriteriaCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

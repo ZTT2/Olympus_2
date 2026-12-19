@@ -182,6 +182,7 @@ public static class DatabaseSchema
         Olympus_2.Models.MrProtocolLibrary.CreateTables();   // B5.19
         DoseDrlSets.CreateTables();   // B5.15
         CenteringAudit.CreateTables();   // B5.21
+        Olympus_2.Models.Testing.ContractSpecs.CreateTables();   // B5.27
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
         ShieldingManager.CreateTables();

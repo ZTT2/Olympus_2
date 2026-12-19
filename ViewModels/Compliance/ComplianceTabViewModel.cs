@@ -141,6 +141,9 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
     /// <summary>The import of a vendor report (the badge results), or null.</summary>
     public virtual BadgeImportPanelViewModel? ImportPanel => null;
 
+    /// <summary>The defect measurement of the lead apron being changed (B5.30), or null.</summary>
+    public virtual ApronDefectPanelViewModel? DefectPanel => null;
+
     /// <summary>The state form mapper and filler (Q50), or null.</summary>
     public virtual StateFormPanelViewModel? FormPanel => null;
 

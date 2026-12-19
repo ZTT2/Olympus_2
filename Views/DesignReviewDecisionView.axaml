@@ -21,6 +21,31 @@
                 <StackPanel Spacing="{DynamicResource SpaceLg}">
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="SectionLabel" Text="{Binding FindingsHeading}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Findings}" IsVisible="{Binding HasFindings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanAskClaude}">
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Content="Ask Claude for review questions" Command="{Binding AskClaudeCommand}"
+                                ToolTip.Tip="Sends the design's numbers and area names, nothing personal. The questions are AI-made; the calculation stays in Olympus." />
+                        <TextBlock Classes="Hint" Text="{Binding QuestionsNote}" TextWrapping="Wrap" IsVisible="{Binding QuestionsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasQuestions}">
+                            <TextBlock Classes="SectionLabel" Text="Questions from Claude (AI-made, for the reviewer: check them yourself)" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Questions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBox shadUi:ControlAssist.Label="{Binding CommentLabel}" Text="{Binding Comment}" AcceptsReturn="True" TextWrapping="Wrap"
                                  AutomationProperties.Name="Review comment"
                                  Classes.Error="{Binding CommentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
