@@ -108,6 +108,7 @@ Rules for every worker:
 | 93 | Welch t-test with Holm correction for comparing one group with the rest | B3.22; benchmark or site comparisons | B3 G5 | `StudentT` (92) | Models/Testing/PhysicistConsistency.cs (Welch, Holm) |
 | 94 | Meter connection: driver interface, meter line format, simulator, serial port, value routing into the focused reading | B3.27; any instrument that streams values | B3 G5 | `MeterImport`, `MeasurementUnits`, `FocusedReadingService` | Services/Meters/MeterDrivers.cs (IMeterDriver, MeterLine, SimulatedMeterDriver, SerialMeterDriver, MeterDrivers.Kinds), Services/Meters/LiveMeterRouting.cs, ViewModels/LiveMeterViewModel.cs |
 | 95 | Rules-first reading of a PDF document into reviewable findings, Claude optional | B3.24; nameplate, certificate or letter reading | B3 G5 | `PdfText`, `ClaudeClient` (34), `AssistantPrivacy` | Models/Testing/CalibrationCertificateReader.cs (CertificateFinding), Services/CertificateAssistant.cs, ViewModels/RecordCalibrationViewModel.Certificate.cs |
+| 96 | Client page text in the account's language: one JSON file per language, `{look:Text Key}` in XAML, `ClientText.Get/Format/Count/Date` in code | B3.10 (web client, Daily QC); any later client-facing page | B3 G2 | | Olympus.Look/Text/ClientText.cs (ClientText, TextExtension), Olympus.Look/Text/client.*.json, Olympus.Sync.Contracts/ClientLanguages.cs |
 
 ## Order changes made for reuse
 

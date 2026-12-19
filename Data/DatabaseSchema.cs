@@ -157,6 +157,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
             // Q77: the modalities a client account is limited to (a JSON list; "All" or null for every modality; administrators set it).
             Db.EnsureColumns(connection, "Users", ("ClientModalities", "TEXT"));
+            // B3.10: the language of the account's client pages (en, es; null: English); the account sets its own.
+            Db.EnsureColumns(connection, "Users", ("Language", "TEXT"));
 
             SeedDefaultAdministrator(connection, administratorPasswordHash);
         }
@@ -180,6 +182,8 @@ public static class DatabaseSchema
         DoseMonitoringStudies.CreateTables();
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
+        DisplayFactors.CreateTables();   // the units' KAP and Ka,r display factors (B3.07)
+        DoseExplainers.CreateTables();   // patient dose pages (B3.09)
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
         ReferenceComponents.CreateTables();
@@ -189,6 +193,7 @@ public static class DatabaseSchema
         TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
+        FetalDoseRequests.CreateTables();   // B3.08
         UnitDownMarks.CreateTables();   // a site marks a unit down or back (Q76)
         VisitRatings.CreateTables();   // a contact rates a visit (Q48)
         Models.Messages.Conversations.CreateTables();

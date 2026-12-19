@@ -43,6 +43,13 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // B3.10: an account's language is empty or one the client pages have, whoever writes it.
+        if (table.Name == "Users" && !ClientLanguages.IsValidValue(SyncPayload.Row(merged)[ClientLanguages.Column])) return false;
+        // D-NEW-B3G2a: a fetal dose request names its patient only while the practice allows it, from any account (FetalDoseWrites).
+        if (string.Equals(table.Name, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase)
+            && FetalDoseWrites.PatientDetailsProblem(SyncPayload.Row(merged), storedPayload is null ? null : SyncPayload.Row(storedPayload),
+                FetalPatientDetailsOn(rows), isClientInsert: !AccessLevel.IsStaff(account.AccessLevel) && stored is not { Deleted: false }) is not null)
+            return false;
         // A service engineer's answer and its file (Q91): added by the service only, decided once by staff.
         if (EngineerFixWriteCheck.Concerns(table, merged, storedPayload)) return EngineerFixWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Imported past results (Q37): an import, its tests and its file, administrators too.
@@ -185,6 +192,16 @@ public static class AccessRules
 
     private static bool OwnsRow(Account account, TableDef table, string? owner, StoredRow? stored) =>
         table is { ClientCanPush: true, HasOwner: true } && account.UserUid is { } me && owner == me && (stored is null || stored.OwnerUid == me);
+
+    private static readonly string FetalSettingUid = SyncUid.Deterministic(AppSettingScope.Table, FetalDoseWrites.PatientDetailsSettingKey);
+
+    /// <summary>
+    /// The practice setting that lets fetal dose requests carry the patient (D-NEW-B3G2a), from the service's own row: on without one, off only when
+    /// an administrator stored <see cref="FetalDoseWrites.Off"/>.
+    /// </summary>
+    internal static bool FetalPatientDetailsOn(IRowWriter? rows) =>
+        !(rows?.Find(FetalSettingUid) is { Deleted: false } setting && string.Equals(setting.Table, AppSettingScope.Table, StringComparison.OrdinalIgnoreCase)
+          && FetalDoseWrites.IsOffValue(SyncPayload.Row(JsonNode.Parse(setting.Payload)!.AsObject())["Value"]));
 
     private static bool IsOwnProfileEdit(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
     {

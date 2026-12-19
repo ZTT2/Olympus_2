@@ -289,6 +289,23 @@
                     </StackPanel>
                 </Grid>
             </Border>
+            <!-- Fetal dose requests (B3.08, D-NEW-B3G2a): patient details, on by default -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Fetal Dose Requests" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="When on, a site sends the patient's MRN, name and date of birth with a fetal dose request, and they are kept on the sync server. When off, the site sends only its own reference and the sync server refuses patient details. This setting applies to every computer of the practice." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Sites send patient details" />
+                            <ToggleSwitch x:Name="FetalPatientDetailsToggle" Grid.Column="1" AutomationProperties.Name="Sites send patient details"
+                                          IsChecked="{Binding FetalPatientDetails}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
             <views:DevicePartFieldsCard DataContext="{Binding DevicePartFields}" />
         </StackPanel>
     </ScrollViewer>

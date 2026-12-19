@@ -35,6 +35,27 @@ public sealed partial class ClientDashboardViewModel
         if (CanRespond) SiteReportDialogs.OpenUnitChange(Dialog, _all.Sites, _all.Units.Select(u => u.Unit), VisitSiteId() ?? SelectedUnitRow?.Unit.SiteID, SelectedUnitRow?.Unit, Reported);
     }
 
+    /// <summary>Request a Fetal Dose Estimate (B3.08) for the picked site, or the only one.</summary>
+    [RelayCommand]
+    private void RequestFetalDose()
+    {
+        if (CanRespond) SiteReportDialogs.OpenFetalDose(Dialog, _all.Sites, _all.Units.Select(u => u.Unit), VisitSiteId() ?? SelectedUnitRow?.Unit.SiteID, Reported);
+    }
+
+    public string FetalDoseTip => CanRespond ? SiteReportDialogs.FetalDoseTip : PreviewOnly;
+
+    /// <summary>Download Letter on an answered fetal dose request of this account (B3.08).</summary>
+    [RelayCommand]
+    private async Task DownloadFetalLetter(ClientRequestRow? row)
+    {
+        if (row is not { CanDownloadLetter: true } || FetalDoseRequests.Letter(row.Request.Id) is not { } letter) return;
+        await TryAsync("Requests", async () =>
+        {
+            var saved = await ExportService.SaveAsync(null, "Save Fetal Dose Letter", letter.FileName, ExportService.PdfFile, () => Task.FromResult(letter.Pdf));
+            if (saved is not null) NotifyUser("Requests", $"Saved {saved}");
+        }, failure: "Could not save the letter.");
+    }
+
     /// <summary>Marks a unit down, or back in use: the row's button, or the menu for the selected row.</summary>
     [RelayCommand]
     private void MarkUnit(ClientUnitRow? row)

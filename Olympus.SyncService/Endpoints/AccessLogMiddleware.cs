@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Http.Features;
+using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
 
@@ -80,6 +81,8 @@ public sealed class AccessLogMiddleware
             var path = context.Request.Path.Value ?? "/";
             // A calendar feed's address is its secret (BRD.19): the log keeps the prefix only.
             if (path.StartsWith(SyncEndpoints.CalendarFeedPrefix, StringComparison.OrdinalIgnoreCase)) path = SyncEndpoints.CalendarFeedPrefix + "…";
+            // So is a patient dose page's (B3.09): whoever reads the log can't open or list the pages.
+            if (path.StartsWith(DoseExplainerPages.Path + "/", StringComparison.OrdinalIgnoreCase)) path = DoseExplainerPages.Path + "/…";
             try
             {
                 var (tables, rows) = context.LogDetail();

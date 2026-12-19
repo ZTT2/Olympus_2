@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
@@ -260,13 +261,30 @@ public sealed partial class SqliteRowStore : IRowStore
 
     /// <summary>
     /// History, conflicts and deleted rows never keep the file of an email of Send later (its name, size and checksum stay), the text, version
-    /// line, log lines and picture of a problem report (Q23), or the file that a service engineer sent through a link (Q91; its name stays).
+    /// line, log lines and picture of a problem report (Q23), the file that a service engineer sent through a link (Q91; its name stays), or the
+    /// patient and the letter of a fetal dose request (D-NEW-B3G2a; only the live row holds them).
     /// </summary>
     internal static string NoFileBytes(string table, string payload) =>
         string.Equals(table, "ScheduledSends", StringComparison.OrdinalIgnoreCase) ? ScheduledAttachments.WithoutData(payload)
         : string.Equals(table, ProblemReportRules.Table, StringComparison.OrdinalIgnoreCase) ? ProblemReportRules.WithoutContent(payload)
         : string.Equals(table, "RecordAttachments", StringComparison.OrdinalIgnoreCase) ? EngineerFixWriteCheck.WithoutData(payload)
+        : string.Equals(table, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) ? WithoutFetalPatient(payload)
         : payload;
+
+    /// <summary>A fetal dose row without its patient (MRN, name, birth date) and its letter.</summary>
+    internal static string WithoutFetalPatient(string payload)
+    {
+        var root = JsonNode.Parse(payload)!.AsObject();
+        var row = SyncPayload.Row(root);
+        var changed = false;
+        foreach (var column in FetalDoseWrites.PatientColumns.Append("Letter"))
+            if (row[column] is not null)
+            {
+                row[column] = null;
+                changed = true;
+            }
+        return changed ? SyncPayload.Canonical(root) : payload;
+    }
 
     private static IReadOnlyList<StoredRow> Query(SqliteConnection connection, SqliteTransaction? transaction, string sql, params object?[] args)
     {

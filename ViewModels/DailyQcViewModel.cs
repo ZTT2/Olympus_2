@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus.Look;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Qc;
@@ -65,11 +66,11 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
         if (!_showing && newValue is not null && oldValue?.SiteID != newValue.SiteID) Reload();
     }
 
-    public string SiteName => _data.Site?.Name ?? "your site";
+    public string SiteName => _data.Site?.Name ?? ClientText.Get("Qc.YourSite");
 
     public string Lead => _data.Site is null
-        ? "No sites have been assigned to your account yet. Please contact your medical physicist."
-        : $"Today's checks for {SiteName} · {DateTime.Today.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture)}. Type a value and press Enter.";
+        ? ClientText.Get("Qc.LeadNoSite")
+        : ClientText.Format("Qc.Lead", SiteName, ClientText.LongDate(DateOnly.FromDateTime(DateTime.Today)));
 
     // ------------------------------------------------------------------ Today list
 
@@ -77,10 +78,8 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
     public bool HasUnits => Groups.Count > 0;
     public bool ShowsNoUnits => Loading.HasLoaded && !HasUnits;
 
-    public string NoUnitsTitle => _data.Site is null ? "No sites yet" : "No units yet";
-    public string NoUnitsHint => _data.Site is null
-        ? "Your medical physicist assigns your sites on the Admin page."
-        : "Your medical physicist sets up the units and checks.";
+    public string NoUnitsTitle => ClientText.Get(_data.Site is null ? "Qc.NoSites" : "Qc.NoUnits");
+    public string NoUnitsHint => ClientText.Get(_data.Site is null ? "Qc.NoSitesHint" : "Qc.NoUnitsHint");
 
     private IEnumerable<DailyQcRow> Rows => Groups.SelectMany(g => g.Rows);
 
@@ -145,14 +144,14 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
             if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var v)) value = v;
             else if (row.Check.HasLimits)
             {
-                row.Problem = "Type a number.";
+                row.Problem = ClientText.Get("Qc.TypeNumber");
                 return;
             }
             else note = text;
         }
         else if (row.Check.HasLimits)
         {
-            row.Problem = "Type a value.";
+            row.Problem = ClientText.Get("Qc.TypeValue");
             return;
         }
 
@@ -182,7 +181,7 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
         request.Request.Note = $"Daily QC: {row.Name} on {record.Performed.ToString("d MMM yyyy", CultureInfo.CurrentCulture)} read " +
                    $"{DailyQcWords.Value(record, row.Check)} (allowed {row.RangeText}, QC record {record.Id}).";
         Dialog.CreateDialog(request)
-            .WithSuccessCallback(_ => NotifyUser(Title, "Your request was sent to your medical physicist."))
+            .WithSuccessCallback(_ => NotifyUser(ClientText.Get("Qc.Title"), ClientText.Get("Qc.RequestSent")))
             .Dismissible()
             .Show();
     }
@@ -195,7 +194,7 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
         var request = new ClientRequestDialogViewModel(Dialog, siteId, SiteName, null);
         request.Request.Note = $"Please set up daily QC for {Units.MakeModelLabel(group.Unit)}.";
         Dialog.CreateDialog(request)
-            .WithSuccessCallback(_ => NotifyUser(Title, "Your request was sent to your medical physicist."))
+            .WithSuccessCallback(_ => NotifyUser(ClientText.Get("Qc.Title"), ClientText.Get("Qc.RequestSent")))
             .Dismissible()
             .Show();
     }

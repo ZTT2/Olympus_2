@@ -4,7 +4,7 @@ namespace Olympus.Sync.Contracts;
 /// <c>GET /client/dashboard</c> answer: the signed-in account's sites with their units' due states on <see cref="Today"/>
 /// (the service's UTC date). Shared by the desktop app and the browser client.
 /// </summary>
-public sealed record ClientDashboardResponse(DateOnly Today, IReadOnlyList<ClientDashboardSite> Sites, IReadOnlyList<ClientOnCall>? OnCall = null);
+public sealed record ClientDashboardResponse(DateOnly Today, IReadOnlyList<ClientDashboardSite> Sites, IReadOnlyList<ClientOnCall>? OnCall = null, string? Language = null);
 
 /// <summary>
 /// One line of the on-call rota (B3.03): who to ring, on what number and when they answer, for the week that starts on <see cref="WeekStart"/> (a Monday). The service sends the

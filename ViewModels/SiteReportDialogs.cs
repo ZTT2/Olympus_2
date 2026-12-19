@@ -20,6 +20,21 @@ public static class SiteReportDialogs
     public const string MarkDownText = "Mark Unit as Down…";
     public const string MarkBackText = "Mark Unit as Back in Use…";
     public const string DownloadText = "Download Signed Reports…";
+    public const string FetalDoseText = "Request a Fetal Dose Estimate…";
+    public const string FetalDoseTip = "Ask your medical physicist to estimate the dose to a pregnancy from exams already done";
+
+    /// <summary>Request a Fetal Dose Estimate (B3.08), for one of the account's sites.</summary>
+    public static void OpenFetalDose(DialogManager dialog, IEnumerable<Sites> sites, IEnumerable<Units> units, int? siteId, Action<string> done)
+    {
+        var inUse = units.Where(u => !u.IsRetired && u.id is not null).ToLookup(u => u.SiteID);
+        var choices = sites.Where(s => s.SiteID is not null)
+            .Select(s => new ReportSite(s.SiteID!.Value, s.Name ?? "Site", inUse[s.SiteID].OrderBy(Units.MakeModelLabel, StringComparer.CurrentCultureIgnoreCase).ToList())).ToList();
+        if (choices.Count == 0) return;
+        UnitTabDialogs.Ensure<FetalDoseRequestView, FetalDoseRequestViewModel>(dialog);
+        dialog.CreateDialog(new FetalDoseRequestViewModel(dialog, choices, siteId))
+            .WithSuccessCallback(_ => done("Request sent. Your medical physicist sends the letter to you here, on the Requests tab of the Client Dashboard."))
+            .Dismissible().Show();
+    }
 
 
     public static void OpenMark(DialogManager dialog, Units unit, UnitDownStatus? down, Action<string> done)

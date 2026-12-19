@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.DisplayFactorsView"
+             x:DataType="vm:DisplayFactorsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- B3.07: the KAP and Ka,r display factors of the scope's X-ray and fluoroscopy units -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <Panel>
+            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasRows}">
+                <LucideIcon Kind="Gauge" />
+                <TextBlock Text="No X-ray or fluoroscopy units here" />
+            </StackPanel>
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding HasRows}">
+                <ItemsControl x:Name="FactorRows" ItemsSource="{Binding Rows}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DisplayFactorRow">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Label}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <ContentControl Grid.Column="0" Content="{Binding Kap}" />
+                                    <ContentControl Grid.Column="1" Content="{Binding Kar}" />
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                    <ItemsControl.DataTemplates>
+                        <DataTemplate x:DataType="vm:DisplayFactorCell">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBox shadUi:ControlAssist.Label="{Binding Quantity, StringFormat='{}{0} display factor'}" PlaceholderText="None"
+                                         shadUi:ControlAssist.Hint="{Binding StoredText}" Text="{Binding Text}" />
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFromTest}">
+                                    <controls:StatusPill Tone="Info" VerticalAlignment="Center" Text="{Binding FromTestText}" ToolTip.Tip="{Binding FromTestTip}" />
+                                    <Button Classes="Link" Content="Use" Command="{Binding UseFromTestCommand}"
+                                            ToolTip.Tip="Put the factor of the unit's newest signed test in the box" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Save" PrimaryIcon="Check"
+                                   PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

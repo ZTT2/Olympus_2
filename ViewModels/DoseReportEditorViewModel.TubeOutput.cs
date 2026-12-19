@@ -17,6 +17,9 @@ public partial class DoseFieldViewModel
 
     public bool HasSuggestion => Suggestion is not null;
 
+    /// <summary>The Use Value button's tip (the tube output's by default; the display factors set their own, B3.07).</summary>
+    public string SuggestionTip { get; set; } = "Put this measured output in the box (and its kVp, when that box is empty)";
+
     /// <summary>The kVp field's value set with Use Value when it is still empty.</summary>
     internal Action<MeasuredUnitValue>? SuggestionUsed { get; set; }
 

@@ -411,6 +411,7 @@ public partial class SettingsViewModel : PageViewModel
                 : null;
             RememberSavedProfile();
             RefreshUnlockPin();
+            LoadLanguage();
         });
     }
 

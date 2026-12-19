@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             x:Class="Olympus_2.Views.FetalDoseRequestView"
+             x:DataType="vm:FetalDoseRequestViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Request a Fetal Dose Estimate (B3.08): only this account and the practice see the patient. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Request a Fetal Dose Estimate"
+                                   Lead="Your medical physicist estimates the dose to the pregnancy from the exams and sends you a letter. Only you and your physicist see the patient's details."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSeveralSites}">
+                    <ComboBox x:Name="SiteBox" shadUi:ControlAssist.Label="Site *" HorizontalAlignment="Stretch" ItemsSource="{Binding Sites}" SelectedItem="{Binding Site}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportSite"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="ErrorText" Text="{Binding SiteError}" IsVisible="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <TextBlock Classes="Caption" Text="{Binding SiteName}" IsVisible="{Binding !HasSeveralSites}" />
+
+                <TextBlock Classes="GroupLabel" Text="PATIENT" />
+                <!-- D-NEW-B3G2a: without the practice's patient details setting, only the site's own reference -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AsksForReference}">
+                    <TextBox x:Name="ReferenceBox" shadUi:ControlAssist.Label="Your reference *" Text="{Binding Reference}" MaxLength="{Binding MaxReferenceLength}"
+                             PlaceholderText="For example, your log number" Classes.Error="{Binding MrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding MrnError}" IsVisible="{Binding MrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <controls:Banner Tone="Warn" Text="Never the patient's name or MRN: your physicist calls you for those. Keep your own list of which patient this reference is." />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AsksForPatient}">
+                        <TextBox x:Name="MrnBox" shadUi:ControlAssist.Label="MRN *" Text="{Binding PatientMrn}" Classes.Error="{Binding MrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding MrnError}" IsVisible="{Binding MrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Name" Text="{Binding PatientName}" IsVisible="{Binding AsksForPatient}" />
+                    <controls:DateField Grid.Row="1" Grid.Column="0" Label="Date of birth" SelectedDate="{Binding PatientBirthDate}" IsVisible="{Binding AsksForPatient}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox x:Name="WeeksBox" shadUi:ControlAssist.Label="Gestational age (weeks)" PlaceholderText="If known" Text="{Binding GestationalWeeks}"
+                                 Classes.Error="{Binding WeeksError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding WeeksError}" IsVisible="{Binding WeeksError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Classes="GroupLabel" Text="EXAMS" />
+                <controls:DateField Label="Exam date *" SelectedDate="{Binding ExamDate}" Error="{Binding DateError}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="ExamsBox" shadUi:ControlAssist.Label="Exams *" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                             PlaceholderText="For example, CT abdomen and pelvis with contrast; chest X-ray PA" Text="{Binding Exams}"
+                             Classes.Error="{Binding ExamsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding ExamsError}" IsVisible="{Binding ExamsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <ComboBox x:Name="UnitBox" shadUi:ControlAssist.Label="Unit" HorizontalAlignment="Stretch" PlaceholderText="If you know it"
+                          ItemsSource="{Binding SiteUnits}" SelectedItem="{Binding Unit}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Units">
+                            <TextBlock>
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0} {1} · room {2}">
+                                        <Binding Path="Make" />
+                                        <Binding Path="Model" />
+                                        <Binding Path="Room" TargetNullValue="—" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <CheckBox x:Name="UrgentBox" IsChecked="{Binding IsUrgent}" Content="Urgent: we need the answer by tomorrow" />
+                    <TextBlock Classes="Caption" Text="{Binding DueText}" />
+                </StackPanel>
+                <TextBox shadUi:ControlAssist.Label="Note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                         PlaceholderText="Anything else your physicist should know, for example who to send the answer to" Text="{Binding Note}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="Send Request" PrimaryIcon="Send"
+                                   PrimaryCommand="{Binding SendCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -94,6 +94,7 @@ public partial class DosimetryViewModel
             _monitoringLoaded = true;
             ApplyMonitoring();
             LoadDisplayErrors(studies);   // DOS.17
+            LoadDisplayFactorMap();   // B3.07
         });
     }
 
@@ -106,6 +107,8 @@ public partial class DosimetryViewModel
         MonitoringSummary = string.Empty;
         MonitoringCorrection = string.Empty;
         _displayErrors = new Dictionary<int, MeasuredUnitValue>();
+        _displayFactorMap = new Dictionary<(int, string), DisplayFactor>();
+        DisplayFactorText = string.Empty;
         ImportResult = null;
         OnPropertyChanged(nameof(HasNoMonitoringStudies));
         OnPropertyChanged(nameof(HasMonitoringRows));

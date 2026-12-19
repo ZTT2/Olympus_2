@@ -263,6 +263,7 @@ public partial class DosimetryViewModel
             UnitsOf = UnitsOf,
             ProtocolsOf = id => ClinicalProtocols.GetForUnit(id),
             TubeOutputOf = Models.Testing.MeasuredUnitValues.LastTubeOutput,
+            DisplayFactorOf = Models.Dosimetry.DisplayFactors.For,
             Presets = _presets,
             EarlierReportsOf = EarlierReportsOf,
             LevelsFor = (siteId, examType) => _levels.For(siteId, examType)
