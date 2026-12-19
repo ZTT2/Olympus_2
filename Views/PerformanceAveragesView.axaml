@@ -44,6 +44,21 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- Model lore (B4.18): the practice's own findings for this model, counted by rules; reworded by Claude when a key is set -->
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLore}">
+                <TextBlock Classes="GroupLabel" Text="WHAT OUR FINDINGS SAY" />
+                <Rectangle Classes="HDivider" />
+                <ItemsControl ItemsSource="{Binding LoreLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding LoreReworded}"
+                           Text="AI-made (Claude): reworded from counts Olympus made. Check it." />
+            </StackPanel>
+
             <!-- Per-test averages -->
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="AVERAGE RESULTS BY TEST" />

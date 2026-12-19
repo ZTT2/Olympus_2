@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.FaultFinderPicker"
+             x:DataType="vm:FaultFinderViewModel">
+
+    <!-- Fault-finder (B4.09, glossary: fault-finder): a button with a dropdown that ranks the likely faults behind this session's failed
+         and borderline readings, from the fault rules (rules only, no AI), and names the next measurement that best separates them.
+         Each candidate can be added to the session notes or to its failed tests' notes; nothing is written until then. -->
+    <Button Name="FinderButton" Classes="Outline" ToolTip.Tip="Rank the likely faults behind this session's failed tests and name the next measurement">
+        <StackPanel Classes="ButtonContent">
+            <LucideIcon Kind="Stethoscope" />
+            <TextBlock Text="Find Fault" />
+        </StackPanel>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Likely faults from the practice's fault rules, not a diagnosis. Check each lead with the measurement below." />
+                        <Border Classes="Callout" IsVisible="{Binding HasProblem}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Problem}" />
+                        </Border>
+                        <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasCandidates}">
+                            <ItemsControl ItemsSource="{Binding Candidates}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FaultCandidateRow">
+                                        <Border Classes="Callout" Margin="{DynamicResource StackGapSm}">
+                                            <StackPanel Classes="StackXs">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <controls:StatusBadge Kind="{Binding StrengthKind}" Text="{Binding Strength}" />
+                                                    <controls:StatusBadge Kind="Accent" Text="Practice rule" IsVisible="{Binding FromPractice}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Fault}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Because}" />
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Seen}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasAgainst}" Text="{Binding Against}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotMeasured}" Text="{Binding NotMeasured}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Outline" Command="{Binding AddToSessionNotesCommand}" Content="Add to Session Notes"
+                                                            ToolTip.Tip="Append the lead, its evidence and the next measurement to the session notes" />
+                                                    <Button Classes="Outline" Command="{Binding AddToTestNotesCommand}" Content="Add to Failed Tests"
+                                                            ToolTip.Tip="Append it to the notes of the failed tests behind it, so it travels with their follow-ups" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <StackPanel Classes="StackXs" IsVisible="{Binding HasNext}">
+                            <TextBlock Classes="FieldLabel" Text="Next measurement" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NextText}" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasOutcomes}" Text="{Binding OutcomesText}" />
+                        </StackPanel>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding IsEmpty}">
+                            <LucideIcon Kind="Stethoscope" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding EmptyText}" />
+                        </StackPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+                        <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding ShowPracticeRulesCommand}" Content="Practice Rules File…"
+                                ToolTip.Tip="Show the practice's own fault rules file (made when missing). A rule with the same id replaces the shipped one." />
+                    </StackPanel>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

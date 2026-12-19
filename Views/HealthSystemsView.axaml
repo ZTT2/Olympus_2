@@ -107,13 +107,14 @@
                                             <TextBlock Text="Annual Summary…" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="Secondary" ToolTip.Tip="Spreadsheets and the capital plan over every site of this group and the groups in it">
+                                    <Button Classes="Secondary" ToolTip.Tip="Spreadsheets, the capital plan and the CT protocol harmonisation over every site of this group and the groups in it">
                                         <Button.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                                 <MenuItem Header="Compliance by Site…" Command="{Binding ExportComplianceCommand}" />
                                                 <MenuItem Header="Units…" Command="{Binding ExportUnitsCommand}" />
                                                 <MenuItem Header="Test Results…" Command="{Binding ExportResultsCommand}" />
                                                 <MenuItem Header="Capital Plan…" Command="{Binding CapitalPlanCommand}" />
+                                                <MenuItem Header="CT Protocol Harmonisation…" Command="{Binding HarmoniseProtocolsCommand}" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                         <StackPanel Classes="ButtonContent">

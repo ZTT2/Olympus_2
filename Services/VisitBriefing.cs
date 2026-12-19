@@ -17,6 +17,9 @@ namespace Olympus_2.Services;
 /// <summary>A unit on the briefing: its name and room, due state, and what the last test found.</summary>
 public sealed record BriefingUnit(string Unit, string? Room, string DueText, bool IsOverdue, string LastTime);
 
+/// <summary>The lore of one make and model on the briefing (B4.18): lines from the practice's own findings, and whether the Claude API reworded them.</summary>
+public sealed record ModelLoreSection(string Model, IReadOnlyList<string> Lines, bool Reworded);
+
 /// <summary>Everything on a pre-visit briefing sheet (SWS.01), in the order printed.</summary>
 public sealed record VisitBriefingData(
     string Site,
@@ -27,7 +30,8 @@ public sealed record VisitBriefingData(
     IReadOnlyList<string> Contacts,
     IReadOnlyList<(string Label, string Value)> Access,
     IReadOnlyList<string> PinnedNotes,
-    IReadOnlyList<PackingLine> Packing);
+    IReadOnlyList<PackingLine> Packing,
+    IReadOnlyList<ModelLoreSection>? ModelLore = null);
 
 /// <summary>
 /// The pre-visit briefing sheet (glossary: briefing sheet, SWS.01): one printable page before a visit with the due units and what
@@ -85,6 +89,17 @@ public static class VisitBriefing
                             row.ConstantItem(8);
                             row.RelativeItem(5).Text("Last time " + u.LastTime).FontColor(Muted);
                         });
+                    if (b.ModelLore is { Count: > 0 } lore)
+                    {
+                        Heading(col, "What our own findings say about these models");
+                        foreach (var section in lore)
+                        {
+                            col.Item().Text(section.Model).SemiBold();
+                            foreach (var line in section.Lines) col.Item().PaddingLeft(8).Text("• " + line);
+                        }
+                        if (lore.Any(l => l.Reworded)) col.Item().Text("Reworded by AI (Claude) from counts Olympus made: check it.").FontSize(8).FontColor(Muted);
+                    }
+
                     List(col, "Pinned notes", b.PinnedNotes);
                     List(col, $"Open follow-ups ({b.OpenFollowUps.Count})", b.OpenFollowUps, "No open follow-ups.");
                     if (b.Access.Count > 0)

@@ -20,6 +20,7 @@ namespace Olympus_2.Tests.Services;
 /// Every call goes to a fake HTTP handler: no test reaches the real API. All tests that change the client's static store and handler
 /// are in this one class, so they never run at the same time.
 /// </summary>
+[Collection(Olympus_2.Tests.TestSupport.FakeClaude.Collection)]
 public class ClaudeAssistantTests
 {
     private const string TestKey = "sk-ant-test-key-123";

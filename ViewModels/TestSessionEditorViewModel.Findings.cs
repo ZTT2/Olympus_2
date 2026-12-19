@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Faults;
 
 namespace Olympus_2.ViewModels;
 
@@ -21,6 +23,24 @@ public partial class TestSessionEditorViewModel
         () => StandardFindingEntries, Unit.Modality,
         e => Tests.Any(t => t.IsFail && StandardFindings.MatchesTest(e, t.Definition.Id, t.Name)),
         e => SessionNotes = StandardFindings.Append(SessionNotes, e), "Failed test");
+
+    private FaultFinderViewModel? _faultFinder;
+
+    /// <summary>The Find Fault dropdown beside the session notes (B4.09): ranks the likely faults from this session's results on a click.</summary>
+    public FaultFinderViewModel FaultFinder => _faultFinder ??= new FaultFinderViewModel(
+        () => Tests.Select(t => t.ToResult()).ToList(), Unit.Modality,
+        text => SessionNotes = string.IsNullOrWhiteSpace(SessionNotes) ? text : SessionNotes.TrimEnd() + "\n" + text,
+        AddFaultToTestNotes);
+
+    /// <summary>Appends the fault-finder's text to the notes of the failed tests that led to it, and opens their notes.</summary>
+    private void AddFaultToTestNotes(IReadOnlyList<string> testIds, string text)
+    {
+        foreach (var entry in Tests.Where(t => t.IsFail && testIds.Contains(t.Definition.Id, StringComparer.OrdinalIgnoreCase)))
+        {
+            entry.Notes = string.IsNullOrWhiteSpace(entry.Notes) ? text : entry.Notes.TrimEnd() + "\n" + text;
+            entry.NotesOpen = true;
+        }
+    }
 }
 
 public partial class TestEntryViewModel

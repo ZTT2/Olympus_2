@@ -56,6 +56,9 @@ public sealed record CoverageRowItem(CoverageRow Row)
 public sealed partial class CoverageViewModel : ViewModelBase
 {
     private readonly Func<SuiteDraftViewModel?> _openDraft;
+
+    /// <summary>Draft Suite From Standard (B4.15).</summary>
+    public StandardDraftViewModel Standard { get; }
     private SuiteDefinition _definition = new();
     private int? _draftVersionId;
     private Action? _confirmAction;
@@ -68,6 +71,7 @@ public sealed partial class CoverageViewModel : ViewModelBase
     public CoverageViewModel(Func<SuiteDraftViewModel?> openDraft, RequirementDataset dataset)
     {
         _openDraft = openDraft;
+        Standard = new StandardDraftViewModel(openDraft);
         Dataset = dataset;
         SetOptions = dataset.Sets.OrderBy(s => s.Modality ?? "~", StringComparer.Ordinal).ThenBy(s => s.Name, StringComparer.CurrentCulture)
             .Select(s => new CoverageSetChoice(s)).ToList();
