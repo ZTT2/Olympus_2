@@ -148,6 +148,9 @@ public partial class AdminViewModel
     /// <summary>Detector and Tube Fields on the Practice tab (Q13).</summary>
     public DevicePartFieldsViewModel DevicePartFields { get; } = new();
 
+    /// <summary>Benchmark Commons on the Practice tab (B3.34).</summary>
+    public BenchmarkCommonsSettingsViewModel BenchmarkCommons { get; } = new();
+
     private static AdminPracticeData ReadPractice()
     {
         var units = SitesAndUnits.Read().Units;
@@ -178,6 +181,7 @@ public partial class AdminViewModel
         DevicePartFields.Show(data.Units, data.PartTags);
         PracticeBrand.Load();
         PlanningSettings.Load();
+        BenchmarkCommons.Load();
     }
 
     private AdminMaintenanceData ReadMaintenance()

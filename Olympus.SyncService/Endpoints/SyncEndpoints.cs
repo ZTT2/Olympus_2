@@ -215,6 +215,7 @@ public static partial class SyncEndpoints
         app.MapMailEndpoints();
         app.MapLinkEndpoints();
         app.MapDoseExplainerEndpoints();   // B3.09: the public patient dose pages
+        app.MapCommonsEndpoints();         // B3.34: the benchmark commons, off unless Sync:CommonsKey is set
         MapCalendar(app);
     }
 

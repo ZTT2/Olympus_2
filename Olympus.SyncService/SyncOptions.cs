@@ -101,4 +101,11 @@ public sealed class SyncOptions
     /// variables <c>Sync__BrowserOrigins__0</c>, <c>__1</c> ...).
     /// </summary>
     public string[] BrowserOrigins { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// The benchmark commons (B3.34): the key a practice sends in <c>X-Commons-Key</c> to add its anonymised results by model and to read
+    /// the percentiles. Unset, blank or shorter than <see cref="MinSetupSecretLength"/> characters: the commons is off and both paths answer
+    /// 404. Key: <c>Sync:CommonsKey</c>.
+    /// </summary>
+    public string? CommonsKey { get; set; }
 }

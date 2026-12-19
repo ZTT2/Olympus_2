@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.BenchmarkCommonsCard"
+             x:DataType="vm:BenchmarkCommonsSettingsViewModel">
+    <!-- B3.34: opt-in benchmark commons, off by default, this computer only -->
+    <Border Classes="Panel FormCard">
+        <Grid RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <TextBlock Classes="PanelTitle" Text="Benchmark Commons (experimental)" />
+            </Border>
+            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                           Text="When on, Send Now sends the Fleet export's anonymised shape to a shared commons: by make and model, each unit's yearly mean per test, with no site, unit, serial number, person or date finer than the year. Each unit's Compare tab then shows its percentile against the same model at other practices, once at least 5 practices sent it. Off by default; nothing is sent or asked while it is off. This setting is for this computer only." />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Take part in the benchmark commons" />
+                    <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Take part in the benchmark commons" IsChecked="{Binding Enabled}" />
+                </Grid>
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Enabled}">
+                    <TextBox shadUi:ControlAssist.Label="Commons address" PlaceholderText="https://commons.example.org" Text="{Binding Address}" />
+                    <TextBox shadUi:ControlAssist.Label="Commons key" PasswordChar="•" Text="{Binding Key}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Outline" Content="Save" Command="{Binding SaveAddressCommand}" />
+                        <Button Classes="Primary" Content="Send Now" Command="{Binding SendNowCommand}" ToolTip.Tip="Send this practice's anonymised results; they replace what it sent before" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" Text="{Binding LastSentText}" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Message}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

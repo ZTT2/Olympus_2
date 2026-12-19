@@ -49,6 +49,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed,
     sp.GetRequiredService<RevocationJournal>()));
 builder.Services.AddSingleton<AccountStore>();
+builder.Services.AddSingleton<Olympus.SyncService.Commons.CommonsStore>();
 builder.Services.AddSingleton<Olympus.SyncService.Calendar.CalendarFeedStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
