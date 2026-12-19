@@ -173,6 +173,17 @@ public class SyncSchemaTests
     }
 
     [Fact]
+    public void Clinical_image_noise_keeps_its_UID_hash_local_and_its_units_by_unit()
+    {
+        var series = SyncSchema.Find("ClinicalNoiseSeries")!;
+        Assert.Equal(ColumnKind.LocalOnly, series.Column("SeriesUidHash")!.Kind);   // B4.06: a plain SHA-256 of a UID stays on the installation
+        Assert.Null(series.ClientRows);                                               // staff only
+        var units = SyncSchema.Find("ClinicalNoiseUnits")!;
+        Assert.Equal(new[] { "UnitID" }, units.NaturalKey);
+        Assert.Null(units.ClientRows);
+    }
+
+    [Fact]
     public void Board_decisions_D1_and_D7_are_in_the_catalogue()
     {
         var dose = SyncSchema.Find("DoseReports")!;

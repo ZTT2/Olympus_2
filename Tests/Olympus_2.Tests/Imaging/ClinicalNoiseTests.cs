@@ -1,4 +1,9 @@
+using System.Net;
+using System.Net.Sockets;
 using FellowOakDicom;
+using FellowOakDicom.IO;
+using FellowOakDicom.Network;
+using FellowOakDicom.Network.Client;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
@@ -11,6 +16,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.Imaging;
 
 /// <summary>Phantomless QA (B4.06): the global noise level, the listener's clinical AE title and monitor, the store, the trend and the view.</summary>
+[Collection("DicomListener")]
 public class ClinicalNoiseTests
 {
     public ClinicalNoiseTests() => TestEnvironment.UseInvariantNumbers();
@@ -22,6 +28,7 @@ public class ClinicalNoiseTests
         double Gauss() => Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
         var ds = SyntheticDicom.CtSlice(size: 128, spacing: 0.5, z: instance * 5, seriesUid: seriesUid, instance: instance,
             hu: (x, y) => (x * x + y * y < 25 * 25 ? 40 : -1000) + sigma * Gauss(), seriesDescription: "Abdomen routine");
+        ds.AddOrUpdate(DicomTag.ProtocolName, "Abdomen routine");
         if (imageType is not null) ds.AddOrUpdate(DicomTag.ImageType, imageType.Split('\\'));
         return ds;
     }
@@ -103,6 +110,31 @@ public class ClinicalNoiseTests
     }
 
     [Fact]
+    public void The_protocol_is_the_protocol_name_only_and_long_values_are_cut()
+    {
+        var ds = Slice("1.2.9", 1, 10, 1);
+        ds.Remove(DicomTag.ProtocolName);
+        ds.AddOrUpdate(DicomTag.SeriesDescription, "DOE^JANE 1961 abdomen");
+        ds.AddOrUpdate(DicomTag.ConvolutionKernel, new string('K', 100));
+        var header = ClinicalNoiseMonitor.Header(ds);
+        Assert.Null(header.Protocol);
+        Assert.Equal(64, header.Kernel!.Length);
+
+        ds.AddOrUpdate(DicomTag.ProtocolName, new string('P', 80));
+        Assert.Equal(64, ClinicalNoiseMonitor.Header(ds).Protocol!.Length);
+    }
+
+    [Fact]
+    public void Waiting_series_are_capped()
+    {
+        var (monitor, _) = Monitor();
+        for (var i = 0; i < ClinicalNoiseMonitor.MaxPendingSeries; i++) Assert.True(monitor.Receive(Slice("1.3." + i, 1, 10, i)));
+        Assert.False(monitor.Receive(Slice("1.3.999", 1, 10, 1)));                  // one series too many
+        Assert.True(monitor.Receive(Slice("1.3.0", 2, 10, 2)));                     // a waiting series still takes images
+        Assert.Equal(ClinicalNoiseMonitor.MaxPendingSeries, monitor.PendingSeries);
+    }
+
+    [Fact]
     public void A_coronal_image_is_not_measured()
     {
         var ds = Slice("1.2.3", 1, 10, 1);
@@ -168,13 +200,15 @@ public class ClinicalNoiseTests
         ClinicalNoiseStore.SetMonitored(id, true, "Admin");          // no second row, no second entry
         Assert.Equal(new[] { id }, ClinicalNoiseStore.MonitoredUnits());
         using (var connection = db.Open())
-            Assert.Equal(1L, Db.Scalar<long>(connection, "SELECT COUNT(*) FROM AuditLog WHERE Entity = $e AND Field = 'Measured'", ("$e", ClinicalNoiseStore.UnitEntity)));
+            Assert.Equal(1L, Db.Scalar<long>(connection, "SELECT COUNT(*) FROM AuditLog WHERE Entity = 'Unit' AND EntityID = $id AND Field = $f AND NewValue = 'Yes'",
+                ("$id", id.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("$f", ClinicalNoiseStore.AuditField)));
 
         var row = new ClinicalNoiseSeries { UnitId = id, SeriesDate = new DateTime(2026, 12, 1), SeriesUidHash = ClinicalNoiseStore.Hash("9.9")!, NoiseHu = 11.2, ImageCount = 40, Method = NoiseMethod.Default.Key };
         Assert.True(ClinicalNoiseStore.Add(row));
         Assert.False(ClinicalNoiseStore.Add(row with { NoiseHu = 12 }));
         var read = Assert.Single(ClinicalNoiseStore.ForUnits(new[] { id }));
         Assert.Equal((11.2, 40, new DateTime(2026, 12, 1)), (read.NoiseHu, read.ImageCount, read.SeriesDate));
+        Assert.Equal(TimeSpan.Zero, read.ReceivedDate!.Value.TimeOfDay);            // the day only
 
         EquipmentManager.DeleteUnit(unit.id);
         Assert.Empty(ClinicalNoiseStore.ForUnits(new[] { id }));
@@ -263,5 +297,66 @@ public class ClinicalNoiseTests
         await vm.Load(units, null);
         Assert.False(vm.CanSwitch);
         Assert.Equal("Choose a unit to turn measuring on or off.", vm.SwitchHint);
+    }
+
+    private static int FreePort()
+    {
+        var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return port;
+    }
+
+    private static async Task<List<DicomStatus>> SendAsync(int port, string calledAe, IEnumerable<DicomDataset> slices)
+    {
+        var client = DicomClientFactory.Create("127.0.0.1", port, false, "TESTSCU", calledAe);
+        var statuses = new List<DicomStatus>();
+        foreach (var slice in slices)
+            await client.AddRequestAsync(new DicomCStoreRequest(new DicomFile(slice)) { OnResponseReceived = (_, r) => { lock (statuses) statuses.Add(r.Status); } });
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await client.SendAsync(timeout.Token);
+        return statuses;
+    }
+
+    [Fact]
+    public async Task Clinical_AE_writes_no_temporary_file()
+    {
+        Assert.NotNull(DicomListenerService.ReceiveStreamField);                 // fo-dicom still keeps its receive stream where we set it
+        using var inbox = new TempFolder();
+        using var temp = new TempFolder();
+        var created = 0;
+        using var watcher = new FileSystemWatcher(temp.Path) { IncludeSubdirectories = true, EnableRaisingEvents = true };
+        watcher.Created += (_, _) => Interlocked.Increment(ref created);
+        var previous = TemporaryFile.StoragePath;
+        TemporaryFile.StoragePath = temp.Path;
+        try
+        {
+            DicomSetup.EnsureInitialised();
+            var (monitor, _) = Monitor();
+            using var listener = new DicomListener { ClinicalMonitor = monitor };
+            var port = FreePort();
+            Assert.Equal(DicomListenerState.Listening,
+                listener.Apply(new DicomListenerSettings(true, "OLYMPUS", port, inbox.Path) { ClinicalAeTitle = "OLY_NOISE" }));
+
+            var uid = DicomUIDGenerator.GenerateDerivedFromUUID().UID;
+            var statuses = await SendAsync(port, "OLY_NOISE", Enumerable.Range(1, 5).Select(i => Slice(uid, i, 10, i)));
+            Assert.Equal(5, statuses.Count(s => s == DicomStatus.Success));
+            Assert.Equal(1, monitor.PendingSeries);                                   // measured in memory
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.Equal(0, Volatile.Read(ref created));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(temp.Path, "*", SearchOption.AllDirectories));
+            Assert.Empty(Directory.EnumerateFiles(inbox.Path, "*", SearchOption.AllDirectories));
+
+            // The phantom AE title still receives through fo-dicom's temporary file (so the check above would have seen one).
+            Assert.All(await SendAsync(port, "OLYMPUS", [Slice(DicomUIDGenerator.GenerateDerivedFromUUID().UID, 1, 10, 1)]),
+                s => Assert.Equal(DicomStatus.Success, s));
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.True(Volatile.Read(ref created) > 0);
+        }
+        finally
+        {
+            TemporaryFile.StoragePath = previous ?? Path.GetTempPath();
+        }
     }
 }

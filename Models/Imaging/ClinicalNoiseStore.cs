@@ -41,7 +41,11 @@ public sealed record ClinicalNoiseSeries
 /// </summary>
 public static class ClinicalNoiseStore
 {
-    public const string UnitEntity = "ClinicalNoiseUnit";
+    /// <summary>Turning a unit on or off is audited on the unit itself (entity Unit, like its other changes).</summary>
+    public const string AuditEntity = "Unit";
+
+    /// <summary>The audited field: "Yes" while the unit's clinical images are measured.</summary>
+    public const string AuditField = "Clinical image noise measured";
 
     /// <summary>The account name the listener's rows are recorded by.</summary>
     public const string ListenerName = "DICOM listener";
@@ -100,7 +104,7 @@ public static class ClinicalNoiseStore
                 ("$u", unitId), ("$d", DateTime.UtcNow), ("$b", by));
         else
             Db.Execute(transaction, "DELETE FROM ClinicalNoiseUnits WHERE UnitID = $u", ("$u", unitId));
-        AuditTrail.Record(transaction, UnitEntity, unitId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Measured", on ? "No" : "Yes", on ? "Yes" : "No");
+        AuditTrail.Record(transaction, AuditEntity, unitId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, AuditField, on ? "No" : "Yes", on ? "Yes" : "No");
         transaction.Commit();
     }
 
@@ -125,7 +129,7 @@ public static class ClinicalNoiseStore
                                 """,
             ("$unit", s.UnitId), ("$date", s.SeriesDate.Date), ("$hash", s.SeriesUidHash), ("$protocol", s.Protocol), ("$kvp", s.Kvp),
             ("$ctdi", s.CtdivolMgy), ("$thickness", s.SliceThicknessMm), ("$kernel", s.Kernel), ("$count", s.ImageCount), ("$noise", s.NoiseHu),
-            ("$method", s.Method), ("$received", s.ReceivedDate ?? DateTime.UtcNow));
+            ("$method", s.Method), ("$received", (s.ReceivedDate ?? DateTime.UtcNow).Date));   // the day only: no time to line a series up with a scan
         transaction.Commit();
         return true;
     }

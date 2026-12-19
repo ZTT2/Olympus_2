@@ -666,13 +666,13 @@ public static partial class SyncSchema
                 "KapGyCm2 AirKermaMgy AcquisitionCount ImportedDate ImportedBy PatientAgeYears! PatientWeightKg! PatientSizeMm PatientSizeSource", site: "UnitID>Units.SiteID",
                 note: "Dose monitoring: one study per row imported from a unit's dose reports (RDSR). No patient name or ID; the Study " +
                       "Instance UID only as a SHA-256 hash (the duplicate check), the accession number's hash stays on the installation. Staff only."),
-            Root("ClinicalNoiseUnits", B, "ID# UnitID>Units StartedDate StartedBy", site: "UnitID>Units.SiteID",
+            Root("ClinicalNoiseUnits", B, "ID# UnitID>Units StartedDate StartedBy", natural: new[] { "UnitID" }, site: "UnitID>Units.SiteID",
                 note: "B4.06: the units whose clinical CT images the DICOM listener measures (opt-in per unit, off by default). Staff only."),
             Root("ClinicalNoiseSeries", B,
-                "ID# UnitID>Units SeriesDate SeriesUidHash Protocol Kvp CtdivolMgy SliceThicknessMm Kernel ImageCount NoiseHu Method ReceivedDate",
+                "ID# UnitID>Units SeriesDate SeriesUidHash!= Protocol Kvp CtdivolMgy SliceThicknessMm Kernel ImageCount NoiseHu Method ReceivedDate",
                 site: "UnitID>Units.SiteID",
                 note: "B4.06: the global noise level of one clinical CT series (Christianson 2015), measured at receipt. Numbers only: no pixel, " +
-                      "patient name or ID; the Series Instance UID only as a SHA-256 hash (the duplicate check). Staff only."),
+                      "patient name or ID; the Series Instance UID's SHA-256 hash (the duplicate check) stays on the installation, the received date is a day. Staff only."),
             Root("ImageSeries", B,
                 "ID# Uid UnitID>Units Kind ScanSetting Modality SeriesDescription AcquisitionDate TechniqueJson Manufacturer Model " +
                 "DeviceSerial StationName ImageCount SizeBytes Folder@Images/{UnitID}/{Uid} Anonymised BlackedOut SourceUidHash IsBaseline " +

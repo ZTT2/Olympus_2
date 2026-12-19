@@ -25,6 +25,12 @@ public sealed class ClinicalNoiseMonitor : IDisposable
     /// <summary>The fewest images a series needs to be stored (a few slices give too few samples to trust the mode).</summary>
     public const int MinImages = 5;
 
+    /// <summary>The most series waiting to settle at once (all senders); images of a further series are dropped.</summary>
+    public const int MaxPendingSeries = 50;
+
+    /// <summary>The most images waiting in unsettled series at once (all senders); further images are dropped.</summary>
+    public const int MaxPendingImages = 2000;
+
     /// <summary>How long the list of monitored units is kept before it is read again.</summary>
     private static readonly TimeSpan UnitCacheTime = TimeSpan.FromSeconds(60);
 
@@ -63,7 +69,7 @@ public sealed class ClinicalNoiseMonitor : IDisposable
     /// <summary>Images received on the clinical AE title and dropped (not CT, not axial, no monitored unit, not decodable).</summary>
     public int ImagesSkipped => Volatile.Read(ref _imagesSkipped);
 
-    private int _seriesStored, _imagesSkipped;
+    private int _seriesStored, _imagesSkipped, _pendingImages;
 
     /// <summary>Series waiting to settle.</summary>
     public int PendingSeries
@@ -96,7 +102,9 @@ public sealed class ClinicalNoiseMonitor : IDisposable
             double pixel = ((frame.RowSpacingMm ?? 0) + (frame.ColumnSpacingMm ?? 0)) / 2;
             lock (_gate)
             {
+                if (_pendingImages >= MaxPendingImages || (!_pending.ContainsKey(seriesUid) && _pending.Count >= MaxPendingSeries)) return Dropped();
                 entry = _pending.TryAdd(seriesUid, entry) ? entry : _pending[seriesUid];
+                _pendingImages++;
                 GlobalNoiseLevel.AddImage(frame.Values, frame.Width, frame.Height, pixel, Method, entry.Histogram);
                 entry.Images++;
                 entry.LastAt = DateTime.UtcNow;
@@ -140,6 +148,7 @@ public sealed class ClinicalNoiseMonitor : IDisposable
             var keys = _pending.Where(p => all || nowUtc - p.Value.LastAt >= SettleDelay).Select(p => p.Key).ToList();
             due = keys.Select(k => _pending[k] with { SeriesUid = k }).ToList();
             foreach (var k in keys) _pending.Remove(k);
+            _pendingImages -= due.Sum(p => p.Images);
             if (_pending.Count == 0) _sweep.Change(Timeout.Infinite, Timeout.Infinite);
         }
         foreach (var series in due)
@@ -187,16 +196,18 @@ public sealed class ClinicalNoiseMonitor : IDisposable
     /// <summary>The header values kept with a series: never the patient's name, ID, birth date or accession number.</summary>
     internal static SeriesHeader Header(DicomDataset ds)
     {
-        var protocol = Text(ds, DicomTag.ProtocolName) ?? Text(ds, DicomTag.SeriesDescription);
-        if (protocol is { Length: > 64 }) protocol = protocol[..64];
+        // Protocol Name only: a Series Description is free text that sites sometimes fill with patient details.
+        var protocol = Cap(Text(ds, DicomTag.ProtocolName));
         var date = Text(ds, DicomTag.SeriesDate) ?? Text(ds, DicomTag.StudyDate);
         DateTime? day = DateTime.TryParseExact(date, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
         string? kernel = ds.TryGetValues<string>(DicomTag.ConvolutionKernel, out var k) && k is { Length: > 0 }
             ? string.Join(" ", k.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()))
             : null;
         return new SeriesHeader(day, protocol, Number(ds, DicomTag.KVP), Number(ds, DicomTag.CTDIvol), Number(ds, DicomTag.SliceThickness),
-            string.IsNullOrEmpty(kernel) ? null : kernel);
+            string.IsNullOrEmpty(kernel) ? null : Cap(kernel));
     }
+
+    private static string? Cap(string? text) => text is { Length: > 64 } ? text[..64] : text;
 
     private static string? Text(DicomDataset ds, DicomTag tag) =>
         ds.TryGetString(tag, out var s) && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
