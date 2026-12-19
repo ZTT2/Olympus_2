@@ -4,13 +4,14 @@ using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Browser.Services;
+using Olympus.Look;
 
 namespace Olympus.Browser.ViewModels;
 
-/// <summary>One entry of the navigation (beside the page, or under it on a phone).</summary>
-public sealed partial class NavigationItem(string label, BrowserPage section, IRelayCommand open) : ObservableObject
+/// <summary>One entry of the navigation (beside the page, or under it on a phone); its label is a <see cref="ClientText"/> key.</summary>
+public sealed partial class NavigationItem(string labelKey, BrowserPage section, IRelayCommand open) : ObservableObject
 {
-    public string Label => label;
+    public string Label => ClientText.Get(labelKey);
     public BrowserPage BrowserPage => section;
     public string Hue => PageViewModel.HueOf(section);
     public IRelayCommand Open => open;
@@ -41,11 +42,11 @@ public sealed partial class ShellViewModel : ObservableObject
     public ShellViewModel(HttpClient http, TimeProvider time)
     {
         (_api, _time, _idle) = (new ClientApi(http), time, new IdleSignOut(time));
-        _messagesItem = new NavigationItem("Messages", BrowserPage.Messages, new RelayCommand(() => Show(_messages)));
+        _messagesItem = new NavigationItem("Nav.Messages", BrowserPage.Messages, new RelayCommand(() => Show(_messages)));
         Navigation =
         [
-            new("Dashboard", BrowserPage.Dashboard, new RelayCommand(() => Show(_dashboard))),
-            new("Units", BrowserPage.Units, new RelayCommand(() => Show(_units))),
+            new("Nav.Dashboard", BrowserPage.Dashboard, new RelayCommand(() => Show(_dashboard))),
+            new("Nav.Units", BrowserPage.Units, new RelayCommand(() => Show(_units))),
             _messagesItem
         ];
         Content = new SignInViewModel(_api, Start);
@@ -180,6 +181,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _messagesItem.Badge = 0;
         Content = new SignInViewModel(_api, Start) { Notice = notice };
         OnPropertyChanged(nameof(BackDepth));
+        ClientText.Use(null);   // the sign-in page is English: the next account's language comes with its dashboard
         _ = session.SignOutAsync();
     }
 }

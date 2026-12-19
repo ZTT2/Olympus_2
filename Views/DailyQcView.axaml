@@ -7,6 +7,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:look="clr-namespace:Olympus.Look;assembly=Olympus.Look"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
              x:Class="Olympus_2.Views.DailyQcView"
              x:DataType="vm:DailyQcViewModel">
@@ -25,8 +26,8 @@
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
           controls:ListShortcuts.AddCommand="{Binding StartChecksCommand}"
           controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
-        <controls:PageHeader Grid.Row="0" Title="Daily QC" Lead="{Binding Lead}"
-                             PrimaryText="Start today's checks" PrimaryIcon="ClipboardCheck" PrimaryKey="Create"
+        <controls:PageHeader Grid.Row="0" Title="{look:Text Qc.Title}" Lead="{Binding Lead}"
+                             PrimaryText="{look:Text Qc.Start}" PrimaryIcon="ClipboardCheck" PrimaryKey="Create"
                              PrimaryTip="Put the cursor in the first check that still needs a value"
                              PrimaryCommand="{Binding StartChecksCommand}"
                              RefreshCommand="{Binding ReloadCommand}">
@@ -34,7 +35,7 @@
                 <Panel>
                     <ComboBox x:Name="SitePicker" MinWidth="{DynamicResource DashboardLegendMinWidth}" IsVisible="{Binding CanPickSite}"
                               ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}"
-                              ToolTip.Tip="The site whose checks are shown">
+                              ToolTip.Tip="{look:Text Qc.SiteTip}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="models:Sites">
                                 <TextBlock Text="{Binding Name}" />
@@ -48,20 +49,20 @@
                 <StackPanel x:Name="HeaderActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <!-- QC.18: a USB scanner types the unit's QR label and Enter here; only that unit's checks then show -->
                 <TextBox x:Name="ScanBox" MinWidth="{DynamicResource FilterBoxMinWidth}" Text="{Binding ScanText}"
-                         PlaceholderText="Scan a unit label" AutomationProperties.Name="Scan a unit label" KeyDown="OnScanKeyDown"
-                         ToolTip.Tip="Scan the QR label on the unit (or paste its link) and press Enter: only that unit's checks show" />
+                         PlaceholderText="{look:Text Qc.Scan}" AutomationProperties.Name="{look:Text Qc.Scan}" KeyDown="OnScanKeyDown"
+                         ToolTip.Tip="{look:Text Qc.ScanTip}" />
                 <ToggleButton x:Name="KeypadToggle" Classes="Secondary" IsChecked="{Binding LargeKeypad}"
-                              ToolTip.Tip="Show a large keypad beside the list, for a touch screen">
+                              ToolTip.Tip="{look:Text Qc.KeypadTip}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Grid3x3" />
-                        <TextBlock Text="Large keypad" />
+                        <TextBlock Text="{look:Text Qc.Keypad}" />
                     </StackPanel>
                 </ToggleButton>
                 <Button x:Name="LastWeeksButton" Classes="Secondary" Command="{Binding ViewLastWeeksCommand}"
-                        ToolTip.Tip="Open the QC page: every check's day grid, the rooms and each check's history">
+                        ToolTip.Tip="{look:Text Qc.WeeksTip}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="CalendarDays" />
-                        <TextBlock Text="View last 4 weeks" />
+                        <TextBlock Text="{look:Text Qc.Weeks}" />
                     </StackPanel>
                 </Button>
                 </StackPanel>
@@ -74,27 +75,27 @@
             <!-- QC.18: a scanned unit's checks alone, until Show all units -->
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsUnitFocused}">
                 <controls:StatusPill Tone="Info" Text="{Binding FocusedUnitText}" />
-                <Button x:Name="ShowAllUnitsButton" Classes="Link" Content="Show all units" Command="{Binding ShowAllUnitsCommand}"
-                        ToolTip.Tip="Show the checks of every unit of the site again" />
+                <Button x:Name="ShowAllUnitsButton" Classes="Link" Content="{look:Text Qc.ShowAllUnits}" Command="{Binding ShowAllUnitsCommand}"
+                        ToolTip.Tip="{look:Text Qc.ShowAllUnitsTip}" />
             </StackPanel>
             <controls:Banner x:Name="RejectedBanner" Tone="Bad" Text="{Binding RejectedNotice}"
-                             ActionText="Record it again" ActionCommand="{Binding RecordAgainCommand}" />
+                             ActionText="{look:Text Qc.RecordAgain}" ActionCommand="{Binding RecordAgainCommand}" />
             <!-- One colour per meaning (DQC-08): Due = info, Missed = warn, Outside range = bad, Done = ok -->
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnits}">
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <controls:StatusPill Tone="Info" Text="Due today" />
+                    <controls:StatusPill Tone="Info" Text="{look:Text Qc.DueToday}" />
                     <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding DueText}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <controls:StatusPill Tone="Warn" Text="Missed" />
+                    <controls:StatusPill Tone="Warn" Text="{look:Text Qc.Missed}" />
                     <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding MissedText}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <controls:StatusPill Tone="Bad" Text="Outside range" />
+                    <controls:StatusPill Tone="Bad" Text="{look:Text Qc.Outside}" />
                     <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding OutsideText}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                    <controls:StatusPill Tone="Ok" Text="Done" />
+                    <controls:StatusPill Tone="Ok" Text="{look:Text Qc.Done}" />
                     <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding DoneText}" />
                 </StackPanel>
             </StackPanel>
@@ -104,7 +105,7 @@
             <TabItem x:Name="TodayTab">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Text="Today" />
+                        <TextBlock Text="{look:Text Qc.Today}" />
                         <Border Classes="TabCount" IsVisible="{Binding HasDue}">
                             <TextBlock Text="{Binding DueCount}" />
                         </Border>
@@ -135,16 +136,16 @@
                             <Button Classes="Secondary" Content="1" Command="{Binding PressKeyCommand}" CommandParameter="1" />
                             <Button Classes="Secondary" Content="2" Command="{Binding PressKeyCommand}" CommandParameter="2" />
                             <Button Classes="Secondary" Content="3" Command="{Binding PressKeyCommand}" CommandParameter="3" />
-                            <Button Classes="Secondary" Content="±" Command="{Binding PressKeyCommand}" CommandParameter="-" ToolTip.Tip="Change the sign" />
+                            <Button Classes="Secondary" Content="±" Command="{Binding PressKeyCommand}" CommandParameter="-" ToolTip.Tip="{look:Text Qc.SignTip}" />
                             <Button Classes="Secondary" Content="0" Command="{Binding PressKeyCommand}" CommandParameter="0" />
                             <Button Classes="Secondary" Content="{x:Static vm:DailyQcViewModel.DecimalKey}" Command="{Binding PressKeyCommand}" CommandParameter="{x:Static vm:DailyQcViewModel.DecimalKey}" />
-                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="clear" ToolTip.Tip="Clear the value">
+                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="clear" ToolTip.Tip="{look:Text Qc.ClearTip}">
                                 <LucideIcon Kind="X" />
                             </Button>
-                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="back" ToolTip.Tip="Delete the last character">
+                            <Button Classes="Secondary" Command="{Binding PressKeyCommand}" CommandParameter="back" ToolTip.Tip="{look:Text Qc.BackTip}">
                                 <LucideIcon Kind="Delete" />
                             </Button>
-                            <Button Classes="Primary" Content="Record" Command="{Binding PressKeyCommand}" CommandParameter="enter" ToolTip.Tip="Record the value and go to the next check" />
+                            <Button Classes="Primary" Content="{look:Text Qc.Record}" Command="{Binding PressKeyCommand}" CommandParameter="enter" ToolTip.Tip="{look:Text Qc.RecordTip}" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -176,8 +177,8 @@
                                                 <!-- No dead ends (DQC-09): the one thing a technologist can do is ask -->
                                                 <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasChecks}"
                                                                      Title="{Binding EmptyTitle}"
-                                                                     Hint="Your medical physicist sets up the daily and weekly checks for each unit."
-                                                                     ActionText="Ask my physicist to set up checks"
+                                                                     Hint="{look:Text Qc.NoChecksHint}"
+                                                                     ActionText="{look:Text Qc.AskSetUp}"
                                                                      ActionCommand="{Binding $parent[UserControl].((vm:DailyQcViewModel)DataContext).AskForChecksCommand}"
                                                                      ActionCommandParameter="{Binding}" />
                                                 <ItemsControl ItemsSource="{Binding Rows}">
@@ -199,11 +200,11 @@
                                                                         <StackPanel IsVisible="{Binding NeedsValue}">
                                                                             <TextBox Classes="QcValue" Text="{Binding Input}" PlaceholderText="{Binding Placeholder}"
                                                                                      KeyDown="OnValueKeyDown" GotFocus="OnValueGotFocus"
-                                                                                     ToolTip.Tip="Type the value and press Enter to record it. Ctrl+D copies the last value." />
+                                                                                     ToolTip.Tip="{look:Text Qc.ValueTip}" />
                                                                             <!-- QC.16: quick fill from the last value -->
                                                                             <Button Classes="Link" HorizontalAlignment="Left" IsVisible="{Binding CanQuickFill}"
                                                                                     Content="{Binding QuickFillText}" Command="{Binding QuickFillValueCommand}"
-                                                                                    ToolTip.Tip="Copy the last value into the box (Ctrl+D), then press Enter to record it" />
+                                                                                    ToolTip.Tip="{look:Text Qc.SameTip}" />
                                                                             <TextBlock Classes="ErrorText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                                         </StackPanel>
                                                                         <TextBlock Classes="Body" IsVisible="{Binding !NeedsValue}" Text="{Binding ValueText}" />
@@ -215,7 +216,7 @@
                                                                 </Grid>
                                                                 <!-- The next step after a value outside the range (DQC-07) -->
                                                                 <controls:Banner Tone="Bad" Text="{Binding OutsideMessage}"
-                                                                                 ActionText="Tell my physicist"
+                                                                                 ActionText="{look:Text Qc.TellPhysicist}"
                                                                                  ActionCommand="{Binding $parent[UserControl].((vm:DailyQcViewModel)DataContext).TellPhysicistCommand}"
                                                                                  ActionCommandParameter="{Binding}" />
                                                                 <!-- QC.13: how to do the check (steps and reference photo), folded -->
@@ -237,7 +238,7 @@
             <TabItem x:Name="RecordsTab">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Text="My records" />
+                        <TextBlock Text="{look:Text Qc.MyRecords}" />
                         <Border Classes="TabCount" IsVisible="{Binding HasWaiting}">
                             <TextBlock Text="{Binding WaitingCount}" />
                         </Border>
@@ -245,8 +246,8 @@
                 </TabItem.Header>
                 <Border Classes="Panel">
                     <Panel>
-                        <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasRecords}" Title="No records in the last 7 days"
-                                             Hint="Values you record show here with your physicist's review." />
+                        <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasRecords}" Title="{look:Text Qc.NoRecords}"
+                                             Hint="{look:Text Qc.NoRecordsHint}" />
                         <ScrollViewer IsVisible="{Binding HasRecords}">
                             <ItemsControl x:Name="RecordsList" ItemsSource="{Binding Records}">
                                 <ItemsControl.ItemsPanel>

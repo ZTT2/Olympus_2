@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Olympus.Look"
              xmlns:vm="using:Olympus.Browser.ViewModels"
              xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.UnitsView"
@@ -8,19 +9,19 @@
         <Grid RowDefinitions="Auto,*">
             <Border Classes="PanelBar">
                 <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
-                    <TextBox Name="SearchBox" Classes="Search" Text="{Binding SearchText}" PlaceholderText="Search units, rooms and serial numbers"
-                             AutomationProperties.Name="Search units">
+                    <TextBox Name="SearchBox" Classes="Search" Text="{Binding SearchText}" PlaceholderText="{look:Text Units.Search}"
+                             AutomationProperties.Name="{look:Text Units.SearchName}">
                         <TextBox.InnerLeftContent><LucideIcon Classes="SearchIcon" Kind="Search" /></TextBox.InnerLeftContent>
                     </TextBox>
                     <WrapPanel Classes="FilterChips" VerticalAlignment="Center">
                         <ToggleButton Name="OverdueChip" Classes="FilterChip Bad" IsChecked="{Binding OnlyOverdue}" AutomationProperties.Name="Overdue">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <TextBlock Text="Overdue" /><TextBlock Classes="FilterChipCount" Text="{Binding OverdueCount}" />
+                                <TextBlock Text="{look:Text Units.Overdue}" /><TextBlock Classes="FilterChipCount" Text="{Binding OverdueCount}" />
                             </StackPanel>
                         </ToggleButton>
                         <ToggleButton Name="DueSoonChip" Classes="FilterChip Warn" IsChecked="{Binding OnlyDueSoon}" AutomationProperties.Name="Due in 30 days">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <TextBlock Text="Due in 30 days" /><TextBlock Classes="FilterChipCount" Text="{Binding DueSoonCount}" />
+                                <TextBlock Text="{look:Text Units.DueSoon}" /><TextBlock Classes="FilterChipCount" Text="{Binding DueSoonCount}" />
                             </StackPanel>
                         </ToggleButton>
                     </WrapPanel>
@@ -28,8 +29,8 @@
             </Border>
             <StackPanel Name="NoMatch" Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoMatch}">
                 <LucideIcon Kind="Search" />
-                <TextBlock Text="No unit matches your search." />
-                <Button Classes="Secondary" Content="Clear Filters" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" />
+                <TextBlock Text="{look:Text Units.NoMatch}" />
+                <Button Classes="Secondary" Content="{look:Text Units.ClearFilters}" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" />
             </StackPanel>
             <ScrollViewer Grid.Row="1" IsVisible="{Binding !HasNoMatch}">
                 <ItemsControl Name="SiteGroups" ItemsSource="{Binding Groups}">

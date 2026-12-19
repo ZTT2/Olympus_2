@@ -58,7 +58,7 @@
                     </shad:Sidebar.Header>
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <Separator Margin="{DynamicResource SidebarSeparatorGap}" />
-                        <TextBlock Classes="SectionLabel" views:Hues.Section="ClientApplications" Margin="{DynamicResource SidebarGroupLabelMargin}" Text="CLIENT APPLICATIONS" />
+                        <TextBlock Classes="SectionLabel" views:Hues.Section="ClientApplications" Margin="{DynamicResource SidebarGroupLabelMargin}" Text="{look:Text Nav.ClientApplications}" />
                         <shad:SidebarItem Route="{Binding Navigation[0].Hue}" views:Hues.Page="{Binding Navigation[0].Hue}" Command="{Binding Navigation[0].Open}"
                                           AutomationProperties.Name="{Binding Navigation[0].Label}">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -97,7 +97,7 @@
             <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="{DynamicResource HeaderPadding}">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                     <Button Name="BackButton" Classes="Ghost IconButton" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" AutomationProperties.Name="Back"
-                            ToolTip.Tip="Back">
+                            ToolTip.Tip="{look:Text Shell.Back}">
                         <LucideIcon Kind="ChevronLeft" />
                     </Button>
                     <StackPanel Grid.Column="1" Classes="PhoneOnly" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
@@ -115,14 +115,14 @@
                     <Button Name="SignOutButton" Grid.Column="4" Classes="Secondary" Command="{Binding SignOutCommand}" AutomationProperties.Name="Sign Out">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LogOut" />
-                            <TextBlock Text="Sign Out" />
+                            <TextBlock Text="{look:Text Shell.SignOut}" />
                         </StackPanel>
                     </Button>
                 </Grid>
             </Border>
 
             <Border Name="IdleWarning" DockPanel.Dock="Top" Classes="Notice Warn" CornerRadius="0" IsVisible="{Binding ShowsIdleWarning}">
-                <TextBlock TextWrapping="Wrap" Text="You will be signed out in less than a minute. Move the pointer or touch the page to stay signed in." />
+                <TextBlock TextWrapping="Wrap" Text="{look:Text Shell.IdleWarning}" />
             </Border>
 
             <!-- The page: its header with Reload, then its content or its loading, empty or error state -->
@@ -133,7 +133,7 @@
                             <Button Name="ReloadButton" Classes="Secondary" Command="{Binding Page.ReloadCommand}" AutomationProperties.Name="Reload">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="RefreshCw" />
-                                    <TextBlock Classes="WideOnly" Text="Reload" />
+                                    <TextBlock Classes="WideOnly" Text="{look:Text Shell.Reload}" />
                                 </StackPanel>
                             </Button>
                         </look:PageHeader.Secondary>
@@ -141,13 +141,13 @@
                     <Border Name="PageProblem" DockPanel.Dock="Top" Classes="Notice Bad" Margin="0,0,0,16" IsVisible="{Binding Page.HasProblem, FallbackValue=False}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Text="{Binding Page.Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Secondary" Content="Try Again" Command="{Binding Page.ReloadCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="{look:Text Shell.TryAgain}" Command="{Binding Page.ReloadCommand}" />
                         </Grid>
                     </Border>
                     <Panel>
                         <StackPanel Name="PageLoading" IsVisible="{Binding Page.ShowsLoading, FallbackValue=False}" VerticalAlignment="Center" Spacing="{DynamicResource SpaceMd}" Width="240">
                             <ProgressBar IsIndeterminate="{Binding Page.ShowsLoading, FallbackValue=False}" MinWidth="0" Height="4" />
-                            <TextBlock Classes="Caption" Text="Loading…" HorizontalAlignment="Center" />
+                            <TextBlock Classes="Caption" Text="{look:Text Shell.Loading}" HorizontalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Name="PageEmpty" Classes="EmptyState" MaxWidth="520" IsVisible="{Binding Page.ShowsEmpty, FallbackValue=False}">
                             <LucideIcon Kind="Inbox" />

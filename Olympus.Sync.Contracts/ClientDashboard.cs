@@ -4,7 +4,7 @@ namespace Olympus.Sync.Contracts;
 /// <c>GET /client/dashboard</c> answer: the signed-in account's sites with their units' due states on <see cref="Today"/>
 /// (the service's UTC date). Shared by the desktop app and the browser client.
 /// </summary>
-public sealed record ClientDashboardResponse(DateOnly Today, IReadOnlyList<ClientDashboardSite> Sites);
+public sealed record ClientDashboardResponse(DateOnly Today, IReadOnlyList<ClientDashboardSite> Sites, string? Language = null);
 
 /// <summary>
 /// One site: how many units it has (retired units left out), how many are overdue (never tested counts as overdue), how

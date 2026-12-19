@@ -157,6 +157,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
             // Q77: the modalities a client account is limited to (a JSON list; "All" or null for every modality; administrators set it).
             Db.EnsureColumns(connection, "Users", ("ClientModalities", "TEXT"));
+            // B3.10: the language of the account's client pages (en, es; null: English); the account sets its own.
+            Db.EnsureColumns(connection, "Users", ("Language", "TEXT"));
 
             SeedDefaultAdministrator(connection, administratorPasswordHash);
         }

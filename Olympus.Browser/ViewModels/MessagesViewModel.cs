@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Browser.Services;
+using Olympus.Look;
 using Olympus.Sync.Contracts;
 
 namespace Olympus.Browser.ViewModels;
@@ -41,9 +42,9 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
     private int _open;
 
     public override BrowserPage BrowserPage => BrowserPage.Messages;
-    public override string Title => "Messages";
-    public override string Lead => "Messages between your site and your medical physicist";
-    public override string EmptyText => "You have no messages. Messages between your site and your physicist show here.";
+    public override string Title => ClientText.Get("Messages.Title");
+    public override string Lead => ClientText.Get("Messages.Lead");
+    public override string EmptyText => ClientText.Get("Messages.Empty");
 
     [ObservableProperty]
     public partial IReadOnlyList<ConversationRow> Conversations { get; private set; } = [];
@@ -93,7 +94,7 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
     [NotifyPropertyChangedFor(nameof(SendText))]
     public partial bool IsSending { get; private set; }
 
-    public string SendText => IsSending ? "Sending…" : "Send";
+    public string SendText => ClientText.Get(IsSending ? "Messages.Sending" : "Messages.Send");
 
     public int MaxReplyLength => ClientWrites.MaxBodyLength;
 
@@ -142,8 +143,8 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
             if (open != _open) return;
             var now = DateTime.Now;
             (Subject, SiteName) = (detail.Conversation.Subject, detail.Conversation.SiteName);
-            Messages = detail.Messages.Select(m => new MessageRow(m.Mine ? "You" : m.SentByName ?? SideName(m.Side), PageFormat.Time(m.SentDate, now),
-                m.Body, m.Mine, !m.ReadByMe, m.Mine && m.ReadBy.Count > 0 ? $"Seen by {string.Join(", ", m.ReadBy)}" : "")).ToList();
+            Messages = detail.Messages.Select(m => new MessageRow(m.Mine ? ClientText.Get("Messages.You") : m.SentByName ?? SideName(m.Side), PageFormat.Time(m.SentDate, now),
+                m.Body, m.Mine, !m.ReadByMe, m.Mine && m.ReadBy.Count > 0 ? ClientText.Format("Messages.SeenBy", string.Join(", ", m.ReadBy)) : "")).ToList();
             IsThreadLoading = false;
             if (detail.Conversation.Unread == 0) return;
             await session.MarkReadAsync(uid);
@@ -162,7 +163,7 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
         }
     }
 
-    private static string SideName(string side) => side == ClientWrites.PracticeSide ? "Your physicist" : "Your site";
+    private static string SideName(string side) => ClientText.Get(side == ClientWrites.PracticeSide ? "Messages.YourPhysicist" : "Messages.YourSite");
 
     private bool CanSend => OpenUid is not null && !IsSending && !string.IsNullOrWhiteSpace(Reply + ComposingText);
 
@@ -191,7 +192,7 @@ public sealed partial class MessagesViewModel(ClientSession session) : PageViewM
         }
         catch (Exception e)
         {
-            if (OpenUid == uid) ThreadProblem = $"Your message was not sent. {SentenceFor(e)}";
+            if (OpenUid == uid) ThreadProblem = ClientText.Format("Messages.NotSent", SentenceFor(e));
         }
         finally
         {

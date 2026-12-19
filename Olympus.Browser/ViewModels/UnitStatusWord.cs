@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Olympus.Look;
 using Olympus.Sync.Contracts;
 
 namespace Olympus.Browser.ViewModels;
@@ -12,17 +13,18 @@ public sealed record UnitStatusWord(string Word, string Detail, bool IsBad = fal
         var days = nextDue is { } due ? due.DayNumber - today.DayNumber : 0;
         return state switch
         {
-            UnitDueState.NeverTested => new("Never tested", "No completed test on record", IsBad: true),
-            UnitDueState.Overdue => new("Overdue", $"{Days(-days)} overdue, since {PageFormat.Date(nextDue)}", IsBad: true),
-            UnitDueState.DueSoon => new("Due in 30 days", days == 0 ? "Due today" : $"Due in {Days(days)}, on {PageFormat.Date(nextDue)}", IsWarn: true),
-            UnitDueState.UpToDate => new("Current", $"Next due {PageFormat.Date(nextDue)}", IsOk: true),
-            UnitDueState.NotScheduled => new("Not scheduled", "No test interval is set"),
-            UnitDueState.Retired => new("Retired", "No more tests are due"),
+            UnitDueState.NeverTested => new(ClientText.Get("Status.NeverTested"), ClientText.Get("Status.NeverTestedTip"), IsBad: true),
+            UnitDueState.Overdue => new(ClientText.Get("Status.Overdue"), ClientText.Format("Status.OverdueTip", Days(-days), PageFormat.Date(nextDue)), IsBad: true),
+            UnitDueState.DueSoon => new(ClientText.Get("Status.DueSoon"),
+                days == 0 ? ClientText.Get("Status.DueToday") : ClientText.Format("Status.DueSoonTip", Days(days), PageFormat.Date(nextDue)), IsWarn: true),
+            UnitDueState.UpToDate => new(ClientText.Get("Status.Current"), ClientText.Format("Status.CurrentTip", PageFormat.Date(nextDue)), IsOk: true),
+            UnitDueState.NotScheduled => new(ClientText.Get("Status.NotScheduled"), ClientText.Get("Status.NotScheduledTip")),
+            UnitDueState.Retired => new(ClientText.Get("Status.Retired"), ClientText.Get("Status.RetiredTip")),
             _ => new(state, "")
         };
     }
 
-    private static string Days(int days) => PageFormat.Count(days, "day", "days");
+    private static string Days(int days) => ClientText.Count(days, "Count.Day", "Count.Days");
 }
 
 /// <summary>Dates, counts and joined details as the pages write them.</summary>
@@ -30,7 +32,7 @@ public static class PageFormat
 {
     public const string None = "—";
 
-    public static string Date(DateOnly? date) => date?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? None;
+    public static string Date(DateOnly? date) => date is { } day ? ClientText.Date(day) : None;
 
     public static string OrNone(string? text) => string.IsNullOrWhiteSpace(text) ? None : text.Trim();
 
@@ -43,6 +45,9 @@ public static class PageFormat
     public static string Time(string? stamp, DateTime now)
     {
         if (!DateTime.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) return stamp ?? "";
-        return time.ToString(time.Date == now.Date ? "HH:mm" : time.Year == now.Year ? "d MMM, HH:mm" : "d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+        var clock = time.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return time.Date == now.Date ? clock
+            : time.Year == now.Year ? $"{ClientText.DayMonth(time)}, {clock}"
+            : $"{ClientText.Date(DateOnly.FromDateTime(time))}, {clock}";
     }
 }

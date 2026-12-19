@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Olympus.Look"
              xmlns:vm="using:Olympus.Browser.ViewModels"
              xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.UnitDetailView"
@@ -10,7 +11,7 @@
                 <StackPanel>
                     <Border Classes="PanelBar">
                         <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="Unit details" />
+                            <TextBlock Classes="PanelTitle" Text="{look:Text Unit.Details}" />
                             <views:StatusPill DataContext="{Binding Status}" VerticalAlignment="Center" />
                             <TextBlock Classes="Caption" Text="{Binding Status.Detail}" VerticalAlignment="Center" />
                         </WrapPanel>
@@ -35,20 +36,20 @@
                 <StackPanel>
                     <Border Classes="PanelBar">
                         <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                            <TextBlock Classes="PanelTitle" Text="Completed tests" />
+                            <TextBlock Classes="PanelTitle" Text="{look:Text Unit.CompletedTests}" />
                             <TextBlock Classes="Caption" Text="{Binding TestsNote}" IsVisible="{Binding HasTests}" VerticalAlignment="Center" />
                         </WrapPanel>
                     </Border>
                     <StackPanel Name="NoTests" Classes="EmptyState" IsVisible="{Binding HasNoTests}">
                         <LucideIcon Kind="ClipboardList" />
-                        <TextBlock Text="This unit has no completed tests yet." />
+                        <TextBlock Text="{look:Text Unit.NoTests}" />
                     </StackPanel>
                     <StackPanel IsVisible="{Binding HasTests}">
                         <Border Classes="GroupBar">
                             <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Text="Date" />
-                                <TextBlock Grid.Column="1" Text="Test" />
-                                <TextBlock Grid.Column="2" Text="Result" />
+                                <TextBlock Text="{look:Text Unit.Date}" />
+                                <TextBlock Grid.Column="1" Text="{look:Text Unit.Test}" />
+                                <TextBlock Grid.Column="2" Text="{look:Text Unit.Result}" />
                             </Grid>
                         </Border>
                         <ItemsControl Name="Tests" ItemsSource="{Binding Tests}">

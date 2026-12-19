@@ -43,6 +43,8 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // B3.10: an account's language is empty or one the client pages have, whoever writes it.
+        if (table.Name == "Users" && !ClientLanguages.IsValidValue(SyncPayload.Row(merged)[ClientLanguages.Column])) return false;
         // A service engineer's answer and its file (Q91): added by the service only, decided once by staff.
         if (EngineerFixWriteCheck.Concerns(table, merged, storedPayload)) return EngineerFixWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // Imported past results (Q37): an import, its tests and its file, administrators too.

@@ -124,6 +124,8 @@ public partial class MainViewModel : PageViewModel
     {
         if (value is not null) ReadIdleLockSetting();
         IdleLock.UserChanged();
+        // B3.10: a client account's pages (Daily QC) in its language; staff and the sign-in screen stay English.
+        Olympus.Look.ClientText.Use(value is not null && ClientAccess.IsClient(value) ? UserManager.LanguageOf(value.UserId) : null);
     }
 
     /// <summary>Reads this computer's idle lock setting; one that can't be read keeps the lock on at the default.</summary>

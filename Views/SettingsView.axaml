@@ -158,6 +158,13 @@
                                         <views:SigningCertificateView DataContext="{Binding SigningCertificate}" />
                                     </StackPanel>
                                     <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasProfileMessage}" Text="{Binding ProfileMessage}" />
+                                    <!-- B3.10: a client account's pages in its language -->
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasLanguageChoice}">
+                                        <ComboBox x:Name="LanguageBox" shadUi:ControlAssist.Label="Language of your pages" ItemsSource="{Binding Languages}"
+                                                  SelectedItem="{Binding SelectedLanguage}" HorizontalAlignment="Left" MinWidth="{DynamicResource FieldMinWidth}"
+                                                  ToolTip.Tip="Daily QC and the web client show this language. Saved at once." />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasLanguageMessage}" Text="{Binding LanguageMessage}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
 
