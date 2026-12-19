@@ -42,6 +42,7 @@ public partial class HomeViewModel
         dialog.Register<UserGuideView, UserGuideViewModel>();
         dialog.Register<KeyboardShortcutsView, KeyboardShortcutsViewModel>();
         dialog.Register<ReportProblemView, ReportProblemViewModel>();
+        dialog.Register<AskDataView, AskDataViewModel>();   // B5.29
         return dialog;
     }
 

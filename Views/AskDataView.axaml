@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.AskDataView"
+             x:DataType="vm:AskDataViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Ask your data (B5.29): a question, the query that answers it (always shown, editable), and the result table. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBox x:Name="QuestionBox" Grid.Column="0" Text="{Binding Question}" PlaceholderText="Ask a question"
+                             AutomationProperties.Name="Question" shadUi:ControlAssist.Label="Question">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AskCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding AskCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="Ask" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ViewsText}" />
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}"
+                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Sql, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox Grid.Column="0" Text="{Binding Sql}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 AutomationProperties.Name="Query" shadUi:ControlAssist.Label="Query (you can edit it and run it again)" />
+                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding RunQueryCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Play" />
+                                <TextBlock Text="Run Query" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Origin}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasResult}">
+                    <ItemsControl ItemsSource="{Binding Columns}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="FieldValue" Width="150" Margin="0,0,8,0" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ItemsControl ItemsSource="{Binding}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="Body" Width="150" Margin="0,0,8,0" Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" Text="{Binding ResultNote}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </shadUi:Card>
+</UserControl>

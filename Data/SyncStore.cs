@@ -127,6 +127,8 @@ public static class SyncStore
         """,
         // Stage 4 (D200): files a pulled delete left without a record; removed after the run unless something names them again.
         "CREATE TABLE IF NOT EXISTS SyncFileRemovals (LocalPath TEXT NOT NULL PRIMARY KEY)",
+        // B5.25: sync files this computer made or applied, by the file's id, so a file is never applied twice. Local; never synced.
+        "CREATE TABLE IF NOT EXISTS SyncFileReceipts (FileId TEXT NOT NULL PRIMARY KEY, Direction TEXT NOT NULL, At TEXT NOT NULL, Account TEXT, Applied INTEGER NOT NULL DEFAULT 0, Skipped INTEGER NOT NULL DEFAULT 0)",
         "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)",
         // 3a (D154): a pulled change whose required parent has not arrived (§6.3 step 3), retried after each batch.
         """

@@ -238,6 +238,40 @@
                 </Grid>
             </Border>
 
+            <!-- ============ Sync by file (B5.25): for a site that never reaches the sync service ============ -->
+            <Border Classes="Panel FormCard" IsVisible="{Binding IsConnected}">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Sync by file" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="For a computer that cannot reach the sync service. Make a file of the changes waiting here, carry it to another computer of this practice, and apply it there with the same password. Staff accounts only. A signed record, accounts, prices and the audit trail never travel in a file, and a file is applied once." />
+                        <TextBox PasswordChar="•" Text="{Binding FilePassword}" PlaceholderText="Password for the file (at least 8 characters)"
+                                 AutomationProperties.Name="Sync file password" />
+                        <CheckBox IsChecked="{Binding FileEverything}" Content="Everything waiting, not only what changed since the last file" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" Command="{Binding MakeSyncFileCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Save the changes waiting on this computer into a password-locked file">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileDown" />
+                                    <TextBlock Text="Make Sync File…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline" Command="{Binding ApplySyncFileCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Apply a sync file made on another computer of this practice">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileUp" />
+                                    <TextBlock Text="Apply Sync File…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FileResult}"
+                                   IsVisible="{Binding FileResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- ============ Devices: this account's, or everyone's for an administrator ============ -->
             <Border Classes="Panel FormCard" IsVisible="{Binding IsSyncing}">
                 <Grid RowDefinitions="Auto,Auto">

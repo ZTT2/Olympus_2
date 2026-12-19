@@ -61,6 +61,9 @@ public static class AuditTrail
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_AuditLog_Entity ON AuditLog(Entity, EntityID)");
         // The Uid of the record the entry is about (design OLY-19 §4.3); older entries are filled by SyncStore.
         Db.EnsureColumns(connection, "AuditLog", ("EntityUid", "TEXT"));
+        // B5.23: the hash chain; local to this database, never synced (the wire columns are fixed in SyncSchema).
+        Db.EnsureColumns(connection, "AuditLog", ("Hash", "TEXT"));
+        AuditChain.EnsureStarted(connection);
     }
 
     /// <summary>The signed-in account confirmed the signature that was written in the same transaction (Q33).</summary>
@@ -132,6 +135,7 @@ public static class AuditTrail
                                          VALUES ($at, $user, $entity, $id, $action, $field, $old, $new,
                                                  (SELECT Uid FROM {table} WHERE ID = CAST($id AS INTEGER) AND CAST(CAST($id AS INTEGER) AS TEXT) = $id))
                                          """, parameters);
+                AuditChain.Seal(transaction);
                 EntryWritten?.Invoke();
                 return;
             }
@@ -142,6 +146,7 @@ public static class AuditTrail
         }
 
         Db.Execute(transaction, Plain, parameters);
+        AuditChain.Seal(transaction);
         EntryWritten?.Invoke();
     }
 
