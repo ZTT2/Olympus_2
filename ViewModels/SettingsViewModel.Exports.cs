@@ -17,7 +17,7 @@ public partial class SettingsViewModel
 {
     public const string ExportsSection = "exports";
 
-    public bool IsExportsShown => CurrentSection?.Key == ExportsSection;
+    public bool IsExportsShown => IsWorkDefaultsShown;
 
     private bool _loadingExports;
 

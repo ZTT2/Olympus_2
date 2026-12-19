@@ -402,7 +402,7 @@ public partial class SettingsViewModel : PageViewModel
             Email = user?.EMail;
             Phone = user?.PhoneNumber;
             Office = user?.OfficeNumber;
-            PasswordChangeRequired = user?.PasswordResetRequired == true;
+            PasswordChangeRequired = PasswordChangeRequired || user?.PasswordResetRequired == true;
             Signature = user?.UserId is { } id
                 ? new SignatureEditorViewModel(id, stampName: string.IsNullOrWhiteSpace(user.Title) ? user.DisplayName : $"{user.DisplayName}, {user.Title}")
                 : null;

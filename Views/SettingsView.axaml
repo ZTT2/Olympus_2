@@ -486,7 +486,7 @@
                             </StackPanel>
 
                             <!-- ===== Work defaults (your account, synced): SET.09 ===== -->
-                            <StackPanel x:Name="WorkDefaultsSectionPanel" IsVisible="{Binding IsWorkDefaultsShown}" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel x:Name="WorkDefaultsSectionPanel" IsVisible="{Binding IsWorkDefaultsPanelShown}" Spacing="{DynamicResource SpaceMd}">
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="What your new work starts with, on every computer you sign in on. Leave a field empty for the usual default." />
                                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
@@ -551,7 +551,7 @@
                             </StackPanel>
 
                             <!-- ===== Multi-user Sync (your account, this computer). Administrators use Administration › Multi-user Sync. ===== -->
-                            <Panel IsVisible="{Binding IsSyncShown}">
+                            <Panel IsVisible="{Binding IsSyncPanelShown}">
                                 <views:MultiUserSyncView x:Name="MultiUserSyncSection" DataContext="{Binding MultiUserSync}" />
                             </Panel>
 
@@ -923,7 +923,7 @@
                             </StackPanel>
 
                             <!-- ===== DICOM Listener (administrators and physicists, this computer; DCM.19) ===== -->
-                            <StackPanel x:Name="DicomListenerSection" IsVisible="{Binding IsDicomListenerShown}" Spacing="{DynamicResource SpaceSm}"
+                            <StackPanel x:Name="DicomListenerSection" IsVisible="{Binding IsDicomListenerPanelShown}" Spacing="{DynamicResource SpaceSm}"
                                         MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Left">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                     <TextBlock Classes="Body" VerticalAlignment="Center" Text="Receive images from scanners" />

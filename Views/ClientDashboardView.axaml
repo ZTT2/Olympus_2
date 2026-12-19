@@ -39,7 +39,7 @@
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}">
 
         <!-- ============ CDB-01: title, scope chip, Request a visit (primary) and Request a retest ============ -->
-        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Client Dashboard" Lead="{x:Static viewmodel:ClientDashboardViewModel.Lead}"
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Client Portal" Lead="{x:Static viewmodel:ClientDashboardViewModel.Lead}"
                              PrimaryText="Request a Visit" PrimaryIcon="CalendarPlus" PrimaryKey="Create"
                              PrimaryTip="{Binding RequestVisitTip}" PrimaryCommand="{Binding RequestVisitCommand}"
                              RefreshCommand="{Binding RefreshCommand}">
@@ -98,8 +98,25 @@
             <controls:Banner Tone="Info" Text="{Binding Notice}" />
         </StackPanel>
 
+        <!-- Unified Client Portal switch: Overview vs Units & Reports -->
+        <Border x:Name="PortalSectionSwitch" Grid.Row="2" Classes="Segmented" HorizontalAlignment="Left">
+            <StackPanel>
+                <RadioButton Classes="Segment" GroupName="PortalSection" Content="Overview"
+                             IsChecked="{Binding IsPortalOverview, Mode=OneWay}"
+                             Command="{Binding ShowPortalOverviewCommand}"
+                             ToolTip.Tip="Waiting on you, planned visits, open follow-ups and requests" />
+                <RadioButton Classes="Segment" GroupName="PortalSection" Content="Units &amp; Reports"
+                             IsChecked="{Binding IsPortalReports, Mode=OneWay}"
+                             Command="{Binding ShowPortalReportsCommand}"
+                             ToolTip.Tip="All units, signed test reports, dose reports, documents and contacts" />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="3">
+        <!-- Overview mode -->
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsPortalOverview}">
         <!-- ============ CDB-02: Waiting on you, one action per row; one line when nothing waits ============ -->
-        <Border x:Name="WaitingPanel" Grid.Row="2" Classes="Panel">
+        <Border x:Name="WaitingPanel" Grid.Row="0" Classes="Panel">
             <StackPanel>
                 <Border Classes="PanelBar">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
@@ -138,7 +155,7 @@
         </Border>
 
         <!-- ============ CDB-04: one tab set with counts ============ -->
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
             <TabControl x:Name="Tabs" Grid.Column="0" Classes="Tabs" SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- Units: filter chips over one virtualised list (CDB-03, CDB-05) -->
@@ -437,6 +454,13 @@
                                 PrimaryText="Send Response" PrimaryIcon="Send" PrimaryCommand="{Binding Sheet.Editor.SendCommand}">
                 <views:FollowUpResponseView DataContext="{Binding Sheet.Editor}" />
             </controls:SideSheet>
+        </Grid>
+        </Grid>
+
+        <!-- Units & Reports mode: embedded Client Report Viewer without duplicate header -->
+        <Panel IsVisible="{Binding IsPortalReports}">
+            <views:ClientReportViewerView DataContext="{Binding ReportViewer}" />
+        </Panel>
         </Grid>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />

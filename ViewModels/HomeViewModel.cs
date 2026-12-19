@@ -226,9 +226,14 @@ public partial class HomeViewModel : PageViewModel
         });
     }
 
-    /// <summary>Opens a Client Dashboard row's site or unit in the Client Report Viewer, on the tab the row names.</summary>
+    /// <summary>Opens a Client Dashboard row's site or unit inside the unified Client Portal (falling back to the standalone viewer).</summary>
     internal void OpenClientDashboardDestination(ClientDashboardDestination destination)
     {
+        if (CurrentView is ClientDashboardViewModel portal)
+        {
+            portal.OpenInPortalReports(destination);
+            return;
+        }
         GoToClientReportViewer();
         if (CurrentView is ClientReportViewerViewModel viewer) viewer.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
     }

@@ -29,4 +29,29 @@ public class DashboardSplitTests
         Assert.True(vm.IsCustomising);
         Assert.True(vm.IsInsightsSection);
     }
+
+    [AvaloniaFact]
+    public void Three_way_switch_toggles_my_day_overview_and_insights_and_cta_follows_today_visit()
+    {
+        using var db = TestDatabase.Create();
+        var vm = new DashboardViewModel();
+
+        vm.ShowMyDaySectionCommand.Execute(null);
+        Assert.True(vm.IsMyDay);
+        Assert.False(vm.IsOverviewSection);
+        Assert.False(vm.IsInsightsSection);
+
+        vm.ShowTodaySectionCommand.Execute(null);
+        Assert.False(vm.IsMyDay);
+        Assert.True(vm.IsOverviewSection);
+        Assert.False(vm.IsInsightsSection);
+
+        vm.ShowInsightsSectionCommand.Execute(null);
+        Assert.False(vm.IsMyDay);
+        Assert.False(vm.IsOverviewSection);
+        Assert.True(vm.IsInsightsSection);
+
+        Assert.False(vm.HasVisitToday);
+        Assert.Equal("Open Site Workspace", vm.PrimaryActionText);
+    }
 }

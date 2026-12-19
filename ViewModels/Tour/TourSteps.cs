@@ -39,8 +39,8 @@ public static class TourSteps
 
     public static readonly IReadOnlyList<TourStep> Client = new TourStep[]
     {
-        new("SidebarClientDashboard", "HomeView", ApplicationPageNames.ClientDashboard, "Client Dashboard",
-            "Your sites' units: what is overdue and due, planned visits and open follow-ups. Double-click a row to see it in the Client Report Viewer."),
+        new("SidebarClientDashboard", "HomeView", ApplicationPageNames.ClientDashboard, "Client Portal",
+            "Your sites' units, planned visits, follow-ups, and reports in one place. Switch to Units & Reports to browse signed reports and dose reports."),
         new("WaitingPanel", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Waiting on you",
             "Follow-ups to answer and reports to acknowledge, each with its one button. Nothing here means nothing needs you."),
         new("Tabs", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Units, visits, reports and requests",

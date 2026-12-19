@@ -23,6 +23,9 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 {
     public override bool IsReadOnly => true;
 
+    /// <summary>True when embedded inside the unified Client Portal (hides the duplicate outer PageHeader).</summary>
+    [ObservableProperty] private bool _isHostedInPortal;
+
     public ClientReportViewerViewModel()
     {
         SetUpUnitFilters();

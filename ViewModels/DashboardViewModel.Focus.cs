@@ -20,12 +20,27 @@ public partial class DashboardViewModel
     /* ===== Next visit and visit readiness (DSH.01, DSH.02) ===== */
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NextVisit), nameof(HasNextVisit), nameof(LaterVisits), nameof(HasLaterVisits))]
+    [NotifyPropertyChangedFor(nameof(NextVisit), nameof(HasNextVisit), nameof(HasVisitToday), nameof(PrimaryActionText), nameof(PrimaryActionIcon), nameof(LaterVisits), nameof(HasLaterVisits))]
     private VisitPlanning _visitPlanning = VisitPlanning.None;
 
     public NextVisitInfo? NextVisit => VisitPlanning.Next;
 
     public bool HasNextVisit => NextVisit is not null && CurrentUser.CanUsePhysicistApplications;
+
+    /// <summary>True when the next planned visit is scheduled for today.</summary>
+    public bool HasVisitToday => HasNextVisit && NextVisit?.Visit.StartAt.Date == DateTime.Today;
+
+    /// <summary>Context-aware Dashboard header primary action.</summary>
+    public string PrimaryActionText => HasVisitToday ? "Start Next Visit" : "Open Site Workspace";
+
+    public string PrimaryActionIcon => HasVisitToday ? "Play" : "Hospital";
+
+    [RelayCommand]
+    private void RunPrimaryAction()
+    {
+        if (HasVisitToday) StartNextVisit();
+        else OpenWorkspaceCommand.Execute(null);
+    }
 
     /// <summary>"Today 09:00 · Cedar Ridge".</summary>
     public string NextVisitTitle => NextVisit is { } n ? $"{n.Visit.WhenText(DateTime.Today)} · {n.Visit.SiteText}" : string.Empty;
@@ -79,6 +94,7 @@ public partial class DashboardViewModel
             SaveLayout();
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowsHeadline));
+            OnPropertyChanged(nameof(IsOverviewSection));
             if (value && _inputs is { } inputs) LoadMyDay(inputs);
         }
     }

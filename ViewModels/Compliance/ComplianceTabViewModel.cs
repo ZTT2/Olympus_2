@@ -130,6 +130,30 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
 
     public bool HasNoRows => Rows.Count == 0;
 
+    /// <summary>True once this section has read its rows since the last <see cref="Invalidate"/>.</summary>
+    public bool IsLoaded { get; private set; }
+
+    public void Invalidate() => IsLoaded = false;
+
+    public void EnsureLoaded()
+    {
+        if (!IsLoaded) Reload();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAttention), nameof(AttentionText), nameof(AttentionTone))]
+    private int _attentionCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AttentionTone))]
+    private bool _hasSevereAttention;
+
+    [ObservableProperty] private bool _isSelected;
+
+    public bool HasAttention => AttentionCount > 0;
+    public string AttentionText => AttentionCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string AttentionTone => HasSevereAttention ? "Bad" : "Warn";
+
     /// <summary>The site group chosen on the page, null for all sites; set by the page.</summary>
     public IReadOnlySet<int>? Sites { get; set; }
 
@@ -187,6 +211,9 @@ public abstract partial class ComplianceTabViewModel : ViewModelBase
             var rows = Read().ToList();
             Rows.Clear();
             foreach (var row in rows) Rows.Add(row);
+            IsLoaded = true;
+            HasSevereAttention = Rows.Any(r => r.Tone == "Bad");
+            AttentionCount = Rows.Count(r => r.Tone is "Bad" or "Warn");
             OnPropertyChanged(nameof(HasNoRows));
             Summary = Summarise(rows);
         }, clearError: false);

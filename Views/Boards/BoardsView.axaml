@@ -60,14 +60,11 @@
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                <!-- New ▾ (BRD-02): the kinds of planned work; New task (Ctrl+N) stays the primary -->
-                <Button x:Name="NewKindButton" Classes="Secondary" IsVisible="{Binding CanPlanWeek}"
-                        ToolTip.Tip="Add a visit, a retest, a test that is due or another task">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="CalendarPlus" />
-                        <TextBlock Text="New" />
-                        <LucideIcon Kind="ChevronDown" />
-                    </StackPanel>
+                <!-- Compact dropdown for other work kinds beside the primary New task button -->
+                <Button x:Name="NewKindButton" Classes="Secondary IconButton" IsVisible="{Binding CanPlanWeek}"
+                        AutomationProperties.Name="New item kind"
+                        ToolTip.Tip="New visit, retest, test due, or from template">
+                    <LucideIcon Kind="ChevronDown" />
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="Visit…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Visit}"
@@ -117,14 +114,6 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
-                <!-- Out of the ⋯ menu: the board's columns are edited often enough to show the button -->
-                <Button x:Name="EditColumnsButton" Classes="Secondary" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
-                        ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Columns3" />
-                        <TextBlock Text="Edit columns…" />
-                    </StackPanel>
-                </Button>
                 <!-- Workload (administrators): a button of its own, not only in the ⋯ menu -->
                 <Button x:Name="WorkloadButton" Classes="Secondary" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
                         ToolTip.Tip="Each physicist's sites and units due, with Reassign">
@@ -136,6 +125,10 @@
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
+                          ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
+                    <MenuItem.Icon><LucideIcon Kind="Columns3" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Reschedule day…" IsVisible="{Binding CanPlanWeek}" Command="{Binding RescheduleDayCommand}"
                           ToolTip.Tip="Move every visit and task of a day to another date or to a colleague">
                     <MenuItem.Icon><LucideIcon Kind="CalendarSync" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
