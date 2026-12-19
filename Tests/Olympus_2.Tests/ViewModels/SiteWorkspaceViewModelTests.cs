@@ -375,4 +375,69 @@ public class SiteWorkspaceViewModelTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    [AvaloniaFact]
+    public void Tab_overflow_keeps_six_primary_tabs_and_promotes_selected_overflow_tab()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+
+            Assert.Equal(6, page.VisibleTabs.Count);
+            Assert.True(page.HasOverflowTabs);
+            Assert.Contains(page.OverflowTabs, t => t.Kind == WorkspaceTabKind.Shielding);
+            Assert.DoesNotContain(page.VisibleTabs, t => t.Kind == WorkspaceTabKind.Shielding);
+
+            var shielding = page.OverflowTabs.Single(t => t.Kind == WorkspaceTabKind.Shielding);
+            page.SelectTabCommand.Execute(shielding);
+            Assert.Contains(page.VisibleTabs, t => t.Kind == WorkspaceTabKind.Shielding);
+            Assert.DoesNotContain(page.OverflowTabs, t => t.Kind == WorkspaceTabKind.Shielding);
+
+            page.Show(site, failing.id);
+            Assert.Equal(6, page.VisibleTabs.Count);
+            Assert.True(page.HasOverflowTabs);
+            Assert.Contains(page.OverflowTabs, t => t.Kind == WorkspaceTabKind.ServiceLog);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Tree_filters_panel_expands_on_toggle_or_active_secondary_filter()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            Assert.False(page.ShowTreeFiltersPanel);
+
+            page.ShowTreeFilters = true;
+            Assert.True(page.ShowTreeFiltersPanel);
+
+            page.ShowTreeFilters = false;
+            Assert.False(page.ShowTreeFiltersPanel);
+
+            page.ModalityFilter = Modalities.CT;
+            Assert.True(page.HasSecondaryFilters);
+            Assert.True(page.ShowTreeFiltersPanel);
+
+            page.ClearFilterCommand.Execute(null);
+            Assert.False(page.HasSecondaryFilters);
+            Assert.False(page.ShowTreeFiltersPanel);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

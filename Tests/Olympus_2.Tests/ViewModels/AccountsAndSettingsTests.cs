@@ -435,7 +435,15 @@ public class ClientAccessTests
         main.LogoutCommand.Execute(null);
         main.LoginCommand.Execute(new[] { "Admin", "Admin" });
         Dispatcher.UIThread.RunJobs();
-        // Every page is listed at once: there is no group to open first.
+        // Physics tools and Education start collapsed for staff; expand them to check every page under its section.
+        var adminHome = Assert.IsType<HomeViewModel>(main.CurrentPage);
+        Assert.False(adminHome.IsPhysicsToolsExpanded);
+        Assert.False(adminHome.IsEducationExpanded);
+        Assert.False(Shown("DICOM Viewer"));
+        Assert.False(Shown("Test Suites"));
+        adminHome.IsPhysicsToolsExpanded = true;
+        adminHome.IsEducationExpanded = true;
+        Dispatcher.UIThread.RunJobs();
         foreach (var page in new[]
                  {
                      "Dashboard", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",

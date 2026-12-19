@@ -132,7 +132,8 @@ public partial class HomeView : UserControl
     {
         if (Main?.CanUsePhysicistApplications != true) return;
         Toggler.IsChecked = true;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => SiteSwitcherButton.Flyout?.ShowAt(SiteSwitcherButton),
+        var target = SiteSwitcherButton.IsVisible ? (Control)SiteSwitcherButton : SidebarSiteWorkspace;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => SiteSwitcherButton.Flyout?.ShowAt(target),
             Avalonia.Threading.DispatcherPriority.Loaded);
     }
 

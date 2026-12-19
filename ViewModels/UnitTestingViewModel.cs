@@ -523,7 +523,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         PerformanceTiles = new[]
         {
             new StatTile("Completed tests", sessions.ToString(c), ImportedCountText(results)),
-            new StatTile("Last tested", last?.ToString("d", c) ?? "—", latestResults.Count == 0
+            new StatTile("Last tested", last?.ToIsoDay() ?? "—", latestResults.Count == 0
                 ? "—"
                 : TestStatus.Overall(latestResults.Select(r => r.Status))),
             new StatTile("Latest within limits", Percent(TestStatistics.PassRate(latestResults)), "Most recent test"),

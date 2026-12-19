@@ -232,7 +232,12 @@ public class HomeSidebarTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        // One item per page, in the approved order, all at one level; no page group headers.
+        // Physics tools and Education start collapsed for staff; expand them to verify every page once in order.
+        Assert.False(home.IsPhysicsToolsExpanded);
+        Assert.False(home.IsEducationExpanded);
+        home.IsPhysicsToolsExpanded = true;
+        home.IsEducationExpanded = true;
+        Dispatcher.UIThread.RunJobs();
         var items = view.GetVisualDescendants().OfType<SidebarItem>().Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(SidebarPages.Select(p => p.Label), items.Select(i => SidebarLabels.Of(i)));
         Assert.Equal(SidebarPages.Select(p => p.Route), items.Select(i => i.Route));
@@ -330,10 +335,15 @@ public class HomeSidebarTests
     {
         using var db = TestDatabase.Create();
         UserManager.AddUser(new User { Username = "physicist", FirstName = "Phil", AccessLevel = AccessLevels.Physicist }, "physicist-pass");
-        var (main, _, view, window) = ShowSignedIn("physicist", "physicist-pass");
+        var (main, home, view, window) = ShowSignedIn("physicist", "physicist-pass");
         Assert.False(main.IsAdministrator);
 
-        // Every page but the two administrator pages, in the approved order, under all four section labels.
+        // Physics tools and Education start collapsed for staff; expand them to verify every page and section label.
+        Assert.False(home.IsPhysicsToolsExpanded);
+        Assert.False(home.IsEducationExpanded);
+        home.IsPhysicsToolsExpanded = true;
+        home.IsEducationExpanded = true;
+        Dispatcher.UIThread.RunJobs();
         var all = view.GetVisualDescendants().OfType<SidebarItem>().ToList();
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]

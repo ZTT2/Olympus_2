@@ -138,6 +138,7 @@ public sealed record WorkspaceTab(WorkspaceTabKind Kind, string Label, int? Coun
 {
     public bool HasCount => Count is not null;
     public string CountText => Count?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty;
+    public string MenuLabel => HasCount ? $"{Label} ({CountText})" : Label;
     public bool ShowsWarningCount => CountIsWarning && Count > 0;
     public bool ShowsPlainCount => HasCount && !ShowsWarningCount;
 }

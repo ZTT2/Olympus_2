@@ -34,6 +34,11 @@ public partial class HomeViewModel : PageViewModel
         Services.SimPhysicsNavigator.OpenHandler = OpenSimPhysicsCase;
         NotificationCentre = CreateNotificationCentre();
         WireShellHeader();
+        if (!CanOpenPhysicistApplications)
+        {
+            IsPhysicsToolsExpanded = true;
+            IsEducationExpanded = true;
+        }
         ShowStartPage();
     }
 
@@ -65,8 +70,27 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentRoute), nameof(CanPopOut))]
+    [NotifyPropertyChangedFor(nameof(CurrentRoute), nameof(CanPopOut), nameof(ShowSidebarSiteSwitcher))]
     private ApplicationPageNames? _currentPageName;
+
+    /// <summary>Whether the collapsible Physics tools sidebar section is open.</summary>
+    [ObservableProperty] private bool _isPhysicsToolsExpanded;
+
+    /// <summary>Whether the collapsible Education and training sidebar section is open.</summary>
+    [ObservableProperty] private bool _isEducationExpanded;
+
+    /// <summary>Hide the duplicate site switcher while already inside the Site Workspace (where the full tree is right beside it).</summary>
+    public bool ShowSidebarSiteSwitcher => CurrentPageName != ApplicationPageNames.SiteWorkspace;
+
+    partial void OnCurrentPageNameChanged(ApplicationPageNames? value)
+    {
+        if (value is ApplicationPageNames.DicomViewer or ApplicationPageNames.Resource
+            or ApplicationPageNames.TestSuites or ApplicationPageNames.ReportTemplates)
+            IsPhysicsToolsExpanded = true;
+        else if (value is ApplicationPageNames.Simulation or ApplicationPageNames.SimPhysics
+            or ApplicationPageNames.SimMed or ApplicationPageNames.Cbt or ApplicationPageNames.Logbook)
+            IsEducationExpanded = true;
+    }
 
     /// <summary>
     /// The sidebar's current route: each sidebar item's <c>Route</c> is its page name, and ShadUI highlights the
@@ -326,7 +350,11 @@ public partial class HomeViewModel : PageViewModel
         var label = request.ReturnLabel ?? ViewTitleName;
         OpenSiteWorkspacePage(page =>
         {
-            if (from is { } source) page.SetReturn(label, () => GoToPage(source));
+            if (from is { } source)
+            {
+                if (source == ApplicationPageNames.Dashboard) page.SetReturn(null, null);
+                else page.SetReturn(label, () => GoToPage(source));
+            }
             page.Show(request);
         });
     }

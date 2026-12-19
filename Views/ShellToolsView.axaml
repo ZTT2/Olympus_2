@@ -4,17 +4,12 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.ShellToolsView"
              x:DataType="vm:HomeViewModel">
-    <!-- The header tools of the shell ideas: quick capture (SHL.01), the Undo list (SHL.12) and the header timer (SHL.13).
-         The DataContext is the shell (HomeViewModel). -->
+    <!-- The header tools grouped into a compact Tools flyout so breadcrumbs keep room; an active running timer stays visible. -->
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
         <!-- Q86: the open practice, while this computer has two or more -->
         <views:PracticeSwitcher x:Name="PracticeSwitcher" VerticalAlignment="Center" />
-        <!-- Header timer: Start on the site on screen; while it runs, the time and Stop (saves a time entry on the site) -->
-        <Button x:Name="TimerStartButton" Classes="Ghost IconButton" Command="{Binding Timer.StartCommand}"
-                IsVisible="{Binding !Timer.IsRunning}" IsEnabled="{Binding Timer.CanStart}"
-                AutomationProperties.Name="Start timer" ToolTip.Tip="{Binding Timer.Tip}" ToolTip.ShowOnDisabled="True">
-            <LucideIcon Kind="Timer" Size="{DynamicResource IconSizeSm}" />
-        </Button>
+
+        <!-- Active timer stays visible right in the header while running -->
         <Button x:Name="TimerStopButton" Classes="Ghost" Command="{Binding Timer.StopCommand}" IsVisible="{Binding Timer.IsRunning}"
                 AutomationProperties.Name="Stop timer" ToolTip.Tip="{Binding Timer.Tip}">
             <Border Classes="Pill Ok">
@@ -25,14 +20,84 @@
             </Border>
         </Button>
 
-        <!-- Quick capture (Ctrl+Shift+Space): one line saved as a task, a pinned unit note or a message to the site on screen -->
-        <Panel IsVisible="{Binding QuickCapture.CanCapture}">
-            <Button x:Name="QuickCaptureButton" Classes="Ghost IconButton" Command="{Binding QuickCapture.OpenCommand}"
-                    AutomationProperties.Name="Quick capture"
-                    ToolTip.Tip="Quick capture: a task, note or message for the site or unit on screen (Ctrl+Shift+Space)">
-                <LucideIcon Kind="NotebookPen" Size="{DynamicResource IconSizeSm}" />
+        <!-- Grouped idle utilities: Copy link, Keep as tab, Start timer, Quick capture, Undo list -->
+        <Panel>
+            <Button x:Name="ToolsButton" Classes="Ghost" AutomationProperties.Name="Tools"
+                    ToolTip.Tip="Tools: copy link, keep as tab, timer, quick capture, undo list">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="SlidersHorizontal" Size="{DynamicResource IconSizeSm}" />
+                    <TextBlock Text="Tools" />
+                    <LucideIcon Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                        <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+                                <TextBlock Classes="PanelTitle" Text="Tools" />
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Button x:Name="CopyLinkButton" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            IsVisible="{Binding CanCopyLink}" Command="{Binding CopyLinkCommand}" CommandParameter="{Binding $self}"
+                                            AutomationProperties.Name="Copy link" ToolTip.Tip="{Binding CopyLinkTip}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Link" Size="{DynamicResource IconSizeSm}" />
+                                            <TextBlock Text="Copy link" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="KeepAsTabButton" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            IsVisible="{Binding RecordTabs.CanKeep}" Command="{Binding RecordTabs.KeepCommand}"
+                                            AutomationProperties.Name="Keep as Tab" ToolTip.Tip="This record stays at hand in a tab along the top (Ctrl+Shift+T)">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Pin" Size="{DynamicResource IconSizeSm}" />
+                                            <TextBlock Text="Keep as tab" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="TimerStartButton" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Command="{Binding Timer.StartCommand}" IsVisible="{Binding !Timer.IsRunning}" IsEnabled="{Binding Timer.CanStart}"
+                                            AutomationProperties.Name="Start timer" ToolTip.Tip="{Binding Timer.Tip}" ToolTip.ShowOnDisabled="True">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Timer" Size="{DynamicResource IconSizeSm}" />
+                                            <TextBlock Text="Start timer" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="QuickCaptureButton" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            IsVisible="{Binding QuickCapture.CanCapture}" Command="{Binding QuickCapture.OpenCommand}"
+                                            AutomationProperties.Name="Quick capture"
+                                            ToolTip.Tip="A task, note or message for the site or unit on screen (Ctrl+Shift+Space)">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="NotebookPen" Size="{DynamicResource IconSizeSm}" />
+                                            <TextBlock Text="Quick capture" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <Rectangle Classes="HDivider" />
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="GroupLabel" Text="Undo list" />
+                                    <TextBlock x:Name="UndoListEmpty" Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !UndoList.HasItems}"
+                                               Text="Nothing to undo. Changes you can take back (a delete, a bulk edit) stay here until you sign out." />
+                                    <ItemsControl x:Name="UndoListItems" ItemsSource="{Binding UndoList.Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:UndoListItem">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="Caption" FontFeatures="+tnum" VerticalAlignment="Center" Text="{Binding WhenText}" />
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+                                                    <Button Grid.Column="2" Classes="Ghost" Content="Undo"
+                                                            Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).UndoList.UndoCommand}"
+                                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Message, StringFormat='Undo {0}'}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding UndoList.Status}"
+                                               IsVisible="{Binding UndoList.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Flyout>
+                </Button.Flyout>
             </Button>
-            <Popup x:Name="QuickCapturePopup" PlacementTarget="{Binding #QuickCaptureButton}" Placement="BottomEdgeAlignedRight"
+
+            <!-- Quick capture popup stays anchored to the Tools button so Ctrl+Shift+Space opens it directly -->
+            <Popup x:Name="QuickCapturePopup" PlacementTarget="{Binding #ToolsButton}" Placement="BottomEdgeAlignedRight"
                    IsLightDismissEnabled="True" IsOpen="{Binding QuickCapture.IsOpen, Mode=TwoWay}">
                 <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
@@ -62,37 +127,5 @@
                 </Border>
             </Popup>
         </Panel>
-
-        <!-- Undo list: the changes of this sign-in that can still be taken back, newest first, each with Undo -->
-        <Button x:Name="UndoListButton" Classes="Ghost IconButton" AutomationProperties.Name="Undo list"
-                ToolTip.Tip="{Binding UndoList.Tip}">
-            <LucideIcon Kind="RotateCcwClock" Size="{DynamicResource IconSizeSm}" />
-            <Button.Flyout>
-                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
-                    <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
-                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
-                            <TextBlock Classes="PanelTitle" Text="Undo list" />
-                            <TextBlock x:Name="UndoListEmpty" Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !UndoList.HasItems}"
-                                       Text="Nothing to undo. Changes you can take back (a delete, a bulk edit) stay here until you sign out." />
-                            <ItemsControl x:Name="UndoListItems" ItemsSource="{Binding UndoList.Items}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:UndoListItem">
-                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                            <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="{Binding WhenText}" />
-                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
-                                            <Button Grid.Column="2" Classes="Ghost" Content="Undo"
-                                                    Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).UndoList.UndoCommand}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Message, StringFormat='Undo {0}'}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding UndoList.Status}"
-                                       IsVisible="{Binding UndoList.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
-                    </Border>
-                </Flyout>
-            </Button.Flyout>
-        </Button>
     </StackPanel>
 </UserControl>

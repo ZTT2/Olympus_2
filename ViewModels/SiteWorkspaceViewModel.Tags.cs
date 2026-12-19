@@ -28,6 +28,8 @@ public sealed partial class SiteWorkspaceViewModel
     partial void OnTagChoiceChanged(string value)
     {
         if (string.IsNullOrEmpty(value)) { TagChoice = AllTags; return; }
+        OnPropertyChanged(nameof(HasSecondaryFilters));
+        OnPropertyChanged(nameof(ShowTreeFiltersPanel));
         RebuildTree();
     }
 

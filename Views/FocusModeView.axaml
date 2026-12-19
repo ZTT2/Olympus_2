@@ -14,6 +14,7 @@
         </Style>
         <Style Selector="TextBox.FocusCell, ComboBox.FocusCell">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource DataCellCornerRadius}" />
         </Style>
         <!-- A page cell has a fixed height and line height for body-size numbers (Styles/Controls.axaml, TextBox.PageCell).
              Focus mode's text is larger, so its boxes take the height their text needs (PageCellHeight stays the least). -->
@@ -50,7 +51,9 @@
                 <ComboBox Classes="FocusCell" Classes.Current="{Binding IsCurrent}" IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
                           AutomationProperties.Name="{Binding Description}" />
-                <TextBlock Classes="PageCalculated FocusCalculated" IsVisible="{Binding IsCalculated}" Text="{Binding Text}" VerticalAlignment="Center" />
+                <Border Classes="CalculatedCell" IsVisible="{Binding IsCalculated}" VerticalAlignment="Center">
+                    <TextBlock Classes="PageCalculated FocusCalculated" Text="{Binding Text}" VerticalAlignment="Center" />
+                </Border>
             </Panel>
         </DataTemplate>
     </UserControl.DataTemplates>
@@ -84,7 +87,7 @@
 
         <!-- Progress: readings filled of all, and a thin bar -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionBodyPadding}">
-            <TextBlock Grid.Column="0" Classes="Hint" Name="ReadingsText" Text="{Binding ReadingsText}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="0" Classes="Hint" Name="ReadingsText" FontFeatures="+tnum" Text="{Binding ReadingsText}" VerticalAlignment="Center" />
             <ProgressBar Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Progress}" VerticalAlignment="Center"
                          Height="{DynamicResource SessionProgressHeight}" MinHeight="{DynamicResource SessionProgressHeight}" />
         </Grid>
@@ -107,7 +110,7 @@
                                                    FontWeight="{Binding IsCurrent, Converter={x:Static views:FocusModeView.Bold}}" />
                                         <Border Grid.Column="1" Classes="StatusBadge" Classes.Pass="{Binding IsPassed}" Classes.Fail="{Binding IsFailed}"
                                                 Classes.Pending="{Binding IsStarted}" Classes.Neutral="{Binding IsNotStarted}">
-                                            <TextBlock Text="{Binding CountText}" />
+                                            <TextBlock FontFeatures="+tnum" Text="{Binding CountText}" />
                                         </Border>
                                     </Grid>
                                 </Button>
@@ -269,31 +272,36 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Live result of the tests that read the table -->
+            <!-- Live result of the tests that read the table: compact two-line rows so more checks fit on screen -->
             <ScrollViewer Grid.Column="3" Name="LivePane" IsVisible="{Binding ShowLive}" Width="{DynamicResource WorkspaceSidebarWidth}"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Classes="StackSm">
                     <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Live result" /></Border>
-                    <ItemsControl ItemsSource="{Binding LiveResults}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:FocusTestResult">
-                                <Border Classes="Panel Padded GapBottomXs">
-                                    <StackPanel Classes="StackXs">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                            <TextBlock Classes="RowTitle" Text="{Binding Name}" TextWrapping="Wrap" />
-                                            <Border Grid.Column="1" Classes="StatusBadge" Classes.Pass="{Binding IsPass}" Classes.Fail="{Binding IsFail}"
-                                                    Classes.Pending="{Binding IsPending}" VerticalAlignment="Top">
-                                                <TextBlock Text="{Binding Status}" />
-                                            </Border>
+                    <Border Classes="Panel">
+                        <ItemsControl ItemsSource="{Binding LiveResults}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FocusTestResult">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource LiveResultRowPadding}">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Caption" FontFeatures="+tnum" IsVisible="{Binding HasLimit}" Text="{Binding LimitText, StringFormat='Limit: {0}'}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Caption" FontFeatures="+tnum" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                <TextBlock Classes="Numeric" FontWeight="SemiBold" Text="{Binding ResultText}" />
+                                                <Border Classes="StatusBadge" Classes.Pass="{Binding IsPass}" Classes.Fail="{Binding IsFail}"
+                                                        Classes.Pending="{Binding IsPending}" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding Status}" />
+                                                </Border>
+                                            </StackPanel>
                                         </Grid>
-                                        <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="Hint" IsVisible="{Binding HasLimit}" Text="{Binding LimitText, StringFormat='Limit: {0}'}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" TextWrapping="Wrap" />
+                                        <Rectangle Classes="HDivider Subtle" />
                                     </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

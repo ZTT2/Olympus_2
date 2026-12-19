@@ -115,9 +115,14 @@
                     <Button x:Name="SiteSwitcherButton" Classes="Ghost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             Margin="{DynamicResource SidebarFooterMargin}"
-                            IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                             AutomationProperties.Name="Switch site"
                             ToolTip.Tip="{controls:KeyTip 'Switch site: recent and pinned sites and units', SwitchSite}">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="$parent[shadUi:Sidebar].Expanded" />
+                                <Binding Path="ShowSidebarSiteSwitcher" />
+                            </MultiBinding>
+                        </Button.IsVisible>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="Caption" TextTrimming="CharacterEllipsis"
                                        Text="{Binding Places.SwitcherText}" />
@@ -215,10 +220,27 @@
                 <!-- Administrators, physicists and trainees (D163) -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"
                             IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUseEducationApplications}">
-                    <TextBlock Classes="SectionLabel"
-                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               controls:ColourCoding.Section="PhysicsTools" Text="PHYSICS TOOLS" />
+                    <ToggleButton x:Name="PhysicsToolsToggle" Classes="SidebarSectionToggle"
+                                  IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                                  IsChecked="{Binding IsPhysicsToolsExpanded, Mode=TwoWay}"
+                                  Margin="{DynamicResource SidebarGroupLabelMargin}"
+                                  AutomationProperties.Name="Physics tools">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Grid.Column="0" Classes="SectionLabel" VerticalAlignment="Center"
+                                       controls:ColourCoding.Section="PhysicsTools" Text="PHYSICS TOOLS" />
+                            <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}"
+                                        Foreground="{DynamicResource MutedColor}" IsVisible="{Binding IsPhysicsToolsExpanded}" />
+                            <LucideIcon Grid.Column="1" Kind="ChevronRight" Size="{DynamicResource IconSizeSm}"
+                                        Foreground="{DynamicResource MutedColor}" IsVisible="{Binding !IsPhysicsToolsExpanded}" />
+                        </Grid>
+                    </ToggleButton>
+                    <StackPanel x:Name="PhysicsToolsItems" Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                <Binding Path="IsPhysicsToolsExpanded" />
+                                <Binding Path="!$parent[shadUi:Sidebar].Expanded" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                     <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing. The
                          route is set only while the item shows (as the client Messages item): a hidden item with the same route
                          took the highlight from the one under Across all sites. If the binding
@@ -273,11 +295,29 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    </StackPanel>
 
-                    <TextBlock Classes="SectionLabel"
-                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               controls:ColourCoding.Section="Education" Text="EDUCATION AND TRAINING" />
+                    <ToggleButton x:Name="EducationToggle" Classes="SidebarSectionToggle"
+                                  IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                                  IsChecked="{Binding IsEducationExpanded, Mode=TwoWay}"
+                                  Margin="{DynamicResource SidebarGroupLabelMargin}"
+                                  AutomationProperties.Name="Education and training">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Grid.Column="0" Classes="SectionLabel" VerticalAlignment="Center"
+                                       controls:ColourCoding.Section="Education" Text="EDUCATION AND TRAINING" />
+                            <LucideIcon Grid.Column="1" Kind="ChevronDown" Size="{DynamicResource IconSizeSm}"
+                                        Foreground="{DynamicResource MutedColor}" IsVisible="{Binding IsEducationExpanded}" />
+                            <LucideIcon Grid.Column="1" Kind="ChevronRight" Size="{DynamicResource IconSizeSm}"
+                                        Foreground="{DynamicResource MutedColor}" IsVisible="{Binding !IsEducationExpanded}" />
+                        </Grid>
+                    </ToggleButton>
+                    <StackPanel x:Name="EducationItems" Spacing="{DynamicResource SpaceXs}">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                <Binding Path="IsEducationExpanded" />
+                                <Binding Path="!$parent[shadUi:Sidebar].Expanded" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
                     <shadUi:SidebarItem Content="Sim Rad" Route="Simulation" Command="{Binding GoToSimulationCommand}"
                                         ToolTip.Tip="Sim Rad" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -320,6 +360,7 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Not for trainees (D163) -->
@@ -494,7 +535,7 @@
                     BorderThickness="0,0,0,1"
                     Padding="{DynamicResource HeaderPadding}">
                 <!-- SHL-05: where you are (breadcrumb), then search, then one status cluster in a fixed order: jobs, sync, bell -->
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
@@ -541,19 +582,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <!-- Copy Link (SHL.06): the record link of the site or unit on screen, for Messages or an email; pasted in the
-                         search box it opens the same place -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal">
-                    <Button x:Name="CopyLinkButton" Classes="Ghost IconButton" IsVisible="{Binding CanCopyLink}"
-                            Command="{Binding CopyLinkCommand}" CommandParameter="{Binding $self}"
-                            AutomationProperties.Name="Copy link" ToolTip.Tip="{Binding CopyLinkTip}">
-                        <LucideIcon Kind="Link" Size="{DynamicResource IconSizeSm}" />
-                    </Button>
-                    <Button x:Name="KeepAsTabButton" Classes="Ghost IconButton" IsVisible="{Binding RecordTabs.CanKeep}" Command="{Binding RecordTabs.KeepCommand}"
-                            AutomationProperties.Name="Keep as Tab" ToolTip.Tip="Keep as Tab: this record stays at hand in a tab along the top (Ctrl+Shift+T)">
-                        <LucideIcon Kind="Pin" Size="{DynamicResource IconSizeSm}" />
-                    </Button>
-                    </StackPanel>
                     </Grid>
                     <!-- Saved views of the page on screen (pages that keep filters per account; list views) -->
                     <views:SavedViewsMenu x:Name="SavedViews" Grid.Column="3" VerticalAlignment="Center" DataContext="{Binding ListViews}" />
@@ -681,24 +709,6 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
-                    <!-- The header clock: today's date and the time in this computer's culture, read again on the minute; the
-                         tooltip has the full date -->
-                    <StackPanel x:Name="HeaderClock" Grid.Column="9" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
-                                VerticalAlignment="Center" Background="Transparent"
-                                ToolTip.Tip="{Binding Clock.ToolTip}"
-                                AutomationProperties.Name="{Binding Clock.ToolTip}">
-                        <TextBlock x:Name="HeaderClockDate" Classes="Secondary" VerticalAlignment="Center" TextWrapping="NoWrap"
-                                   FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.DateText}" />
-                        <!-- The time keeps the width of the widest time (an invisible copy), so the header does not shift each minute -->
-                        <Panel VerticalAlignment="Center">
-                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
-                                       Text="{Binding Clock.WidestTimeText}" />
-                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
-                                       Text="{Binding Clock.WidestMorningTimeText}" />
-                            <TextBlock x:Name="HeaderClockTime" HorizontalAlignment="Right" FontWeight="Medium" FontFeatures="+tnum" TextWrapping="NoWrap"
-                                       FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.TimeText}" />
-                        </Panel>
-                    </StackPanel>
                     <!-- Search everything (Ctrl+K): sites, units and tests, the Documents group (text inside attached PDFs), then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
                     <Panel Grid.Column="5" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">

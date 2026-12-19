@@ -109,7 +109,7 @@ public partial class SiteSummaryViewModel : ViewModelBase
             new StatTile("Units", _modalityUnits.Count.ToString(c), $"{tested} with completed tests"),
             new StatTile("Test sessions", _results.Select(r => r.SessionId).Distinct().Count().ToString(c), _results.Any(r => r.IsImported) ? "Completed and imported, all years" : "Completed, all years"),
             new StatTile("Within limits", Percent(TestStatistics.PassRate(_results)), "All units, all tests"),
-            new StatTile("Last tested", last?.ToString("d", c) ?? "—", "Most recent test at this site"),
+            new StatTile("Last tested", last?.ToIsoDay() ?? "—", "Most recent test at this site"),
             DueTile(c)
         };
 
