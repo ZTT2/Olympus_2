@@ -387,6 +387,8 @@ public static partial class EquipmentManager
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
         Dosimetry.DoseMonitoringStudies.DeleteForUnit(transaction, id);
+        Dosimetry.MammoExams.DeleteForUnit(transaction, id);   // B5.17
+        MrProtocolLibrary.DeleteForUnit(transaction, id);   // B5.19
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Money.ReplacementPlans.DeleteForUnit(transaction, id);   // its end of support and replace-by year (Q94)

@@ -41,6 +41,9 @@ public sealed record DoseMonitoringStudy
 
     /// <summary>The patient's weight in kg (from the report's header), for the paediatric size bands (DOS.15).</summary>
     public double? PatientWeightKg { get; init; }
+
+    /// <summary>The operator or performing physician from the report (B5.22), when it had one. A clinician's name: stays on this installation (not synced) and is shown pseudonymised unless the user turns names on.</summary>
+    public string? OperatorName { get; init; }
 }
 
 /// <summary>A diagnostic reference level of one adult CT exam: the 75th percentile CTDIvol and DLP of a national survey.</summary>

@@ -65,6 +65,15 @@ public sealed record RdsrStudy
 
     public IReadOnlyList<RdsrAcquisition> Acquisitions { get; init; } = Array.Empty<RdsrAcquisition>();
 
+    /// <summary>
+    /// Who did the exam (B5.22): Operators' Name (0008,1070), else Performing Physician's Name (0008,1050), as "Last, First"; null
+    /// when the report has neither (common). A clinician's name, not a patient's: shown pseudonymised unless the user turns names on.
+    /// </summary>
+    public string? OperatorName { get; init; }
+
+    /// <summary>The mammography irradiation events (B5.17: target/filter, compression thickness, kVp, header dose); empty for other reports.</summary>
+    public IReadOnlyList<MammoEvent> MammoEvents { get; init; } = Array.Empty<MammoEvent>();
+
     /// <summary>The patient's age in years from Patient's Age (0010,1010: "007Y", "018M", "006W", "010D"); for the paediatric size bands (DOS.15).</summary>
     public double? PatientAgeYears { get; init; }
 

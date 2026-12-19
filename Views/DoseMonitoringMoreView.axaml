@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:DosimetryViewModel"
+             x:Class="Olympus_2.Views.DoseMonitoringMoreView">
+    <!-- Dose Monitoring, batch 5 views: fluoroscopy by operator (B5.22), mammography dose (B5.17), MR protocols (B5.19). Which one shows follows the Show choice. -->
+    <Grid RowDefinitions="Auto,*">
+        <StackPanel Grid.Row="0" Classes="StackSm" Margin="{DynamicResource PanelPadding}">
+            <!-- B5.22: names off by default; the minimum number of cases before an operator is compared -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsOperatorMonitoring}">
+                <TextBlock Grid.Column="0" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="Operators show as Operator A, B… so the table can be shown to others. Turn names on to see who they are." />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="Minimum cases" />
+                    <NumericUpDown Value="{Binding OperatorMinimumCases}" Minimum="1" Maximum="1000" Increment="1" FormatString="0"
+                                   AutomationProperties.Name="Minimum cases before an operator is compared"
+                                   ToolTip.Tip="An operator is compared with the procedure's median only with at least this many cases of it" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="2" IsChecked="{Binding ShowOperatorNames}" OnContent="Show names" OffContent="Show names"
+                              ToolTip.Tip="Show the operator names the dose reports hold instead of Operator A, B…" />
+            </Grid>
+            <!-- B5.17: the flag threshold, the unit's output and HVL, the factor tables -->
+            <StackPanel Classes="StackSm" IsVisible="{Binding IsMammoMonitoring}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="Flag when the header dose differs from the estimate by more than" />
+                    <NumericUpDown Value="{Binding BreastThreshold}" Minimum="1" Maximum="200" Increment="5" FormatString="0"
+                                   AutomationProperties.Name="Percentage difference that flags an exposure" />
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="%" />
+                </StackPanel>
+                <Expander Header="This unit's output and HVL for the estimate" IsEnabled="{Binding CanEditBreastInputs}">
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BreastInputsSource}" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Tube output (mGy/mAs)" />
+                                <NumericUpDown Value="{Binding BreastOutput}" Minimum="0" Increment="0.001" FormatString="0.####" MinWidth="130" AutomationProperties.Name="Tube output in mGy per mAs" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Measured at (kVp)" />
+                                <NumericUpDown Value="{Binding BreastOutputKvp}" Minimum="0" Increment="1" FormatString="0.#" MinWidth="110" AutomationProperties.Name="kVp the output was measured at" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="HVL (mm Al)" />
+                                <NumericUpDown Value="{Binding BreastHvl}" Minimum="0" Increment="0.01" FormatString="0.###" MinWidth="110" AutomationProperties.Name="Half-value layer in mm Al" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Measured above the detector (cm)" />
+                                <NumericUpDown Value="{Binding BreastOutputHeight}" Minimum="0" Increment="0.5" FormatString="0.#" MinWidth="110" AutomationProperties.Name="Height of the measuring point above the detector in cm" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Output rises with kVp to the power" />
+                                <NumericUpDown Value="{Binding BreastKvpExponent}" Minimum="0" Increment="0.1" FormatString="0.##" MinWidth="110" AutomationProperties.Name="Exponent of the output against kVp" />
+                            </StackPanel>
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="Caption" Text="Source-to-detector when the header has none (cm)" />
+                                <NumericUpDown Value="{Binding BreastSid}" Minimum="0" Increment="1" FormatString="0.#" MinWidth="110" AutomationProperties.Name="Source to detector distance in cm" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SaveBreastInputsCommand}" ToolTip.Tip="Keep these values for this unit"><TextBlock Text="Save Inputs" /></Button>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="Factor tables (g, c, s, T)">
+                    <StackPanel Classes="StackSm">
+                        <TextBox Text="{Binding BreastFactorText}" AcceptsReturn="True" MinHeight="140" MaxHeight="260"
+                                 AutomationProperties.Name="Factor tables" IsEnabled="{Binding CanEdit}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                            <Button Classes="Secondary" Command="{Binding SaveBreastFactorsCommand}" ToolTip.Tip="Keep these tables for the practice"><TextBlock Text="Save Tables" /></Button>
+                            <Button Classes="Ghost" Command="{Binding ResetBreastFactorsCommand}" ToolTip.Tip="Go back to the built-in tables"><TextBlock Text="Built-in Tables" /></Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding BreastMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding BreastMessage}" />
+            </StackPanel>
+        </StackPanel>
+        <Panel Grid.Row="1">
+            <TreeDataGrid Source="{Binding OperatorSource}" controls:ListTools.Title="Fluoroscopy by operator" AutomationProperties.Name="Fluoroscopy by operator">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasOperatorRows" />
+                        <Binding Path="IsOperatorMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+            <TreeDataGrid Source="{Binding MammoSource}" controls:ListTools.Title="Mammography dose" AutomationProperties.Name="Mammography dose">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasMammoRows" />
+                        <Binding Path="IsMammoMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+            <TreeDataGrid Source="{Binding MrSource}" controls:ListTools.Title="MR protocols" AutomationProperties.Name="MR protocols">
+                <TreeDataGrid.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasMrRows" />
+                        <Binding Path="IsMrMonitoring" />
+                    </MultiBinding>
+                </TreeDataGrid.IsVisible>
+            </TreeDataGrid>
+        </Panel>
+    </Grid>
+</UserControl>
