@@ -58,7 +58,13 @@ public static class PhantomQaSeries
             var f = frameAt(i);
             // a colour frame keeps its luminance in Values: a planar image (ultrasound) is measured on it
             if (f.IsColour && !IsPlanar(series.Modality) || Geometry(series, i) is not { } g) continue;
-            read.Add((new QaSlice(f.Values, f.Height, f.Width, g.RowSpacingMm, g.ColumnSpacingMm, g.Position, g.Orientation, i), g.EchoTimeMs));
+            var frameTechnique = series.FrameAt(i).Header.Image?.Technique;
+            read.Add((new QaSlice(f.Values, f.Height, f.Width, g.RowSpacingMm, g.ColumnSpacingMm, g.Position, g.Orientation, i)
+            {
+                // per image: the CT AEC curve (B4.02) reads the tube current, mAs and CTDIvol of every image
+                TubeCurrentMa = TechniqueNumber(frameTechnique, "mA"), ExposureMas = TechniqueNumber(frameTechnique, "Exposure (mAs)"),
+                CtdivolMgy = TechniqueNumber(frameTechnique, "CTDIvol"),
+            }, g.EchoTimeMs));
         }
         // a multi-echo series (the ACR T2 series, TE 20 and 80) holds every position once per echo: keep the last echo, as the
         // ACR guidance measures the T2 series on its second echo
@@ -84,6 +90,11 @@ public static class PhantomQaSeries
         }
         return new QaSeries(series.Modality, first?.Image is null ? string.Empty : series.Modality == "CT" ? "HU" : string.Empty, slices, attributes);
     }
+
+    /// <summary>A technique value of an image's header as a number (invariant culture), or null.</summary>
+    private static double? TechniqueNumber(IReadOnlyDictionary<string, string>? technique, string name) =>
+        technique is not null && technique.TryGetValue(name, out var text)
+        && double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && double.IsFinite(v) ? v : null;
 
     /// <summary>
     /// The geometry of viewer index <paramref name="index"/>: the file's own position, orientation and spacing, or, for an enhanced

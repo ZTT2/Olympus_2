@@ -13,7 +13,11 @@ namespace Olympus_2.Services.Imaging;
 /// last two are null in a file written before 2.52.
 /// </summary>
 public sealed record StoredPhantomAnalysis(string AnalyzerId, string RoiPresetId, Dictionary<string, int> Pins, Dictionary<string, double> Measured,
-    Dictionary<string, double> Confirmed, DateTime AnalysedUtc, Dictionary<string, double>? Readings = null, string? Family = null);
+    Dictionary<string, double> Confirmed, DateTime AnalysedUtc, Dictionary<string, double>? Readings = null, string? Family = null)
+{
+    /// <summary>The values of the analyzer's options it ran with (the AEC curve's reference WED, the d′ task); null before batch 4.</summary>
+    public Dictionary<string, double>? Options { get; init; }
+}
 
 /// <summary>
 /// Keeps a saved series' phantom analysis as <see cref="FileName"/> in the series' folder (so it travels with the series in asset
