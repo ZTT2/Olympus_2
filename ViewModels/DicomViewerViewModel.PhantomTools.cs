@@ -28,6 +28,10 @@ public partial class DicomViewerViewModel
         Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId => new(analyzer, "Flat field", LucideIconKind.Square),
         Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId => new(analyzer, $"Fluoro {analyzer.Modality}", LucideIconKind.Radiation),
         Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId => new(analyzer, "Ultrasound", LucideIconKind.AudioWaveform),
+        Olympus.PhantomQa.Nm.GammaFloodAnalyzer.AnalyzerId => new(analyzer, "Gamma flood", LucideIconKind.Square),
+        Olympus.PhantomQa.Nm.AcrPetAnalyzer.AnalyzerId => new(analyzer, "ACR PET", LucideIconKind.Target),
+        Olympus.PhantomQa.Nm.NemaIqPetAnalyzer.AnalyzerId => new(analyzer, "NEMA PET IQ", LucideIconKind.Circle),
+        Olympus.PhantomQa.Nm.RegistrationAnalyzer.AnalyzerId => new(analyzer, "PET/CT reg.", LucideIconKind.Layers),
         _ => new(analyzer, analyzer.Name, LucideIconKind.Crosshair),
     };
 

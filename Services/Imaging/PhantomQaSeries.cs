@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Olympus.PhantomQa;
+using Olympus.PhantomQa.Nm;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
 
@@ -36,6 +37,15 @@ public static class PhantomQaSeries
     public static bool IsPlanar(string? modality) => modality is "RF" or "XA" or "US";
 
     /// <summary>
+    /// The planar read of <paramref name="series"/>: a planar modality, or a gamma-camera (NM) series of a few images, one per detector head
+    /// (a flood). A longer NM series is a tomographic (SPECT) run, read as a volume.
+    /// </summary>
+    public static bool IsPlanar(ImportedSeries series) => IsPlanar(series.Modality) || (series.Modality == "NM" && series.FrameCount <= MaxPlanarNmFrames);
+
+    /// <summary>A gamma-camera series of up to this many images is read as planar heads.</summary>
+    public const int MaxPlanarNmFrames = 8;
+
+    /// <summary>
     /// Builds the analysis input of <paramref name="series"/>. <paramref name="frameAt"/> gives a viewer index's decoded frame (the
     /// viewer's cache; by default the file is read). Colour frames and frames without position or spacing are left out, except in a
     /// planar series (<see cref="IsPlanar"/>), whose frames are read as luminance in a flat frame.
@@ -50,14 +60,14 @@ public static class PhantomQaSeries
         };
         var read = new List<(QaSlice Slice, double? Echo)>(series.FrameCount);
         // a planar run (a fluoroscopy run, an ultrasound cine) is measured on one frame: decode at most about 16 of them, the middle one included
-        int step = IsPlanar(series.Modality) ? Math.Max(1, (series.FrameCount + 15) / 16) : 1;
+        int step = IsPlanar(series) ? Math.Max(1, (series.FrameCount + 15) / 16) : 1;
         for (int i = 0; i < series.FrameCount; i++)
         {
             if (i % step != 0 && i != series.FrameCount / 2) continue;
             cancellationToken.ThrowIfCancellationRequested();
             var f = frameAt(i);
             // a colour frame keeps its luminance in Values: a planar image (ultrasound) is measured on it
-            if (f.IsColour && !IsPlanar(series.Modality) || Geometry(series, i) is not { } g) continue;
+            if (f.IsColour && !IsPlanar(series) || Geometry(series, i) is not { } g) continue;
             read.Add((new QaSlice(f.Values, f.Height, f.Width, g.RowSpacingMm, g.ColumnSpacingMm, g.Position, g.Orientation, i), g.EchoTimeMs));
         }
         // a multi-echo series (the ACR T2 series, TE 20 and 80) holds every position once per echo: keep the last echo, as the
@@ -76,7 +86,8 @@ public static class PhantomQaSeries
         if (series.Description is { Length: > 0 } description) attributes[QaAttributes.SeriesDescription] = description;
         if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
             attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (first is not null && IsPlanar(series.Modality))
+        if (first is not null && series.Modality is "PT" or "NM") AddNuclearAttributes(first, attributes);
+        if (first is not null && IsPlanar(series))
         {
             var region = series.Modality == "US" ? UltrasoundRegions.Of(first) : null;
             if (region is not null) attributes[QaAttributes.ImageRegion] = $"{region.X0} {region.Y0} {region.X1} {region.Y1}";
@@ -101,7 +112,7 @@ public static class PhantomQaSeries
         return EnhancedGeometry.Of(header, frame)
             ?? (header.Image is { Position: { Length: >= 3 } fp, Orientation: { Length: >= 6 } fo, RowSpacingMm: { } frs, ColumnSpacingMm: { } fcs }
                 ? new FrameGeometry(fp, fo, frs, fcs, null) : null)
-            ?? (IsPlanar(series.Modality) ? PlanarGeometry(header) : null)
+            ?? (IsPlanar(series) ? PlanarGeometry(header) : null)
             ?? (ProjectionModalities.Contains(series.Modality) && header.Image is { RowSpacingMm: > 0 and var prs, ColumnSpacingMm: > 0 and var pcs }
                 ? new FrameGeometry([0, 0, 0], [1, 0, 0, 0, 1, 0], prs, pcs, null) : null);
     }
@@ -119,6 +130,49 @@ public static class PhantomQaSeries
             : header.Modality == "US" && UltrasoundRegions.Of(header) is { } region ? (region.DyMm, region.DxMm)
             : (1.0, 1.0);
         return new FrameGeometry([0, 0, 0], [1, 0, 0, 0, 1, 0], rs, cs, null);
+    }
+
+    /// <summary>
+    /// The SUV inputs of a PET (or NM) file, read from its header (<see cref="NmAttributes"/>): the units, the first radiopharmaceutical's
+    /// total dose, start time and half-life, the patient weight, the decay correction and the acquisition (else series) time. Nothing is
+    /// kept that identifies the patient. A file that cannot be read adds none of them.
+    /// </summary>
+    private static void AddNuclearAttributes(DicomHeader first, Dictionary<string, string> attributes)
+    {
+        if (first.FilePath is not { Length: > 0 } path || !System.IO.File.Exists(path)) return;
+        try
+        {
+            DicomSetup.EnsureInitialised();
+            var ds = FellowOakDicom.DicomFile.Open(path, FellowOakDicom.FileReadOption.SkipLargeTags).Dataset;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            void Put(string key, double? v) { if (v is { } n && double.IsFinite(n)) attributes[key] = n.ToString(inv); }
+            if (DicomFileReader.Text(ds, FellowOakDicom.DicomTag.Units) is { Length: > 0 } units) attributes[NmAttributes.Units] = units;
+            if (DicomFileReader.Text(ds, FellowOakDicom.DicomTag.DecayCorrection) is { Length: > 0 } decay) attributes[NmAttributes.DecayCorrection] = decay;
+            Put(NmAttributes.WeightKg, DicomTagMap.Number(ds, FellowOakDicom.DicomTag.PatientWeight));
+            if (ds.TryGetSequence(FellowOakDicom.DicomTag.RadiopharmaceuticalInformationSequence, out var seq) && seq.Items.Count > 0)
+            {
+                Put(NmAttributes.InjectedDoseBq, DicomTagMap.Number(seq.Items[0], FellowOakDicom.DicomTag.RadionuclideTotalDose));
+                Put(NmAttributes.HalfLifeSeconds, DicomTagMap.Number(seq.Items[0], FellowOakDicom.DicomTag.RadionuclideHalfLife));
+                Put(NmAttributes.InjectionSeconds, SecondsOfDay(DicomFileReader.Text(seq.Items[0], FellowOakDicom.DicomTag.RadiopharmaceuticalStartTime)));
+            }
+            Put(NmAttributes.ScanSeconds, SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.AcquisitionTime)) ?? SecondsOfDay(DicomFileReader.Text(ds, FellowOakDicom.DicomTag.SeriesTime)));
+        }
+        catch (Exception e) when (e is System.IO.IOException or FellowOakDicom.DicomException or UnauthorizedAccessException)
+        {
+            // the analysis then says which header value is missing
+        }
+    }
+
+    /// <summary>A DICOM time (HHMMSS[.ffffff]) as seconds after midnight; null when it is not one.</summary>
+    public static double? SecondsOfDay(string? time)
+    {
+        if (string.IsNullOrWhiteSpace(time)) return null;
+        var t = time.Trim().Replace(":", string.Empty, StringComparison.Ordinal);
+        if (t.Length < 2 || !t.Take(2).All(char.IsAsciiDigit)) return null;
+        double h = int.Parse(t[..2], System.Globalization.CultureInfo.InvariantCulture);
+        double m = t.Length >= 4 && char.IsAsciiDigit(t[2]) && char.IsAsciiDigit(t[3]) ? int.Parse(t[2..4], System.Globalization.CultureInfo.InvariantCulture) : 0;
+        double s = t.Length > 4 && double.TryParse(t[4..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec) ? sec : 0;
+        return h * 3600 + m * 60 + s;
     }
 
     /// <summary>True when <paramref name="series"/> is a single sagittal image or a few (a localizer): rows along y and columns along z.</summary>

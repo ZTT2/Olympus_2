@@ -91,12 +91,13 @@ public sealed partial class CalculatorViewModel : ObservableObject
 {
     private readonly Func<IReadOnlyList<CalculatorField>, CalculatorAnswer> _solve;
     private readonly Func<CalculatorField>? _nextRow;
+    private readonly int _maxFields;
 
     /// <param name="nextRow">Makes one more pair row when the last one is filled (attenuation readings); null for a fixed set of fields.</param>
     public CalculatorViewModel(string name, string formula, IEnumerable<CalculatorField> fields,
-        Func<IReadOnlyList<CalculatorField>, CalculatorAnswer> solve, Func<CalculatorField>? nextRow = null)
+        Func<IReadOnlyList<CalculatorField>, CalculatorAnswer> solve, Func<CalculatorField>? nextRow = null, int maxFields = 12)
     {
-        (Name, Formula, _solve, _nextRow) = (name, formula, solve, nextRow);
+        (Name, Formula, _solve, _nextRow, _maxFields) = (name, formula, solve, nextRow, maxFields);
         foreach (var field in fields) Add(field);
         Refresh();
     }
@@ -126,7 +127,7 @@ public sealed partial class CalculatorViewModel : ObservableObject
 
     private void OnFieldChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_nextRow is not null && Fields[^1] is { Number: not null, SecondNumber: not null } && Fields.Count < 12) Add(_nextRow());
+        if (_nextRow is not null && Fields[^1] is { Number: not null, SecondNumber: not null } && Fields.Count < _maxFields) Add(_nextRow());
         Refresh();
     }
 
