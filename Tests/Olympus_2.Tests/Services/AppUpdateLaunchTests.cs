@@ -27,7 +27,9 @@ public class AppUpdateLaunchTests
     [Fact]
     public async Task Up_to_date_offers_nothing()
     {
-        Assert.Null(await AppUpdateLaunch.CheckAsync(new FakeBackend(), Timeout));
+        var answered = 0;
+        Assert.Null(await AppUpdateLaunch.CheckAsync(new FakeBackend(), Timeout, () => answered++));
+        Assert.Equal(1, answered);   // the feed answered: the launch check may rest for an hour
     }
 
     [Fact]
@@ -35,16 +37,20 @@ public class AppUpdateLaunchTests
     {
         var backend = new FakeBackend { IsInstalled = false, FeedVersion = "2.90.0" };
 
-        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout));
+        var answered = 0;
+        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout, () => answered++));
         Assert.Equal(0, backend.Checks);
+        Assert.Equal(0, answered);   // a dev build leaves no stamp for the installed copy
     }
 
     [Fact]
     public async Task An_unreachable_feed_lets_Olympus_start()
     {
         var backend = new FakeBackend { FeedVersion = "2.90.0", CheckFails = new System.Net.Http.HttpRequestException("offline") };
+        var answered = 0;
 
-        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout));
+        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, Timeout, () => answered++));
+        Assert.Equal(0, answered);
     }
 
     [Fact]
@@ -53,9 +59,11 @@ public class AppUpdateLaunchTests
         var backend = new FakeBackend { FeedVersion = "2.90.0", CheckHangs = new TaskCompletionSource() };
         var watch = Stopwatch.StartNew();
 
-        var offer = await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromMilliseconds(200));
+        var answered = 0;
+        var offer = await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromMilliseconds(200), () => answered++);
 
         Assert.Null(offer);
+        Assert.Equal(0, answered);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"waited {watch.Elapsed}");
         backend.CheckHangs.SetResult();   // the late answer is dropped without an unobserved error
     }
@@ -129,5 +137,28 @@ public class AppUpdateLaunchTests
     public void The_start_waits_for_the_feed_a_few_seconds_at_most()
     {
         Assert.True(AppUpdateLaunch.CheckTimeout <= TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void A_start_within_the_hour_of_a_check_that_found_nothing_skips_the_check()
+    {
+        var stamp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"olympus-launch-check-{Guid.NewGuid():N}.txt");
+        try
+        {
+            var now = new DateTime(2026, 12, 19, 10, 0, 0, DateTimeKind.Utc);
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now));   // never checked
+
+            AppUpdateLaunch.MarkChecked(stamp, now);
+            Assert.True(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(59)));
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(61)));   // an hour on: check again
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now.AddMinutes(-5)));   // a clock turned back: check
+
+            System.IO.File.WriteAllText(stamp, "not a time");
+            Assert.False(AppUpdateLaunch.CheckedRecently(stamp, now));
+        }
+        finally
+        {
+            System.IO.File.Delete(stamp);
+        }
     }
 }

@@ -53,7 +53,7 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
     private void LoadRegisterExtras()
     {
         if (!UsesRegister) return;
-        _ = Loading.Run("the open follow-ups", () =>
+        _ = Loading.RunHeavy("the open follow-ups", () =>
         {
             var issues = TestIssues.Get(includeResolved: true);
             var followUps = issues.Where(i => i.IsOpen).GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());

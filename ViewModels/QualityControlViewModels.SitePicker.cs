@@ -122,7 +122,7 @@ public partial class QualityControlViewModel
         }
 
         LoadLens();
-        _ = Loading.Run("the sites",
+        _ = Loading.RunHeavy("the sites",
             () => EquipmentManager.GetSites().Where(s => VisibleSiteIds() is not { } visible || s.SiteID is { } id && visible.Contains(id))
                     .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
             loaded =>

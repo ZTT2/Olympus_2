@@ -27,7 +27,7 @@ public partial class DashboardViewModel
     private void LoadReviewsForMe()
     {
         var user = CurrentUser;
-        _ = Loading.Run("the reviews waiting for you",
+        _ = Loading.RunHeavy("the reviews waiting for you",
             () => user is { CanUsePhysicistApplications: true, UserId: { } id } ? TestReviews.ForReviewer(id) : new List<ReviewRequest>(),
             reviews =>
             {

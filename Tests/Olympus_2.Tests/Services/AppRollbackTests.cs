@@ -123,12 +123,12 @@ public sealed class AppRollbackTests : IDisposable
 
         Assert.Equal(AppUpdateState.Idle, updater.State);
         Assert.Empty(backend.Downloads);
-        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromSeconds(3), "2.91.0"));
+        Assert.Null(await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromSeconds(3), skipVersion: "2.91.0"));
 
         backend.FeedVersion = "2.91.1";   // a newer one installs as usual
         await updater.CheckNowAsync(TestContext.Current.CancellationToken);
         Assert.Equal("2.91.1", updater.ReadyVersion);
-        Assert.Equal("2.91.1", (await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromSeconds(3), "2.91.0"))?.Version);
+        Assert.Equal("2.91.1", (await AppUpdateLaunch.CheckAsync(backend, TimeSpan.FromSeconds(3), skipVersion: "2.91.0"))?.Version);
     }
 
     [Fact]

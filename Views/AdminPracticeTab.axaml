@@ -289,7 +289,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
-            <!-- Fetal dose requests (B3.08, D384): patient details, on by default -->
+            <!-- Fetal dose requests (B3.08, D385): patient details, on by default -->
             <Border Classes="Panel FormCard">
                 <Grid RowDefinitions="Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">

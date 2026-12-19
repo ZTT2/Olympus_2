@@ -19,6 +19,9 @@ public static partial class FloorplanRenderer
 {
     private static readonly Typeface Font = new(FontFamily.Default);
 
+    /// <summary>The semi-bold face used for bold labels, created once.</summary>
+    private static readonly Typeface BoldFont = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
+
     public static Rect? ContentBounds(FloorplanModel? model, IImage? underlay)
     {
         if (model is null) return null;
@@ -82,18 +85,18 @@ public static partial class FloorplanRenderer
     private static void DrawZones(DrawingContext ctx, FloorplanModel model, FloorplanView view, FloorplanPalette pal, object? selected)
     {
         // Zones
-        var zonePen = new Pen(pal.ZoneBorder, 1, new DashStyle(new double[] { 4, 3 }, 0));
+        var zonePen = DrawingCache.GetPen(pal.ZoneBorder, 1, DrawingCache.Dash43);
         foreach (var z in model.Zones)
         {
             var r = new Rect(view.ToScreen(new Point(z.X, z.Y)), view.ToScreen(new Point(z.X + z.Width, z.Y + z.Height)));
             var zoneColor = ColorParser.TryParse(z.Color, out var zc) ? zc : (Color?)null;
             var fill = zoneColor is { } fc
-                ? new SolidColorBrush(fc, pal.ZoneTintOpacity)
+                ? DrawingCache.Solid(fc, pal.ZoneTintOpacity)
                 : z.Controlled ? pal.ZoneFillControlled : pal.ZoneFill;
             var border = zoneColor is { } bc
-                ? new Pen(new SolidColorBrush(bc), 1.5, new DashStyle(new double[] { 4, 3 }, 0))
+                ? DrawingCache.GetPen(DrawingCache.Solid(bc), 1.5, DrawingCache.Dash43)
                 : zonePen;
-            var pen = ReferenceEquals(z, selected) ? new Pen(pal.Accent, 2) : border;
+            var pen = ReferenceEquals(z, selected) ? DrawingCache.GetPen(pal.Accent, 2) : border;
             if (z.IsPolygon) ctx.DrawGeometry(fill, pen, ZoneGeometry(z, view));
             else ctx.DrawRectangle(fill, pen, r);
 
@@ -115,7 +118,7 @@ public static partial class FloorplanRenderer
         // nearest included source of each wall (one line per wall keeps the plan readable).
         if (showDistances && model.Sources.Count > 0)
         {
-            var distPen = new Pen(pal.Distance, 1, new DashStyle(new double[] { 3, 3 }, 0));
+            var distPen = DrawingCache.GetPen(pal.Distance, 1, DrawingCache.Dash33);
             var selectedSource = selected as FloorplanSource;
             foreach (var w in model.Walls)
             {
@@ -149,7 +152,7 @@ public static partial class FloorplanRenderer
             var isSel = ReferenceEquals(w, selected);
             var primary = w.BarrierType == "Primary";
             var custom = ColorParser.TryParse(w.Color, out var wc);
-            var brush = custom ? new SolidColorBrush(wc) : primary ? pal.WallPrimary : pal.Wall;
+            var brush = custom ? DrawingCache.Solid(wc) : primary ? pal.WallPrimary : pal.Wall;
             var fill = isSel && !custom ? pal.Accent : brush;
             var a = view.ToScreen(w.Start);
             var b = view.ToScreen(w.End);
@@ -159,8 +162,8 @@ public static partial class FloorplanRenderer
             if (isSel && geometry is not null)
             {
                 // Selection halo, so a coloured wall keeps its colour while selected.
-                ctx.DrawGeometry(null, new Pen(pal.Accent, 5, lineJoin: PenLineJoin.Miter), geometry);
-                ctx.DrawGeometry(null, new Pen(pal.Background, 2, lineJoin: PenLineJoin.Miter), geometry);
+                ctx.DrawGeometry(null, DrawingCache.GetPen(pal.Accent, 5, join: PenLineJoin.Miter), geometry);
+                ctx.DrawGeometry(null, DrawingCache.GetPen(pal.Background, 2, join: PenLineJoin.Miter), geometry);
             }
 
             if (geometry is null)
@@ -172,7 +175,7 @@ public static partial class FloorplanRenderer
             else if (WallKinds.Normalize(w.Kind) == WallKinds.Window)
             {
                 // Window: hollow, with the glazing line down the middle.
-                var line = new Pen(fill, 1.4, lineJoin: PenLineJoin.Miter);
+                var line = DrawingCache.GetPen(fill, 1.4, join: PenLineJoin.Miter);
                 ctx.DrawGeometry(pal.Background, line, geometry);
                 ctx.DrawLine(line, Mid(outline![0], outline[3]), Mid(outline[1], outline[2]));
             }
@@ -201,7 +204,7 @@ public static partial class FloorplanRenderer
                 // Leader line when the label has been moved away from its wall.
                 var near = view.ToScreen(Geometry2D.ClosestPointOnSegment(view.ToWorld(g.Center), w.Start, w.End));
                 if (Geometry2D.Distance(near, g.Center) > Math.Max(g.Size.Width, g.Size.Height) / 2 + WallThickness(w, view))
-                    ctx.DrawLine(new Pen(pal.TextMuted, 1, new DashStyle(new double[] { 2, 3 }, 0)), near, g.Center);
+                    ctx.DrawLine(DrawingCache.GetPen(pal.TextMuted, 1, DrawingCache.Dash23), near, g.Center);
             }
 
             using (ctx.PushTransform(Matrix.CreateRotation(g.Angle * Math.PI / 180) * Matrix.CreateTranslation(g.Center.X, g.Center.Y)))
@@ -209,15 +212,15 @@ public static partial class FloorplanRenderer
                 var t = Text(g.Text, 11, pal.Text, true);
                 var r = new Rect(-g.Size.Width / 2, -g.Size.Height / 2, g.Size.Width, g.Size.Height);
                 var isSel = ReferenceEquals(w, selected);
-                ctx.DrawRectangle(pal.LabelBackground, isSel && !readOnly ? new Pen(pal.Accent, 1, new DashStyle(new double[] { 3, 2 }, 0)) : null, r, 3, 3);
+                ctx.DrawRectangle(pal.LabelBackground, isSel && !readOnly ? DrawingCache.GetPen(pal.Accent, 1, DrawingCache.Dash32) : null, r, 3, 3);
                 ctx.DrawText(t, new Point(r.X + 4, r.Y + 1));
             }
 
             if (ReferenceEquals(w, selected) && !readOnly)
             {
                 var h = LabelRotateHandle(g);
-                ctx.DrawLine(new Pen(pal.Accent, 1), g.Center + Rotate(new Vector(0, -g.Size.Height / 2), g.Angle), h);
-                ctx.DrawEllipse(pal.Background, new Pen(pal.Accent, 1.5), h, 4.5, 4.5);
+                ctx.DrawLine(DrawingCache.GetPen(pal.Accent, 1), g.Center + Rotate(new Vector(0, -g.Size.Height / 2), g.Angle), h);
+                ctx.DrawEllipse(pal.Background, DrawingCache.GetPen(pal.Accent, 1.5), h, 4.5, 4.5);
             }
         }
     }
@@ -230,9 +233,9 @@ public static partial class FloorplanRenderer
         {
             var p = view.ToScreen(new Point(s.X, s.Y));
             var isSel = ReferenceEquals(s, selected);
-            ctx.DrawEllipse(null, new Pen(pal.Source, 1), p, 14, 14);
-            ctx.DrawEllipse(pal.Source, isSel ? new Pen(pal.Accent, 2) : null, p, 7, 7);
-            var cross = new Pen(pal.Background, 1.5);
+            ctx.DrawEllipse(null, DrawingCache.GetPen(pal.Source, 1), p, 14, 14);
+            ctx.DrawEllipse(pal.Source, isSel ? DrawingCache.GetPen(pal.Accent, 2) : null, p, 7, 7);
+            var cross = DrawingCache.GetPen(pal.Background, 1.5);
             ctx.DrawLine(cross, new Point(p.X - 4, p.Y), new Point(p.X + 4, p.Y));
             ctx.DrawLine(cross, new Point(p.X, p.Y - 4), new Point(p.X, p.Y + 4));
             DrawTag(ctx, pal, new Point(p.X, p.Y + 28), model.SourceLabel(s), bold: true);
@@ -271,8 +274,8 @@ public static partial class FloorplanRenderer
 
         var tl = view.ToWorld(new Point(0, 0));
         var br = view.ToWorld(new Point(view.Size.Width, view.Size.Height));
-        var minorPen = new Pen(pal.GridMinor, 1);
-        var majorPen = new Pen(pal.GridMajor, 1);
+        var minorPen = DrawingCache.GetPen(pal.GridMinor, 1);
+        var majorPen = DrawingCache.GetPen(pal.GridMajor, 1);
 
         // Indexed loops, so very fine grids don't accumulate rounding error.
         static bool OnMajor(double v, double m) => Math.Abs(v / m - Math.Round(v / m)) < 1e-6;
@@ -312,7 +315,7 @@ public static partial class FloorplanRenderer
         // Scale bar, bottom-left
         var barPx = major * view.Scale;
         var origin = new Point(16, view.Size.Height - 18);
-        var barPen = new Pen(pal.TextMuted, 2);
+        var barPen = DrawingCache.GetPen(pal.TextMuted, 2);
         ctx.DrawLine(barPen, origin, new Point(origin.X + barPx, origin.Y));
         ctx.DrawLine(barPen, new Point(origin.X, origin.Y - 4), new Point(origin.X, origin.Y + 4));
         ctx.DrawLine(barPen, new Point(origin.X + barPx, origin.Y - 4), new Point(origin.X + barPx, origin.Y + 4));
@@ -321,7 +324,7 @@ public static partial class FloorplanRenderer
     }
 
     private static void DrawHandle(DrawingContext ctx, FloorplanPalette pal, Point p) =>
-        ctx.DrawRectangle(pal.Background, new Pen(pal.Accent, 1.5),
+        ctx.DrawRectangle(pal.Background, DrawingCache.GetPen(pal.Accent, 1.5),
             new Rect(p.X - 5, p.Y - 5, 10, 10));
 
     /// <summary>Screen thickness of a wall line. Doors and windows are drawn thinner than walls.</summary>
@@ -348,6 +351,10 @@ public static partial class FloorplanRenderer
         c.EndFigure(true);
         return g;
     }
+
+    /// <summary>Reused by <see cref="WallOutline"/> for the walls other than the one being outlined (it never keeps the list).</summary>
+    [ThreadStatic]
+    private static List<FloorplanWall>? OthersScratch;
 
     /// <summary>World distance within which two wall ends count as joined.</summary>
     private const double JoinTolerance = 0.005;
@@ -376,7 +383,10 @@ public static partial class FloorplanRenderer
         if (len < 0.5) return null;
         var u = d / len;
         var t = WallThickness(w, view) / 2;
-        var others = all.Where(o => !ReferenceEquals(o, w) && o.Length > 1e-6).ToList();
+        var others = OthersScratch ??= new List<FloorplanWall>();
+        others.Clear();
+        foreach (var o in all)
+            if (!ReferenceEquals(o, w) && o.Length > 1e-6) others.Add(o);
 
         var (sL, sR) = EndCorners(w, w.Start, a, u, t, others, view);
         var (eL, eR) = EndCorners(w, w.End, b, -u, t, others, view);
@@ -511,7 +521,7 @@ public static partial class FloorplanRenderer
             var hull = ConvexHull(corners);
             if (hull.Count < 3) continue;
             var brush = ColorParser.TryParse(thickest.Color, out var c)
-                ? new SolidColorBrush(c)
+                ? DrawingCache.Solid(c)
                 : thickest.BarrierType == "Primary" ? pal.WallPrimary : pal.Wall;
             ctx.DrawGeometry(brush, null, Polygon(hull));
         }
@@ -632,7 +642,7 @@ public static partial class FloorplanRenderer
 
     private static FormattedText Text(string s, double size, IBrush brush, bool bold) =>
         new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            bold ? new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold) : Font, size, brush);
+            bold ? BoldFont : Font, size, brush);
 
     /// <summary>
     /// Renders the floorplan to a print-friendly bitmap fitted to its content, for the design's

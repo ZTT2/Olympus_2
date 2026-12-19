@@ -419,7 +419,7 @@ public class ClientAccessTests
 
         main.LoginCommand.Execute(new[] { "client", "client-pass" });
         Dispatcher.UIThread.RunJobs();
-        Assert.True(Shown("Client Report Viewer"));
+        Assert.True(Shown("Client Portal"));
         Assert.True(LabelShown("CLIENT APPLICATIONS"));
         Assert.False(Shown("Dashboard"));
         Assert.False(Shown("Equipment Manager"));

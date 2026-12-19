@@ -22,7 +22,7 @@ public partial class DashboardViewModel
         ShadeHorizon();   // at once from the last read: a change of scope builds the columns again
         if (Overview is not { Horizon.Count: > 0 } o) return;
         DateTime first = o.Horizon[0].WeekStart, last = o.Horizon[^1].WeekStart.AddDays(6);
-        _ = Loading.Run("the public holidays and time off", () => PlanningDays.Read(first, last), days =>
+        _ = Loading.RunHeavy("the public holidays and time off", () => PlanningDays.Read(first, last), days =>
         {
             _horizonDays = days;
             ShadeHorizon();
