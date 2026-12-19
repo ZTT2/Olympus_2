@@ -22,3 +22,5 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 ## Log
 - 2026-12-19: picks received (28 of 30: all but #7 Leeds TOR scoring and #24 send reports to PACS). Docs written.
 - 2026-12-19: wave 1 started (G1, G3, G5 workers, Sonnet), worktrees under /home/user/wt.
+- 2026-12-19: wave 1 built (G1 cef2021, G3 a55a5fe, G5 baaf3e4) and merged on branch claude/b5-wave1 (D383 G5, D384 G3, SyncSchema 79, version 2.105.0). Release -warnaserror build clean after `dotnet workload install wasm-tools` (Olympus.Browser needs it on Linux; full-solution builds use -m:2 to avoid OOM). A Fable physics review found 14 issues (mammo header dGy units, NEMA UFOV mask, PET background ROIs, IEC 2015 q values, Dance g 9-11 cm, W/Al s, per-filter output, MR head SAR and B1rms tag, stable operator pseudonyms, decay correction): a fix worker runs on claude/b5-wave1. Wave 2 (G2, G4) started from claude/b5-wave1. Left for later: B5.05 DR suite test row, B5.04 mammo bad-pixel row mapping, B5.13 chart and suite fill.
+- 2026-12-19: wave 1 physics fixes done (a1ca46e3): all 14; constants from recall marked verify.
