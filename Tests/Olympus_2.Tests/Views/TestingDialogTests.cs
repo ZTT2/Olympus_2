@@ -230,7 +230,8 @@ public class TestingDialogTests
                 // Verb-first, self-explanatory labels (Copy previous readings sits directly on the toolbar; RDSR import is in Data ▾).
                 Assert.Equal(new[]
                 {
-                    "Import dose report (RDSR)…", "Import meter file…", "Fill readings from phantom analysis…", "Export input pages…",
+                    "Import dose report (RDSR)…", "Import meter file…", "View kV waveform…", "Live meter link", "Fill readings from phantom analysis…",
+                    "Monitor Display Patterns…", "Export input pages…",
                     "Unit features…", "Show QC beside matching tests", "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
                     "Add image series from the unit library…",
                 }, items.Select(m => m.Header as string));
