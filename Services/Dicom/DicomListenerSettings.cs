@@ -35,6 +35,26 @@ public sealed record DicomListenerSettings(bool Enabled, string AeTitle, int Por
     /// <summary>The folder images are written to: the chosen one, or <see cref="DefaultImportFolder"/> when none is chosen.</summary>
     public string ImportFolderPath => string.IsNullOrWhiteSpace(ImportFolder) ? DefaultImportFolder : ImportFolder.Trim();
 
+    /// <summary>
+    /// The clinical AE title (phantomless QA, B4.06): images a scanner or PACS sends to this AE title are measured for their noise level
+    /// and dropped, never written to disk (<see cref="ClinicalNoiseMonitor"/>). Blank (the default) turns it off. Must differ from
+    /// <see cref="AeTitle"/>.
+    /// </summary>
+    public string? ClinicalAeTitle { get; init; }
+
+    /// <summary>The clinical AE title trimmed, or null when it is blank (off).</summary>
+    public string? TrimmedClinicalAeTitle => string.IsNullOrWhiteSpace(ClinicalAeTitle) ? null : ClinicalAeTitle.Trim();
+
+    /// <summary>Null when the clinical AE title is blank or usable, otherwise one sentence saying why not.</summary>
+    public static string? ClinicalAeTitleProblem(string? clinicalAeTitle, string? aeTitle)
+    {
+        if (string.IsNullOrWhiteSpace(clinicalAeTitle)) return null;
+        if (AeTitleProblem(clinicalAeTitle) is { } problem) return "Clinical AE title: " + char.ToLowerInvariant(problem[0]) + problem[1..];
+        return string.Equals(clinicalAeTitle.Trim(), (aeTitle ?? string.Empty).Trim(), StringComparison.Ordinal)
+            ? "The clinical AE title must differ from the AE title."
+            : null;
+    }
+
     /// <summary>The AE title as it is compared and shown (trimmed).</summary>
     public string TrimmedAeTitle => (AeTitle ?? string.Empty).Trim();
 
@@ -56,7 +76,7 @@ public sealed record DicomListenerSettings(bool Enabled, string AeTitle, int Por
     public static string? PortProblem(int port) => port is >= 1 and <= 65535 ? null : "The port must be a whole number from 1 to 65535.";
 
     /// <summary>The first problem of these settings (AE title, then port), or null when they can be used.</summary>
-    public string? Problem => AeTitleProblem(AeTitle) ?? PortProblem(Port);
+    public string? Problem => AeTitleProblem(AeTitle) ?? ClinicalAeTitleProblem(ClinicalAeTitle, AeTitle) ?? PortProblem(Port);
 
     /// <summary>The settings stored in the data folder, or <see cref="Default"/> when there are none or they can't be read (logged).</summary>
     public static DicomListenerSettings Load() => Load(GlobalConfig.appFolder);
@@ -74,6 +94,7 @@ public sealed record DicomListenerSettings(bool Enabled, string AeTitle, int Por
                     AeTitle = AeTitleProblem(read.AeTitle) is null ? read.TrimmedAeTitle : DefaultAeTitle,
                     Port = PortProblem(read.Port) is null ? read.Port : DefaultPort,
                     ImportFolder = string.IsNullOrWhiteSpace(read.ImportFolder) ? null : read.ImportFolder.Trim(),
+                    ClinicalAeTitle = ClinicalAeTitleProblem(read.ClinicalAeTitle, read.AeTitle) is null ? read.TrimmedClinicalAeTitle : null,
                 };
             }
         }
@@ -96,6 +117,7 @@ public sealed record DicomListenerSettings(bool Enabled, string AeTitle, int Por
         {
             AeTitle = settings.TrimmedAeTitle,
             ImportFolder = string.IsNullOrWhiteSpace(settings.ImportFolder) ? null : settings.ImportFolder.Trim(),
+            ClinicalAeTitle = settings.TrimmedClinicalAeTitle,
         };
         try
         {

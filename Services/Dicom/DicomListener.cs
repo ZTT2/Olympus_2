@@ -64,7 +64,7 @@ public sealed partial class DicomListener : IDisposable
     internal const string OffStatus = "Off";
 
     /// <summary>The app's listener.</summary>
-    public static DicomListener Shared { get; } = new();
+    public static DicomListener Shared { get; } = new() { ClinicalMonitor = ClinicalNoiseMonitor.Shared };
 
     /// <summary>How long a series must be quiet before it settles (tests shorten it).</summary>
     public TimeSpan SettleDelay { get; set; } = DefaultSettleDelay;
@@ -146,6 +146,7 @@ public sealed partial class DicomListener : IDisposable
             SetStateLocked(DicomListenerState.Off, OffStatus);
         }
         FlushSettling();
+        ClinicalMonitor?.Flush();
         RaiseStateChanged();
     }
 
@@ -171,8 +172,23 @@ public sealed partial class DicomListener : IDisposable
     {
         string configured;
         lock (_gate) configured = _settings.TrimmedAeTitle;
-        return string.Equals((calledAe ?? string.Empty).Trim(), configured, StringComparison.Ordinal);
+        return string.Equals((calledAe ?? string.Empty).Trim(), configured, StringComparison.Ordinal) || IsClinicalAe(calledAe);
     }
+
+    /// <summary>True when <paramref name="calledAe"/> is the clinical AE title and a <see cref="ClinicalMonitor"/> is attached (B4.06).</summary>
+    internal bool IsClinicalAe(string? calledAe)
+    {
+        string? clinical;
+        lock (_gate) clinical = _settings.TrimmedClinicalAeTitle;
+        return clinical is not null && ClinicalMonitor is not null
+               && string.Equals((calledAe ?? string.Empty).Trim(), clinical, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Measures the noise of images sent to the clinical AE title (phantomless QA, B4.06); null turns the clinical AE title off.
+    /// <see cref="Shared"/> uses <see cref="ClinicalNoiseMonitor.Shared"/>.
+    /// </summary>
+    public ClinicalNoiseMonitor? ClinicalMonitor { get; set; }
 
     internal void CountRejected(string? callingAe, string? calledAe)
     {

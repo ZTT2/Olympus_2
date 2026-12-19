@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:sys="using:System"
@@ -92,7 +93,11 @@
                     <Border Grid.Row="1" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasImportResult}">
                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ImportResult}" />
                     </Border>
-                    <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto">
+                    <!-- B4.06: Show Clinical image noise (CT) -->
+                    <Panel Grid.Row="2" IsVisible="{Binding IsNoiseMonitoring}">
+                        <views:ClinicalNoisePanel DataContext="{Binding ClinicalNoise}" />
+                    </Panel>
+                    <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto" IsVisible="{Binding !IsNoiseMonitoring}">
                         <Panel Grid.Row="0">
                             <TreeDataGrid Source="{Binding MonitoringSource}" controls:ListTools.Title="Dose monitoring by protocol" SelectionMode="Row" AutomationProperties.Name="Dose monitoring by protocol"
                                           ToolTip.Tip="Pick a protocol to see its monthly trend">
@@ -170,7 +175,13 @@
                     </StackPanel>
                     <StackPanel Grid.Row="3" Classes="StackXs" Margin="{DynamicResource PanelPadding}">
                         <!-- DOS.17: the CT consoles' CTDIvol display error from their last signed test -->
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasAnyDisplayError}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <Grid.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="HasAnyDisplayError" />
+                                    <Binding Path="!IsNoiseMonitoring" />
+                                </MultiBinding>
+                            </Grid.IsVisible>
                             <TextBlock Grid.Column="0" Name="MonitoringCorrectionText" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center"
                                        IsVisible="{Binding HasMonitoringCorrection}" Text="{Binding MonitoringCorrection}" />
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMonitoringCorrections}" OnContent="Test corrections" OffContent="Test corrections"

@@ -173,3 +173,5 @@ UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear Re
 EngineerFixes: ID TestIssueUid UnitUid LinkUid FollowUp UnitLabel ProblemText AskedBy EngineerName Company WorkDone Parts FixDate FileName ReceivedDate State DecidedBy DecidedDate DecisionNote ServiceCallUid Uid
 Regulations: ID Jurisdiction Modality Citation Title Requirement Url EffectiveDate ReviewDate ReviewedDate ReviewedBy Notes BuiltInKey CreatedDate ModifiedDate Uid
 RegulatoryRequirements: ID Jurisdiction Modality Topic Requirement LimitText Frequency Citation Url Status BuiltInKey CreatedDate ModifiedDate Uid
+ClinicalNoiseUnits: ID UnitID StartedDate StartedBy Uid
+ClinicalNoiseSeries: ID UnitID SeriesDate SeriesUidHash Protocol Kvp CtdivolMgy SliceThicknessMm Kernel ImageCount NoiseHu Method ReceivedDate Uid

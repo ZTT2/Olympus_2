@@ -948,6 +948,11 @@
                                         </StackPanel>
                                     </Button>
                                 </Grid>
+                                <TextBox x:Name="DicomListenerClinicalAeTitleBox" shadUi:ControlAssist.Label="Clinical AE title (optional)"
+                                         AutomationProperties.Name="Clinical AE title" MaxLength="16" Watermark="Off"
+                                         Text="{Binding DicomListenerClinicalAeTitle, UpdateSourceTrigger=LostFocus}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Clinical CT images sent to this AE title are measured for their noise level (Dosimetry › Dose Monitoring › Clinical image noise) and then discarded: no image or patient detail is kept. Only units turned on there are measured. Leave blank to turn it off." />
                                 <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasDicomListenerProblem}"
                                            Text="{Binding DicomListenerProblem}" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"

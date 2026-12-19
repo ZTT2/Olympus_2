@@ -178,6 +178,7 @@ public static class DatabaseSchema
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
+        Olympus_2.Models.Imaging.ClinicalNoiseStore.CreateTables();
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
         ShieldingManager.CreateTables();

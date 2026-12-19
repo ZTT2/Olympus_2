@@ -8,7 +8,7 @@ the scripts that write the files, the files themselves and the pictures the temp
 |---|---|---|---|
 | `xray/` | Radiographic V21 Aug 2026 | X-Ray (Room) — 20 tests; X-Ray (Portable) — 16 tests | Radiographic; Radiographic (Portable) |
 | `fluoro/` | Fluoroscopic V11, O-Arm V3 and Mini C-Arm V6 (Aug 2026) | Fluoroscopy (Room) — 11 tests; (C-Arm) — 26 tests, with a Medtronic O-arm layer and the O-arm radiographic mode; (Cath Lab) — 11 tests; (Mini C-Arm) — 10 tests | Fluoroscopic; (C-Arm); (Cath Lab); (Mini C-Arm) |
-| `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 24 tests, 16 input pages, make and model layers (Siemens; Siemens Free.Max and Free.Star) | MRI |
+| `mri/` | MRI Siemens V4, GE V3, Siemens 0.55T V1 (Jun 2026) | MRI — 26 tests, 18 input pages (with MR Simulation geometric distortion), make and model layers (Siemens; Siemens Free.Max and Free.Star) | MRI |
 | `us/` | Ultrasound V5 Aug 2026 | Ultrasound — 10 tests (per-transducer tests as a 12-row table) | Ultrasound |
 | `mammo/` | Hologic Mammo V21 Jan 2026 (base); Siemens Mammo V2 Jan 2024 and GE Pristina 5845677-8EN Rev 5 V8 / 5762778-8EN Rev 6 V3 / SenoClaire V1 (override layers) | Mammography (Room) — 41 tests (Hologic base), Siemens and GE layers on top | Mammography (Hologic), Mammography (Siemens), Mammography (GE) |
 | `monitors/` | Monitors ACR V1 (Jun 2024), Barco V9 (Feb 2026), Barco Oversight V6 (May 2025), DBI V4 (Jan 2026), Eizo V1 (Jun 2025), JVC V1 (Jan 2024) | Mammography (Monitor) — 17 tests (+6 added by vendor layers), 5 input pages, layers for Barco, Hologic, Double Black Imaging, Eizo, JVC and the Barco 12 MP models | Mammography Monitor Physics Evaluation; Mammography Monitor Physics Oversight |

@@ -100,6 +100,12 @@ internal sealed class DicomListenerService : DicomService, IDicomServiceProvider
     {
         if (Owner is not { } owner) return new DicomCStoreResponse(request, DicomStatus.ProcessingFailure);
         if (!StorageClasses.Contains(request.SOPClassUID)) return new DicomCStoreResponse(request, DicomStatus.SOPClassNotSupported);
+        if (owner.IsClinicalAe(Association?.CalledAE) && owner.ClinicalMonitor is { } monitor)
+        {
+            // Clinical images (B4.06) are measured in memory and dropped; the sender gets Success either way.
+            monitor.Receive(request.Dataset);
+            return new DicomCStoreResponse(request, DicomStatus.Success);
+        }
         var status = await owner.StoreAsync(request.File, request.SOPInstanceUID?.UID, Association?.CallingAE).ConfigureAwait(false);
         return new DicomCStoreResponse(request, status);
     }

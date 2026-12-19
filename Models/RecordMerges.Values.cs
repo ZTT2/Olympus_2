@@ -172,7 +172,7 @@ public static partial class MergeLabels
     private static readonly (string Table, string Label)[] Known =
     [
         ("Units", "Units"), ("TestSessions", "Tests"), ("ShieldingDesigns", "Shielding designs"), ("ShieldingVerifications", "Shielding verifications"), ("QcChecks", "QC checks"),
-        ("QcRecords", "QC records"), ("DoseReports", "Dose reports"), ("DoseReportUnits", "Dose reports"), ("DoseMonitoringStudies", "Dose monitoring studies"),
+        ("QcRecords", "QC records"), ("DoseReports", "Dose reports"), ("DoseReportUnits", "Dose reports"), ("DoseMonitoringStudies", "Dose monitoring studies"), ("ClinicalNoiseSeries", "Clinical image noise"), ("ClinicalNoiseUnits", "Clinical image noise"),
         ("ImageSeries", "Image series"), ("UnitReports", "Unit reports"), ("SiteDocuments", "Site documents"), ("SiteContacts", "Contacts"), ("ServiceCalls", "Service calls"),
         ("ClinicalProtocols", "Clinical protocols"), ("ProtocolReviews", "Protocol reviews"), ("CalendarTasks", "Tasks and visits"), ("CalendarTaskUnits", "Tasks and visits"),
         ("VisitTravel", "Travel entries"), ("Conversations", "Conversations"), ("Messages", "Messages"), ("ClientRequests", "Client requests"), ("ClientSites", "Client accounts"),

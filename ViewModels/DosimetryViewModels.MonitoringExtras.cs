@@ -22,17 +22,20 @@ public sealed record DoseFlaggedStudy(DoseMonitoringStudy Study, string Text);
 /// </summary>
 public partial class DosimetryViewModel
 {
-    public const string MonitorCt = "CT protocols", MonitorPaediatric = "Paediatric CT bands", MonitorProjection = "X-ray and fluoroscopy";
+    public const string MonitorCt = "CT protocols", MonitorPaediatric = "Paediatric CT bands", MonitorProjection = "X-ray and fluoroscopy",
+        MonitorNoise = "Clinical image noise (CT)";
 
-    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection };
+    public IReadOnlyList<string> MonitoringShows { get; } = new[] { MonitorCt, MonitorPaediatric, MonitorProjection, MonitorNoise };
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCtMonitoring), nameof(IsPaediatricMonitoring), nameof(IsProjectionMonitoring), nameof(MonitoringSourceText))]
+    [NotifyPropertyChangedFor(nameof(IsCtMonitoring), nameof(IsPaediatricMonitoring), nameof(IsProjectionMonitoring), nameof(IsNoiseMonitoring),
+        nameof(MonitoringSourceText))]
     private string _monitoringShow = MonitorCt;
 
     public bool IsCtMonitoring => MonitoringShow == MonitorCt;
     public bool IsPaediatricMonitoring => MonitoringShow == MonitorPaediatric;
     public bool IsProjectionMonitoring => MonitoringShow == MonitorProjection;
+    public bool IsNoiseMonitoring => MonitoringShow == MonitorNoise;
 
     /// <summary>The source line under the table: the adult DRLs, the paediatric DRLs, or what the projection view compares.</summary>
     public string MonitoringSourceText => MonitoringShow switch
@@ -40,10 +43,29 @@ public partial class DosimetryViewModel
         MonitorPaediatric => DoseMonitoringTrends.PaediatricSource + " A band needs the patient's age (and weight for chest) in the dose report.",
         MonitorProjection => "KAP and Ka,r from the units' dose reports. The last column counts studies whose Ka,r (at the reference point, not the skin) " +
                              "reaches the practice's lowest fluoroscopy notification level.",
+        MonitorNoise => ClinicalNoiseViewModel.Citation,
         _ => DoseReferenceLevels.Source
     };
 
     partial void OnMonitoringShowChanged(string value) => ApplyMonitoring();
+
+    private ClinicalNoiseViewModel? _clinicalNoise;
+
+    /// <summary>Show: Clinical image noise (CT), B4.06 (its own switch, table and trend; the unit drop-down filters it).</summary>
+    public ClinicalNoiseViewModel ClinicalNoise => _clinicalNoise ??= CreateClinicalNoise();
+
+    private ClinicalNoiseViewModel CreateClinicalNoise()
+    {
+        var noise = new ClinicalNoiseViewModel(CanEdit);
+        noise.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ClinicalNoiseViewModel.Summary) && IsNoiseMonitoring) MonitoringSummary = noise.Summary;
+        };
+        return noise;
+    }
+
+    /// <summary>Reads the site's clinical noise series for the unit chosen.</summary>
+    private void LoadClinicalNoise() => _ = ClinicalNoise.Load(_units, MonitoringUnit?.Unit);
 
     public BulkObservableCollection<DosePaediatricStats> PaediatricRows { get; } = new();
     public BulkObservableCollection<DoseProjectionStats> ProjectionRows { get; } = new();
@@ -54,7 +76,7 @@ public partial class DosimetryViewModel
     public bool HasFlaggedStudies => FlaggedStudies.Count > 0;
 
     /// <summary>The table of the Show choice has rows.</summary>
-    public bool HasShownMonitoringRows => IsCtMonitoring ? HasMonitoringRows : IsPaediatricMonitoring ? HasPaediatricRows : HasProjectionRows;
+    public bool HasShownMonitoringRows => IsNoiseMonitoring || (IsCtMonitoring ? HasMonitoringRows : IsPaediatricMonitoring ? HasPaediatricRows : HasProjectionRows);
 
     private FlatTreeDataGridSource<DosePaediatricStats>? _paediatricSource;
     private FlatTreeDataGridSource<DoseProjectionStats>? _projectionSource;
