@@ -256,7 +256,7 @@ public static class PhantomAnalyzers
 {
     public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
     [
-        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
+        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
     ];
