@@ -36,7 +36,7 @@ public sealed record ScanLengthRow(string Protocol, int Studies, int WithLength,
     public string ThresholdText => EnoughStudies ? (Threshold is { } t ? DoseMonitoringStats.Format(t) : "—") : "Too few studies";
     public string FlaggedText => EnoughStudies ? Flagged.ToString(CultureInfo.CurrentCulture) : "—";
     public string FromText => Derived == 0 ? "Report" : Derived == WithLength ? "DLP ÷ CTDIvol" : $"{WithLength - Derived} report, {Derived} DLP ÷ CTDIvol";
-    public string StateClass => !EnoughStudies ? "Neutral" : Flagged > 0 ? "Fail" : "Pass";
+    public string StateClass => !EnoughStudies ? "Neutral" : Flagged > 0 ? "Warning" : "Pass";
 }
 
 /// <summary>One exam whose scan is longer than the protocol's usual.</summary>
@@ -51,13 +51,14 @@ public sealed record ScanLengthFlag(DoseMonitoringStudy Study, string Protocol, 
 /// Scan length outliers (B5.20, pure). The scan length of an exam is the longest Scanning Length (DCM 113825) of its scans, localizers
 /// left out, else DLP ÷ CTDIvol (DLP = CTDIvol × length) which for an exam with several scans of one region (phases) or one with only a total
 /// DLP is only an estimate and is marked so. Per protocol the median and the 5th and 95th percentile are shown, and an exam is flagged when
-/// it is longer than the editable percentile of its protocol's lengths or the editable multiple of the median (protocols with fewer than the
+/// it is longer than the editable percentile of its protocol's lengths and the editable multiple of the median (both, when both are on, so a
+/// protocol with a tight spread does not flag its top 5 % for a few millimetres; protocols with fewer than the
 /// minimum number of studies are not judged). A flag is a screening aid: a long scan can be the right one (a tall patient, a wider question).
 /// </summary>
 public static class ScanLengthOutliers
 {
     public const string Note = "Scan length is the longest scan of the exam from the dose report (RDSR); where the report gives none, DLP ÷ CTDIvol is used and marked. " +
-                               "An exam is flagged when it is longer than the chosen percentile of its protocol or the chosen multiple of the protocol median. " +
+                               "An exam is flagged when it is longer than the chosen percentile of its protocol and the chosen multiple of the protocol median (when both are on). " +
                                "A flag is a screening aid for review, not a finding: a tall patient or a wider clinical question can need a longer scan.";
 
     /// <summary>The study's scan length and whether it was derived; null for none (a projection study, no dose values).</summary>
@@ -82,15 +83,17 @@ public static class ScanLengthOutliers
             var median = DoseMonitoringStats.Percentile(values, 50);
             var cut = settings.Percentile is { } pc ? DoseMonitoringStats.Percentile(values, pc) : null;
             var multipleCut = settings.Multiple is { } m && median is { } md ? m * md : (double?)null;
-            var threshold = cut is not null && multipleCut is not null ? Math.Min(cut.Value, multipleCut.Value) : cut ?? multipleCut;
+            var threshold = cut is not null && multipleCut is not null ? Math.Max(cut.Value, multipleCut.Value) : cut ?? multipleCut;
             var flagged = 0;
             if (enough)
                 foreach (var (study, length, derived) in lengths)
                 {
                     var over = new List<string>();
-                    if (cut is { } c && length > c) over.Add($"above the {settings.Percentile!.Value.ToString("0.#", CultureInfo.CurrentCulture)}th percentile");
-                    if (multipleCut is { } mc && length > mc) over.Add($"above {settings.Multiple!.Value.ToString("0.##", CultureInfo.CurrentCulture)} × the median");
-                    if (over.Count == 0) continue;
+                    var abovePercentile = cut is { } c && length > c;
+                    var aboveMultiple = multipleCut is { } mc && length > mc;
+                    if (cut is not null && multipleCut is not null ? !(abovePercentile && aboveMultiple) : !(abovePercentile || aboveMultiple)) continue;
+                    if (abovePercentile) over.Add($"above the {settings.Percentile!.Value.ToString("0.#", CultureInfo.CurrentCulture)}th percentile");
+                    if (aboveMultiple) over.Add($"above {settings.Multiple!.Value.ToString("0.##", CultureInfo.CurrentCulture)} × the median");
                     flagged++;
                     flags.Add(new ScanLengthFlag(study, name, length, derived, median ?? 0, string.Join(" and ", over)));
                 }

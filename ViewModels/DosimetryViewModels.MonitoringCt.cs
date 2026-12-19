@@ -414,7 +414,7 @@ public partial class DosimetryViewModel
         source.WithReadOnlyText("CTDIvol (mGy)", r => r.CtdivolText);
         source.WithReadOnlyText("Scan length (cm)", r => r.LengthText);
         source.WithReadOnlyText("Assumed range", r => r.RangeText);
-        source.WithReadOnlyText("Organ doses (mGy, estimate)", r => r.DosesText);
+        source.WithReadOnlyText(_organTable.IsPlaceholder ? "Organ doses — " + CtOrganDose.PlaceholderLabel : "Organ doses (mGy, estimate)", r => r.DosesText);
         return source;
     }
 
@@ -429,6 +429,12 @@ public partial class DosimetryViewModel
             var (series, enabled, limit, organ, lung, length, typical) = loaded;
             _centeringSeries = series;
             _centeringUnits = enabled;
+            if (_organTable.IsPlaceholder != organ.IsPlaceholder && _organSource is not null)
+            {
+                _organSource = null;   // the column header names the placeholder
+                OnPropertyChanged(nameof(OrganSource));
+            }
+
             _organTable = organ;
             _loadingCtSettings = true;
             if (string.IsNullOrEmpty(OrganTableText)) OrganTableText = organ.ToText();
@@ -523,10 +529,10 @@ public partial class DosimetryViewModel
             if (ScanLengthOutliers.LengthOf(s) is not { } length) continue;
             if (CtOrganDose.RangeFor(_organTable, s.Protocol, s.TargetRegion, length.LengthCm) is not { } range) continue;
             var diameter = DoseSsde.DiameterFrom(s.SsdeMgy, s.CtdivolMgy, s.PhantomCm);
-            var doses = CtOrganDose.Compute(_organTable, s.CtdivolMgy!.Value, 0, range.Start, range.End, diameter).Where(d => d.DoseMgy >= 0.05).Take(4).ToList();
+            var doses = CtOrganDose.Compute(_organTable, s.CtdivolMgy!.Value, 0, range.Start, range.End, diameter, phantomCm: s.PhantomCm == 16 ? 16 : 32, includeSexSpecific: false).Where(d => d.DoseMgy >= 0.05).Take(4).ToList();
             if (doses.Count == 0) continue;
             yield return new OrganExamRow(s, $"From {range.StartName}, {length.LengthCm.ToString("0", CultureInfo.CurrentCulture)} cm", length.LengthCm,
-                string.Join(" · ", doses.Select(d => $"{d.Organ} {DoseMonitoringStats.Format(d.DoseMgy)}")), _organTable.IsPlaceholder);
+                (_organTable.IsPlaceholder ? CtOrganDose.PlaceholderLabel + ": " : string.Empty) + string.Join(" · ", doses.Select(d => $"{d.Organ} {DoseMonitoringStats.Format(d.DoseMgy)}")), _organTable.IsPlaceholder);
         }
     }
 
@@ -539,7 +545,8 @@ public partial class DosimetryViewModel
         : IsLungMonitoring ? CsvWriter.Build(LungScreeningDose.CsvHeaders, LungScreeningDose.CsvRows(LungRows, LungSettings))
         : IsScanLengthMonitoring ? CsvWriter.Build(ScanLengthOutliers.CsvHeaders, ScanLengthOutliers.CsvRows(ScanLengthRows))
         : IsCenteringMonitoring ? CsvWriter.Build(CenteringAudit.CsvHeaders, CenteringAudit.CsvRows(CenteringRows))
-        : CsvWriter.Build(["Date", "Protocol", "CTDIvol (mGy)", "Scan length (cm)", "Assumed range", "Organ doses (mGy, estimate)"],
+        : (_organTable.IsPlaceholder ? CsvWriter.Build([CtOrganDose.PlaceholderLabel], []) : string.Empty) +
+          CsvWriter.Build(["Date", "Protocol", "CTDIvol (mGy)", "Scan length (cm)", "Assumed range", _organTable.IsPlaceholder ? "Organ doses — " + CtOrganDose.PlaceholderLabel : "Organ doses (mGy, estimate)"],
             OrganRows.Select(r => (IEnumerable<string?>)[r.DateText, r.ProtocolText, r.CtdivolText, r.LengthText, r.RangeText, r.DosesText]).Append([OrganNote]));
 
     private string CtMoreCsvKind => IsTypicalMonitoring ? "typical_values" : IsLungMonitoring ? "lung_screening_dose" : IsScanLengthMonitoring ? "scan_length"

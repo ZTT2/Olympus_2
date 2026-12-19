@@ -213,17 +213,31 @@ public static class CtOrganDose
 
     public const string PlaceholderNote = "PLACEHOLDER coefficients: the built-in table holds no published data (organ dose = CTDIvol inside the scan), so these numbers are NOT organ dose estimates. Enter a published table in Dose Monitoring › Organ doses.";
 
+    /// <summary>What a placeholder table's numbers are labelled with wherever they are shown or exported.</summary>
+    public const string PlaceholderLabel = "PLACEHOLDER — not organ dose";
+
+    /// <summary>
+    /// The organ doses of the table for a scan from <paramref name="scanStartCm"/> to <paramref name="scanEndCm"/> (cm from the vertex of the table's
+    /// reference adult). The start is a landmark of that reference body, so it moves with the patient's height like the organs do; the length of the
+    /// scan (end − start) is a physical length and does not. <paramref name="phantomCm"/> is the CTDI phantom the CTDIvol refers to (16 for head scans,
+    /// else 32): it picks the AAPM 204 size fit. <paramref name="includeSexSpecific"/> false leaves out the organs that belong to one sex (the
+    /// patient's sex is not known).
+    /// </summary>
     public static IReadOnlyList<OrganDoseResult> Compute(OrganDoseTable table, double ctdivolMgy, double kvp, double scanStartCm, double scanEndCm,
-        double? diameterCm = null, double? heightCm = null, string? sex = null)
+        double? diameterCm = null, double? heightCm = null, string? sex = null, int phantomCm = 32, bool includeSexSpecific = true)
     {
         if (!(ctdivolMgy > 0) || scanEndCm < scanStartCm) return [];
         var scale = heightCm is > 0 ? heightCm.Value / table.ReferenceHeightCm : 1;
+        var length = scanEndCm - scanStartCm;
+        scanStartCm *= scale;
+        scanEndCm = scanStartCm + length;
         var size = diameterCm is { } d and >= DoseSsde.MinDiameterCm and <= DoseSsde.MaxDiameterCm
-            ? DoseSsde.Factor(d) / DoseSsde.Factor(table.ReferenceDiameterCm) : 1;
+            ? DoseSsde.Factor(d, phantomCm) / DoseSsde.Factor(table.ReferenceDiameterCm, phantomCm) : 1;
         var voltage = kvp > 0 ? table.KvpFactorAt(kvp) : 1;
         var results = new List<OrganDoseResult>();
         foreach (var organ in table.Organs)
         {
+            if (!includeSexSpecific && organ.Sex.Length > 0) continue;
             if (!string.IsNullOrEmpty(sex) && organ.Sex.Length > 0 && !organ.Sex.Equals(sex, StringComparison.OrdinalIgnoreCase)) continue;
             double top = organ.TopCm * scale, bottom = organ.BottomCm * scale, falloff = organ.FalloffCm * scale;
             var steps = Math.Max(1, (int)Math.Ceiling((bottom - top) / 0.5));

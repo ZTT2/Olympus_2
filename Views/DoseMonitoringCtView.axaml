@@ -58,9 +58,9 @@
                                        ToolTip.Tip="The ACR requirement for a standard-size patient: verify it against the current ACR requirements" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Standard-size diameter (cm)" />
-                        <NumericUpDown Value="{Binding LungStandardDiameter}" Minimum="8" Maximum="45" Increment="1" FormatString="0.#" AutomationProperties.Name="Effective diameter of the standard-size patient in cm"
-                                       ToolTip.Tip="The effective diameter taken as the standard-size patient; the limit is scaled to each patient's size from it" />
+                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Standard-size water-equivalent diameter (cm)" />
+                        <NumericUpDown Value="{Binding LungStandardDiameter}" Minimum="8" Maximum="45" Increment="1" FormatString="0.#" AutomationProperties.Name="Water-equivalent diameter of the standard-size patient in cm"
+                                       ToolTip.Tip="The water-equivalent diameter taken as the standard-size patient; the limit is scaled to each patient's size from it" />
                     </StackPanel>
                     <Button Classes="Secondary" Command="{Binding SaveLungSettingsCommand}" IsVisible="{Binding CanEdit}" ToolTip.Tip="Keep these three settings for the practice"><TextBlock Text="Save Settings" /></Button>
                 </WrapPanel>
@@ -154,7 +154,7 @@
                     </MultiBinding>
                 </TreeDataGrid.IsVisible>
             </TreeDataGrid>
-            <TreeDataGrid Source="{Binding OrganSource}" controls:ListTools.Title="Organ doses (estimate)" AutomationProperties.Name="Organ doses (estimate)">
+            <TreeDataGrid Source="{Binding OrganSource}" controls:ListTools.Title="Organ doses (placeholder until a published table is loaded)" AutomationProperties.Name="Organ doses (placeholder until a published table is loaded)">
                 <TreeDataGrid.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="HasOrganRows" />

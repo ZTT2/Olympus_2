@@ -134,7 +134,7 @@ public sealed class CoilElementAnalyzer : IPhantomAnalyzer
         }
         if (coil.Length > 0) extras[CoilExtrasKey] = coil;
         if (unclean) notes.Add("The background corners of at least one image do not look Rayleigh-distributed (mean/SD not near 1.9): the noise there holds signal, ghosts or filtering. Use the two-acquisition difference method for a reliable SNR.");
-        if (repeat is null) notes.Add("One acquisition: SNR uses the Rayleigh-corrected background (× 0.655). Give a second series of the same images for the difference method.");
+        if (repeat is null) notes.Add("One acquisition: SNR uses the Rayleigh-corrected background (σ = background SD ÷ 0.655). Give a second series of the same images for the difference method.");
 
         var compared = snrs.Where(s => s.Baseline is not null).ToList();
         if (compared.Count > 0)

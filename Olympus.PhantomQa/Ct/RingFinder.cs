@@ -6,7 +6,7 @@ namespace Olympus.PhantomQa.Ct;
 public sealed record RingFinding(double RadiusMm, double WidthMm, double AmplitudeHu, double CentreXMm, double CentreYMm);
 
 /// <summary>What <see cref="RingFinder.Find"/> found: the rings, the centre used, the threshold applied (HU) and the noise of the residual profile (robust SD, HU).</summary>
-public sealed record RingScan(IReadOnlyList<RingFinding> Rings, double CentreXMm, double CentreYMm, double ThresholdHu, double NoiseHu)
+public sealed record RingScan(IReadOnlyList<RingFinding> Rings, double CentreXMm, double CentreYMm, double ThresholdHu, double NoiseHu, bool PhantomBeyondSearch = false, double PhantomFromImageCentreMm = 0)
 {
     /// <summary>The largest |amplitude| of the rings found, HU (0 when none).</summary>
     public double MaxAmplitudeHu => Rings.Count == 0 ? 0 : Rings.Max(r => Math.Abs(r.AmplitudeHu));
@@ -34,6 +34,9 @@ public static class RingFinder
     /// <summary>The ring centre is searched this far (mm) from the phantom's centre.</summary>
     public const double SearchMm = 16.0;
 
+    /// <summary>The smallest noise scale of the ring score, HU × √pixels (a real CT image's pixel noise is several HU; verify against your scanner's noise if rings of under 1 HU matter).</summary>
+    public const double MinScaleHuSqrtPixels = 0.5;
+
     /// <summary>The innermost radius measured, mm (fewer pixels lie on a smaller circle).</summary>
     public const double InnerMm = 3.0;
 
@@ -45,30 +48,57 @@ public static class RingFinder
     {
         ArgumentNullException.ThrowIfNull(v);
         double bestScore = double.MinValue, bx = phantom.XMm, by = phantom.YMm;
-        // coarse to fine: 3 mm over ±16, 1 mm over ±3, 0.5 mm over ±1
-        foreach (var (step, half) in new[] { (3.0, SearchMm), (1.0, 3.0), (0.5, 1.0) })
+        // The rotation centre is usually the image centre (a reconstruction about the isocentre), which a phantom set up off-centre can lie
+        // far from: the coarse search runs about the phantom's centre and about the image centre, and the better one is refined.
+        double imageX = v.FirstPixelCentreMm.X + (v.Columns - 1) / 2.0 * v.PixelSpacingMm, imageY = v.FirstPixelCentreMm.Y + (v.Rows - 1) / 2.0 * v.PixelSpacingMm;
+        double phantomFromImage = Math.Sqrt((phantom.XMm - imageX) * (phantom.XMm - imageX) + (phantom.YMm - imageY) * (phantom.YMm - imageY));
+        var starts = phantomFromImage > 0.5 ? new[] { (bx, by), (imageX, imageY) } : new[] { (bx, by) };
+        double Score(double cx, double cy)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var d = Residual(v, slice, cx, cy, MaxRadius(v, phantom, cx, cy), out _);
+            return d.Length == 0 ? double.MinValue : Scores(d, v.PixelSpacingMm, out _).Max(Math.Abs);
+        }
+
+        // coarse to fine: 3 mm over ±16 about each start, then 1 mm over ±3 and 0.5 mm over ±1 about the best
+        foreach (var (sx, sy) in starts)
+            for (double dy = -SearchMm; dy <= SearchMm + 1e-9; dy += 3.0)
+                for (double dx = -SearchMm; dx <= SearchMm + 1e-9; dx += 3.0)
+                {
+                    double score = Score(sx + dx, sy + dy);
+                    if (score > bestScore) (bestScore, bx, by) = (score, sx + dx, sy + dy);
+                }
+
+        foreach (var (step, half) in new[] { (1.0, 3.0), (0.5, 1.0) })
         {
             double cx0 = bx, cy0 = by;
             for (double dy = -half; dy <= half + 1e-9; dy += step)
                 for (double dx = -half; dx <= half + 1e-9; dx += step)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    double cx = cx0 + dx, cy = cy0 + dy;
-                    var d = Residual(v, slice, cx, cy, MaxRadius(phantom, cx, cy), out _);
-                    double score = d.Length == 0 ? double.MinValue : Scores(d, v.PixelSpacingMm, out _).Max(Math.Abs);
-                    if (score > bestScore) (bestScore, bx, by) = (score, cx, cy);
+                    double score = Score(cx0 + dx, cy0 + dy);
+                    if (score > bestScore) (bestScore, bx, by) = (score, cx0 + dx, cy0 + dy);
                 }
         }
-        double rMax = MaxRadius(phantom, bx, by);
+
+        // A phantom further from the image centre than the search reaches: the ring centre (usually the image centre) is outside the first search window.
+        bool phantomBeyondSearch = phantomFromImage > SearchMm;
+        double rMax = MaxRadius(v, phantom, bx, by);
         var res = Residual(v, slice, bx, by, rMax, out var radii);
-        if (res.Length == 0) return new RingScan([], bx, by, thresholdHu, 0);
+        if (res.Length == 0) return new RingScan([], bx, by, thresholdHu, 0, phantomBeyondSearch, phantomFromImage);
         var z = Scores(res, v.PixelSpacingMm, out double scale);
         double noise = RobustSd(res), threshold = Math.Max(thresholdHu, NoiseSds * noise);
-        return new RingScan(Runs(res, z, radii, threshold, bx, by), bx, by, threshold, noise);
+        return new RingScan(Runs(res, z, radii, threshold, bx, by), bx, by, threshold, noise, phantomBeyondSearch, phantomFromImage);
     }
 
-    private static double MaxRadius(Circle phantom, double cx, double cy) =>
-        phantom.RadiusMm - EdgeMarginMm - Math.Sqrt((cx - phantom.XMm) * (cx - phantom.XMm) + (cy - phantom.YMm) * (cy - phantom.YMm));
+    /// <summary>The largest circle about (cx, cy) that stays inside the phantom (less the margin) and inside the image: a circle cut by the image edge would show the cut as a ring.</summary>
+    private static double MaxRadius(CtImageVolume v, Circle phantom, double cx, double cy)
+    {
+        double inPhantom = phantom.RadiusMm - EdgeMarginMm - Math.Sqrt((cx - phantom.XMm) * (cx - phantom.XMm) + (cy - phantom.YMm) * (cy - phantom.YMm));
+        double left = v.FirstPixelCentreMm.X, top = v.FirstPixelCentreMm.Y;
+        double right = left + (v.Columns - 1) * v.PixelSpacingMm, bottom = top + (v.Rows - 1) * v.PixelSpacingMm;
+        double inImage = Math.Min(Math.Min(cx - left, right - cx), Math.Min(cy - top, bottom - cy)) - v.PixelSpacingMm;
+        return Math.Min(inPhantom, inImage);
+    }
 
     /// <summary>The azimuthal mean of slice <paramref name="s"/> about (cx, cy) at radii from <see cref="InnerMm"/> to <paramref name="rMax"/> in pixel steps.</summary>
     public static double[] RadialProfile(CtImageVolume v, int s, double cx, double cy, double rMax, out double[] radii)
@@ -133,7 +163,9 @@ public static class RingFinder
             weight[k] = Math.Sqrt(Math.Max(1, 2 * Math.PI * r / step));
             scaled[k] = d[k] * weight[k];
         }
-        scale = Math.Max(RobustSd(scaled), 1e-9);
+        // The robust SD is near zero when the profile is a smooth trend (the median filter reproduces it): without a floor such a flat residual
+        // scores huge at a wrong centre. The floor is a small fraction of any real image's pixel noise (the scaled values are in HU × √pixels).
+        scale = Math.Max(RobustSd(scaled), MinScaleHuSqrtPixels);
         var z = new double[d.Length];
         for (int k = 0; k < d.Length; k++) z[k] = scaled[k] / scale;
         return z;
@@ -182,9 +214,10 @@ public static class RingFinder
     }
 
     /// <summary>
-    /// The detector channel offset from the central channel of a ring at <paramref name="radiusMm"/> from the rotation centre: the radius over
-    /// the detector pitch projected to the isocentre, pitch × SID / SDD (SID: source to isocentre, SDD: source to detector, mm). Approximate: it
-    /// assumes the ring centre is the rotation centre and a third-generation (fan-beam) detector arc.
+    /// The detector channel offset from the central channel of a ring at <paramref name="radiusMm"/> from the rotation centre. A ring at radius r
+    /// is seen from the source at the fan angle asin(r / SID); on a curved (third-generation) detector arc of radius SDD the channel is that angle
+    /// times SDD over the pitch: SDD × asin(r / SID) / pitch (SID: source to isocentre, SDD: source to detector, mm; the pitch is along the arc).
+    /// Approximate: it assumes the ring centre is the rotation centre. A flat detector would use SDD × tan instead.
     /// </summary>
-    public static double ChannelOffset(double radiusMm, double detectorPitchMm, double sidMm, double sddMm) => radiusMm / (detectorPitchMm * sidMm / sddMm);
+    public static double ChannelOffset(double radiusMm, double detectorPitchMm, double sidMm, double sddMm) => sddMm * Math.Asin(Math.Min(1.0, radiusMm / sidMm)) / detectorPitchMm;
 }

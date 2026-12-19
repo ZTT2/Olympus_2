@@ -16,8 +16,12 @@ public sealed record LungScreeningSettings(IReadOnlyList<string> Keywords, doubl
     /// <summary>The ACR Lung Cancer Screening CT requirement for a standard-size patient, CTDIvol in mGy (verify against the current ACR CT accreditation requirements).</summary>
     public const double DefaultLimitMgy = 3.0;
 
-    /// <summary>The effective diameter taken as the standard-size patient (about 170 cm and 70 kg), cm; an assumption to verify.</summary>
-    public const double DefaultStandardDiameterCm = 30;
+    /// <summary>
+    /// The water-equivalent diameter (Dw) taken as the standard-size patient, cm: the ACR lung screening requirement is stated for a standard-size
+    /// patient of about this chest Dw (a 170 cm, 70 kg adult's effective diameter is larger, about 30 cm). From memory: verify against the
+    /// current ACR requirements; the size is editable.
+    /// </summary>
+    public const double DefaultStandardDiameterCm = 25;
 
     public static LungScreeningSettings Default => new(Split(DefaultKeywords), DefaultLimitMgy, DefaultStandardDiameterCm);
 
@@ -106,7 +110,7 @@ public sealed record LungScreeningRow(string Scanner, int Exams, int Checked, in
 public static class LungScreeningDose
 {
     public const string Note = "ACR lung cancer screening CT: CTDIvol of 3.0 mGy or less for a standard-size patient (editable; verify against the current ACR requirements). " +
-                               "The limit is scaled to the patient's size with the AAPM Report 204 SSDE conversion from the scanner's SSDE ÷ CTDIvol; an exam without an SSDE is held to the unscaled limit. " +
+                               "The standard size is a water-equivalent diameter (Dw, 25 cm by default; editable). The limit is scaled to the patient's size with the AAPM Report 204 / 220 SSDE conversion from the scanner's SSDE ÷ CTDIvol; an exam without an SSDE is held to the unscaled limit. " +
                                "A check of the dose index of the protocol, not a judgement of one patient's exam.";
 
     public static bool IsScreening(DoseMonitoringStudy study, IReadOnlyList<string> keywords)
@@ -158,7 +162,7 @@ public static class LungScreeningDose
             yield return [r.Scanner, r.Exams.ToString(CultureInfo.InvariantCulture), r.Checked.ToString(CultureInfo.InvariantCulture), r.SizeKnown.ToString(CultureInfo.InvariantCulture),
                 r.Above.ToString(CultureInfo.InvariantCulture), N(r.CompliantPercent is { } p ? Math.Round(p, 1) : null), N(r.CtdivolMedian), N(r.CtdivolP95)];
         yield return Array.Empty<string?>();
-        yield return [$"Limit {settings.LimitMgy.ToString("0.##", CultureInfo.InvariantCulture)} mGy CTDIvol for a standard-size patient (effective diameter {settings.StandardDiameterCm.ToString("0.#", CultureInfo.InvariantCulture)} cm), scaled by size."];
+        yield return [$"Limit {settings.LimitMgy.ToString("0.##", CultureInfo.InvariantCulture)} mGy CTDIvol for a standard-size patient (water-equivalent diameter {settings.StandardDiameterCm.ToString("0.#", CultureInfo.InvariantCulture)} cm), scaled by size."];
         yield return [Note];
         yield return [DoseSsde.Source];
     }

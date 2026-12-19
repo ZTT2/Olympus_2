@@ -13,7 +13,7 @@ public sealed record CenteringMeasure(double VerticalMm, double LateralMm, doubl
 
 /// <summary>
 /// Patient centering from one axial CT image (B5.21, pure). The patient is the largest connected region above −300 HU after an
-/// opening of 8 mm, which removes the table top and thin supports but not a head holder or a thick cushion (a head scan can read a few mm
+/// opening with a square element reaching ±<see cref="OpeningMm"/> from the centre (±4 cells of 2 mm, so about 18 mm across), which removes the table top and thin supports but not a head holder or a thick cushion (a head scan can read a few mm
 /// low). Its centroid is compared with the centre of the image: on a CT image reconstructed about the isocentre (the usual case, a
 /// reconstruction centre of 0, 0) the image centre is the isocentre in the plane, so the difference is the off-centre distance. The pixel
 /// rows run towards the table in every patient position, so a positive vertical offset is always "too low". A scanner that reconstructs
@@ -25,7 +25,7 @@ public static class PatientCentering
     /// <summary>The patient is above this, HU.</summary>
     public const float ThresholdHu = -300f;
 
-    /// <summary>The opening that removes the table, mm.</summary>
+    /// <summary>The opening that removes the table: the square element reaches this far each way from its centre, mm (about twice as wide in all).</summary>
     public const double OpeningMm = 8;
 
     /// <summary>Work on a grid about this coarse, mm (a 512 matrix is reduced to about 2 mm pixels).</summary>
@@ -49,7 +49,7 @@ public static class PatientCentering
 
         var radius = Math.Max(1, (int)Math.Round(OpeningMm / (k * pixelMm)));
         var opened = Dilate(Erode(mask, gr, gc, radius), gr, gc, radius);
-        var component = LargestComponent(opened, gr, gc);
+        var component = FillHoles(LargestComponent(opened, gr, gc), gr, gc);
         if (component.Count < 50) return null;
 
         double sr = 0, sc = 0;
@@ -123,6 +123,51 @@ public static class PatientCentering
             }
 
         return result;
+    }
+
+    /// <summary>
+    /// The component with its holes filled: the background is flooded from the border, and every cell the flood did not reach belongs to the
+    /// patient. Lungs, bowel gas and a hollow reconstruction inside the body then count as body, so the centroid is that of the whole section.
+    /// </summary>
+    internal static List<int> FillHoles(List<int> component, int rows, int cols)
+    {
+        var inside = new bool[rows * cols];
+        foreach (var i in component) inside[i] = true;
+        var background = new bool[rows * cols];
+        var stack = new Stack<int>();
+        void Seed(int r, int c)
+        {
+            var j = r * cols + c;
+            if (inside[j] || background[j]) return;
+            background[j] = true;
+            stack.Push(j);
+        }
+
+        for (var r = 0; r < rows; r++)
+        {
+            Seed(r, 0);
+            Seed(r, cols - 1);
+        }
+
+        for (var c = 0; c < cols; c++)
+        {
+            Seed(0, c);
+            Seed(rows - 1, c);
+        }
+
+        while (stack.Count > 0)
+        {
+            int i = stack.Pop(), r = i / cols, c = i % cols;
+            if (r > 0) Seed(r - 1, c);
+            if (r < rows - 1) Seed(r + 1, c);
+            if (c > 0) Seed(r, c - 1);
+            if (c < cols - 1) Seed(r, c + 1);
+        }
+
+        var filled = new List<int>(component.Count);
+        for (var i = 0; i < inside.Length; i++)
+            if (!background[i]) filled.Add(i);
+        return filled;
     }
 
     private static List<int> LargestComponent(bool[] m, int rows, int cols)

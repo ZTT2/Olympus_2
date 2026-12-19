@@ -99,7 +99,7 @@ public sealed class RfInterferenceAnalyzer : IPhantomAnalyzer
         }
         var closed = Profile(series, alongRows, out double ratio, out int n);
         if (ratio is < 1.5 or > 2.5)
-            notes.Add(F($"The image does not look like noise alone (mean over SD {ratio:0.00}; a Rayleigh background is 1.91): it may hold a phantom or ghosts, and then the lines are not reliable."));
+            notes.Add(F($"The image noise is not that of a single receive channel (mean over SD {ratio:0.00}; a single-channel Rayleigh background is 1.91). A multi-channel (sum-of-squares) image is not Rayleigh and reads higher, so this alone is not a fault; if the image also shows the phantom or ghosts, the lines are not reliable."));
         var lines = Lines(closed, k, bandwidth);
         RfScan? open = null;
         if (inputs.Series.TryGetValue(OpenRole, out var openSeries))
@@ -122,9 +122,9 @@ public sealed class RfInterferenceAnalyzer : IPhantomAnalyzer
         {
             var l = lines[i];
             string where = l.OffsetHz is { } hz
-                ? F($"{hz / 1000.0:+0.00;−0.00;0.00} kHz from the centre frequency") + (larmor is { } mhz ? F($" ({mhz + hz / 1e6:0.0000} MHz)") : string.Empty)
+                ? F($"±{Math.Abs(hz) / 1000.0:0.00} kHz from the centre frequency (the sign is not known)") + (larmor is { } mhz ? F($" (f0 {mhz:0.0000} MHz ± {Math.Abs(hz) / 1e6:0.0000} MHz)") : string.Empty)
                 : F($"readout pixel {l.Position:0.0}");
-            metrics.Add(new QaMetric(LineTest(i + 1), "RF lines", $"Line {i + 1} offset", l.OffsetHz is null ? "px" : "kHz", l.OffsetHz is { } o2 ? o2 / 1000.0 : l.Position, null, l.OffsetHz is { } o3 ? o3 / 1000.0 : l.Position,
+            metrics.Add(new QaMetric(LineTest(i + 1), "RF lines", $"Line {i + 1} offset", l.OffsetHz is null ? "px" : "kHz", l.OffsetHz is { } o2 ? Math.Abs(o2) / 1000.0 : l.Position, null, l.OffsetHz is { } o3 ? Math.Abs(o3) / 1000.0 : l.Position,
                 F($"{where}; {l.ExcessPercent:0.0} % above the floor ({l.Sigmas:0.0} SDs)") + (l.AtCentre ? "; in the middle pixel: usually the receiver's DC offset, not interference" : string.Empty), null, null, window));
         }
         if (lines.Count > MaxListedLines) notes.Add(F($"{lines.Count} lines found; the {MaxListedLines} strongest are listed."));
@@ -150,7 +150,7 @@ public sealed class RfInterferenceAnalyzer : IPhantomAnalyzer
 
     private sealed record RfScan(double[] Profile, IReadOnlyList<RfLine> Lines);
 
-    private static string Describe(RfLine l) => l.OffsetHz is { } hz ? F($"{hz / 1000.0:+0.00;−0.00;0.00} kHz") : F($"pixel {l.Position:0.0}");
+    private static string Describe(RfLine l) => l.OffsetHz is { } hz ? F($"±{Math.Abs(hz) / 1000.0:0.00} kHz") : F($"pixel {l.Position:0.0}");
 
     /// <summary>The readout profile: the mean over the phase direction and over all images, and the first image's whole-image mean over SD (a Rayleigh check).</summary>
     private static double[] Profile(QaSeries series, bool alongRows, out double meanOverSd, out int images)

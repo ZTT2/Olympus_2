@@ -12,7 +12,13 @@ namespace Olympus_2.Models.Dosimetry;
 public sealed record TypicalValueSettings(int MinimumExams, int MinimumEntities, IReadOnlyList<double> WeightEdgesKg)
 {
     public const string MinimumExamsKey = "Dose.Typical.MinimumExams", MinimumEntitiesKey = "Dose.Typical.MinimumEntities", EdgesKey = "Dose.Typical.WeightEdgesKg";
-    public const int DefaultMinimumExams = 10, DefaultMinimumEntities = 3;
+    // From memory, verify against ICRP 135 and your national guidance: a typical value wants a few tens of exams of one protocol and size group
+    // (about 20, and 30 for CT) on a scanner, and a local DRL wants the typical values of about 10 rooms. Below these the view says "typical values".
+    // Both are editable. The view is CT only, so the CT number is the default.
+    public const int DefaultMinimumExams = 30, DefaultMinimumEntities = 10;
+
+    /// <summary>The weight, kg, of the standard-size adult whose size band the national DRL is shown beside.</summary>
+    public const double StandardAdultWeightKg = 70;
     public const string DefaultEdges = "30, 50, 90";
 
     public static TypicalValueSettings Default => new(DefaultMinimumExams, DefaultMinimumEntities, ParseEdges(DefaultEdges));
@@ -70,7 +76,7 @@ public sealed record TypicalValueRow(string Protocol, string Band, string Entity
 
     public string LabelText => Label switch
     {
-        TypicalLabel.LocalDrl => "Local DRL",
+        TypicalLabel.LocalDrl => "Local DRL (ICRP 135)",
         TypicalLabel.TypicalValue => "Typical values only (too few scanners for a DRL)",
         TypicalLabel.ScannerValue => "Typical value",
         _ => "Too few exams"
@@ -94,7 +100,8 @@ public static class DoseTypicalValues
 {
     public const string Source = "Typical values and local DRLs as in ICRP Publication 135 (2017): a typical value is the median of one scanner's exams of a protocol and size group, a local DRL is the 75th percentile " +
                                  "of the typical values of several scanners or sites, the achievable dose is the median of those values. The numbers of exams and scanners needed are editable. " +
-                                 "Compare with the national DRLs only for the same size group (adult, standard size).";
+                                 "Below the numbers of exams and scanners set, the values are typical values, not DRLs. " +
+                                 "The national DRL is shown only beside the standard-size adult band, and is compared only for the same size group.";
 
     public const string Unknown = "Weight unknown";
 
@@ -132,7 +139,8 @@ public static class DoseTypicalValues
                     Enough: items.Count >= settings.MinimumExams);
             }).OrderBy(e => e.Entity, StringComparer.CurrentCultureIgnoreCase).ToList();
             var qualifying = perEntity.Where(e => e.Enough && (e.Ctdi is not null || e.Dlp is not null)).ToList();
-            var national = DoseReferenceLevels.For(name, region);
+            // The national DRL is for the standard-size adult: not beside a paediatric band, an unknown weight or a much heavier group.
+            var national = group.Key.Item2 == BandOf(TypicalValueSettings.StandardAdultWeightKg, settings.WeightEdgesKg) ? DoseReferenceLevels.For(name, region) : null;
             var label = qualifying.Count == 0 ? TypicalLabel.TooFewExams : qualifying.Count >= settings.MinimumEntities ? TypicalLabel.LocalDrl : TypicalLabel.TypicalValue;
             double? Of(Func<(string Entity, int Count, double? Ctdi, double? Dlp, bool Enough), double?> pick, double percent) =>
                 DoseMonitoringStats.Percentile(qualifying.Select(pick).OfType<double>().ToList(), percent);

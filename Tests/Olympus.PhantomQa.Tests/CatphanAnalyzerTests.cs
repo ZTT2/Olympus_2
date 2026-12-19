@@ -11,7 +11,7 @@ public class CatphanAnalyzerTests
     private static readonly CatphanModel Model = CatphanModel.C504;
 
     /// <summary>The painted phantom: body 75 mm at (3, −4), turned <paramref name="rotation"/>° (and seen from the other end when <paramref name="mirrored"/>).</summary>
-    private static CtImageVolume Paint(double rotation = 17, bool mirrored = false, bool reverseZ = false, double noiseSd = 4, double beadSigma = 0.55, bool inserts = true)
+    private static CtImageVolume Paint(double rotation = 17, bool mirrored = false, bool reverseZ = false, double noiseSd = 4, double beadSigma = 0.55, bool inserts = true, double? beadAtZ = null)
     {
         double first = -(Size - 1) / 2.0 * Spacing;
         double[] zs = Enumerable.Range(0, 25).Select(i => i * 5.0).ToArray();   // 0 .. 120
@@ -62,6 +62,7 @@ public class CatphanAnalyzerTests
                             case "528":
                                 if (r is >= 44 and <= 52 && Math.Sin(40 * Math.PI / 180 * angle) > 0) hu += 400;
                                 double bx = sign * 0 + Rot(15, -10, rotation).X, by = Rot(15, -10, rotation).Y;
+                                if (beadAtZ is null || Math.Abs(z - beadAtZ.Value) <= 2.5)
                                 hu += 900 * Math.Exp(-0.5 * ((x - bx) * (x - bx) + (y - by) * (y - by)) / (beadSigma * beadSigma));
                                 break;
                             case "515":
@@ -210,6 +211,27 @@ public class CatphanAnalyzerTests
         var ex = Assert.Throws<PhantomAnalysisException>(() => Analyse(Paint(inserts: false)));
 
         Assert.Contains("sensitometry", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_module_offsets_are_those_of_the_pylinac_table_for_each_model()
+    {
+        Assert.Equal(30, CatphanModel.C504.Module("ctp528")!.OffsetMm);
+        Assert.Equal(-70, CatphanModel.C600.Module("ctp528")!.OffsetMm);   // the 600's CTP528 lies on the same side as its other modules
+        Assert.Equal(42, CatphanModel.C604.Module("ctp528")!.OffsetMm);
+        Assert.DoesNotContain("pylinac defaults", CatphanModel.C604.Source + CatphanModel.C600.Source);
+    }
+
+    [Fact]
+    public void The_bead_is_looked_for_in_the_slices_around_the_nominal_one()
+    {
+        // The bead is in the slice at z = 100 but this layout puts the module at +40 mm (z = 110): the best bead within 12 mm is still found.
+        var offset = Model with { Id = "catphan-test", Modules = [.. Model.Modules.Select(m => m.Id == "ctp528" ? m with { OffsetMm = 40 } : m)] };
+        var r = new CatphanAnalyzer([offset]).Analyse(PhantomAnalysisInputs.Of(CatphanAnalyzer.AxialRole, AcrPainter.Series(Paint(beadAtZ: 100))),
+            new PhantomAnalysisSettings(offset.Id, new Dictionary<string, int>()), TestContext.Current.CancellationToken);
+
+        Assert.InRange(M(r, CatphanAnalyzer.Mtf50Test), 3.1, 3.7);
+        Assert.InRange(CatphanAnalyzer.BeadSliceRangeMm, 11, 13);
     }
 
     [Fact]

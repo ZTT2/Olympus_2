@@ -2,7 +2,7 @@ namespace Olympus.PhantomQa.Mr;
 
 /// <summary>The fBIRN stability measures of one slice's time series (<see cref="FbirnMeasures.Measure"/>).</summary>
 public sealed record FbirnResult(int Volumes, int RoiWidth, double SignalSummary, double SfnrSummary, double Snr, double PercentFluctuation, double PercentDrift,
-    double RadiusOfDecorrelation, bool DecorrelationBeyondRange, IReadOnlyList<(int Width, double CvPercent)> Curve, float[] SignalImage, float[] NoiseImage);
+    double RadiusOfDecorrelation, bool DecorrelationBeyondRange, IReadOnlyList<(int Width, double CvPercent)> Curve, float[] SignalImage, float[] NoiseImage, double FitRadiusOfDecorrelation = 0);
 
 /// <summary>
 /// The fBIRN quality-assurance measures of an EPI time series of a uniform (gel) phantom: Friedman L, Glover GH. Report on a multicenter
@@ -19,8 +19,9 @@ public sealed record FbirnResult(int Volumes, int RoiWidth, double SignalSummary
 /// of the fitted polynomial ÷ the mean;</item>
 /// <item>Weisskoff: the same percent fluctuation (coefficient of variation CV) for square ROIs of width w = 1 to 21 pixels (the 21 × 21 region tiled
 /// by non-overlapping boxes, RMS of their CVs). Independent noise gives CV(w) = CV(1)/w; coherent fluctuation adds a floor: CV²(w) = a/w² + b
-/// (a weighted least-squares fit); the radius of decorrelation is √(a/b), the width in pixels where the two meet. With no floor (b ≤ 0)
-/// it is beyond the ROI range.</item>
+/// (a weighted least-squares fit). The radius of decorrelation reported is the fBIRN one, CV(1) ÷ CV(N<sub>max</sub>) of the single pixels over the
+/// centred ROI (N<sub>max</sub> = 21; it equals 21 for independent noise); the fit's √(a/b), the width where the two curves meet, is kept as the
+/// "fit estimate" (<see cref="FbirnResult.FitRadiusOfDecorrelation"/>), not the fBIRN number. With no floor (b ≤ 0) the fit is beyond the ROI range.</item>
 /// </list>
 /// </summary>
 public static class FbirnMeasures
@@ -82,13 +83,14 @@ public static class FbirnMeasures
         double drift = 100 * (fitted.Max() - fitted.Min()) / mean;
 
         var curve = Curve(frames, start, total, rows, cols, r0, c0, w, basis);
-        var (rdc, beyond) = Decorrelation(curve, w);
+        var (fitRadius, beyond) = Decorrelation(curve, w);
+        double rdc = curve[^1].CvPercent > 0 ? curve[0].CvPercent / curve[^1].CvPercent : w;
 
         // images for the viewer: the whole slice's signal and fluctuation noise are not needed, the ROI's are enough
         var signalImage = new float[w * w];
         var noiseImage = new float[w * w];
         for (int v = 0; v < w * w; v++) (signalImage[v], noiseImage[v]) = ((float)signal[v], (float)noise[v]);
-        return new FbirnResult(total, w, signalSummary, sfnr, snr, fluctuation, drift, rdc, beyond, curve, signalImage, noiseImage);
+        return new FbirnResult(total, w, signalSummary, sfnr, snr, fluctuation, drift, rdc, beyond, curve, signalImage, noiseImage, fitRadius);
     }
 
     /// <summary>CV (%) against ROI width for widths 1 to <paramref name="w"/>: the RMS of the CVs of the non-overlapping boxes that tile the central region.</summary>

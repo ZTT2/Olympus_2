@@ -46,11 +46,11 @@ public class BatchFiveCtDoseTests
     {
         var settings = LungScreeningSettings.Default;
         var f24 = DoseSsde.Factor(24);
-        var scaled = 3.0 * DoseSsde.Factor(30) / f24;
-        Assert.Equal(2.407, scaled, 3);
+        var scaled = 3.0 * DoseSsde.Factor(25) / f24;
+        Assert.Equal(2.892, scaled, 3);   // the standard size is a water-equivalent diameter of 25 cm
 
-        var above = LungScreeningDose.Evaluate(Study("LCS LOW DOSE CHEST", ctdi: 2.5, ssde: 2.5 * f24), settings);
-        var within = LungScreeningDose.Evaluate(Study("LCS LOW DOSE CHEST", ctdi: 2.3, ssde: 2.3 * f24), settings);
+        var above = LungScreeningDose.Evaluate(Study("LCS LOW DOSE CHEST", ctdi: 3.0, ssde: 3.0 * f24), settings);
+        var within = LungScreeningDose.Evaluate(Study("LCS LOW DOSE CHEST", ctdi: 2.8, ssde: 2.8 * f24), settings);
         Assert.Equal(LungScreeningStatus.Above, above.Status);
         Assert.Equal(LungScreeningStatus.Within, within.Status);
         Assert.Equal(24.0, above.DiameterCm!.Value, 6);
@@ -101,7 +101,7 @@ public class BatchFiveCtDoseTests
         var chest = rows.Single(r => r.Protocol == "CT CHEST");
         Assert.Equal(30, chest.Median!.Value, 9);
         Assert.Equal(1, chest.Flagged);
-        Assert.Equal(30, chest.Threshold!.Value, 9);   // the lower of the 95th percentile (30) and 1.3 × the median (39)
+        Assert.Equal(39, chest.Threshold!.Value, 9);   // the higher of the 95th percentile (30) and 1.3 × the median (39): both must be exceeded
         var flag = Assert.Single(flags);
         Assert.Same(long1, flag.Study);
         Assert.Contains("× the median", flag.Why);
@@ -160,7 +160,7 @@ public class BatchFiveCtDoseTests
     [Fact]
     public void A_local_drl_is_the_75th_percentile_of_the_scanners_typical_values_and_needs_enough_of_them()
     {
-        var studies = Scanner(1, 10, 10, 300).Concat(Scanner(2, 10, 12, 330)).Concat(Scanner(3, 10, 14, 360)).Concat(Scanner(4, 9, 30, 900)).ToList();   // scanner 4 has too few exams
+        var studies = Scanner(1, 10, 10, 300, 70).Concat(Scanner(2, 10, 12, 330, 70)).Concat(Scanner(3, 10, 14, 360, 70)).Concat(Scanner(4, 9, 30, 900, 70)).ToList();   // scanner 4 has too few exams
         var settings = new TypicalValueSettings(10, 3, [30, 50, 90]);
         var rows = DoseTypicalValues.Compute(studies, s => $"CT {s.UnitId}", settings, withEntities: true);
 
@@ -180,6 +180,18 @@ public class BatchFiveCtDoseTests
         Assert.Equal(TypicalLabel.TypicalValue, few.Label);
         Assert.Equal("—", few.LocalDrlText);
         Assert.Contains("too few scanners", few.LabelText);
+    }
+
+    [Fact]
+    public void The_national_drl_is_shown_only_beside_the_standard_adult_band_and_the_defaults_ask_for_many_exams_and_scanners()
+    {
+        Assert.Equal((30, 10), (TypicalValueSettings.Default.MinimumExams, TypicalValueSettings.Default.MinimumEntities));
+        var settings = new TypicalValueSettings(10, 1, [30, 50, 90]);
+        var row = (double? weight) => DoseTypicalValues.Compute(Scanner(1, 10, 10, 300, weight), _ => "CT 1", settings, false).Single();
+        Assert.NotNull(row(70).National);
+        Assert.Null(row(null).National);   // weight unknown
+        Assert.Null(row(20).National);     // paediatric
+        Assert.Null(row(120).National);    // not the standard size
     }
 
     [Fact]
@@ -314,7 +326,7 @@ public class BatchFiveCtDoseTests
         Assert.Equal(12, stored.VerticalMm);
     }
 
-    private static string WriteSeries(string folder, int slices, double downMm, string serial, string modality = "CT", string imageType = "ORIGINAL\\PRIMARY\\AXIAL", string? uid = null)
+    private static string WriteSeries(string folder, int slices, double downMm, string serial, string modality = "CT", string imageType = "ORIGINAL\\PRIMARY\\AXIAL", string? uid = null, double? dccY = 0, string orientation = "1\\0\\0\\0\\1\\0", int acquisition = 1)
     {
         var seriesUid = uid ?? DicomUID.Generate().UID;
         var hu = Phantom(128, 4, 150, 100, downMm);
@@ -328,12 +340,13 @@ public class BatchFiveCtDoseTests
                 { DicomTag.SeriesInstanceUID, seriesUid }, { DicomTag.Modality, modality }, { DicomTag.PatientName, "DOE^JOHN" }, { DicomTag.PatientID, "MRN-1" },
                 { DicomTag.StudyDate, "20261105" }, { DicomTag.DeviceSerialNumber, serial }, { DicomTag.StationName, "CT1" }, { DicomTag.ProtocolName, "CHEST ROUTINE" },
                 { DicomTag.ImageType, imageType.Split('\\') }, { DicomTag.InstanceNumber, n.ToString(CultureInfo.InvariantCulture) },
-                { DicomTag.KVP, "120" }, { DicomTag.TableHeight, "-85" },
+                { DicomTag.KVP, "120" }, { DicomTag.TableHeight, "-85" }, { DicomTag.AcquisitionNumber, acquisition.ToString(CultureInfo.InvariantCulture) },
                 { DicomTag.Rows, (ushort)128 }, { DicomTag.Columns, (ushort)128 }, { DicomTag.PixelSpacing, "4\\4" }, { DicomTag.SliceThickness, "5" },
-                { DicomTag.ImagePositionPatient, $"-254\\-254\\{n * 5}" }, { DicomTag.ImageOrientationPatient, "1\\0\\0\\0\\1\\0" },
+                { DicomTag.ImagePositionPatient, $"-254\\-254\\{n * 5}" }, { DicomTag.ImageOrientationPatient, orientation },
                 { DicomTag.PhotometricInterpretation, "MONOCHROME2" }, { DicomTag.SamplesPerPixel, (ushort)1 }, { DicomTag.BitsAllocated, (ushort)16 }, { DicomTag.BitsStored, (ushort)16 },
                 { DicomTag.HighBit, (ushort)15 }, { DicomTag.PixelRepresentation, (ushort)1 }, { DicomTag.RescaleSlope, "1" }, { DicomTag.RescaleIntercept, "0" },
             };
+            if (dccY is { } y) ds.AddOrUpdate(DicomTag.DataCollectionCenterPatient, 0.0, y, n * 5.0);
             var pixels = DicomPixelData.Create(ds, true);
             pixels.AddFrame(new MemoryByteBuffer(bytes));
             SyntheticRdsr.Save(ds, Path.Combine(folder, seriesUid, $"{n:D3}.dcm"));
@@ -377,6 +390,75 @@ public class BatchFiveCtDoseTests
         }
     }
 
+    [Fact]
+    public void The_isocentre_is_the_data_collection_centre_not_the_image_centre()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-centering-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            // The image centre is (0, 0); the patient sits 24 mm below it. With the isocentre 10 mm below the image centre the patient is 14 mm too low.
+            var reading = CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5", dccY: 10), out _)!;
+            Assert.InRange(reading.Measure.VerticalMm, 12, 17);
+            Assert.InRange(CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5"), out _)!.Measure.VerticalMm, 22, 27);
+
+            // No data collection centre: the isocentre is unknown, so nothing is measured.
+            Assert.Null(CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5", dccY: null), out var skipped));
+            Assert.False(skipped);
+
+            // Known-answer shift: the isocentre 7 mm to the patient's left (x) and 3 mm down moves the measure by exactly that.
+            var shifted = CenteringAuditService.RelativeToIsocentre(new CenteringMeasure(20, 5, 200, 300, false), [-254, -254, 0], [1, 0, 0, 0, 1, 0], 4, 128, 128, [7, 3]);
+            Assert.Equal(20 - 3, shifted.VerticalMm, 9);
+            Assert.Equal(5 - 7, shifted.LateralMm, 9);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Only_original_primary_axial_images_in_an_axial_plane_are_measured_and_one_acquisition_counts_once()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-centering-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.Null(CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5", imageType: "DERIVED\\SECONDARY\\AXIAL"), out var skipped));
+            Assert.True(skipped);
+            Assert.Null(CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5", orientation: "1\\0\\0\\0\\0\\-1"), out skipped));   // a coronal reformat
+            Assert.True(skipped);
+            Assert.True(CenteringAuditService.IsAxialOrientation([-1, 0, 0, 0, 1, 0]));
+            Assert.False(CenteringAuditService.IsAxialOrientation([0.9, 0.4, 0, 0, 1, 0]));
+
+            // Two reconstructions (kernels) of one acquisition give the same key; another acquisition does not.
+            var soft = CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5"), out _)!;
+            var sharp = CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5"), out _)!;
+            var later = CenteringAuditService.Read(WriteSeries(folder, 8, 24, "CT-5", acquisition: 2), out _)!;
+            Assert.Equal(soft.SeriesUid, sharp.SeriesUid);
+            Assert.NotEqual(soft.SeriesUid, later.SeriesUid);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Air_inside_the_body_does_not_pull_the_centroid()
+    {
+        var hu = Phantom(256, 2, 150, 100, 30);
+        // a lung-like air cavity of 45 mm radius, 70 mm to the patient's right of the body centre: without hole filling the centroid moves left
+        for (var r = 0; r < 256; r++)
+            for (var c = 0; c < 256; c++)
+            {
+                double x = c * 2 - 127.5 * 2 - 70, y = r * 2 - 127.5 * 2 - 30;
+                if (x * x + y * y < 45 * 45) hu[r * 256 + c] = -800f;
+            }
+
+        var m = PatientCentering.Measure(hu, 256, 256, 2)!;
+        Assert.Equal(0, m.LateralMm, 1.5);
+        Assert.Equal(30, m.VerticalMm, 1.5);
+    }
+
     // ------------------------------------------------------------------ B5.18
 
     [Fact]
@@ -399,6 +481,30 @@ public class BatchFiveCtDoseTests
         var real = OrganDoseTable.Parse("source; Published table X, 2020\nreference; 170; 30\nlandmark; A; 0\nlandmark; B; 50\norgan; Lungs; 10; 30; 1.2; 4;", out problem)!;
         Assert.False(real.IsPlaceholder);
         Assert.Equal((170, 30), (real.ReferenceHeightCm, real.ReferenceDiameterCm));
+    }
+
+    [Fact]
+    public void Landmarks_move_with_the_height_like_the_organs_and_a_head_scan_uses_the_16_cm_fit_and_unknown_sex_has_no_sex_organ()
+    {
+        var table = OrganDoseTable.Parse("source; test table\nreference; 170; 32\nlandmark; A; 0\nlandmark; B; 100\n" +
+                                         "organ; In; 31; 62; 1.2; 5;\norgan; Womb; 40; 50; 1; 5; F\norgan; Testes; 80; 85; 1; 5; M", out _)!;
+        // A patient 10 % taller has the organ 10 % further down; the scan starting at the same landmark (30 cm) starts at 33 cm and the
+        // organ at 34.1 to 68.2: the organ lies wholly in a 40 cm long scan from 33 cm.
+        var tall = CtOrganDose.Compute(table, 10, 120, 30, 70, heightCm: 187).Single(d => d.Organ == "In");
+        Assert.Equal(1.0, tall.InRangeShare, 6);
+        Assert.Equal(12, tall.DoseMgy, 6);
+        // The scan landmark 34 cm is 37.4 cm on this patient, below the organ's top at 34.1 cm: without the scaling the organ would count as wholly inside.
+        Assert.True(CtOrganDose.Compute(table, 10, 120, 34, 80, heightCm: 187).Single(d => d.Organ == "In").InRangeShare < 1);
+
+        var body = CtOrganDose.Compute(table, 10, 120, 30, 70, diameterCm: 18).Single(d => d.Organ == "In").DoseMgy;
+        var head = CtOrganDose.Compute(table, 10, 120, 30, 70, diameterCm: 18, phantomCm: 16).Single(d => d.Organ == "In").DoseMgy;
+        Assert.Equal(12 * DoseSsde.Factor(18, 32) / DoseSsde.Factor(32, 32), body, 9);
+        Assert.Equal(12 * DoseSsde.Factor(18, 16) / DoseSsde.Factor(32, 16), head, 9);
+
+        var unknown = CtOrganDose.Compute(table, 10, 120, 0, 100, includeSexSpecific: false);
+        Assert.DoesNotContain(unknown, d => d.Organ is "Womb" or "Testes");
+        Assert.Contains(unknown, d => d.Organ == "In");
+        Assert.Contains("PLACEHOLDER", CtOrganDose.PlaceholderLabel);
     }
 
     [Fact]
@@ -444,7 +550,7 @@ public class BatchFiveCtDoseTests
         Assert.True(calculator.HasResults);
         Assert.Contains("PLACEHOLDER", calculator.Problem);
         Assert.Contains("±20", calculator.Problem);
-        Assert.Contains(calculator.Results, r => r.Label == "Lungs");
+        Assert.Contains(calculator.Results, r => r.Label.StartsWith("Lungs", StringComparison.Ordinal) && r.Label.Contains("PLACEHOLDER — not organ dose", StringComparison.Ordinal));
         Assert.DoesNotContain(calculator.Results, r => r.Label == "Testes");   // the default patient is female
         Assert.All(calculator.Results, r => Assert.Equal("mGy", r.Unit));
     }

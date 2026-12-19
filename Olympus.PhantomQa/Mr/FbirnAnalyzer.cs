@@ -17,6 +17,9 @@ public sealed class FbirnAnalyzer : IPhantomAnalyzer
     /// <summary>The typed number: how many images at the start are discarded (the signal is still settling to steady state).</summary>
     public const string DiscardParameter = "discard-images";
 
+    /// <summary>Images discarded when nothing is typed (the signal settles to steady state in the first few TRs; verify the number against the fBIRN protocol and your sequence).</summary>
+    public const int DefaultDiscard = 2;
+
     /// <summary>The test keys.</summary>
     public const string SignalTest = "mr-fbirn-signal", SfnrTest = "mr-fbirn-sfnr", SnrTest = "mr-fbirn-snr", FluctuationTest = "mr-fbirn-fluctuation",
         DriftTest = "mr-fbirn-drift", DecorrelationTest = "mr-fbirn-rdc", VolumesTest = "mr-fbirn-volumes";
@@ -26,7 +29,7 @@ public sealed class FbirnAnalyzer : IPhantomAnalyzer
 
     private static readonly IReadOnlyList<AnalysisParameter> Declared =
     [
-        new(DiscardParameter, "Images discarded at the start", "", 0, "fBIRN analyses the series after the first few images, while the signal settles to steady state. 0 uses every image.", 0, 50, 1),
+        new(DiscardParameter, "Images discarded at the start", "", DefaultDiscard, "fBIRN analyses the series after the first few images, while the signal settles to steady state. 0 uses every image.", 0, 50, 1),
     ];
 
     public string Id => AnalyzerId;
@@ -78,7 +81,7 @@ public sealed class FbirnAnalyzer : IPhantomAnalyzer
         var notes = new List<string>();
         if (groups.Count > 1) notes.Add($"The series has {groups.Count} slice positions of {most} images; the {(pinned ? "pinned" : "middle")} one is measured.");
         if (most < FbirnVolumes) notes.Add($"fBIRN uses {FbirnVolumes} time points; this series has {most}. Compare only series of the same length.");
-        int discard = (int)Math.Round(settings.Parameter(DiscardParameter, Declared) ?? 0);
+        int discard = (int)Math.Round(settings.Parameter(DiscardParameter, Declared) ?? DefaultDiscard);
         cancellationToken.ThrowIfCancellationRequested();
 
         var first = group[0];
@@ -116,7 +119,8 @@ public sealed class FbirnAnalyzer : IPhantomAnalyzer
             Metric(FluctuationTest, "Percent fluctuation", "%", m.PercentFluctuation, span + ": SD of the detrended ROI-mean series over its mean."),
             Metric(DriftTest, "Percent drift", "%", m.PercentDrift, span + ": range of the fitted second-order trend over the mean."),
             Metric(DecorrelationTest, "Radius of decorrelation", "px", m.RadiusOfDecorrelation,
-                m.DecorrelationBeyondRange ? $"Beyond the ROI range: no coherent fluctuation floor found up to {m.RoiWidth} px (Weisskoff)." : "ROI width where the fluctuation stops falling as 1/width (Weisskoff).")
+$"fBIRN: CV of single pixels ÷ CV of the {m.RoiWidth} × {m.RoiWidth} ROI (equals {m.RoiWidth} for independent noise). Fit estimate, not fBIRN: "
+                + (m.DecorrelationBeyondRange ? $"beyond the ROI range, no coherent floor found up to {m.RoiWidth} px (Weisskoff)." : $"{m.FitRadiusOfDecorrelation:0.0} px, where the fluctuation stops falling as 1/width (Weisskoff)."))
 ,
             new(VolumesTest, "fBIRN", "Images analysed", "", m.Volumes, null, m.Volumes, "After discarding the first images and making the count even.", null, null, window),
         };

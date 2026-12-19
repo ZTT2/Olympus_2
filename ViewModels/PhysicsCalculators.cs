@@ -159,7 +159,7 @@ public static class PhysicsCalculators
                 var doses = CtOrganDose.Compute(table, ctdi, f[1].Number ?? 0, from, to, f[5].Number, f[6].Number, f[4].Text == "Male" ? "M" : "F").Where(r => r.DoseMgy >= 0.005).ToList();
                 if (doses.Count == 0) return Need("No organ of the table is reached by this scan.");
                 var note = (table.IsPlaceholder ? CtOrganDose.PlaceholderNote + " " : string.Empty) + CtOrganDose.UncertaintyNote + " Source: " + table.Source;
-                return new CalculatorAnswer(doses.Select(d => CalculatorResult.Of(d.Organ, d.DoseMgy, "mGy")).ToList(), note);
+                return new CalculatorAnswer(doses.Select(d => CalculatorResult.Of(table.IsPlaceholder ? $"{d.Organ} ({CtOrganDose.PlaceholderLabel})" : d.Organ, d.DoseMgy, "mGy")).ToList(), note);
             });
     }
 

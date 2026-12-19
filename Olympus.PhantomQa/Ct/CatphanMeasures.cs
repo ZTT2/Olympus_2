@@ -210,7 +210,7 @@ public static class CatphanMeasures
     /// The point-spread function of a bead (the CTP528's point source) as an MTF: the strongest compact bright spot within
     /// <paramref name="searchRadiusMm"/> of the centre (3 × 3 smoothing; at least 8 SDs and 50 HU over its surround at 6 to 9 mm), its
     /// centroid, and the discrete Fourier transform of the surround-subtracted pixels within 5 mm of it along x and y, averaged and normalised to
-    /// the zero frequency. The bead's own size (0.18 mm) is far below a pixel and is not corrected. Null when there is no such spot.
+    /// the zero frequency. The bead's own size (0.28 mm; verify against the phantom manual) is far below a pixel and is not corrected. Null when there is no such spot.
     /// </summary>
     public static BeadMtf? Bead(CtImageVolume v, int s, Circle c, double searchRadiusMm)
     {

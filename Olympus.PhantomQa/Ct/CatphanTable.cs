@@ -49,17 +49,23 @@ public sealed record CatphanModel(string Id, string Name, string Source, bool Ve
             [new("ctp404", sensitometryLabel, 0), new("ctp486", uniformityLabel, offset486), new("ctp515", lowContrastLabel, offset515), new("ctp528", highContrastLabel, offset528)],
             targets);
 
-    /// <summary>The Catphan 504: CTP404 at 0, CTP528 at +30, CTP515 at −30 and CTP486 at −65 mm (the module offsets of the pylinac defaults).</summary>
+    // The offsets below are per the module tables in the pylinac project; verify each against the phantom manual before relying on a model
+    // (a model's Verified flag stays false until someone has).
+
+    /// <summary>The Catphan 504: CTP404 at 0, CTP528 at +30, CTP515 at −30 and CTP486 at −65 mm (per the pylinac module table; verify against the phantom manual).</summary>
     public static CatphanModel C504 { get; } = Make("catphan-504", "Catphan 504", PylinacSource, false, "CTP404", "CTP486", "CTP528", "CTP515", -65, -30, 30, OnePercentTargets);
 
     /// <summary>The Catphan 500 (CTP401 / CTP404 sensitometry): the 504's layout as a stand-in.</summary>
     public static CatphanModel C500 { get; } = Make("catphan-500", "Catphan 500", PlaceholderSource, false, "CTP401 / CTP404", "CTP486", "CTP528", "CTP515", -65, -30, 30, OnePercentTargets);
 
-    /// <summary>The Catphan 600 (module offsets of the pylinac defaults: CTP486 at −160, CTP515 at −110, CTP528 at +30 mm).</summary>
-    public static CatphanModel C600 { get; } = Make("catphan-600", "Catphan 600", PylinacSource, false, "CTP404", "CTP486", "CTP528", "CTP515", -160, -110, 30, OnePercentTargets);
+    /// <summary>
+    /// The Catphan 600: CTP486 at −160, CTP515 at −110, CTP528 at −70 mm (per the pylinac module table; verify against the phantom manual). The
+    /// CTP591 bead module of the 600 (at −30 mm) is not analysed, and the CTP528 is on the same side as the other modules, not opposite them.
+    /// </summary>
+    public static CatphanModel C600 { get; } = Make("catphan-600", "Catphan 600", PylinacSource, false, "CTP404", "CTP486", "CTP528", "CTP515", -160, -110, -70, OnePercentTargets);
 
-    /// <summary>The Catphan 604 (module offsets of the pylinac defaults: CTP486 at −80, CTP515 at −40, CTP528 at +30 mm).</summary>
-    public static CatphanModel C604 { get; } = Make("catphan-604", "Catphan 604", PylinacSource, false, "CTP404", "CTP486", "CTP528", "CTP515", -80, -40, 30, OnePercentTargets);
+    /// <summary>The Catphan 604: CTP486 at −80, CTP515 at −40, CTP528 at +42 mm (per the pylinac module table; verify against the phantom manual).</summary>
+    public static CatphanModel C604 { get; } = Make("catphan-604", "Catphan 604", PylinacSource, false, "CTP404", "CTP486", "CTP528", "CTP515", -80, -40, 42, OnePercentTargets);
 
     /// <summary>The Catphan 700 (CTP732 sensitometry, CTP712 uniformity, CTP714 high resolution): the 604's offsets as a stand-in.</summary>
     public static CatphanModel C700 { get; } = Make("catphan-700", "Catphan 700", PlaceholderSource, false, "CTP732", "CTP712", "CTP714", "CTP515", -80, -40, 30, OnePercentTargets);

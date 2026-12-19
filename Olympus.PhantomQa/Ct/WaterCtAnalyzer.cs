@@ -166,6 +166,8 @@ public sealed class WaterCtAnalyzer : IPhantomAnalyzer
             ordered.Count == 0 ? basis + ": none." : basis + ".", null, null, window));
         metrics.Add(new QaMetric(RingMaxTest, "Rings", "Strongest ring amplitude", "HU", scan.MaxAmplitudeHu, 0, scan.MaxAmplitudeHu, basis + ".", null, null, window));
         readings["rings:count"] = ordered.Count;
+        if (scan.PhantomBeyondSearch)
+            notes.Add(F($"The phantom is {scan.PhantomFromImageCentreMm:0} mm from the image centre, further than the ring search reaches ({RingFinder.SearchMm:0} mm): the ring centre may be wrong, so ring radii and counts are uncertain. Centre the phantom and scan again."));
         for (int i = 0; i < ordered.Count && i < MaxListedRings; i++)
         {
             var ring = ordered[i];

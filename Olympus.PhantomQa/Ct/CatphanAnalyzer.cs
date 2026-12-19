@@ -113,7 +113,9 @@ public sealed class CatphanAnalyzer(IReadOnlyList<CatphanModel>? models = null) 
         {
             double plus = BandSdAt(v, circles, z0 + ctp528.OffsetMm, model), minus = BandSdAt(v, circles, z0 - ctp528.OffsetMm, model);
             if (minus > plus * 1.5) direction = -1;
-            else if (plus < minus * 1.5) notes.Add("The direction of the modules along z could not be told from the high-contrast module; they are placed in the +z direction. Pin the slices if they are wrong.");
+            else if (plus > minus * 1.5) direction = 1;
+            else if (model.Module("ctp486") is { } far && FarModuleSide(v, z0, far.OffsetMm) is { } side) direction = side;   // the farthest module lies on one side only
+            else notes.Add("The direction of the modules along z could not be told from the high-contrast module; they are placed in the +z direction. Pin the slices if they are wrong.");
         }
 
         // the modules' slices
@@ -228,7 +230,19 @@ public sealed class CatphanAnalyzer(IReadOnlyList<CatphanModel>? models = null) 
         // --- CTP528: bead MTF; the bar gauge by eye
         if (slices[Ctp528Station].Slice is { } s528 && (circles[s528] ?? BodyCircle(v, s528, model)) is { } c528)
         {
-            var bead = CatphanMeasures.Bead(v, s528, c528, model.BeadSearchRadiusMm);
+            // The point source sits in one slice of the module, which the nominal offset only roughly finds: the strongest bead within ±BeadSliceRangeMm counts.
+            BeadMtf? bead = null;
+            int beadSlice = s528;
+            for (int s = 0; s < v.SliceCount; s++)
+            {
+                if (Math.Abs(v.SliceCentresZMm[s] - v.SliceCentresZMm[s528]) > BeadSliceRangeMm) continue;
+                if ((circles[s] ?? BodyCircle(v, s, model)) is not { } cs) continue;
+                if (CatphanMeasures.Bead(v, s, cs, model.BeadSearchRadiusMm) is { } candidate && (bead is null || candidate.PeakHu > bead.PeakHu))
+                {
+                    bead = candidate;
+                    beadSlice = s;
+                }
+            }
             if (bead is not null)
             {
                 string where = F($"Bead at ({bead.XMm - c528.XMm:+0.0;−0.0;0.0}, {bead.YMm - c528.YMm:+0.0;−0.0;0.0}) mm from the centre, {bead.PeakHu:0} HU above its surround; point-spread function, no bead-size correction");
@@ -236,7 +250,7 @@ public sealed class CatphanAnalyzer(IReadOnlyList<CatphanModel>? models = null) 
                     bead.Mtf50LpPerMm is null ? "The MTF does not fall to 50 % below the Nyquist frequency." : null, "bead", wide));
                 metrics.Add(new QaMetric(Mtf10Test, "High contrast", "MTF 10 % (bead)", "lp/cm", bead.Mtf10LpPerMm * 10, null, bead.Mtf10LpPerMm * 10, where,
                     bead.Mtf10LpPerMm is null ? "The MTF does not fall to 10 % below the Nyquist frequency." : null, "bead", wide));
-                rois.Add(new QaRoi("bead", "Bead", Ctp528Station, v.SliceCentresZMm[s528], bead.XMm, bead.YMm, 5));
+                rois.Add(new QaRoi("bead", "Bead", Ctp528Station, v.SliceCentresZMm[beadSlice], bead.XMm, bead.YMm, 5));
             }
             else
             {
@@ -287,6 +301,20 @@ public sealed class CatphanAnalyzer(IReadOnlyList<CatphanModel>? models = null) 
         double radius = Math.Sqrt(count * v.PixelSpacingMm * v.PixelSpacingMm / Math.PI);
         if (radius < 0.6 * m.BodyRadiusMm) return null;
         return SliceGeometry.EdgeCircle(v, s, m.BodyRadiusMm) is { } c && c.RadiusMm >= 0.6 * m.BodyRadiusMm ? c : null;
+    }
+
+    /// <summary>
+    /// +1 or −1 when a slice lies at the farthest module's offset on that side of the sensitometry module and not on the other (that module is
+    /// on one side only, so it tells the scan direction); null when both sides or neither have one.
+    /// </summary>
+    /// <summary>How far from the nominal high-contrast slice the bead is searched for, mm (the slice is roughly placed, the bead is a point).</summary>
+    public const double BeadSliceRangeMm = 12;
+
+    private static int? FarModuleSide(CtImageVolume v, double z0, double offsetMm)
+    {
+        double tolerance = Math.Max(0.6 * Math.Max(v.SliceThicknessMm, 1), 2.0);
+        bool plus = CtImageMeasure.NearestSlice(v, z0 + offsetMm, tolerance) is not null, minus = CtImageMeasure.NearestSlice(v, z0 - offsetMm, tolerance) is not null;
+        return plus == minus ? null : plus ? 1 : -1;
     }
 
     private static double BandSdAt(CtImageVolume v, Circle?[] circles, double z, CatphanModel m)

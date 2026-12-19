@@ -10,7 +10,9 @@ public class RingFinderTests
     private const double Spacing = 0.8;
 
     /// <summary>A water cylinder (radius 100 mm at (5, −3)) with cupping and noise; rings of (radius, amplitude HU, FWHM mm) about the rotation centre (−2, 4).</summary>
-    private static CtImageVolume Water(double noiseSd, params (double Radius, double Amplitude, double Fwhm)[] rings)
+    private static CtImageVolume Water(double noiseSd, params (double Radius, double Amplitude, double Fwhm)[] rings) => Water(noiseSd, 0, rings);
+
+    private static CtImageVolume Water(double noiseSd, double shiftX, params (double Radius, double Amplitude, double Fwhm)[] rings)
     {
         double first = -(Size - 1) / 2.0 * Spacing;
         var random = new Random(11);
@@ -20,7 +22,7 @@ public class RingFinderTests
                 for (int col = 0; col < Size; col++)
                 {
                     double x = first + col * Spacing, y = first + row * Spacing;
-                    double px = x - 5, py = y + 3;
+                    double px = x - 5 - shiftX, py = y + 3;
                     bool inside = px * px + py * py <= 100 * 100;
                     double noise = noiseSd * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
                     double hu = 2 - 8 * (px * px + py * py) / (100 * 100) + noise;   // cupping
@@ -40,6 +42,19 @@ public class RingFinderTests
     }
 
     private static readonly Circle Phantom = new(5, -3, 100);
+
+    [Fact]
+    public void A_phantom_far_off_the_image_centre_still_has_its_ring_found_about_the_image_centre()
+    {
+        // the phantom's centre is 37 mm from the rotation centre (the image centre, give or take 4 mm), beyond the 16 mm search
+        var scan = RingFinder.Find(Water(2, 35, (40, 6, 2.0)), 1, new Circle(40, -3, 100), 1.5, TestContext.Current.CancellationToken);
+
+        var ring = Assert.Single(scan.Rings);
+        Assert.InRange(ring.RadiusMm, 39.2, 40.8);
+        Assert.InRange(scan.CentreXMm, -4, 0);
+        Assert.True(scan.PhantomBeyondSearch);
+        Assert.False(RingFinder.Find(Water(3), 1, Phantom, 1.5, TestContext.Current.CancellationToken).PhantomBeyondSearch);
+    }
 
     [Fact]
     public void A_ring_about_the_rotation_centre_is_found_with_its_radius_width_and_amplitude()
@@ -80,7 +95,7 @@ public class RingFinderTests
     public void The_channel_is_the_radius_over_the_pitch_at_the_isocentre()
     {
         // 1 mm detector elements at SID 541 and SDD 949 are 0.57 mm at the isocentre: a ring at 100 mm lies about 175 channels from the centre
-        Assert.Equal(175.4, RingFinder.ChannelOffset(100, 1.0, 541, 949), 1);
+        Assert.Equal(949 * Math.Asin(100 / 541.0), RingFinder.ChannelOffset(100, 1.0, 541, 949), 1);
     }
 
     [Fact]

@@ -127,7 +127,7 @@ public class MrReadoutAnalyzerTests
         var line = result.Metrics.Single(m => m.Test == RfInterferenceAnalyzer.LineTest(1));
         Assert.Equal("kHz", line.Unit);
         Assert.Equal(6.5, line.Measured!.Value, 1);
-        Assert.Contains("63.8765", line.Detail, StringComparison.Ordinal);
+        Assert.Contains("f0 63.8700 MHz ± 0.0065 MHz", line.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class MrReadoutAnalyzerTests
         Assert.Equal(2, result.Metrics.Single(m => m.Test == RfInterferenceAnalyzer.OpenLinesTest).Measured);
         var openOnly = result.Metrics.Single(m => m.Test == RfInterferenceAnalyzer.OpenOnlyTest);
         Assert.Equal(1, openOnly.Measured);
-        Assert.Contains("+9.00 kHz", openOnly.Detail, StringComparison.Ordinal);
+        Assert.Contains("±9.00 kHz", openOnly.Detail, StringComparison.Ordinal);
         Assert.Equal(0, result.Metrics.Single(m => m.Test == RfInterferenceAnalyzer.ClosedOnlyTest).Measured);
     }
 
@@ -156,7 +156,7 @@ public class MrReadoutAnalyzerTests
     public void An_image_of_a_phantom_is_not_taken_for_a_noise_scan_and_the_header_bandwidth_is_needed_for_hertz()
     {
         var withPhantom = Rf(NoiseScan(new Dictionary<int, double>(), phantom: true));
-        Assert.Contains(withPhantom.Fit.Notes, n => n.Contains("does not look like noise", StringComparison.Ordinal));
+        Assert.Contains(withPhantom.Fit.Notes, n => n.Contains("not that of a single receive channel", StringComparison.Ordinal));
 
         var noBandwidth = new QaSeries("MR", string.Empty, NoiseScan(new Dictionary<int, double> { [90] = 1.0 }).Slices, new Dictionary<string, string>());
         var result = Rf(noBandwidth);
@@ -214,8 +214,8 @@ public class MrReadoutAnalyzerTests
         Assert.InRange(M(result, FbirnAnalyzer.SignalTest), 999, 1001);
         Assert.InRange(M(result, FbirnAnalyzer.FluctuationTest), 0.040, 0.056);
         Assert.Equal(120, M(result, FbirnAnalyzer.VolumesTest));
-        // nothing coherent: the decorrelation lies beyond the ROI
-        Assert.Equal(21, M(result, FbirnAnalyzer.DecorrelationTest));
+        // nothing coherent: CV(1) / CV(21) is the ROI width, 21
+        Assert.InRange(M(result, FbirnAnalyzer.DecorrelationTest), 18, 24);
     }
 
     [Fact]
