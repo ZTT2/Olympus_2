@@ -45,6 +45,12 @@ public sealed class RecordRetentionTests : IDisposable
         return (int)Db.ScalarLong(c, "SELECT last_insert_rowid()");
     }
 
+    private static long Count(string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var c = Db.Open();
+        return Db.ScalarLong(c, sql, parameters);
+    }
+
     private int OldUnsigned() => Session(_unit.id!.Value, Today.AddYears(-8), null);
 
     [Fact]
@@ -58,7 +64,7 @@ public sealed class RecordRetentionTests : IDisposable
 
         var found = RecordRetention.Review(Today);
         Assert.Equal(old, Assert.Single(found).Id);
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));   // review deletes nothing
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));   // review deletes nothing
     }
 
     [Fact]
@@ -109,12 +115,12 @@ public sealed class RecordRetentionTests : IDisposable
         var outcome = RecordRetention.Apply([candidate], Today, Today);
         Assert.Equal(0, outcome.Deleted);
         Assert.Contains("legal hold", Assert.Single(outcome.Skipped));
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));
         Assert.NotNull(Assert.Single(RecordRetention.Review(Today)).HeldBy);
 
         LegalHolds.Release(LegalHolds.Active().Single().Id, Today);
         Assert.Null(Assert.Single(RecordRetention.Review(Today)).HeldBy);
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM LegalHolds WHERE ReleasedDate IS NOT NULL"));   // a released hold is kept
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM LegalHolds WHERE ReleasedDate IS NOT NULL"));   // a released hold is kept
     }
 
     [Fact]
@@ -128,10 +134,10 @@ public sealed class RecordRetentionTests : IDisposable
 
         Assert.Equal(1, outcome.Deleted);
         Assert.Empty(outcome.Skipped);
-        Assert.Equal(0, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM AuditLog WHERE Entity = 'TestSession' AND EntityID = $id AND Action = $a",
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", old)));
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM AuditLog WHERE Entity = 'TestSession' AND EntityID = $id AND Action = $a",
             ("$id", old.ToString()), ("$a", RecordRetention.AuditAction)));
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM AuditLog WHERE Entity = 'TestSession' AND EntityID = $id AND Action = 'Deleted'", ("$id", old.ToString())));
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM AuditLog WHERE Entity = 'TestSession' AND EntityID = $id AND Action = 'Deleted'", ("$id", old.ToString())));
     }
 
     [Fact]
@@ -149,7 +155,7 @@ public sealed class RecordRetentionTests : IDisposable
 
         Assert.Equal(1, outcome.Archived);
         Assert.True(SiteArchive.IsArchived(_site.SiteID));
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions"));   // nothing of the site is deleted
+        Assert.Equal(2, Count("SELECT COUNT(*) FROM TestSessions"));   // nothing of either site is deleted
     }
 
     [Fact]
@@ -192,10 +198,10 @@ public sealed class RecordRetentionTests : IDisposable
         Assert.False(held.IsChosen);
         vm.ApplyCommand.Execute(null);
         Assert.True(vm.IsConfirming);
-        Assert.Equal(2, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions"));   // nothing until confirmed
+        Assert.Equal(2, Count("SELECT COUNT(*) FROM TestSessions"));   // nothing until confirmed
 
         vm.ConfirmApplyCommand.Execute(null);
-        Assert.Equal(0, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", gone)));
-        Assert.Equal(1, Db.ScalarLong("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", kept)));
+        Assert.Equal(0, Count("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", gone)));
+        Assert.Equal(1, Count("SELECT COUNT(*) FROM TestSessions WHERE ID = $id", ("$id", kept)));
     }
 }

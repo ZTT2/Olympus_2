@@ -225,7 +225,8 @@ public sealed class WebhookTests : IDisposable
         Assert.NotNull(hook.PausedAt);
 
         _transport.Answer = 200;
-        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/admin/webhooks/{id}/resume", _session)).StatusCode);
+        var fresh = await _s.SignInAsync("admin", device: "Admin PC 2");   // the first session's access token ran out in that hour
+        Assert.Equal(HttpStatusCode.NoContent, (await _s.SendAsync(HttpMethod.Post, $"/admin/webhooks/{id}/resume", fresh)).StatusCode);
         await Service.RunOnceAsync(CancellationToken.None);
         Assert.Equal(WebhookService.PauseAfterFailures + 2, _transport.Posts.Count);
     }
