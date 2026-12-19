@@ -164,6 +164,13 @@ public static class QualityControl
                                """);
         // Site technologists' records (D305): Awaiting review, and who entered them; a physicist's review is its own row.
         Db.EnsureColumns(connection, "QcRecords", ("ReviewState", "TEXT"), ("EnteredByUserID", "INTEGER"));
+        // Speed plan 2.1: the Awaiting review list (a few rows of a large table), a unit's records, and the Dashboard's QC
+        // charts (counts by day and status, read from the index alone).
+        Db.Execute(connection, """
+                               CREATE INDEX IF NOT EXISTS IX_QcRecords_Review ON QcRecords(ReviewState) WHERE ReviewState IS NOT NULL;
+                               CREATE INDEX IF NOT EXISTS IX_QcRecords_Unit ON QcRecords(UnitID, PerformedDate);
+                               CREATE INDEX IF NOT EXISTS IX_QcRecords_Date ON QcRecords(PerformedDate, Status);
+                               """);
         // QC.10 import marker: when and by whom Import QC history… added the record (both NULL for a record entered in Olympus).
         Db.EnsureColumns(connection, "QcRecords", ("ImportedDate", "TEXT"), ("ImportedBy", "TEXT"));
         Db.Execute(connection, """
@@ -516,9 +523,8 @@ public static class QualityControl
                                             """,
             ReadRecord, ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         var last = Db.Query(connection, $"""
-                                         SELECT CheckID, MAX(PerformedDate) FROM QcRecords
-                                         WHERE CheckID IN (SELECT ID FROM QcChecks WHERE UnitID IN ({units}) AND Active = 1)
-                                         GROUP BY CheckID
+                                         SELECT c.ID, (SELECT MAX(q.PerformedDate) FROM QcRecords q WHERE q.CheckID = c.ID)
+                                         FROM QcChecks c WHERE c.UnitID IN ({units}) AND c.Active = 1
                                          """,
                 r => (CheckId: r.Int(0) ?? 0, Day: r.Str(1)))
             .ToDictionary(x => x.CheckId,

@@ -70,13 +70,13 @@ public class PageHeaderTests
             var primary = Part<Button>(header, "PART_PrimaryButton");
             Assert.True(primary.IsEffectivelyVisible);
             Assert.Contains("Primary", primary.Classes);
-            Assert.Equal("Add Instrument (Ctrl+N)", ToolTip.GetTip(primary));
+            Assert.Equal($"Add Instrument ({KeyMap.FormatKey("Ctrl+N")})", ToolTip.GetTip(primary));
 
             primary.Command!.Execute(null);
             Assert.Equal(1, added);
 
             header.PrimaryTip = "Add a test instrument";
-            Assert.Equal("Add a test instrument (Ctrl+N)", header.PrimaryToolTip);
+            Assert.Equal($"Add a test instrument ({KeyMap.FormatKey("Ctrl+N")})", header.PrimaryToolTip);
             header.PrimaryKey = null;
             Assert.Equal("Add a test instrument", header.PrimaryToolTip);
         }

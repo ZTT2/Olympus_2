@@ -55,7 +55,7 @@ public partial class DashboardViewModel
         var user = CurrentUser;
         if (!user.CanUsePhysicistApplications) return;
         var group = GroupChoice.Sites;
-        _ = Loading.Run("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now, group), planning =>
+        _ = Loading.RunHeavy("your planned visits", () => DashboardVisits.Read(user, inputs.Data.Units, inputs.Data.Sites, inputs.Schedule, DateTime.Now, group), planning =>
         {
             VisitPlanning = planning;
             LoadForecasts(planning, inputs.Data.Sites);
@@ -119,7 +119,7 @@ public partial class DashboardViewModel
         var name = user.DisplayName.Trim();
         var overdueUnits = name.Length == 0 ? 0
             : inputs.Schedule.Count(d => d.IsOverdue && (string.Equals(d.Unit.Owner?.Trim(), name, StringComparison.OrdinalIgnoreCase) || inputs.Cover.Covers(d.Unit.Owner)));
-        _ = Loading.Run("your day", () =>
+        _ = Loading.RunHeavy("your day", () =>
         {
             var now = DateTime.Now;
             var today = CalendarTaskRepository.GetTasksInRange(now.Date, now.Date, user).Where(t => t.AssignedUserId == me).ToList();
@@ -228,7 +228,7 @@ public partial class DashboardViewModel
     private void LoadAwaitingApproval()
     {
         if (!IsAdmin) return;
-        _ = Loading.Run("the tasks to approve", CalendarTaskRepository.CountAwaitingApproval, n =>
+        _ = Loading.RunHeavy("the tasks to approve", CalendarTaskRepository.CountAwaitingApproval, n =>
         {
             _awaitingApproval = n;
             ShowNextActions();

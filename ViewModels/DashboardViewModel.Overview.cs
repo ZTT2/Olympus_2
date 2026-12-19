@@ -251,7 +251,7 @@ public partial class DashboardViewModel
     private void LoadOverview()
     {
         var user = CurrentUser;
-        _ = Loading.Run(OverviewLoad, () =>
+        _ = Loading.RunHeavy(OverviewLoad, () =>
         {
             var today = DateTime.Today;
             var data = SitesAndUnits.Read();

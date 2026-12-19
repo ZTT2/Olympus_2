@@ -159,7 +159,7 @@ public partial class DashboardViewModel
     {
         var target = _state.TurnaroundTargetDays;
         var sites = GroupChoice.Sites;
-        _ = Loading.Run("the report turnaround", () => ReportTurnaround.Read(target, DateTime.Today, sites), t => Turnaround = t);
+        _ = Loading.RunHeavy("the report turnaround", () => ReportTurnaround.Read(target, DateTime.Today, sites), t => Turnaround = t);
     }
 
     /// <summary>The Report turnaround tile: the Report Turnaround per Month chart full width (shown again first when hidden).</summary>
@@ -184,7 +184,7 @@ public partial class DashboardViewModel
     private void LoadUnbilled()
     {
         if (!CanExportBilling) return;
-        _ = Loading.Run("the unbilled visits", () =>
+        _ = Loading.RunHeavy("the unbilled visits", () =>
         {
             var today = DateTime.Today;
             return UnbilledVisits.Build(UnbilledVisits.Read(today), BillingExportLog.Default.Ranges(), today);
@@ -220,7 +220,7 @@ public partial class DashboardViewModel
         var user = CurrentUser;
         var seen = _state.SeenUntil;
         var group = GroupChoice.Sites;
-        _ = Loading.Run("what changed since you last looked", () =>
+        _ = Loading.RunHeavy("what changed since you last looked", () =>
         {
             var now = DateTime.Now;
             var since = SinceLastLook.From(seen, now);
@@ -298,7 +298,7 @@ public partial class DashboardViewModel
     private void LoadRegulatoryClock(OverviewInputs inputs)
     {
         var scope = Scope;
-        _ = Loading.Run("the regulatory clock", () =>
+        _ = Loading.RunHeavy("the regulatory clock", () =>
         {
             var sites = inputs.Data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);
             return RegulatoryClock.Read(inputs.Schedule.Where(d => scope.Includes(d.Unit)), sites, inputs.Today, scope.SiteIds);
@@ -361,7 +361,7 @@ public partial class DashboardViewModel
         if (!ShowCapacity || Overview is not { } o || _inputs is not { } inputs || o.Horizon.Count == 0) return;
         var hours = _state.CapacityHoursPerDay;
         var weeks = o.Horizon;
-        _ = Loading.Run("the team's capacity", () =>
+        _ = Loading.RunHeavy("the team's capacity", () =>
         {
             var physicists = HorizonCapacity.Physicists(CalendarTaskRepository.GetUsers(), inputs.Schedule.Select(d => d.Unit.Owner));
             var away = HorizonCapacity.ReadAway(weeks[0].WeekStart, weeks[^1].WeekStart.AddDays(6));

@@ -30,9 +30,9 @@ public static class ImageForwardProjector
             int slice = rv / geometry.ViewsPerRotation, view = rv % geometry.ViewsPerRotation;
             if (boxes[slice] is not { } box) return;
             long dst = sino.Index(slice, view, 0), offset = (long)slice * m * m;
+            var from = geometry.SourcePosition(view, 0.0); // the same for every channel of the view
             for (int c = 0; c < geometry.Channels; c++)
             {
-                var from = geometry.SourcePosition(view, 0.0);
                 var to = geometry.DetectorPoint(view, geometry.ChannelAngleRad(c), 0.0);
                 sino.Values[dst + c] = (float)Ray(image, offset, grid, box, from.X, from.Y, to.X - from.X, to.Y - from.Y);
             }
@@ -52,7 +52,7 @@ public static class ImageForwardProjector
             for (int col = box.C0; col <= box.C1; col++)
             {
                 double y = sy + (grid.X(col) - sx) * slope, v = (y - y0) / ps;
-                int i = (int)Math.Floor(v);
+                int i = Numerics.FastFloor.ToInt(v);
                 if (i < box.R0 - 1 || i > box.R1) continue;
                 double f = v - i;
                 double a = i >= 0 && i < m ? img[offset + (long)i * m + col] : 0.0, b = i + 1 >= 0 && i + 1 < m ? img[offset + (long)(i + 1) * m + col] : 0.0;
@@ -66,7 +66,7 @@ public static class ImageForwardProjector
             for (int row = box.R0; row <= box.R1; row++)
             {
                 double x = sx + (grid.Y(row) - sy) * slope, u = (x - x0) / ps;
-                int j = (int)Math.Floor(u);
+                int j = Numerics.FastFloor.ToInt(u);
                 if (j < box.C0 - 1 || j > box.C1) continue;
                 double f = u - j;
                 long r = offset + (long)row * m;
