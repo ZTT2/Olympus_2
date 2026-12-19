@@ -180,6 +180,7 @@ public static class DatabaseSchema
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
+        Olympus_2.Models.Imaging.ClinicalNoiseStore.CreateTables();
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
         DisplayFactors.CreateTables();   // the units' KAP and Ka,r display factors (B3.07)

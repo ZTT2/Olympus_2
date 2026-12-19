@@ -82,6 +82,9 @@ public static class PhantomQaSeries
         if (first is { IsSimulated: true, FilePath: { Length: > 0 } path } && SimulationFingerprintReader.QuantumNoise(path) is { } quantumNoise)
             attributes[QaAttributes.QuantumNoise] = quantumNoise ? "true" : "false";
         if (series.Description is { Length: > 0 } description) attributes[QaAttributes.SeriesDescription] = description;
+        // B4.05: the MR distortion map reads the vendor's distortion correction from Image Type (Siemens DIS2D, DIS3D, ND)
+        if (first?.ImageType is { Length: > 0 } imageType) attributes[QaAttributes.ImageType] = imageType;
+        if (first?.Manufacturer is { Length: > 0 } manufacturer) attributes[QaAttributes.Manufacturer] = manufacturer;
         if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
             attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (first is not null && IsPlanar(series.Modality))

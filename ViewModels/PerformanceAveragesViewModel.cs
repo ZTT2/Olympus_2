@@ -145,7 +145,30 @@ public sealed partial class PerformanceAveragesViewModel : ViewModelBase
             BuildPassRateChart(summary);
         }
 
+        var lore = summary?.Lore ?? Array.Empty<LoreLine>();
+        LoreLines = lore.Select(l => l.Text).ToList();
+        LoreReworded = false;
         OnPropertyChanged(string.Empty);   // everything below was replaced
+        if (LoreLines.Count > 0) _ = RewordLoreAsync(lore, LoreLines);
+    }
+
+    /// <summary>Model lore (B4.18): lines from the practice's own findings, counted by rules; with a Claude key set they are reworded (numbers kept).</summary>
+    public IReadOnlyList<string> LoreLines { get; private set; } = Array.Empty<string>();
+    public bool HasLore => LoreLines.Count > 0;
+    public bool LoreReworded { get; private set; }
+
+    private async System.Threading.Tasks.Task RewordLoreAsync(IReadOnlyList<LoreLine> lore, IReadOnlyList<string> lines)
+    {
+        var (words, reworded) = await Services.Assistant.ModelLoreReader.RewordAsync(lore);
+        if (!reworded) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(lines, LoreLines)) return;
+            LoreLines = words;
+            LoreReworded = true;
+            OnPropertyChanged(nameof(LoreLines));
+            OnPropertyChanged(nameof(LoreReworded));
+        });
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.PhantomQa;
+using Olympus_2.Models;
 using Olympus_2.Models.Charts;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
@@ -25,10 +26,49 @@ public sealed partial class PhantomOptionRow(QaOption option) : ObservableObject
     public decimal Increment => (decimal)Option.Step;
     public string Tip => Option.Tip;
 
-    [ObservableProperty] private decimal? _value = (decimal)option.Default;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ChoiceIndex))]
+    private decimal? _value = (decimal)option.Default;
 
     /// <summary>The value to analyse with: the box, clamped, else the default.</summary>
     public double Effective => Value is { } v ? Math.Clamp((double)v, Option.Minimum, Option.Maximum) : Option.Default;
+
+    /// <summary>The texts of a choice option (B4.05: bright or dark markers); empty for a number.</summary>
+    public IReadOnlyList<string> Choices => Option.Choices ?? [];
+
+    /// <summary>A choice option shows a drop-down, a number a number box.</summary>
+    public bool IsChoice => Option.Choices is { Count: > 0 };
+
+    public bool IsNumber => !IsChoice;
+
+    /// <summary>The chosen text's index (the value of a choice option).</summary>
+    public int ChoiceIndex
+    {
+        get => (int)Math.Round(Effective);
+        set
+        {
+            if (value >= 0) Value = value;
+        }
+    }
+}
+
+/// <summary>One map of an analysis (<see cref="QaGridMap"/>) as the shared heat map's content and scale.</summary>
+public sealed record PhantomMapView(string Title, HeatMapData Data, HeatMapScale Scale, string Legend)
+{
+    public static PhantomMapView From(QaGridMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var c = CultureInfo.CurrentCulture;
+        var cells = map.Values.Select((row, r) => (IReadOnlyList<HeatMapCell?>)row.Select((v, col) => v is { } value
+            ? new HeatMapCell(value, value.ToString("0.0", c), $"x {map.Columns[col]}, y {map.Rows[r]} mm: {value.ToString("0.00", c)} {map.Unit}")
+            : null).ToList()).ToList();
+        string good = map.GoodUpTo.ToString("0.##", c), warn = map.WarnUpTo.ToString("0.##", c);
+        var scale = new HeatMapScale([
+            new HeatMapBand(map.GoodUpTo, HeatTone.Ok, $"Up to {good} {map.Unit}"),
+            new HeatMapBand(map.WarnUpTo, HeatTone.Warn, $"Up to {warn} {map.Unit}"),
+            new HeatMapBand(double.MaxValue, HeatTone.Bad, $"Over {warn} {map.Unit}")]);
+        return new PhantomMapView(map.Title, new HeatMapData(map.Rows, map.Columns, cells), scale,
+            $"Green up to {good} {map.Unit}, amber up to {warn} {map.Unit}, red above; rows front (top) to back, columns right to left as on an axial image; labels are the grid's nominal x and y in mm.");
+    }
 }
 
 // Analysis options (the AEC curve's reference WED, the d′ task), the curves an analysis draws (B4.02) and the comparison with the other
@@ -46,15 +86,34 @@ public sealed partial class PhantomAnalysisViewModel
 
     public bool HasCurves => Curves.Count > 0;
 
+    /// <summary>The maps of the analysis shown (B4.05: one per axial plane of the grid) and the one on screen.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMaps))]
+    private IReadOnlyList<PhantomMapView> _maps = [];
+
+    [ObservableProperty] private PhantomMapView? _selectedMap;
+
+    public bool HasMaps => Maps.Count > 0;
+
+    /// <summary>Shows the maps of a result, the middle one first (the plane through the centre).</summary>
+    private void ShowMaps(IReadOnlyList<QaGridMap> maps)
+    {
+        Maps = maps.Select(PhantomMapView.From).ToList();
+        SelectedMap = Maps.Count == 0 ? null : Maps[Maps.Count / 2];
+    }
+
     /// <summary>Reads the newest analysis of each other unit of the same make and model (tests set their own).</summary>
     public Func<ImageSeries, string, IReadOnlyList<PhantomHistoryPoint>> ReadPeers { get; set; } = PhantomAnalysisHistory.SameModel;
 
     /// <summary>The option values the next analysis runs with.</summary>
     private IReadOnlyDictionary<string, double> OptionValues() => OptionRows.ToDictionary(r => r.Option.Id, r => r.Effective);
 
-    /// <summary>The option boxes of the analyzer, with the values a kept analysis ran with.</summary>
+    /// <summary>
+    /// The option boxes of the analyzer, with the values a kept analysis ran with, else the ones the account last applied with this
+    /// analyzer (a phantom's definition, B4.05, is entered once).
+    /// </summary>
     private void RebuildOptions(IReadOnlyDictionary<string, double>? kept)
     {
+        kept ??= _analyzer is { Options.Count: > 0 } a ? PhantomAnalysisChoicesStore.LoadOptions(a.Id) : null;
         OptionRows.Clear();
         foreach (var option in _analyzer?.Options ?? [])
         {
@@ -69,6 +128,7 @@ public sealed partial class PhantomAnalysisViewModel
     [RelayCommand]
     private void ApplyOptions()
     {
+        if (_analyzer is not null) PhantomAnalysisChoicesStore.SaveOptions(_analyzer.Id, OptionValues());
         if (CanAnalyse()) Start();
     }
 

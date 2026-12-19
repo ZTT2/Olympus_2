@@ -390,6 +390,7 @@ public static partial class EquipmentManager
         Dosimetry.DoseMonitoringStudies.DeleteForUnit(transaction, id);
         Dosimetry.DisplayFactors.DeleteForUnit(transaction, id);   // its KAP and Ka,r display factors (B3.07)
         Dosimetry.DoseExplainers.DeleteForUnit(transaction, id);   // its patient dose page (B3.09)
+        Imaging.ClinicalNoiseStore.DeleteForUnit(transaction, id);
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Money.ReplacementPlans.DeleteForUnit(transaction, id);   // its end of support and replace-by year (Q94)

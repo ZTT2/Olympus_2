@@ -21,6 +21,9 @@ public sealed record PerformanceSummary(
     IReadOnlyList<YearPoint> HeadlineTrend)
 {
     public bool HasMetrics => Metrics.Count > 0;
+
+    /// <summary>Model lore (B4.18): what the practice's own findings say about this make and model.</summary>
+    public IReadOnlyList<LoreLine> Lore { get; init; } = Array.Empty<LoreLine>();
 }
 
 /// <summary>
@@ -38,7 +41,8 @@ public static class PerformanceAverages
         model = model?.Trim() ?? string.Empty;
         var units = FindUnits(modality, referenceModelId, make, model);
         var points = TestManager.GetResults(units.Select(u => u.UnitId).ToList());
-        return Summarize(modality, make, model, units.Count, units.Select(u => u.SiteId).Distinct().Count(), points, idsOf);
+        return Summarize(modality, make, model, units.Count, units.Select(u => u.SiteId).Distinct().Count(), points, idsOf)
+            with { Lore = ModelLoreStore.Lore(units.Select(u => u.UnitId).ToList()) };
     }
 
     /// <summary>The averaging itself, from results already read. The overall pass rate leaves Recorded results out; averages and the trend include them. <paramref name="idsOf"/> (for example <c>ResolvedSuite.IdsOf</c>) joins results under a test previous ids; null keeps ids as they are.</summary>

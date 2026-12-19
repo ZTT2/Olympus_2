@@ -231,6 +231,25 @@ pages.push({ id: "coils", name: "Radiofrequency Coil Checks", tables: [
   comments("surfaceComments"),
 ] });
 
+// MR Simulation (B4.05): geometric distortion of a 3D grid phantom for radiotherapy planning (AAPM TG-284). Only for a unit used as an
+// MR simulator: the test applies once the grid phantom is marked scanned. The rows are the three DSVs of the distortion map analysis
+// (DSV 1–3 in its options), which Fill readings brings here with the vendor's distortion correction. The limits are the practice's
+// editable constants.
+const YN = ["Yes", "No"];
+pages.push({ id: "mrSim", name: "MR Simulation (Geometric Distortion)", tables: [
+  { id: "tested", label: "3D grid phantom scanned (units used as an MR simulator for radiotherapy)", rowLabel: "Check", rows: fixed(["3D grid phantom scanned"]),
+    columns: [choice("performed", "Scanned", YN, ["No"])] },
+  { id: "acquisition", label: "Phantom and acquisition", rowLabel: "Series", rows: fixed(["Distortion series"]),
+    columns: [text("phantom", "Phantom"), text("sequence", "Sequence"), reading("spacing", "Grid Spacing", "mm"),
+      choice("correction", "Vendor Distortion Correction", ["3D", "2D", "Off", "Unknown"])] },
+  { id: "dsv", label: "Geometric distortion by sphere diameter (DSV) about the isocentre", rowLabel: "Sphere", rows: fixed(["DSV 1", "DSV 2", "DSV 3"]),
+    columns: [reading("diameter", "Diameter", "mm"), reading("points", "Grid Points"), reading("maxMm", "Max Distortion", "mm"), reading("meanMm", "Mean Distortion", "mm"),
+      calc("limit", "Limit", 'cases({const.mrSimInnerLimit} "if" {diameter} <= {const.mrSimInnerDsv}, {const.mrSimOuterLimit} "otherwise")', "mm", 1),
+      calc("margin", "Within Limit By", "{limit} - {maxMm}", "mm", 2),
+      calc("result", "Pass / Fail", passFail("{margin} >= 0"), null, 0)] },
+  comments("mrSimComments"),
+] });
+
 // ---- tests ---------------------------------------------------------------------------------------------------------
 const failCount = (path, n) => Array.from({ length: n }, (_, i) => `cases(1 "if" {data.${path}.${i + 1}} = "Fail", 0 "otherwise")`).join(" + ");
 const worstAbs = (l) => `max(max(${l}), -min(${l}))`;
@@ -288,6 +307,10 @@ const tests = [
   test("siemensChecks", "Siemens System Status and QA Checks", "Siemens system checks",
     "mean({data.siemensChecks.status.bad}) times count({data.siemensChecks.status.bad}) + mean({data.siemensChecks.qa.bad}) times count({data.siemensChecks.qa.bad})",
     { kind: "informational", unit: "checks Not OK", decimals: 0, when: '{unit.brand} = "Siemens"', criteria: "Recorded, not judged: the System Status overview and the Siemens QA checks (run only Checks, never anything that adjusts the system; starred checks are performed by the service engineer)" }),
+  test("mrSimDistortion", "MR Simulation Geometric Distortion", "MR simulation", "min({data.mrSim.dsv.margin})",
+    { unit: "mm within the limit", decimals: 2, min: 0, applies: '{data.mrSim.tested.performed.1} = "Yes"',
+      criteria: "Max distortion of the 3D grid phantom within each DSV: at most 1 mm within 200 mm, 2 mm beyond (the practice's editable limits; set them from AAPM TG-284 and the planning system's needs)",
+      reference: "AAPM TG-284 (Glide-Hurst et al., Med Phys 2021)" }),
   test("safetyProgram", "MRI Safety Program Assessment", "MRI Safety Program",
     `${Array.from({ length: 18 }, (_, i) => `cases(1 "if" {data.safety.policies.result.${i + 1}} = "No", 0 "otherwise")`).join(" + ")} + ${Array.from({ length: 3 }, (_, i) => `cases(0 "if" {data.safety.compliance.result.${i + 1}} = "Yes", 1 "otherwise")`).join(" + ")}`,
     { unit: "items failing", decimals: 0, max: 0, criteria: "The MRI Safety Program contains all of the applicable MRI Safety Policies to ensure the safe operation of the MRI Department: no policy answered No and all three ACR criteria for compliance Yes", reference: "ACR Manual on MR Safety (2020); ACR Guidance Document for MR Safe Practices (2013)" }),
@@ -314,6 +337,7 @@ const wt = {
   coilQa: ["Record the vendor's coil quality assurance results.", ["Run the coil checks the vendor provides (Siemens Customer QA, GE coil QA).", "Add a row per coil with its channels and result."]],
   snrChange: ["Record the SNR change of every volume coil from its baseline.", ["Use the SNR worked out for each volume coil row and its baseline.", "The largest change is shown for information; it does not decide the summary."]],
   siemensChecks: ["Record the Siemens system status and quality assurance check results.", ["On the scanner open the System Status overview and note each item that is not OK.", "Run the Siemens QA checks listed (only Checks, never anything that adjusts the system; the starred ones are for the service engineer) and record each result.", "Not OK results are printed for information; add a comment on any that need service."]],
+  mrSimDistortion: ["Measure the geometric distortion of an MR simulator with a 3D grid phantom.", ["Centre the grid phantom at the isocentre with the lasers and scan it with the 3D sequence used for radiotherapy planning (note whether the vendor's distortion correction is 2D, 3D or off).", "Open the series in the DICOM viewer and run the 3D grid phantom (MR distortion map) analysis: set the phantom's grid spacing, extent and the three sphere diameters, then Fill readings brings each DSV's maximum and mean distortion here.", "Mark the phantom scanned; each DSV's maximum must be within its limit."]],
   safetyProgram: ["Review the site's written MRI safety policy and the ACR criteria for compliance.", ["Answer Yes, No or NA for each policy the written policy should address.", "Answer the three ACR criteria for compliance (policies available, reviewed regularly, signage and controlled access).", "The program passes when no policy is answered No and all three ACR criteria are Yes."]],
   snr: ["Judge the SNR of the ACR head coil against its baseline.", ["Scan the ACR phantom with the coil; measure the signal ROI (200 cm2) and the four background ROIs (1 cm2).", "SNR uses the standard deviation of the two background ROIs along the frequency-encoding direction (free of ghosting), and the physicist then answers Pass or Fail for the ACR T1 and T2 head coil rows against their baselines."]],
   piu: ["Measure percent image uniformity with the large ROI.", ["Use the maximum and minimum of a 1 cm2 ROI search over the 200 cm2 signal region.", "PIU = 1 − (max − min) / (max + min); the ACR head coil rows (T1 and T2) must reach 85 % (80 % at 3 T and at 0.55 T). Other volume coils are recorded only."]],
@@ -331,6 +355,8 @@ const constants = [
   ["slicePositionLimit", 7, "mm", "Slice position limit on the absolute bar length difference (twice the displacement): ACR 5 mm, up to 7 mm acceptable"], ["nominalThickness", 5, "mm", "Prescribed slice thickness"], ["thicknessTolerance", 0.7, "mm", "Slice thickness limit"],
   ["ghostingLimit", 3, "%", "Percent signal ghosting limit"], ["piuLimit", 85, "%", "Percent image uniformity limit below 3 T"], ["piuLimit3T", 80, "%", "Percent image uniformity limit at 3 T"], ["piuLimit055", 80, "%", "Percent image uniformity limit at 0.55 T (the practice's limit)"], ["lmaxMinimum", 90, "Cd/m2", "Minimum of the maximum luminance"], ["lminMaximum", 1.2, "Cd/m2", "Maximum of the minimum luminance"],
   ["uniformityLimit", 30, "%", "Luminance uniformity limit"],
+  ["mrSimInnerDsv", 200, "mm", "MR simulation: the largest DSV judged against the inner limit"], ["mrSimInnerLimit", 1, "mm", "MR simulation: distortion limit within the inner DSV"],
+  ["mrSimOuterLimit", 2, "mm", "MR simulation: distortion limit over larger DSVs"],
 ].map(([id, value, unit, label]) => ({ id, value, unit, label }));
 
 // ---- layers --------------------------------------------------------------------------------------------------------
@@ -344,6 +370,6 @@ const overrides = [
 
 writeSuite({ dir: here, file: "mri.olympus-suite.json", modality: "MRI", name: "MRI", description: "Annual MRI performance evaluation (ACR MRI Accreditation Program)",
   changeNote: "From the practice's MRI templates: Siemens V4, GE V3 and Siemens 0.55T V1 (Jun 2026).",
-  definition: { equipment: ["ACR MRI phantom (large)", "Coil phantoms (cylinders, wrist, foot/ankle)", "Photometer and SMPTE pattern"],
+  definition: { equipment: ["ACR MRI phantom (large)", "3D grid distortion phantom (MR simulators)", "Coil phantoms (cylinders, wrist, foot/ankle)", "Photometer and SMPTE pattern"],
     generalNotes: ["Built from the practice's MRI templates (Jun 2026). The MR Safety Program Assessment is the templates\' Safety Program sheet."],
     constants, pages, tests, overrides } });

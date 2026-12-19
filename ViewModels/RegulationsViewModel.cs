@@ -84,7 +84,11 @@ public sealed partial class RegulationsViewModel : ViewModelBase
         _page = page;
         Requirements = new RegulatoryRequirementsViewModel(page);
         _selectedJurisdiction = new JurisdictionChoice(RegulationLibrary.Federal, 0);
+        Ask = new RegulationAskViewModel(() => Place, url => _ = OpenLink(url));
     }
+
+    /// <summary>The question box (B4.16): answers from the stored rows of this page's jurisdiction, with their citations.</summary>
+    public RegulationAskViewModel Ask { get; }
 
     protected override ToastManager? Toasts => _page.Toast;
 
@@ -156,6 +160,7 @@ public sealed partial class RegulationsViewModel : ViewModelBase
 
     partial void OnSelectedJurisdictionChanged(JurisdictionChoice? value)
     {
+        Ask.PlaceChanged();
         if (!_filling) Show();
     }
 

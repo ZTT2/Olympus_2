@@ -63,7 +63,7 @@ public static class DicomPixelLoader
     internal static ImageFrame LoadWithFoDicom(DicomHeader header, int frameIndex)
     {
         DicomSetup.EnsureInitialised();
-        var info = header.Image ?? throw new DicomPixelException("The file has no image.");
+        _ = header.Image ?? throw new DicomPixelException("The file has no image.");
         DicomFile file;
         try
         {
@@ -73,9 +73,26 @@ public static class DicomPixelLoader
         {
             throw new DicomPixelException("Could not read the file: " + e.Message, e);
         }
+        return Decode(header, file.Dataset, frameIndex);
+    }
 
-        var syntax = file.Dataset.InternalTransferSyntax;
-        var dataset = file.Dataset;
+    /// <summary>
+    /// One frame of a data set held in memory (B4.06: an image the DICOM listener received for phantomless QA, never written to disk),
+    /// in modality units. Its header is read from the data set itself.
+    /// </summary>
+    internal static ImageFrame LoadFromDataset(DicomDataset source, int frameIndex = 0)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        DicomSetup.EnsureInitialised();
+        var header = DicomFileReader.BuildHeader(string.Empty, source, null, source.InternalTransferSyntax, source.Contains(DicomTag.PixelData), -1, -1);
+        return Decode(header, source, frameIndex);
+    }
+
+    private static ImageFrame Decode(DicomHeader header, DicomDataset source, int frameIndex)
+    {
+        var info = header.Image ?? throw new DicomPixelException("The file has no image.");
+        var syntax = source.InternalTransferSyntax;
+        var dataset = source;
         var frameInData = frameIndex;
         if (syntax.IsEncapsulated)
         {
@@ -84,8 +101,8 @@ public static class DicomPixelLoader
             try
             {
                 // Decode only the frame asked for, so scrolling a compressed multi-frame object stays fast.
-                var bytes = new DicomTranscoder(syntax, DicomTransferSyntax.ExplicitVRLittleEndian).DecodeFrame(file.Dataset, frameIndex);
-                dataset = SingleFrame(file.Dataset, bytes);
+                var bytes = new DicomTranscoder(syntax, DicomTransferSyntax.ExplicitVRLittleEndian).DecodeFrame(source, frameIndex);
+                dataset = SingleFrame(source, bytes);
                 frameInData = 0;
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TypeInitializationException)

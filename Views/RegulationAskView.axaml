@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.RegulationAskView"
+             x:DataType="vm:RegulationAskViewModel"
+             x:Name="Root">
+    <!-- Ask the regulations (B4.16): a question box above the Regulations tab. The answer comes from the stored rows and cites them with their links;
+         it is never a ruling. -->
+    <Border Classes="Panel">
+        <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBox Classes="Search" AutomationProperties.Name="Ask the regulations" Text="{Binding Question}"
+                         PlaceholderText="Ask the regulations, for example: how often must a fluoroscopy unit be tested?">
+                    <TextBox.InnerLeftContent>
+                        <LucideIcon Kind="Search" Classes="SearchIcon" />
+                    </TextBox.InnerLeftContent>
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AskCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Classes="Primary" Command="{Binding AskCommand}" ToolTip.Tip="Look the question up in the stored regulations and requirements">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="MessageCircleQuestionMark" />
+                        <TextBlock Text="Ask" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Ghost" Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding HasAnswer}" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                <CheckBox Content="Every jurisdiction" IsChecked="{Binding AllJurisdictions}"
+                          ToolTip.Tip="Off: this page's jurisdiction and Federal. On: every state's rows" />
+                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ScopeText, StringFormat='Answers from: {0}'}" />
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasAnswer}">
+                <Rectangle Classes="HDivider" />
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding AnswerText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SourceText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegulationAskRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                <TextBlock Classes="Caption" VerticalAlignment="Top" Text="{Binding Ref}" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Classes="Caption" Text="{Binding Where}" />
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasDetails}" Text="{Binding Details}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Citation}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Top" IsVisible="{Binding HasUrl}" ToolTip.Tip="{Binding Url}"
+                                        AutomationProperties.HelpText="{Binding Citation}"
+                                        Command="{Binding #Root.((vm:RegulationAskViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Url}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ExternalLink" />
+                                        <TextBlock Text="Open Source" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Disclaimer}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

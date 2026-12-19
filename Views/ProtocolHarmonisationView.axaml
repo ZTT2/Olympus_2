@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ProtocolHarmonisationView"
+             x:DataType="vm:ProtocolHarmonisationViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SavePdfCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Protocol harmonisation of a site group (B4.10): clusters of equivalent CT protocols, their outputs, outliers and a target each -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Harmonise CT Protocols" Lead="{Binding Group}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Intro}" />
+                <Grid ColumnDefinitions="*,*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBox shadUi:ControlAssist.Label="Outlier above or below (%)" Text="{Binding OutlierText}"
+                             ToolTip.Tip="A protocol further than this from its cluster's target is marked" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Head size (cm)" Text="{Binding HeadText}"
+                             ToolTip.Tip="Patient size (water-equivalent diameter) at which a head protocol's CTDIvol is read" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Adult body size (cm)" Text="{Binding AdultText}"
+                             ToolTip.Tip="The same for an adult body protocol" />
+                    <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Paediatric size (cm)" Text="{Binding PaediatricText}"
+                             ToolTip.Tip="The same for a paediatric protocol that is not a head" />
+                    <Button Grid.Column="4" Classes="Secondary" VerticalAlignment="Bottom" Content="Recalculate" Command="{Binding RecalculateCommand}"
+                            ToolTip.Tip="Group the protocols again with these numbers (typed targets are cleared)" />
+                </Grid>
+                <controls:EmptyState IsVisible="{Binding HasNone}" Icon="Layers" Title="Nothing to compare" Hint="{Binding EmptyText}" />
+                <ItemsControl ItemsSource="{Binding Clusters}" IsVisible="{Binding HasClusters}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HarmonisationClusterRow">
+                            <Border Classes="Panel Padded" Margin="{DynamicResource StackGapSm}">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel>
+                                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReferenceText}" />
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Width="120" IsVisible="{Binding IsComparable}" shadUi:ControlAssist.Label="Target (mGy)" Text="{Binding TargetText}"
+                                                 ToolTip.Tip="Proposed: the median across scanners. Type another value to set your own" />
+                                        <controls:StatusBadge Grid.Column="2" Kind="Fail" Text="Outliers" VerticalAlignment="Center" IsVisible="{Binding HasOutliers}" />
+                                    </Grid>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Summary}" />
+                                    <ItemsControl ItemsSource="{Binding Members}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HarmonisationMemberRow">
+                                                <Grid ColumnDefinitions="3*,1.2*,0.8*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}"
+                                                      AutomationProperties.Name="{Binding AccessibleName}">
+                                                    <StackPanel>
+                                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Where}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding OutputText}" />
+                                                    <TextBlock Grid.Column="2" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding DeviationText}" />
+                                                    <TextBlock Grid.Column="3" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save Report…" PrimaryIcon="FileDown" PrimaryCommand="{Binding SavePdfCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

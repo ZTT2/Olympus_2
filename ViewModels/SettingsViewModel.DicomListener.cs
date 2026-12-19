@@ -33,6 +33,9 @@ public partial class SettingsViewModel
     /// <summary>The called AE title scanners send to.</summary>
     [ObservableProperty] private string _dicomListenerAeTitle = DicomListenerSettings.DefaultAeTitle;
 
+    /// <summary>The clinical AE title (phantomless QA, B4.06): images sent to it are measured for noise and dropped. Blank: off.</summary>
+    [ObservableProperty] private string _dicomListenerClinicalAeTitle = string.Empty;
+
     /// <summary>The TCP port.</summary>
     [ObservableProperty] private decimal? _dicomListenerPort = DicomListenerSettings.DefaultPort;
 
@@ -74,6 +77,7 @@ public partial class SettingsViewModel
         _loadingDicomListener = true;
         DicomListenerEnabled = settings.Enabled;
         DicomListenerAeTitle = settings.TrimmedAeTitle;
+        DicomListenerClinicalAeTitle = settings.TrimmedClinicalAeTitle ?? string.Empty;
         DicomListenerPort = settings.Port;
         DicomListenerFolder = settings.ImportFolderPath;
         _loadingDicomListener = false;
@@ -90,6 +94,8 @@ public partial class SettingsViewModel
 
     partial void OnDicomListenerAeTitleChanged(string value) => SaveDicomListener();
 
+    partial void OnDicomListenerClinicalAeTitleChanged(string value) => SaveDicomListener();
+
     partial void OnDicomListenerPortChanged(decimal? value) => SaveDicomListener();
 
     partial void OnDicomListenerFolderChanged(string value) => SaveDicomListener();
@@ -101,7 +107,10 @@ public partial class SettingsViewModel
         var port = DicomListenerPort is { } p && p == decimal.Truncate(p) && p is >= 1 and <= 65535 ? (int)p : 0;
         var folder = (DicomListenerFolder ?? string.Empty).Trim();
         var settings = new DicomListenerSettings(DicomListenerEnabled, DicomListenerAeTitle ?? string.Empty, port,
-            folder.Length == 0 || string.Equals(folder, DicomListenerSettings.DefaultImportFolder, StringComparison.OrdinalIgnoreCase) ? null : folder);
+            folder.Length == 0 || string.Equals(folder, DicomListenerSettings.DefaultImportFolder, StringComparison.OrdinalIgnoreCase) ? null : folder)
+        {
+            ClinicalAeTitle = string.IsNullOrWhiteSpace(DicomListenerClinicalAeTitle) ? null : DicomListenerClinicalAeTitle,
+        };
         DicomListenerProblem = settings.Problem;
         if (DicomListenerProblem is not null) return;
         if (!DicomListenerSettings.Save(settings))

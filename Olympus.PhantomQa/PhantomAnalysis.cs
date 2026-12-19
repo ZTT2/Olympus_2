@@ -70,6 +70,12 @@ public static class QaAttributes
     /// <summary>DICOM Shutter Shape (RECTANGULAR, CIRCULAR …): the image has a display shutter over its edges.</summary>
     public const string ShutterShape = "ShutterShape";
 
+    /// <summary>Image Type (0008,0008), its values joined with a backslash (B4.05 reads the Siemens distortion correction from it).</summary>
+    public const string ImageType = "ImageType";
+
+    /// <summary>The header's manufacturer (0008,0070).</summary>
+    public const string Manufacturer = "Manufacturer";
+
     /// <summary>The image area of a planar image as "x0 y0 x1 y1" (pixels, inclusive; ultrasound: the header's 2D region), when the header gives one.</summary>
     public const string ImageRegion = "ImageRegion";
 }
@@ -149,7 +155,26 @@ public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictio
 }
 
 /// <summary>A number the user sets for an analysis (a d′ task's contrast and size): its id, label, unit, default, range, step and tip.</summary>
-public sealed record QaOption(string Id, string Label, string Unit, double Default, double Minimum, double Maximum, double Step, string Tip);
+public sealed record QaOption(string Id, string Label, string Unit, double Default, double Minimum, double Maximum, double Step, string Tip)
+{
+    /// <summary>
+    /// When set, the option is a choice and its value is the index of the chosen text (0, 1, …); the QA tab shows a drop-down instead of a
+    /// number box (B4.05: bright or dark markers, the vendor's distortion correction).
+    /// </summary>
+    public IReadOnlyList<string>? Choices { get; init; }
+
+    /// <summary>A choice option: its value is the index of <paramref name="choices"/>, <paramref name="defaultIndex"/> by default.</summary>
+    public static QaOption Choice(string id, string label, IReadOnlyList<string> choices, int defaultIndex, string tip) =>
+        new(id, label, string.Empty, defaultIndex, 0, choices.Count - 1, 1, tip) { Choices = choices };
+}
+
+/// <summary>
+/// A map an analysis draws (B4.05: the distortion of each grid point of one slice of a grid phantom): a title, row and column labels and a
+/// value per cell (null: no point there), the unit of the values and the bands that colour them (values up to the first band's upper
+/// limit are good, up to the second a warning, above it bad).
+/// </summary>
+public sealed record QaGridMap(string Title, IReadOnlyList<string> Rows, IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<double?>> Values,
+    string Unit, double GoodUpTo, double WarnUpTo);
 
 /// <summary>
 /// A curve an analysis draws (the CT AEC curve: tube current against water-equivalent diameter): its title, axis labels, the measured
@@ -165,6 +190,9 @@ public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> 
 
     /// <summary>The curves the analysis draws under its results (none for most phantoms).</summary>
     public IReadOnlyList<QaCurve> Curves { get; init; } = [];
+
+    /// <summary>The maps the analysis draws under its results (one per slice of the MR distortion grid; none for most phantoms).</summary>
+    public IReadOnlyList<QaGridMap> Maps { get; init; } = [];
 
     /// <summary>
     /// The raw readings behind the metrics that a test's input pages ask for (glossary: Phantom reading fill), keyed by
@@ -268,7 +296,7 @@ public static class PhantomAnalyzers
 {
     public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
     [
-        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Ct.SpectralInsertAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
+        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Ct.AecCurveAnalyzer(), new Ct.AcrCtDetectabilityAnalyzer(), new Ct.SpectralInsertAnalyzer(), new Mr.AcrMriLargeAnalyzer(), new Mr.MrDistortionAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(), new Xray.LightFieldAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
     ];
@@ -279,7 +307,7 @@ public static class PhantomAnalyzers
     /// <summary>
     /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
     /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
-    /// the ACR phantom, else the CT AEC curve for a series whose text names a tapered or AEC phantom (<see cref="Ct.AecCurveAnalyzer.LooksLikeAecPhantom"/>), else the spectral insert analysis for a series whose text names a spectral image and not the ACR phantom (<see cref="Ct.SpectralInsertAnalyzer.LooksSpectral"/>), else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
+    /// the ACR phantom, else the CT AEC curve for a series whose text names a tapered or AEC phantom (<see cref="Ct.AecCurveAnalyzer.LooksLikeAecPhantom"/>), else the spectral insert analysis for a series whose text names a spectral image and not the ACR phantom (<see cref="Ct.SpectralInsertAnalyzer.LooksSpectral"/>), else the MR distortion map for a series whose text names a grid or distortion phantom (<see cref="Mr.MrDistortionAnalyzer.LooksLikeGrid"/>), else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
     /// else the modality's usual one. Null when no analyzer reads the modality.
     /// </summary>
     public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
@@ -289,6 +317,7 @@ public static class PhantomAnalyzers
         if (candidates.FirstOrDefault(a => a.Id == Ct.AecCurveAnalyzer.AnalyzerId) is { } aec && Ct.AecCurveAnalyzer.LooksLikeAecPhantom(text)) return aec;
         if (candidates.FirstOrDefault(a => a.Id == Ct.SpectralInsertAnalyzer.AnalyzerId) is { } spectral && Ct.SpectralInsertAnalyzer.LooksSpectral(text)
             && !(text ?? string.Empty).Contains("ACR", StringComparison.OrdinalIgnoreCase)) return spectral;
+        if (candidates.FirstOrDefault(a => a.Id == Mr.MrDistortionAnalyzer.AnalyzerId) is { } grid && Mr.MrDistortionAnalyzer.LooksLikeGrid(text)) return grid;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         if (candidates.FirstOrDefault(a => a.Id == Xray.LightFieldAnalyzer.AnalyzerId) is { } light && Xray.LightFieldAnalyzer.LooksLikeLightField(text)) return light;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);

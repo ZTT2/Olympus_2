@@ -813,9 +813,10 @@
                             <TextBox Classes="VoiceNotes" shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="Findings, recommendations or anything the client should know"
                                      IsReadOnly="{Binding IsReadOnly}" Text="{Binding SessionNotes}" />
-                            <Panel HorizontalAlignment="Left" IsVisible="{Binding ShowSessionFindingPicker}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left" IsVisible="{Binding ShowSessionFindingPicker}">
                                 <views:StandardFindingPicker DataContext="{Binding SessionFindingPicker}" />
-                            </Panel>
+                                <views:FaultFinderPicker DataContext="{Binding FaultFinder}" />
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
