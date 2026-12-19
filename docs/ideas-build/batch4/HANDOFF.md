@@ -10,6 +10,7 @@ fetch before renumbering, and do not run a Mac release while theirs is running.
 ## Setup (cloud container)
 - `apt-get install dotnet-sdk-10.0` (Ubuntu 24.04 repos). PowerShell: tarball from GitHub releases
   (powershell-7.5.4-linux-x64.tar.gz) to /opt/pwsh, symlink /usr/local/bin/pwsh. NuGet reachable.
+- `dotnet workload install wasm-tools` or the Olympus.Browser project fails the Release build.
 - Workers: one git worktree per group under /home/user/wt/<group>, branch claude/b4-<group>.
 
 ## Plan
@@ -19,3 +20,7 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 
 ## Log
 - 2026-12-18: picks received (17 of 20), docs written; baseline check on master 2.104.1.
+- 2026-12-19: baseline on Linux: Release build 0 warnings; tests 2489 passed, 1 failed, 3 skipped (45 min on 4 CPUs).
+  Known Linux-only failure, not ours: SaveFailureRecoveryTests.A_staged_photo_that_could_not_be_moved_survives_closing_the_editor
+  (FileShare.None does not block a move on Linux). Also symlink `powershell` to pwsh for the backlog check.
+- Wave 1 started: G1, G3 workers on Opus, G2 on Sonnet; worktrees /home/user/wt/g1..g3.
