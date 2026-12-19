@@ -45,6 +45,8 @@ public sealed class DoseExplainerPageTests : IDisposable
         Assert.Contains("Last checked by a medical physicist: 2026-11-08", html);
         Assert.DoesNotContain("<script>alert", html);   // encoded
         Assert.Contains("&lt;script&gt;", html);
+        Assert.DoesNotContain(_w.S.Get<AccessLogStore>().Recent(20), e => e.Path.Contains(Code, StringComparison.Ordinal));   // the code is not logged
+        Assert.Contains(_w.S.Get<AccessLogStore>().Recent(20), e => e.Path == DoseExplainerPages.Path + "/…");
 
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(DoseExplainerPages.NewCode())).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync("not-a-code")).Status);

@@ -101,6 +101,7 @@ Rules for every worker:
 | 86 | Taskbar list and a key for every program, behind interfaces with fakes; requests that wait for sign-in and unlock | QoL Q85 | QoL E1 | `AppRequest` | Services/DesktopShortcuts.cs, Services/WindowsTaskbar.cs, ViewModels/MainViewModel.Requests.cs |
 | 87 | Cut personal data and secrets out of log text | QoL Q23 (any later export of log lines) | QoL E1 | `AssistantPrivacy` | Services/ProblemScrub.cs |
 | 88 | Expiring link: a secret address for one record and one purpose, without an account | QoL Q87, Q91 (later: any page for a person without an account) | QoL E2 | none | Olympus.Sync.Contracts/ExpiringLinks.cs, Olympus.SyncService/Links/ (LinkService, LinkPages, LinkThrottle), Services/ExpiringLinkCalls.cs, ViewModels/ExpiringLinkViewModel.cs |
+| 89 | Client page text in the account's language: one JSON file per language, `{look:Text Key}` in XAML, `ClientText.Get/Format/Count/Date` in code | B3.10 (web client, Daily QC); any later client-facing page | B3 G2 | | Olympus.Look/Text/ClientText.cs (ClientText, TextExtension), Olympus.Look/Text/client.*.json, Olympus.Sync.Contracts/ClientLanguages.cs |
 
 ## Order changes made for reuse
 
