@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.ReissueReportsView"
+             x:DataType="vm:ReissueReportsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- B3.11: reissue the signed reports of older template versions with the newest one, as amendments -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <Panel>
+            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasRows}">
+                <LucideIcon Kind="FileCheck" />
+                <TextBlock Text="Every signed report already uses the newest version" />
+            </StackPanel>
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasRows}" IsEnabled="{Binding !IsWorking}">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <ComboBox Grid.Column="0" x:Name="VersionBox" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Made with"
+                              ItemsSource="{Binding VersionChoices}" SelectedItem="{Binding VersionChoice}" />
+                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                    <Button Grid.Column="2" Classes="Ghost" Content="Tick All" Command="{Binding ChooseAllCommand}">
+                        <Button.CommandParameter><x:Boolean>True</x:Boolean></Button.CommandParameter>
+                    </Button>
+                    <Button Grid.Column="3" Classes="Ghost" Content="Untick All" Command="{Binding ChooseAllCommand}">
+                        <Button.CommandParameter><x:Boolean>False</x:Boolean></Button.CommandParameter>
+                    </Button>
+                </Grid>
+                <ScrollViewer Grid.Row="1" MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ReportRows" ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReissueRow">
+                                <CheckBox IsChecked="{Binding IsChosen}" Margin="{DynamicResource ListRowMarginSm}" AutomationProperties.Name="{Binding Title}">
+                                    <StackPanel>
+                                        <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceMd}">
+                    <TextBox x:Name="ReasonBox" shadUi:ControlAssist.Label="Reason each report shows *" Text="{Binding Reason}"
+                             PlaceholderText="For example: Corrected the reference edition in the scope statement" />
+                    <CheckBox x:Name="KeepBox" IsChecked="{Binding SaveOriginals}" Content="Save the reports as they are now (one ZIP) before reissuing" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ProgressText}" IsVisible="{Binding IsWorking}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Grid>
+        </Panel>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}" PrimaryText="{Binding PrimaryText}" PrimaryIcon="RefreshCw"
+                                   PrimaryCommand="{Binding ReissueCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

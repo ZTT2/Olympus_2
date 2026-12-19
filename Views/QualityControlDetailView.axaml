@@ -151,6 +151,13 @@
                                     <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="{Binding Drift.Title}" />
                                 </StackPanel>
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Drift.Text}" />
+                                <!-- B3.21: when it reaches the limit at this rate, with the 95 % band -->
+                                <StackPanel x:Name="DriftCrossing" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                            IsVisible="{Binding Drift.HasCrossing, FallbackValue=False}">
+                                    <LucideIcon Kind="CalendarClock" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" MaxWidth="520" Text="{Binding Drift.CrossingText}"
+                                               ToolTip.Tip="A straight line through the drifting values, extended to the limit. The band is where the line could cross with 95 % confidence (inverse regression)." />
+                                </StackPanel>
                                 <Button Classes="Ghost" HorizontalAlignment="Left" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN"
                                         Content="Dismiss" Command="{Binding DismissDriftCommand}"
                                         ToolTip.Tip="Hide this warning until the check gets a new value" />

@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Sync.Contracts;
+using Olympus.Look;
 using Olympus_2.Controls;
 using Olympus_2.Models;
 using Olympus_2.Models.Qc;
@@ -99,7 +100,7 @@ public sealed partial class DailyQcRow : ObservableObject, Olympus_2.Services.IR
     public bool CanQuickFill => NeedsValue && string.IsNullOrWhiteSpace(Input) && PreviousInput is not null;
 
     /// <summary>"Same as last: 0.4".</summary>
-    public string QuickFillText => $"Same as last: {PreviousInput}";
+    public string QuickFillText => ClientText.Format("Qc.SameAsLast", PreviousInput);
 
     /// <summary>Copies the last value into the box (Enter then records it). False when there is none.</summary>
     public bool QuickFill()
@@ -130,7 +131,7 @@ public sealed partial class DailyQcRow : ObservableObject, Olympus_2.Services.IR
     public string Hint => Check.Frequency == QcCheck.Weekly ? "Weekly" : string.Empty;
     public bool HasHint => Hint.Length > 0;
     public string RangeText => DailyQcWords.Range(Check);
-    public string Placeholder => Check.HasLimits ? Check.Units ?? "Value" : "Value or note (optional)";
+    public string Placeholder => Check.HasLimits ? Check.Units ?? ClientText.Get("Qc.Value") : ClientText.Get("Qc.ValueOrNote");
 
     /// <summary>The newest record of the check's period, or null.</summary>
     [ObservableProperty]
@@ -156,9 +157,9 @@ public sealed partial class DailyQcRow : ObservableObject, Olympus_2.Services.IR
 
     public string StatusText => Latest is { } r ? DailyQcWords.Result(r).Text : State switch
     {
-        QcDueState.Missed => Check.Frequency == QcCheck.Weekly ? "Missed last week" : DailyQcWords.Missed,
-        QcDueState.NotDue => "Not due today",
-        _ => Check.Frequency == QcCheck.Weekly ? "Due this week" : "Due today"
+        QcDueState.Missed => ClientText.Get(Check.Frequency == QcCheck.Weekly ? "Qc.MissedLastWeek" : "Qc.Missed"),
+        QcDueState.NotDue => ClientText.Get("Qc.NotDueToday"),
+        _ => ClientText.Get(Check.Frequency == QcCheck.Weekly ? "Qc.DueThisWeek" : "Qc.DueToday")
     };
 
     public string StatusTone => Latest is { } r ? DailyQcWords.Result(r).Tone : State switch

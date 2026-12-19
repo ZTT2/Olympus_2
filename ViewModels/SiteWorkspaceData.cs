@@ -114,6 +114,12 @@ public sealed record WorkspaceRecordData(
     /// <summary>The site's access and rules card (SWS.02); empty for a unit's record and when none was entered.</summary>
     public SiteAccessInfo Access { get; init; } = new(0);
 
+    /// <summary>The site's keys, badges, fobs and codes (B3.01); empty for a unit's record.</summary>
+    public IReadOnlyList<SiteKey> Keys { get; init; } = Array.Empty<SiteKey>();
+
+    /// <summary>Each unit of the record with days out of service this year (B3.06), most first; empty for an account that is not staff.</summary>
+    public IReadOnlyList<UnitDowntimeSummary> Downtime { get; init; } = Array.Empty<UnitDowntimeSummary>();
+
     /// <summary>The pinned notes of the record's units (SWS.03), newest first.</summary>
     public IReadOnlyList<Models.Records.RecordComment> PinnedNotes { get; init; } = Array.Empty<Models.Records.RecordComment>();
 
@@ -239,6 +245,8 @@ public static class SiteWorkspaceData
             model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts, qcSources)
         {
             Access = unit is null ? SiteAccess.For(siteId) : new SiteAccessInfo(siteId),
+            Keys = unit is null && ClientAccess.CanEdit(GlobalConfig.currentUser) ? SiteKeys.ForSite(siteId, today.Date) : Array.Empty<SiteKey>(),
+            Downtime = ClientAccess.CanEdit(GlobalConfig.currentUser) ? UnitDowntime.ForSite(scope, today.Year, today.Date) : Array.Empty<UnitDowntimeSummary>(),
             PinnedNotes = UnitNotes.Pinned(unitsById.Keys.ToList()),
             TestRules = SiteTestRules.ForSite(siteId),
             Trends = trends,

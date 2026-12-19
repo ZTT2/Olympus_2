@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Olympus.Look"
              xmlns:vm="using:Olympus.Browser.ViewModels"
              xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.DashboardView"
@@ -7,6 +8,7 @@
     <ScrollViewer>
         <StackPanel Spacing="{DynamicResource SpaceLg}" Classes="PageEnd">
             <TextBlock Name="Summary" Classes="Secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+            <TextBlock Name="OnCall" Classes="Secondary" Text="{Binding OnCallText}" IsVisible="{Binding HasOnCall}" TextWrapping="Wrap" />
             <ItemsControl Name="SiteCards" ItemsSource="{Binding Sites}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Classes="Cards" ColumnSpacing="{DynamicResource PanelGap}" RowSpacing="{DynamicResource PanelGap}" /></ItemsPanelTemplate>
@@ -24,7 +26,7 @@
                                     </WrapPanel>
                                 </Border>
                                 <Border Classes="WorkRow" IsVisible="{Binding NeedsNothing}">
-                                    <TextBlock Classes="Caption" Text="No unit is overdue or due in the next 30 days." TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <TextBlock Classes="Caption" Text="{look:Text Dashboard.NothingDue}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Border>
                                 <ItemsControl ItemsSource="{Binding Units}">
                                     <ItemsControl.ItemTemplate>
@@ -34,7 +36,7 @@
                                 <Button Classes="Secondary" Command="{Binding ShowUnits}" HorizontalAlignment="Left" Margin="{DynamicResource PanelHeaderPadding}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="ClipboardList" />
-                                        <TextBlock Text="Show All Units" />
+                                        <TextBlock Text="{look:Text Dashboard.ShowAllUnits}" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

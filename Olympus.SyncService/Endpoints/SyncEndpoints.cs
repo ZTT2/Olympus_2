@@ -214,6 +214,7 @@ public static partial class SyncEndpoints
             .AddEndpointFilter(SignedIn);
         app.MapMailEndpoints();
         app.MapLinkEndpoints();
+        app.MapDoseExplainerEndpoints();   // B3.09: the public patient dose pages
         MapCalendar(app);
     }
 

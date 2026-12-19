@@ -69,7 +69,7 @@ public static class SidebarPages
 
     public static IReadOnlyList<SidebarPage> Client { get; } =
     [
-        new("ClientDashboard", "Client Dashboard", ClientApplications), new("ClientReportViewer", "Client Report Viewer", ClientApplications),
+        new("ClientDashboard", "Client Portal", ClientApplications),
         new("Messages", "Messages", ClientApplications), new("DailyQc", "Daily QC", ClientApplications)
     ];
 

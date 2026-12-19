@@ -45,6 +45,9 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     public string UpToDateText => $"{UpToDateCount} up to date · sites include archived ones";
     [ObservableProperty] private string _lastUpdated = string.Empty;
 
+    /// <summary>This week's on-call physicist line (B3.03), or null when the rota has none.</summary>
+    [ObservableProperty] private string? _onCallText;
+
     /// <summary>Overlay hosts for the export, Site Map and Workload dialogs and the toasts.</summary>
     [ObservableProperty] private DialogManager _dialog = new();
     [ObservableProperty] private ToastManager _toast = new();
@@ -73,7 +76,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     public int CalibrationDueCount => DueCalibrations.Count(c => !c.IsExpired);
 
     private void LoadDueCalibrations() =>
-        _ = Loading.Run(CalibrationsLoad, () => InstrumentManager.GetCalibrationsDue(DateTime.Today), items =>
+        _ = Loading.RunHeavy(CalibrationsLoad, () => InstrumentManager.GetCalibrationsDue(DateTime.Today), items =>
         {
             DueCalibrations.ReplaceAll(items);
             _calibrationsKnown = true;

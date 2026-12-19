@@ -619,6 +619,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 w.RequireScopeReset(null);
             }
 
+            // D385: patient details turned off: the stored requests lose their patient too.
+            if (string.Equals(table.Name, AppSettingScope.Table, StringComparison.OrdinalIgnoreCase))
+                FetalDoseWriteCheck.ClearPatients(w, written, before, now, auth.Account.Username);
+
             if (before is null || before.Deleted || before.ClientVisible != written.ClientVisible) Propagate(written.Uid);
             return true;
         }

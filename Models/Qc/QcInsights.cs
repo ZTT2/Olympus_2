@@ -8,7 +8,16 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models.Qc;
 
 /// <summary>An early drift warning on a check (QC.01): which way the values move and the sentence that says why.</summary>
-public sealed record QcDriftWarning(bool Up, string Title, string Text, int LastRecordId);
+public sealed record QcDriftWarning(bool Up, string Title, string Text, int LastRecordId)
+{
+    /// <summary>B3.21: when the check is expected to reach its limit at this rate, or null (no limit on that side, or too uneven to say).</summary>
+    public TrendCrossing? Crossing { get; init; }
+
+    /// <summary>B3.21: the crossing in words ("At this rate it reaches the limit 10 HU about 2027-03-12 (95 % band …)."); empty without one.</summary>
+    public string CrossingText { get; init; } = string.Empty;
+
+    public bool HasCrossing => Crossing is not null;
+}
 
 /// <summary>
 /// Early drift warning on a QC check (QC.01): the shared rule <see cref="TrendStatistics.Drift"/> on the check's values and
@@ -20,8 +29,8 @@ public static class QcDrift
     {
         var values = records.Where(r => r.Value is not null).OrderBy(r => r.Performed).ThenBy(r => r.Id).ToList();
         if (values.Count == 0) return null;
-        var drift = TrendStatistics.Drift(values.Select(r => r.Value!.Value).ToList(), check.LowLimit, check.HighLimit,
-            values[^1].Status == QualityControl.Fail);
+        var numbers = values.Select(r => r.Value!.Value).ToList();
+        var drift = TrendStatistics.Drift(numbers, check.LowLimit, check.HighLimit, values[^1].Status == QualityControl.Fail);
         if (drift is null) return null;
         var units = check.Units is { Length: > 0 } u ? " " + u : string.Empty;
         var lastText = $"last {Num(drift.Last)}{units}";
@@ -33,7 +42,13 @@ public static class QcDrift
             _ => $"{drift.Run} values {(drift.Up ? "rising toward the upper" : "falling toward the lower")} limit"
         };
         var tail = drift.Limit is { } l ? $"Limit {Num(l)}{units}, {lastText}." : $"Mean {Num(drift.Mean ?? 0)}{units}, {lastText}.";
-        return new QcDriftWarning(drift.Up, drift.Up ? "Drifting up" : "Drifting down", $"{said}. {tail}", values[^1].Id);
+        // B3.21: the date the drift reaches its limit at this rate, with its 95 % band.
+        var crossing = TrendCrossings.ForDrift(drift, values.Select(r => r.Performed).ToList(), numbers, check.LowLimit, check.HighLimit);
+        return new QcDriftWarning(drift.Up, drift.Up ? "Drifting up" : "Drifting down", $"{said}. {tail}", values[^1].Id)
+        {
+            Crossing = crossing,
+            CrossingText = crossing is null ? string.Empty : TrendCrossings.Text(crossing, Num(crossing.Limit) + units)
+        };
     }
 
     internal static string Num(double value) => Math.Round(value, 2).ToString("0.##", CultureInfo.CurrentCulture);

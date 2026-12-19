@@ -38,8 +38,8 @@ public partial class DosimetryViewModel
     public string MonitoringSourceText => MonitoringShow switch
     {
         MonitorPaediatric => DoseMonitoringTrends.PaediatricSource + " A band needs the patient's age (and weight for chest) in the dose report.",
-        MonitorProjection => "KAP and Ka,r from the units' dose reports. The last column counts studies whose Ka,r (at the reference point, not the skin) " +
-                             "reaches the practice's lowest fluoroscopy notification level.",
+        MonitorProjection => "KAP and Ka,r from the units' dose reports" + (ApplyDisplayFactors ? ", times each unit's display factor" : ", as the units displayed them") +
+                             ". The last column counts studies whose Ka,r (at the reference point, not the skin) reaches the practice's lowest fluoroscopy notification level.",
         _ => DoseReferenceLevels.Source
     };
 
@@ -66,12 +66,13 @@ public partial class DosimetryViewModel
     private string ApplyMonitoringExtras(IReadOnlyList<DoseMonitoringStudy> unitStudies)
     {
         var ct = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).ToList();
-        var projection = unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList();
+        var projection = WithDisplayFactors(unitStudies.Where(s => s.Kind != DoseMonitoringStats.KindCt).ToList());   // B3.07, when switched on
+        UpdateDisplayFactorText(projection);
         var fluoroLevels = ScopeLevels(DoseReport.Fluoroscopy);
         var ctLevels = ScopeLevels(DoseReport.Ct);
         PaediatricRows.ReplaceAll(DoseMonitoringTrends.ByBand(ct));
         ProjectionRows.ReplaceAll(DoseMonitoringTrends.ByProjectionProtocol(projection, fluoroLevels));
-        var flagged = unitStudies.Where(s => DoseMonitoringTrends.IsFlagged(s, ctLevels, fluoroLevels) &&
+        var flagged = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).Concat(projection).Where(s => DoseMonitoringTrends.IsFlagged(s, ctLevels, fluoroLevels) &&
                                              (IsProjectionMonitoring ? s.Kind != DoseMonitoringStats.KindCt : s.Kind == DoseMonitoringStats.KindCt))
             .OrderByDescending(s => s.StudyDate).Take(50)
             .Select(s => new DoseFlaggedStudy(s, FlaggedText(s))).ToList();

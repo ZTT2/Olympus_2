@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Services;
@@ -15,8 +16,8 @@ public partial class SettingsViewModel
     /// <summary>The sections a reset applies to, and how each resets; filled as sections register (<see cref="RegisterReset"/>).</summary>
     private readonly Dictionary<string, Func<Action?>> _resets = new(StringComparer.Ordinal);
 
-    /// <summary>The shown section has defaults to go back to: Reset Section shows in its heading.</summary>
-    public bool CanResetSection => CurrentSection?.Key is { } key && _resets.ContainsKey(key);
+    /// <summary>The shown section (or one of its merged child sections) has defaults to go back to: Reset Section shows in its heading.</summary>
+    public bool CanResetSection => CurrentSection?.Key is { } key && SubKeysOf(key).Any(k => _resets.ContainsKey(k));
 
     /// <summary>
     /// A section that can be reset: <paramref name="reset"/> puts its defaults in place and returns the action that undoes it
@@ -43,15 +44,24 @@ public partial class SettingsViewModel
         });
     }
 
-    /// <summary>Reset Section: the shown section back to its defaults, with Undo.</summary>
+    /// <summary>Reset Section: the shown section (and its merged child sections) back to defaults, with Undo.</summary>
     [RelayCommand]
     private void ResetSection()
     {
-        if (CurrentSection is not { } section || !_resets.TryGetValue(section.Key, out var reset)) return;
-        Action? undo = null;
-        if (!Try("Settings", () => undo = reset(), failure: $"{section.Title} could not be reset.")) return;
+        if (CurrentSection is not { } section) return;
+        var resets = SubKeysOf(section.Key).Where(k => _resets.ContainsKey(k)).Select(k => _resets[k]).ToList();
+        if (resets.Count == 0) return;
+        var undos = new List<Action>();
+        if (!Try("Settings", () =>
+            {
+                foreach (var reset in resets)
+                    if (reset() is { } u) undos.Add(u);
+            }, failure: $"{section.Title} could not be reset.")) return;
         RecordChange(section.Key, section.Title, "Your choices", "Defaults");
-        if (undo is not null) OfferUndo($"{section.Title} reset to defaults", undo);
+        if (undos.Count > 0) OfferUndo($"{section.Title} reset to defaults", () =>
+        {
+            for (var i = undos.Count - 1; i >= 0; i--) undos[i]();
+        });
     }
 
     private Action? ResetAppearance()

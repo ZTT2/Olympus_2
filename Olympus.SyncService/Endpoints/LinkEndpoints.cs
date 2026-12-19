@@ -236,11 +236,11 @@ public static class LinkEndpoints
 
     private static DateOnly Today(TimeProvider time) => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 
-    private static string Address(HttpContext context) => LoginThrottle.AddressKey(context.Connection.RemoteIpAddress);
+    internal static string Address(HttpContext context) => LoginThrottle.AddressKey(context.Connection.RemoteIpAddress);
 
     private static IResult NotValid(HttpContext context) => Page(context, LinkPages.NotValid, 404);
 
-    private static IResult Page(HttpContext context, string html, int status = 200, bool script = false)
+    internal static IResult Page(HttpContext context, string html, int status = 200, bool script = false)
     {
         Guard(context, LinkPages.Policy(script));
         return Results.Content(html, "text/html; charset=utf-8", Encoding.UTF8, status);

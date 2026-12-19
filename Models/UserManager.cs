@@ -446,6 +446,17 @@ public static partial class UserManager
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Watches WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ScheduledSends WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ProblemReports WHERE UserID = $id", ("$id", userId));
+        // B3.01 to B3.03: a check-in goes with its person; as the buddy, a key holder or the on-call account the account is only forgotten (the names stay as text).
+        if (Olympus_2.Data.Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'LoneWorkerCheckIns'") > 0)
+        {
+            Olympus_2.Data.Db.Execute(transaction, "DELETE FROM LoneWorkerCheckIns WHERE UserID = $id", ("$id", userId));
+            Olympus_2.Data.Db.Execute(transaction, "UPDATE LoneWorkerCheckIns SET BuddyUserID = NULL WHERE BuddyUserID = $id", ("$id", userId));
+        }
+
+        if (Olympus_2.Data.Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'SiteKeys'") > 0)
+            Olympus_2.Data.Db.Execute(transaction, "UPDATE SiteKeys SET HolderUserID = NULL WHERE HolderUserID = $id", ("$id", userId));
+        if (Olympus_2.Data.Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'OnCallRota'") > 0)
+            Olympus_2.Data.Db.Execute(transaction, "UPDATE OnCallRota SET UserID = NULL WHERE UserID = $id", ("$id", userId));
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Users WHERE ID = $id", ("$id", userId));
         // No foreign keys: the user's release pin goes in the same transaction (skipped before the suites are set up).
         ReleaseManager.DeletePin(transaction, userId.Value);

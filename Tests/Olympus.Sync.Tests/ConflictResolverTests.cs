@@ -272,6 +272,28 @@ public sealed class ConflictResolverTests
     }
 
     [Fact]
+    public void A_closed_incident_and_a_disposed_waste_container_are_locked_but_an_incident_may_be_reopened()   // B3.16, B3.18
+    {
+        var incidents = SyncSchema.Find("RadiationIncidents")!;
+        var decay = SyncSchema.Find("DecayStorageItems")!;
+        var open = new { Summary = "a", ClosedDate = (string?)null, ClosedBy = (string?)null };
+        var closed = new { Summary = "a", ClosedDate = "2026-12-01", ClosedBy = "Rita" };
+        Assert.Equal("accepted", Answer(ConflictResolver.ResolveUpsert(incidents, Incoming(incidents, new { Summary = "b", ClosedDate = (string?)null, ClosedBy = (string?)null }),
+            Stored(incidents, open))));                                                                    // open: edited as usual
+        Assert.Equal("rejected append only", Answer(ConflictResolver.ResolveUpsert(incidents,
+            Incoming(incidents, new { Summary = "b", ClosedDate = "2026-12-01", ClosedBy = "Rita" }), Stored(incidents, closed))));   // closed: no edit
+        Assert.Equal("accepted", Answer(ConflictResolver.ResolveUpsert(incidents, Incoming(incidents, open), Stored(incidents, closed))));   // the reopen
+        Assert.Equal("accepted", Answer(ConflictResolver.ResolveDeleteGroup([Member(incidents, open)], [])));
+        Assert.Equal("rejected signed delete", Answer(ConflictResolver.ResolveDeleteGroup([Member(incidents, closed)], [])));
+
+        var disposed = new { Label = "Bag 7", DisposedDate = "2026-12-01" };
+        Assert.Equal("rejected append only",
+            Answer(ConflictResolver.ResolveUpsert(decay, Incoming(decay, new { Label = "Bag 8", DisposedDate = "2026-12-01" }), Stored(decay, disposed))));
+        Assert.Equal("rejected signed delete", Answer(ConflictResolver.ResolveDeleteGroup([Member(decay, disposed)], [])));
+        Assert.Equal("accepted", Answer(ConflictResolver.ResolveDeleteGroup([Member(decay, new { Label = "Bag 7", DisposedDate = (string?)null })], [])));
+    }
+
+    [Fact]
     public void Members_the_server_never_held_or_already_deleted_change_nothing()
     {
         Assert.Equal("accepted unchanged", Answer(ConflictResolver.ResolveDeleteGroup([Member(Units, new { }, stored: false)], [])));

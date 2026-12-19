@@ -13,7 +13,7 @@ namespace Olympus.SyncService.Sync;
 /// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
 /// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
 /// unit, every record a client links to is one it can see, a file goes on the account's own message (D309), a retest names a
-/// follow-up of its own unit, a requested document's file is on the account's own message in the item's conversation and answers no other item (MSG.04), a visit answer names its visit's current start (BRD.17), the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
+/// follow-up of its own unit, a requested document's file is on the account's own message in the item's conversation and answers no other item (MSG.04), a visit answer names its visit's current start (BRD.17), a fetal dose row names the account's own fetal dose request once (B3.08), the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
 /// technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
 /// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
 /// account's display name (it is never the client's free text), and a rule's stamp column to the service's own time.
@@ -106,6 +106,10 @@ public static class ClientWriteCheck
         if (string.Equals(table.Name, "VisitAnswers", StringComparison.OrdinalIgnoreCase) && !AnswersCurrentVisit(rows, row))
             return false;
 
+        // The patient of a fetal dose request goes on the account's own request of that kind, once (B3.08).
+        if (string.Equals(table.Name, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) && !IsOwnFetalRequest(rows, uid, row))
+            return false;
+
         // A visit rating is for a visit with an acknowledged report, and changes for 7 days (Q48).
         if (string.Equals(table.Name, SiteReportWriteCheck.Ratings, StringComparison.OrdinalIgnoreCase) && !SiteReportWriteCheck.AllowsRating(row, before, rows, now))
             return false;
@@ -127,6 +131,19 @@ public static class ClientWriteCheck
         if (rule.NameColumn is { } name) row[name] = ClientWrites.DisplayName(userRow);
         if (rule.StampColumn is { } stamp) row[stamp] = ClientWrites.Stamp(now);
         return true;
+    }
+
+    /// <summary>
+    /// True when the fetal dose row names an open or acknowledged fetal dose request (the account's own: <see cref="ClientWriteRule.OwnLink"/>)
+    /// that no other live row names yet (B3.08): a declined, withdrawn or answered request takes no patient.
+    /// </summary>
+    private static bool IsOwnFetalRequest(IRowWriter rows, string uid, JsonObject row)
+    {
+        if (SyncPayload.LinkUid(row, "RequestID") is not { } requestUid || rows.Find(requestUid) is not { Deleted: false, Table: "ClientRequests" } request) return false;
+        var fields = SyncPayload.Row(JsonNode.Parse(request.Payload)!.AsObject());
+        if (fields["Kind"] is not JsonValue kind || !kind.TryGetValue<string>(out var k) || !FetalDoseWrites.IsFetalDose(k)) return false;
+        if (fields["Status"] is not JsonValue status || !status.TryGetValue<string>(out var s) || s is not (ClientWrites.Open or ClientWrites.Acknowledged)) return false;
+        return rows.LiveNaming(FetalDoseWrites.Table, null, "RequestID", [requestUid]).All(other => other == uid);
     }
 
     /// <summary>True when both name one record, or records merged into one (Q72): a computer names the kept unit, the test its own.</summary>

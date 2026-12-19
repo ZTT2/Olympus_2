@@ -71,7 +71,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
             Assert.Equal("Edit Site…", Assert.Single(page.HeaderActions).Label);   // a button of its own, not in the ⋯ menu
-            Assert.Equal(new[] { "Add Contact…", "Annual Summary…", "Schedule Site Summary…", "Regulatory Pack…", "As Of…", "Remind Me…", "Watch Site", "Directions…", "Briefing Sheet…", "Plan Visit Days…", "Prepare Offline Pack", "Access and Rules…", "Visit Prep List…", "Test Intervals and Rules…", "Hide Trend Column", "Visit Expenses…", "Agreement of a Visit…", "Capital Plan…", "Site Summary…", "Preview as Client…", "QR Labels…", "Export Test Results…", "Survey Labels…", "Tags…", "Merge Duplicate Site…", "Archive Site…", "Delete Site…" },
+            Assert.Equal(new[] { "Add Contact…", "Annual Summary…", "Schedule Site Summary…", "Regulatory Pack…", "As Of…", "Remind Me…", "Watch Site", "Directions…", "Briefing Sheet…", "Plan Visit Days…", "Prepare Offline Pack", "Access and Rules…", "Keys and Badges…", "Unit Downtime…", "Visit Prep List…", "Test Intervals and Rules…", "Turn On Lone-Worker Check-In", "Hide Trend Column", "Visit Expenses…", "Agreement of a Visit…", "Capital Plan…", "Site Summary…", "Preview as Client…", "QR Labels…", "Export Test Results…", "Survey Labels…", "Reject Analysis…", "Tags…", "Merge Duplicate Site…", "Archive Site…", "Delete Site…" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
@@ -434,6 +434,42 @@ public class SiteWorkspaceViewModelTests
             page.ClearFilterCommand.Execute(null);
             Assert.False(page.HasSecondaryFilters);
             Assert.False(page.ShowTreeFiltersPanel);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Units_tab_offers_continue_draft_when_a_unit_has_an_open_draft()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, never) = Seed();
+        TestManager.SaveSession(new TestSession
+        {
+            UnitId = never.id!.Value,
+            UnitType = never.Modality ?? "CT",
+            TestDate = DateTime.Today,
+            TestType = TestSession.TestTypes[0],
+            Status = TestSession.Draft,
+            ProtocolName = "Sample CT"
+        });
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+            page.SelectTab(page.VisibleTabs.ToList().FindIndex(t => t.Kind == WorkspaceTabKind.Units));
+
+            var draftAction = Assert.Single(page.Rows.Single(r => r.Title.Contains("Revolution")).RowActions);
+            Assert.Equal("Continue Draft", draftAction.Label);
+            Assert.True(draftAction.IsPrimary);
+
+            var startAction = Assert.Single(page.Rows.Single(r => r.Title.Contains("Ysio")).RowActions);
+            Assert.Equal("Start Test", startAction.Label);
+            Assert.False(startAction.IsPrimary);
         }
         finally
         {

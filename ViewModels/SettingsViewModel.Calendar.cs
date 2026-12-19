@@ -63,7 +63,7 @@ public partial class SettingsViewModel
     /// <summary>The section shows for administrators and physicists.</summary>
     public bool CanUseCalendar => AccessLevels.CanUsePhysicistApplications(GlobalConfig.currentUser?.AccessLevel);
 
-    public bool IsCalendarShown => CurrentSection?.Key == CalendarSection;
+    public bool IsCalendarShown => IsSyncShown && CanUseCalendar;
 
     /// <summary>An administrator edits the app registration here.</summary>
     public bool CanEditCalendarRegistration => GlobalConfig.currentUser?.IsAdministrator == true;

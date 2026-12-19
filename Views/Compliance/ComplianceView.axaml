@@ -6,24 +6,88 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Compliance"
              x:Class="Olympus_2.Views.Compliance.ComplianceView"
              x:DataType="vm:ComplianceViewModel">
-    <!-- The Compliance page (QoL D4): a site group filter and one tab for each kind of record -->
+    <!-- The Compliance page (QoL D4): vertical master rail of lazy-loaded sections with warning counts, plus Needs attention triage -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
         <controls:PageHeader Grid.Row="0" Title="Compliance" Lead="{x:Static vm:ComplianceViewModel.Lead}" RefreshCommand="{Binding RefreshCommand}">
             <controls:PageHeader.Scope>
                 <views:SiteGroupBox DataContext="{Binding GroupChoice}" IsVisible="{Binding HasOptions}" />
             </controls:PageHeader.Scope>
         </controls:PageHeader>
-        <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}" Margin="{DynamicResource UnitTabInset}">
-            <TabControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ComplianceTabViewModel">
-                    <TextBlock Text="{Binding Title}" />
-                </DataTemplate>
-            </TabControl.ItemTemplate>
-            <TabControl.ContentTemplate>
-                <DataTemplate x:DataType="vm:ComplianceTabViewModel">
-                    <cviews:ComplianceTabView />
-                </DataTemplate>
-            </TabControl.ContentTemplate>
-        </TabControl>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource UnitTabInset}">
+            <Border Grid.Column="0" Classes="Panel" Width="240" VerticalAlignment="Stretch">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXs}">
+                        <Button x:Name="NeedsAttentionButton" Classes="Ghost Segment StretchRow" Classes.Active="{Binding ShowingAttention}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding ShowAttentionCommand}" AutomationProperties.Name="Needs attention">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="Body" Text="Needs attention" VerticalAlignment="Center" />
+                                <controls:StatusPill Grid.Column="1" Tone="Bad" Text="{Binding TotalAttentionText}" IsVisible="{Binding HasTotalAttention}" />
+                            </Grid>
+                        </Button>
+                        <Rectangle Classes="HDivider" Margin="0,4" />
+                        <TextBlock Classes="SectionLabel" Text="Sections" Margin="4,0,0,2" />
+                        <ItemsControl ItemsSource="{Binding Tabs}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ComplianceTabViewModel">
+                                    <Button Classes="Ghost Segment StretchRow" Classes.Active="{Binding IsSelected}"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding $parent[UserControl].((vm:ComplianceViewModel)DataContext).SelectSectionCommand}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <controls:StatusPill Grid.Column="1" Tone="{Binding AttentionTone}" Text="{Binding AttentionText}" IsVisible="{Binding HasAttention}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <Panel IsVisible="{Binding ShowingTab}">
+                    <!-- The Radiation Safety section holds its own row of parts (B3 G4); every other section is one list and form -->
+                    <ContentControl Content="{Binding SelectedTab}">
+                        <ContentControl.DataTemplates>
+                            <DataTemplate x:DataType="vm:RadiationSafetyTabViewModel"><cviews:RadiationSafetyView /></DataTemplate>
+                            <DataTemplate x:DataType="vm:ComplianceTabViewModel"><cviews:ComplianceTabView /></DataTemplate>
+                        </ContentControl.DataTemplates>
+                    </ContentControl>
+                </Panel>
+                <Border Classes="Panel" IsVisible="{Binding ShowingAttention}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="PanelTitle" Text="Needs attention" />
+                                <TextBlock Classes="Caption" Text="Expired, overdue and warning items across every compliance section." />
+                            </StackPanel>
+                            <controls:EmptyState Icon="CircleCheck" Title="Nothing needs attention"
+                                                 Hint="No expired, overdue or flagged compliance items."
+                                                 IsVisible="{Binding !HasTotalAttention}" />
+                            <ItemsControl ItemsSource="{Binding AttentionItems}" IsVisible="{Binding HasTotalAttention}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ComplianceAttentionItem">
+                                        <Button Classes="Ghost StretchRow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                Command="{Binding $parent[UserControl].((vm:ComplianceViewModel)DataContext).OpenAttentionItemCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,4">
+                                                <controls:StatusPill Tone="{Binding Row.Tone}" Text="{Binding SectionTitle}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Classes="ItemTitle" Text="{Binding Row.Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="Caption" Text="{Binding Row.Detail}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <controls:StatusPill Grid.Column="2" Tone="{Binding Row.Tone}" Text="{Binding Row.Status}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
     </Grid>
 </UserControl>

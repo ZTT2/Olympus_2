@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.RejectAnalysisView"
+             x:DataType="vm:RejectAnalysisViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- B3.23: a DR reject log's reject rate against the TG-151 range, with the breakdowns -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="GroupRow" x:DataType="testing:RejectGroup">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapSm}">
+                <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                <controls:StatusPill Grid.Column="1" Tone="Warn" Text="Above 10 %" IsVisible="{Binding Flagged}" />
+                <TextBlock Grid.Column="2" Classes="Secondary" Text="{Binding CountText}" />
+                <TextBlock Grid.Column="3" Classes="FieldValue" Text="{Binding RateText}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Reject analysis" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Button Grid.Column="0" Classes="Outline" Command="{Binding ChooseFileCommand}" CommandParameter="{Binding $self}" VerticalAlignment="Top">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileUp" />
+                            <TextBlock Text="Open Reject Log…" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="1" Classes="StackXs">
+                        <TextBox Text="{Binding TakenText}" PlaceholderText="Images taken in the period (only if the log lists rejects only)"
+                                 AutomationProperties.Name="Images taken in the period" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Nothing is stored: the log is read on this computer and only the report you save leaves it." />
+                    </StackPanel>
+                </Grid>
+
+                <Border Classes="Callout" IsVisible="{Binding HasProblem}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                        <TextBlock Classes="Body" Text="{Binding Problem}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Classes="StackSm" IsVisible="{Binding HasSummary}">
+                    <TextBlock Classes="GroupLabel" Text="REJECT RATE" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PageTitle" Text="{Binding Summary.RateText, FallbackValue=''}" VerticalAlignment="Center" />
+                        <controls:StatusPill Tone="Warn" Text="Out of range" IsVisible="{Binding Summary.IsOutOfRange, FallbackValue=False}" VerticalAlignment="Center" />
+                        <TextBlock Classes="Secondary" VerticalAlignment="Center"
+                                   Text="{Binding Summary.PeriodText, FallbackValue=''}" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Summary.Verdict, FallbackValue=''}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="AAPM TG-151 (adult radiography): target 8 % for DR; investigate above 10 % or below 5 %. A line is flagged above 10 % on at least 20 images. Paediatric rates are not covered by these targets." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Warnings}" IsVisible="{Binding Warnings, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <TextBlock Classes="GroupLabel" Text="BY REASON" />
+                    <ItemsControl ItemsSource="{Binding Summary.ByReason, FallbackValue={x:Null}}" ItemTemplate="{StaticResource GroupRow}" />
+                    <TextBlock Classes="GroupLabel" Text="BY BODY PART" IsVisible="{Binding Summary.HasBodyParts, FallbackValue=False}" />
+                    <ItemsControl ItemsSource="{Binding Summary.ByBodyPart, FallbackValue={x:Null}}" ItemTemplate="{StaticResource GroupRow}" />
+                    <TextBlock Classes="GroupLabel" Text="BY TECHNOLOGIST" IsVisible="{Binding Summary.HasTechnologists, FallbackValue=False}" />
+                    <ItemsControl ItemsSource="{Binding Summary.ByTechnologist, FallbackValue={x:Null}}" ItemTemplate="{StaticResource GroupRow}" />
+                    <TextBlock Classes="GroupLabel" Text="BY ROOM OR STATION" IsVisible="{Binding Summary.HasRooms, FallbackValue=False}" />
+                    <ItemsControl ItemsSource="{Binding Summary.ByRoom, FallbackValue={x:Null}}" ItemTemplate="{StaticResource GroupRow}" />
+                </StackPanel>
+
+                <Panel IsVisible="{Binding HasColumns}"><views:CsvColumnsStep DataContext="{Binding Columns}" /></Panel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CloseCommand}" CancelText="Close"
+                                   PrimaryText="Save Report" PrimaryIcon="FileDown" PrimaryCommand="{Binding SaveReportCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

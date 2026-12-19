@@ -162,6 +162,7 @@ public static partial class EquipmentManager
         VisitTravel.DeleteForSite(transaction, id);   // the travel log of its visits
         Money.OutsideWork.DeleteForSite(transaction, id);   // its marks for work outside an agreement (Q30)
         SiteAccess.DeleteForSite(transaction, id);   // its access and rules card (SWS.02)
+        SiteKeys.DeleteForSite(transaction, id);   // its keys and badges (B3.01)
         Testing.SiteTestRules.DeleteForSite(transaction, id);   // its own test rules (SWS.07)
         var floorMapFiles = new List<Action>();
         FloorMaps.FloorMapManager.DeleteForSite(transaction, id, floorMapFiles);   // its floor maps with their markers and notes
@@ -387,11 +388,14 @@ public static partial class EquipmentManager
             AuditTrail.Record(transaction, "DoseReport", Text(reportId), AuditTrail.Changed, "Unit removed", label, null);
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
         Dosimetry.DoseMonitoringStudies.DeleteForUnit(transaction, id);
+        Dosimetry.DisplayFactors.DeleteForUnit(transaction, id);   // its KAP and Ka,r display factors (B3.07)
+        Dosimetry.DoseExplainers.DeleteForUnit(transaction, id);   // its patient dose page (B3.09)
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
         FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Money.ReplacementPlans.DeleteForUnit(transaction, id);   // its end of support and replace-by year (Q94)
         UnitNotes.DeleteFor(transaction, id);   // its pinned notes and comments (SWS.03)
         UnitDownMarks.DeleteForUnit(transaction, id);   // the site's down marks (Q76)
+        UnitDowntime.DeleteForUnit(transaction, id);   // its downtime periods (B3.06)
         Records.RecordTags.DeleteAll(transaction, Records.SiteUnitTags.UnitEntity, id);   // its tags (Q70)
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link

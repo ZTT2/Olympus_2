@@ -126,7 +126,9 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         if (scope is null && PriceReadCheck.IsHidden(row, account, store.Find, store.FindHead)) return GoneUnnamed(row);
         return IsPrivateToAnother(row, account) || ComplianceReadCheck.IsHidden(row, account, store.Find, ComplianceReadCheck.From(store)) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
-            : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
+            : scope is null ? PushService.Pulled(row)
+            // A client's own fetal dose row still leaves out what is staff's (DoseReportID, B3.08).
+            : IsOwn(row, account) && !string.Equals(row.Table, FetalDoseWrites.Table, StringComparison.OrdinalIgnoreCase) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row));
     }
 

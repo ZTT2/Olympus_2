@@ -38,7 +38,7 @@ public partial class DashboardViewModel
         OnPropertyChanged(nameof(CoverSummary));
         var user = CurrentUser;
         if (!user.CanUsePhysicistApplications) return;
-        _ = Loading.Run("the visit day's wrap-up", () => VisitWrapUp.Read(user, DateTime.Now), wrapUp => WrapUp = wrapUp);
+        _ = Loading.RunHeavy("the visit day's wrap-up", () => VisitWrapUp.Read(user, DateTime.Now), wrapUp => WrapUp = wrapUp);
         if (_holidaysAskedOn == DateTime.Today || !user.IsAdministrator) return;
         _holidaysAskedOn = DateTime.Today;
         _ = Task.Run(() => HolidayService.ForApp.LoadMissingQuietlyAsync(user, DateTime.Today));   // Q14: quiet, once a day

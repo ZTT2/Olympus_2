@@ -61,6 +61,12 @@ public sealed record NotificationSources(
     /// <summary>What the Compliance page wants looked at, as counts (QoL D4).</summary>
     public Models.Compliance.ComplianceAttention Compliance { get; init; } = Models.Compliance.ComplianceAttention.None;
 
+    /// <summary>Lone-worker check-ins that ran out: the account's own, and those that name it as the buddy (B3.02).</summary>
+    public IReadOnlyList<Models.LoneWorkerCheckIn> LoneWorkers { get; init; } = [];
+
+    /// <summary>The account these sources were read for (the notice words differ for the person and for the buddy).</summary>
+    public int ForUserId { get; init; }
+
     /// <summary>Visits and tasks moved here whose move lost against another computer's change (Q15).</summary>
     public IReadOnlyList<Sync.LostMove> LostMoves { get; init; } = Array.Empty<Sync.LostMove>();
 
@@ -139,6 +145,8 @@ public sealed record NotificationSources(
             Agreements = Models.Money.ServiceAgreements.Renewing(today),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
+            LoneWorkers = Models.LoneWorkerCheckIns.Overdue(userId, now.ToUniversalTime()),
+            ForUserId = userId,
             Compliance = Models.Compliance.ComplianceAttention.Read(UserManager.GetUser(userId), EquipmentManager.GetSites().Select(s => s.SiteID).OfType<int>(), today),
             TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0
         };

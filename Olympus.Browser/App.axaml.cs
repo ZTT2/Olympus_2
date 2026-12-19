@@ -3,6 +3,7 @@ using System.Net.Http;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Olympus.Browser.Services;
 using Olympus.Browser.ViewModels;
 using Olympus.Browser.Views;
@@ -32,6 +33,8 @@ public sealed partial class App : Application
             var http = new HttpClient { BaseAddress = ServiceAddress.From(PageAddress) };
             var shell = new ShellViewModel(http, TimeProvider.System);
             single.MainView = new ShellView { DataContext = shell };
+            // The account's language (B3.10) came with its dashboard: the views are built again from the new text.
+            ClientText.Changed += (_, _) => Dispatcher.UIThread.Post(() => single.MainView = new ShellView { DataContext = shell });
             Started?.Invoke(shell);
         }
 

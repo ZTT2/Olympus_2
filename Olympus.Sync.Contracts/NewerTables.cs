@@ -6,7 +6,9 @@ namespace Olympus.Sync.Contracts;
 /// </summary>
 public static class NewerTables
 {
-    private static readonly Dictionary<string, int> Since = new(StringComparer.OrdinalIgnoreCase) { ["UnitDownMarks"] = 71, ["VisitRatings"] = 71, [MoneyTables.ReplacementPlans] = MoneyTables.FirstCatalogue };
+    private static readonly Dictionary<string, int> Since = new(StringComparer.OrdinalIgnoreCase) { ["UnitDownMarks"] = 71, ["VisitRatings"] = 71, ["SiteKeys"] = 79, ["UnitDowntime"] = 79, ["LoneWorkerCheckIns"] = 79, [MoneyTables.ReplacementPlans] = MoneyTables.FirstCatalogue,
+        ["RadiationIncidents"] = 80, ["NmSurveys"] = 80, ["DecayStorageItems"] = 80, ["MrImplantChecks"] = 80, ["TechniqueCharts"] = 80, ["ScatterMaps"] = 80,
+        ["UnitDisplayFactors"] = 81, ["DoseExplainers"] = 81 };
 
     /// <summary>True when an app of <paramref name="catalogueVersion"/> does not know the table.</summary>
     public static bool IsUnknownTo(string table, int catalogueVersion) => Since.TryGetValue(table, out var since) && catalogueVersion < since;

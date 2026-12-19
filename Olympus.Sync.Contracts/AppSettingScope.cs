@@ -14,7 +14,8 @@ public static class AppSettingScope
     [
         "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
         "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion",
-        "ReferenceComponentSeedVersion", "StandardFindingsSeedCompleted", "PeerReviewRequired", "MessageAnswerDays", "RequirementDatasetVerified"
+        "ReferenceComponentSeedVersion", "StandardFindingsSeedCompleted", "PeerReviewRequired", "MessageAnswerDays", "RequirementDatasetVerified",
+        FetalDoseWrites.PatientDetailsSettingKey   // the fetal dose request form asks for the patient only while it is on (B3.08)
     ];
 
     /// <summary>The Uids of <see cref="ClientKeys"/>, as the service stores them.</summary>

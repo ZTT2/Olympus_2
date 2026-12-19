@@ -177,8 +177,9 @@ public static class FanToParallelRebinning
                 for (int t = tapStart[i]; t < tapStart[i + 1]; t++)
                 {
                     double p = j * viewStep + tapAddend[t];
-                    double fl = Math.Floor(p);
-                    int va = Mod((int)fl, views), vb = va + 1 == views ? 0 : va + 1;
+                    int k = Numerics.FastFloor.ToInt(p); // p lies within a few turns of views: its floor is an int
+                    double fl = k;
+                    int va = Mod(k, views), vb = va + 1 == views ? 0 : va + 1;
                     double a = src[rowStart + (long)va * channels + tapChannel[t]], b = src[rowStart + (long)vb * channels + tapChannel[t]];
                     if (!cubicBeta)
                     {

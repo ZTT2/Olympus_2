@@ -42,6 +42,14 @@ public sealed partial class ClientReportViewerViewModel
             SiteReportDialogs.OpenUnitChange(Dialog, new[] { site }, UnitList.Where(u => u.SiteID == site.SiteID), site.SiteID, SelectedUnitItem, Reported);
     }
 
+    /// <summary>Request a Fetal Dose Estimate (B3.08) for the open site.</summary>
+    [RelayCommand]
+    private void RequestFetalDose()
+    {
+        if (CanReportUnitChange && SwitcherSite is { } site)
+            SiteReportDialogs.OpenFetalDose(Dialog, new[] { site }, UnitList.Where(u => u.SiteID == site.SiteID), site.SiteID, Reported);
+    }
+
     [RelayCommand]
     private void MarkUnit()
     {

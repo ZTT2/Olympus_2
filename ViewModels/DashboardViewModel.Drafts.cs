@@ -21,7 +21,7 @@ public partial class DashboardViewModel
     private void LoadMyOpenDrafts()
     {
         var user = CurrentUser;
-        _ = Loading.Run("your open drafts",
+        _ = Loading.RunHeavy("your open drafts",
             () => user.AccessLevel == AccessLevels.Client ? new List<OpenDraft>() : OpenDrafts.For(user),
             drafts =>
             {

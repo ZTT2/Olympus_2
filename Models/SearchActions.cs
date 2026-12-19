@@ -23,7 +23,10 @@ public enum SearchActionKind
     OpenInstrument,
 
     /// <summary>A scanned unit label (QC.18, <see cref="Qc.QcLabelScan"/>): the unit's QC, Daily QC for a technologist.</summary>
-    RecordQc
+    RecordQc,
+
+    /// <summary>Monitor display patterns (B3.04): the pattern window for a quick look at a reading monitor, from the search box.</summary>
+    MonitorPatterns
 }
 
 /// <summary>One search action: what to do, and the page, site, unit or test instrument it is for.</summary>
@@ -101,6 +104,8 @@ public static class SearchActions
             list.Add(Entry("Add Site", "Equipment Manager", new SearchAction(SearchActionKind.AddSite), "add new create site"));
             list.Add(Entry("New task", "Dashboard calendar", new SearchAction(SearchActionKind.NewTask), "new add create task calendar schedule"));
         }
+        if (ClientAccess.CanTest(user))
+            list.Add(Entry("Monitor display patterns", "Tools", new SearchAction(SearchActionKind.MonitorPatterns), "monitor display patterns tg18 tg270 test pattern reading room workstation qc"));
         list.Add(Entry("Sign out", user.DisplayName ?? string.Empty, new SearchAction(SearchActionKind.SignOut), "sign out log logout"));
         return list;
     }

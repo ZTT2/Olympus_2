@@ -413,7 +413,7 @@ public static class MathRenderer
     // ===================== painting =====================
 
     private static IPen Rule(IBrush brush, double thickness) =>
-        new Pen(brush, thickness, null, PenLineCap.Round, PenLineJoin.Round);
+        DrawingCache.GetPen(brush, thickness, null, PenLineCap.Round, PenLineJoin.Round);
 
     private static double Stroke(double size) => Math.Max(1, size * 0.07);
 
@@ -515,7 +515,7 @@ public static class MathRenderer
             new Point(x0 + sign * 0.22, yBottom - h * 0.5),
             new Point(x0 + sign * 0.55, yBottom),
             new Point(x0 + sign, yBar));
-        ctx.DrawLine(new Pen(p.Foreground, RadicalBar), new Point(x0 + sign, yBar), new Point(barEnd, yBar));
+        ctx.DrawLine(DrawingCache.GetPen(p.Foreground, RadicalBar), new Point(x0 + sign, yBar), new Point(barEnd, yBar));
 
         if (r.Index is not null)
             Paint(ctx, r.Index, x0 + sign * 0.55 - m.Index.Width, baseline - m.IndexBaseline,

@@ -46,6 +46,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         _previewSeams = previewSeams;
         _dialog = new DialogManager();
         _dialog.Register<PublishTemplateView, PublishTemplateViewModel>();
+        _dialog.Register<ReissueReportsView, ReissueReportsViewModel>();   // B3.11
         _list = new TemplateListViewModel(autoSelectFirst: false) { Confirm = ConfirmAsync };
         _list.PropertyChanged += OnListChanged;
         _list.PropertyChanged += OnListMessage;

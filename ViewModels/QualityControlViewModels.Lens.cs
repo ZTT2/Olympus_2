@@ -98,7 +98,7 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
     private void LoadLens()
     {
         if (IsHosted) return;
-        _ = Loading.Run("the QC list", () => QcLensData.Read(DateTime.Today, VisibleSiteIds()), read =>
+        _ = Loading.RunHeavy("the QC list", () => QcLensData.Read(DateTime.Today, VisibleSiteIds()), read =>
         {
             // The site cards' tallies come from the same read (QC-09: no second standing read for them).
             _siteTallies = read.Units.GroupBy(u => u.SiteId).ToDictionary(g => g.Key, g => new QcSiteTally(g.Count(), g.Count(u => u.Checks > 0),

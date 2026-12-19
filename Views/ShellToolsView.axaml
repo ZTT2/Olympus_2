@@ -2,12 +2,38 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              x:Class="Olympus_2.Views.ShellToolsView"
              x:DataType="vm:HomeViewModel">
     <!-- The header tools grouped into a compact Tools flyout so breadcrumbs keep room; an active running timer stays visible. -->
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
         <!-- Q86: the open practice, while this computer has two or more -->
         <views:PracticeSwitcher x:Name="PracticeSwitcher" VerticalAlignment="Center" />
+
+        <!-- Active wait timers stay visible right in the shell header across all pages (and after closing the testing dialog) -->
+        <ItemsControl x:Name="WaitTimerPills" ItemsSource="{Binding WaitTimers.Timers}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="services:WaitTimer">
+                    <Border Classes="Pill" Classes.Info="{Binding !IsDone}" Classes.Ok="{Binding IsDone}" ToolTip.Tip="{Binding Name}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Hourglass" Size="{DynamicResource IconSizeSm}" />
+                            <TextBlock Text="{Binding Name}" MaxWidth="110" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Text}" FontFeatures="+tnum" VerticalAlignment="Center" />
+                            <Button Classes="Ghost IconButton" Padding="0" Width="16" Height="16"
+                                    Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).RemoveWaitTimerCommand}"
+                                    CommandParameter="{Binding}" ToolTip.Tip="Dismiss timer" AutomationProperties.Name="Dismiss timer">
+                                <LucideIcon Kind="X" Size="{DynamicResource IconSizeSm}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <!-- Active timer stays visible right in the header while running -->
         <Button x:Name="TimerStopButton" Classes="Ghost" Command="{Binding Timer.StopCommand}" IsVisible="{Binding Timer.IsRunning}"
@@ -68,6 +94,24 @@
                                             <TextBlock Text="Quick capture" />
                                         </StackPanel>
                                     </Button>
+                                </StackPanel>
+                                <Rectangle Classes="HDivider" />
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="GroupLabel" Text="Wait timer" />
+                                    <ItemsControl ItemsSource="{Binding WaitTimerPresets}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Button Classes="Outline" Content="{Binding}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).StartWaitTimerPresetCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                                 <Rectangle Classes="HDivider" />
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">

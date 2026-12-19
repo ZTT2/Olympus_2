@@ -169,8 +169,8 @@ public static class DashboardCharts
             (FollowUpsPerMonth, () => FollowUpsOpened(CountByMonth(issues.Value.Select(i => i.OpenedDate)), today)),
             (FollowUpsByAge, () => FollowUpAges(issues.Value.Where(i => i.IsOpen).Select(i => i.OpenedDate), today)),
 
-            (QcByResult, () => QcResults(qc.Value.Where(r => r.Date >= today.AddDays(1 - QcDays)).Select(r => r.Status))),
-            (QcPerWeek, () => QcWeeks(qc.Value.Select(r => r.Date), today)),
+            (QcByResult, () => QcResults(qc.Value.Where(r => r.Date >= today.AddDays(1 - QcDays)).SelectMany(r => Enumerable.Repeat(r.Status, r.Count)))),
+            (QcPerWeek, () => QcWeeks(qc.Value.SelectMany(r => Enumerable.Repeat(r.Date, r.Count)), today)),
 
             (InstrumentsByCalibrationState, () => CalibrationStates(instruments.Value.Select(i => i.StateOn(today)))),
             (InstrumentsByCategory, () => Categories(instruments.Value.Select(i => i.Category))),
@@ -551,7 +551,8 @@ public static class DashboardCharts
 
     private sealed record SessionRow(DateTime Date, int? UnitId, string? Physicist, string? OverallResult);
 
-    private sealed record DatedRow(DateTime Date, string? Status);
+    /// <summary>The number of QC records of one day and status.</summary>
+    private sealed record DatedRow(DateTime Date, string? Status, int Count);
 
     private sealed record DoseRow(DateTime Date, string? ExamType);
 
@@ -626,10 +627,11 @@ public static class DashboardCharts
 
     private static List<DatedRow> QcRecords(DateTime from, ChartHistory? history) =>
         Read("QcRecords", c => Db.Query(c,
-                $"SELECT PerformedDate, Status FROM QcRecords WHERE PerformedDate >= $from AND {history.UnitsSql("UnitID")}",
-                r => (Date: ParseDate(r.Str(0)), Status: r.Str(1)), ("$from", From(from)))
+                // Counted per day and status in the database (speed plan 1.5): a large practice has hundreds of thousands of records.
+                $"SELECT PerformedDate, Status, COUNT(*) FROM QcRecords WHERE PerformedDate >= $from AND {history.UnitsSql("UnitID")} GROUP BY PerformedDate, Status",
+                r => (Date: ParseDate(r.Str(0)), Status: r.Str(1), Count: r.Int(2) ?? 0), ("$from", From(from)))
             .Where(r => r.Date is not null)
-            .Select(r => new DatedRow(r.Date!.Value, r.Status)).ToList(),
+            .Select(r => new DatedRow(r.Date!.Value, r.Status, r.Count)).ToList(),
             new List<DatedRow>());
 
     private static List<DoseRow> DoseReports(DateTime from, ChartHistory? history) =>

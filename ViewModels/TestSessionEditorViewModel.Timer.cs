@@ -39,10 +39,12 @@ public partial class TestSessionEditorViewModel
 
     private void InitTimer()
     {
+        InitMetadata();
         if (_sessionId is { } id && !IsTrial)
             Attempt(() => _timer.Seed(TimeEntries.ByPart(TimeEntries.For("TestSessions", id))), "The test's time entries could not be read.");
         PropertyChanged += SwitchTimerPart;
         RefreshTimerText();
+        if (CanUseTimer && Models.AccountPreferences.Work().AutoStartTestTimer) IsTimerOn = true;
     }
 
     /// <summary>The part the clock times now: the Data Entry tab, the section shown, or null for a session without sections.</summary>
@@ -121,6 +123,7 @@ public partial class TestSessionEditorViewModel
         _timerTick = null;
         StoreTime();
         PropertyChanged -= SwitchTimerPart;
+        CloseMetadata();
     }
 }
 

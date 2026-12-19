@@ -167,10 +167,13 @@ public sealed partial class FloorMapsViewModel
         var data = _data;
         var units = _units;
         var site = SiteName;
+        // B3.15: with the MR safety layer on, the zones and fringe-field lines are printed too.
+        var overlays = ShowsMrSafety ? data.Maps.ToDictionary(m => m.Id!.Value, MrOverlays) : null;
         try
         {
             var saved = await SavePdf(anchor, "Save the floor maps", FloorMapPrintService.FileName(site),
-                () => Task.Run(() => FloorMapPrintService.GeneratePdf(site, FloorMapPrintService.Pages(data, units))));
+                () => Task.Run(() => FloorMapPrintService.GeneratePdf(site, FloorMapPrintService.Pages(data, units,
+                    overlays is null ? null : m => overlays.GetValueOrDefault(m.Id!.Value) ?? []))));
             if (saved is not null) NotifyUser("Floor maps saved", $"{data.Maps.Count.Plural("floor")} saved to {Path.GetFileName(saved)}.");
         }
         catch (IOException e) { PrintFailed(e); }

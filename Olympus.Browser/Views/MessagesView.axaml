@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Olympus.Look"
              xmlns:vm="using:Olympus.Browser.ViewModels"
              xmlns:views="using:Olympus.Browser.Views"
              x:Class="Olympus.Browser.Views.MessagesView"
@@ -34,8 +35,8 @@
             <Panel>
                 <StackPanel Classes="EmptyState" IsVisible="{Binding IsClosed}">
                     <LucideIcon Kind="MessageSquare" />
-                    <TextBlock Text="No conversation open" />
-                    <TextBlock Text="Choose a conversation to read it." />
+                    <TextBlock Text="{look:Text Messages.NoneOpen}" />
+                    <TextBlock Text="{look:Text Messages.Choose}" />
                 </StackPanel>
                 <DockPanel IsVisible="{Binding IsOpen}">
                     <Border DockPanel.Dock="Top" Classes="PanelBar">
@@ -53,7 +54,7 @@
                     </Border>
                     <Border DockPanel.Dock="Bottom" Classes="Composer">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBox Name="ReplyBox" Text="{Binding Reply}" PlaceholderText="Write a message" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180"
+                            <TextBox Name="ReplyBox" Text="{Binding Reply}" PlaceholderText="{look:Text Messages.Write}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="180"
                                      MaxLength="{Binding MaxReplyLength}" AutomationProperties.Name="Write a message" />
                             <Button Name="SendButton" Grid.Column="1" Classes="Primary" Command="{Binding SendCommand}" VerticalAlignment="Bottom" MinHeight="{DynamicResource InputMinHeight}">
                                 <StackPanel Classes="ButtonContent">
@@ -66,11 +67,11 @@
                     <Border Name="ThreadProblem" DockPanel.Dock="Bottom" Classes="Notice Bad" CornerRadius="0" IsVisible="{Binding HasThreadProblem}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Text="{Binding ThreadProblem}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="Secondary" Content="Reload" Command="{Binding ReloadThreadCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="{look:Text Shell.Reload}" Command="{Binding ReloadThreadCommand}" />
                         </Grid>
                     </Border>
                     <Panel>
-                        <TextBlock Classes="Caption" Text="Loading…" IsVisible="{Binding IsThreadLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Classes="Caption" Text="{look:Text Shell.Loading}" IsVisible="{Binding IsThreadLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <ScrollViewer Name="ThreadScroll">
                             <ItemsControl Name="MessageList" ItemsSource="{Binding Messages}" Margin="{DynamicResource PanelHeaderPadding}">
                                 <ItemsControl.ItemsPanel>
@@ -83,7 +84,7 @@
                                                 <WrapPanel ItemSpacing="{DynamicResource SpaceSm}">
                                                     <TextBlock Classes="Caption" FontWeight="SemiBold" Text="{Binding Author}" VerticalAlignment="Center" />
                                                     <TextBlock Classes="Caption" Text="{Binding When}" VerticalAlignment="Center" />
-                                                    <Border Classes="Pill Info" IsVisible="{Binding IsNew}"><TextBlock Text="New" /></Border>
+                                                    <Border Classes="Pill Info" IsVisible="{Binding IsNew}"><TextBlock Text="{look:Text Messages.New}" /></Border>
                                                 </WrapPanel>
                                                 <TextBlock Classes="Body" Text="{Binding Body}" />
                                                 <TextBlock Classes="Caption" Text="{Binding SeenBy}" IsVisible="{Binding HasSeenBy}" TextWrapping="Wrap" />

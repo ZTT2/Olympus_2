@@ -110,7 +110,7 @@
                                       ToolTip.Tip="Mean ± 2 SD and ± 3 SD from this unit's own results for the test (at least 5); results beyond them are coloured." />
                             <ComboBox Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="Range" ItemsSource="{Binding HistoryRanges}"
                                       SelectedItem="{Binding SelectedHistoryRange}" />
-                            <ComboBox Grid.Column="4" HorizontalAlignment="Right" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ChartTests}"
+                            <ComboBox Grid.Column="4" HorizontalAlignment="Right" AutomationProperties.Name="Test" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ChartTests}"
                                       SelectedItem="{Binding SelectedChartTest}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="testing:TestAverage">

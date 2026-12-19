@@ -102,9 +102,11 @@ public sealed partial class FloorMapsViewModel
         SaveWalls(id, new List<MapLine>());
     }
 
+    /// <summary>Saves the walls and keeps the rest of the drawing data (the MR zones, B3.15).</summary>
     private void SaveWalls(int id, IReadOnlyList<MapLine> walls)
     {
-        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, new FloorMapTrace { Walls = walls }))) return;
+        var trace = (Floor?.Id == id ? Floor.Trace : FloorMapManager.ForSite(SiteId).Map(id)?.Trace) ?? new FloorMapTrace();
+        if (!Try("Trace", () => FloorMapManager.SaveTrace(id, trace with { Walls = walls }))) return;
         Reload();
         RaiseTrace();
     }

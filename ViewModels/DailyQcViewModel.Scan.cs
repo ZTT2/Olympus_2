@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus.Look;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Qc;
@@ -42,7 +43,7 @@ public sealed partial class DailyQcViewModel
     public bool IsUnitFocused => _focusUnitId is not null && Groups.Count == 1;
 
     /// <summary>"Showing only GE Revolution · CT": the chip over the list while a unit is focused.</summary>
-    public string FocusedUnitText => IsUnitFocused ? $"Showing only {Groups[0].Label}" : string.Empty;
+    public string FocusedUnitText => IsUnitFocused ? ClientText.Format("Qc.ShowingOnly", Groups[0].Label) : string.Empty;
 
     /// <summary>Reads a scanned label (Enter in the scan box): its unit's checks show, or <see cref="ScanProblem"/> says why not.</summary>
     [RelayCommand]
@@ -94,7 +95,7 @@ public sealed partial class DailyQcViewModel
         if (group is null)
         {
             _focusUnitId = null;
-            ScanProblem = "This unit is not on your Daily QC list.";
+            ScanProblem = ClientText.Get("Qc.NotOnList");
             ShowGroups(_allGroups);
             return;
         }
@@ -157,7 +158,7 @@ public sealed partial class DailyQcViewModel
     public bool HasActiveRow => ActiveRow is not null;
 
     /// <summary>"CT number of water · GE Revolution": what the keypad types into.</summary>
-    public string KeypadTitle => ActiveRow is { } row ? $"{row.Name} · {row.UnitLabel}" : "Select a value box";
+    public string KeypadTitle => ActiveRow is { } row ? $"{row.Name} · {row.UnitLabel}" : ClientText.Get("Qc.SelectBox");
 
     /// <summary>The value typed so far, large.</summary>
     public string KeypadValue => ActiveRow?.Input is { Length: > 0 } input ? input : "–";

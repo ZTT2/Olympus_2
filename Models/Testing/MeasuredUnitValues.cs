@@ -22,8 +22,11 @@ public sealed record MeasuredUnitValue(double Value, string Unit, double? Kvp, D
         $"{InstrumentCorrections.FormatFactor(Value)} {Unit}" + (Kvp is { } k ? $" at {k.ToString("0.#", CultureInfo.CurrentCulture)} kVp" : string.Empty);
 
     /// <summary>"Output at 80 kVp, signed test of 12/06/2026 (converted from 7.1 mR/mAs)".</summary>
+    /// <summary>The chip beside an offered value: "From test 12/06/2026", or "Set 12/06/2026" for a value typed by a physicist (no test).</summary>
+    public string ChipText => SessionId > 0 ? $"From test {DateText}" : $"Set {DateText}";
+
     public string SourceText =>
-        $"{TestName}, signed test of {DateText}" +
+        (SessionId > 0 ? $"{TestName}, signed test of {DateText}" : TestName) +
         (RawValue is { } raw && RawUnit is not null ? $" (converted from {InstrumentCorrections.FormatFactor(raw)} {RawUnit})" : string.Empty);
 }
 
@@ -115,6 +118,60 @@ public static class MeasuredUnitValues
 
         return null;
     }
+
+    /// <summary>
+    /// The KAP or Ka,r display accuracy a signed session measured (B3.07): a percent result (measured − displayed, in % of displayed) of a
+    /// test whose name or id is about the displayed KAP (KAP, DAP, kerma-area) or the displayed air kerma (air kerma, Ka,r), and about
+    /// accuracy or the display; never a dose rate or a limit. Only a percent-error test whose readings are the measured values and whose targets
+    /// are the displayed ones (<see cref="MeasuresAgainstDisplay"/>) counts: any other result can't be turned into a factor, and the box is left
+    /// for typing. Null for an unsigned session or one without it.
+    /// </summary>
+    public static MeasuredUnitValue? DisplayAccuracy(TestSession session, string quantity)
+    {
+        if (session.SignedDate is null || session.Id is not { } id) return null;
+        foreach (var r in session.Results)
+        {
+            if (r.ResultValue is not { } value || r.Status == TestStatus.NotPerformed || !MeasuresAgainstDisplay(r)) continue;
+            var unit = r.ResultUnit ?? string.Empty;
+            if (!unit.Contains('%') || unit.Contains("limit", StringComparison.OrdinalIgnoreCase)) continue;
+            if (DisplayQuantityOf(r.TestId, r.TestName) != quantity) continue;
+            return new MeasuredUnitValue(value, "%", null, session.TestDate, id, r.TestName);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// True when a result is (measured − displayed) ÷ displayed: the percent-error method, a target entered for every reading (the console's
+    /// displayed value of that exposure), and no reading named as the display (that would be the other way round).
+    /// </summary>
+    public static bool MeasuresAgainstDisplay(TestResult result)
+    {
+        if (!TestMethods.Is(result.Method, TestMethods.PercentError)) return false;
+        var readings = result.Inputs.Where(i => !i.Key.StartsWith(':') && !i.Key.EndsWith(":target", StringComparison.OrdinalIgnoreCase)
+                                                && !string.IsNullOrWhiteSpace(i.Value)).Select(i => i.Key).ToList();
+        if (readings.Count == 0) return false;
+        bool Shown(string key) => Regex.IsMatch(key, "display|console|indicat|shown", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        return readings.All(k => !Shown(k) && result.Inputs.TryGetValue(TestEvaluator.TargetKey(k), out var t) && !string.IsNullOrWhiteSpace(t));
+    }
+
+    /// <summary>KAP or Ka,r for a test of a display's accuracy by its id and name; null for any other test (a rate, a limit, a CTDIvol).</summary>
+    public static string? DisplayQuantityOf(string? testId, string? testName)
+    {
+        var name = testName ?? string.Empty;
+        var words = $"{testId} {name}";
+        bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
+        if (Has(words, "rate") || Has(words, "limit") || Has(words, "ctdi")) return null;
+        if (!(Has(words, "display") || Has(words, "accura"))) return null;
+        if (Regex.IsMatch(name, @"\b(KAP|DAP)\b|kerma[- ]area", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200))) return "KAP";
+        if (Has(name, "air kerma") || Has(name, "Ka,r") || Has(name, "reference kerma")) return "Ka,r";
+        if (Regex.IsMatch(testId ?? string.Empty, "kap|dap", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200))) return "KAP";
+        return null;
+    }
+
+    /// <summary>The KAP or Ka,r display accuracy of the unit's newest signed test that measured it (B3.07); null when none did.</summary>
+    public static MeasuredUnitValue? LastDisplayAccuracy(int unitId, string quantity) =>
+        SignedSessions(unitId).Select(s => DisplayAccuracy(s, quantity)).FirstOrDefault(v => v is not null);
 
     /// <summary>The unit's newest signed sessions with their results, newest first (at most <paramref name="take"/>).</summary>
     public static List<TestSession> SignedSessions(int unitId, int take = SessionsSearched)

@@ -95,7 +95,7 @@ public partial class TestSessionEditorView : UserControl
     private void AnchorDataMenu()
     {
         if (DataMenuButton.Flyout is not MenuFlyout menu) return;
-        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "ImportMeterFileItem"))
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name is "ImportMeterFileItem" or "ImportDoseReportItem" or "ShowKvWaveformItem"))
             item.CommandParameter = DataMenuButton;
     }
 

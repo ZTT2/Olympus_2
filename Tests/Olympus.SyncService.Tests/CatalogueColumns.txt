@@ -173,3 +173,16 @@ UnitReplacementPlans: ID UnitID EndOfSupport EndOfSupportSource ReplaceByYear Re
 EngineerFixes: ID TestIssueUid UnitUid LinkUid FollowUp UnitLabel ProblemText AskedBy EngineerName Company WorkDone Parts FixDate FileName ReceivedDate State DecidedBy DecidedDate DecisionNote ServiceCallUid Uid
 Regulations: ID Jurisdiction Modality Citation Title Requirement Url EffectiveDate ReviewDate ReviewedDate ReviewedBy Notes BuiltInKey CreatedDate ModifiedDate Uid
 RegulatoryRequirements: ID Jurisdiction Modality Topic Requirement LimitText Frequency Citation Url Status BuiltInKey CreatedDate ModifiedDate Uid
+SiteKeys: ID SiteID Kind Label Identifier HolderUserID HolderName OutDate DueBackDate ReturnedDate LostDate Notes Uid
+LoneWorkerCheckIns: ID UserID BuddyUserID SiteID Place StartedAt ExpectedEnd State EndedAt SendToken Uid
+OnCallRota: ID WeekStart UserID PersonName Phone Hours Notes Uid
+UnitDowntime: ID UnitID Kind ServiceCallID IssueID FromDate ToDate Reason Uid
+RadiationIncidents: ID SiteID UnitID Reference Kind EventDate DiscoveredAt Summary Facts PeopleTold DoseEstimate DoseReportID RuleKey CustomCitation CustomNoticeHours CustomReportDays NotifiedDate ReportSentDate StepsDone RootCause Actions ClosedDate ClosedBy CreatedBy CreatedDate Uid
+NmSurveys: ID SiteID Kind SurveyDate Area Nuclide Instrument Background Efficiency ReadingUnit ActionLevel Points SurveyedBy Notes Uid
+DecayStorageItems: ID SiteID Label Nuclide SealedDate HoldHalfLives SurveyDate Instrument Background SurfaceReading ReadingUnit SurveyedBy DisposedDate LabelsRemoved Notes Uid
+MrImplantChecks: ID SiteID Implant Manufacturer ModelNumber FieldStrengths MaxSfg WholeBodySar HeadSar B1Rms OperatingMode BoreType OtherConditions LabelSource CheckedDate CheckedBy Notes Uid
+TechniqueCharts: ID UnitID Title Receptor Outputs OutputDistanceCm BackscatterFactor Rows Notes ModifiedDate Uid
+ScatterMaps: ID UnitID Title Source RoomWidth RoomLength CentreX CentreY Distribution PatientsPerWeek ReadingUnit Points Staff Notes ModifiedDate Uid
+FetalDoseRequests: ID RequestID PatientMrn PatientName PatientBirthDate Reference ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID CreatedByName CreatedDate DoseReportID LetterFileName Letter AnsweredBy AnsweredDate Uid
+UnitDisplayFactors: ID UnitID Quantity Factor MeasuredDate SessionID Source SetBy SetDate Uid
+DoseExplainers: ID UnitID Code Content PublishedBy PublishedDate RevokedDate Uid

@@ -123,7 +123,7 @@ public partial class RecordCalibrationViewModel : ViewModelBase
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(CalibrationDate) or nameof(CalibrationDue) or nameof(CalibratedBy) or nameof(CertificateNumber)
             or nameof(Notes) or nameof(CertificateFile) or nameof(FactorText) or nameof(CostText) or nameof(TurnaroundText)
-            or nameof(UncertaintyLines) or nameof(CoverageText))
+            or nameof(UncertaintyLines) or nameof(CoverageText) or nameof(QualityFactorsText))
             IsDirty = true;
     }
 
@@ -186,6 +186,7 @@ public partial class RecordCalibrationViewModel : ViewModelBase
             else ValidationMessage = "Enter the coverage factor k as a number.";
         }
 
+        ValidationMessage ??= QualityFactorsProblem();
         if (ValidationMessage is not null) return;
         var calibration = new InstrumentCalibration
         {
@@ -201,6 +202,7 @@ public partial class RecordCalibrationViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Result = stored;
+        if (SaveQualityFactors() is { } factorsFailure) NotifyUser("Record Calibration", factorsFailure, false);
         IsDirty = false;
         _sheet.Close(saved: true);
     }

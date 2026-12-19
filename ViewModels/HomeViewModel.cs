@@ -226,9 +226,14 @@ public partial class HomeViewModel : PageViewModel
         });
     }
 
-    /// <summary>Opens a Client Dashboard row's site or unit in the Client Report Viewer, on the tab the row names.</summary>
+    /// <summary>Opens a Client Dashboard row's site or unit inside the unified Client Portal (falling back to the standalone viewer).</summary>
     internal void OpenClientDashboardDestination(ClientDashboardDestination destination)
     {
+        if (CurrentView is ClientDashboardViewModel portal)
+        {
+            portal.OpenInPortalReports(destination);
+            return;
+        }
         GoToClientReportViewer();
         if (CurrentView is ClientReportViewerViewModel viewer) viewer.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
     }
@@ -671,6 +676,7 @@ public partial class HomeViewModel : PageViewModel
                 if (!CanOpenPhysicistApplications) return;
                 Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards => WhenShown(() => boards.AddTaskCommand.Execute(null)));
                 break;
+            case SearchActionKind.MonitorPatterns: OpenMonitorPatterns(); break;   // B3.04
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
                 break;
@@ -720,47 +726,5 @@ public partial class HomeViewModel : PageViewModel
     {
         IsSearchOpen = false;
         SearchText = string.Empty;
-    }
-
-    [RelayCommand]
-    private void GoToResources()
-    {
-        if (!CanOpenEducationApplications) return;
-        Open(ApplicationPageNames.Resource, "Resources");
-    }
-
-    /// <summary>
-    /// The Admin page is only for access level 0. The account menu hides Administration for everyone else,
-    /// and this check stops it opening any other way.
-    /// </summary>
-    public static bool CanOpenAdmin => Permissions.Has(GlobalConfig.currentUser, Permission.ManageAccounts);
-
-    [RelayCommand]
-    private void GoToAdmin()
-    {
-        if (!CanOpenAdmin) return;
-        Open(ApplicationPageNames.Admin, "Administration");
-    }
-
-    /// <summary>Opens the Test Suites page (administrators only, like <see cref="CanOpenAdmin"/>).</summary>
-    [RelayCommand]
-    private void GoToTestSuites()
-    {
-        if (!CanOpenAdmin) return;
-        Open(ApplicationPageNames.TestSuites, "Test Suites");
-    }
-
-    /// <summary>Opens the Report Templates page (administrators only, like <see cref="CanOpenAdmin"/>).</summary>
-    [RelayCommand]
-    private void GoToReportTemplates()
-    {
-        if (!CanOpenAdmin) return;
-        Open(ApplicationPageNames.ReportTemplates, "Report Templates");
-    }
-
-    [RelayCommand]
-    private void GoToSettings()
-    {
-        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", WireSettings);
     }
 }

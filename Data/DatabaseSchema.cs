@@ -157,6 +157,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("PermissionOverrides", "TEXT"));
             // Q77: the modalities a client account is limited to (a JSON list; "All" or null for every modality; administrators set it).
             Db.EnsureColumns(connection, "Users", ("ClientModalities", "TEXT"));
+            // B3.10: the language of the account's client pages (en, es; null: English); the account sets its own.
+            Db.EnsureColumns(connection, "Users", ("Language", "TEXT"));
 
             SeedDefaultAdministrator(connection, administratorPasswordHash);
         }
@@ -180,6 +182,8 @@ public static class DatabaseSchema
         DoseMonitoringStudies.CreateTables();
         DoseReportNotifications.CreateTables();
         DoseExamPresets.CreateTables();
+        DisplayFactors.CreateTables();   // the units' KAP and Ka,r display factors (B3.07)
+        DoseExplainers.CreateTables();   // patient dose pages (B3.09)
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
         ReferenceComponents.CreateTables();
@@ -189,10 +193,12 @@ public static class DatabaseSchema
         TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
+        FetalDoseRequests.CreateTables();   // B3.08
         UnitDownMarks.CreateTables();   // a site marks a unit down or back (Q76)
         VisitRatings.CreateTables();   // a contact rates a visit (Q48)
         Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
+        UnitDowntime.CreateTables();   // days out of service (B3.06)
         RecordAttachments.CreateTables();
         EngineerAnswers.CreateTables();   // what service engineers answered through an expiring link (Q91)
         Models.Testing.PastResults.PastResultImports.CreateTables();   // past results from before Olympus (Q37, Q38)
@@ -210,12 +216,21 @@ public static class DatabaseSchema
         Models.Compliance.RegulatorInspections.CreateTables();
         Models.Compliance.TeamSkills.CreateTables();
         Models.Compliance.Logbook.CreateTables();
+        Models.RadiationSafety.RadiationIncidents.CreateTables();   // B3 G4: radiation and MR safety
+        Models.RadiationSafety.NmSurveys.CreateTables();
+        Models.RadiationSafety.DecayInStorage.CreateTables();
+        Models.RadiationSafety.MrImplantChecks.CreateTables();
+        Models.RadiationSafety.TechniqueCharts.CreateTables();
+        Models.RadiationSafety.ScatterMaps.CreateTables();
         Models.Testing.OpenTestTimes.CreateTables();   // Q19, local only
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();
         VisitTravel.CreateTables();
         Models.Money.MoneySchema.CreateTables();   // agreements, quotes, invoices, visit expenses (QoL D3)
         SiteAccess.CreateTables();   // a site's access and rules card (SWS.02)
+        SiteKeys.CreateTables();   // the keys and badges the practice holds for a site (B3.01)
+        OnCallRota.CreateTables();   // the weekly on-call physician (B3.03)
+        Models.LoneWorkerCheckIns.CreateTables();   // lone-worker check-ins (B3.02)
         SiteTestRules.CreateTables();   // a site's own test intervals and required tests (SWS.07)
         Models.Cbt.CbtLibrary.CreateTables();
         TestSchedule.CreateTables();

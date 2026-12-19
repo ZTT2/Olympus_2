@@ -37,6 +37,11 @@ public static class SiteWorkspaceViewStore
 
     public static void SaveShowUnitTrends(bool show) => Write("UnitTrends", show ? "on" : "off");
 
+    /// <summary>Whether the account uses lone-worker check-in (B3.02; off unless turned on in the site's menu).</summary>
+    public static bool LoadLoneWorker() => Read("LoneWorker") == "on";
+
+    public static void SaveLoneWorker(bool on) => Write("LoneWorker", on ? "on" : "off");
+
     private static string? Read(string name)
     {
         if (Key(name) is not { } key) return null;

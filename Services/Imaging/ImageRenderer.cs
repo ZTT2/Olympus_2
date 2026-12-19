@@ -23,58 +23,87 @@ public static class ImageRenderer
     /// </summary>
     public static byte[] ToBgra(ImageFrame f, WindowLevel wl, bool invert, ColourLut? lut = null)
     {
+        var bytes = new byte[f.Width * f.Height * 4];
+        FillBgra(f, wl, invert, lut, bytes);
+        return bytes;
+    }
+
+    /// <summary>Frames at least this many pixels are filled in parallel (a DX or mammography frame on a window/level drag).</summary>
+    private const int ParallelPixels = 1 << 20;
+
+    /// <summary>
+    /// <see cref="ToBgra"/> into <paramref name="destination"/> (at least width × height × 4 bytes), so a window/level drag
+    /// reuses one buffer instead of allocating a frame-sized array per step. Same bytes as <see cref="ToBgra"/>.
+    /// </summary>
+    public static void FillBgra(ImageFrame f, WindowLevel wl, bool invert, ColourLut? lut, byte[] destination)
+    {
         var n = f.Width * f.Height;
-        var bytes = new byte[n * 4];
+        if (destination.Length < n * 4) throw new ArgumentException("The buffer is smaller than the frame.", nameof(destination));
         var flip = invert ^ f.InvertDisplay;
+        // One 32-bit store per pixel: B, G, R, A in memory order on the little-endian machines Olympus runs on.
         if (f.Rgb is { } rgb)
         {
-            for (var i = 0; i < n; i++)
+            ForRanges(n, f.Width, (from, to) =>
             {
-                var c = rgb[i];
-                bytes[i * 4] = (byte)(c & 0xFF);
-                bytes[i * 4 + 1] = (byte)((c >> 8) & 0xFF);
-                bytes[i * 4 + 2] = (byte)((c >> 16) & 0xFF);
-                bytes[i * 4 + 3] = 0xFF;
-            }
-            return bytes;
+                var pixels = MemoryMarshal.Cast<byte, uint>(destination.AsSpan(0, n * 4));
+                for (var i = from; i < to; i++) pixels[i] = (rgb[i] & 0xFFFFFFu) | 0xFF000000u;
+            });
+            return;
         }
-        var values = f.Values;
+
+        // The colour of each grey level 0–255: grey, or the LUT's colour when a LUT other than Grey is given.
         var palette = lut is null || IsGreyLut(lut) ? null : lut.Argb;
-        // Integer frames (most CT and MR) map through a 64 k table: one window function per grey value, not per pixel.
-        byte[]? greyTable = null;
+        var colours = new uint[256];
+        for (var g = 0; g < 256; g++)
+            colours[g] = palette is null ? (uint)g * 0x010101u | 0xFF000000u : (palette[g] & 0xFFFFFFu) | 0xFF000000u;
+
+        var values = f.Values;
         if (f.IsIntegerValued)
         {
-            greyTable = new byte[65536];
-            for (var v = 0; v < greyTable.Length; v++)
+            // Integer frames (most CT and MR) map through a 64 k table: one window function per value, not per pixel.
+            var table = new uint[65536];
+            for (var v = 0; v < table.Length; v++)
             {
                 var g = wl.Map(v + short.MinValue);
-                greyTable[v] = flip ? (byte)(255 - g) : g;
+                table[v] = colours[flip ? 255 - g : g];
             }
+
+            ForRanges(n, f.Width, (from, to) =>
+            {
+                var pixels = MemoryMarshal.Cast<byte, uint>(destination.AsSpan(0, n * 4));
+                for (var i = from; i < to; i++) pixels[i] = table[(int)values[i] - short.MinValue];
+            });
+            return;
         }
-        for (var i = 0; i < n; i++)
+
+        ForRanges(n, f.Width, (from, to) =>
         {
-            byte g;
-            if (greyTable is not null) g = greyTable[(int)values[i] - short.MinValue];
-            else
+            var pixels = MemoryMarshal.Cast<byte, uint>(destination.AsSpan(0, n * 4));
+            for (var i = from; i < to; i++)
             {
-                g = wl.Map(values[i]);
-                if (flip) g = (byte)(255 - g);
+                var g = wl.Map(values[i]);
+                pixels[i] = colours[flip ? 255 - g : g];
             }
-            if (palette is not null)
-            {
-                var c = palette[g];
-                bytes[i * 4] = (byte)(c & 0xFF);
-                bytes[i * 4 + 1] = (byte)((c >> 8) & 0xFF);
-                bytes[i * 4 + 2] = (byte)((c >> 16) & 0xFF);
-                bytes[i * 4 + 3] = 0xFF;
-                continue;
-            }
-            bytes[i * 4] = g;
-            bytes[i * 4 + 1] = g;
-            bytes[i * 4 + 2] = g;
-            bytes[i * 4 + 3] = 0xFF;
+        });
+    }
+
+    /// <summary>Runs <paramref name="fill"/> over [0, <paramref name="n"/>): at once for a small frame, else in blocks of whole rows on the pool.</summary>
+    private static void ForRanges(int n, int width, Action<int, int> fill)
+    {
+        if (n < ParallelPixels || Environment.ProcessorCount < 2)
+        {
+            fill(0, n);
+            return;
         }
-        return bytes;
+
+        var rows = n / Math.Max(1, width);
+        var blockRows = Math.Max(16, rows / (Environment.ProcessorCount * 4));
+        var blocks = (rows + blockRows - 1) / blockRows;
+        System.Threading.Tasks.Parallel.For(0, blocks, b =>
+        {
+            var from = b * blockRows * width;
+            fill(from, Math.Min(n, from + blockRows * width));
+        });
     }
 
     /// <summary>True for the Grey LUT (by reference or by name), which leaves the grey output unchanged.</summary>

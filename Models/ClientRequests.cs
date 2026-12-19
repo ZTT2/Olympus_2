@@ -42,11 +42,30 @@ public sealed record ClientRequest(
     public bool IsAcknowledged => Status == ClientWrites.Acknowledged;
     public bool IsRetest => Kind == ClientRequests.Retest;
 
+    /// <summary>The site asks for a fetal dose estimate (B3.08): the patient is in its <see cref="FetalDoseRequests"/> row, not here.</summary>
+    public bool IsFetalDose => FetalDoseWrites.IsFetalDose(Kind);
+
+    /// <summary>A fetal dose request's answer-by day (its PreferredTo).</summary>
+    public DateTime? DueDate => IsFetalDose ? PreferredTo : null;
+
+    /// <summary>The turnaround clock of an open fetal dose request: "Due today", "Due in 3 days", "1 day overdue"; null otherwise.</summary>
+    public string? DueText(DateTime today) => IsFetalDose && IsOpen && DueDate is { } due
+        ? (due.Date - today.Date).Days switch
+        {
+            0 => "Due today",
+            1 => "Due tomorrow",
+            > 1 and var days => $"Due in {days} days",
+            var late => late == -1 ? "1 day overdue" : $"{-late} days overdue"
+        }
+        : null;
+
+    public bool IsOverdue(DateTime today) => IsFetalDose && IsOpen && DueDate is { } due && due.Date < today.Date;
+
     /// <summary>"Visit requested", "Retest requested", "Unit added: GE Optima (CT)", "Unit removed".</summary>
-    public string Title => IsUnitChange ? NewUnit is { } unit ? $"{Kind}: {unit.Label}" : Kind : IsRetest ? "Retest requested" : "Visit requested";
+    public string Title => IsFetalDose ? "Fetal dose estimate requested" : IsUnitChange ? NewUnit is { } unit ? $"{Kind}: {unit.Label}" : Kind : IsRetest ? "Retest requested" : "Visit requested";
 
     /// <summary>"Preferred 2026-12-14 to 2026-12-18", "No preferred dates".</summary>
-    public string PreferredText => IsUnitChange ? EventDate is { } on ? $"On {on.ToIsoDay()}" : "No date" : (PreferredFrom, PreferredTo) switch
+    public string PreferredText => IsFetalDose ? DueDate is { } by ? $"Answer by {by.ToIsoDay()}" : "No answer-by day" : IsUnitChange ? EventDate is { } on ? $"On {on.ToIsoDay()}" : "No date" : (PreferredFrom, PreferredTo) switch
     {
         ({ } from, { } to) when to.Date != from.Date => $"Preferred {from.ToIsoDay()} to {to.ToIsoDay()}",
         ({ } from, _) => $"Preferred {from.ToIsoDay()}",
@@ -207,6 +226,7 @@ public static partial class ClientRequests
         var request = Get(requestId) ?? throw new InvalidOperationException("That request no longer exists.");
         if (!request.IsOpen) throw new InvalidOperationException("Only an open request can be scheduled.");
         if (request.IsUnitChange) throw new InvalidOperationException("A reported unit change is accepted, not scheduled.");
+        if (request.IsFetalDose) throw new InvalidOperationException("A fetal dose request is answered with a letter, not scheduled.");
         var day = VisitDay(request, today);
         var unit = request.UnitId is { } unitId ? EquipmentManager.GetUnit(unitId) : null;
         var site = EquipmentManager.GetSites().FirstOrDefault(s => s.SiteID == request.SiteId);

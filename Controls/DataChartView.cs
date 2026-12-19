@@ -58,8 +58,21 @@ public sealed class DataChartView : Control
         ThemeService.Changed -= InvalidateVisual;
     }
 
-    private IBrush Brush(string key) =>
-        this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush brush ? brush : Brushes.Gray;
+    private static readonly Typeface LabelFace = new(FontFamily.Default);
+
+    /// <summary>Theme brushes already looked up during the current render; cleared at the start of each render so a theme switch is always picked up.</summary>
+    private readonly Dictionary<string, IBrush> _renderBrushes = new();
+
+    /// <summary>The caption font size looked up during the current render (null until first needed).</summary>
+    private double? _renderCaptionSize;
+
+    private IBrush Brush(string key)
+    {
+        if (_renderBrushes.TryGetValue(key, out var cached)) return cached;
+        var brush = this.TryFindResource(key, ActualThemeVariant, out var value) && value is IBrush found ? found : Brushes.Gray;
+        _renderBrushes[key] = brush;
+        return brush;
+    }
 
     private double Size(string key, double fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out var value) && value is double d && d > 0 ? d : fallback;
@@ -68,7 +81,7 @@ public sealed class DataChartView : Control
     private IBrush SeriesBrush(int index) => Brush($"ChartSeries{index % 8 + 1}");
 
     private FormattedText Label(string text, IBrush brush) =>
-        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default), Size("FontSizeCaption", 12), brush);
+        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFace, _renderCaptionSize ??= Size("FontSizeCaption", 12), brush);
 
     private void DrawText(DrawingContext context, string text, double x, double y, IBrush brush, string anchor = "middle")
     {
@@ -81,6 +94,8 @@ public sealed class DataChartView : Control
     {
         base.Render(context);
         if (Chart is not { } chart || Bounds.Width < 40 || Bounds.Height < 40) return;
+        _renderBrushes.Clear();
+        _renderCaptionSize = null;
         var plot = chart.Plot;
         var ink = Brush("ForegroundColor");
         var muted = Brush("MutedForegroundColor");
@@ -139,8 +154,8 @@ public sealed class DataChartView : Control
         if (!bar) (xLo, xHi, xStep) = DataChartBlock.XAxis(points.Select(p => p.X).ToList());
         double X(double v) => left + (v - xLo) / (xHi - xLo) * (right - left);
 
-        var gridPen = new Pen(gridBrush, 1);
-        var axisPen = new Pen(muted, 1);
+        var gridPen = DrawingCache.GetPen(gridBrush, 1);
+        var axisPen = DrawingCache.GetPen(muted, 1);
         foreach (var t in DataChartBlock.Ticks(yLo, yHi, yStep))
         {
             context.DrawLine(gridPen, new Point(left, Y(t)), new Point(right, Y(t)));
@@ -205,7 +220,7 @@ public sealed class DataChartView : Control
                 var brush = SeriesBrush(k);
                 if (s.Style is "line" or "dashed" && s.Points.Count > 1)
                 {
-                    var pen = new Pen(brush, 2, s.Style == "dashed" ? new DashStyle(new double[] { 4, 3 }, 0) : null);
+                    var pen = DrawingCache.GetPen(brush, 2, s.Style == "dashed" ? DrawingCache.Dash43 : null);
                     for (var i = 1; i < s.Points.Count; i++)
                         context.DrawLine(pen, new Point(X(s.Points[i - 1].X), Y(s.Points[i - 1].Y)), new Point(X(s.Points[i].X), Y(s.Points[i].Y)));
                 }
@@ -214,7 +229,7 @@ public sealed class DataChartView : Control
                 {
                     var x1 = s.Points.Min(p => p.X);
                     var x2 = s.Points.Max(p => p.X);
-                    context.DrawLine(new Pen(brush, 1.5, new DashStyle(new double[] { 4, 3 }, 0)),
+                    context.DrawLine(DrawingCache.GetPen(brush, 1.5, DrawingCache.Dash43),
                         new Point(X(x1), Y(fit.Slope * x1 + fit.Intercept)), new Point(X(x2), Y(fit.Slope * x2 + fit.Intercept)));
                 }
             }
@@ -222,7 +237,7 @@ public sealed class DataChartView : Control
         foreach (var l in plot.Lines)
         {
             var brush = l.Style == "dashed" ? limit : muted;
-            context.DrawLine(new Pen(brush, 1.5, l.Style == "dashed" ? new DashStyle(new double[] { 4, 3 }, 0) : null), new Point(left, Y(l.Value)), new Point(right, Y(l.Value)));
+            context.DrawLine(DrawingCache.GetPen(brush, 1.5, l.Style == "dashed" ? DrawingCache.Dash43 : null), new Point(left, Y(l.Value)), new Point(right, Y(l.Value)));
             if (l.Label.Length > 0) DrawText(context, l.Label, right - 2, Y(l.Value) - lineHeight / 2 - 1, brush, "end");
         }
 
@@ -245,7 +260,7 @@ public sealed class DataChartView : Control
         double X(double v) => left + (v - lo) / (hi - lo) * (right - left);
         var lineHeight = Label("0", ink).Height;
 
-        context.DrawLine(new Pen(ink, 1.5), new Point(left, axis), new Point(right, axis));
+        context.DrawLine(DrawingCache.GetPen(ink, 1.5), new Point(left, axis), new Point(right, axis));
         var markers = plot.Series.SelectMany((s, k) => s.Points.Select(p => (Brush: SeriesBrush(k), X: X(p.Y),
             Text: s.Label.Length > 0 ? $"{s.Label} {DataChartBlock.Short(p.Y)}" : DataChartBlock.Short(p.Y)))).ToList();
         var rows = DataChartBlock.LabelRows(markers.Select(m => (m.X, m.Text)).ToList());
@@ -253,7 +268,7 @@ public sealed class DataChartView : Control
         {
             var (brush, x, text) = markers[i];
             var labelY = axis - 10 - lineHeight / 2 - rows[i] * lineHeight;
-            context.DrawLine(new Pen(brush, 1), new Point(x, axis), new Point(x, labelY + lineHeight / 2));
+            context.DrawLine(DrawingCache.GetPen(brush, 1), new Point(x, axis), new Point(x, labelY + lineHeight / 2));
             context.DrawEllipse(brush, null, new Point(x, axis), 4.5, 4.5);
             DrawText(context, text, x, labelY, ink);
         }
@@ -264,7 +279,7 @@ public sealed class DataChartView : Control
         {
             var (l, x, text) = ticks[i];
             var brush = l.Style == "dashed" ? limit : muted;
-            context.DrawLine(new Pen(brush, 1.5, l.Style == "dashed" ? new DashStyle(new double[] { 4, 3 }, 0) : null), new Point(x, axis - 5), new Point(x, axis + 10));
+            context.DrawLine(DrawingCache.GetPen(brush, 1.5, l.Style == "dashed" ? DrawingCache.Dash43 : null), new Point(x, axis - 5), new Point(x, axis + 10));
             DrawText(context, text, x, axis + 12 + lineHeight / 2 + tickRows[i] * lineHeight, brush);
         }
     }
@@ -296,7 +311,7 @@ public sealed class DataChartView : Control
                 g.ArcTo(new Point(jx, jy), new Size(inner, inner), 0, false, SweepDirection.CounterClockwise);
                 g.EndFigure(true);
             }
-            context.DrawGeometry(SeriesBrush(series), new Pen(background, 1.5), geometry);
+            context.DrawGeometry(SeriesBrush(series), DrawingCache.GetPen(background, 1.5), geometry);
             var mid = (from + to) / 2;
             var (lx, ly) = DataChartBlock.DialPoint(cx, cy, outer + 8, mid);
             DrawText(context, DataChartBlock.GaugeLabel(label, value, unit), lx, ly - (mid is >= 0.4 and <= 0.6 ? lineHeight / 2 : 0), ink,

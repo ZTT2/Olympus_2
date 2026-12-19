@@ -32,3 +32,7 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
   More Linux-only failures seen by workers: SimMedRemoteTests x2 (no sockets), TestingDialogExtras photo name,
   TextHelperStoredBytes (timezone), ExportSchedule CSV line endings, ShieldingMaterialName hash, MissingDatabase.
 - Disk: each worktree with a build is 5-11 GB; allowance ~69 GB. Remove merged worktrees promptly.
+- 2026-12-19: batch 3 wave 1 landed on master first (2.109.0, SyncSchema 79-81, D383-D387). Wave 1 renumbered at merge:
+  version 2.110.0, SyncSchema 82 (G2 image hashes) and 83 (G3 patient size, local only), D388 (G2), D389 (G3).
+  Test failures that also fail on master (checked on origin/master a3d0f2a): InputPageEntryViewTests x2,
+  NativePixelReaderTests import, DesignerViewsTests graph view, UiStyleServiceTests.No_style_moves_a_control parts 3/5/6(/9).
