@@ -20,7 +20,7 @@ public class FetalDoseRequestTests
     public void Only_the_asking_account_and_staff_see_the_patient_and_the_letter_goes_back_to_it()
     {
         using var seed = new ClientSiteSeed();
-        Assert.True(FetalDoseRequests.PatientDetailsOn);   // on by default (D-NEW-B3G2a)
+        Assert.True(FetalDoseRequests.PatientDetailsOn);   // on by default (D384)
         var client = seed.AddAccount("jo", AccessLevels.Client);
         var colleague = seed.AddAccount("kim", AccessLevels.Client);
         Assert.Throws<UnauthorizedAccessException>(() => FetalDoseRequests.Ask(Ask(seed), Now));   // staff don't ask themselves

@@ -34,7 +34,7 @@ public sealed partial class FetalDoseRequestViewModel : ViewModelBase
     public IReadOnlyList<ReportSite> Sites { get; }
 
     /// <summary>
-    /// The practice takes the patient's MRN, name and birth date with a request (D-NEW-B3G2a, Administration › Practice). Off: the form asks only
+    /// The practice takes the patient's MRN, name and birth date with a request (D384, Administration › Practice). Off: the form asks only
     /// for the site's own reference.
     /// </summary>
     public bool AsksForPatient { get; }

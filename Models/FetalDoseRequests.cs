@@ -97,7 +97,7 @@ public static class FetalDoseRequests
     }
 
     /// <summary>
-    /// True when the practice lets a site send the patient's MRN, name and birth date (D-NEW-B3G2a). On by default; an administrator may turn it
+    /// True when the practice lets a site send the patient's MRN, name and birth date (D384). On by default; an administrator may turn it
     /// off, and the site then sends only its own reference. The sync service enforces the same setting.
     /// </summary>
     public static bool PatientDetailsOn => FetalDoseWrites.IsPatientDetailsOnValue(AppSettings.Get(FetalDoseWrites.PatientDetailsSettingKey));

@@ -62,7 +62,7 @@ public static class FetalDoseLetters
         "Yours sincerely,\n\n{physicist}\nMedical physicist";
 
     /// <summary>
-    /// The letter that goes back to a site while the practice keeps patient details off the sync server (D-NEW-B3G2a): only the site's reference,
+    /// The letter that goes back to a site while the practice keeps patient details off the sync server (D384): only the site's reference,
     /// the exam date, the dose and its context; no name, MRN, date of birth or notes. Null when the report has no fetal dose result.
     /// </summary>
     public static LetterDraft? ForReference(DoseReport report, string? siteName, string reference)

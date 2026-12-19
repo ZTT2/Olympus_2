@@ -31,7 +31,7 @@ public static class AdministratorTables
             "BadgeInvestigationLevels", "CeCreditsPerCbtItem",   // Q45, Q41
             "NmWipeActionLevels",   // B3.16: the practice's suggested wipe-test action levels
             ExpiringLinks.SettingKey,   // Q87, Q91
-            FetalDoseWrites.PatientDetailsSettingKey,   // B3.08, D-NEW-B3G2a
+            FetalDoseWrites.PatientDetailsSettingKey,   // B3.08, D384
             "DefaultReleaseID", "PeerReviewRequired", ReviewWrites.ReviewerRuleKey, "MessageAnswerDays", "SuitePublishApproval", "RequirementDatasetVerified", "DevicePartTags",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }.Concat(MoneyTables.SettingKeys).ToFrozenSet(StringComparer.Ordinal);

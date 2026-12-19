@@ -4,7 +4,7 @@ using Olympus_2.Models;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Administration › Practice › Fetal Dose Requests (D-NEW-B3G2a): whether a site sends the patient's MRN, name and birth date with a request.
+/// Administration › Practice › Fetal Dose Requests (D384): whether a site sends the patient's MRN, name and birth date with a request.
 /// On by default (Zack, 2026-12-19). Off, the site sends its own reference and the sync service refuses patient values. Saved at once, like the other practice switches.
 /// </summary>
 public partial class AdminViewModel

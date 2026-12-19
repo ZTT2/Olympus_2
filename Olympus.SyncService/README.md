@@ -28,7 +28,7 @@ catalogue (decision Q20, 28 Nov 2026), so signing in on a new installation needs
 ## Patient data
 
 Patient data stays anonymised (D28) in what the service stores and logs, with one exception: a fetal dose request (`FetalDoseRequests`,
-D-NEW-B3G2a, approved 2026-12-19) carries the patient's MRN, name and birth date and the answer letter (a PDF) while the practice setting
+D384, approved 2026-12-19) carries the patient's MRN, name and birth date and the answer letter (a PDF) while the practice setting
 `FetalDosePatientDetails` is on (the default). Only the account that asked and staff pull that row. History, conflict and deleted copies of it
 never keep those values or the letter, only the letter's SHA-256 and who answered (`FetalDoseWriteCheck.WithoutPatient`); only the live row does.
 With the setting off the service refuses the patient columns from every account, and turning it off clears them from every stored request (a new

@@ -28,7 +28,7 @@
                 <TextBlock Classes="Caption" Text="{Binding SiteName}" IsVisible="{Binding !HasSeveralSites}" />
 
                 <TextBlock Classes="GroupLabel" Text="PATIENT" />
-                <!-- D-NEW-B3G2a: without the practice's patient details setting, only the site's own reference -->
+                <!-- D384: without the practice's patient details setting, only the site's own reference -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AsksForReference}">
                     <TextBox x:Name="ReferenceBox" shadUi:ControlAssist.Label="Your reference *" Text="{Binding Reference}" MaxLength="{Binding MaxReferenceLength}"
                              PlaceholderText="For example, your log number" Classes.Error="{Binding MrnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

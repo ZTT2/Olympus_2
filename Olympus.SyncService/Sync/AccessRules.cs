@@ -45,7 +45,7 @@ public static class AccessRules
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
         // B3.10: an account's language is empty or one the client pages have, whoever writes it.
         if (table.Name == "Users" && !ClientLanguages.IsValidValue(SyncPayload.Row(merged)[ClientLanguages.Column])) return false;
-        // D-NEW-B3G2a: a fetal dose request names its patient only while the practice allows it, keeps its request and asker, and keeps an answered
+        // D384: a fetal dose request names its patient only while the practice allows it, keeps its request and asker, and keeps an answered
         // letter unless it is answered again; from any account, administrators included (FetalDoseWriteCheck).
         if (FetalDoseWriteCheck.Covers(table.Name) && !FetalDoseWriteCheck.Allows(account, merged, stored, storedPayload, rows)) return false;
         // B3.09: a patient dose page has a code as made, no other live page's, and content the page can show.

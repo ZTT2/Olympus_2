@@ -7,7 +7,7 @@ using Olympus.SyncService.Data;
 namespace Olympus.SyncService.Sync;
 
 /// <summary>
-/// The service's check on fetal dose requests (B3.08, D-NEW-B3G2a), for every account, administrators included: the patient only while the
+/// The service's check on fetal dose requests (B3.08, D384), for every account, administrators included: the patient only while the
 /// practice allows it (<see cref="FetalDoseWrites.PatientDetailsProblem"/>); the request and the account that asked never change once stored, so
 /// nobody moves a patient to another account; and a letter, once answered, changes only with a new <c>AnsweredDate</c> (a deliberate re-answer).
 /// When the practice turns patient details off, <see cref="ClearPatients"/> empties the patient of every live row. History, conflicts and deleted
