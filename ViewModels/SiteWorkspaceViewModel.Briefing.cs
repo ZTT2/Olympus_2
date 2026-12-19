@@ -68,11 +68,13 @@ public sealed partial class SiteWorkspaceViewModel
         var day = r.Today;
         var name = r.Site.Name.TextOr("Site");
         var saved = await ExportService.SaveAsync(null, "Save briefing sheet", VisitBriefing.FileName(name, day), ExportService.PdfFile,
-            () => Task.Run(() =>
+            () => Task.Run(async () =>
             {
-                var modalities = VisitBriefing.DueUnits(r.Units, day).Select(d => d.Unit.Modality).Distinct().ToList();
+                var due = VisitBriefing.DueUnits(r.Units, day);
+                var modalities = due.Select(d => d.Unit.Modality).Distinct().ToList();
                 var packing = VisitPackingList.Read(modalities, day, GlobalConfig.currentUser?.UserId);
-                return VisitBriefing.Pdf(BriefingData(r, day, packing), PracticeBrandManager.LoadLetterhead());
+                var lore = await ModelLoreBriefing.ForAsync(due.Select(d => d.Unit));
+                return VisitBriefing.Pdf(BriefingData(r, day, packing) with { ModelLore = lore }, PracticeBrandManager.LoadLetterhead());
             }));
         if (saved is not null) NotifyUser("Briefing Sheet", $"Saved {saved}");
     }, failure: "Could not make the briefing sheet.");
