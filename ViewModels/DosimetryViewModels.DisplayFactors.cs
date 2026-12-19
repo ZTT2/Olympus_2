@@ -66,7 +66,8 @@ public partial class DosimetryViewModel
             .Select(p => $"{p.Label} {p.Factor.Text}")
             .ToList();
         DisplayFactorText = parts.Count == 0 ? string.Empty
-            : (ApplyDisplayFactors ? "Display factors applied: " : "Display factors (not applied): ") + string.Join(" · ", parts) + ".";
+            : (ApplyDisplayFactors ? "Display factors applied to studies on or after the date each was measured: " : "Display factors (not applied): ")
+              + string.Join(" · ", parts) + ".";
     }
 
     /// <summary>Display Factors…: the scope's X-ray and fluoroscopy units with their factors and the ones their tests suggest.</summary>

@@ -24,7 +24,7 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
 
     private static readonly string SettingUid = SyncUid.Deterministic(AppSettingScope.Table, FetalDoseWrites.PatientDetailsSettingKey);
 
-    private PushChange Setting(string? value) =>
+    private PushChange Setting(JsonNode? value) =>
         Store.Find(SettingUid) is { } stored ? Up(AppSettingScope.Table, SettingUid, Row(("Value", value)), stored.Seq) : Up(AppSettingScope.Table, SettingUid, Row(("Value", value)));
 
     /// <summary>The practice's setting is on by default (no row); <paramref name="patientDetails"/> false has an administrator turn it off.</summary>
@@ -89,14 +89,50 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
         Assert.Contains(await _pat.PullAllAsync(), c => c.Uid == patient.Uid && c.Op == SyncOp.Upsert);
 
         // Staff answer: the letter goes into the row and the request is Answered.
-        var letter = Row(("LetterFileName", "Fetal dose letter.pdf"), ("Letter", new JsonObject { ["blob"] = Convert.ToBase64String("%PDF-1.7"u8.ToArray()) }),
+        var report = Up("DoseReports", NewUid(), Row(("SiteID", Link(_site)), ("ExamType", "Fetal dose"), ("ExamDate", "2026")));
+        Accepted(await _pat.PushOneAsync(report));
+        var letter = Row(("DoseReportID", Link(report.Uid!)), ("LetterFileName", "Fetal dose letter.pdf"), ("Letter", new JsonObject { ["blob"] = Convert.ToBase64String("%PDF-1.7"u8.ToArray()) }),
             ("AnsweredBy", "Pat"), ("AnsweredDate", "2026-11-09"));
         Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, letter, Store.Find(patient.Uid!)!.Seq, Clock.At(1))));
         Accepted(await _pat.PushOneAsync(Up("ClientRequests", request.Uid!, Row(("Status", FetalDoseWrites.Answered)), Store.Find(request.Uid!)!.Seq, Clock.At(1))));
         var mine = (await _client.PullAllAsync()).Last(c => c.Uid == patient.Uid);
         Assert.Equal("Fetal dose letter.pdf", mine.Row!["LetterFileName"]?.ToString());
-        Assert.Null(mine.Row["DoseReportID"]);   // hidden from the client
+        Assert.NotNull(Stored(patient.Uid!)["DoseReportID"]);
+        Assert.Null(mine.Row["DoseReportID"]);   // hidden from the client, its own row too
+        Assert.NotNull((await _pat.PullAllAsync()).Last(c => c.Uid == patient.Uid).Row!["DoseReportID"]);
         Assert.DoesNotContain(await _other.PullAllAsync(), c => c.Uid == patient.Uid);
+    }
+
+    [Fact]
+    public async Task History_conflicts_and_deleted_copies_keep_neither_the_patient_nor_the_letter()
+    {
+        await SetUpAsync();
+        var request = Request(_me);
+        var patient = Patient(request.Uid!, _me);
+        Assert.All((await _client.PushAsync(request, patient)).Results, Accepted);
+        var pdf = Convert.ToBase64String("%PDF-1.7 fetal letter"u8.ToArray());
+        Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("Letter", new JsonObject { ["blob"] = pdf }), ("AnsweredBy", "Pat")),
+            Store.Find(patient.Uid!)!.Seq, Clock.At(1))));
+        var seq = Store.Find(patient.Uid!)!.Seq;
+        Accepted(await _pat.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("AnsweredDate", "2026-11-09")), seq, Clock.At(2))));
+        // An older copy from another computer loses: the loser is kept as a conflict.
+        await _admin.PushOneAsync(Up(FetalDoseWrites.Table, patient.Uid!, Row(("AnsweredBy", "Admin")), seq, Clock.At(1)));
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Del(FetalDoseWrites.Table, patient.Uid!, Store.Find(patient.Uid!)!.Seq))).Status);
+
+        using var connection = _s.Get<SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Payload FROM Rows WHERE TableName = $t UNION ALL SELECT Payload FROM RowHistory WHERE TableName = $t " +
+                              "UNION ALL SELECT LoserPayload FROM Conflicts WHERE TableName = $t";
+        command.Parameters.AddWithValue("$t", FetalDoseWrites.Table);
+        var copies = 0;
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            copies++;
+            var text = reader.GetString(0);
+            foreach (var kept in new[] { "MRN-77", "Jane Example", "1990-02-03", pdf }) Assert.DoesNotContain(kept, text);
+        }
+        Assert.True(copies >= 3);
     }
 
     [Fact]
@@ -137,6 +173,10 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
             ("CreatedByName", "x"), ("CreatedDate", "2026-11-08 10:00:00")));
         Accepted(await _client.PushOneAsync(visit));
         Forbidden(await _client.PushOneAsync(Patient(visit.Uid!, _me)));                                         // not a fetal dose request
+        var withdrawn = Request(_me);
+        Accepted(await _client.PushOneAsync(withdrawn));
+        Accepted(await _client.PushOneAsync(Up("ClientRequests", withdrawn.Uid!, Row(("Status", ClientWrites.Withdrawn)), Store.Find(withdrawn.Uid!)!.Seq, Clock.At(1))));
+        Forbidden(await _client.PushOneAsync(Patient(withdrawn.Uid!, _me)));                                     // no longer open
     }
 
     [Fact]
@@ -178,6 +218,25 @@ public sealed class FetalDoseRequestWritesTests : IDisposable
         var third = Request(_me);
         Accepted(await _client.PushOneAsync(third));
         Accepted(await _client.PushOneAsync(Patient(third.Uid!, _me)));
+    }
+
+    [Theory]
+    [InlineData("0", false)]
+    [InlineData(" 0 ", false)]
+    [InlineData("false", false)]
+    [InlineData("Off", false)]
+    [InlineData("1", true)]
+    [InlineData("", true)]
+    public async Task The_setting_is_read_leniently_and_only_an_off_value_turns_patient_details_off(string value, bool on)
+    {
+        await SetUpAsync();
+        Accepted(await _admin.PushOneAsync(Setting(value)));
+        var request = Request(_me);
+        Accepted(await _client.PushOneAsync(request));
+        Assert.Equal(on ? ChangeStatus.Accepted : ChangeStatus.Rejected, (await _client.PushOneAsync(Patient(request.Uid!, _me))).Status);
+        Assert.True(FetalDoseWrites.IsOffValue(JsonValue.Create(false)));
+        Assert.True(FetalDoseWrites.IsOffValue(JsonValue.Create(0)));
+        Assert.False(FetalDoseWrites.IsOffValue(null));
     }
 
     [Fact]

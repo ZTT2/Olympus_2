@@ -134,14 +134,15 @@ public static class ClientWriteCheck
     }
 
     /// <summary>
-    /// True when the fetal dose row names a fetal dose request (the account's own: <see cref="ClientWriteRule.OwnLink"/>) that no other
-    /// live row names yet (B3.08).
+    /// True when the fetal dose row names an open or acknowledged fetal dose request (the account's own: <see cref="ClientWriteRule.OwnLink"/>)
+    /// that no other live row names yet (B3.08): a declined, withdrawn or answered request takes no patient.
     /// </summary>
     private static bool IsOwnFetalRequest(IRowWriter rows, string uid, JsonObject row)
     {
         if (SyncPayload.LinkUid(row, "RequestID") is not { } requestUid || rows.Find(requestUid) is not { Deleted: false, Table: "ClientRequests" } request) return false;
-        if (SyncPayload.Row(JsonNode.Parse(request.Payload)!.AsObject())["Kind"] is not JsonValue kind || !kind.TryGetValue<string>(out var k) || !FetalDoseWrites.IsFetalDose(k))
-            return false;
+        var fields = SyncPayload.Row(JsonNode.Parse(request.Payload)!.AsObject());
+        if (fields["Kind"] is not JsonValue kind || !kind.TryGetValue<string>(out var k) || !FetalDoseWrites.IsFetalDose(k)) return false;
+        if (fields["Status"] is not JsonValue status || !status.TryGetValue<string>(out var s) || s is not (ClientWrites.Open or ClientWrites.Acknowledged)) return false;
         return rows.LiveNaming(FetalDoseWrites.Table, null, "RequestID", [requestUid]).All(other => other == uid);
     }
 

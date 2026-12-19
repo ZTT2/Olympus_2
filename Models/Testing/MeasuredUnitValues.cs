@@ -122,14 +122,16 @@ public static class MeasuredUnitValues
     /// <summary>
     /// The KAP or Ka,r display accuracy a signed session measured (B3.07): a percent result (measured − displayed, in % of displayed) of a
     /// test whose name or id is about the displayed KAP (KAP, DAP, kerma-area) or the displayed air kerma (air kerma, Ka,r), and about
-    /// accuracy or the display; never a dose rate or a limit. Null for an unsigned session or one without it.
+    /// accuracy or the display; never a dose rate or a limit. Only a percent-error test whose readings are the measured values and whose targets
+    /// are the displayed ones (<see cref="MeasuresAgainstDisplay"/>) counts: any other result can't be turned into a factor, and the box is left
+    /// for typing. Null for an unsigned session or one without it.
     /// </summary>
     public static MeasuredUnitValue? DisplayAccuracy(TestSession session, string quantity)
     {
         if (session.SignedDate is null || session.Id is not { } id) return null;
         foreach (var r in session.Results)
         {
-            if (r.ResultValue is not { } value || r.Status == TestStatus.NotPerformed) continue;
+            if (r.ResultValue is not { } value || r.Status == TestStatus.NotPerformed || !MeasuresAgainstDisplay(r)) continue;
             var unit = r.ResultUnit ?? string.Empty;
             if (!unit.Contains('%') || unit.Contains("limit", StringComparison.OrdinalIgnoreCase)) continue;
             if (DisplayQuantityOf(r.TestId, r.TestName) != quantity) continue;
@@ -137,6 +139,20 @@ public static class MeasuredUnitValues
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// True when a result is (measured − displayed) ÷ displayed: the percent-error method, a target entered for every reading (the console's
+    /// displayed value of that exposure), and no reading named as the display (that would be the other way round).
+    /// </summary>
+    public static bool MeasuresAgainstDisplay(TestResult result)
+    {
+        if (!TestMethods.Is(result.Method, TestMethods.PercentError)) return false;
+        var readings = result.Inputs.Where(i => !i.Key.StartsWith(':') && !i.Key.EndsWith(":target", StringComparison.OrdinalIgnoreCase)
+                                                && !string.IsNullOrWhiteSpace(i.Value)).Select(i => i.Key).ToList();
+        if (readings.Count == 0) return false;
+        bool Shown(string key) => Regex.IsMatch(key, "display|console|indicat|shown", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        return readings.All(k => !Shown(k) && result.Inputs.TryGetValue(TestEvaluator.TargetKey(k), out var t) && !string.IsNullOrWhiteSpace(t));
     }
 
     /// <summary>KAP or Ka,r for a test of a display's accuracy by its id and name; null for any other test (a rate, a limit, a CTDIvol).</summary>

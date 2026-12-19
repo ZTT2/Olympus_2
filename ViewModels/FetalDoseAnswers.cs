@@ -37,10 +37,15 @@ public static class FetalDoseAnswers
         if (GlobalConfig.currentUser is not { } actor || FetalDoseRequests.For(request.Id) is not { DoseReportId: { } reportId } details
             || DoseReports.Get(reportId) is not { } report) return;
         var site = EquipmentManager.GetSites().Find(s => s.SiteID == request.SiteId)?.Name;
-        if (FetalDoseLetters.Draft(report, site, FetalDoseLetters.Physician) is not { } draft) return;
+        var detailsOn = FetalDoseRequests.PatientDetailsOn;
+        if ((detailsOn ? FetalDoseLetters.Draft(report, site, FetalDoseLetters.Physician) : FetalDoseLetters.ForReference(report, site, details.Reference ?? "-")) is not { } draft)
+            return;
         host.Dialog.CreateDialog("Send the fetal dose letter?",
-                $"The physician letter for {(details.PatientMrn is { Length: > 0 } mrn ? "MRN " + mrn : "reference " + details.Reference)} goes to {request.CreatedByName ?? "the person who asked"} as a PDF on your letterhead, " +
-                "and the request is marked Answered. Only they and your practice can open it. To change its wording first, use Fetal Dose Letter on the Dosimetry page.")
+                (detailsOn
+                    ? $"The physician letter for {(details.PatientMrn is { Length: > 0 } mrn ? "MRN " + mrn : "reference " + details.Reference)} goes to {request.CreatedByName ?? "the person who asked"} as a PDF on your letterhead, " +
+                      "and the request is marked Answered. Only they and your practice can open it. To change its wording first, use Fetal Dose Letter on the Dosimetry page."
+                    : $"A letter that names only the site's reference ({details.Reference}), the exam date and the dose goes to {request.CreatedByName ?? "the person who asked"} " +
+                      "as a PDF, and the request is marked Answered. Your practice keeps patient details off the sync server, so the letter holds no name, MRN or notes."))
             .WithPrimaryButton("Send Letter", () =>
             {
                 host.Dialog.Close(true);
@@ -54,6 +59,14 @@ public static class FetalDoseAnswers
     /// <summary>Builds the PDF of <paramref name="letter"/> and puts it in the request's row (also the Dosimetry page's letter sheet).</summary>
     public static bool Send(SiteReportHost host, ClientRequest request, DoseReport report, LetterDraft letter, User actor)
     {
+        // D-NEW-B3G2a: with patient details off, whatever was edited, only the reference letter leaves the practice (the service can't read a PDF).
+        if (!FetalDoseRequests.PatientDetailsOn)
+        {
+            var site = EquipmentManager.GetSites().Find(s => s.SiteID == request.SiteId)?.Name;
+            if (FetalDoseRequests.For(request.Id, actor)?.Reference is not { Length: > 0 } reference
+                || FetalDoseLetters.ForReference(report, site, reference) is not { } plain) return false;
+            letter = plain;
+        }
         var name = LetterDrafts.FileName("Fetal dose letter", DateTime.Today, FetalDoseLetters.Physician, report.ExamDate.ToIsoDay());
         if (!host.Try(Title, () => FetalDoseRequests.Answer(request.Id, name, LetterDrafts.Pdf(letter, DateTime.Today, PracticeBrandManager.LoadLetterhead()), actor, DateTime.Now),
                 null, "Could not send the letter.")) return false;

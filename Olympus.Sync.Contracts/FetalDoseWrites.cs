@@ -33,10 +33,17 @@ public static class FetalDoseWrites
     /// </summary>
     public const string PatientDetailsSettingKey = "FetalDosePatientDetails";
 
-    public static bool IsPatientDetailsOnValue(string? value) => value != Off;
+    public static bool IsPatientDetailsOnValue(string? value) => !IsOffValue(value is null ? null : JsonValue.Create(value));
 
     /// <summary>The stored value of <see cref="PatientDetailsSettingKey"/> that turns patient details off.</summary>
     public const string Off = "0";
+
+    /// <summary>
+    /// True when a synced value of the setting means off, read leniently so no spelling turns patient details on by mistake: 0, "0", " 0 ", false,
+    /// "false", "off", "no".
+    /// </summary>
+    public static bool IsOffValue(JsonNode? value) =>
+        value is JsonValue v && v.ToString().Trim().ToLowerInvariant() is "0" or "false" or "off" or "no";
 
     /// <summary>The columns that name the patient: only while <see cref="PatientDetailsSettingKey"/> is on.</summary>
     public static IReadOnlyList<string> PatientColumns { get; } = ["PatientMrn", "PatientName", "PatientBirthDate"];

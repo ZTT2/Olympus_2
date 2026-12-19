@@ -486,7 +486,7 @@ public static partial class SyncSchema
                       "(FetalDoseWrites; its own request only) and is the only client account that pulls it (owner, no client rows); staff read it, link the dose report " +
                       "they open from it (DoseReportID, hidden from the client) and put the letter in it (Letter, a PDF inside the row; AnsweredBy, AnsweredDate). " +
                       "PatientMrn, PatientName and PatientBirthDate arrive only while the practice setting FetalDosePatientDetails is on (D-NEW-B3G2a; on by default, off only as 0); off, the service refuses them " +
-                      "from every account and the site sends its own Reference instead."),
+                      "from every account and the site sends its own Reference instead. The service can't read the Letter PDF: the app sends a letter that names only the Reference while the setting is off (FetalDoseLetters.ForReference)."),
             Root("VisitRatings", B, "ID# SiteID>Sites SessionID>?TestSessions VisitDate Stars Comment RatedByUserID>?Users RatedByName RatedDate ModifiedDate",
                 natural: new[] { "SiteID", "VisitDate", "RatedByUserID" }, site: "SiteID", owner: "RatedByUserID",
                 note: "Q48: a contact's rating of a site visit (a site and a day), 1 to 5 with a line of text, after it acknowledged a report of that day (SessionID). One per visit and " +

@@ -23,8 +23,8 @@ public sealed record ReissueOutcome(int SessionId, bool Reissued, string? Proble
 /// Bulk reissue of signed reports (B3.11; glossary: reissue): signed test reports made with an older published version of a template are
 /// moved to the template's newest published version, so their PDF is drawn again with the corrected layout and the current letterhead.
 /// Each is an amendment: its version goes up by one, the reason and the template change are in the audit trail, and its readings, results,
-/// pass/fail and signature stay as they were. The earlier version can be drawn again from the audit trail's template version (published
-/// versions never change), and the dialog saves the reports as they are now as a ZIP first.
+/// pass/fail and signature stay as they were. The report as it was issued is kept with the test in the same transaction (a file on the test
+/// session, its SHA-256 in the audit trail), so the issued document is never lost; the dialog can also save all of them as a ZIP first.
 /// </summary>
 public static class ReportReissue
 {
@@ -81,7 +81,9 @@ public static class ReportReissue
     /// one refused report does not hold back the others. A report that changed meanwhile (unsigned, another template, already on the
     /// version) is left as it is and named in its outcome.
     /// </summary>
-    public static List<ReissueOutcome> Reissue(IReadOnlyList<int> sessionIds, int targetVersionId, string reason, DateTime nowUtc)
+    /// <param name="issued">Each report's PDF as it is now, by test session; a report without one is not reissued.</param>
+    public static List<ReissueOutcome> Reissue(IReadOnlyList<int> sessionIds, int targetVersionId, string reason, DateTime nowUtc,
+        IReadOnlyDictionary<int, byte[]> issued)
     {
         ClientAccess.EnsureCanEdit();
         Permissions.Ensure(Permission.SignTests, Permissions.SignRefusal);
@@ -106,6 +108,8 @@ public static class ReportReissue
                     : row.Template == targetVersionId ? "The report already uses this version."
                     : row.Template is { } from ? versions.ContainsKey(from) ? null : "The report uses another template."
                     : standard?.TemplateId == target.TemplateId ? null : "The report uses another template.";
+                if (refusal is null && (!issued.TryGetValue(id, out var pdf) || pdf.Length == 0))
+                    refusal = "The report as issued could not be made, so it was not reissued.";
                 if (refusal is not null)
                 {
                     outcomes.Add(new ReissueOutcome(id, false, refusal));
@@ -117,6 +121,12 @@ public static class ReportReissue
                 Db.Execute(transaction, "UPDATE TestSessions SET TemplateVersionID = $v, Version = $next, ModifiedDate = $now WHERE ID = $id AND Version = $old",
                     ("$v", targetVersionId), ("$next", next), ("$now", Db.Value(nowUtc)), ("$id", id), ("$old", row.Version));
                 var key = id.ToString(CultureInfo.InvariantCulture);
+                // The issued document, kept with the test before it changes (the ZIP is only a convenience).
+                var keptName = $"Report version {row.Version.ToString(CultureInfo.InvariantCulture)} as issued.pdf";
+                var keptPdf = issued[id];
+                RecordAttachments.Add(transaction, "TestSessions", id, keptName, keptPdf, nowUtc);
+                AuditTrail.Record(transaction, "TestSession", key, AuditTrail.Amended, "Report as issued", null,
+                    $"{keptName} (SHA-256 {Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(keptPdf))})", nowUtc);
                 AuditTrail.Record(transaction, "TestSession", key, AuditTrail.Amended, "Version", row.Version.ToString(CultureInfo.InvariantCulture),
                     next.ToString(CultureInfo.InvariantCulture), nowUtc);
                 AuditTrail.Record(transaction, "TestSession", key, AuditTrail.Amended, "Reason", null, text, nowUtc);
@@ -126,7 +136,7 @@ public static class ReportReissue
                 transaction.Commit();
                 outcomes.Add(new ReissueOutcome(id, true, null));
             }
-            catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or ArgumentException)
             {
                 Services.LogService.Error($"Reissue of test {id} failed", e);
                 outcomes.Add(new ReissueOutcome(id, false, "It could not be saved."));

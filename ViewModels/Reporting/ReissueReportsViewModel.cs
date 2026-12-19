@@ -110,15 +110,18 @@ public sealed partial class ReissueReportsViewModel : ViewModelBase
         ReissueCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>How the originals' ZIP is made and saved; tests replace them.</summary>
-    internal Func<IReadOnlyList<SignedReport>, IProgress<string>, CancellationToken, Task<byte[]>> MakeZip { get; set; } =
-        async (reports, progress, ct) => (await SignedReportArchive.BuildAsync(reports, progress, ct)).Zip;
+    /// <summary>How each report is drawn as it is now (kept with its test), and how the optional ZIP of them is made and saved; tests replace them.</summary>
+    internal Func<SignedReport, CancellationToken, Task<byte[]>> MakePdf { get; set; } = SignedReportArchive.IssuedCopyAsync;
+
+    internal Func<IReadOnlyList<SignedReport>, IReadOnlyDictionary<int, byte[]>, IProgress<string>, CancellationToken, Task<byte[]>> MakeZip { get; set; } =
+        async (reports, pdfs, progress, ct) => (await SignedReportArchive.BuildAsync(reports, progress, ct,
+            (report, _) => pdfs.TryGetValue(report.Session.Id ?? 0, out var pdf) ? Task.FromResult(pdf) : throw new InvalidOperationException("Not made."))).Zip;
 
     internal Func<Control?, string, byte[], Task<string?>> SaveZip { get; set; } = (anchor, name, zip) =>
         ExportService.SaveAsync(anchor, "Save the reports as they are now", name, ExportService.ZipFile, () => Task.FromResult(zip));
 
-    internal Func<IReadOnlyList<int>, int, string, List<ReissueOutcome>> Apply { get; set; } =
-        (ids, target, reason) => ReportReissue.Reissue(ids, target, reason, DateTime.UtcNow);
+    internal Func<IReadOnlyList<int>, int, string, IReadOnlyDictionary<int, byte[]>, List<ReissueOutcome>> Apply { get; set; } =
+        (ids, target, reason, issued) => ReportReissue.Reissue(ids, target, reason, DateTime.UtcNow, issued);
 
     private bool CanReissue() => !IsWorking && Target is not null && Chosen.Count > 0;
 
@@ -132,17 +135,45 @@ public sealed partial class ReissueReportsViewModel : ViewModelBase
         _cancel = new CancellationTokenSource();
         try
         {
+            // Every report as it is now: each is kept with its test when it is reissued (a report that can't be drawn is left as it is).
+            var reports = OriginalsOf(chosen);
+            var issued = new Dictionary<int, byte[]>();
+            for (var i = 0; i < reports.Count; i++)
+            {
+                if (_cancel.IsCancellationRequested) return;
+                ProgressText = $"Keeping report {i + 1} of {reports.Count} as issued…";
+                try
+                {
+                    if (reports[i].Session.Id is { } sessionId) issued[sessionId] = await MakePdf(reports[i], _cancel.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (InvalidOperationException e)
+                {
+                    NotDrawn(e);
+                }
+                catch (System.IO.IOException e)
+                {
+                    NotDrawn(e);
+                }
+                catch (ArgumentException e)
+                {
+                    NotDrawn(e);
+                }
+            }
+
             string? kept = null;
             if (SaveOriginals)
             {
                 var stop = false;
                 ValidationMessage = await AttemptAsync(async () =>
                 {
-                    var reports = OriginalsOf(chosen);
                     byte[] zip;
                     try
                     {
-                        zip = await MakeZip(reports, new Progress<string>(t => ProgressText = t), _cancel.Token);
+                        zip = await MakeZip(reports, issued, new Progress<string>(t => ProgressText = t), _cancel.Token);
                     }
                     catch (OperationCanceledException)
                     {
@@ -160,7 +191,7 @@ public sealed partial class ReissueReportsViewModel : ViewModelBase
             List<ReissueOutcome>? outcomes = null;
             var ids = chosen.Select(c => c.SessionId).ToList();
             var reason = Reason!.Trim();
-            ValidationMessage = await AttemptAsync(async () => outcomes = await Task.Run(() => Apply(ids, target.Id, reason)), "Could not reissue the reports.");
+            ValidationMessage = await AttemptAsync(async () => outcomes = await Task.Run(() => Apply(ids, target.Id, reason, issued)), "Could not reissue the reports.");
             if (ValidationMessage is not null || outcomes is null) return;
             var done = outcomes.Count(o => o.Reissued);
             var refused = outcomes.Where(o => !o.Reissued).ToList();
@@ -183,6 +214,8 @@ public sealed partial class ReissueReportsViewModel : ViewModelBase
         _cancel?.Cancel();
         _dialog.Close(this);
     }
+
+    private static void NotDrawn(Exception e) => Services.LogService.Warn("Reissue: a report could not be drawn as issued; it is left as it is.", e);
 
     /// <summary>The chosen reports as the archive makes them (each with its site, unit and stored session).</summary>
     private static List<SignedReport> OriginalsOf(IEnumerable<ReissueCandidate> chosen)

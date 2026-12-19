@@ -53,9 +53,16 @@ public class ReportReissueTests
             var candidate = Assert.Single(ReportReissue.Candidates(template.Id));
             Assert.Equal((old, 1), (candidate.SessionId, candidate.FromVersionNumber));
 
-            var outcomes = ReportReissue.Reissue(new[] { old, current, draftOnly }, v2, "Corrected the reference edition", DateTime.UtcNow);
+            var issued = new Dictionary<int, byte[]> { [old] = "%PDF-1.7 as issued"u8.ToArray(), [current] = [1], [draftOnly] = [1] };
+            var outcomes = ReportReissue.Reissue(new[] { old, current, draftOnly }, v2, "Corrected the reference edition", DateTime.UtcNow, issued);
 
             Assert.Equal(new[] { true, false, false }, outcomes.Select(o => o.Reissued));
+            // The report as issued stays with the test, its SHA-256 in the audit trail.
+            var kept = Assert.Single(RecordAttachments.For("TestSessions", old));
+            Assert.Equal($"Report version {before.Version} as issued.pdf", kept.FileName);
+            Assert.Equal("%PDF-1.7 as issued"u8.ToArray(), RecordAttachments.Data(kept.Id));
+            Assert.Contains(AuditTrail.For("TestSession", old.ToString()), e => e.Field == "Report as issued"
+                && e.NewValue!.Contains(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("%PDF-1.7 as issued"u8.ToArray()))));
             Assert.Equal("The report already uses this version.", outcomes[1].Problem);
             Assert.Equal("The test is not signed.", outcomes[2].Problem);
             var after = TestManager.GetSession(old)!;
@@ -68,6 +75,12 @@ public class ReportReissueTests
             Assert.Contains(audit, e => e.Action == AuditTrail.Amended && e.Field == "Reason" && e.NewValue == "Corrected the reference edition");
             Assert.Contains(audit, e => e.Field == "Report template version" && e.OldValue!.StartsWith("version 1") && e.NewValue!.StartsWith("version 2"));
             Assert.Empty(ReportReissue.Candidates(template.Id));
+
+            // Without the issued copy a report is not reissued.
+            var v3 = Publish(template.Id, "Limits follow the 2020 manual.");
+            var missing = ReportReissue.Reissue(new[] { old }, v3, "Again", DateTime.UtcNow, new Dictionary<int, byte[]>());
+            Assert.False(Assert.Single(missing).Reissued);
+            Assert.Equal(v2, TestManager.GetSession(old)!.TemplateVersionID);
         }
     }
 
@@ -82,11 +95,11 @@ public class ReportReissueTests
             var id = SignedSession(unit, v1, new DateTime(2026, 10, 1));
             var v2 = Publish(template.Id, "Two");
 
-            Assert.Throws<ArgumentException>(() => ReportReissue.Reissue(new[] { id }, v2, " ", DateTime.UtcNow));
+            Assert.Throws<ArgumentException>(() => ReportReissue.Reissue(new[] { id }, v2, " ", DateTime.UtcNow, new Dictionary<int, byte[]>()));
             GlobalConfig.currentUser = new User { Username = "client", AccessLevel = AccessLevels.Client };
             try
             {
-                Assert.ThrowsAny<UnauthorizedAccessException>(() => ReportReissue.Reissue(new[] { id }, v2, "Fix", DateTime.UtcNow));
+                Assert.ThrowsAny<UnauthorizedAccessException>(() => ReportReissue.Reissue(new[] { id }, v2, "Fix", DateTime.UtcNow, new Dictionary<int, byte[]>()));
             }
             finally
             {
@@ -112,10 +125,12 @@ public class ReportReissueTests
             string? savedName = null;
             var dialog = new ReissueReportsViewModel(new DialogManager(), template, ReportReissue.Target(template.Id), ReportReissue.Candidates(template.Id))
             {
-                MakeZip = (reports, _, _) => Task.FromResult(new byte[reports.Count]),
+                MakePdf = (report, _) => Task.FromResult(new byte[] { 1, 2, 3 }),
+                MakeZip = (reports, pdfs, _, _) => Task.FromResult(new byte[reports.Count + pdfs.Count]),
                 SaveZip = (_, name, _) => Task.FromResult<string?>(null),
-                Apply = (ids, _, _) =>
+                Apply = (ids, _, _, issued) =>
                 {
+                    Assert.All(ids, id => Assert.True(issued.ContainsKey(id)));   // each report as issued goes with it
                     applied.Add(ids);
                     return ids.Select(i => new ReissueOutcome(i, true, null)).ToList();
                 }

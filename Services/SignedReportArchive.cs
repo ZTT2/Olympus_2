@@ -88,6 +88,9 @@ public static class SignedReportArchive
         return (await Task.Run(() => RegulatoryPack.Zip(files, index), ct), files);
     }
 
+    /// <summary>A signed report drawn as it is now, the copy the client gets: what a reissue keeps with the test (B3.11).</summary>
+    public static Task<byte[]> IssuedCopyAsync(SignedReport report, CancellationToken ct) => ClientCopyAsync(report, ct);
+
     private static async Task<byte[]> ClientCopyAsync(SignedReport report, CancellationToken ct)
     {
         // Read again: the test could have been opened for a correction since the list was made.

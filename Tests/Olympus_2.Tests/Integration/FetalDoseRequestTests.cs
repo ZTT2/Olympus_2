@@ -140,4 +140,22 @@ public class FetalDoseRequestTests
         FetalDoseRequests.SetPatientDetails(true);
         Assert.True(FetalDoseRequests.PatientDetailsOn);
     }
+    [Fact]
+    public void The_letter_names_only_the_reference_when_patient_details_are_off()
+    {
+        var report = new DoseReport
+        {
+            PatientMrn = "MRN-77", PatientName = "Jane Example", PatientDob = new DateTime(1990, 2, 3), ExamType = DoseReport.Fetal,
+            ExamDate = new DateTime(2026, 9, 2), Physicist = "Dr Physicist", Notes = "Called Jane Example at home",
+            Results = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase) { [DoseWorksheet.FetalDose] = 12.5 }
+        };
+        var letter = Olympus_2.Services.FetalDoseLetters.ForReference(report, "Harbor Clinic", "A-17")!;
+        var text = letter.Subject + letter.Body + letter.Recipient;
+        Assert.Contains("A-17", text);
+        Assert.Contains("12.5", text);
+        Assert.Contains("2026-09-02", text);
+        foreach (var leak in new[] { "MRN-77", "Jane", "1990", "Called" }) Assert.DoesNotContain(leak, text);
+        report.Results = new Dictionary<string, double?>();
+        Assert.Null(Olympus_2.Services.FetalDoseLetters.ForReference(report, null, "A-17"));
+    }
 }

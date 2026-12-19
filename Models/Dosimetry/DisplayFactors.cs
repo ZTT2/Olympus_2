@@ -135,12 +135,19 @@ public static class DisplayFactors
     /// <summary>The unit's factor for the quantity, or null.</summary>
     public static DisplayFactor? For(int unitId, string quantity) => ForUnits(new[] { unitId }).GetValueOrDefault((unitId, quantity));
 
-    /// <summary>A study with its unit's factors applied to KAP and Ka,r (the stored study is not changed).</summary>
-    public static DoseMonitoringStudy Apply(DoseMonitoringStudy study, IReadOnlyDictionary<(int UnitId, string Quantity), DisplayFactor> factors) => study with
+    /// <summary>
+    /// A study with its unit's factors applied to KAP and Ka,r (the stored study is not changed). A factor corrects only studies on or after
+    /// the day it was measured: an earlier study, or one without a date, keeps its displayed values (the display may have been different then).
+    /// </summary>
+    public static DoseMonitoringStudy Apply(DoseMonitoringStudy study, IReadOnlyDictionary<(int UnitId, string Quantity), DisplayFactor> factors)
     {
-        KapGyCm2 = study.KapGyCm2 is { } kap && factors.TryGetValue((study.UnitId, Kap), out var k) ? kap * k.Factor : study.KapGyCm2,
-        AirKermaMgy = study.AirKermaMgy is { } kar && factors.TryGetValue((study.UnitId, Kar), out var a) ? kar * a.Factor : study.AirKermaMgy
-    };
+        bool Covers(DisplayFactor f) => study.StudyDate is { } date && date.Date >= f.MeasuredDate.Date;
+        return study with
+        {
+            KapGyCm2 = study.KapGyCm2 is { } kap && factors.TryGetValue((study.UnitId, Kap), out var k) && Covers(k) ? kap * k.Factor : study.KapGyCm2,
+            AirKermaMgy = study.AirKermaMgy is { } kar && factors.TryGetValue((study.UnitId, Kar), out var a) && Covers(a) ? kar * a.Factor : study.AirKermaMgy
+        };
+    }
 
     /// <summary>
     /// The factor a unit's signed test suggests for the quantity: its newest signed test that measured the display accuracy (measured

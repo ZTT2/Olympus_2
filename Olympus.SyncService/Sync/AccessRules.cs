@@ -201,8 +201,7 @@ public static class AccessRules
     /// </summary>
     internal static bool FetalPatientDetailsOn(IRowWriter? rows) =>
         !(rows?.Find(FetalSettingUid) is { Deleted: false } setting && string.Equals(setting.Table, AppSettingScope.Table, StringComparison.OrdinalIgnoreCase)
-          && SyncPayload.Row(JsonNode.Parse(setting.Payload)!.AsObject())["Value"] is JsonValue value && value.TryGetValue<string>(out var text)
-          && !FetalDoseWrites.IsPatientDetailsOnValue(text));
+          && FetalDoseWrites.IsOffValue(SyncPayload.Row(JsonNode.Parse(setting.Payload)!.AsObject())["Value"]));
 
     private static bool IsOwnProfileEdit(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
     {

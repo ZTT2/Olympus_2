@@ -16,8 +16,12 @@ namespace Olympus_2.Tests.ViewModels;
 /// <summary>B3.07: the units' KAP and Ka,r display factors: from the test, kept per unit, applied in Dose Monitoring and offered in the worksheet.</summary>
 public class DisplayFactorTests
 {
-    private static TestResult Result(string id, string name, double value, string unit) =>
-        new() { TestId = id, TestName = name, ResultValue = value, ResultUnit = unit, Status = TestStatus.Pass };
+    /// <summary>A percent-error result: the meter's reading as the value, the console's displayed value as its target.</summary>
+    private static TestResult Result(string id, string name, double value, string unit) => new()
+    {
+        TestId = id, TestName = name, ResultValue = value, ResultUnit = unit, Status = TestStatus.Pass, Method = TestMethods.PercentError,
+        Inputs = new(StringComparer.OrdinalIgnoreCase) { ["r1"] = "10.8", ["r1:target"] = "10" }
+    };
 
     private static TestSession Signed(params TestResult[] results) => new()
     {
@@ -43,6 +47,23 @@ public class DisplayFactorTests
         Assert.Equal(-10, MeasuredUnitValues.DisplayAccuracy(session, DisplayFactors.Kap)!.Value);
         Assert.Equal(1.08, DisplayFactors.FromPercentError(8), 9);
         Assert.Null(MeasuredUnitValues.DisplayAccuracy(new TestSession { Id = 1, Results = session.Results }, DisplayFactors.Kap));   // not signed
+    }
+
+    [Fact]
+    public void Only_a_percent_error_of_measured_against_displayed_suggests_a_factor()
+    {
+        TestResult Kap(Action<TestResult> change) { var r = Result("dap", "KAP display accuracy", -10, "%"); change(r); return r; }
+
+        Assert.True(MeasuredUnitValues.MeasuresAgainstDisplay(Kap(_ => { })));
+        var averaged = Kap(r => r.Method = TestMethods.Value);                                                   // a typed-in percentage
+        var noTarget = Kap(r => r.Inputs.Remove("r1:target"));                                                   // nothing to compare with
+        var displayAsReading = Kap(r => r.Inputs = new(StringComparer.OrdinalIgnoreCase) { ["displayed"] = "10", ["displayed:target"] = "10.8" });
+        var noReadings = Kap(r => r.Inputs = new(StringComparer.OrdinalIgnoreCase));
+        foreach (var r in new[] { averaged, noTarget, displayAsReading, noReadings })
+        {
+            Assert.False(MeasuredUnitValues.MeasuresAgainstDisplay(r));
+            Assert.Null(MeasuredUnitValues.DisplayAccuracy(Signed(r), DisplayFactors.Kap));                     // the box is left for typing
+        }
     }
 
     [Fact]
@@ -106,10 +127,10 @@ public class DisplayFactorTests
     {
         var factors = new Dictionary<(int, string), DisplayFactor>
         {
-            [(1, DisplayFactors.Kap)] = new(1, DisplayFactors.Kap, 0.9, DateTime.Today, null, "x"),
-            [(1, DisplayFactors.Kar)] = new(1, DisplayFactors.Kar, 1.1, DateTime.Today, null, "x")
+            [(1, DisplayFactors.Kap)] = new(1, DisplayFactors.Kap, 0.9, new DateTime(2026, 6, 12), null, "x"),
+            [(1, DisplayFactors.Kar)] = new(1, DisplayFactors.Kar, 1.1, new DateTime(2026, 3, 1), null, "x")
         };
-        var study = new DoseMonitoringStudy { UnitId = 1, Kind = "Projection", KapGyCm2 = 10, AirKermaMgy = 100 };
+        var study = new DoseMonitoringStudy { UnitId = 1, Kind = "Projection", StudyDate = new DateTime(2026, 6, 12, 9, 30, 0), KapGyCm2 = 10, AirKermaMgy = 100 };
         var other = study with { UnitId = 2 };
 
         var corrected = DisplayFactors.Apply(study, factors);
@@ -118,6 +139,11 @@ public class DisplayFactorTests
         Assert.Equal(110, corrected.AirKermaMgy!.Value, 9);
         Assert.Equal(10, study.KapGyCm2);
         Assert.Equal(other, DisplayFactors.Apply(other, factors));
+
+        var earlier = DisplayFactors.Apply(study with { StudyDate = new DateTime(2026, 6, 11) }, factors);   // before the KAP factor was measured
+        Assert.Equal(10, earlier.KapGyCm2);
+        Assert.Equal(110, earlier.AirKermaMgy!.Value, 9);
+        Assert.Equal(study with { StudyDate = null }, DisplayFactors.Apply(study with { StudyDate = null }, factors));   // no date: as displayed
     }
 
     [Fact]

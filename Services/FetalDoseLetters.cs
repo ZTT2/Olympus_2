@@ -53,6 +53,35 @@ public static class FetalDoseLetters
                 ? "Between 50 and 100 mGy, the risk is small; ICRP Publication 84 states that termination of pregnancy is not justified on radiation risk below 100 mGy. A risk assessment by the physicist follows."
                 : "At 100 mGy or more, effects depend on gestational age and dose (ICRP Publication 84). A detailed, individual risk assessment is needed.";
 
+    private const string ReferenceTemplate =
+        "Dear Colleague,\n\n" +
+        "Re: your fetal dose request, your reference {reference}\n\n" +
+        "The {exam} examination on {examDate}[[ at {site}]] gave an estimated dose to the embryo or fetus of {dose} mGy[[ ({method})]].\n\n" +
+        "{context}\n\n" +
+        "Please match this letter to your patient by your reference. Contact us with any questions.\n\n" +
+        "Yours sincerely,\n\n{physicist}\nMedical physicist";
+
+    /// <summary>
+    /// The letter that goes back to a site while the practice keeps patient details off the sync server (D-NEW-B3G2a): only the site's reference,
+    /// the exam date, the dose and its context; no name, MRN, date of birth or notes. Null when the report has no fetal dose result.
+    /// </summary>
+    public static LetterDraft? ForReference(DoseReport report, string? siteName, string reference)
+    {
+        if (DoseOf(report) is not { } dose) return null;
+        var values = new Dictionary<string, string?>
+        {
+            ["reference"] = reference,
+            ["exam"] = report.Method is { } m && m.Contains("CT", StringComparison.Ordinal) ? "CT" : "X-ray",
+            ["examDate"] = report.ExamDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["site"] = siteName,
+            ["dose"] = DoseWorksheet.F(dose),
+            ["method"] = report.Method,
+            ["context"] = Context(dose, Physician),
+            ["physicist"] = report.Physicist ?? "Medical physicist",
+        };
+        return new LetterDraft("The site", null, $"Estimated fetal dose – your reference {reference}", LetterDrafts.Fill(ReferenceTemplate, values));
+    }
+
     /// <summary>The draft for an audience; null when the report has no fetal dose result.</summary>
     public static LetterDraft? Draft(DoseReport report, string? siteName, string audience)
     {

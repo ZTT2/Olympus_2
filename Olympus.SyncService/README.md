@@ -25,6 +25,15 @@ The service keeps its own password hash per account (`Accounts.PasswordHash`) fo
 sends a hash to a client and never takes one from a client's synced data: `Users.Password` (and `Users.PasswordResetFlag`) is local only in the sync
 catalogue (decision Q20, 28 Nov 2026), so signing in on a new installation needs the server.
 
+## Patient data
+
+Patient data stays anonymised (D28) in what the service stores and logs, with one exception: a fetal dose request (`FetalDoseRequests`,
+D-NEW-B3G2a, approved 2026-12-19) carries the patient's MRN, name and birth date and the answer letter (a PDF) while the practice setting
+`FetalDosePatientDetails` is on (the default). Only the account that asked and staff pull that row. History, conflict and deleted copies of it
+never keep those values or the letter (`SqliteRowStore.NoFileBytes`); only the live row does. With the setting off the service refuses the patient
+columns from every account. The service can't read the letter PDF: while the setting is off the app sends a letter that names only the site's
+reference.
+
 ## Email bridge files
 
 The mail server settings (MSG.20) are in `mail-settings.json` in the data folder; the SMTP and IMAP passwords in it are
