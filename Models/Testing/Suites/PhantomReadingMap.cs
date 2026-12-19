@@ -82,10 +82,11 @@ public static partial class PhantomReadingMap
         foreach (var source in mr) planner.Mr(source, ReferenceEquals(source, mr[0]));
         if (mr.Count > 0) planner.MrManualNotes();
         planner.XRay(sources);
+        planner.Nuclear(sources);
         foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId)) planner.Fluoro(source);
         foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId)) planner.Ultrasound(source);
         foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId
-                     or Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId or Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId) && !XRayAnalyzers.Contains(s.AnalyzerId)))
+                     or Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId or Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId) && !XRayAnalyzers.Contains(s.AnalyzerId) && !NuclearAnalyzers.Contains(s.AnalyzerId)))
             planner.Notes.Add($"{other.Name}: this suite has no readings that analysis fills yet.");
         if (sources.Count > 0 && planner.Cells.Count == 0 && planner.Notes.Count == 0)
             planner.Notes.Add("Nothing to fill: this test's pages already hold these values, or have no place for them.");

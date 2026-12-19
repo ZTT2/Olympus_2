@@ -431,6 +431,14 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             if (localizer is not null)
                 all[Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.LocalizerRole] = await Task.Run(() => ReadSeries(localizer, token), token);
         }
+        if (analyzer.Wants(Olympus.PhantomQa.Nm.RegistrationAnalyzer.CtRole))
+        {
+            // the registration compares the emission volume with the CT of the same study: the longest CT series the viewer holds
+            string study = series.FrameCount > 0 ? series.FrameAt(0).Header.StudyUid : string.Empty;
+            var ct = await Task.Run(() => OtherSeries().Where(s => !ReferenceEquals(s, series) && s.FrameCount >= 3 && string.Equals(s.Modality, "CT", StringComparison.OrdinalIgnoreCase)
+                && s.FrameAt(0).Header.StudyUid == study).OrderByDescending(s => s.FrameCount).FirstOrDefault(), token);
+            if (ct is not null) all[Olympus.PhantomQa.Nm.RegistrationAnalyzer.CtRole] = await Task.Run(() => ReadSeries(ct, token), token);
+        }
         return new PhantomAnalysisInputs(all);
     }
 

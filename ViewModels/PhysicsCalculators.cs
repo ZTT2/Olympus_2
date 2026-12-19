@@ -12,7 +12,7 @@ namespace Olympus_2.ViewModels;
 public static class PhysicsCalculators
 {
     public static IReadOnlyList<CalculatorViewModel> Create() =>
-        [InverseSquare(), Decay(), HalfValueLayer(), Exposure(), CtdiAndDlp(), Magnification(), SignalToNoise()];
+        [InverseSquare(), Decay(), DoseCalibratorLinearityByDecay(), HalfValueLayer(), Exposure(), CtdiAndDlp(), Magnification(), SignalToNoise()];
 
     private static CalculatorAnswer Need(string what) => CalculatorAnswer.Waiting(what);
 
@@ -48,6 +48,41 @@ public static class PhysicsCalculators
             var decayed = nuclide.ActivityAt(activity, fromDay.Date + from, toDay.Date + to);
             return Answer(Result("Activity then", decayed, f[2].Text), Result("Share left", activity == 0 ? null : decayed / activity * 100, "%"));
         });
+    }
+
+    /// <summary>
+    /// B5.13: readings of a decaying source over time against the decay law from a mid-range reference reading (<see cref="DoseCalibratorLinearity"/>).
+    /// The background is one value for all readings; enter net readings when it varied.
+    /// </summary>
+    private static CalculatorViewModel DoseCalibratorLinearityByDecay()
+    {
+        const int Fixed = 5;
+        static CalculatorField Row() => new("Elapsed", "h") { SecondCaption = "Reading" };
+        return new CalculatorViewModel("Dose calibrator linearity",
+            "Expected = reference × ½^((t − t ref) ÷ T½); deviation against the limit. Tc-99m from a generator: check the Mo-99 breakthrough separately.",
+            [
+                new CalculatorField("Radionuclide") { Options = RadionuclideDataService.Names, Text = RadionuclideDataService.Names.FirstOrDefault(n => n == "Tc-99m") ?? RadionuclideDataService.Names.FirstOrDefault() },
+                new CalculatorField("Half-life", "h") { Hint = "Blank: Tc-99m 6.0067 h, else the nuclide's" },
+                new CalculatorField("Limit", "%", DoseCalibratorLinearity.DefaultTolerancePercent.ToString(CultureInfo.InvariantCulture)),
+                new CalculatorField("Background", null, "0") { Hint = "Taken off every reading" },
+                new CalculatorField("Reference reading") { Hint = "Row number; blank: the mid-range reading" },
+                Row(), Row(), Row()
+            ], f =>
+            {
+                double? half = f[1].Number ?? DoseCalibratorLinearity.DefaultHalfLifeHours(f[0].Text);
+                if (half is not > 0) return Need("Enter the half-life.");
+                var rows = f.Skip(Fixed).Where(r => r.Number is not null && r.SecondNumber is not null).ToList();
+                var readings = rows.Select(r => new LinearityReading(r.Number!.Value, r.SecondNumber!.Value, f[3].Number ?? 0)).ToList();
+                if (readings.Count < 3) return Need("Enter at least three readings, each with the hours since the first and the reading.");
+                int? reference = f[4].Number is { } n and >= 1 ? (int)n : null;
+                var result = DoseCalibratorLinearity.Evaluate(readings, half.Value, f[2].Number ?? DoseCalibratorLinearity.DefaultTolerancePercent, reference,
+                    string.Equals(f[0].Text, "Tc-99m", StringComparison.OrdinalIgnoreCase));
+                if (result.Points.Count == 0) return Need(string.Join(" ", result.Notes));
+                var answers = result.Points.Select(p => Result($"Reading {p.Number} deviation{(p.Number == result.ReferenceNumber ? " (reference)" : string.Empty)}", p.DeviationPercent, "%")).ToList();
+                answers.Add(Result("Largest deviation", result.MaxDeviationPercent, "%"));
+                answers.Add(Result("Readings outside the limit", result.Points.Count(p => !p.Within)));
+                return Answer(answers.ToArray());
+            }, Row, maxFields: 40);
     }
 
     private static TimeSpan? Time(string? text) =>

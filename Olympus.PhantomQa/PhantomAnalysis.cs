@@ -214,6 +214,7 @@ public static class PhantomAnalyzers
         new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
+        new Nm.GammaFloodAnalyzer(), new Nm.AcrPetAnalyzer(), new Nm.NemaIqPetAnalyzer(), new Nm.RegistrationAnalyzer(),
     ];
 
     /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom; MG: the ACR phantom, then the flat field).</summary>
