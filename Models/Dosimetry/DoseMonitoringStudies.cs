@@ -63,7 +63,8 @@ public static class DoseMonitoringStudies
                                """);
         // DOS.15: the patient's age and weight from the report's header, for the paediatric size bands (no identifier).
         Db.EnsureColumns(connection, "DoseMonitoringStudies", ("PatientAgeYears", "REAL"), ("PatientWeightKg", "REAL"),
-            ("OperatorName", "TEXT"));   // B5.22
+            ("OperatorName", "TEXT"),   // B5.22
+            ("ScanLengthCm", "REAL"), ("ScanLengthDerived", "INTEGER"));   // B5.20
     }
 
     /// <summary>SHA-256 of a trimmed identifier (lower-case hex); null for a blank one.</summary>
@@ -94,6 +95,8 @@ public static class DoseMonitoringStudies
         PatientAgeYears = report.PatientAgeYears,
         PatientWeightKg = report.PatientWeightKg,
         OperatorName = report.OperatorName.NullIfBlank(),
+        ScanLengthCm = report.ScanLengthCm,
+        ScanLengthDerived = report.ScanLengthCm is not null && report.ScanLengthDerived,
     };
 
     /// <summary>
@@ -170,14 +173,14 @@ public static class DoseMonitoringStudies
         Db.Execute(transaction, """
                                 INSERT INTO DoseMonitoringStudies (UnitID, StudyDate, StudyUidHash, AccessionHash, Kind, Protocol,
                                     TargetRegion, CtdivolMgy, DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy,
-                                    PatientAgeYears, PatientWeightKg, OperatorName)
+                                    PatientAgeYears, PatientWeightKg, OperatorName, ScanLengthCm, ScanLengthDerived)
                                 VALUES ($unit, $date, $uid, $accession, $kind, $protocol, $region, $ctdi, $dlp, $ssde, $phantom, $kap,
-                                    $kerma, $count, $imported, $by, $age, $weight, $operator)
+                                    $kerma, $count, $imported, $by, $age, $weight, $operator, $length, $derived)
                                 """,
             ("$unit", s.UnitId), ("$date", s.StudyDate), ("$uid", s.StudyUidHash), ("$accession", s.AccessionHash),
             ("$kind", s.Kind), ("$protocol", s.Protocol), ("$region", s.TargetRegion), ("$ctdi", s.CtdivolMgy), ("$dlp", s.DlpMgyCm),
             ("$ssde", s.SsdeMgy), ("$phantom", s.PhantomCm), ("$kap", s.KapGyCm2), ("$kerma", s.AirKermaMgy), ("$count", s.AcquisitionCount),
-            ("$imported", s.ImportedDate), ("$by", s.ImportedBy), ("$age", s.PatientAgeYears), ("$weight", s.PatientWeightKg), ("$operator", s.OperatorName));
+            ("$imported", s.ImportedDate), ("$by", s.ImportedBy), ("$age", s.PatientAgeYears), ("$weight", s.PatientWeightKg), ("$operator", s.OperatorName), ("$length", s.ScanLengthCm), ("$derived", s.ScanLengthDerived ? 1 : 0));
 
     /// <summary>The studies of these units, newest first.</summary>
     public static List<DoseMonitoringStudy> ForUnits(IEnumerable<int> unitIds)
@@ -187,7 +190,7 @@ public static class DoseMonitoringStudies
         var list = string.Join(",", ids.Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         return Db.Query($"""
                          SELECT ID, UnitID, StudyDate, StudyUidHash, AccessionHash, Kind, Protocol, TargetRegion, CtdivolMgy,
-                             DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy, PatientAgeYears, PatientWeightKg, OperatorName
+                             DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy, PatientAgeYears, PatientWeightKg, OperatorName, ScanLengthCm, ScanLengthDerived
                          FROM DoseMonitoringStudies WHERE UnitID IN ({list})
                          ORDER BY StudyDate DESC, ID DESC
                          """, r => new DoseMonitoringStudy
@@ -196,7 +199,7 @@ public static class DoseMonitoringStudies
             Kind = r.Str(5) ?? DoseMonitoringStats.KindCt, Protocol = r.Str(6), TargetRegion = r.Str(7),
             CtdivolMgy = r.Real(8), DlpMgyCm = r.Real(9), SsdeMgy = r.Real(10), PhantomCm = r.Int(11), KapGyCm2 = r.Real(12),
             AirKermaMgy = r.Real(13), AcquisitionCount = r.Int(14) ?? 0, ImportedDate = r.Date(15), ImportedBy = r.Str(16),
-            PatientAgeYears = r.Real(17), PatientWeightKg = r.Real(18), OperatorName = r.Str(19)
+            PatientAgeYears = r.Real(17), PatientWeightKg = r.Real(18), OperatorName = r.Str(19), ScanLengthCm = r.Real(20), ScanLengthDerived = (r.Int(21) ?? 0) != 0
         });
     }
 

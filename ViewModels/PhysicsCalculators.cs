@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -12,7 +13,7 @@ namespace Olympus_2.ViewModels;
 public static class PhysicsCalculators
 {
     public static IReadOnlyList<CalculatorViewModel> Create() =>
-        [InverseSquare(), Decay(), DoseCalibratorLinearityByDecay(), HalfValueLayer(), Exposure(), CtdiAndDlp(), Magnification(), SignalToNoise()];
+        [InverseSquare(), Decay(), DoseCalibratorLinearityByDecay(), HalfValueLayer(), Exposure(), CtdiAndDlp(), OrganDose(), Magnification(), SignalToNoise()];
 
     private static CalculatorAnswer Need(string what) => CalculatorAnswer.Waiting(what);
 
@@ -132,6 +133,35 @@ public static class PhysicsCalculators
         double? vol = f[5].Number is { } pitch ? PhysicsCalculator.CtdiVol(ctdiW, pitch) : null;
         return Answer(Result("CTDIw", ctdiW, "mGy"), Result("CTDIvol", vol, "mGy"), Result("DLP", f[6].Number is { } length and > 0 ? vol * length : null, "mGy·cm"));
     });
+
+    /// <summary>
+    /// B5.18: organ doses from CTDIvol, the scanned range (between two body landmarks), tube voltage and patient size, from the practice's organ dose
+    /// coefficient table (<see cref="OrganDoseTable"/>; the built-in one is a placeholder and says so in the answer).
+    /// </summary>
+    private static CalculatorViewModel OrganDose()
+    {
+        var table = OrganDoseTable.Read();
+        var names = table.Landmarks.Select(l => l.Name).ToList();
+        return new CalculatorViewModel("Organ dose (CT)",
+            "Organ dose = CTDIvol × coefficient × share of the organ inside the scan × tube voltage factor × size factor (AAPM 204)",
+            [
+                new CalculatorField("CTDIvol", "mGy"), new CalculatorField("Tube voltage", "kV", "120"),
+                new CalculatorField("Scan start") { Options = names, Text = names.FirstOrDefault(n => n.Contains("Lung", StringComparison.OrdinalIgnoreCase)) ?? names.First() },
+                new CalculatorField("Scan end") { Options = names, Text = names.FirstOrDefault(n => n.Contains("Iliac", StringComparison.OrdinalIgnoreCase)) ?? names.Last() },
+                new CalculatorField("Patient") { Options = ["Female", "Male"], Text = "Female" },
+                new CalculatorField("Effective diameter", "cm") { Hint = "Optional: scales to the patient's size" },
+                new CalculatorField("Height", "cm") { Hint = "Optional: the table's reference adult is " + table.ReferenceHeightCm.ToString("0", CultureInfo.InvariantCulture) + " cm" }
+            ], f =>
+            {
+                if (f[0].Number is not { } ctdi || ctdi <= 0) return Need("Enter the CTDIvol of the scan.");
+                if (table.Landmark(f[2].Text) is not { } start || table.Landmark(f[3].Text) is not { } end) return Need("Choose where the scan starts and ends.");
+                var (from, to) = start.CmFromVertex <= end.CmFromVertex ? (start.CmFromVertex, end.CmFromVertex) : (end.CmFromVertex, start.CmFromVertex);
+                var doses = CtOrganDose.Compute(table, ctdi, f[1].Number ?? 0, from, to, f[5].Number, f[6].Number, f[4].Text == "Male" ? "M" : "F").Where(r => r.DoseMgy >= 0.005).ToList();
+                if (doses.Count == 0) return Need("No organ of the table is reached by this scan.");
+                var note = (table.IsPlaceholder ? CtOrganDose.PlaceholderNote + " " : string.Empty) + CtOrganDose.UncertaintyNote + " Source: " + table.Source;
+                return new CalculatorAnswer(doses.Select(d => CalculatorResult.Of(d.Organ, d.DoseMgy, "mGy")).ToList(), note);
+            });
+    }
 
     private static CalculatorViewModel Magnification() => new("Magnification", "Source to image ÷ source to object",
     [

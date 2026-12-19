@@ -33,6 +33,9 @@ public sealed record RdsrAcquisition
 
     /// <summary>Size Specific Dose Estimation (DCM 113930) in mGy, when the scanner wrote it.</summary>
     public double? SsdeMgy { get; init; }
+
+    /// <summary>Scanning Length (DCM 113825) in cm, when the scanner wrote it (B5.20).</summary>
+    public double? ScanLengthCm { get; init; }
 }
 
 /// <summary>
@@ -116,6 +119,16 @@ public sealed record RdsrStudy
 
     /// <summary>The highest SSDE of the scans; null when the scanner wrote none.</summary>
     public double? PeakSsdeMgy => Scans.Select(a => a.SsdeMgy).OfType<double>().Cast<double?>().DefaultIfEmpty(null).Max();
+
+    /// <summary>
+    /// The exam's scan length in cm (B5.20): the longest Scanning Length (DCM 113825) of the scans, else DLP ÷ CTDIvol of the main acquisition
+    /// (DLP = CTDIvol × length). Null when neither is possible.
+    /// </summary>
+    public double? ScanLengthCm => Scans.Select(a => a.ScanLengthCm).OfType<double>().Where(v => v > 0).Cast<double?>().Max()
+                                   ?? (Main is { DlpMgyCm: > 0 and var dlp, CtdivolMgy: > 0 and var ctdi } ? dlp / ctdi : null);
+
+    /// <summary>True when <see cref="ScanLengthCm"/> is DLP ÷ CTDIvol, not a length the scanner wrote.</summary>
+    public bool ScanLengthDerived => !Scans.Any(a => a.ScanLengthCm is > 0);
 
     /// <summary>The protocol the study is counted under: the main acquisition's protocol, else the study description.</summary>
     public string? Protocol => (Main?.Protocol).NullIfBlank() ?? StudyDescription.NullIfBlank();
