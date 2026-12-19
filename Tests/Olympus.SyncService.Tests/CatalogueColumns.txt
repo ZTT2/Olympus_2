@@ -186,3 +186,5 @@ ScatterMaps: ID UnitID Title Source RoomWidth RoomLength CentreX CentreY Distrib
 FetalDoseRequests: ID RequestID PatientMrn PatientName PatientBirthDate Reference ExamDate Exams GestationalWeeks Urgency Note CreatedByUserID CreatedByName CreatedDate DoseReportID LetterFileName Letter AnsweredBy AnsweredDate Uid
 UnitDisplayFactors: ID UnitID Quantity Factor MeasuredDate SessionID Source SetBy SetDate Uid
 DoseExplainers: ID UnitID Code Content PublishedBy PublishedDate RevokedDate Uid
+ClinicalNoiseUnits: ID UnitID StartedDate StartedBy Uid
+ClinicalNoiseSeries: ID UnitID SeriesDate SeriesUidHash Protocol Kvp CtdivolMgy SliceThicknessMm Kernel ImageCount NoiseHu Method ReceivedDate Uid

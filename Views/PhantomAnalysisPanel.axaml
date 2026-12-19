@@ -118,11 +118,13 @@
                     <ItemsControl ItemsSource="{Binding OptionRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="pa:PhantomOptionRow">
-                                <Grid ColumnDefinitions="*,120" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                <Grid ColumnDefinitions="*,160" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                                     <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" ToolTip.Tip="{Binding Tip}" />
                                     <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
                                                    Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="{Binding Label}"
-                                                   ToolTip.Tip="{Binding Tip}" />
+                                                   ToolTip.Tip="{Binding Tip}" IsVisible="{Binding IsNumber}" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}" SelectedIndex="{Binding ChoiceIndex}"
+                                              AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Tip}" IsVisible="{Binding IsChoice}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -233,6 +235,24 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- Maps the analysis draws (B4.05: the distortion of each grid point, one axial plane of the grid at a time) -->
+                <StackPanel x:Name="PhantomMaps" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasMaps}">
+                    <TextBlock Classes="FormLabel" Text="Distortion map" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap}"
+                              AutomationProperties.Name="Grid plane" ToolTip.Tip="The axial plane of the grid shown">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="pa:PhantomMapView">
+                                <TextBlock Text="{Binding Title}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <controls:HeatMapGrid Data="{Binding SelectedMap.Data, FallbackValue={x:Null}}" Scale="{Binding SelectedMap.Scale, FallbackValue={x:Null}}"
+                                              AutomationProperties.Name="Distortion of each grid point" />
+                    </Viewbox>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedMap.Legend, FallbackValue=''}" />
+                </StackPanel>
 
                 <!-- Read by eye: the app's suggestion, confirmed (or corrected) by the user before it is judged -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasManualRows}">

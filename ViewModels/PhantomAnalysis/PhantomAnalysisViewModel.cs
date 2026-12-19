@@ -313,7 +313,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         Stations.Clear();
         foreach (var s in _analyzer?.Stations ?? []) Stations.Add(new StationRow(s, this));
         RebuildOptions(_pane?.SavedSeries is { } keptWith && PhantomAnalysisStore.Load(keptWith) is { } keptOptions && keptOptions.AnalyzerId == _analyzer?.Id ? keptOptions.Options : null);
-        Curves = [];
+        Curves = []; ShowMaps([]);
         _peers = null;
         EmptyText = _series is null ? NoSeriesText : _analyzer is null ? NoAnalyzerText : string.Empty;
         if (_series is not null && _analyzer?.Modality == "CT"
@@ -478,7 +478,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         OnPropertyChanged(nameof(HasManualRows));
         EmptyText = result.Metrics.Count == 0 ? result.Fit.Notes.LastOrDefault() ?? NoAnalyzerText : string.Empty;
         HasResults = result.Metrics.Count > 0;
-        Curves = result.Curves.Select(Olympus_2.Models.Charts.XyChart.From).ToList();
+        Curves = result.Curves.Select(Olympus_2.Models.Charts.XyChart.From).ToList(); ShowMaps(result.Maps);
         Rejudge();
         DrawRois();
     }

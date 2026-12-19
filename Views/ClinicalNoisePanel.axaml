@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="600"
+             x:DataType="vm:ClinicalNoiseViewModel"
+             x:Class="Olympus_2.Views.ClinicalNoisePanel">
+    <!-- Dose Monitoring › Show: Clinical image noise (CT), B4.06: the unit's switch, where images come from, the table and the picked row's trend -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Row="0" Classes="StackXs" Margin="{DynamicResource PanelPadding}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasUnit}">
+                <TextBlock Classes="Body" VerticalAlignment="Center" Text="Measure this unit's clinical images" />
+                <ToggleSwitch x:Name="MeasureClinicalImagesSwitch" Grid.Column="1" IsChecked="{Binding IsMeasured}" IsEnabled="{Binding CanSwitch}"
+                              AutomationProperties.Name="Measure this unit's clinical images" OnContent="" OffContent=""
+                              ToolTip.Tip="Off by default. While on, axial CT series of this unit sent to the clinical AE title are measured; only numbers are kept" />
+            </Grid>
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SwitchHint}" IsVisible="{Binding !CanSwitch}" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ListenerText}" />
+            <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
+        </StackPanel>
+        <Panel Grid.Row="1">
+            <TreeDataGrid Source="{Binding Source}" controls:ListTools.Title="Clinical image noise" SelectionMode="Row"
+                          AutomationProperties.Name="Clinical image noise" IsVisible="{Binding HasRows}"
+                          ToolTip.Tip="Pick a row to see its trend" />
+            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasRows}">
+                <LucideIcon Kind="ScanLine" />
+                <TextBlock Text="{Binding Summary}" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" HorizontalAlignment="Center"
+                           Text="Turn measuring on for a CT unit, then send its axial series to the clinical AE title" />
+            </StackPanel>
+        </Panel>
+        <Border Grid.Row="2" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasChart}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:XyCurveChart Height="200" Chart="{Binding Chart}" AutomationProperties.Name="Global noise level over time" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Chart.Note, FallbackValue=''}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -12,6 +12,7 @@
   "definition": {
     "equipment": [
       "ACR MRI phantom (large)",
+      "3D grid distortion phantom (MR simulators)",
       "Coil phantoms (cylinders, wrist, foot/ankle)",
       "Photometer and SMPTE pattern"
     ],
@@ -132,6 +133,24 @@
         "value": 30,
         "unit": "%",
         "label": "Luminance uniformity limit"
+      },
+      {
+        "id": "mrSimInnerDsv",
+        "value": 200,
+        "unit": "mm",
+        "label": "MR simulation: the largest DSV judged against the inner limit"
+      },
+      {
+        "id": "mrSimInnerLimit",
+        "value": 1,
+        "unit": "mm",
+        "label": "MR simulation: distortion limit within the inner DSV"
+      },
+      {
+        "id": "mrSimOuterLimit",
+        "value": 2,
+        "unit": "mm",
+        "label": "MR simulation: distortion limit over larger DSVs"
       }
     ],
     "pages": [
@@ -1839,6 +1858,156 @@
             ]
           }
         ]
+      },
+      {
+        "id": "mrSim",
+        "name": "MR Simulation (Geometric Distortion)",
+        "tables": [
+          {
+            "id": "tested",
+            "label": "3D grid phantom scanned (units used as an MR simulator for radiotherapy)",
+            "rowLabel": "Check",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "3D grid phantom scanned"
+              ]
+            },
+            "columns": [
+              {
+                "id": "performed",
+                "label": "Scanned",
+                "kind": "choice",
+                "items": [
+                  "Yes",
+                  "No"
+                ],
+                "defaults": [
+                  "No"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "acquisition",
+            "label": "Phantom and acquisition",
+            "rowLabel": "Series",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Distortion series"
+              ]
+            },
+            "columns": [
+              {
+                "id": "phantom",
+                "label": "Phantom",
+                "kind": "text"
+              },
+              {
+                "id": "sequence",
+                "label": "Sequence",
+                "kind": "text"
+              },
+              {
+                "id": "spacing",
+                "label": "Grid Spacing",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "correction",
+                "label": "Vendor Distortion Correction",
+                "kind": "choice",
+                "items": [
+                  "3D",
+                  "2D",
+                  "Off",
+                  "Unknown"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "dsv",
+            "label": "Geometric distortion by sphere diameter (DSV) about the isocentre",
+            "rowLabel": "Sphere",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "DSV 1",
+                "DSV 2",
+                "DSV 3"
+              ]
+            },
+            "columns": [
+              {
+                "id": "diameter",
+                "label": "Diameter",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "points",
+                "label": "Grid Points",
+                "kind": "reading"
+              },
+              {
+                "id": "maxMm",
+                "label": "Max Distortion",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "meanMm",
+                "label": "Mean Distortion",
+                "kind": "reading",
+                "unit": "mm"
+              },
+              {
+                "id": "limit",
+                "label": "Limit",
+                "kind": "calculated",
+                "formula": "cases({const.mrSimInnerLimit} \"if\" {diameter} <= {const.mrSimInnerDsv}, {const.mrSimOuterLimit} \"otherwise\")",
+                "decimals": 1,
+                "unit": "mm"
+              },
+              {
+                "id": "margin",
+                "label": "Within Limit By",
+                "kind": "calculated",
+                "formula": "{limit} - {maxMm}",
+                "decimals": 2,
+                "unit": "mm"
+              },
+              {
+                "id": "result",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "mrSimComments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
       }
     ],
     "tests": [
@@ -2349,6 +2518,29 @@
             "On the scanner open the System Status overview and note each item that is not OK.",
             "Run the Siemens QA checks listed (only Checks, never anything that adjusts the system; the starred ones are for the service engineer) and record each result.",
             "Not OK results are printed for information; add a comment on any that need service."
+          ]
+        }
+      },
+      {
+        "id": "mrSimDistortion",
+        "name": "MR Simulation Geometric Distortion",
+        "section": "MR simulation",
+        "inputs": [],
+        "formula": "min({data.mrSim.dsv.margin})",
+        "resultUnit": "mm within the limit",
+        "decimals": 2,
+        "limits": {
+          "min": "0"
+        },
+        "applies": "{data.mrSim.tested.performed.1} = \"Yes\"",
+        "criteria": "Max distortion of the 3D grid phantom within each DSV: at most 1 mm within 200 mm, 2 mm beyond (the practice's editable limits; set them from AAPM TG-284 and the planning system's needs)",
+        "reference": "AAPM TG-284 (Glide-Hurst et al., Med Phys 2021)",
+        "walkthrough": {
+          "purpose": "Measure the geometric distortion of an MR simulator with a 3D grid phantom.",
+          "steps": [
+            "Centre the grid phantom at the isocentre with the lasers and scan it with the 3D sequence used for radiotherapy planning (note whether the vendor's distortion correction is 2D, 3D or off).",
+            "Open the series in the DICOM viewer and run the 3D grid phantom (MR distortion map) analysis: set the phantom's grid spacing, extent and the three sphere diameters, then Fill readings brings each DSV's maximum and mean distortion here.",
+            "Mark the phantom scanned; each DSV's maximum must be within its limit."
           ]
         }
       },

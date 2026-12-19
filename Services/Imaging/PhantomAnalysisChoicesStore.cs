@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
@@ -57,6 +58,37 @@ public static class PhantomAnalysisChoicesStore
 
     /// <summary>Keeps the account's Analyse phantoms after import switch.</summary>
     public static void SaveAnalyseAfterImport(bool on) => SaveSwitch("AnalyseAfterImport", on);
+
+    /// <summary>The option values the account last applied with analyzer <paramref name="analyzerId"/> (B4.05: the grid phantom's definition), or null.</summary>
+    public static IReadOnlyDictionary<string, double>? LoadOptions(string analyzerId)
+    {
+        if (Prefix is not { } prefix) return null;
+        try
+        {
+            return AppSettings.Get(prefix + "Options." + analyzerId) is { Length: > 0 } json
+                ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double>>(json) : null;
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            LogService.Warn("Could not read the phantom analysis options.", e);
+            return null;
+        }
+    }
+
+    /// <summary>Keeps the option values the account applied with analyzer <paramref name="analyzerId"/> (nothing when no one is signed in; a failure is logged).</summary>
+    public static void SaveOptions(string analyzerId, IReadOnlyDictionary<string, double> options)
+    {
+        if (Prefix is not { } prefix) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, prefix + "Options." + analyzerId, System.Text.Json.JsonSerializer.Serialize(options));
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not keep the phantom analysis options.", e);
+        }
+    }
 
     private static bool LoadSwitch(string name)
     {

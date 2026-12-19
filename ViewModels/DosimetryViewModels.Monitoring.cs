@@ -127,7 +127,9 @@ public partial class DosimetryViewModel
         var above = MonitoringRows.Count(r => r.State == DrlState.Above);
         var extras = ApplyMonitoringExtras(unitStudies);
         UpdateMonitoringCorrection();
+        if (IsNoiseMonitoring && _monitoringLoaded) LoadClinicalNoise();   // B4.06: its own summary
         MonitoringSummary = !_monitoringLoaded ? string.Empty
+            : IsNoiseMonitoring ? ClinicalNoise.Summary
             : !IsCtMonitoring ? extras
             : studies.Count == 0 ? (unitId is null ? (IsAllSites ? "No CT studies imported yet" : "No CT studies imported for this site") : "No CT studies imported for this unit")
             : $"{studies.Count.Plural("study", "studies")} · {MonitoringRows.Count.Plural("protocol")}" +

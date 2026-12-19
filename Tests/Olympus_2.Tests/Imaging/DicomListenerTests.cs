@@ -10,6 +10,7 @@ using Olympus_2.Services.Imaging;
 namespace Olympus_2.Tests.Imaging;
 
 /// <summary>The DICOM listener (DCM.19): a C-STORE SCP on a free local port, fed synthetic CT slices by fo-dicom's own client.</summary>
+[Collection("DicomListener")]   // B4.06: ClinicalNoiseTests points fo-dicom's temporary folder elsewhere for a moment
 public sealed class DicomListenerTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
