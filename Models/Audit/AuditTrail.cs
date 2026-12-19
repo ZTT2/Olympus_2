@@ -43,6 +43,9 @@ public static class AuditTrail
     /// <summary>A stored value the program changed to fix a calculation error (e.g. A14-21), not a user's edit.</summary>
     public const string Corrected = "Corrected";
 
+    /// <summary>A change from a sync file was written as an edit of the account that applied the file (B5.25); its new value names the file and who the file says made it.</summary>
+    public const string SyncFileApplied = "Sync file applied";
+
     public static void CreateTables()
     {
         using var connection = Db.Open();
@@ -61,6 +64,9 @@ public static class AuditTrail
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_AuditLog_Entity ON AuditLog(Entity, EntityID)");
         // The Uid of the record the entry is about (design OLY-19 §4.3); older entries are filled by SyncStore.
         Db.EnsureColumns(connection, "AuditLog", ("EntityUid", "TEXT"));
+        // B5.23: the hash chain; local to this database, never synced (the wire columns are fixed in SyncSchema).
+        Db.EnsureColumns(connection, "AuditLog", ("Hash", "TEXT"));
+        AuditChain.EnsureStarted(connection);
     }
 
     /// <summary>The signed-in account confirmed the signature that was written in the same transaction (Q33).</summary>
@@ -132,6 +138,7 @@ public static class AuditTrail
                                          VALUES ($at, $user, $entity, $id, $action, $field, $old, $new,
                                                  (SELECT Uid FROM {table} WHERE ID = CAST($id AS INTEGER) AND CAST(CAST($id AS INTEGER) AS TEXT) = $id))
                                          """, parameters);
+                AuditChain.Seal(transaction);
                 EntryWritten?.Invoke();
                 return;
             }
@@ -142,6 +149,7 @@ public static class AuditTrail
         }
 
         Db.Execute(transaction, Plain, parameters);
+        AuditChain.Seal(transaction);
         EntryWritten?.Invoke();
     }
 

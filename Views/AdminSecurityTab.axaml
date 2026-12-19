@@ -108,6 +108,14 @@
                                     <TextBlock Text="Export CSV…" />
                                 </StackPanel>
                             </Button>
+                            <!-- B5.23: each entry carries a hash of the one before it -->
+                            <Button Classes="Secondary" Command="{Binding VerifyChainCommand}"
+                                    ToolTip.Tip="Check that no entry of the audit trail was edited, removed or inserted; names the first one that breaks the chain">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ShieldCheck" />
+                                    <TextBlock Text="Verify audit chain" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Border>

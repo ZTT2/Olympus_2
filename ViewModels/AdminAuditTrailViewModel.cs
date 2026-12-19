@@ -71,6 +71,26 @@ public sealed partial class AdminAuditTrailViewModel : ObservableObject, IDispos
         _notify("Audit trail", UserMessages.For(e, "Could not export the audit trail."), false);
     }
 
+    /// <summary>B5.23 Verify audit chain: checks every hash off the UI thread and says where the chain first breaks.</summary>
+    [RelayCommand]
+    private async Task VerifyChain()
+    {
+        try
+        {
+            var result = await Task.Run(() =>
+            {
+                AuditChain.SealPending();   // entries that arrived by sync; Verify itself writes nothing
+                return AuditChain.Verify();
+            });
+            _notify("Audit chain", result.Summary, result.IsWhole);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            LogService.Error("Could not verify the audit chain", e);
+            _notify("Audit chain", UserMessages.For(e, "Could not verify the audit chain."), false);
+        }
+    }
+
     public FilterBarState Filters { get; } = new();
 
     public BulkObservableCollection<AuditEntry> Entries { get; } = new();

@@ -127,6 +127,8 @@ public static class SyncStore
         """,
         // Stage 4 (D200): files a pulled delete left without a record; removed after the run unless something names them again.
         "CREATE TABLE IF NOT EXISTS SyncFileRemovals (LocalPath TEXT NOT NULL PRIMARY KEY)",
+        // B5.25: sync files this computer made or applied, by the file's id, so a file is never applied twice. Local; never synced.
+        "CREATE TABLE IF NOT EXISTS SyncFileReceipts (FileId TEXT NOT NULL PRIMARY KEY, Direction TEXT NOT NULL, At TEXT NOT NULL, Account TEXT, Applied INTEGER NOT NULL DEFAULT 0, Skipped INTEGER NOT NULL DEFAULT 0)",
         "CREATE TABLE IF NOT EXISTS SyncState (Key TEXT NOT NULL PRIMARY KEY, Value TEXT)",
         // 3a (D154): a pulled change whose required parent has not arrived (§6.3 step 3), retried after each batch.
         """
@@ -346,17 +348,30 @@ public static class SyncStore
 
     // ------------------------------------------------------------------ AuditLog.EntityUid (design §4.3)
 
-    /// <summary>Points each audit entry at its record by Uid, where the record still exists.</summary>
+    /// <summary>
+    /// Points each audit entry at its record by Uid, where the record still exists. An entry that already has a hash is never
+    /// touched: its Uid is part of what the hash covers (B5.23), so filling it later would break the chain.
+    /// </summary>
     private static void BackfillAuditEntityUid(SqliteConnection connection)
     {
         if (!Db.TableExists(connection, "AuditLog") || !Db.HasColumn(connection, "AuditLog", "EntityUid")) return;
+        var hashed = Db.HasColumn(connection, "AuditLog", "Hash");
+        using var transaction = Db.BeginWrite(connection);
+        BackfillAuditEntityUid(transaction, hashed);
+        transaction.Commit();
+    }
+
+    /// <summary>The same inside the caller's transaction (the chain fills the Uid of the entries it is about to seal first).</summary>
+    internal static void BackfillAuditEntityUid(SqliteTransaction transaction, bool hashColumn)
+    {
         foreach (var (entity, table) in SyncSchema.AuditEntities)
         {
-            if (!Db.TableExists(connection, table) || !Db.HasColumn(connection, table, SyncSchema.UidColumn)) continue;
-            Db.Execute(connection, $"""
-                                    UPDATE AuditLog SET EntityUid = (SELECT t.Uid FROM {table} t WHERE t.ID = CAST(AuditLog.EntityID AS INTEGER))
-                                    WHERE Entity = $e AND EntityUid IS NULL AND CAST(CAST(EntityID AS INTEGER) AS TEXT) = EntityID
-                                    """, ("$e", entity));
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $n", ("$n", table)) == 0) continue;
+            if (!Db.Query(transaction, $"PRAGMA table_info({table})", r => r.GetString(1)).Contains(SyncSchema.UidColumn, StringComparer.OrdinalIgnoreCase)) continue;
+            Db.Execute(transaction, $"""
+                                     UPDATE AuditLog SET EntityUid = (SELECT t.Uid FROM {table} t WHERE t.ID = CAST(AuditLog.EntityID AS INTEGER))
+                                     WHERE Entity = $e AND EntityUid IS NULL AND CAST(CAST(EntityID AS INTEGER) AS TEXT) = EntityID{(hashColumn ? " AND Hash IS NULL" : "")}
+                                     """, ("$e", entity));
         }
     }
 

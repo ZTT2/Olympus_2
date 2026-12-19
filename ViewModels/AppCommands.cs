@@ -146,6 +146,8 @@ public static class AppCommands
 
         Do("add-site", "Add Site", () => home.RunSearchAction(new SearchAction(SearchActionKind.AddSite)), "new create", when: canEdit);
         Do("new-task", "New task", () => home.RunSearchAction(new SearchAction(SearchActionKind.NewTask)), "add create boards", when: canEdit);
+        Do("ask-data", "Ask your data…", () => AskDataViewModel.Open(home.Dialog), "question query sql count how many list records table",
+            when: Models.Ask.AskData.MayAsk(user.AccessLevel));   // B5.29
         Do("quick-capture", "Quick capture", () => home.QuickCapture.OpenCommand.Execute(null), "new add task note message", KeyMap.QuickCapture,
             home.QuickCapture.CanCapture);
         Do("new-follow-up", "New follow-up", () => home.Take(new AppRequest(AppRequestKind.NewFollowUp)), "add create raise",

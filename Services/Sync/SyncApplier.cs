@@ -263,7 +263,7 @@ internal sealed class SyncApplier(SyncContext context)
     }
 
     /// <summary>Optional root links that pointed at this record before it arrived now get its local ID (§7).</summary>
-    private static void ResolveLinksTo(SqliteTransaction transaction, TableDef target, string uid, object? localId)
+    internal static void ResolveLinksTo(SqliteTransaction transaction, TableDef target, string uid, object? localId)
     {
         if (localId is null) return;
         var waiting = Db.Query(transaction, "SELECT TableName, RowUid, ColumnName FROM SyncUnresolvedLinks WHERE TargetTable = $t AND TargetUid = $u",
@@ -305,11 +305,11 @@ internal sealed class SyncApplier(SyncContext context)
         Db.Query(transaction, "SELECT UnitID FROM TestSessions WHERE Uid = $u AND UnitID IS NOT NULL AND Status IN ('Complete', 'Imported')", r => r.GetInt32(0), ("$u", sessionUid));
 
     /// <summary>The unit a test counts for, when the record is a test that counts (complete or imported).</summary>
-    private static int? CountedUnit(SqliteTransaction transaction, TableDef table, string uid) =>
+    internal static int? CountedUnit(SqliteTransaction transaction, TableDef table, string uid) =>
         table.Name == "TestSessions" && CountedUnits(transaction, uid) is [var unit, ..] ? unit : null;
 
     /// <summary>A test that arrives, moves, opens again or goes changes the last test and status of the unit it counted for and of the one it counts for now.</summary>
-    private static void RecomputeUnits(SqliteTransaction transaction, int? before, int? now)
+    internal static void RecomputeUnits(SqliteTransaction transaction, int? before, int? now)
     {
         if (before is { } old && before != now) TestManager.UpdateUnitStatus(transaction, old);
         if (now is { } unit) TestManager.UpdateUnitStatus(transaction, unit);
