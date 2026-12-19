@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -14,7 +15,7 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 // The Compare tab's Other Practices section (B3.34, benchmark commons): asked only when the user presses Compare with Other Practices, and
-// only when the commons is on; the request names the make and model, nothing else.
+// only when the commons is on; the request names the reference make and model, nothing else. Failures end up in CommonsMessage.
 public partial class UnitTestingViewModel
 {
     [ObservableProperty] private IReadOnlyList<CommonsPlace> _commonsPlaces = Array.Empty<CommonsPlace>();
@@ -38,12 +39,18 @@ public partial class UnitTestingViewModel
     [RelayCommand(CanExecute = nameof(CanCompareWithCommons))]
     private async Task CompareWithCommons()
     {
-        if (_unit is not { } unit || string.IsNullOrWhiteSpace(unit.Make) || string.IsNullOrWhiteSpace(unit.Model)) return;
-        var modality = ModalityGroup.ForModality(unit.Modality)?.Name ?? unit.Modality ?? string.Empty;
+        if (_unit is not { id: { } unitId } unit) return;
         IsReadingCommons = true;
         try
         {
-            var result = await CommonsClient.ReadAsync(FleetCommons.Read(), modality, unit.Make, unit.Model);
+            if (FleetCommons.ReferenceNameOf(unitId) is not { } reference)
+            {
+                CommonsMessage = "Link this unit to its reference model to compare it with other practices.";
+                return;
+            }
+
+            var modality = ModalityGroup.ForModality(unit.Modality)?.Name ?? unit.Modality ?? string.Empty;
+            var result = await CommonsClient.ReadAsync(FleetCommons.Read(), modality, reference.Make, reference.Model);
             if (result.Benchmarks is not { } benchmarks)
             {
                 CommonsMessage = result.Message;
@@ -51,7 +58,11 @@ public partial class UnitTestingViewModel
             }
 
             CommonsPlaces = PlaceAmongCommons(UnitResults, benchmarks);
-            CommonsMessage = CommonsPlaces.Count == 0 ? "This unit has no numeric results in the last year with a value to compare." : null;
+            CommonsMessage = CommonsPlaces.Count == 0 ? "This unit has no numeric results to compare." : null;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            CommonsMessage = "Could not read this unit's results.";
         }
         finally
         {
@@ -59,19 +70,20 @@ public partial class UnitTestingViewModel
         }
     }
 
-    /// <summary>The unit's mean per test in its latest year with results, placed among the commons (pure apart from the lookup).</summary>
-    internal static List<CommonsPlace> PlaceAmongCommons(IEnumerable<ResultPoint> results, Olympus.Sync.Contracts.CommonsBenchmarks benchmarks)
+    /// <summary>The unit's tests with their yearly means and direction, placed among the commons (pure).</summary>
+    internal static List<CommonsPlace> PlaceAmongCommons(IEnumerable<ResultPoint> results, CommonsBenchmarks benchmarks)
     {
-        var values = results.Where(r => r.Value is { } v && double.IsFinite(v) && r.ImportedDate is null)
-            .GroupBy(r => ForEachKinds.BaseId(r.TestId), StringComparer.OrdinalIgnoreCase)
+        var tests = results.Where(r => r.Value is { } v && double.IsFinite(v) && r.ImportedDate is null)
+            .GroupBy(r => (Test: BenchmarkCommons.Norm(ForEachKinds.BaseId(r.TestId)), Unit: BenchmarkCommons.Norm(r.Unit)))
             .Select(g =>
             {
-                var year = g.Max(r => r.Date.Year);
-                var latest = g.Where(r => r.Date.Year == year).ToList();
-                return (TestId: g.Key, TestName: latest[0].TestName, Value: latest.Average(r => r.Value!.Value));
+                var latest = g.OrderByDescending(r => r.Date).First();
+                bool? higherIsBetter = (latest.LimitMin, latest.LimitMax) switch { (null, not null) => false, (not null, null) => true, _ => null };
+                return new CommonsUnitTest(g.Key.Test, latest.TestName, g.Key.Unit,
+                    g.GroupBy(r => r.Date.Year).ToDictionary(y => y.Key, y => y.Average(r => r.Value!.Value)), higherIsBetter);
             })
-            .OrderBy(v => v.TestName, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(t => t.TestName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        return Services.CommonsPlaces.For(values, benchmarks);
+        return Services.CommonsPlaces.For(tests, benchmarks);
     }
 }

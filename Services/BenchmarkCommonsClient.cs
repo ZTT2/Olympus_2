@@ -37,16 +37,28 @@ public sealed class BenchmarkCommonsClient(HttpMessageHandler? handler = null)
 
     public const string OffMessage = "The benchmark commons is off. An administrator turns it on in Administration › Practice.";
 
-    /// <summary>Sends the practice's groups (replacing what it sent before). <paramref name="groups"/> is read only when the commons is on.</summary>
-    public async Task<CommonsSendResult> SendAsync(CommonsSettings settings, string practiceKey, Func<IReadOnlyList<CommonsGroup>> groups,
-        CancellationToken cancel = default)
+    /// <summary>
+    /// Sends the practice's groups (replacing what it sent before). <paramref name="groups"/> is read only when the commons is on; a failure to
+    /// read them or to reach the commons comes back as <see cref="CommonsOutcome.Failed"/>, never as an exception.
+    /// </summary>
+    public async Task<CommonsSendResult> SendAsync(CommonsSettings settings, Func<IReadOnlyList<CommonsGroup>> groups, CancellationToken cancel = default)
     {
         if (!settings.CanSend) return new CommonsSendResult(CommonsOutcome.Off, 0, OffMessage);
-        var list = groups();
-        if (list.Count == 0) return new CommonsSendResult(CommonsOutcome.Failed, 0, "No signed results with a value in the last three years to send.");
+        IReadOnlyList<CommonsGroup> list;
+        try
+        {
+            list = await Task.Run(groups, cancel);
+        }
+        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or System.IO.IOException)
+        {
+            return new CommonsSendResult(CommonsOutcome.Failed, 0, "Could not read the results to send.");
+        }
+
+        if (list.Count == 0)
+            return new CommonsSendResult(CommonsOutcome.Failed, 0, "No signed results of units linked to a reference model in the last full year to send.");
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(FleetCommons.AddressUri(settings.Address)!, BenchmarkCommons.ContributePath))
         {
-            Content = JsonContent.Create(new CommonsContribution(practiceKey, list), options: Json)
+            Content = JsonContent.Create(new CommonsContribution(list), options: Json)
         };
         request.Headers.Add(BenchmarkCommons.KeyHeader, settings.Key!.Trim());
         try
@@ -76,9 +88,9 @@ public sealed class BenchmarkCommonsClient(HttpMessageHandler? handler = null)
             using var response = await Http.SendAsync(request, cancel);
             if (!response.IsSuccessStatusCode) return new CommonsReadResult(CommonsOutcome.Failed, null, Refused((int)response.StatusCode));
             var answer = await response.Content.ReadFromJsonAsync<CommonsBenchmarks>(Json, cancel);
-            return new CommonsReadResult(CommonsOutcome.Read, answer ?? new CommonsBenchmarks([]), "Read the benchmark commons.");
+            return new CommonsReadResult(CommonsOutcome.Read, new CommonsBenchmarks(answer?.Tests ?? []), "Read the benchmark commons.");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             return new CommonsReadResult(CommonsOutcome.Failed, null, "Could not reach the benchmark commons.");
         }
@@ -87,6 +99,7 @@ public sealed class BenchmarkCommonsClient(HttpMessageHandler? handler = null)
     private static string Refused(int status) => status switch
     {
         401 => "The benchmark commons refused the key.",
+        429 => "The benchmark commons takes one send a day, or asked to slow down. Try again tomorrow.",
         404 => "There is no benchmark commons at that address.",
         _ => $"The benchmark commons answered {status}."
     };
@@ -95,22 +108,31 @@ public sealed class BenchmarkCommonsClient(HttpMessageHandler? handler = null)
 /// <summary>A unit's place among the same model at other practices, for one test.</summary>
 public sealed record CommonsPlace(string TestId, string TestName, string Text);
 
+/// <summary>
+/// One test of the unit, as the Compare tab places it: its mean per year by result unit, and which way is better when its limits say
+/// (only a maximum: lower is better; only a minimum: higher is better).
+/// </summary>
+public sealed record CommonsUnitTest(string TestId, string TestName, string ResultUnit, IReadOnlyDictionary<int, double> MeanByYear, bool? HigherIsBetter);
+
 public static class CommonsPlaces
 {
-    /// <summary>Per test the unit has a value for: its percentile, or why there is none yet (pure).</summary>
-    public static List<CommonsPlace> For(IReadOnlyList<(string TestId, string TestName, double Value)> unitValues, CommonsBenchmarks benchmarks)
+    /// <summary>Per test of the unit: where it stands in the year the commons gives, or why there is nothing to show (pure).</summary>
+    public static List<CommonsPlace> For(IEnumerable<CommonsUnitTest> unitTests, CommonsBenchmarks benchmarks)
     {
-        var byTest = benchmarks.Tests.ToDictionary(t => t.TestId, StringComparer.OrdinalIgnoreCase);
-        return unitValues.Select(u =>
+        // Grouped, not a dictionary: a repeated test from the commons must not throw.
+        var byTest = (benchmarks.Tests ?? []).Where(t => t is not null)
+            .GroupBy(t => (BenchmarkCommons.Norm(t.TestId), BenchmarkCommons.Norm(t.ResultUnit)))
+            .ToDictionary(g => g.Key, g => g.First());
+        return unitTests.Select(u =>
         {
-            if (!byTest.TryGetValue(u.TestId, out var b)) return new CommonsPlace(u.TestId, u.TestName, "No other practice has sent this test yet.");
-            if (BenchmarkCommons.Percentile(b.Cuts, u.Value) is not { } p)
-                return new CommonsPlace(u.TestId, u.TestName,
-                    $"{b.Practices} of {BenchmarkCommons.MinimumPractices} practices needed before a percentile is shown.");
-            return new CommonsPlace(u.TestId, u.TestName, $"{Ordinal(p)} percentile of {b.Units} units at {b.Practices} practices");
+            if (!byTest.TryGetValue((BenchmarkCommons.Norm(u.TestId), BenchmarkCommons.Norm(u.ResultUnit)), out var b))
+                return new CommonsPlace(u.TestId, u.TestName, "No data in the commons for this test yet.");
+            if (!b.Enough || b.Year is not { } year || b.Units is not { } units || b.Practices is not { } practices)
+                return new CommonsPlace(u.TestId, u.TestName, "Not enough data in the commons yet.");
+            if (!u.MeanByYear.TryGetValue(year, out var value) || BenchmarkCommons.Percentile(b.Deciles, value) is not { } p)
+                return new CommonsPlace(u.TestId, u.TestName, $"This unit has no result in {year} to compare.");
+            var direction = u.HigherIsBetter switch { true => " · higher is better", false => " · lower is better", _ => "" };
+            return new CommonsPlace(u.TestId, u.TestName, BenchmarkCommons.PlaceText(p, units, practices, year) + direction);
         }).ToList();
     }
-
-    public static string Ordinal(int n) =>
-        n + ((n % 100) is 11 or 12 or 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
 }

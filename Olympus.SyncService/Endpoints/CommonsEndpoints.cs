@@ -1,60 +1,119 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Options;
 using Olympus.Sync.Contracts;
+using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Commons;
 
 namespace Olympus.SyncService.Endpoints;
 
 /// <summary>
-/// The benchmark commons (B3.34): <c>POST /commons/contribute</c> replaces a practice's anonymised values by model, and
-/// <c>GET /commons/benchmarks</c> gives one model's cut points per test once enough practices sent it. No account: other practices have none
-/// here. Both need the shared commons key (<see cref="SyncOptions.CommonsKey"/>); with none set the commons does not exist (404).
+/// The benchmark commons (B3.34). The operator's key (<see cref="SyncOptions.CommonsKey"/>) only enrols (<c>POST /commons/practices</c>) and
+/// revokes (<c>DELETE /commons/practices/{id}</c>) practices; each practice signs its own requests with the key it was given:
+/// <c>POST /commons/contribute</c> replaces that practice's values, <c>GET /commons/benchmarks</c> reads one model. With no operator key the
+/// commons does not exist (404). Throttled per address; a body over <see cref="MaxBodyBytes"/> is refused; a commons database failure answers
+/// 503 and touches nothing else.
 /// </summary>
 public static class CommonsEndpoints
 {
-    /// <summary>The largest contribution body accepted.</summary>
-    public const long MaxBodyBytes = 8L * 1024 * 1024;
-
-    public static void MapCommonsEndpoints(this WebApplication app)
-    {
-        app.MapPost(BenchmarkCommons.ContributePath, async (HttpContext context, CommonsStore store, IOptions<SyncOptions> options, TimeProvider time) =>
-        {
-            if (Refusal(context, options.Value) is { } refused) return refused;
-            if (context.Request.ContentLength is not { } length || length > MaxBodyBytes) return SyncEndpoints.Error(413, "too_large");
-            CommonsContribution? contribution;
-            try
-            {
-                contribution = await JsonSerializer.DeserializeAsync<CommonsContribution>(context.Request.Body, Json, context.RequestAborted);
-            }
-            catch (JsonException)
-            {
-                return SyncEndpoints.Error(400, "invalid_request");
-            }
-
-            if (BenchmarkCommons.Problem(contribution, time.GetUtcNow().Year) is { } problem) return SyncEndpoints.Error(400, problem);
-            return Results.Ok(new { groups = store.Replace(contribution!) });
-        });
-
-        app.MapGet(BenchmarkCommons.BenchmarksPath, (string? modality, string? manufacturer, string? model, HttpContext context, CommonsStore store,
-            IOptions<SyncOptions> options) =>
-        {
-            if (Refusal(context, options.Value) is { } refused) return refused;
-            if (new[] { modality, manufacturer, model }.Any(t => string.IsNullOrWhiteSpace(t) || t.Length > BenchmarkCommons.MaxTextLength))
-                return SyncEndpoints.Error(400, "invalid_request");
-            return Results.Ok(store.Benchmarks(modality!, manufacturer!, model!));
-        });
-    }
+    public const long MaxBodyBytes = 1024 * 1024;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>404 when the commons is off, 401 for a missing or wrong key; null when the request may go on.</summary>
-    internal static IResult? Refusal(HttpContext context, SyncOptions options)
+    public static void MapCommonsEndpoints(this WebApplication app)
     {
-        if (options.CommonsKey is not { } key || key.Trim().Length < SyncOptions.MinSetupSecretLength) return SyncEndpoints.Error(404, "not_found");
-        var supplied = context.Request.Headers[BenchmarkCommons.KeyHeader].ToString();
-        var matches = CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(supplied)), SHA256.HashData(Encoding.UTF8.GetBytes(key.Trim())));
-        return matches ? null : SyncEndpoints.Error(401, "invalid_key");
+        app.MapPost(BenchmarkCommons.PracticesPath, async (HttpContext context, CommonsStore store, CommonsThrottle throttle, IOptions<SyncOptions> options) =>
+            await Guarded(context, throttle, options.Value, admin: true, async () =>
+            {
+                var request = await ReadBody<CommonsEnrolRequest>(context, 4096);
+                return store.Enrol(request?.Name) is { } enrolment ? Results.Ok(enrolment) : SyncEndpoints.Error(409, "commons_full");
+            }));
+
+        app.MapDelete(BenchmarkCommons.PracticesPath + "/{id}", async (string id, HttpContext context, CommonsStore store, CommonsThrottle throttle,
+                IOptions<SyncOptions> options) =>
+            await Guarded(context, throttle, options.Value, admin: true,
+                () => Task.FromResult(store.Revoke(id) ? Results.NoContent() : SyncEndpoints.Error(404, "not_found"))));
+
+        app.MapPost(BenchmarkCommons.ContributePath, async (HttpContext context, CommonsStore store, CommonsThrottle throttle, IOptions<SyncOptions> options,
+                TimeProvider time) =>
+            await Guarded(context, throttle, options.Value, admin: false, async () =>
+            {
+                if (store.PracticeOf(context.Request.Headers[BenchmarkCommons.KeyHeader].ToString()) is not { } practice)
+                    return SyncEndpoints.Error(401, "invalid_key");
+                CommonsContribution? contribution;
+                try
+                {
+                    contribution = await ReadBody<CommonsContribution>(context, MaxBodyBytes);
+                }
+                catch (InvalidDataException)
+                {
+                    return SyncEndpoints.Error(413, "too_large");
+                }
+
+                if (BenchmarkCommons.Problem(contribution, time.GetUtcNow().Year) is { } problem) return SyncEndpoints.Error(400, problem);
+                return store.Replace(practice, contribution!) switch
+                {
+                    CommonsStore.ReplaceOutcome.AlreadyToday => SyncEndpoints.Error(429, "once_a_day"),
+                    CommonsStore.ReplaceOutcome.Full => SyncEndpoints.Error(507, "commons_full"),
+                    _ => Results.Ok(new { groups = contribution!.Groups.Count })
+                };
+            }));
+
+        app.MapGet(BenchmarkCommons.BenchmarksPath, async (string? modality, string? manufacturer, string? model, HttpContext context, CommonsStore store,
+                CommonsThrottle throttle, IOptions<SyncOptions> options) =>
+            await Guarded(context, throttle, options.Value, admin: false, () =>
+            {
+                if (store.PracticeOf(context.Request.Headers[BenchmarkCommons.KeyHeader].ToString()) is null)
+                    return Task.FromResult(SyncEndpoints.Error(401, "invalid_key"));
+                if (new[] { modality, manufacturer, model }.Any(t => string.IsNullOrWhiteSpace(t) || t.Length > BenchmarkCommons.MaxTextLength))
+                    return Task.FromResult(SyncEndpoints.Error(400, "invalid_request"));
+                return Task.FromResult(Results.Ok(store.Benchmarks(modality!, manufacturer!, model!)));
+            }));
+    }
+
+    /// <summary>Off (404), throttled (429), the operator's key when <paramref name="admin"/>, and a commons database failure as 503.</summary>
+    private static async Task<IResult> Guarded(HttpContext context, CommonsThrottle throttle, SyncOptions options, bool admin, Func<Task<IResult>> run)
+    {
+        if (options.CommonsKey is not { } operatorKey || operatorKey.Trim().Length < SyncOptions.MinSetupSecretLength) return SyncEndpoints.Error(404, "not_found");
+        if (!throttle.Addresses.Admit(LoginThrottle.AddressKey(context.Connection.RemoteIpAddress))) return SyncEndpoints.Error(429, "too_many_requests");
+        if (admin && !Same(context.Request.Headers[BenchmarkCommons.AdminKeyHeader].ToString(), operatorKey.Trim()))
+            return SyncEndpoints.Error(401, "invalid_key");
+        try
+        {
+            return await run();
+        }
+        catch (SqliteException)
+        {
+            return SyncEndpoints.Error(503, "commons_unavailable");
+        }
+        catch (IOException)
+        {
+            return SyncEndpoints.Error(503, "commons_unavailable");
+        }
+        catch (JsonException)
+        {
+            return SyncEndpoints.Error(400, "invalid_request");
+        }
+    }
+
+    private static bool Same(string supplied, string expected) =>
+        CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(supplied)), SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
+
+    /// <summary>Reads a JSON body of at most <paramref name="limit"/> bytes (<see cref="InvalidDataException"/> when longer).</summary>
+    private static async Task<T?> ReadBody<T>(HttpContext context, long limit) where T : class
+    {
+        if (context.Request.ContentLength is > 0 and var length && length > limit) throw new InvalidDataException();
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16384];
+        int read;
+        while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+        {
+            if (buffer.Length + read > limit) throw new InvalidDataException();
+            buffer.Write(chunk, 0, read);
+        }
+
+        return buffer.Length == 0 ? null : JsonSerializer.Deserialize<T>(buffer.ToArray(), Json);
     }
 }

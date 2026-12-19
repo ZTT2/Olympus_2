@@ -55,17 +55,24 @@ public sealed class ClientRoomService(PullService pull)
                 .OrderByDescending(v => Text(v.Row, "Date"), StringComparer.Ordinal).FirstOrDefault();
             var results = (verification.Children?["ShieldingVerificationBarriers"] as JsonArray ?? [])
                 .OfType<JsonObject>()
-                .Where(b => Text(b, "BarrierName") is not null)
-                .GroupBy(b => Text(b, "BarrierName")!, StringComparer.OrdinalIgnoreCase)
+                .Where(b => Text(b, "BarrierKey") is not null)
+                .GroupBy(b => Text(b, "BarrierKey")!, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => Text(g.First(), "Result"), StringComparer.OrdinalIgnoreCase);
-            foreach (var barrier in (design.Children?["ShieldingBarriers"] as JsonArray ?? []).OfType<JsonObject>())
+            var barriers = (design.Children?["ShieldingBarriers"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+            var letters = ClientRoom.UsesLetterScheme(barriers.Select(b => Text(b, "Name")));
+            foreach (var barrier in barriers)
             {
                 var name = Text(barrier, "Name") ?? "Barrier";
-                var specified = Real(barrier, "SpecifiedThickness") is { } mm && Text(barrier, "Material") is { } material
-                    ? $"{mm.ToString("0.##", CultureInfo.InvariantCulture)} mm {material}"
-                    : null;
-                walls.Add(new ClientRoomWall(name, Text(barrier, "AdjacentArea"), ClientRoom.BearingOf(name), Real(barrier, "RequiredLeadEquivalent"),
-                    specified, results.GetValueOrDefault(name)));
+                // As ShieldingVerificationBarrier.From: the key is the wall id, else the name; the specified thickness as written, else the
+                // design thickness; the required lead equivalent, else a lead barrier's required thickness.
+                var key = Text(barrier, "WallId") ?? Text(barrier, "Name") ?? string.Empty;
+                var material = Text(barrier, "Material");
+                var thickness = Text(barrier, "SpecifiedThickness") ?? Text(barrier, "Thickness");
+                var specified = thickness is null ? null : material is null ? thickness : $"{thickness} {material}";
+                var required = Real(barrier, "RequiredLeadEquivalent")
+                               ?? (material?.Contains("lead", StringComparison.OrdinalIgnoreCase) == true ? Real(barrier, "RequiredThickness") : null);
+                walls.Add(new ClientRoomWall(name, Text(barrier, "AdjacentArea"), ClientRoom.BearingOf(name, letters), required, specified,
+                    results.GetValueOrDefault(key)));
             }
         }
 
@@ -99,8 +106,12 @@ public sealed class ClientRoomService(PullService pull)
         return new ClientFringeLine(label, radial, axial);
     }
 
-    private static string? Text(JsonObject row, string column) =>
-        row[column] is JsonValue v && v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+    private static string? Text(JsonObject row, string column) => row[column] switch
+    {
+        JsonValue v when v.TryGetValue<string>(out var s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim(),
+        JsonValue v when v.TryGetValue<double>(out var d) && double.IsFinite(d) => d.ToString(CultureInfo.InvariantCulture),
+        _ => null
+    };
 
     private static double? Real(JsonObject row, string column) => row[column] switch
     {

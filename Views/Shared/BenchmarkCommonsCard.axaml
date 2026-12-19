@@ -12,14 +12,14 @@
             </Border>
             <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="Caption" TextWrapping="Wrap"
-                           Text="When on, Send Now sends the Fleet export's anonymised shape to a shared commons: by make and model, each unit's yearly mean per test, with no site, unit, serial number, person or date finer than the year. Each unit's Compare tab then shows its percentile against the same model at other practices, once at least 5 practices sent it. Off by default; nothing is sent or asked while it is off. This setting is for this computer only." />
+                           Text="When on, Send Now sends the Fleet export's anonymised shape to a shared commons: for units linked to a reference model, one value per unit and test for the last full year, by make and model, with no site, unit, serial number, person or date finer than the year. Once a day at most. Each unit's Compare tab then shows where it stands among the same model at other practices (yours included), once at least 5 practices and 10 units sent that test and no practice holds more than half. Off by default; nothing is sent or asked while it is off. This setting is for this computer only." />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                     <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Take part in the benchmark commons" />
                     <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Take part in the benchmark commons" IsChecked="{Binding Enabled}" />
                 </Grid>
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Enabled}">
                     <TextBox shadUi:ControlAssist.Label="Commons address" PlaceholderText="https://commons.example.org" Text="{Binding Address}" />
-                    <TextBox shadUi:ControlAssist.Label="Commons key" PasswordChar="•" Text="{Binding Key}" />
+                    <TextBox shadUi:ControlAssist.Label="This practice's commons key" ToolTip.Tip="The key the commons operator gave your practice" PasswordChar="•" Text="{Binding Key}" />
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <Button Classes="Outline" Content="Save" Command="{Binding SaveAddressCommand}" />
                         <Button Classes="Primary" Content="Send Now" Command="{Binding SendNowCommand}" ToolTip.Tip="Send this practice's anonymised results; they replace what it sent before" />

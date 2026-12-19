@@ -103,9 +103,9 @@ public sealed class SyncOptions
     public string[] BrowserOrigins { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// The benchmark commons (B3.34): the key a practice sends in <c>X-Commons-Key</c> to add its anonymised results by model and to read
-    /// the percentiles. Unset, blank or shorter than <see cref="MinSetupSecretLength"/> characters: the commons is off and both paths answer
-    /// 404. Key: <c>Sync:CommonsKey</c>.
+    /// The benchmark commons (B3.34): the operator's key, sent in <c>X-Commons-Admin-Key</c> to enrol and revoke practices only (each practice
+    /// signs its own requests with the key it was given). Unset, blank or shorter than <see cref="MinSetupSecretLength"/> characters: the commons is
+    /// off and every commons path answers 404. Key: <c>Sync:CommonsKey</c>.
     /// </summary>
     public string? CommonsKey { get; set; }
 }

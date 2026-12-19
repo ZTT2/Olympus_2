@@ -39,7 +39,7 @@ public class BenchmarkCommonsTests
         var built = false;
         foreach (var settings in new[] { CommonsSettings.Off, On with { Enabled = false }, On with { Key = null }, On with { Address = "http://commons.example.org" } })
         {
-            var sent = await client.SendAsync(settings, new string('a', 64), () => { built = true; return [new CommonsGroup("ct", "ge", "x", "t", 2026, [1])]; }, TestContext.Current.CancellationToken);
+            var sent = await client.SendAsync(settings, () => { built = true; return [new CommonsGroup("ct", "ge", "x", "t", "", 2025, [1])]; }, TestContext.Current.CancellationToken);
             Assert.Equal(CommonsOutcome.Off, sent.Outcome);
             var read = await client.ReadAsync(settings, "CT", "GE", "X", TestContext.Current.CancellationToken);
             Assert.Equal(CommonsOutcome.Off, read.Outcome);
@@ -81,48 +81,54 @@ public class BenchmarkCommonsTests
         Assert.True(FleetCommons.Read().CanSend);
     }
 
+    private static readonly Dictionary<int, (string Make, string Model)> Linked = new() { [7] = ("GE HealthCare", "Revolution"), [9] = ("GE HealthCare", "Revolution") };
+
     [Fact]
-    public async Task When_on_it_sends_only_models_tests_years_and_values()
+    public async Task When_on_it_sends_only_models_tests_the_year_and_values()
     {
         var handler = new CountingHandler();
-        var groups = FleetCommons.Groups([Result(7, "ctdi", 10, 2025), Result(7, "ctdi", 12, 2025), Result(9, "ctdi", 20, 2025), Result(9, "ctdi", 30, 2026)]);
-        var sent = await new BenchmarkCommonsClient(handler).SendAsync(On, new string('b', 64), () => groups, TestContext.Current.CancellationToken);
+        var groups = FleetCommons.Groups([Result(7, "CTDI", 10, 2025), Result(7, "ctdi", 12, 2025), Result(9, "ctdi", 20.04, 2025), Result(9, "ctdi", 30, 2026),
+            Result(11, "ctdi", 99, 2025)], Linked, 2025);
+        var sent = await new BenchmarkCommonsClient(handler).SendAsync(On, () => groups, TestContext.Current.CancellationToken);
         Assert.Equal(CommonsOutcome.Sent, sent.Outcome);
         Assert.Equal(1, handler.Requests);
         var body = handler.LastBody!;
         Assert.Contains("\"year\":2025", body);
-        Assert.Contains("[11,20]", body);                   // each unit's yearly mean, sorted: no unit code
-        Assert.DoesNotContain("\"7\"", body);
+        Assert.Contains("[11,20]", body);                   // one value per unit, 3 significant figures, sorted: no unit code
+        Assert.DoesNotContain("99", body);                  // unit 11 is not linked to a reference model
+        Assert.DoesNotContain("2026", body);                // this year is not a full year
         Assert.DoesNotContain("unitId", body, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("month", body, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("2025-03", body);
+        Assert.DoesNotContain("practice", body, StringComparison.OrdinalIgnoreCase);   // the key in the header names the practice
         Assert.DoesNotContain("1.0", body);                  // software version stays home
-        Assert.Contains("ge healthcare", body);
+        Assert.Contains("\"resultUnit\":\"mgy\"", body);
     }
 
     [Fact]
-    public void Groups_are_by_model_test_and_year_without_units()
+    public void Groups_are_by_reference_model_test_result_unit_and_year_without_units()
     {
-        var groups = FleetCommons.Groups([Result(1, "ctdi", 10, 2025), Result(2, "ctdi", 14, 2025, make: "GE  healthcare"), Result(3, "ctdi", 5, 2026),
-            Result(4, "ctdi", 9, 2025, model: "Other")]);
-        Assert.Equal(3, groups.Count);
-        var revolution2025 = groups.Single(g => g.Model == "revolution" && g.Year == 2025);
-        Assert.Equal([10.0, 14.0], revolution2025.Values);
+        var linked = new Dictionary<int, (string Make, string Model)>(Linked) { [3] = ("GE  healthcare", "Revolution"), [4] = ("GE HealthCare", "Other") };
+        var groups = FleetCommons.Groups([Result(7, "ctdi", 10, 2025), Result(3, "CTDI", 14, 2025), Result(4, "ctdi", 9, 2025)], linked, 2025);
+        Assert.Equal(2, groups.Count);
+        Assert.Equal([10.0, 14.0], groups.Single(g => g.Model == "revolution").Values);
     }
 
     [Fact]
-    public void Percentiles_come_from_the_cut_points()
+    public void A_unit_is_placed_in_the_commons_year_with_its_direction()
     {
-        var cuts = BenchmarkCommons.Cuts(Enumerable.Range(0, 101).Select(i => (double)i));
-        Assert.Equal(21, cuts.Length);
-        Assert.Equal(50, BenchmarkCommons.Percentile(cuts, 50));
-        Assert.Equal(0, BenchmarkCommons.Percentile(cuts, -3));
-        Assert.Equal(100, BenchmarkCommons.Percentile(cuts, 300));
-        Assert.Null(BenchmarkCommons.Percentile(null, 3));
-
-        var places = CommonsPlaces.For([("ctdi", "CTDI", 25.0), ("noise", "Noise", 1.0)],
-            new CommonsBenchmarks([new CommonsBenchmark("ctdi", 6, 40, cuts), new CommonsBenchmark("noise", 3, 9, null)]));
-        Assert.Equal("25th percentile of 40 units at 6 practices", places[0].Text);
-        Assert.Contains("3 of 5 practices", places[1].Text);
+        var deciles = BenchmarkCommons.Deciles(Enumerable.Range(0, 101).Select(i => (double)i));
+        var places = CommonsPlaces.For(
+            [
+                new CommonsUnitTest("ctdi", "CTDI", "mgy", new Dictionary<int, double> { [2025] = 25, [2024] = 90 }, false),
+                new CommonsUnitTest("noise", "Noise", "hu", new Dictionary<int, double> { [2025] = 1 }, null),
+                new CommonsUnitTest("mtf", "MTF", "", new Dictionary<int, double> { [2023] = 1 }, true),
+                new CommonsUnitTest("other", "Other", "", new Dictionary<int, double> { [2025] = 1 }, null)
+            ],
+            new CommonsBenchmarks([new CommonsBenchmark("ctdi", "mgy", true, 2025, 40, 6, deciles), new CommonsBenchmark("CTDI", "mGy", true, 2025, 40, 6, deciles),
+                new CommonsBenchmark("noise", "hu", false), new CommonsBenchmark("mtf", "", true, 2025, 12, 5, deciles)]));
+        Assert.Equal("Higher than about 25 % of 40 units at 6 practices (yours included), 2025 · lower is better", places[0].Text);
+        Assert.Equal("Not enough data in the commons yet.", places[1].Text);
+        Assert.Equal("This unit has no result in 2025 to compare.", places[2].Text);
+        Assert.Equal("No data in the commons for this test yet.", places[3].Text);
+        Assert.Empty(CommonsPlaces.For([], new CommonsBenchmarks(null)));
     }
 }

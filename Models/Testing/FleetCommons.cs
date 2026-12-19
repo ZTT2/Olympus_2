@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
@@ -23,15 +21,11 @@ public sealed record CommonsSettings(bool Enabled, string? Address, string? Key)
 /// The benchmark commons (glossary: Benchmark commons, B3.34): an opt-in, off-by-default switch for administrators that sends the
 /// Fleet export's anonymised shape (by make and model, the yearly mean of each unit, no unit code, site, serial, person or date finer than the
 /// year) to a commons on a sync service, and reads back per test where a unit stands among the same model at other practices. The switch,
-/// address and key are local to this computer (AppSettings keys outside the synced list).
+/// address and key (the one the commons operator gave this practice) are local to this computer (AppSettings keys outside the synced list).
 /// </summary>
 public static class FleetCommons
 {
-    public const string EnabledKey = "CommonsEnabled", AddressKey = "CommonsAddress", KeyKey = "CommonsKey", SeedKey = "CommonsPracticeSeed",
-        LastSentKey = "CommonsLastSent";
-
-    /// <summary>How many years of signed results are sent: this one and the two before.</summary>
-    public const int Years = 3;
+    public const string EnabledKey = "CommonsEnabled", AddressKey = "CommonsAddress", KeyKey = "CommonsKey", LastSentKey = "CommonsLastSent";
 
     public static CommonsSettings Read()
     {
@@ -55,11 +49,16 @@ public static class FleetCommons
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var before = AppSettings.Get(transaction, EnabledKey) == "1";
+        var beforeAddress = AppSettings.Get(transaction, AddressKey).NullIfBlank();
+        var keyChanged = AppSettings.Get(transaction, KeyKey).NullIfBlank() != settings.Key.NullIfBlank();
         AppSettings.Set(transaction, EnabledKey, settings.Enabled ? "1" : "0");
         AppSettings.Set(transaction, AddressKey, settings.Address.NullIfBlank());
         AppSettings.Set(transaction, KeyKey, settings.Key.NullIfBlank());
         if (before != settings.Enabled)
             AuditTrail.Record(transaction, "AppSetting", EnabledKey, AuditTrail.Changed, "Benchmark commons", before ? "On" : "Off", settings.Enabled ? "On" : "Off");
+        if (beforeAddress != settings.Address.NullIfBlank())
+            AuditTrail.Record(transaction, "AppSetting", AddressKey, AuditTrail.Changed, "Commons address", beforeAddress, settings.Address.NullIfBlank());
+        if (keyChanged) AuditTrail.Record(transaction, "AppSetting", KeyKey, AuditTrail.Changed, "Commons key", null, "Changed");
         transaction.Commit();
     }
 
@@ -76,54 +75,61 @@ public static class FleetCommons
             : null;
 
     /// <summary>
-    /// The practice's commons key: SHA-256 of the sync service id (the same on every computer of the practice), or of a random seed kept on this
-    /// computer when it does not sync. One way: the commons cannot tell which practice it is.
+    /// The groups sent (pure): for <paramref name="year"/> (the latest full year), per modality, reference make and model, test (lower case) and
+    /// result unit, one value per unit (its mean that year, 3 significant figures), sorted. Only units linked to a reference model count, under
+    /// the reference model's own make and model (<paramref name="referenceNames"/> by unit id); the unit id only groups the values and is dropped.
     /// </summary>
-    public static string PracticeKey()
-    {
-        using var connection = Db.Open();
-        string? seed = null;
-        try
-        {
-            seed = SyncStore.GetState(connection, Services.Sync.SyncEngine.ServiceIdKey).NullIfBlank();
-        }
-        catch (Exception e) when (DatabaseSchema.IsMissingTable(e))
-        {
-        }
-
-        if (seed is null)
-        {
-            seed = AppSettings.Get(connection, SeedKey);
-            if (seed is null)
-            {
-                seed = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-                AppSettings.Set(connection, SeedKey, seed);
-            }
-        }
-
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("olympus-commons:" + seed))).ToLowerInvariant();
-    }
-
-    /// <summary>
-    /// The groups sent (pure): per modality, make, model, test and year, the mean of each unit's numeric results that year, sorted. The unit
-    /// id only groups the values and is dropped; results with no make, model or value are left out.
-    /// </summary>
-    public static List<CommonsGroup> Groups(IEnumerable<FleetResult> results) =>
-        results.Where(r => r.Value is { } v && double.IsFinite(v) && r.Manufacturer.Length > 0 && r.Model.Length > 0 && r.TestId.Length > 0)
-            .GroupBy(r => (Modality: BenchmarkCommons.Norm(r.Modality), Make: BenchmarkCommons.Norm(r.Manufacturer), Model: BenchmarkCommons.Norm(r.Model),
-                Test: r.TestId.Trim(), r.Month.Year))
-            .Select(g => new CommonsGroup(g.Key.Modality, g.Key.Make, g.Key.Model, g.Key.Test, g.Key.Year,
-                g.GroupBy(r => r.UnitId).Select(u => Math.Round(u.Average(r => r.Value!.Value), Math.Clamp(u.First().Decimals + 1, 0, 8)))
-                    .OrderBy(v => v).ToArray()))
-            .Where(g => g.Modality.Length <= BenchmarkCommons.MaxTextLength && g.Manufacturer.Length <= BenchmarkCommons.MaxTextLength
-                        && g.Model.Length <= BenchmarkCommons.MaxTextLength && g.TestId.Length <= BenchmarkCommons.MaxTextLength)
-            .Select(g => g.Values.Length > BenchmarkCommons.MaxValuesPerGroup ? g with { Values = g.Values[..BenchmarkCommons.MaxValuesPerGroup] } : g)
+    public static List<CommonsGroup> Groups(IEnumerable<FleetResult> results, IReadOnlyDictionary<int, (string Make, string Model)> referenceNames, int year) =>
+        results.Where(r => r.Month.Year == year && r.Value is { } v && double.IsFinite(v) && r.TestId.Length > 0 && referenceNames.ContainsKey(r.UnitId))
+            .GroupBy(r => (Modality: BenchmarkCommons.Norm(r.Modality), Make: BenchmarkCommons.Norm(referenceNames[r.UnitId].Make),
+                Model: BenchmarkCommons.Norm(referenceNames[r.UnitId].Model), Test: BenchmarkCommons.Norm(r.TestId), Unit: BenchmarkCommons.Norm(r.UnitOfMeasure)))
+            .Where(g => g.Key.Make.Length > 0 && g.Key.Model.Length > 0 && g.Key.Modality.Length <= BenchmarkCommons.MaxTextLength
+                        && g.Key.Make.Length <= BenchmarkCommons.MaxTextLength && g.Key.Model.Length <= BenchmarkCommons.MaxTextLength
+                        && g.Key.Test.Length <= BenchmarkCommons.MaxTextLength && g.Key.Unit.Length <= BenchmarkCommons.MaxResultUnitLength)
+            .Select(g => new CommonsGroup(g.Key.Modality, g.Key.Make, g.Key.Model, g.Key.Test, g.Key.Unit, year,
+                g.GroupBy(r => r.UnitId).Select(u => BenchmarkCommons.Round3(u.Average(r => r.Value!.Value))).OrderBy(v => v)
+                    .Take(BenchmarkCommons.MaxValuesPerGroup).ToArray()))
             .OrderBy(g => g.Modality, StringComparer.Ordinal).ThenBy(g => g.Manufacturer, StringComparer.Ordinal).ThenBy(g => g.Model, StringComparer.Ordinal)
-            .ThenBy(g => g.TestId, StringComparer.Ordinal).ThenBy(g => g.Year)
+            .ThenBy(g => g.TestId, StringComparer.Ordinal).ThenBy(g => g.ResultUnit, StringComparer.Ordinal)
             .Take(BenchmarkCommons.MaxGroups)
             .ToList();
 
-    /// <summary>The signed results of the last <see cref="Years"/> years, as the Fleet export reads them.</summary>
+    /// <summary>The latest full year: the one before <paramref name="today"/>'s.</summary>
+    public static int LastFullYear(DateTime today) => today.Year - 1;
+
+    /// <summary>The signed results of the latest full year, as the Fleet export reads them.</summary>
     public static List<FleetResult> ReadResults(DateTime today) =>
-        FleetExport.Read(null, new DateTime(today.Year - Years + 1, 1, 1), new DateTime(today.Year, today.Month, 1));
+        FleetExport.Read(null, new DateTime(LastFullYear(today), 1, 1), new DateTime(LastFullYear(today), 12, 1));
+
+    /// <summary>Each unit linked to a reference model, with that model's make and model.</summary>
+    public static Dictionary<int, (string Make, string Model)> ReferenceNames()
+    {
+        using var connection = Db.Open();
+        return Db.Query(connection, """
+                                    SELECT u.ID, m.Make, m.Model FROM Units u JOIN ReferenceUnitModels m ON m.ID = u.ReferenceModelID
+                                    WHERE m.Make IS NOT NULL AND m.Model IS NOT NULL
+                                    """, r => (Id: r.Int(0) ?? 0, Make: r.Str(1) ?? string.Empty, Model: r.Str(2) ?? string.Empty))
+            .ToDictionary(x => x.Id, x => (x.Make, x.Model));
+    }
+
+    /// <summary>The reference model's make and model of one unit, or null when it is not linked.</summary>
+    public static (string Make, string Model)? ReferenceNameOf(int unitId)
+    {
+        using var connection = Db.Open();
+        var rows = Db.Query(connection, """
+                                        SELECT m.Make, m.Model FROM Units u JOIN ReferenceUnitModels m ON m.ID = u.ReferenceModelID
+                                        WHERE u.ID = $id AND m.Make IS NOT NULL AND m.Model IS NOT NULL
+                                        """, r => (Make: r.Str(0) ?? string.Empty, Model: r.Str(1) ?? string.Empty), ("$id", unitId));
+        return rows.Count == 0 ? null : rows[0];
+    }
+
+    /// <summary>Audits a Send Now (what was sent, not the values).</summary>
+    public static void AuditSent(int groups)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        AuditTrail.Record(transaction, "AppSetting", EnabledKey, AuditTrail.Changed, "Benchmark commons sent", null,
+            groups.ToString(CultureInfo.InvariantCulture) + " model and test groups");
+        transaction.Commit();
+    }
 }

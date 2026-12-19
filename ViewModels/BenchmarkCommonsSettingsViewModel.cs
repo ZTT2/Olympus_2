@@ -47,12 +47,14 @@ public sealed partial class BenchmarkCommonsSettingsViewModel : ViewModelBase
     private void Save()
     {
         if (_loading) return;
+        var saved = false;
         try
         {
             FleetCommons.Save(new CommonsSettings(Enabled, Address, Key));
+            saved = true;
             Message = Enabled && !new CommonsSettings(Enabled, Address, Key).CanSend
-                ? "On, but nothing is sent until an https address and the commons key are set."
-                : Enabled ? "On. Send Now sends the anonymised results; units then show their percentile on the Compare tab." : "Off. Nothing is sent.";
+                ? "On, but nothing is sent until an https address and this practice's commons key are set."
+                : Enabled ? "On. Send Now sends the anonymised results; units then show their place on the Compare tab." : "Off. Nothing is sent.";
         }
         catch (UnauthorizedAccessException e)
         {
@@ -62,6 +64,16 @@ public sealed partial class BenchmarkCommonsSettingsViewModel : ViewModelBase
         {
             Message = "Could not save the benchmark commons setting.";
         }
+
+        if (!saved) ShowStored();   // the switch shows what is stored, not what failed to save
+    }
+
+    /// <summary>Shows the stored settings again without saving them.</summary>
+    private void ShowStored()
+    {
+        var message = Message;
+        Load();
+        Message = message;
     }
 
     private bool CanSendNow() => !IsSending;
@@ -74,9 +86,14 @@ public sealed partial class BenchmarkCommonsSettingsViewModel : ViewModelBase
         {
             var settings = FleetCommons.Read();
             var today = DateTime.Today;
-            var result = await Task.Run(() => _client.SendAsync(settings, settings.CanSend ? FleetCommons.PracticeKey() : string.Empty,
-                () => FleetCommons.Groups(FleetCommons.ReadResults(today))));
-            if (result.Outcome == CommonsOutcome.Sent) FleetCommons.MarkSent(DateTime.UtcNow);
+            var result = await _client.SendAsync(settings,
+                () => FleetCommons.Groups(FleetCommons.ReadResults(today), FleetCommons.ReferenceNames(), FleetCommons.LastFullYear(today)));
+            if (result.Outcome == CommonsOutcome.Sent)
+            {
+                FleetCommons.MarkSent(DateTime.UtcNow);
+                FleetCommons.AuditSent(result.Groups);
+            }
+
             Message = result.Message;
             OnPropertyChanged(nameof(LastSentText));
         }
