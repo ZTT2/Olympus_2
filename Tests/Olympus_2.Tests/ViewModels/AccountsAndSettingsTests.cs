@@ -435,22 +435,25 @@ public class ClientAccessTests
         main.LogoutCommand.Execute(null);
         main.LoginCommand.Execute(new[] { "Admin", "Admin" });
         Dispatcher.UIThread.RunJobs();
-        // Physics tools and Education start collapsed for staff; expand them to check every page under its section.
+        // Practice, Physics tools and Education start collapsed for staff; expand them to check every page under its section.
         var adminHome = Assert.IsType<HomeViewModel>(main.CurrentPage);
+        Assert.False(adminHome.IsPracticeExpanded);
         Assert.False(adminHome.IsPhysicsToolsExpanded);
         Assert.False(adminHome.IsEducationExpanded);
         Assert.False(Shown("DICOM Viewer"));
         Assert.False(Shown("Test Suites"));
+        adminHome.IsPracticeExpanded = true;
         adminHome.IsPhysicsToolsExpanded = true;
         adminHome.IsEducationExpanded = true;
         Dispatcher.UIThread.RunJobs();
         foreach (var page in new[]
                  {
                      "Dashboard", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
-                     "DICOM Viewer", "Resources", "Test Suites", "Report Templates", "Client Report Viewer"
+                     "Compliance", "Site Groups", "Agreements",
+                     "DICOM Viewer", "Resources", "Test Suites", "Report Templates"
                  })
             Assert.True(Shown(page), page + " is not shown");
-        foreach (var label in new[] { "WORK", "ACROSS ALL SITES", "PHYSICS TOOLS", "CLIENT APPLICATIONS" })
+        foreach (var label in new[] { "WORK", "ACROSS ALL SITES", "PRACTICE", "PHYSICS TOOLS" })
             Assert.True(LabelShown(label), label + " is not shown");
         // Test Suites and Report Templates have one entry point each: the sidebar item, no footer button.
         Assert.DoesNotContain(Buttons(), b => ToolTip.GetTip(b) is "Test Suites" or "Report Templates");

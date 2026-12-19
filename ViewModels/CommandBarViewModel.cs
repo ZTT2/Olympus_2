@@ -30,8 +30,8 @@ public sealed record CommandBarRow(AppCommand Command, IReadOnlyList<int> Matche
     public string Title => Command.Title;
     public string Category => IsRecent ? "Recently used" : Command.Category;
 
-    /// <summary>The key that does the same, as bound now; empty when there is none.</summary>
-    public string KeyText => Command.Shortcut?.KeyText ?? string.Empty;
+    /// <summary>The key that does the same, as bound now, formatted for the current platform; empty when there is none.</summary>
+    public string KeyText => Command.Shortcut?.DisplayKeyText ?? string.Empty;
 
     public bool HasKey => KeyText.Length > 0;
 
@@ -46,7 +46,7 @@ public sealed record CommandBarRow(AppCommand Command, IReadOnlyList<int> Matche
 }
 
 /// <summary>
-/// The command bar (Ctrl+Space, or Ctrl+Shift+P): type a few letters of what to do, choose with Up and Down, run with Enter. The list
+/// The command palette (Ctrl+Shift+P, or &gt; in Search): type a few letters of what to do, choose with Up and Down, run with Enter. The list
 /// is read each time the bar opens (<see cref="AppCommands.For"/>). With nothing typed, the commands used last come first, then all.
 /// </summary>
 public sealed partial class CommandBarViewModel : ObservableObject
@@ -132,6 +132,16 @@ public sealed partial class CommandBarViewModel : ObservableObject
         Remember(command.Id);
         command.Execute();
     }
+
+    /// <summary>Records a command run from another surface (such as the unified Search omnibox).</summary>
+    internal void RecordRecent(string id)
+    {
+        if (_userId() is not { } user) return;
+        var current = Store.Load(user).Recent;
+        Store.Save(user, new CommandBarState { Recent = current.Where(r => r != id).Prepend(id).Take(RecentKept).ToList() });
+    }
+
+    internal IReadOnlyList<string> LoadRecent() => _userId() is { } id ? Store.Load(id).Recent : [];
 
     private void Remember(string id)
     {

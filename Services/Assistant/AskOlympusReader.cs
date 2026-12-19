@@ -20,11 +20,12 @@ public static class AskOlympusReader
     public static async Task<(AskFilter Filter, string? Note)> ReadAsync(string question, SearchIndex index, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(index);
+        question = AskOlympus.StripPrefix(question);
         var rules = AskOlympus.ReadByRules(question, index);
         if (!ClaudeClient.HasKey) return (rules, null);
         try
         {
-            var text = await ClaudeClient.AskAsync(AskOlympus.ClaudeInstructions, "Question: " + question.Trim(), 4096, Timeout, "low", cancel)
+            var text = await ClaudeClient.AskAsync(AskOlympus.ClaudeInstructions, "Question: " + question, 4096, Timeout, "low", cancel)
                 .ConfigureAwait(false);
             if (AskOlympus.ParseClaude(ClaudeClient.FirstJson(text, '{')) is { IsEmpty: false } read) return (read, null);
             return (rules, "the Claude API could not read it, so the rules did");

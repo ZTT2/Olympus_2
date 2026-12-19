@@ -19,7 +19,7 @@ namespace Olympus_2.ViewModels;
 /// only or last site opened straight away, site tabs (Units, Dose reports, Requests, Contacts), the units' filter bar, the client
 /// unit tabs (Overview, Test reports, Documents, Images, Trends) read when opened, and requests in a side sheet.</para>
 /// </summary>
-public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewModel
+public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewModel, ITabShortcutPage
 {
     public override bool IsReadOnly => true;
 
@@ -96,6 +96,13 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     /// <summary>The header menu's Contacts: the site's Contacts tab.</summary>
     [RelayCommand]
     private void ShowContactsTab() => SiteTabIndex = ContactsSiteTab;
+
+    public bool SelectTab(int index)
+    {
+        if (!IsSiteOpen || index < 0 || index > ContactsSiteTab) return false;
+        SiteTabIndex = index;
+        return true;
+    }
 
     // ------------------------------------------------------------- dose reports, read when their tab opens (CRV-06)
 

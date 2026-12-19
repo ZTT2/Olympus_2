@@ -13,7 +13,7 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.ViewModels;
 
 /// <summary>The tabs of the Site Workspace record: the list tabs, their rows and the pushed details pane (the detail-pane rule).</summary>
-public sealed partial class SiteWorkspaceViewModel
+public sealed partial class SiteWorkspaceViewModel : ITabShortcutPage
 {
     private bool _switchingRecord;
     private Func<string, WorkspaceDetail?> _detailFor = static _ => null;
@@ -61,6 +61,13 @@ public sealed partial class SiteWorkspaceViewModel
     private void SelectTab(WorkspaceTab? tab)
     {
         if (tab is not null) SelectedTab = tab;
+    }
+
+    public bool SelectTab(int index)
+    {
+        if (IsHostingEditor || index < 0 || index >= VisibleTabs.Count) return false;
+        SelectedTab = VisibleTabs[index];
+        return true;
     }
 
     /// <summary>Splits <see cref="Tabs"/> into the 6 primary tabs (plus the active tab if it lives in overflow) and the More menu.</summary>

@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.CommandBarView"
              x:DataType="vm:CommandBarViewModel">
-    <!-- The command bar (Ctrl+Space, Ctrl+Shift+P): over the whole shell, at the top centre. A click outside closes it. The keys are in
+    <!-- The command palette (Ctrl+Shift+P, or > in Search): over the whole shell, at the top centre. A click outside closes it. The keys are in
          the code-behind; the commands in ViewModels/AppCommands.cs. -->
     <Panel x:Name="Layer" IsVisible="{Binding IsOpen}">
         <Border x:Name="Outside" Background="Transparent" PointerPressed="OnOutsidePressed" />
@@ -21,7 +21,7 @@
                     </TextBox.InnerRightContent>
                 </TextBox>
                 <TextBlock Grid.Row="1" x:Name="NoMatch" Classes="Hint" Margin="{DynamicResource CardPadding}" TextWrapping="Wrap" IsVisible="{Binding HasNoMatch}"
-                           Text="No command matches. Try a page name. To find a site, unit or test, use the search box (Ctrl+K)." />
+                           Text="No command matches. Try a page name. To find a site, unit or test, use the unified search box." />
                 <ListBox Grid.Row="1" x:Name="CommandList" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsVisible="{Binding !HasNoMatch}"
                          AutomationProperties.Name="Commands" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Tapped="OnListTapped">
                     <ListBox.Styles>

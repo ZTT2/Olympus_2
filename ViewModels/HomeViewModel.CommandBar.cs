@@ -4,7 +4,7 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The command bar (Ctrl+Space) over the shell, and the steps of its commands that no other part of the shell has.</summary>
+/// <summary>The command palette (Ctrl+Shift+P, or &gt; in Search) over the shell, and the steps of its commands that no other part of the shell has.</summary>
 public partial class HomeViewModel
 {
     private CommandBarViewModel? _commandBar;

@@ -69,7 +69,11 @@ public sealed class KeyMapTests
             Assert.Contains(hub, KeyboardShortcuts.All);
         }
 
-        foreach (var reserved in new[] { KeyMap.Publish, KeyMap.Tabs })
+        // KeyMap.Tabs is now active in the list; Publish remains reserved.
+        Assert.Null(KeyMap.Tabs.ReservedFor);
+        Assert.Contains(KeyMap.Tabs, KeyboardShortcuts.All);
+
+        foreach (var reserved in new[] { KeyMap.Publish })
         {
             Assert.NotNull(reserved.ReservedFor);
             Assert.Contains(reserved, KeyboardShortcuts.Map);
@@ -97,10 +101,26 @@ public sealed class KeyMapTests
     [Fact]
     public void Tooltips_name_the_key_from_the_map()
     {
-        Assert.Equal("Add a unit (Ctrl+N)", KeyMap.Tip("Add a unit", KeyMap.Create));
-        Assert.Equal("Start a verification (Ctrl+Shift+N)", new KeyTip("Start a verification", "CreateSecondary").ProvideValue(null!));
+        Assert.Equal($"Add a unit ({KeyMap.FormatKey("Ctrl+N")})", KeyMap.Tip("Add a unit", KeyMap.Create));
+        Assert.Equal($"Start a verification ({KeyMap.FormatKey("Ctrl+Shift+N")})", new KeyTip("Start a verification", "CreateSecondary").ProvideValue(null!));
         Assert.Same(KeyMap.StartTest, KeyMap.Named(nameof(KeyMap.StartTest)));
         Assert.Throws<ArgumentException>(() => KeyMap.Named("NoSuchKey"));
+    }
+
+    [Fact]
+    public void FormatKey_and_TabIndex_handle_macos_and_windows()
+    {
+        Assert.Equal("⌘N", KeyMap.FormatKey("Ctrl+N", isMacOs: true));
+        Assert.Equal("⌘⇧N", KeyMap.FormatKey("Ctrl+Shift+N", isMacOs: true));
+        Assert.Equal("⌥←", KeyMap.FormatKey("Alt+Left", isMacOs: true));
+        Assert.Equal("⌘1", KeyMap.FormatKey("Ctrl+1", isMacOs: true));
+        Assert.Equal("⌘,", KeyMap.FormatKey("Ctrl+,", isMacOs: true));
+        Assert.Equal("F5", KeyMap.FormatKey("F5", isMacOs: true));
+        Assert.Equal("Ctrl+Shift+N", KeyMap.FormatKey("Ctrl+Shift+N", isMacOs: false));
+        Assert.Equal(0, KeyMap.TabIndex(Key.D1, KeyModifiers.Control));
+        Assert.Equal(8, KeyMap.TabIndex(Key.D9, KeyModifiers.Meta));
+        Assert.Equal(-1, KeyMap.TabIndex(Key.D1, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(-1, KeyMap.TabIndex(Key.A, KeyModifiers.Control));
     }
 
     /// <summary>SHD (S10): Start Verification is the Shielding page's second add, its tooltip read from the map through KeyTip.</summary>
@@ -110,7 +130,7 @@ public sealed class KeyMapTests
         var view = new Olympus_2.Views.ShieldingView();
         var start = view.GetLogicalDescendants().OfType<Button>()
             .Single(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Start a new shielding verification"));
-        Assert.Equal("Start a new shielding verification (the design needs barriers) (Ctrl+Shift+N)", ToolTip.GetTip(start));
+        Assert.Equal($"Start a new shielding verification (the design needs barriers) ({KeyMap.FormatKey("Ctrl+Shift+N")})", ToolTip.GetTip(start));
         var list = view.GetLogicalDescendants().OfType<ListBox>().Single(l => l.Name == "VerificationRows");
         Assert.Null(ListShortcuts.GetAddCommand(list));
     }

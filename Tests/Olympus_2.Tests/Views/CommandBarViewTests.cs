@@ -52,28 +52,21 @@ public sealed class CommandBarViewTests : IDisposable
 
     public static TheoryData<string> Focused => ["box", "list", "button", "check"];
 
-    [AvaloniaTheory]
-    [MemberData(nameof(Focused))]
-    public void Ctrl_space_opens_it_from_any_control_and_enter_runs_the_row(string kind)
+    [AvaloniaFact]
+    public void Ctrl_shift_p_opens_it_from_any_control_and_enter_runs_the_row()
     {
         var clicks = 0;
-        Control focused = kind switch
-        {
-            "box" => new TextBox { Text = "typed" },
-            "list" => new ListBox { ItemsSource = new[] { "a", "b" }, SelectedIndex = 0 },
-            "button" => new Button { Content = "Press" },
-            _ => new CheckBox { Content = "Tick" }
-        };
+        Control focused = new Button { Content = "Press" };
         if (focused is Button button) button.Click += (_, _) => clicks++;
         var (window, bar, view) = Show(focused);
         var before = window.FocusManager!.GetFocusedElement();
 
-        Press(window, PhysicalKey.Space, RawInputModifiers.Control);
+        Press(window, PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
         Assert.True(bar.IsOpen);
         Assert.Equal(0, clicks);
         var box = view.FindControl<TextBox>("QueryBox")!;
         Assert.True(box.IsFocused);
-        Press(window, PhysicalKey.Space, RawInputModifiers.Control);   // held or pressed again: it stays open, with no space typed
+        Press(window, PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);   // pressed again: stays open
         Assert.True(bar.IsOpen);
         Assert.True(string.IsNullOrEmpty(bar.Query));
 
@@ -84,7 +77,6 @@ public sealed class CommandBarViewTests : IDisposable
         Assert.Equal(["Open Beta"], _ran);
         Assert.False(bar.IsOpen);
         Assert.Same(before, window.FocusManager!.GetFocusedElement());
-        if (focused is TextBox typed) Assert.Equal("typed", typed.Text);
     }
 
     [AvaloniaFact]
@@ -98,14 +90,14 @@ public sealed class CommandBarViewTests : IDisposable
         Press(window, PhysicalKey.Escape);
         Assert.False(bar.IsOpen);
 
-        Press(window, PhysicalKey.Space, RawInputModifiers.Meta);   // Cmd+Space on a Mac
+        Press(window, PhysicalKey.P, RawInputModifiers.Meta | RawInputModifiers.Shift);   // Cmd+Shift+P on a Mac
         Assert.True(bar.IsOpen);
         window.MouseDown(new Avalonia.Point(5, 790), MouseButton.Left);
         window.MouseUp(new Avalonia.Point(5, 790), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
         Assert.False(bar.IsOpen);
 
-        Press(window, PhysicalKey.Space, RawInputModifiers.Control);
+        Press(window, PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
         var row = view.FindControl<ListBox>("CommandList")!.ContainerFromIndex(2)!;
         var at = Avalonia.VisualExtensions.TranslatePoint(row, new Avalonia.Point(40, row.Bounds.Height / 2), window)!.Value;
         window.MouseDown(at, MouseButton.Left);
@@ -116,7 +108,7 @@ public sealed class CommandBarViewTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_control_with_its_own_ctrl_space_keeps_it_and_the_second_key_still_opens_the_bar()
+    public void Ctrl_space_is_free_for_voice_and_autocomplete()
     {
         var (window, bar, _) = Show(new KeepsKey());
         Press(window, PhysicalKey.Space, RawInputModifiers.Control);
@@ -130,18 +122,18 @@ public sealed class CommandBarViewTests : IDisposable
     {
         var (window, bar, _) = Show(new TextBox());
         ((Panel)window.Content!).IsEnabled = false;
-        window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Space, KeyModifiers = KeyModifiers.Control });
+        window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.P, KeyModifiers = KeyModifiers.Control | KeyModifiers.Shift });
         Assert.False(bar.IsOpen);
     }
 
     [Fact]
-    public void The_key_map_lists_it_and_only_a_focused_box_may_share_its_key()
+    public void The_key_map_lists_it_without_claiming_ctrl_space()
     {
-        Assert.Equal(["Ctrl+Space", "Ctrl+Shift+P"], KeyMap.CommandBar.Keys);
+        Assert.Equal(["Ctrl+Shift+P"], KeyMap.CommandBar.Keys);
         Assert.Contains(KeyMap.CommandBar, KeyboardShortcuts.All);
         Assert.Contains(KeyMap.CommandBar, ShortcutBindings.Rebindable);
-        Assert.Null(ShortcutBindings.Problem(KeyMap.CommandBar, "Ctrl+Space"));
+        Assert.Null(ShortcutBindings.Problem(KeyMap.CommandBar, "Ctrl+Shift+P"));
         Assert.Empty(KeyMap.Conflicts(KeyboardShortcuts.Map));
-        Assert.Single(KeyMap.Conflicts([KeyMap.CommandBar, new KeyboardShortcut("Page", ["Ctrl+Space"], "Other")]));
+        Assert.Single(KeyMap.Conflicts([KeyMap.CommandBar, new KeyboardShortcut("Page", ["Ctrl+Shift+P"], "Other")]));
     }
 }

@@ -301,8 +301,11 @@ public class SiteWorkspaceHubTests
 
             SiteWorkspaceNavigator.Open(site);
             var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
-            Assert.False(home.ShowSidebarSiteSwitcher);
+            Assert.True(home.ShowSidebarSiteSwitcher);   // stays pinned so sidebar never shifts vertically
             Assert.False(page.HasReturn);
+
+            home.GoToComplianceCommand.Execute(null);
+            Assert.True(home.IsPracticeExpanded);
 
             home.GoToResourcesCommand.Execute(null);
             Assert.True(home.ShowSidebarSiteSwitcher);

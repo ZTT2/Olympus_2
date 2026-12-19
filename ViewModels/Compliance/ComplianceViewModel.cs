@@ -13,7 +13,7 @@ namespace Olympus_2.ViewModels.Compliance;
 /// Safety notices, Badge doses, Training, Inspections, Standards and Skills. The site group chosen at the top limits every tab that lists sites, and every number on a tab follows it.
 /// Staff open it; a trainee has the Logbook page instead, and a client account has neither.
 /// </summary>
-public sealed partial class ComplianceViewModel : PageViewModel
+public sealed partial class ComplianceViewModel : PageViewModel, ITabShortcutPage
 {
     public const string Title = "Compliance";
 
@@ -47,6 +47,13 @@ public sealed partial class ComplianceViewModel : PageViewModel
     {
         var index = Tabs.ToList().FindIndex(t => t.Title == tabTitle);
         if (index >= 0) SelectedTabIndex = index;
+    }
+
+    public bool SelectTab(int index)
+    {
+        if (index < 0 || index >= Tabs.Count) return false;
+        SelectedTabIndex = index;
+        return true;
     }
 
     [RelayCommand]

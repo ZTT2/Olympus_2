@@ -21,6 +21,7 @@ public sealed partial class SiteWorkspaceViewModel
     {
         var site = record.Site;
         yield return WorkspaceAction.Of("Site Summary…", () => ShowSiteSummary(record, null));
+        yield return WorkspaceAction.Of("Preview as Client…", () => OpenElsewhere?.Invoke(DashboardDestination.ClientPreview(site.SiteID)));
         yield return WorkspaceAction.Of("QR Labels…", () => _ = SaveLabels(record.AllSiteUnits.Where(u => !u.IsRetired)
             .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList(), site.Name ?? "Site"));
         yield return WorkspaceAction.Of("Export Test Results…", () => _ = ExportResults(record.AllSiteUnits, site.Name ?? "Site"));
