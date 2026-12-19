@@ -16,6 +16,14 @@ namespace Olympus_2.Services.Imaging;
 /// </summary>
 public static class PhantomAnalysisRunner
 {
+    /// <summary>The prefix of the keys of a stored analysis' <c>Confirmed</c> values that are typed numbers of the analysis (<see cref="AnalysisParameter"/>), not values read by eye.</summary>
+    public const string ParameterPrefix = "param:";
+
+    /// <summary>The typed numbers among <paramref name="confirmed"/> (by parameter id).</summary>
+    public static Dictionary<string, double> ParametersOf(IReadOnlyDictionary<string, double>? confirmed) =>
+        (confirmed ?? new Dictionary<string, double>()).Where(p => p.Key.StartsWith(ParameterPrefix, StringComparison.Ordinal))
+            .ToDictionary(p => p.Key[ParameterPrefix.Length..], p => p.Value);
+
     /// <summary>The analyzer for a series' modality (CT: the ACR CT phantom; MR: the ACR large phantom), or null.</summary>
     public static IPhantomAnalyzer? AnalyzerFor(string? modality) => PhantomAnalyzers.ForModality(modality).FirstOrDefault();
 
@@ -55,7 +63,7 @@ public static class PhantomAnalysisRunner
         var pins = stored?.Pins ?? new Dictionary<string, int>();
         var result = await Task.Run(() => analyzer.Analyse(
             PhantomAnalysisInputs.Of(analyzer.Inputs[0].Id, PhantomQaSeries.From(images, cancellationToken: token)),
-            new PhantomAnalysisSettings(preset, pins), token), token);
+            new PhantomAnalysisSettings(preset, pins) { Parameters = ParametersOf(stored?.Confirmed), PreviousExtras = PreviousExtras(series, analyzer) }, token), token);
         var fresh = ToStored(analyzer.Id, preset, pins, result, stored?.Confirmed ?? new Dictionary<string, double>()) with { Family = stored?.Family };
         if (fresh.Measured.Count == 0) return stored;
         if (keep && PhantomAnalysisStore.CanKeepWith(series)) PhantomAnalysisStore.Save(series, fresh);
@@ -70,11 +78,24 @@ public static class PhantomAnalysisRunner
         var family = Enum.TryParse<Olympus.Simulation.Criteria.ProtocolFamily>(stored.Family, out var f) ? f
             : stored.AnalyzerId == Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId ? Olympus.PhantomQa.Ct.AcrCt464Analyzer.GuessFamily($"{s.ScanSetting} {s.SeriesDescription}")
             : stored.AnalyzerId == Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.AdultHead
-            : stored.AnalyzerId == Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId ? Olympus.PhantomQa.Xray.FlatFieldAnalyzer.FamilyOf(s.Modality, $"{s.ScanSetting} {s.SeriesDescription}")
+            : stored.AnalyzerId == Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId || Olympus.PhantomQa.Xray.DrDetectorAnalyses.Ids.Contains(stored.AnalyzerId) ? Olympus.PhantomQa.Xray.FlatFieldAnalyzer.FamilyOf(s.Modality, $"{s.ScanSetting} {s.SeriesDescription}")
             : stored.AnalyzerId == Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.Mammography
             : Olympus.Simulation.Criteria.ProtocolFamily.MrBelowThreeTesla;
         return new Olympus_2.Models.Testing.Suites.PhantomFillSource(name, stored.AnalyzerId, family, stored.Measured, stored.Confirmed,
             stored.Readings ?? new Dictionary<string, double>(), s.SeriesDescription ?? s.ScanSetting);
+    }
+
+    /// <summary>
+    /// What the unit's baseline series kept from its analysis by <paramref name="analyzer"/> (the bad-pixel map), for the next analysis to compare
+    /// with; empty when this series is the baseline, there is none, or it was analysed by another analysis.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> PreviousExtras(ImageSeries series, IPhantomAnalyzer analyzer, ImageSeries? baseline = null)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        ArgumentNullException.ThrowIfNull(analyzer);
+        baseline ??= ImageSeriesManager.BaselineFor(series.UnitId, series.ScanSetting);
+        if (baseline is null || baseline.Id == series.Id) return new Dictionary<string, string>();
+        return PhantomAnalysisStore.Load(baseline) is { } stored && stored.AnalyzerId == analyzer.Id && stored.Extras is { } extras ? extras : new Dictionary<string, string>();
     }
 
     /// <summary>The name a fill or a validation gives a series: its scan setting, else its description, else its number.</summary>
@@ -93,6 +114,9 @@ public static class PhantomAnalysisRunner
         return new StoredPhantomAnalysis(analyzerId, presetId ?? string.Empty, pins.ToDictionary(p => p.Key, p => p.Value),
             result.Metrics.Where(m => m.Measured is { } v && double.IsFinite(v) && !m.Manual).ToDictionary(m => m.Test, m => m.Measured!.Value),
             confirmed.ToDictionary(p => p.Key, p => p.Value), DateTime.UtcNow,
-            result.Readings.Where(p => double.IsFinite(p.Value)).ToDictionary(p => p.Key, p => p.Value));
+            result.Readings.Where(p => double.IsFinite(p.Value)).ToDictionary(p => p.Key, p => p.Value))
+        {
+            Extras = result.Extras.Count > 0 ? result.Extras.ToDictionary(p => p.Key, p => p.Value) : null,
+        };
     }
 }

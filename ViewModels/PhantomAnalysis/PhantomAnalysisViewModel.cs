@@ -48,31 +48,6 @@ public sealed partial class StationRow(StationInfo station, PhantomAnalysisViewM
     private void GoTo() => owner.GoTo(this);
 }
 
-/// <summary>A line read by eye: the app's suggestion and the value the user confirms.</summary>
-public sealed partial class ManualRow(string test, string label, string unit, double? suggested, PhantomAnalysisViewModel owner) : ObservableObject
-{
-    public string Test { get; } = test;
-    public string Label { get; } = label;
-    public string Unit { get; } = unit;
-
-    [ObservableProperty] private decimal? _value = suggested is { } s ? Math.Round((decimal)s, 2) : null;
-
-    /// <summary>The step of the value box: whole spokes and meshes, 0.1 mm hole sizes, half-millimetre wire counts.</summary>
-    public decimal Increment => IsCount ? 1m : Test == "high-contrast" ? 0.1m : 0.5m;
-    /// <summary>Spokes and meshes are counted whole; other confirmed values keep up to two decimals.</summary>
-    public string FormatString => IsCount ? "0" : "0.0#";
-    private bool IsCount => Unit is "spokes" or "lines/in";
-    [ObservableProperty] private bool _isConfirmed;
-
-    [RelayCommand]
-    private void Confirm()
-    {
-        if (Value is not { } v) return;
-        IsConfirmed = true;
-        owner.Confirm(Test, (double)v);
-    }
-}
-
 /// <summary>
 /// The DICOM Viewer's Phantom analysis tab (glossary: Phantom analysis; ADD-015): for the active pane's series, finds the QA phantom
 /// with the matching analyzer (<see cref="PhantomAnalyzers"/>), draws its ROIs as unsaved annotations, and judges the results against
@@ -169,6 +144,10 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
 
     public ObservableCollection<StationRow> Stations { get; } = new();
     public ObservableCollection<ManualRow> ManualRows { get; } = new();
+
+    /// <summary>The numbers the analysis asks for (a detector analysis's air kerma, delay or threshold).</summary>
+    public ObservableCollection<ParameterRow> ParameterRows { get; } = new();
+    public bool HasParameterRows => ParameterRows.Count > 0;
     public ObservableCollection<PhantomAnalysisGroup> Groups { get; } = new();
     public ObservableCollection<PhantomAnalysisLine> Lines { get; } = new();
 
@@ -270,6 +249,8 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         Lines.Clear();
         ManualRows.Clear();
         OnPropertyChanged(nameof(HasManualRows));
+        ParameterRows.Clear();
+        OnPropertyChanged(nameof(HasParameterRows));
         HasResults = false;
         ErrorText = null;
         StatusText = FitText = BaselineStatusText = string.Empty;
@@ -360,7 +341,12 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         var cts = _work = new CancellationTokenSource();
         var token = cts.Token;
         var (series, analyzer) = (_series!, _analyzer!);
-        var settings = new PhantomAnalysisSettings(SelectedPreset?.Id ?? string.Empty, new Dictionary<string, int>(_pins));
+        var settings = new PhantomAnalysisSettings(SelectedPreset?.Id ?? string.Empty, new Dictionary<string, int>(_pins))
+        {
+            Parameters = PhantomAnalysisRunner.ParametersOf(_confirmed),
+            PreviousExtras = analyzer.Parameters.Count > 0 && _pane?.SavedSeries is { } savedSeries
+                ? PhantomAnalysisRunner.PreviousExtras(savedSeries, analyzer, BaselineSeries(savedSeries)) : new Dictionary<string, string>(),
+        };
         ErrorText = null;
         IsWorking = true;
         try
@@ -471,6 +457,13 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             ManualRows.Add(new ManualRow(m.Test, m.Label, m.Unit, _confirmed.TryGetValue(m.Test, out var c) ? c : m.Measured, this)
                 { IsConfirmed = _confirmed.ContainsKey(m.Test) });
         OnPropertyChanged(nameof(HasManualRows));
+        ParameterRows.Clear();
+        foreach (var p in _analyzer?.Parameters ?? [])
+        {
+            bool typed = _confirmed.TryGetValue(PhantomAnalysisRunner.ParameterPrefix + p.Id, out var typedValue);
+            ParameterRows.Add(new ParameterRow(p, typed ? typedValue : p.Default, typed, this));
+        }
+        OnPropertyChanged(nameof(HasParameterRows));
         EmptyText = result.Metrics.Count == 0 ? result.Fit.Notes.LastOrDefault() ?? NoAnalyzerText : string.Empty;
         HasResults = result.Metrics.Count > 0;
         Rejudge();
@@ -548,6 +541,15 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     internal void GoTo(StationRow row)
     {
         if (row.ViewerIndex is { } index) _pane?.ShowSlice(index, notify: true);
+    }
+
+    /// <summary>Keeps (or, with null, clears) a typed number of the analysis and measures again with it.</summary>
+    internal void SetParameter(string id, double? value)
+    {
+        string key = PhantomAnalysisRunner.ParameterPrefix + id;
+        if (value is { } v) _confirmed[key] = v;
+        else _confirmed.Remove(key);
+        Start();
     }
 
     internal void Confirm(string test, double value)
