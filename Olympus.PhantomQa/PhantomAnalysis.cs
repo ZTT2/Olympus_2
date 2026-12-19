@@ -50,6 +50,12 @@ public static class QaAttributes
 
     /// <summary>The image area of a planar image as "x0 y0 x1 y1" (pixels, inclusive; ultrasound: the header's 2D region), when the header gives one.</summary>
     public const string ImageRegion = "ImageRegion";
+
+    /// <summary>The DICOM Presentation Intent Type ("FOR PROCESSING" or "FOR PRESENTATION") of a projection image, when the header has one.</summary>
+    public const string PresentationIntent = "PresentationIntentType";
+
+    /// <summary>The DICOM Pixel Intensity Relationship ("LIN", "LOG" or "DISP") of a projection image, when the header has one.</summary>
+    public const string PixelIntensityRelationship = "PixelIntensityRelationship";
 }
 
 /// <summary>
@@ -110,10 +116,30 @@ public sealed record QaMetric(string Test, string Group, string Label, string Un
 /// <summary>An ROI size choice of an analyzer.</summary>
 public sealed record QaRoiPreset(string Id, string Label, string Tip);
 
-/// <summary>The user's choices for one analysis: the ROI sizes and the stations pinned to a slice (station id → viewer index).</summary>
+/// <summary>
+/// A number the user types for an analysis that needs one the images cannot give (a measured air kerma, a delay, a detection threshold):
+/// its id, label, unit, the value used when none is typed (null: none, the analysis then does without) and a tip.
+/// </summary>
+public sealed record AnalysisParameter(string Id, string Label, string Unit, double? Default, string Tip, double Min = 0, double Max = 1_000_000, double Step = 1);
+
+/// <summary>
+/// The user's choices for one analysis: the ROI sizes and the stations pinned to a slice (station id → viewer index), the numbers typed for
+/// the analyzer's <see cref="IPhantomAnalyzer.Parameters"/> (<see cref="Parameters"/>, by id) and what the previous analysis of the same
+/// detector kept (<see cref="PreviousExtras"/>: the bad-pixel map).
+/// </summary>
 public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictionary<string, int> Pins)
 {
     public static PhantomAnalysisSettings For(string roiPresetId) => new(roiPresetId, new Dictionary<string, int>());
+
+    /// <summary>The typed numbers by <see cref="AnalysisParameter.Id"/> (a parameter left out is not set).</summary>
+    public IReadOnlyDictionary<string, double> Parameters { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>The <see cref="PhantomAnalysisResult.Extras"/> of the previous analysis of this detector, when there is one.</summary>
+    public IReadOnlyDictionary<string, string> PreviousExtras { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The typed number of <paramref name="id"/>, else the default of that parameter in <paramref name="declared"/>, else null.</summary>
+    public double? Parameter(string id, IReadOnlyList<AnalysisParameter>? declared = null) =>
+        Parameters.TryGetValue(id, out var v) && double.IsFinite(v) ? v : declared?.FirstOrDefault(p => p.Id == id)?.Default;
 }
 
 /// <summary>An analysis: the fit, the ROIs and the results; <see cref="Windows"/> replaces the analyzer's windows when the image sets them (MRI signal has no fixed scale).</summary>
@@ -126,6 +152,12 @@ public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> 
     /// <see cref="PhantomReadings"/>: each ROI's mean and SD, and header values such as the kVp.
     /// </summary>
     public IReadOnlyDictionary<string, double> Readings { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>
+    /// Text the analysis keeps for the next one of the same detector (the bad-pixel map: pixel coordinates only), kept beside the series
+    /// and handed back as <see cref="PhantomAnalysisSettings.PreviousExtras"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Extras { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>Keys of <see cref="PhantomAnalysisResult.Readings"/>.</summary>
@@ -186,6 +218,9 @@ public interface IPhantomAnalyzer
     IReadOnlyList<QaRoiPreset> RoiPresets { get; }
     IReadOnlyList<QaWindow> Windows { get; }
 
+    /// <summary>The numbers the user may type for this analysis (an air kerma, a delay, a threshold); none by default.</summary>
+    IReadOnlyList<AnalysisParameter> Parameters => [];
+
     /// <summary>
     /// The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength). Empty when no criteria table judges
     /// it (fluoroscopy, ultrasound: the test pages' formulas do); <see cref="GuessFamily"/> is then not used.
@@ -213,6 +248,7 @@ public static class PhantomAnalyzers
     [
         new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
         new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer(),
+        new Xray.DetectorDqeAnalyzer(), new Xray.BadPixelAnalyzer(), new Xray.LagGhostAnalyzer(), new Xray.GridAnalyzer(),
         new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
         new Nm.GammaFloodAnalyzer(), new Nm.AcrPetAnalyzer(), new Nm.NemaIqPetAnalyzer(), new Nm.RegistrationAnalyzer(),
     ];
@@ -230,6 +266,7 @@ public static class PhantomAnalyzers
     {
         var candidates = ForModality(modality);
         if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
+        if (Xray.DrDetectorAnalyses.ByText(text) is { } named && candidates.FirstOrDefault(a => a.Id == named) is { } detector) return detector;
         if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);
         if (water is not null && (dailyQc || LooksLikeWater(text))) return water;

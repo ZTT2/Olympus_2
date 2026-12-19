@@ -21,6 +21,8 @@ public static class PhantomQaSeries
         ("Slice thickness", QaAttributes.SliceThicknessMm), ("Kernel", QaAttributes.Kernel), ("Gantry tilt", QaAttributes.GantryTiltDeg),
         ("TE", QaAttributes.EchoTimeMs), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
         ("Exposure (mAs)", QaAttributes.ExposureMas), ("mA", QaAttributes.TubeCurrentMa),
+        (DicomFileReader.PresentationIntentName, QaAttributes.PresentationIntent),
+        (DicomFileReader.PixelIntensityRelationshipName, QaAttributes.PixelIntensityRelationship),
     };
 
     /// <summary>

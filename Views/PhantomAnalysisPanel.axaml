@@ -219,6 +219,28 @@
                     </ItemsControl>
                 </StackPanel>
 
+                <!-- Numbers the analysis asks for (a detector analysis's air kerma, delay or threshold): applying one measures again -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasParameterRows}">
+                    <TextBlock Classes="FormLabel" Text="Typed values" />
+                    <ItemsControl x:Name="ParameterList" ItemsSource="{Binding ParameterRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pa:ParameterRow">
+                                <Grid ColumnDefinitions="*,120,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,4" ToolTip.Tip="{Binding Tip}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Label}" />
+                                    <NumericUpDown Grid.Column="1" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}"
+                                                   FormatString="0.####" AutomationProperties.Name="{Binding Label}" />
+                                    <Button Grid.Column="2" Classes="Outline" Command="{Binding ApplyCommand}" ToolTip.Tip="Measure again with this value">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Check" />
+                                            <TextBlock Text="Apply" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- Accreditation worksheet (DCM.20): accept the analysis shown per series, then write the ACR worksheet as PDF or CSV -->
                 <StackPanel x:Name="WorksheetGroup" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasWorksheet}">
                     <Rectangle Classes="HDivider" />

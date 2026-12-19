@@ -363,7 +363,12 @@ public static class DicomFileReader
         (Models.Imaging.ExposureIndexReading.EiName, DicomTag.ExposureIndex),
         (Models.Imaging.ExposureIndexReading.TargetName, DicomTag.TargetExposureIndex),
         (Models.Imaging.ExposureIndexReading.DiName, DicomTag.DeviationIndex),
+        (PresentationIntentName, DicomTag.PresentationIntentType),
+        (PixelIntensityRelationshipName, DicomTag.PixelIntensityRelationship),
     };
+
+    /// <summary>The technique names of the two header values the raw image check reads (<c>RawImageCheck</c>).</summary>
+    public const string PresentationIntentName = "Presentation intent", PixelIntensityRelationshipName = "Pixel intensity relationship";
 
     /// <summary>The technique values of <paramref name="ds"/>, plus the private-block reconstruction ("SAFIRE2 3") when there is one.</summary>
     private static IReadOnlyDictionary<string, string> Technique(DicomDataset ds, string? reconstruction)
