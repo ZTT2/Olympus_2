@@ -19,8 +19,14 @@ public sealed record TestRow(string Date, string Name, string Protocol, UnitStat
 }
 
 /// <summary>One unit: its details, its due state and its completed tests.</summary>
-public sealed partial class UnitDetailViewModel(ClientSession session, string unitUid) : PageViewModel
+public sealed partial class UnitDetailViewModel(ClientSession session, string unitUid, Action<string, string>? openRoom = null) : PageViewModel
 {
+    /// <summary>Opens the experimental Room View of this unit (B3.35).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void OpenRoom() => openRoom?.Invoke(unitUid, Name);
+
+    public bool CanOpenRoom => openRoom is not null;
+
     public override BrowserPage BrowserPage => BrowserPage.Units;
     public override string Title => Name;
     public override string Lead => SiteName;

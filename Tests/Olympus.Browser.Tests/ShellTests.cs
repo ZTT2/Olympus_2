@@ -114,6 +114,49 @@ public sealed class ShellTests
     }
 
     [AvaloniaFact]
+    public async Task The_room_view_shows_the_walls_their_lead_and_the_5_G_line()
+    {
+        _fake.Answers["GET /client/units/u2/room"] = () => FakeService.Ok(new ClientRoomResponse("Carestream DRX-1", "Room 2 design",
+        [
+            new ClientRoomWall("North wall", "Corridor", ClientRoom.BearingOf("North wall"), 1.0, "2 mm Lead", "Pass"),
+            new ClientRoomWall("Door", "Waiting room", null, 0.5, null, null)
+        ], new ClientFringeLine("5 G line (0.5 mT)", 2.5, 4)));
+        var window = Show();
+        await SignInAsync();
+        Go(BrowserPage.Units);
+        var units = Assert.IsType<UnitsViewModel>(_shell.Page);
+        units.SearchText = "dx x-ray";
+        Settle();
+        Assert.Single(Assert.Single(units.Groups).Units).Open.Execute(null);
+        Settle();
+        var unit = Assert.IsType<UnitDetailViewModel>(_shell.Page);
+        unit.OpenRoomCommand.Execute(null);
+        Settle();
+
+        var room = Assert.IsType<RoomViewModel>(_shell.Page);
+        Assert.True(_shell.CanGoBack);
+        foreach (var text in new[] { "Experimental", "North wall", "1.0 mm lead required · 2 mm Lead · Pass", "Not verified", "No direction",
+                     "5 G line (0.5 mT): 2.5 m across the bore, 4.0 m along it, from the magnet's centre.", "No compass: the plan shows north at the top." })
+            Assert.True(Shows(window, text), text);
+        Assert.Equal(2, room.Walls.Count);
+        Assert.True(_shell.GoBack());
+        Assert.Same(unit, _shell.Page);
+        window.Close();
+    }
+
+    [Fact]
+    public void A_wall_name_gives_its_direction_and_the_phone_turns_the_plan()
+    {
+        Assert.Equal(0, ClientRoom.BearingOf("North wall"));
+        Assert.Equal(135, ClientRoom.BearingOf("SE wall (corridor)"));
+        Assert.Equal(315, ClientRoom.BearingOf("north-west partition"));
+        Assert.Null(ClientRoom.BearingOf("Store room wall"));
+        Assert.Null(ClientRoom.BearingOf("Wall A"));
+        Assert.Equal(270, ClientRoom.ScreenAngle(0, 90));    // facing east, north is on the left
+        Assert.Equal(90, ClientRoom.ScreenAngle(90, null));  // no compass: north up
+    }
+
+    [AvaloniaFact]
     public async Task Show_All_Units_opens_the_units_of_that_site_and_a_search_with_no_match_says_so()
     {
         var window = Show();

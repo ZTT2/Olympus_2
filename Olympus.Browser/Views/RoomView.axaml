@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Olympus.Look"
+             xmlns:vm="using:Olympus.Browser.ViewModels"
+             xmlns:views="using:Olympus.Browser.Views"
+             x:Class="Olympus.Browser.Views.RoomView"
+             x:DataType="vm:RoomViewModel">
+    <!-- B3.35, experimental: a compass plan of the shielded walls (the 2D fallback; walls are not anchored in AR) -->
+    <ScrollViewer>
+        <StackPanel Spacing="{DynamicResource PanelGap}" Classes="PageEnd">
+            <Border Classes="Panel">
+                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelHeaderPadding}">
+                    <TextBlock Classes="PanelTitle" Text="{look:Text Room.Experimental}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{look:Text Room.Explain}" />
+                    <TextBlock Name="ArStatus" Classes="Caption" TextWrapping="Wrap" Text="{Binding ArText}" />
+                    <TextBlock Name="HeadingStatus" Classes="Caption" Text="{Binding HeadingText}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="Panel">
+                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelHeaderPadding}">
+                    <TextBlock Classes="PanelTitle" Text="{Binding DesignName}" IsVisible="{Binding DesignName, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <views:RoomCompass Name="Compass" Walls="{Binding Walls}" Heading="{Binding Heading}" HorizontalAlignment="Center" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasWallsWithoutDirection}" Text="{look:Text Room.Undirected}" />
+                    <TextBlock Name="Fringe" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding HasFringe}" Text="{Binding FringeText}" />
+                    <ItemsControl Name="WallList" ItemsSource="{Binding Walls}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:RoomWallRow">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="FieldValue" Text="{Binding Number}" />
+                                        <TextBlock Classes="FieldValue" Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Caption" Text="{Binding Direction}" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                    <TextBlock Classes="Caption" Text="{Binding Beyond}" IsVisible="{Binding HasBeyond}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding Lead}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -34,7 +34,7 @@
 
     <ItemGroup>
         <Using Include="Xunit" />
-        <Compile Include="..\..\Olympus.Browser\**\*.cs" Exclude="..\..\Olympus.Browser\Program.cs;..\..\Olympus.Browser\BrowserHistory.cs;..\..\Olympus.Browser\BrowserSignIn.cs;..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
+        <Compile Include="..\..\Olympus.Browser\**\*.cs" Exclude="..\..\Olympus.Browser\Program.cs;..\..\Olympus.Browser\BrowserHistory.cs;..\..\Olympus.Browser\BrowserRoomSensors.cs;..\..\Olympus.Browser\BrowserSignIn.cs;..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
                  Link="Browser\%(RecursiveDir)%(Filename)%(Extension)" />
         <AvaloniaXaml Include="..\..\Olympus.Browser\**\*.axaml" Exclude="..\..\Olympus.Browser\bin\**;..\..\Olympus.Browser\obj\**"
                       Link="%(RecursiveDir)%(Filename)%(Extension)" />

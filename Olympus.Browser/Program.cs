@@ -15,6 +15,7 @@ internal static class Program
         App.PageAddress = args.Length > 0 ? args[^1] : null;
         App.Started = shell =>
         {
+            Olympus.Browser.ViewModels.RoomSensors.Current = new BrowserRoomSensors();
             _ = BrowserHistory.ConnectAsync(shell);
             _ = BrowserSignIn.ConnectAsync(shell);
         };

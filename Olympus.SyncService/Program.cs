@@ -75,6 +75,7 @@ builder.Services.AddSingleton<ClientScopes>();
 builder.Services.AddSingleton<PushService>();
 builder.Services.AddSingleton<PullService>();
 builder.Services.AddSingleton<ClientReadService>();
+builder.Services.AddSingleton<ClientRoomService>();
 builder.Services.AddSingleton<ClientMessagesService>();
 // The browser client (a page on another origin) may call the service only from the origins listed in Sync:BrowserOrigins; none by default.
 // Bearer tokens only, never cookies, so credentials are not allowed.

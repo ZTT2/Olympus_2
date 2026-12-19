@@ -25,6 +25,7 @@ public sealed record ErrorAnswer(string? Error);
 [JsonSerializable(typeof(ClientDashboardResponse))]
 [JsonSerializable(typeof(ClientUnitsResponse))]
 [JsonSerializable(typeof(ClientUnitDetail))]
+[JsonSerializable(typeof(ClientRoomResponse))]
 [JsonSerializable(typeof(ClientConversationsResponse))]
 [JsonSerializable(typeof(ClientConversationDetail))]
 [JsonSerializable(typeof(ClientSendMessage))]

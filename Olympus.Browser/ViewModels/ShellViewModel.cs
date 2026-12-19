@@ -64,7 +64,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool IsSignedIn => Content is PageViewModel;
 
     /// <summary>The page header's Back button: for a unit's page, which is not in the navigation.</summary>
-    public bool CanGoBack => Content is UnitDetailViewModel;
+    public bool CanGoBack => Content is UnitDetailViewModel or RoomViewModel;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccountInitial))]
@@ -113,7 +113,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void OpenUnit(string uid)
     {
-        if (_session is { } session) Show(new UnitDetailViewModel(session, uid));
+        if (_session is { } session) Show(new UnitDetailViewModel(session, uid, OpenRoom));
+    }
+
+    private void OpenRoom(string uid, string label)
+    {
+        if (_session is { } session) Show(new RoomViewModel(session, uid, label, RoomSensors.Current));
     }
 
     private void ShowUnitsOf(string siteName)
