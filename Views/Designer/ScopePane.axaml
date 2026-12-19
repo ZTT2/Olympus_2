@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:ScopeViewModel"
              x:Class="Olympus_2.Views.ScopePane">
@@ -56,9 +57,8 @@
                                         <TextBlock Classes="ItemTitle" Text="{Binding Make}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Classes="Hint" Text="{Binding Model, Converter={x:Static views:ScopePane.ModelText}}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Classes="StatusBadge Neutral" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Model, Converter={x:Static views:ScopePane.LayerKindText}}" />
-                                    </Border>
+                                    <controls:StatusPill Grid.Column="1" Tone="Neutral" VerticalAlignment="Center"
+                                                         Text="{Binding Model, Converter={x:Static views:ScopePane.LayerKindText}}" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

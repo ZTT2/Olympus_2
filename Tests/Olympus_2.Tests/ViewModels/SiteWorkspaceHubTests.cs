@@ -280,4 +280,44 @@ public class SiteWorkspaceHubTests
         Assert.Single(SiteWorkspaceData.ReadRecord(site, never.id, DateTime.Today)!.Reports);
         Assert.Empty(ShieldingManager.GetDesignsForSite(site));
     }
+
+    [AvaloniaFact]
+    public void Shell_hides_duplicate_switcher_auto_expands_sections_and_skips_dashboard_return()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, _, _) = Seed();
+        SignIn();
+        try
+        {
+            var home = new HomeViewModel(new Factories.PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                ? new SiteWorkspaceViewModel()
+                : new PageViewModel { PageName = name }));
+            Assert.False(home.IsPhysicsToolsExpanded);
+            Assert.False(home.IsEducationExpanded);
+
+            home.GoToDashboardCommand.Execute(null);
+            Assert.True(home.ShowSidebarSiteSwitcher);
+
+            SiteWorkspaceNavigator.Open(site);
+            var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
+            Assert.True(home.ShowSidebarSiteSwitcher);   // stays pinned so sidebar never shifts vertically
+            Assert.False(page.HasReturn);
+
+            home.GoToComplianceCommand.Execute(null);
+            Assert.True(home.IsPracticeExpanded);
+
+            home.GoToResourcesCommand.Execute(null);
+            Assert.True(home.ShowSidebarSiteSwitcher);
+            Assert.True(home.IsPhysicsToolsExpanded);
+            Assert.False(home.IsEducationExpanded);
+
+            home.GoToCbtCommand.Execute(null);
+            Assert.True(home.IsEducationExpanded);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

@@ -111,6 +111,9 @@ public partial class ShieldingDesignEditorViewModel
         if (value is FloorplanItem { IsText: true } t && !IsReadOnly)
             t.AutoFit = true;
 
+        if (value is not null && IsRoomInspectorShown)
+            IsRoomInspectorShown = false;
+
         RebuildWallSourceChoices();
         SyncZoneCorners();
         OnPropertyChanged(nameof(ShowWallSourceChoices));

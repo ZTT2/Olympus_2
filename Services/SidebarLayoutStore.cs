@@ -39,6 +39,7 @@ public static class SidebarPages
 {
     public const string Work = "Work";
     public const string AcrossAllSites = "Across all sites";
+    public const string Practice = "Practice";
     public const string PhysicsTools = "Physics tools";
     public const string Education = "Education and training";
     public const string ClientApplications = "Client applications";
@@ -46,15 +47,16 @@ public static class SidebarPages
     public static IReadOnlyList<SidebarPage> Staff { get; } =
     [
         new("Dashboard", "Dashboard", Work), new("Boards", "Boards", Work), new("Messages", "Messages", Work),
-        new("SiteWorkspace", "Site Workspace", Work), new("Compliance", "Compliance", Work),
+        new("SiteWorkspace", "Site Workspace", Work),
         new("EquipmentManager", "Equipment Manager", AcrossAllSites), new("QualityControl", "QC", AcrossAllSites),
         new("FollowUps", "Follow-ups", AcrossAllSites), new("TestEquipment", "Test Equipment", AcrossAllSites),
         new("Shielding", "Shielding", AcrossAllSites), new("Dosimetry", "Dosimetry", AcrossAllSites),
+        new("Compliance", "Compliance", Practice), new("HealthSystems", "Site Groups", Practice),
+        new("ServiceAgreements", "Agreements", Practice),
         new("DicomViewer", "DICOM Viewer", PhysicsTools), new("Resource", "Resources", PhysicsTools),
         new("TestSuites", "Test Suites", PhysicsTools), new("ReportTemplates", "Report Templates", PhysicsTools),
         new("Simulation", "Sim Rad", Education), new("SimPhysics", "Sim Physics", Education), new("SimMed", "Sim Med", Education),
-        new("Cbt", "CBT", Education),
-        new("ClientDashboard", "Client Dashboard", ClientApplications), new("ClientReportViewer", "Client Report Viewer", ClientApplications)
+        new("Cbt", "CBT", Education)
     ];
 
     public static IReadOnlyList<SidebarPage> Trainee { get; } =

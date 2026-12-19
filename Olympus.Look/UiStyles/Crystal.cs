@@ -31,7 +31,7 @@ public sealed class Crystal : StyleRecipe
 
         if (!solid)
         {
-            var panel = card.A(light ? 0.52 : 0.46);
+            var panel = card.A(light ? 0.84 : 0.80);
             // The glows are the accent and info colours themselves, moved away from the text (darker under light text,
             // paler under dark text) only as far as text on the window needs: more colour than a blend into the window
             // colour, at the same contrast. A blend would be pulled back by the legibility guard, losing the glow.
@@ -41,7 +41,7 @@ public sealed class Crystal : StyleRecipe
                     Mix.Of("InfoColor").Away("ForegroundColor", light ? 0.83 : 0.56)))
                 // The sheen: lighter in the top-left corner, fading out before the middle.
                 .Brush(Material.PanelSurface, Paint.At(45,
-                    (0, card.To(white, light ? 0.40 : 0.15).A(light ? 0.62 : 0.58)),
+                    (0, card.To(white, light ? 0.40 : 0.15).A(light ? 0.88 : 0.84)),
                     (0.30, panel),
                     (1, panel)))
                 .Brush(Material.SidebarSurface, card.A(light ? 0.44 : 0.38))
@@ -74,6 +74,6 @@ public sealed class Crystal : StyleRecipe
                 new Shade(0, 16, 36, -10, Mix.Of(black).A(light ? 0.22 : 0.55))])
             .Shadow(Material.DialogShadow, [.. rims,
                 new Shade(0, 24, 60, 0, Mix.Of(black).A(light ? 0.20 : 0.45))])
-            .Radiuses(panel: 24, xl: 22, lg: 18, md: 14, sm: 10);
+            .Radiuses(panel: 14, xl: 14, lg: 10, md: 8, sm: 6);
     }
 }

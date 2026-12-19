@@ -48,15 +48,14 @@ public static class KeyMap
     public static readonly KeyboardShortcut UserGuide =
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open the user guide for this page (or for the testing dialog)", "F1");
     public static readonly KeyboardShortcut ShowShortcuts = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Show these keyboard shortcuts", "Ctrl+/");
-    public static readonly KeyboardShortcut Search = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Go to the search box", "Ctrl+K");
+    public static readonly KeyboardShortcut Search = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Search sites, units, tests, documents, commands (>), or ask Olympus (?)", "Ctrl+K");
 
     /// <summary>
-    /// The command bar. Ctrl+Space gives way to a focused control that has its own use for it (<c>IKeepsCtrlSpace</c>); the second key
-    /// always opens the bar, also on a Mac, where the system takes Cmd+Space for Spotlight.
+    /// The commands-only palette (also available via &gt; in Search). Ctrl+Space is free for voice entry and formula autocomplete.
     /// </summary>
     public static readonly KeyboardShortcut CommandBar =
-        new(KeyboardShortcuts.Everywhere, ["Ctrl+Space", "Ctrl+Shift+P"], "Open the command bar: type what to do, such as open settings")
-            { Scope = KeyScope.App, GivesWay = true };
+        new(KeyboardShortcuts.Everywhere, ["Ctrl+Shift+P"], "Open the command palette (commands only; also > in Search)")
+            { Scope = KeyScope.App };
     public static readonly KeyboardShortcut PopOut =
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O");
     public static readonly KeyboardShortcut SwitchSite =
@@ -130,7 +129,7 @@ public static class KeyMap
     public static readonly KeyboardShortcut OpenInHubOrConfirm =
         K(KeyboardShortcuts.Lists, KeyScope.Row, "Open the selected row in the Site Workspace (in a side sheet: save)", "Ctrl+Enter");
     public static readonly KeyboardShortcut Tabs =
-        Reserved(EveryPage, KeyScope.Page, "Page waves (S6 tabs)", "The page's tabs, in order", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6",
+        K(EveryPage, KeyScope.Page, "Switch to tab 1–9 on the current page", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6",
             "Ctrl+7", "Ctrl+8", "Ctrl+9");
 
     // The Site Workspace hub (standards: The Site Workspace hub; SWS items, wave 2).
@@ -156,8 +155,62 @@ public static class KeyMap
         typeof(KeyMap).GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as KeyboardShortcut
         ?? throw new ArgumentException($"KeyMap has no shortcut called '{name}'.", nameof(name));
 
-    /// <summary>A tooltip that names its key: "Add a unit (Ctrl+N)".</summary>
-    public static string Tip(string text, KeyboardShortcut shortcut) => $"{text} ({shortcut.Keys[0]})";
+    /// <summary>A tooltip that names its key in the platform's notation: "Add a unit (⌘N)" on macOS, "(Ctrl+N)" elsewhere.</summary>
+    public static string Tip(string text, KeyboardShortcut shortcut) => $"{text} ({FormatKey(shortcut.CurrentKeys[0])})";
+
+    /// <summary>Formats a shortcut string for the current OS (macOS glyphs like ⌘K, ⌘⇧N, ⌥←; unchanged on Windows/Linux).</summary>
+    public static string FormatKey(string key) => FormatKey(key, OperatingSystem.IsMacOS());
+
+    /// <summary>Formats a shortcut string for macOS or non-macOS display.</summary>
+    public static string FormatKey(string key, bool isMacOs)
+    {
+        if (!isMacOs || string.IsNullOrEmpty(key)) return key;
+        var parts = key.Replace("Page Up", "Page\u0001Up").Replace("Page Down", "Page\u0001Down").Split('+');
+        if (parts.Length == 1)
+        {
+            return parts[0].Replace('\u0001', ' ') switch
+            {
+                "Enter" => "↩",
+                "Backspace" => "⌫",
+                "Delete" => "⌦",
+                "Left" => "←",
+                "Right" => "→",
+                "Up" => "↑",
+                "Down" => "↓",
+                var single => single
+            };
+        }
+        var mods = string.Concat(parts[..^1].Select(m => m switch
+        {
+            "Ctrl" or "Cmd" or "Meta" => "⌘",
+            "Shift" => "⇧",
+            "Alt" => "⌥",
+            _ => m + "+"
+        }));
+        var main = parts[^1].Replace('\u0001', ' ') switch
+        {
+            "Enter" => "↩",
+            "Backspace" => "⌫",
+            "Delete" => "⌦",
+            "Left" => "←",
+            "Right" => "→",
+            "Up" => "↑",
+            "Down" => "↓",
+            "Space" => "Space",
+            var k => k
+        };
+        return mods + main;
+    }
+
+    /// <summary>Returns 0–8 when <paramref name="key"/> with <paramref name="modifiers"/> is Cmd/Ctrl+1..9; otherwise -1.</summary>
+    public static int TabIndex(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers modifiers)
+    {
+        var normal = KeyboardShortcuts.Normal(new Avalonia.Input.KeyGesture(key, modifiers));
+        if (normal.KeyModifiers != Avalonia.Input.KeyModifiers.Control) return -1;
+        return normal.Key is >= Avalonia.Input.Key.D1 and <= Avalonia.Input.Key.D9
+            ? (int)normal.Key - (int)Avalonia.Input.Key.D1
+            : -1;
+    }
 
     /// <summary>
     /// Every key in <paramref name="shortcuts"/> that means two things: an Everywhere key used again anywhere, or one key for two

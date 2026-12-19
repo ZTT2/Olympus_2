@@ -211,11 +211,11 @@ public sealed class CommandBarTests : IDisposable
     public void The_key_shown_is_the_accounts_own()
     {
         var search = AppCommands.For(Home(), GlobalConfig.currentUser = Account("physicist"), View).Single(c => c.Id == "search");
-        Assert.Equal("Ctrl+K", new CommandBarRow(search, [], false).KeyText);
+        Assert.Equal(KeyMap.FormatKey("Ctrl+K"), new CommandBarRow(search, [], false).KeyText);
         try
         {
             ShortcutBindings.Apply(new Dictionary<string, string> { [KeyMap.Search.Id] = "Ctrl+Shift+J" });
-            Assert.Equal("Ctrl+Shift+J", new CommandBarRow(search, [], false).KeyText);
+            Assert.Equal(KeyMap.FormatKey("Ctrl+Shift+J"), new CommandBarRow(search, [], false).KeyText);
         }
         finally
         {

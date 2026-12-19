@@ -100,6 +100,7 @@ public partial class TestSessionEditorViewModel
     partial void OnIsSideBySideChanged(bool value)
     {
         if (value) IsDataEntrySelected = false;
+        IsOutlineOpen = !value;
         RefreshGroupSelection();
         if (!_loadingLayout && !IsReadOnlyPreview) TestingLayoutStore.Save(value);
     }

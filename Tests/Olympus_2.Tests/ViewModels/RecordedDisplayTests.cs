@@ -134,6 +134,7 @@ public class RecordedDisplayTests
 
         Assert.Equal("50 %", testing.PerformanceTiles.Single(t => t.Label == "All-time within limits").Value);
         Assert.Equal("50 %", testing.PerformanceTiles.Single(t => t.Label == "Latest within limits").Value);
+        Assert.Equal("2026-03-01", testing.PerformanceTiles.Single(t => t.Label == "Last tested").Value);
         var recorded = testing.PerformanceTests.Single(t => t.TestId == "c");
         Assert.False(recorded.HasPassRate);
         Assert.Equal(7.5, recorded.Mean);                       // its value still counts in the average

@@ -26,8 +26,8 @@
                                         </StackPanel>
                                     </Border>
                                 </WrapPanel>
-                                <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
-                                <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
+                                <TextBlock Grid.Column="1" Classes="Body Numeric" Text="{Binding LimitText}" />
+                                <TextBlock Grid.Column="2" Classes="FieldValue Numeric" Text="{Binding LatestText}" />
                                 <StackPanel Grid.Column="3" VerticalAlignment="Center">
                                     <Border Classes="StatusBadge Pass" IsVisible="{Binding LatestPassed}">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -48,10 +48,10 @@
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Grid.Column="4" Classes="Body" Text="{Binding MeanText}" />
-                                <TextBlock Grid.Column="5" Classes="Body" Text="{Binding StandardDeviationText}" />
-                                <TextBlock Grid.Column="6" Classes="Body" Text="{Binding Results}" />
-                                <TextBlock Grid.Column="7" Classes="Body" Text="{Binding PassRateText}" />
+                                <TextBlock Grid.Column="4" Classes="Body Numeric" Text="{Binding MeanText}" />
+                                <TextBlock Grid.Column="5" Classes="Body Numeric" Text="{Binding StandardDeviationText}" />
+                                <TextBlock Grid.Column="6" Classes="Body Numeric" Text="{Binding Results}" />
+                                <TextBlock Grid.Column="7" Classes="Body Numeric" Text="{Binding PassRateText}" />
                             </Grid>
                         </StackPanel>
                     </DataTemplate>
@@ -78,24 +78,28 @@
 
         <ScrollViewer IsVisible="{Binding HasPerformance}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource UnitTabScrollInset}">
-                <ItemsControl ItemsSource="{Binding PerformanceTiles}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceLg}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:StatTile">
-                            <Border Classes="Panel Padded" MinWidth="{DynamicResource ComboMinWidth}">
-                                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                    <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
-                                    <TextBlock Classes="TileValue" Text="{Binding Value}" />
-                                    <TextBlock Classes="Hint" Text="{Binding Caption}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Slim single-strip KPI bar (reclaims vertical room for the chart and table) -->
+                <Border Classes="Panel">
+                    <ItemsControl ItemsSource="{Binding PerformanceTiles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:StatTile">
+                                <Border BorderBrush="{DynamicResource BorderColor60}" BorderThickness="0,0,1,0"
+                                        Padding="{DynamicResource CompactCardPadding}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="FieldLabel" Text="{Binding Label}" />
+                                        <TextBlock Classes="StatValueCompact" Text="{Binding Value}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Caption}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
 
                 <!-- History chart -->
                 <Border Classes="Panel Padded">
@@ -142,13 +146,13 @@
                     <Rectangle Classes="HDivider" />
                     <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
                         <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
-                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Limits" />
-                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Latest" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel Numeric" Text="Limits" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel Numeric" Text="Latest" />
                         <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Status" />
-                        <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Average" />
-                        <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Std dev" />
-                        <TextBlock Grid.Column="6" Classes="FieldLabel" Text="Tests" />
-                        <TextBlock Grid.Column="7" Classes="FieldLabel" Text="Within limits" />
+                        <TextBlock Grid.Column="4" Classes="FieldLabel Numeric" Text="Average" />
+                        <TextBlock Grid.Column="5" Classes="FieldLabel Numeric" Text="Std dev" />
+                        <TextBlock Grid.Column="6" Classes="FieldLabel Numeric" Text="Tests" />
+                        <TextBlock Grid.Column="7" Classes="FieldLabel Numeric" Text="Within limits" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding InSuiteTests}" ItemTemplate="{StaticResource TestRow}" controls:ListBlockSelect.StatsBar="{Binding #InSuiteStats}" />
                     <controls:ListStatsBar x:Name="InSuiteStats" />

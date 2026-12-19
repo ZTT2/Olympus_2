@@ -85,6 +85,18 @@ public partial class HomeViewModel
         _savedVisit = null;
         ForgetHistory();
         UndoList.Forget();   // the last account's changes can't be undone by this one
+        if (!CanOpenPhysicistApplications)
+        {
+            IsPracticeExpanded = false;
+            IsPhysicsToolsExpanded = true;
+            IsEducationExpanded = true;
+        }
+        else
+        {
+            IsPracticeExpanded = false;
+            IsPhysicsToolsExpanded = false;
+            IsEducationExpanded = false;
+        }
         ApplyShellOptions();
         if (userId is not { } id)
         {

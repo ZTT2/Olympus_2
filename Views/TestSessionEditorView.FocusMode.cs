@@ -39,7 +39,15 @@ public partial class TestSessionEditorView
     /// </summary>
     private void OnFocusModeKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_viewModel is not { } vm || e.KeyModifiers != KeyModifiers.None) return;
+        if (_viewModel is not { } vm) return;
+        var tabIdx = KeyMap.TabIndex(e.Key, e.KeyModifiers);
+        if (tabIdx is >= 0 and < 5)
+        {
+            vm.SelectedTabIndex = tabIdx;
+            e.Handled = true;
+            return;
+        }
+        if (e.KeyModifiers != KeyModifiers.None) return;
         if (e.Key == Key.F11)
         {
             if (!vm.CanUseFocusMode && !vm.IsFocusMode) return;

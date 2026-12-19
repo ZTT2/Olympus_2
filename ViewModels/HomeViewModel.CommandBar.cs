@@ -1,9 +1,10 @@
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The command bar (Ctrl+Space) over the shell, and the steps of its commands that no other part of the shell has.</summary>
+/// <summary>The command palette (Ctrl+Shift+P, or &gt; in Search) over the shell, and the steps of its commands that no other part of the shell has.</summary>
 public partial class HomeViewModel
 {
     private CommandBarViewModel? _commandBar;
@@ -14,6 +15,10 @@ public partial class HomeViewModel
 
     /// <summary>What the shell's view can do for the command bar; set by <c>HomeView</c>.</summary>
     internal ShellViewActions? ShellView { get; set; }
+
+    /// <summary>Opens the command bar from the sidebar Jump pill.</summary>
+    [RelayCommand]
+    private void OpenCommandBar() => CommandBar.Open();
 
     /// <summary>Opens Settings at a section; a section hidden from the account leaves Settings at its first one.</summary>
     internal void OpenSettingsSection(string key) =>

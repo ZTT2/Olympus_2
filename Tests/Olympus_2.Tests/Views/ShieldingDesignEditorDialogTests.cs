@@ -117,7 +117,7 @@ public class ShieldingDesignEditorDialogTests
             var tabs = view.GetVisualDescendants().OfType<TabControl>().Single(t => t.Name == "EditorTabs");
             Assert.Equal(new[] { "Floorplan", "Details" }, tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
             Assert.True(view.GetVisualDescendants().OfType<FloorplanCanvas>().Single().IsEffectivelyVisible);
-            Assert.True(view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar").IsEffectivelyVisible);
+            Assert.True(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FloorplanToolbar").IsEffectivelyVisible);
             Assert.True(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FloorplanProperties").IsEffectivelyVisible);
 
             vm.SelectedTabIndex = ShieldingDesignEditorViewModel.DetailsTab;
@@ -397,8 +397,8 @@ public class ShieldingDesignEditorDialogTests
             Assert.Same(vm.CancelCommand, DialogKeys.GetCancelCommand(view));
 
             vm.SetToolCommand.Execute("Wall");
-            // Focus in the editor page (the floor plan's toolbar), where the tool's Esc binding lives.
-            view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar").GetVisualDescendants().OfType<Button>().First().Focus();
+            // Focus in the editor page (the floor plan's CAD tool rail), where the tool's Esc binding lives.
+            view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FloorplanToolbar").GetVisualDescendants().OfType<Button>().First().Focus();
             Dispatcher.UIThread.RunJobs();
             Press(window, PhysicalKey.Escape);
             Assert.Equal(FloorplanTool.Select, vm.Tool); // the first Esc only leaves the tool
@@ -422,15 +422,15 @@ public class ShieldingDesignEditorDialogTests
         {
             vm.SelectedTabIndex = ShieldingDesignEditorViewModel.FloorplanTab;
             Dispatcher.UIThread.RunJobs();
-            var toolbar = view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar");
-            var labels = toolbar.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("SectionLabel"))
-                .Select(t => t.Text ?? "").ToList();
-            Assert.Equal(new[] { "DRAW", "INSERT", "VIEW" }, labels);
+            var toolbar = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FloorplanToolbar");
+            Assert.NotNull(toolbar.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "DrawGroup"));
+            Assert.NotNull(toolbar.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "InsertGroup"));
+            Assert.NotNull(view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ViewGroup"));
 
-            // Delete is not in the toolbar (it sat next to Export PNG); it is in the properties panel of the selection.
+            // Delete is not in the tool rail; it is in the properties panel of the selection. Export PNG sits in the slim top bar.
             var toolbarButtons = toolbar.GetVisualDescendants().OfType<Button>().ToList();
             Assert.DoesNotContain(toolbarButtons, b => ReferenceEquals(b.Command, vm.DeleteSelectedItemCommand));
-            Assert.Contains(toolbarButtons, b => ReferenceEquals(b.Command, vm.ExportFloorplanPngCommand));
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => ReferenceEquals(b.Command, vm.ExportFloorplanPngCommand));
 
             var item = new FloorplanItem { Kind = FloorplanSymbols.Desk, X = 1, Y = 2, Width = 1.5, Height = 0.75 };
             vm.Floorplan.Items.Add(item);

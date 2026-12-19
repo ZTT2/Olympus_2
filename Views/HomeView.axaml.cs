@@ -132,7 +132,8 @@ public partial class HomeView : UserControl
     {
         if (Main?.CanUsePhysicistApplications != true) return;
         Toggler.IsChecked = true;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => SiteSwitcherButton.Flyout?.ShowAt(SiteSwitcherButton),
+        var target = SiteSwitcherButton.IsVisible ? (Control)SiteSwitcherButton : SidebarSiteWorkspace;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => SiteSwitcherButton.Flyout?.ShowAt(target),
             Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
@@ -180,8 +181,11 @@ public partial class HomeView : UserControl
     {
         if (sender is not MenuFlyout menu) return;
         var isAdministrator = Main?.IsAdministrator == true;
+        var canPreviewClient = Main?.CanUsePhysicistApplications == true;
         foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "AdministrationMenuItem"))
             item.IsVisible = isAdministrator;
+        foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "PreviewClientMenuItem"))
+            item.IsVisible = canPreviewClient;
         foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.Name == "SwitchPracticeMenuItem"))
         {
             item.ItemsSource = PracticeSwitcher.Items(Main);
@@ -268,6 +272,12 @@ public partial class HomeView : UserControl
             return;
         }
         if (HandleShellIdeaKeys(e)) return;
+        var tabIdx = KeyMap.TabIndex(e.Key, e.KeyModifiers);
+        if (tabIdx >= 0 && ViewModel?.CurrentView is ITabShortcutPage tabPage && tabPage.SelectTab(tabIdx))
+        {
+            e.Handled = true;
+            return;
+        }
         if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
         GoToSearchBox();
         e.Handled = true;

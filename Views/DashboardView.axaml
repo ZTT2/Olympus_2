@@ -264,8 +264,23 @@
                 </ItemsControl>
             </Grid>
 
+            <!-- Today / Insights switch: separates daily triage from fleet analytics -->
+            <Border Name="DashboardSectionSwitch" Classes="Segmented" HorizontalAlignment="Left" IsVisible="{Binding !IsFirstRun}">
+                <StackPanel>
+                    <RadioButton Classes="Segment" GroupName="DashboardSection" Content="Today"
+                                 IsChecked="{Binding IsTodaySection, Mode=OneWay}"
+                                 Command="{Binding ShowTodaySectionCommand}"
+                                 ToolTip.Tip="Visits, action queue, sites needing attention, calendar, drafts and reviews" />
+                    <RadioButton Classes="Segment" GroupName="DashboardSection" Content="Insights"
+                                 IsChecked="{Binding IsInsightsSection, Mode=OneWay}"
+                                 Command="{Binding ShowInsightsSectionCommand}"
+                                 ToolTip.Tip="Units by modality, chart cards, 12-week forecast and physicist workload" />
+                </StackPanel>
+            </Border>
+
             <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsTodaySection}">
                 <!-- Do next, Next visit and Visit readiness (DSH.06, DSH.01, DSH.02) -->
                 <dashboardViews:DashboardPlanningPanels />
                 <dashboardViews:DashboardFocusPanels />
@@ -316,7 +331,9 @@
                                    IsVisible="{Binding QcSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                 </Border>
+                </StackPanel>
 
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsInsightsSection}">
                 <Border Classes="Panel Card">
                     <StackPanel>
                         <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Units by modality" /></Border>
@@ -600,8 +617,10 @@
                 </StackPanel>
             </Border>
                 </StackPanel>
+                </StackPanel>
 
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsTodaySection}">
                     <!-- Calendar (the Schedule): a month of tasks, Monday first, each day with its count; a day lists its tasks below.
                          Add Task (and a day's right-click menu) adds a task in the Boards task editor; a task opens in the Boards side sheet,
                          its right-click menu has Edit, Mark Done and Delete; Open on Boards plans the chosen day's week -->
@@ -717,7 +736,9 @@
                             </ItemsControl>
                         </StackPanel>
                     </Border>
+                </StackPanel>
 
+                <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsInsightsSection}">
                 <Border Classes="Panel Card">
                     <StackPanel>
                         <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Due in the next 12 weeks" /></Border>
@@ -740,8 +761,10 @@
                         <ItemsControl ItemsSource="{Binding WorkloadMarks}" ItemTemplate="{StaticResource MarkRowTemplate}" Margin="{DynamicResource SectionPadding}" />
                     </StackPanel>
                 </Border>
+                </StackPanel>
 
                     <!-- What changed, Regulatory clock and Reports waiting to be signed (DSH.03, DSH.14, DSH.05) -->
+                    <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsTodaySection}">
                     <dashboardViews:DashboardWatchPanels />
 
                     <!-- My open drafts (DSH-17): progress and age; a draft opens on its unit's Tests tab in the Site Workspace -->
@@ -809,6 +832,7 @@
                     </Border>
 
                     <dashboardViews:ClientRequestsCard />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </StackPanel>

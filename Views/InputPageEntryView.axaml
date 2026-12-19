@@ -50,7 +50,9 @@
             <views:PageCellTemplateSelector.Calculated>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
                     <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" VerticalAlignment="Center">
-                        <TextBlock Classes="PageCalculated" Text="{Binding Text}" />
+                        <Border Classes="CalculatedCell">
+                            <TextBlock Classes="PageCalculated" Text="{Binding Text}" />
+                        </Border>
                     </StackPanel>
                 </DataTemplate>
             </views:PageCellTemplateSelector.Calculated>

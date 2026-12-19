@@ -13,12 +13,29 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.ViewModels;
 
 /// <summary>The tabs of the Site Workspace record: the list tabs, their rows and the pushed details pane (the detail-pane rule).</summary>
-public sealed partial class SiteWorkspaceViewModel
+public sealed partial class SiteWorkspaceViewModel : ITabShortcutPage
 {
     private bool _switchingRecord;
     private Func<string, WorkspaceDetail?> _detailFor = static _ => null;
 
+    private static readonly HashSet<WorkspaceTabKind> SitePrimaryTabs =
+    [
+        WorkspaceTabKind.Overview, WorkspaceTabKind.Units, WorkspaceTabKind.Visits,
+        WorkspaceTabKind.Tests, WorkspaceTabKind.FollowUps, WorkspaceTabKind.Documents
+    ];
+
+    private static readonly HashSet<WorkspaceTabKind> UnitPrimaryTabs =
+    [
+        WorkspaceTabKind.Overview, WorkspaceTabKind.Tests, WorkspaceTabKind.FollowUps,
+        WorkspaceTabKind.Performance, WorkspaceTabKind.Images, WorkspaceTabKind.Reports
+    ];
+
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
+
+    [ObservableProperty] private IReadOnlyList<WorkspaceTab> _visibleTabs = Array.Empty<WorkspaceTab>();
+    [ObservableProperty] private IReadOnlyList<WorkspaceTab> _overflowTabs = Array.Empty<WorkspaceTab>();
+    [ObservableProperty] private bool _hasOverflowTabs;
+    [ObservableProperty] private string _overflowLabel = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent), nameof(IsHostedUnitTab), nameof(IsFloorMaps), nameof(FloorMapsContent))]
@@ -35,8 +52,52 @@ public sealed partial class SiteWorkspaceViewModel
 
     partial void OnSelectedTabChanged(WorkspaceTab? value)
     {
+        UpdateTabStrip();
         if (_switchingRecord || value is null) return;
         ShowTab(null);
+    }
+
+    [RelayCommand]
+    private void SelectTab(WorkspaceTab? tab)
+    {
+        if (tab is not null) SelectedTab = tab;
+    }
+
+    public bool SelectTab(int index)
+    {
+        if (IsHostingEditor || index < 0 || index >= VisibleTabs.Count) return false;
+        SelectedTab = VisibleTabs[index];
+        return true;
+    }
+
+    /// <summary>Splits <see cref="Tabs"/> into the 6 primary tabs (plus the active tab if it lives in overflow) and the More menu.</summary>
+    private void UpdateTabStrip()
+    {
+        if (Tabs.Count == 0)
+        {
+            VisibleTabs = Array.Empty<WorkspaceTab>();
+            OverflowTabs = Array.Empty<WorkspaceTab>();
+            HasOverflowTabs = false;
+            OverflowLabel = string.Empty;
+            return;
+        }
+
+        var primary = IsUnitRecord ? UnitPrimaryTabs : SitePrimaryTabs;
+        var active = SelectedTab;
+        var visible = new List<WorkspaceTab>();
+        var overflow = new List<WorkspaceTab>();
+        foreach (var tab in Tabs)
+        {
+            if (primary.Contains(tab.Kind) || (active is not null && tab.Kind == active.Kind))
+                visible.Add(tab);
+            else
+                overflow.Add(tab);
+        }
+
+        VisibleTabs = visible;
+        OverflowTabs = overflow;
+        HasOverflowTabs = overflow.Count > 0;
+        OverflowLabel = HasOverflowTabs ? $"More ({overflow.Count})" : string.Empty;
     }
 
     /// <summary>Shows a tab of the current record and, optionally, selects one of its rows.</summary>

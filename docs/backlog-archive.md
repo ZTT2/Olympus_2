@@ -4,6 +4,17 @@ Fixed-and-merged, verified or won't-do entries moved from [backlog.md](backlog.m
 same entry format. Agents: do not read this file unless asked or checking whether a
 problem was seen before (`grep -n` first).
 
+### CHG-013 · Test Suites: make the manufacturer overrides clearer
+- Kind: CHG
+- Status: fixed (2.106.0)
+- Archived: 2026-12-18, built as inline Viewing as scope switcher + Base vs. Override diff inside SuiteDraftPane.
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page › Tests and Outline › Viewing as scope switcher
+- Observed: The manufacturer overrides are a little bit confusing as they currently stand.
+- Expected: Revamp the manufacturer overrides.
+- Size: medium
+
 ### ADD-019 · QoL rounds two and three (85 items)
 - Kind: ADD
 - Status: fixed (ee531430)

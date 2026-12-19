@@ -175,7 +175,7 @@
                                         <DataTemplate x:DataType="vm:WorkspaceFact">
                                             <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapY}">
                                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
-                                                <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
+                                                <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}" FontFeatures="+tnum"
                                                            Text="{Binding Shown}" TextWrapping="Wrap" />
                                             </Grid>
                                         </DataTemplate>

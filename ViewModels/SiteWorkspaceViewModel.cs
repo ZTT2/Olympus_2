@@ -91,7 +91,17 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     [ObservableProperty] private string _statusFilter = AllStatuses;
 
     /// <summary>Retired units are left out of the tree unless this is ticked (out-of-service units always show, with a chip).</summary>
-    [ObservableProperty] private bool _showRetired;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSecondaryFilters), nameof(ShowTreeFiltersPanel))]
+    private bool _showRetired;
+
+    /// <summary>Whether the secondary tree filter row (modality, status, tags, retired) is expanded.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowTreeFiltersPanel))]
+    private bool _showTreeFilters;
+
+    public bool HasSecondaryFilters => ModalityFilter != AllModalities || StatusFilter != AllStatuses || ShowRetired || IsTagFiltered || GroupChoice.IsActive;
+    public bool ShowTreeFiltersPanel => ShowTreeFilters || HasSecondaryFilters;
 
     public const string AllModalities = "All modalities";
     public const string AllStatuses = "All units";
@@ -124,12 +134,16 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     {
         // The drop-down clears its selection while its list is replaced: that is "every modality", not a filter.
         if (string.IsNullOrEmpty(value)) { ModalityFilter = AllModalities; return; }
+        OnPropertyChanged(nameof(HasSecondaryFilters));
+        OnPropertyChanged(nameof(ShowTreeFiltersPanel));
         RebuildTree();
     }
 
     partial void OnStatusFilterChanged(string value)
     {
         if (string.IsNullOrEmpty(value)) { StatusFilter = AllStatuses; return; }
+        OnPropertyChanged(nameof(HasSecondaryFilters));
+        OnPropertyChanged(nameof(ShowTreeFiltersPanel));
         if (ShowsArchived != _treeIsArchived) Reload();   // the archived sites are read in place of those in use
         else RebuildTree();
     }
@@ -144,6 +158,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         StatusFilter = AllStatuses;
         TagChoice = AllTags;
         GroupChoice.Clear();
+        OnPropertyChanged(nameof(HasSecondaryFilters));
+        OnPropertyChanged(nameof(ShowTreeFiltersPanel));
     }
 
     /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
@@ -476,6 +492,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             Rows.ReplaceAll(Array.Empty<WorkspaceRow>());
             Tabs.ReplaceAll(Array.Empty<WorkspaceTab>());
             SelectedTab = null;
+            UpdateTabStrip();
             _pending = null;
             return;
         }
@@ -523,6 +540,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             _switchingRecord = false;
         }
+        UpdateTabStrip();
 
         ShowTab(_pending?.Row ?? keepRow);
         _pending = null;

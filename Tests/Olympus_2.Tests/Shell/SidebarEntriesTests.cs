@@ -47,6 +47,7 @@ public class SidebarEntriesTests
             var window = new MainWindow { Width = 1400, Height = 1600, DataContext = main };
             window.Show();
             Settle();
+            if (main.CurrentPage is HomeViewModel h1) { h1.IsPracticeExpanded = true; h1.IsPhysicsToolsExpanded = true; h1.IsEducationExpanded = true; Settle(); }
 
             var shown = Shown(window);
             Assert.Contains("Equipment Manager", shown);
@@ -64,6 +65,7 @@ public class SidebarEntriesTests
             Settle();
             main.LoginCommand.Execute(new[] { "Admin", "Admin" });
             Settle();
+            if (main.CurrentPage is HomeViewModel h2) { h2.IsPracticeExpanded = true; h2.IsPhysicsToolsExpanded = true; h2.IsEducationExpanded = true; Settle(); }
             shown = Shown(window);
             Assert.True(shown.Count == shown.Distinct().Count(), "again: " + string.Join(", ", shown));
             window.DataContext = null;

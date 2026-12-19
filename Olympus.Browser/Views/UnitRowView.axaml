@@ -11,11 +11,11 @@
             <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                 <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
                 <TextBlock Classes="Caption" Text="{Binding Details}" TextWrapping="Wrap" />
-                <TextBlock Classes="Caption PhoneOnly" Text="{Binding Status.Detail}" TextWrapping="Wrap" />
+                <TextBlock Classes="Caption PhoneOnly Numeric" HorizontalAlignment="Left" Text="{Binding Status.Detail}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                 <views:StatusPill DataContext="{Binding Status}" HorizontalAlignment="Right" />
-                <TextBlock Classes="Caption WideOnly" Text="{Binding Status.Detail}" HorizontalAlignment="Right" />
+                <TextBlock Classes="Caption WideOnly Numeric" Text="{Binding Status.Detail}" />
             </StackPanel>
         </Grid>
     </Button>

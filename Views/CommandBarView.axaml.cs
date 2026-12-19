@@ -12,9 +12,9 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The command bar over the shell. Its key is read at the window, before the focused control (a list, a button and a check box all
-/// take Space); a control with its own Ctrl+Space keeps it (<see cref="IKeepsCtrlSpace"/>). The keyboard goes back to where it was
-/// when the bar closes. It does not open over an open dialog, so a command never leaves an unsaved dialog behind.
+/// The command palette over the shell (Ctrl+Shift+P, also available as &gt; in Search). Ctrl+Space is no longer intercepted so voice
+/// entry and formula autocomplete keep it. The keyboard goes back to where it was when the bar closes. It does not open over an open
+/// dialog, so a command never leaves an unsaved dialog behind.
 /// </summary>
 public partial class CommandBarView : UserControl
 {
@@ -23,7 +23,6 @@ public partial class CommandBarView : UserControl
     private TopLevel? _window;
     private CommandBarViewModel? _bar;
     private IInputElement? _focusBefore;
-    private bool _openedBySpace;
 
     public CommandBarView()
     {
@@ -39,14 +38,12 @@ public partial class CommandBarView : UserControl
         base.OnAttachedToVisualTree(e);
         _window = TopLevel.GetTopLevel(this);
         _window?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
-        _window?.AddHandler(TextInputEvent, OnWindowTextInput, RoutingStrategies.Tunnel);
         Follow(DataContext as CommandBarViewModel);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _window?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
-        _window?.RemoveHandler(TextInputEvent, OnWindowTextInput);
         _window = null;
         _focusBefore = null;
         _bar?.Close();   // signed out: the next account starts with a closed bar
@@ -71,33 +68,17 @@ public partial class CommandBarView : UserControl
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        _openedBySpace = false;
         // Not while the idle lock covers the shell (its content is disabled then).
         if (_bar is null || !IsEffectivelyEnabled || !KeyMap.CommandBar.Matches(e.Key, e.KeyModifiers)) return;
         if (!_bar.IsOpen)
         {
-            if (IsCtrlSpace(e) && KeptByFocusedControl(e.Source)) return;
             if (HasOpenDialog()) return;
             _focusBefore = _window?.FocusManager?.GetFocusedElement();
             _bar.Open();
             if (_bar.IsOpen) QueryBox.Focus();
         }
-        _openedBySpace = e.Key == Key.Space;
         e.Handled = true;
     }
-
-    /// <summary>Some platforms also send the Space of Ctrl+Space as text; it must not reach the box.</summary>
-    private void OnWindowTextInput(object? sender, TextInputEventArgs e)
-    {
-        if (_openedBySpace && e.Text == " ") e.Handled = true;
-        _openedBySpace = false;
-    }
-
-    private static bool IsCtrlSpace(KeyEventArgs e) =>
-        e.Key == Key.Space && KeyboardShortcuts.Normal(new KeyGesture(e.Key, e.KeyModifiers)).KeyModifiers == KeyModifiers.Control;
-
-    private static bool KeptByFocusedControl(object? source) =>
-        (source as Visual)?.GetSelfAndVisualAncestors().OfType<IKeepsCtrlSpace>().Any(c => c.KeepsCtrlSpace(source)) == true;
 
     private bool HasOpenDialog() =>
         _window?.GetVisualDescendants().OfType<ShadUI.DialogHost>().Any(h => h.IsEffectivelyVisible && MainWindow.HasOpenDialog(h)) == true;

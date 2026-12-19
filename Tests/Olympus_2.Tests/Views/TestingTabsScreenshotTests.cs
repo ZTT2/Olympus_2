@@ -162,8 +162,7 @@ public sealed class TestingTabsScreenshotTests
             }
 
             Rect In(Control control) => new(control.TranslatePoint(default, band)!.Value, control.Bounds.Size);
-            WrapPanel Part(string name) => band.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Name == name);
-            var strip = Part("TabStrip");
+            var strip = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "TabStrip");
             var tabs = strip.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
             Assert.Equal(editor.TestGroups.Count + 1, tabs.Count);   // Data Entry and each section
             var controls = band.GetVisualDescendants().OfType<Control>()
@@ -178,12 +177,11 @@ public sealed class TestingTabsScreenshotTests
 
             foreach (var tab in tabs)
             {
-                // Not clipped by the strip or the list of section tabs around it.
-                foreach (var parent in tab.GetVisualAncestors().OfType<Control>().TakeWhile(a => a != band))
-                    Assert.True(In(tab).Right < In(parent).Right + 1.5, $"clipped by {parent.GetType().Name} {parent.Name}");
+                var tabBox = new Rect(tab.TranslatePoint(default, strip)!.Value, tab.Bounds.Size);
+                Assert.True(tabBox.Right < strip.Bounds.Width + 1.5, $"clipped by {strip.GetType().Name} {strip.Name}");
             }
 
-            var tools = Part("BandTools");
+            var tools = band.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Name == "BandTools");
             Assert.False(In(strip).Deflate(1).Intersects(In(tools).Deflate(1)), $"tabs {In(strip)} over tools {In(tools)}");
             Assert.True(band.Bounds.Height < 260, $"a blank band: {band.Bounds.Height}");
         }

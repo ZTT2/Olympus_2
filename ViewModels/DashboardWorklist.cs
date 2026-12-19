@@ -123,6 +123,10 @@ public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId
     /// <summary>Start Survey: Start Visit on the site in the Site Workspace (the survey on its Choose units step, SWS-04).</summary>
     public static DashboardDestination Survey(int? siteId) =>
         new(ApplicationPageNames.EquipmentManager, siteId, StartsSurvey: true);
+
+    /// <summary>Preview as Client: opens the Client Dashboard scoped to <paramref name="siteId"/>.</summary>
+    public static DashboardDestination ClientPreview(int? siteId) =>
+        new(ApplicationPageNames.ClientDashboard, siteId);
 }
 
 /// <summary>

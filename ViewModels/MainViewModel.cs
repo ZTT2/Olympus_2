@@ -22,7 +22,7 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>The signed-in account; null on the login screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(CanUseEducationApplications), nameof(IsTrainee), nameof(IsSupervisedTrainee), nameof(IsSignedIn), nameof(IsDailyQcTechnologist))]
+    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(CanUseEducationApplications), nameof(IsTrainee), nameof(IsSupervisedTrainee), nameof(IsClientAccount), nameof(IsSignedIn), nameof(IsDailyQcTechnologist))]
     private User? _currentUser;
 
 
@@ -200,6 +200,9 @@ public partial class MainViewModel : PageViewModel
     public bool IsSupervisedTrainee => CurrentUser?.IsSupervisedTrainee == true;
 
     /// <summary>A client account marked "Can enter Daily QC" (D305): shows Daily QC under the client applications.</summary>
+    /// <summary>True when signed in as a client account (not staff or trainee).</summary>
+    public bool IsClientAccount => CurrentUser is not null && !CanUsePhysicistApplications && !IsTrainee;
+
     public bool IsDailyQcTechnologist => CurrentUser?.IsDailyQcTechnologist == true;
 
     /// <summary>Re-reads the signed-in account (after editing your own profile in Settings).</summary>
