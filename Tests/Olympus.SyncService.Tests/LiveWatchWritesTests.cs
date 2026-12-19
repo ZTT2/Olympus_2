@@ -98,6 +98,23 @@ public sealed class LiveWatchWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task Under_senior_reviewers_a_seniors_ActiveUntil_is_judged_at_the_push_time()
+    {
+        await SetUpAsync();
+        var (_, j) = await AccountAsync("junior");
+        var (ended, e) = await AccountAsync("ended", senior: true);
+        var draft = await SessionAsync(j);
+        var user = User(e, "ended", AccessLevel.Physicist) with { BaseSeq = _s.Get<IRowStore>().Find(e)!.Seq, ChangedAt = Clock.At(++_minute) };
+        user.Row![ReviewWrites.SeniorReviewerColumn] = 1;
+        user.Row!["ActiveUntil"] = "2026-11-20";   // after the push time (2026-11-08), before the test machine's clock
+        Accepted(await _admin.PushOneAsync(user));
+        Accepted(await _admin.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", ReviewWrites.ReviewerRuleKey),
+            Row(("Value", ReviewWrites.SeniorReviewers)), null, Clock.At(++_minute))));
+
+        Accepted(await ended.PushOneAsync(Comment(draft, e)));   // still a senior reviewer at the push's time
+    }
+
+    [Fact]
     public async Task A_comment_in_another_accounts_name_is_still_refused()
     {
         await SetUpAsync();

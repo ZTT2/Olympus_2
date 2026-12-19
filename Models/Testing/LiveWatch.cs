@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Olympus_2.Data;
 
 namespace Olympus_2.Models.Testing;
@@ -32,5 +33,23 @@ public static class LiveWatch
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         return DraftHandover.WorkedOn(transaction, id).Contains(me.UserId ?? -1) ? OwnTest : null;
+    }
+
+    /// <summary>
+    /// Why <paramref name="me"/> may not comment on, pin a comment to or keep a note on test session <paramref name="sessionId"/>, or null
+    /// when they may: a test that is not in progress is open to every account that may comment; on a Draft only the people who worked on
+    /// it and those who may watch it (<see cref="Refusal"/>). The sync service checks the same (<c>ReviewWriteCheck.MayCommentOnDraft</c>).
+    /// </summary>
+    public static string? CommentRefusal(User? me, int sessionId)
+    {
+        var rule = TestReviews.ReadReviewerRule();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var status = Db.Query(transaction, "SELECT Status FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault();
+        if (status != TestSession.Draft) return null;
+        if (me?.UserId is { } own && DraftHandover.WorkedOn(transaction, sessionId).Contains(own)) return null;
+        if (me is null || !ClientAccess.CanEdit(me) || me.IsTrainee) return PhysicistsOnly;
+        if (!Permissions.Has(me, Permission.ReviewTests)) return Permissions.ReviewRefusal;
+        return rule == ReviewerRule.SeniorReviewers && !me.IsSeniorReviewer ? TestReviews.NotSeniorReviewerMessage : null;
     }
 }

@@ -50,7 +50,9 @@ public static class RecordCommentWriteCheck
     public static bool Covers(string table) => string.Equals(table, Table, StringComparison.OrdinalIgnoreCase);
 
     /// <param name="rows">The push's writer: a trainee's comment names a live CBT item, and staff never pin a trainee's comment.</param>
-    public static bool Allows(Account account, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, IRowWriter? rows = null)
+    /// <param name="now">The push's time, for a senior reviewer's ActiveUntil (B4.20); the current time when not given.</param>
+    public static bool Allows(Account account, JsonObject merged, StoredRow? stored, JsonObject? storedPayload, IRowWriter? rows = null,
+        DateTimeOffset? now = null)
     {
         if (account.UserUid is not { } me) return false;
         if (account.AccessLevel == AccessLevel.Trainee) return TraineeAllows(me, merged, stored, storedPayload, rows);
@@ -58,7 +60,7 @@ public static class RecordCommentWriteCheck
         var row = SyncPayload.Row(merged);
         // B4.20: a comment on a test in progress is written only by those who worked on it and those who may review it.
         if (rows is not null && !(stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload))
-            && !ReviewWriteCheck.MayCommentOnDraft(account, row, rows, DateTimeOffset.UtcNow)) return false;
+            && !ReviewWriteCheck.MayCommentOnDraft(account, row, rows, now ?? DateTimeOffset.UtcNow)) return false;
         if (stored is null || storedPayload is null) return SyncPayload.LinkUid(row, UserColumn) == me;
 
         var before = SyncPayload.Row(storedPayload);

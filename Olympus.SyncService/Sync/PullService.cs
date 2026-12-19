@@ -150,7 +150,15 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         if (change.Row is { } row)
             foreach (var column in table.Columns.Where(c => c.ClientHidden)) row.Remove(column.Name);
         if (change.Children is { } children)
-            foreach (var child in SyncSchema.ChildrenOf(table.Name).Where(c => c.HiddenFromClients)) children.Remove(child.Name);
+            foreach (var child in SyncSchema.ChildrenOf(table.Name))
+            {
+                if (child.HiddenFromClients) { children.Remove(child.Name); continue; }
+                // B4.13: a child row is sent without its client-hidden columns (the recycled image guard's fingerprints).
+                var hidden = child.Columns.Where(c => c.ClientHidden).Select(c => c.Name).ToList();
+                if (hidden.Count > 0 && children[child.Name] is JsonArray childRows)
+                    foreach (var childRow in childRows.OfType<JsonObject>())
+                        foreach (var column in hidden) childRow.Remove(column);
+            }
         return change;
     }
 

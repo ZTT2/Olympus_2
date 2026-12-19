@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
+using Olympus_2.Models.Testing;
 
 namespace Olympus_2.Models.Records;
 
@@ -91,6 +92,7 @@ public static class RecordComments
     public static RecordComment Add(string entity, int id, CommentKind kind, string body, User author)
     {
         if (!CanComment(author, entity, kind)) throw new UnauthorizedAccessException("Client accounts can't add comments.");
+        EnsureMayCommentOnTest(author, entity, id);
         var text = (body ?? string.Empty).Trim();
         if (text.Length == 0) throw new InvalidOperationException("Write a comment first.");
         using var connection = Db.Open();
@@ -125,12 +127,22 @@ public static class RecordComments
         ClientAccess.CanEdit(user) || (user is { IsTrainee: true } && kind != CommentKind.Pinned && TraineeEntities.Contains(entity));
 
     /// <summary>
+    /// B4.20: a test in progress (a Draft test session) takes comments, pins and notes only from the people who worked on it and those who
+    /// may review it (<see cref="LiveWatch.CommentRefusal"/>), as the sync service checks.
+    /// </summary>
+    private static void EnsureMayCommentOnTest(User author, string entity, int id)
+    {
+        if (entity == TestComments.Entity && LiveWatch.CommentRefusal(author, id) is { } refusal) throw new UnauthorizedAccessException(refusal);
+    }
+
+    /// <summary>
     /// Sets <paramref name="author"/>'s one private note on a record (a personal note, CBT.07): replaces the note there was, and an
     /// empty text removes it. Returns the note, or null when removed.
     /// </summary>
     public static RecordComment? SetPrivateNote(string entity, int id, string? body, User author)
     {
         if (!CanComment(author, entity, CommentKind.Private)) throw new UnauthorizedAccessException("Client accounts can't keep notes.");
+        EnsureMayCommentOnTest(author, entity, id);
         var text = (body ?? string.Empty).Trim();
         if (text.Length > MaxLength) text = text[..MaxLength];
         var now = DateTime.Now;

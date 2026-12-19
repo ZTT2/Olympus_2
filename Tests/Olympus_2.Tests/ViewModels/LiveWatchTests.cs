@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Records;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Services.Sync;
@@ -97,6 +98,33 @@ public class LiveWatchTests
             GlobalConfig.currentUser = AddAccount("peer", AccessLevels.Physicist);
 
             Assert.Equal(TestReviews.NotSeniorReviewerMessage, LiveWatch.Refusal(GlobalConfig.currentUser, draft, ReviewerRule.SeniorReviewers));
+        }
+    }
+
+    [Fact]
+    public void A_draft_takes_comments_only_from_those_who_worked_on_it_or_may_review_it()
+    {
+        var (db, _, unit) = Setup();
+        using (db)
+        {
+            var draft = StoredDraft(unit, "5");
+            var author = GlobalConfig.currentUser!;
+            var peer = AddAccount("peer", AccessLevels.Physicist);
+            var trainee = AddAccount("trainee", AccessLevels.Trainee);
+
+            TestComments.Add(draft.Id!.Value, "t", "Recheck the chamber", peer);   // Peer review: any physicist who may review
+            Assert.Throws<UnauthorizedAccessException>(() => RecordComments.Add(TestComments.Entity, draft.Id!.Value, CommentKind.Comment, "Hi", trainee));
+
+            TestReviews.SaveReviewerRule(ReviewerRule.SeniorReviewers);
+            var refused = Assert.Throws<UnauthorizedAccessException>(() => TestComments.Add(draft.Id!.Value, "t", "Again", peer));
+            Assert.Equal(TestReviews.NotSeniorReviewerMessage, refused.Message);
+            Assert.Throws<UnauthorizedAccessException>(() => RecordComments.SetPrivateNote(TestComments.Entity, draft.Id!.Value, "Mine", peer));
+            RecordComments.Add(TestComments.Entity, draft.Id!.Value, CommentKind.Pinned, "Done", author);   // the author answers
+
+            var complete = TestManager.GetSession(draft.Id!.Value)!;
+            complete.Status = TestSession.Complete;
+            TestManager.SaveSession(complete);
+            TestComments.Add(draft.Id!.Value, "t", "Fine now", peer);   // only a test in progress is held to the rule
         }
     }
 
