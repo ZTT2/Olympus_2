@@ -212,7 +212,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         if (newValue is not null) newValue.PropertyChanged += OnEditorSourceChanged;
     }
 
-    partial void OnScopeChanged(ScopeViewModel? value) => OnPropertyChanged(nameof(ActiveEditor));
+    partial void OnScopeChanged(ScopeViewModel? value)
+    {
+        HookScopeSwitch(value);
+        OnPropertyChanged(nameof(ActiveEditor));
+    }
 
     partial void OnDraftChanging(SuiteDraftViewModel? oldValue, SuiteDraftViewModel? newValue)
     {

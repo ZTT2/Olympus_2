@@ -21,9 +21,9 @@
         <TabControl Grid.Row="1" Classes="Strip">
             <TabItem Header="Arrange Outline">
                 <Grid x:Name="ArrangeGrid" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SectionSpacing}" Margin="{DynamicResource SectionBodyPadding}">
-                    <!-- Outline: the grouped, draggable list. -->
+                    <!-- Outline: the grouped, draggable list (with inline Viewing as scope switcher, CHG-013). -->
                     <Border Grid.Column="0" Classes="Panel">
-                        <Grid RowDefinitions="Auto,Auto,Auto,*">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
                             <Border Grid.Row="0" Classes="SectionHeader">
                                 <!-- Title and count, then the group actions (icon buttons: the outline is the narrow column). The draft's
                                      outline is the base suite, so it is never tinted by a layer and needs no colour key. -->
@@ -69,7 +69,20 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <Border Grid.Row="1" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemove}">
+                            <!-- Inline Viewing as scope bar (CHG-013): switch between Base and any override layer without leaving the outline -->
+                            <Border Grid.Row="1" Classes="FlatSpecSection" Padding="{DynamicResource SectionPadding}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Viewing as" />
+                                    <ComboBox Grid.Column="1" x:Name="ViewingScopeBox" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).ViewingScopes}"
+                                              SelectedItem="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).SelectedViewingScope, Mode=TwoWay}"
+                                              AutomationProperties.Name="Viewing as scope" />
+                                    <Button Grid.Column="2" Classes="Ghost" Content="Layers…" VerticalAlignment="Center"
+                                            Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).OpenManageLayersCommand}"
+                                            ToolTip.Tip="Add, edit or remove manufacturer override layers" />
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" Classes="Callout Warning" IsVisible="{Binding IsConfirmingRemove}">
                                 <StackPanel Classes="StackSm">
                                     <TextBlock Classes="Body" Text="{Binding RemoveConfirmText}" TextWrapping="Wrap" />
                                     <StackPanel Orientation="Horizontal" Classes="StackSm">
@@ -78,18 +91,40 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
-                            <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding Outline.HasNoTests}">
+                            <StackPanel Grid.Row="3" Classes="EmptyState">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="Outline.HasNoTests" />
+                                        <Binding Path="!$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsViewingOverrideLayer" />
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
                                 <LucideIcon Kind="ListChecks" />
                                 <TextBlock Classes="PanelTitle" Text="No tests yet" />
                                 <TextBlock Text="Add test in the outline's head creates the first one (Ctrl+N), or adds several from a pattern." />
                             </StackPanel>
-                            <views:OutlinePane Grid.Row="3" DataContext="{Binding Outline}" />
+                            <views:OutlinePane Grid.Row="4" DataContext="{Binding Outline}"
+                                               IsVisible="{Binding !$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsViewingOverrideLayer}" />
+                            <ListBox Grid.Row="4" x:Name="InlineScopeTests" Classes="Zebra"
+                                     IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsViewingOverrideLayer}"
+                                     ItemsSource="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.Tests}"
+                                     SelectedItem="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.SelectedTest, Mode=TwoWay}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Test.Name}" TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Center"
+                                                                 Tone="{Binding Origin, Converter={x:Static views:ScopePane.OriginTone}}"
+                                                                 Text="{Binding Origin, Converter={x:Static views:ScopePane.OriginText}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
                         </Grid>
                     </Border>
 
                     <!-- Editor view: the selected test (or the suite header) and the Preview pane -->
                     <Grid Grid.Column="1" x:Name="EditorView" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SectionSpacing}"
-                          IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsEditorView}">
+                          IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsInlineBaseEditorShown}">
                         <!-- The selected test in the editor (redesign C1, stage 1); the suite header editor takes its place while no test is selected. -->
                         <Border Grid.Column="0" x:Name="EditorPanel" Classes="Panel" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <Grid RowDefinitions="*,Auto">
@@ -260,6 +295,42 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- Inline Base vs. Override diff panel (CHG-013) while Viewing as an override layer -->
+                    <Border Grid.Column="1" x:Name="InlineOverrideDiffPanel" Classes="Panel"
+                            IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).IsViewingOverrideLayer}">
+                        <Grid RowDefinitions="Auto,Auto,*">
+                            <Border Grid.Row="0" Classes="SectionHeader">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Compared with the base" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.CanEdit}">
+                                        <Button Classes="Outline" Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.OverrideThisTestCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Override This Test" /></StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).EditLayerTestCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Maximize2" /><TextBlock Text="Edit In Layer" /></StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.RevertToBaseCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Undo2" /><TextBlock Text="Revert To Base" /></StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Classes="SectionBody"
+                                    IsVisible="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.HasComparison}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <views:TestComparisonPane DataContext="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.Comparison}" />
+                                </ScrollViewer>
+                            </Border>
+                            <StackPanel Grid.Row="2" Classes="EmptyState"
+                                        IsVisible="{Binding !$parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).Scope.HasComparison}">
+                                <LucideIcon Kind="Layers" />
+                                <TextBlock Classes="PanelTitle" Text="No test selected" />
+                                <TextBlock Text="Select a test in the outline to compare it with the base suite." />
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>

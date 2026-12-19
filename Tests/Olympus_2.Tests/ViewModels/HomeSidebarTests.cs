@@ -30,17 +30,17 @@ public class HomeSidebarTests
     /// <summary>The sidebar's pages in the approved order: route and label.</summary>
     private static readonly (string Route, string Label)[] SidebarPages =
     [
-        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"), ("Compliance", "Compliance"),
-        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"), ("HealthSystems", "Site Groups"), ("ServiceAgreements", "Agreements"),
+        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
+        ("Compliance", "Compliance"), ("HealthSystems", "Site Groups"), ("ServiceAgreements", "Agreements"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
         ("ReportTemplates", "Report Templates"),
         ("Simulation", "Sim Rad"), ("SimPhysics", "Sim Physics"), ("SimMed", "Sim Med"), ("Cbt", "CBT"),
-        ("ClientDashboard", "Client Dashboard"), ("ClientReportViewer", "Client Report Viewer"),
     ];
 
-    private static readonly string[] SectionLabels = ["WORK", "ACROSS ALL SITES", "PHYSICS TOOLS", "EDUCATION AND TRAINING", "CLIENT APPLICATIONS"];
+    private static readonly string[] SectionLabels = ["WORK", "ACROSS ALL SITES", "PRACTICE", "PHYSICS TOOLS", "EDUCATION AND TRAINING"];
 
     /// <summary>A home page whose pages are empty stand-ins, signed in at <paramref name="level"/>.</summary>
     private static HomeViewModel NewHome(int level)
@@ -232,9 +232,11 @@ public class HomeSidebarTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        // Physics tools and Education start collapsed for staff; expand them to verify every page once in order.
+        // Practice, Physics tools and Education start collapsed for staff; expand them to verify every page once in order.
+        Assert.False(home.IsPracticeExpanded);
         Assert.False(home.IsPhysicsToolsExpanded);
         Assert.False(home.IsEducationExpanded);
+        home.IsPracticeExpanded = true;
         home.IsPhysicsToolsExpanded = true;
         home.IsEducationExpanded = true;
         Dispatcher.UIThread.RunJobs();
@@ -273,7 +275,7 @@ public class HomeSidebarTests
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
-        Assert.Equal(new[] { "Settings", "Administration", "What's New", "User Guide", "Report a Problem…", "Keyboard Shortcuts", "-", "Wall Display", "Switch Practice", "Sign out", "Exit Olympus…" },
+        Assert.Equal(new[] { "Settings", "Administration", "Preview as Client…", "What's New", "User Guide", "Report a Problem…", "Keyboard Shortcuts", "-", "Wall Display", "Switch Practice", "Sign out", "Exit Olympus…" },
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);
@@ -338,9 +340,11 @@ public class HomeSidebarTests
         var (main, home, view, window) = ShowSignedIn("physicist", "physicist-pass");
         Assert.False(main.IsAdministrator);
 
-        // Physics tools and Education start collapsed for staff; expand them to verify every page and section label.
+        // Practice, Physics tools and Education start collapsed for staff; expand them to verify every page and section label.
+        Assert.False(home.IsPracticeExpanded);
         Assert.False(home.IsPhysicsToolsExpanded);
         Assert.False(home.IsEducationExpanded);
+        home.IsPracticeExpanded = true;
         home.IsPhysicsToolsExpanded = true;
         home.IsEducationExpanded = true;
         Dispatcher.UIThread.RunJobs();
@@ -348,8 +352,9 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Messages", "Site Workspace", "Compliance", "Equipment Manager", "QC", "Follow-ups", "Site Groups", "Agreements", "Test Equipment", "Shielding", "Dosimetry",
-            "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
+            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Compliance", "Site Groups", "Agreements",
+            "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT",
         }, shown.Select(i => SidebarLabels.Of(i)));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);
@@ -385,7 +390,7 @@ public class HomeSidebarTests
         var labels = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("SectionLabel")).ToList();
         var account = view.GetVisualDescendants().OfType<Button>().Where(b => b is not SidebarItem)
             .Single(b => ToolTip.GetTip(b) as string == "Account");
-        Assert.Equal(SectionLabels.Length, labels.Count);
+        Assert.Equal(SectionLabels.Length, labels.Count(l => l.IsEffectivelyVisible));
 
         toggler.IsChecked = false;
         Dispatcher.UIThread.RunJobs();
@@ -398,7 +403,8 @@ public class HomeSidebarTests
         toggler.IsChecked = true;
         Dispatcher.UIThread.RunJobs();
         Assert.True(sidebar.Expanded);
-        Assert.All(labels, l => Assert.True(l.IsEffectivelyVisible, l.Text));
+        Assert.Equal(SectionLabels.Length, labels.Count(l => l.IsEffectivelyVisible));
+        Assert.False(labels.Single(l => l.Text == "CLIENT APPLICATIONS").IsEffectivelyVisible);
         Assert.True(account.IsEffectivelyVisible);
         var expanded = Token("SidebarWidth");
         Assert.InRange(sidebar.Width, expanded - 1, expanded + 1);

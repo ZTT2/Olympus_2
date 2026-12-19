@@ -13,7 +13,7 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.ViewModels;
 
 /// <summary>The tabs of the Site Workspace record: the list tabs, their rows and the pushed details pane (the detail-pane rule).</summary>
-public sealed partial class SiteWorkspaceViewModel
+public sealed partial class SiteWorkspaceViewModel : ITabShortcutPage
 {
     private bool _switchingRecord;
     private Func<string, WorkspaceDetail?> _detailFor = static _ => null;
@@ -61,6 +61,13 @@ public sealed partial class SiteWorkspaceViewModel
     private void SelectTab(WorkspaceTab? tab)
     {
         if (tab is not null) SelectedTab = tab;
+    }
+
+    public bool SelectTab(int index)
+    {
+        if (IsHostingEditor || index < 0 || index >= VisibleTabs.Count) return false;
+        SelectedTab = VisibleTabs[index];
+        return true;
     }
 
     /// <summary>Splits <see cref="Tabs"/> into the 6 primary tabs (plus the active tab if it lives in overflow) and the More menu.</summary>
@@ -289,9 +296,15 @@ public sealed partial class SiteWorkspaceViewModel
         RebuildUnitsTab();
     }
 
-    /// <summary>A Units list row's own button: Start Test (an in-service unit, an account that tests).</summary>
-    private IReadOnlyList<WorkspaceAction>? UnitRowActions(Units unit) =>
-        CanStartTest && !unit.IsRetired ? new[] { WorkspaceAction.Of("Start Test", () => StartTestOn(unit)) } : null;
+    /// <summary>A Units list row's own button: Continue Draft (primary) when an open draft exists, else Start Test.</summary>
+    private IReadOnlyList<WorkspaceAction>? UnitRowActions(WorkspaceRecordData r, Units unit)
+    {
+        if (!CanStartTest || unit.IsRetired) return null;
+        var draft = r.Drafts.FirstOrDefault(d => d.UnitId == unit.id);
+        return draft is not null
+            ? new[] { WorkspaceAction.Of("Continue Draft", () => ContinueDraftOn(unit, draft), primary: true) }
+            : new[] { WorkspaceAction.Of("Start Test", () => StartTestOn(unit)) };
+    }
 
     /// <summary>Another record opens on all modalities.</summary>
     private void ResetUnitModalityFilter()
@@ -432,7 +445,7 @@ public sealed partial class SiteWorkspaceViewModel
                                 new WorkspaceCell(d.Unit.Room ?? "—"),
                                 WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
                                 OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
-                            }.Concat(UnitIdeaCells(r, d.Unit)).ToArray(), UnitRowActions(d.Unit))).Prepend(header);
+                            }.Concat(UnitIdeaCells(r, d.Unit)).ToArray(), UnitRowActions(r, d.Unit))).Prepend(header);
                     }),
                     key => UnitDetail(r, key), "No units yet", "Add a unit to this site.",
                     $"Select {(IsUnitsFloorPlan ? "a room" : "a unit")} to see a summary. Open its record for the full history.",

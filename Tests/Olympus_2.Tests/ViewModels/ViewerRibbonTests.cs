@@ -65,7 +65,7 @@ public class ViewerRibbonTests
             Assert.Equal(DicomViewerViewModel.PageLead, header.Lead);
             Assert.Same(vm.ImportFilesCommand, header.PrimaryCommand);
             Assert.Equal("Import…", header.PrimaryText);
-            Assert.Equal("Import DICOM files, a DICOMDIR or a ZIP (Ctrl+O)", header.PrimaryToolTip);
+            Assert.Equal($"Import DICOM files, a DICOMDIR or a ZIP ({KeyMap.FormatKey("Ctrl+O")})", header.PrimaryToolTip);
             var primaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).ToList();
             Assert.Single(primaries);
 
@@ -75,7 +75,7 @@ public class ViewerRibbonTests
             Assert.False(secondaries.Children.OfType<Button>().Single(b => b.Name == "OpenInSiteWorkspaceButton").IsVisible);
             Assert.True(save.IsEffectivelyVisible);
             Assert.Same(vm.SaveToUnitCommand, save.Command);
-            Assert.EndsWith("(Ctrl+S)", ToolTip.GetTip(save) as string);
+            Assert.EndsWith($"({KeyMap.FormatKey("Ctrl+S")})", ToolTip.GetTip(save) as string);
 
             // The ⋯ menu: Import a folder, Export PNG (Ctrl+E), Pop out side panel.
             var headers = header.MenuItems.OfType<MenuItem>().Select(i => i.Header as string).ToList();

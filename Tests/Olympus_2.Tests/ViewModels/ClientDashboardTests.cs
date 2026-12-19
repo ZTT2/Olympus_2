@@ -342,10 +342,44 @@ public class ClientDashboardTests
             Assert.Equal(ApplicationPageNames.ClientDashboard, home.CurrentPageName);
 
             home.OpenClientDashboardDestination(new ClientDashboardDestination(seed.North, seed.NorthCt.id, ClientDashboardViewModel.TestResultsTab));
-            Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
-            var viewer = Assert.IsType<ClientReportViewerViewModel>(home.CurrentView);
+            Assert.Equal(ApplicationPageNames.ClientDashboard, home.CurrentPageName);
+            var portal = Assert.IsType<ClientDashboardViewModel>(home.CurrentView);
+            Assert.True(portal.IsPortalReports);
+            Assert.NotNull(portal.ReportViewer);
+            var viewer = portal.ReportViewer!;
+            Assert.True(viewer.IsHostedInPortal);
             Assert.Equal("SN-2", viewer.SelectedUnit?.SerialNumber);
             Assert.Equal(ClientDashboardViewModel.TestResultsTab, viewer.SelectedUnitTabIndex);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Portal_switch_toggles_between_overview_and_embedded_reports()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var seed = SeedSites(db);
+            SignInClient(seed);
+            var portal = new ClientDashboardViewModel();
+
+            Assert.True(portal.IsPortalOverview);
+            Assert.False(portal.IsPortalReports);
+            Assert.Null(portal.ReportViewer);
+
+            portal.ShowPortalReportsCommand.Execute(null);
+            Assert.True(portal.IsPortalReports);
+            Assert.False(portal.IsPortalOverview);
+            Assert.NotNull(portal.ReportViewer);
+            Assert.True(portal.ReportViewer!.IsHostedInPortal);
+
+            portal.ShowPortalOverviewCommand.Execute(null);
+            Assert.True(portal.IsPortalOverview);
+            Assert.False(portal.IsPortalReports);
         }
         finally
         {

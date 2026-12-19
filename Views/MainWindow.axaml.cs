@@ -16,6 +16,7 @@ public partial class MainWindow : ShadUI.Window
 {
     private Screen? _screen;
     private double _appliedScale = -1;
+    private bool _deferFullScreenOnOpen;
 
     public MainWindow()
     {
@@ -25,7 +26,19 @@ public partial class MainWindow : ShadUI.Window
         ApplyWindowMode();
         ApplyScale(useClientArea: false); // correct scale before the first frame is drawn
 
-        Opened += (_, _) => RefreshScreenAndScale();
+        Opened += (_, _) =>
+        {
+            RefreshScreenAndScale();
+            if (_deferFullScreenOnOpen)
+            {
+                _deferFullScreenOnOpen = false;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (UiScaleService.Settings.StartFullScreen && WindowState != WindowState.FullScreen)
+                        WindowState = WindowState.FullScreen;
+                }, DispatcherPriority.Loaded);
+            }
+        };
         ScalingChanged += (_, _) => RefreshScreenAndScale();   // OS scaling changed / moved to a different-DPI monitor
         PositionChanged += (_, _) => RefreshScreenAndScale();  // dragged to another monitor (windowed mode)
         Screens.Changed += (_, _) => RefreshScreenAndScale();  // monitor plugged in / unplugged / resolution changed
@@ -202,21 +215,34 @@ public partial class MainWindow : ShadUI.Window
         }
     }
 
+    internal readonly record struct WindowModeSpec(
+        WindowDecorations Decorations,
+        bool CanResize,
+        bool CanMinimize,
+        WindowState State,
+        bool DeferFullScreenOnOpen);
+
+    // On macOS, native full screen needs Full decorations + CanResize, and Avalonia.Native.WindowImpl::Show
+    // overwrites a pre-show FullScreen state with Maximized when the window starts sized to WorkingArea.
+    internal static WindowModeSpec ModeFor(bool fullScreen, bool isMacOs, bool isVisible)
+    {
+        if (!fullScreen)
+            return new(WindowDecorations.Full, CanResize: true, CanMinimize: true, WindowState.Maximized, DeferFullScreenOnOpen: false);
+
+        if (isMacOs)
+            return new(WindowDecorations.Full, CanResize: true, CanMinimize: false, isVisible ? WindowState.FullScreen : WindowState.Normal, DeferFullScreenOnOpen: !isVisible);
+
+        return new(WindowDecorations.None, CanResize: false, CanMinimize: false, WindowState.FullScreen, DeferFullScreenOnOpen: false);
+    }
+
     private void ApplyWindowMode()
     {
-        if (UiScaleService.Settings.StartFullScreen)
-        {
-            WindowDecorations = WindowDecorations.None;
-            CanResize = false;
-            WindowState = WindowState.FullScreen;
-        }
-        else
-        {
-            WindowDecorations = WindowDecorations.Full;
-            CanResize = true;
-            CanMinimize = true;
-            WindowState = WindowState.Maximized;
-        }
+        var mode = ModeFor(UiScaleService.Settings.StartFullScreen, OperatingSystem.IsMacOS(), IsVisible);
+        _deferFullScreenOnOpen = mode.DeferFullScreenOnOpen;
+        WindowDecorations = mode.Decorations;
+        CanResize = mode.CanResize;
+        CanMinimize = mode.CanMinimize;
+        WindowState = mode.State;
     }
 
     private void RefreshScreenAndScale()

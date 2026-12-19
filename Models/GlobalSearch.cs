@@ -69,12 +69,18 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     /// <summary>Ask Olympus (SHL.20): a plain question read into unit filters. The row that asks carries <see cref="AskQuestion"/>.</summary>
     public const string Ask = "Ask";
 
+    /// <summary>A command from the app command palette (unified omnibox, &gt; prefix or plain match).</summary>
+    public const string CommandKind = "Command";
+
+    /// <summary>The <c>AppCommand.Id</c> of a command hit (null for anything else).</summary>
+    public string? CommandId { get; init; }
+
     /// <summary>The question an Ask row reads when opened (null on an Ask row that only tells something).</summary>
     public string? AskQuestion { get; init; }
 
     public string Icon => Kind switch
     {
-        Site => "Hospital", SiteGroup => "Building", Unit => "Monitor", ActionKind => "Play", Ask => "Sparkles", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
+        Site => "Hospital", SiteGroup => "Building", Unit => "Monitor", ActionKind => "Play", CommandKind => "Zap", Ask => "Sparkles", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
     };
 }
 

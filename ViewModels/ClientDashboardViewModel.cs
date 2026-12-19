@@ -26,7 +26,7 @@ public sealed record ClientDashboardDestination(int SiteId, int? UnitId, int? Un
 /// load; the site chip filters in memory. A row opens the Client Report Viewer (Enter or a double-click). Staff (administrators
 /// and physicists) see every site, or preview one client account's sites with the client's buttons disabled (CDB-10).
 /// </summary>
-public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
+public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage, ITabShortcutPage
 {
     /// <summary>The Test Results tab of the Client Report Viewer's unit tabs.</summary>
     public const int TestResultsTab = 1;
@@ -79,6 +79,20 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
     public LazyTab<IReadOnlyList<DashboardChart>> ChartsTab => _chartsTab;
 
     [ObservableProperty] private int _selectedTabIndex;
+
+    public bool SelectTab(int index)
+    {
+        if (index < 0 || index > GlanceTab) return false;
+        SelectedTabIndex = index;
+        return true;
+    }
+
+    /// <summary>Selects a site by ID if it exists in the current choices; null selects All sites.</summary>
+    public void SelectSite(int? siteId)
+    {
+        var match = SiteChoices.FirstOrDefault(c => c.Id == siteId);
+        if (match is not null) SelectedSite = match;
+    }
 
     partial void OnSelectedTabIndexChanged(int value) => _ = _tabs.OpenAsync(value);
 

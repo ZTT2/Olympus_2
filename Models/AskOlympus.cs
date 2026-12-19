@@ -86,13 +86,15 @@ public static class AskOlympus
     };
 
     /// <summary>
-    /// True when the text reads like a question to Olympus rather than search words: it ends with "?" or starts with a question word
-    /// ("which", "show", "how many", …) and has three words or more. A query with search operators is never a question.
+    /// True when the text reads like a question to Olympus rather than search words: it starts with "?" (with text after it),
+    /// ends with "?", or starts with a question word ("which", "show", "how many", …) and has three words or more.
+    /// A query with search operators is never a question unless prefixed with "?".
     /// </summary>
     public static bool LooksLikeQuestion(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
         var t = text.Trim();
+        if (t.StartsWith('?')) return t[1..].Trim().Length > 1;
         if (SearchQuery.Parse(t).HasOperators) return false;
         var words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
         if (words < 3) return false;
@@ -101,23 +103,33 @@ public static class AskOlympus
         return QuestionStarts.Any(s => lower.StartsWith(s.EndsWith(' ') ? s : s + " ", StringComparison.Ordinal));
     }
 
+    /// <summary>Removes a leading "?" prefix and surrounding whitespace from an Ask Olympus question.</summary>
+    public static string StripPrefix(string? question)
+    {
+        var t = (question ?? "").Trim();
+        return t.StartsWith('?') ? t[1..].Trim() : t;
+    }
+
     /// <summary>The row that asks: shown first in the results while a question is typed.</summary>
-    public static SearchHit AskRow(string question, bool aiAvailable) =>
-        new(SearchHit.Ask, "Ask Olympus: " + question.Trim(),
+    public static SearchHit AskRow(string question, bool aiAvailable)
+    {
+        var clean = StripPrefix(question);
+        return new(SearchHit.Ask, "Ask Olympus: " + clean,
             aiAvailable
                 ? "Press Enter to list the units it asks for. The Claude API reads the question (only its words are sent)."
                 : "Press Enter to list the units it asks for (read by rules, no AI).",
             0)
         {
-            AskQuestion = question.Trim(),
+            AskQuestion = clean,
             GroupHeader = GroupCaption
         };
+    }
 
     /// <summary>Reads the question by rules (no AI): modality and status words, a site named in it, a make of a unit in the index.</summary>
     public static AskFilter ReadByRules(string question, SearchIndex index)
     {
         ArgumentNullException.ThrowIfNull(index);
-        var text = " " + Clean(question) + " ";
+        var text = " " + Clean(StripPrefix(question)) + " ";
         var modalities = ModalityWords.Where(m => text.Contains(" " + m.Word + " ", StringComparison.Ordinal)).Select(m => m.Group).Distinct()
             .ToList();
 

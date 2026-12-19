@@ -70,7 +70,7 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentRoute), nameof(CanPopOut), nameof(ShowSidebarSiteSwitcher))]
+    [NotifyPropertyChangedFor(nameof(CurrentRoute), nameof(CanPopOut))]
     private ApplicationPageNames? _currentPageName;
 
     /// <summary>Whether the collapsible Physics tools sidebar section is open.</summary>
@@ -79,18 +79,10 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>Whether the collapsible Education and training sidebar section is open.</summary>
     [ObservableProperty] private bool _isEducationExpanded;
 
-    /// <summary>Hide the duplicate site switcher while already inside the Site Workspace (where the full tree is right beside it).</summary>
-    public bool ShowSidebarSiteSwitcher => CurrentPageName != ApplicationPageNames.SiteWorkspace;
+    /// <summary>Always shown at the top of the staff sidebar so navigation never shifts vertically.</summary>
+    public bool ShowSidebarSiteSwitcher => true;
 
-    partial void OnCurrentPageNameChanged(ApplicationPageNames? value)
-    {
-        if (value is ApplicationPageNames.DicomViewer or ApplicationPageNames.Resource
-            or ApplicationPageNames.TestSuites or ApplicationPageNames.ReportTemplates)
-            IsPhysicsToolsExpanded = true;
-        else if (value is ApplicationPageNames.Simulation or ApplicationPageNames.SimPhysics
-            or ApplicationPageNames.SimMed or ApplicationPageNames.Cbt or ApplicationPageNames.Logbook)
-            IsEducationExpanded = true;
-    }
+    partial void OnCurrentPageNameChanged(ApplicationPageNames? value) => ExpandSectionFor(value);
 
     /// <summary>
     /// The sidebar's current route: each sidebar item's <c>Route</c> is its page name, and ShadUI highlights the
@@ -234,9 +226,14 @@ public partial class HomeViewModel : PageViewModel
         });
     }
 
-    /// <summary>Opens a Client Dashboard row's site or unit in the Client Report Viewer, on the tab the row names.</summary>
+    /// <summary>Opens a Client Dashboard row's site or unit inside the unified Client Portal (falling back to the standalone viewer).</summary>
     internal void OpenClientDashboardDestination(ClientDashboardDestination destination)
     {
+        if (CurrentView is ClientDashboardViewModel portal)
+        {
+            portal.OpenInPortalReports(destination);
+            return;
+        }
         GoToClientReportViewer();
         if (CurrentView is ClientReportViewerViewModel viewer) viewer.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
     }
@@ -291,6 +288,10 @@ public partial class HomeViewModel : PageViewModel
                 break;
             case ApplicationPageNames.Dashboard:
                 GoToDashboardCommand.Execute(null); break;
+            case ApplicationPageNames.ClientDashboard:
+                GoToClientDashboard();
+                if (CurrentView is ClientDashboardViewModel clientDash) clientDash.SelectSite(destination.SiteId);
+                break;
             case ApplicationPageNames.ServiceAgreements when destination.AgreementId is { } agreement: OpenServiceAgreement(agreement); break;
             case ApplicationPageNames.QualityControl:
                 OpenCrossSiteList(GoToQualityControlCommand, destination);
@@ -564,69 +565,12 @@ public partial class HomeViewModel : PageViewModel
     private int _searchGeneration;
 
     /// <summary>Re-reads what can be searched (called when the box gets focus, so new units and tests are found).</summary>
-    public void RefreshSearchIndex()
-    {
-        var generation = _searchGeneration;
-        // New or changed documents are read into the document index in the background.
-        _ = DocumentIndex.RefreshInBackground();
-        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index =>
-        {
-            if (generation != _searchGeneration) return;
-            _searchIndex = index;
-            // Results typed while the index loaded came from the old index: find them again in the new one.
-            if (!string.IsNullOrWhiteSpace(SearchText)) OnSearchTextChanged(SearchText);
-        });
-    }
+    public void RefreshSearchIndex() => RefreshSearchIndexCore();
 
-    /// <summary>
-    /// Forgets the index, the text and the results (on sign-in and sign-out): the index holds only the sites the
-    /// signed-in account may see, so the next account must never search or see it.
-    /// </summary>
-    public void ResetSearch()
-    {
-        _searchGeneration++;
-        _searchIndex = null;
-        CloseSearch();
-        SearchResults.Clear();
-        SelectedHit = null;
-        OnPropertyChanged(nameof(HasNoSearchResults));
-    }
+    /// <summary>Forgets the index, the text and the results (on sign-in and sign-out).</summary>
+    public void ResetSearch() => ResetSearchCore();
 
-    partial void OnSearchTextChanged(string? value)
-    {
-        // With the shell's timer, plain text waits for a pause and searches in the background (SHL-04, HomeViewModel.Search).
-        if (DeferSearch(value)) return;
-        SearchResults.Clear();
-        if (RecordLinks.Parse(value) is { } link)
-        {
-            // A scanned QR label (a barcode scanner types the record link and Enter): only the record it names.
-            SearchHit? scanned = null;
-            if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
-                foreach (var hit in Models.Qc.QcLabelScan.Results(scanned, GlobalConfig.currentUser)) SearchResults.Add(hit);   // QC.18: and Record today's QC
-        }
-        else if (!string.IsNullOrWhiteSpace(value))
-        {
-            if (_searchIndex is null && !Loading.HasError)
-            {
-                RefreshSearchIndex();
-                // Built at once (inline loading): its apply step has already searched this text, so the hits are not added twice (A18-02).
-                if (_searchIndex is not null) return;
-            }
-            AddAskRow(value);   // a question gets the Ask Olympus row first (SHL.20)
-            // A failed index load leaves no index: the search finds nothing until the next focus or Retry
-            // (typing does not re-run the failed build).
-            if (_searchIndex is not null)
-                foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
-            // The Documents group: text inside attached PDFs (the local document index).
-            foreach (var hit in GlobalSearch.ScopedDocuments(_searchIndex, value, text => DocumentIndex.Hits(text, GlobalConfig.currentUser))) SearchResults.Add(hit);
-            // The Actions group below: pages and general actions even without an index, a site's or unit's once it is read.
-            foreach (var action in GlobalSearch.ScopedActions(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
-        }
-
-        SelectedHit = SearchResults.FirstOrDefault();
-        IsSearchOpen = !string.IsNullOrWhiteSpace(value);
-        OnPropertyChanged(nameof(HasNoSearchResults));
-    }
+    partial void OnSearchTextChanged(string? value) => RunSearchTextChanged(value);
 
     /// <summary>Moves the highlighted result (arrow keys).</summary>
     public void MoveSearchSelection(int step)
@@ -645,7 +589,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
-        if (OpenAskRow(hit) || OpenSiteGroup(hit)) return;   // Ask Olympus (SHL.20); a site group (Q31)
+        if (OpenAskRow(hit) || OpenSiteGroup(hit) || OpenCommandHit(hit)) return;   // Ask Olympus (SHL.20); a site group (Q31); omnibox command
         RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {

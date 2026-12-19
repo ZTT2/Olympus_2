@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Services;
 
@@ -46,6 +48,24 @@ public partial class HomeViewModel
     /// <summary>The header timer (SHL.13), on the Site Workspace's site.</summary>
     public HeaderTimerViewModel Timer => _timer ??= NewTimer();
 
+    /// <summary>App-wide wait timers shown as compact pills in the shell header (still visible after closing the testing dialog).</summary>
+    public WaitTimers WaitTimers => WaitTimers.Current;
+
+    /// <summary>Quick wait-timer preset lengths offered from the shell Tools menu.</summary>
+    public IReadOnlyList<string> WaitTimerPresets { get; } = ["1 min", "2 min", "5 min", "10 min"];
+
+    [RelayCommand]
+    private void RemoveWaitTimer(WaitTimer? timer)
+    {
+        if (timer is not null) WaitTimers.Remove(timer);
+    }
+
+    [RelayCommand]
+    private void StartWaitTimerPreset(string? length)
+    {
+        if (WaitDuration.TryParse(length) is { } duration) WaitTimers.Start("Wait timer", duration);
+    }
+
     private OfflineReadinessViewModel? _offlineReadiness;
 
     /// <summary>The offline readiness indicator beside the sync pill (SHL.16): the next working day's sites and their offline packs.</summary>
@@ -87,11 +107,13 @@ public partial class HomeViewModel
         UndoList.Forget();   // the last account's changes can't be undone by this one
         if (!CanOpenPhysicistApplications)
         {
+            IsPracticeExpanded = false;
             IsPhysicsToolsExpanded = true;
             IsEducationExpanded = true;
         }
         else
         {
+            IsPracticeExpanded = false;
             IsPhysicsToolsExpanded = false;
             IsEducationExpanded = false;
         }

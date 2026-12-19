@@ -17,6 +17,14 @@ public partial class ScopePane : UserControl
     /// <summary>The display name of an origin: "Base", "Make layer" or "Model layer".</summary>
     public static readonly FuncValueConverter<string?, string> OriginText = new(o => ScopeViewModel.OriginLabel(o));
 
+    /// <summary>The StatusPill tone of an origin: Warn for a model layer, Info for a make layer, Neutral for base.</summary>
+    public static readonly FuncValueConverter<string?, string> OriginTone = new(o => o switch
+    {
+        ResolvedOrigin.Model => "Warn",
+        ResolvedOrigin.Make => "Info",
+        _ => "Neutral"
+    });
+
     /// <summary>The model of a layer for a list row: the model, or "All models" for a make layer.</summary>
     public static readonly FuncValueConverter<string?, string> ModelText = new(m => string.IsNullOrWhiteSpace(m) ? "All models" : m);
 

@@ -25,21 +25,19 @@ public class SettingsSectionsTests
         using (db)
         {
             var vm = new SettingsViewModel();
-            Assert.Equal([SettingsViewModel.ProfileSection, SettingsViewModel.PasswordSection, SettingsViewModel.StartSection,
-                    SettingsViewModel.NotificationsSection, SettingsViewModel.SidebarSection, SettingsViewModel.ShortcutsSection,
-                    SettingsViewModel.WorkDefaultsSection, SettingsViewModel.CalendarSection, SettingsViewModel.HistorySection],
+            Assert.Equal([SettingsViewModel.ProfileSection, SettingsViewModel.StartSection,
+                    SettingsViewModel.NotificationsSection, SettingsViewModel.ShortcutsSection, SettingsViewModel.SyncSection],
                 vm.AccountSections.Select(s => s.Key));
-            Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.AccessibilitySection,
-                    SettingsViewModel.RegionSection, SettingsViewModel.SimulationSection,
-                    SettingsViewModel.DicomListenerSection, SettingsViewModel.ExportsSection, SettingsViewModel.WritingSection, SettingsViewModel.AboutSection],
+            Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.WorkDefaultsSection,
+                    SettingsViewModel.RegionSection, SettingsViewModel.DicomListenerSection, SettingsViewModel.AboutSection],
                 vm.ComputerSections.Select(s => s.Key));
             Assert.True(vm.IsAppearanceShown);
             Assert.Equal(SettingsSection.ThisComputer, vm.CurrentChip);
 
             vm.SectionFilter = "scale";
             Assert.Empty(vm.AccountSections);
-            Assert.Equal(SettingsViewModel.DisplaySection, Assert.Single(vm.ComputerSections).Key);
-            Assert.True(vm.IsDisplayShown);   // the shown section no longer matched: the first match is shown
+            Assert.Equal(SettingsViewModel.AppearanceSection, Assert.Single(vm.ComputerSections).Key);
+            Assert.True(vm.IsDisplayShown);
 
             vm.SectionFilter = "no such setting";
             Assert.True(vm.HasNoSectionMatch);

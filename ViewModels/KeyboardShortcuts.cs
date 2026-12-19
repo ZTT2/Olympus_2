@@ -58,6 +58,12 @@ public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, s
 
     /// <summary>The first key as text, for a tooltip or a menu: "Ctrl+N".</summary>
     public string KeyText => CurrentKeys[0];
+
+    /// <summary>The first key formatted for the current platform (e.g. "⌘K" on macOS, "Ctrl+K" elsewhere).</summary>
+    public string DisplayKeyText => KeyMap.FormatKey(CurrentKeys[0]);
+
+    /// <summary>All current keys formatted for the current platform.</summary>
+    public IReadOnlyList<string> DisplayKeys => CurrentKeys.Select(KeyMap.FormatKey).ToList();
 }
 
 /// <summary>The shortcuts of one area, in the order the list shows them.</summary>

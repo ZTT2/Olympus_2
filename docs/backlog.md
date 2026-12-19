@@ -123,21 +123,6 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Depends:
 - Notes: DECIDED (2026-11-16): reference models (make and model) first, then site units once those are set up; mostly entered by hand or looked up on the internet, with some from a folder. ASK: which folder holds the ones that exist? ASK: which reference fields to add or drop per modality group (a working session with the user).
 
-### CHG-013 · Test Suites: make the manufacturer overrides clearer
-- Kind: CHG
-- Status: open
-- Priority: P2
-- Area: Testing
-- Where: Test Suites page › suite editor (override layers per make, or make + model)
-- Observed: The manufacturer overrides are a little bit confusing as they currently stand.
-- Expected: Revamp the manufacturer overrides.
-- Repro: always
-- Evidence:
-- Acceptance:
-- Size: medium
-- Depends:
-- Notes: ASK: what confuses most (finding them, seeing what differs from the base test, creating one)? Mockups before building.
-
 ### CHG-014 · Report Templates: default reports match what the company sends
 - Kind: CHG
 - Status: open

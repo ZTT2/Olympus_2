@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Olympus_2.Services;
 using Olympus_2.ViewModels;
 using Olympus_2.Views;
@@ -145,5 +146,49 @@ public class WindowStandardTests
         var window = CrashHandler.CreateMessageWindow("x", owner: null, CrashHandler.AppResource);
         Assert.Same(background, window.Background);
         Assert.Same(foreground, window.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Foreground);
+    }
+
+    [Fact]
+    public void The_main_window_mode_uses_native_deferred_full_screen_on_macOS()
+    {
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.Full, CanResize: true, CanMinimize: false, WindowState.Normal, DeferFullScreenOnOpen: true),
+            MainWindow.ModeFor(fullScreen: true, isMacOs: true, isVisible: false));
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.Full, CanResize: true, CanMinimize: false, WindowState.FullScreen, DeferFullScreenOnOpen: false),
+            MainWindow.ModeFor(fullScreen: true, isMacOs: true, isVisible: true));
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.Full, CanResize: true, CanMinimize: true, WindowState.Maximized, DeferFullScreenOnOpen: false),
+            MainWindow.ModeFor(fullScreen: false, isMacOs: true, isVisible: false));
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.Full, CanResize: true, CanMinimize: true, WindowState.Maximized, DeferFullScreenOnOpen: false),
+            MainWindow.ModeFor(fullScreen: false, isMacOs: true, isVisible: true));
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.None, CanResize: false, CanMinimize: false, WindowState.FullScreen, DeferFullScreenOnOpen: false),
+            MainWindow.ModeFor(fullScreen: true, isMacOs: false, isVisible: false));
+        Assert.Equal(
+            new MainWindow.WindowModeSpec(WindowDecorations.Full, CanResize: true, CanMinimize: true, WindowState.Maximized, DeferFullScreenOnOpen: false),
+            MainWindow.ModeFor(fullScreen: false, isMacOs: false, isVisible: false));
+    }
+
+    [AvaloniaFact]
+    public void The_main_window_enters_full_screen_after_opening_when_enabled()
+    {
+        var previousFullScreen = UiScaleService.Settings.StartFullScreen;
+        MainWindow? window = null;
+        try
+        {
+            UiScaleService.Settings.StartFullScreen = true;
+            window = new MainWindow();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(WindowState.FullScreen, window.WindowState);
+        }
+        finally
+        {
+            window?.Close();
+            UiScaleService.Settings.StartFullScreen = previousFullScreen;
+            UiScaleService.Update(null, new Size(2560, 1440));
+        }
     }
 }

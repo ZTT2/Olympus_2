@@ -24,10 +24,13 @@ public sealed record WorkDefaults
     /// <summary>The name of the favourite equipment kit: the testing dialog's Use Kit picks it first when it fits the unit.</summary>
     public string? FavouriteKit { get; init; }
 
+    /// <summary>When true, opening an editable test session starts the session timer automatically.</summary>
+    public bool AutoStartTestTimer { get; init; }
+
     public static WorkDefaults None { get; } = new();
 
     [JsonIgnore]
-    public bool IsEmpty => StartTime is null && MileageRate is null && string.IsNullOrWhiteSpace(FavouriteKit);
+    public bool IsEmpty => StartTime is null && MileageRate is null && string.IsNullOrWhiteSpace(FavouriteKit) && !AutoStartTestTimer;
 
     /// <summary>The start of a new task on <paramref name="day"/>: the usual start time, else 09:00.</summary>
     public DateTime StartOn(DateTime day) => day.Date + (StartTime ?? TimeSpan.FromHours(9));

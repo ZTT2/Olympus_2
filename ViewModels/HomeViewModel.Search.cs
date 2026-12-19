@@ -32,6 +32,60 @@ public partial class HomeViewModel
 
     partial void OnIsSearchingDocumentsChanged(bool value) => OnPropertyChanged(nameof(HasNoSearchResults));
 
+    private void RefreshSearchIndexCore()
+    {
+        var generation = _searchGeneration;
+        _ = DocumentIndex.RefreshInBackground();
+        _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index =>
+        {
+            if (generation != _searchGeneration) return;
+            _searchIndex = index;
+            if (!string.IsNullOrWhiteSpace(SearchText)) OnSearchTextChanged(SearchText);
+        });
+    }
+
+    private void ResetSearchCore()
+    {
+        _searchGeneration++;
+        _searchIndex = null;
+        CloseSearch();
+        SearchResults.Clear();
+        SelectedHit = null;
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
+
+    private void RunSearchTextChanged(string? value)
+    {
+        if (DeferSearch(value)) return;
+        SearchResults.Clear();
+        if (HandleOmniboxPrefix(value)) { }
+        else if (RecordLinks.Parse(value) is { } link)
+        {
+            SearchHit? scanned = null;
+            if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
+                foreach (var hit in Models.Qc.QcLabelScan.Results(scanned, GlobalConfig.currentUser)) SearchResults.Add(hit);
+        }
+        else if (!string.IsNullOrWhiteSpace(value))
+        {
+            if (_searchIndex is null && !Loading.HasError)
+            {
+                RefreshSearchIndex();
+                if (_searchIndex is not null) return;
+            }
+            AddAskRow(value);
+            if (_searchIndex is not null)
+                foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
+            foreach (var hit in GlobalSearch.ScopedDocuments(_searchIndex, value, text => DocumentIndex.Hits(text, GlobalConfig.currentUser))) SearchResults.Add(hit);
+            var actions = GlobalSearch.ScopedActions(_searchIndex, value, GlobalConfig.currentUser);
+            foreach (var action in actions) SearchResults.Add(action);
+            AddCommandHits(value, actions);
+        }
+
+        SelectedHit = SearchResults.FirstOrDefault();
+        IsSearchOpen = !string.IsNullOrWhiteSpace(value);
+        OnPropertyChanged(nameof(HasNoSearchResults));
+    }
+
     /// <summary>The view's UI timer: from now on typing waits and searches in the background. A second timer is ignored.</summary>
     public void UseSearchTimer(IDraftTimer timer)
     {
@@ -51,7 +105,8 @@ public partial class HomeViewModel
     /// </summary>
     private bool DeferSearch(string? value)
     {
-        if (_searchTimer is null || string.IsNullOrWhiteSpace(value) || RecordLinks.Parse(value) is not null)
+        if (_searchTimer is null || string.IsNullOrWhiteSpace(value) || RecordLinks.Parse(value) is not null
+            || value.TrimStart().StartsWith('>') || value.TrimStart().StartsWith('?'))
         {
             _searchRun++;
             IsSearchingDocuments = false;
@@ -60,6 +115,73 @@ public partial class HomeViewModel
         _waitingSearch = value;
         _searchRun++;
         _searchTimer.Start(SearchDelay);
+        return true;
+    }
+
+    /// <summary>
+    /// Handles the unified omnibox prefixes (&gt; commands-only, ? Ask Olympus). Returns true when handled directly without
+    /// querying the record or document index.
+    /// </summary>
+    private bool HandleOmniboxPrefix(string? value)
+    {
+        var trimmed = value?.TrimStart();
+        if (string.IsNullOrEmpty(trimmed)) return false;
+        if (trimmed.StartsWith('>'))
+        {
+            var query = trimmed[1..].Trim();
+            foreach (var hit in SearchCommands(query, 12, excludeTitles: null)) SearchResults.Add(hit);
+            return true;
+        }
+        if (trimmed.StartsWith('?'))
+        {
+            if (GlobalConfig.currentUser is { IsTrainee: true }) return true;
+            var question = AskOlympus.StripPrefix(trimmed);
+            if (question.Length > 0) SearchResults.Add(AskOlympus.AskRow(question, ClaudeClient.HasKey));
+            else SearchResults.Add(new SearchHit(SearchHit.Ask, "Ask Olympus…", "Type a question, such as: overdue CT at North Clinic", 0) { GroupHeader = AskOlympus.GroupCaption });
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Searches <see cref="AppCommands"/> and returns them as omnibox <see cref="SearchHit.CommandKind"/> rows.</summary>
+    private List<SearchHit> SearchCommands(string query, int limit, HashSet<string>? excludeTitles)
+    {
+        var commands = AppCommands.For(this, GlobalConfig.currentUser, ShellView);
+        if (commands.Count == 0) return [];
+        var recent = CommandBar.LoadRecent();
+        var rows = CommandBarViewModel.Find(commands, query, recent)
+            .Where(r => excludeTitles is null || !excludeTitles.Contains(r.Title))
+            .Take(limit)
+            .ToList();
+        var hits = new List<SearchHit>(rows.Count);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            hits.Add(new SearchHit(SearchHit.CommandKind, row.Title, row.Category, 0)
+            {
+                CommandId = row.Command.Id,
+                Status = row.HasKey ? row.KeyText : null,
+                StatusTone = Models.Testing.UnitStatusWord.Tone.Neutral,
+                GroupHeader = i == 0 ? "Commands" : null
+            });
+        }
+        return hits;
+    }
+
+    private void AddCommandHits(string text, IEnumerable<SearchHit> actions)
+    {
+        var titles = actions.Select(a => a.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var hit in SearchCommands(text, 5, titles)) SearchResults.Add(hit);
+    }
+
+    private bool OpenCommandHit(SearchHit hit)
+    {
+        if (hit.Kind != SearchHit.CommandKind || hit.CommandId is not { } id) return false;
+        var command = AppCommands.For(this, GlobalConfig.currentUser, ShellView).FirstOrDefault(c => c.Id == id);
+        if (command is null) return false;
+        CloseSearch();
+        CommandBar.RecordRecent(command.Id);
+        command.Execute();
         return true;
     }
 
@@ -81,6 +203,7 @@ public partial class HomeViewModel
         SearchResults.Clear();
         var asked = AddAskRow(text);
         foreach (var hit in found.Hits.Concat(found.Actions)) SearchResults.Add(hit);
+        AddCommandHits(text, found.Actions);
         SelectedHit = SearchResults.FirstOrDefault();
         IsSearchOpen = true;
         OnPropertyChanged(nameof(HasNoSearchResults));
