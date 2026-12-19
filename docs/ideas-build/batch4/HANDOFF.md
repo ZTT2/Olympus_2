@@ -43,3 +43,11 @@ Merge order inside a wave: smallest first; renumber SyncSchema and D-NEW rows at
 - Mac release: coordinating with the batch 3 thread, which is releasing 2.109.0. The aim is one release.sh run for 2.110.0.
 - Wave 2 (G4: B4.05, B4.06; G5: B4.09, B4.10, B4.15, B4.16, B4.18) is building from 3ca6da96. At merge, rebase onto master, take SyncSchema 84+, D390+ and version 2.111.0.
 - Open LOW sync findings: #5 (display-name check), #7 (Entity vs EntityUid), #8 (more LiveWatch tests).
+
+### 2026-12-19: wave 2 on master (2.111.0)
+- G4 (B4.05 MR distortion map, B4.06 clinical CT image noise) and G5 (B4.09 fault-finder, B4.10 harmonisation, B4.15 draft from standard, B4.16 ask the regulations, B4.18 model lore). SyncSchema 84 (ClinicalNoiseUnits, ClinicalNoiseSeries), D390 (G4), D391 (G5).
+- The G4 sync security review's 7 findings are fixed: clinical images now go to a memory stream (no temp file), Protocol Name only, the series hash is local only, the date is kept to the day, and the audit entry is on the Unit. Left over: the calling-AE allow-list for the clinical AE title.
+- The G5 Opus review's 10 findings are fixed in fe448b55.
+- Final check on Linux: Release build 0 warnings. Run-Tests -Shards 3 gave 16688 passed, 16 failed, 82 skipped. All 16 are Linux-only, flaky or also fail on master. SharedStyleTests x3 pass when run alone.
+- Partial: harmonisation targets aren't saved, and it has no noise data source. Draft From Standard has no DB-backed "Add to draft" test.
+- All 17 picks are built. Windows release.ps1 waits for Zack's PC.
