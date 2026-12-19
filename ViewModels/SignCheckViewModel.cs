@@ -28,7 +28,7 @@ public sealed partial class SignCheckViewModel : ViewModelBase
         _dialog = dialog;
         _signAnyway = signAnyway;
         Summary = summary;
-        Items = items.Select(i => new SignCheckRow(i, goToTest is null || i.IsPhotos ? null : () =>
+        Items = items.Select(i => new SignCheckRow(i, goToTest is null || i.IsSessionLine ? null : () =>
         {
             Close();
             goToTest(i.TestId);
@@ -48,7 +48,7 @@ public sealed partial class SignCheckViewModel : ViewModelBase
         _dialog = dialog;
         _signAnyway = signAnyway;
         Summary = summary;
-        _sessions = groups.Count(g => g.Items.Any(i => !i.IsPhotos));
+        _sessions = groups.Count(g => g.Items.Any(i => !i.IsSessionLine));
         Items = groups.SelectMany(g => g.Items.Select((i, n) => new SignCheckRow(i, null, n == 0 ? g.Heading : null))).ToList();
     }
 
@@ -63,7 +63,7 @@ public sealed partial class SignCheckViewModel : ViewModelBase
         get
         {
             var photos = Items.Any(i => i.Item.IsPhotos);
-            var tests = Items.Count(i => !i.Item.IsPhotos);
+            var tests = Items.Count(i => !i.Item.IsSessionLine);
             if (tests == 0)
                 return _sessions is null
                     ? "This test has photos that are not sent yet. Go back to send them first, or sign as it is."

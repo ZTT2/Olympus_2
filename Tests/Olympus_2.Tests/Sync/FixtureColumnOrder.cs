@@ -14,7 +14,7 @@ AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue,
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Kind, Checklist, RepeatMonths, BlockedReason, BlockedNote, EstimateHours, ColumnSince, WaitingOnTaskID, Uid
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt
-ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
+ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount, PixelSha256, SopUidHash
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent
@@ -33,7 +33,7 @@ AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue,
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Kind, Checklist, RepeatMonths, BlockedReason, BlockedNote, EstimateHours, ColumnSince, WaitingOnTaskID, Uid
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
-ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
+ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount, PixelSha256, SopUidHash
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent
@@ -52,7 +52,7 @@ AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue,
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Kind, Checklist, RepeatMonths, BlockedReason, BlockedNote, EstimateHours, ColumnSince, WaitingOnTaskID, Uid
 DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
-ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
+ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount, PixelSha256, SopUidHash
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Procedure, ChecklistVersionID, Uid
 ReleaseItems: ReleaseID, Modality, SuiteVersionID, TemplateVersionID
 ShieldingBarriers: ID, DesignID, Name, BarrierType, AdjacentArea, Material, Distance, OccupancyFactor, UseFactor, DesignGoal, Thickness, Notes, SpecifiedThickness, RequiredByDesigner, WallId, Preshielding, PreshieldingCustom, SecondaryKerma, RequiredThickness, RequiredLeadEquivalent

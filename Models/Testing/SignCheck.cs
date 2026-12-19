@@ -17,6 +17,12 @@ public sealed record SignCheckItem(string TestId, string TestName, IReadOnlyList
 
     /// <summary>The line is about the photos of the whole test session, not about one test (<see cref="SignCheck.UnsentPhotos"/>).</summary>
     public bool IsPhotos { get; init; }
+
+    /// <summary>The line is about the images of the whole test session (<see cref="SignCheck.RecycledImages"/>, B4.13), not about one test.</summary>
+    public bool IsImages { get; init; }
+
+    /// <summary>The line is about the whole test session (photos or images), so it has no test to go to and is not counted as a test.</summary>
+    public bool IsSessionLine => IsPhotos || IsImages;
 }
 
 /// <summary>
